@@ -31,9 +31,6 @@ glow_bloom = 0.1
 
 [sub_resource type="BoxMesh" id="BoxMesh_m478f"]
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_5bvi1"]
-points = PackedVector3Array(0.5, 0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5)
-
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_5bvi1"]
 load_path = "res://.godot/imported/texture_10.png-c77b31017c9af0d648743962665aaf50.s3tc.ctex"
 
@@ -58,6 +55,9 @@ albedo_color = Color(0.18155456, 0.12718341, 0.03125641, 1)
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_28ist"]
 points = PackedVector3Array(-1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0, 1)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_5bvi1"]
+points = PackedVector3Array(0.5, 0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5)
 
 [sub_resource type="SphereShape3D" id="SphereShape_body"]
 radius = 0.55
@@ -278,86 +278,6 @@ dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
 
-[node name="Pared 30m2" type="Node3D" parent="." unique_id=1352145745]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -29.982277, 55.89248, -27.797804)
-metadata/_edit_group_ = true
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Pared 30m2" unique_id=2038539846]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Pared 30m2/StaticBody3D" unique_id=1154008985]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-mesh = SubResource("BoxMesh_m478f")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Pared 30m2/StaticBody3D" unique_id=1032235122]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-shape = SubResource("ConvexPolygonShape3D_5bvi1")
-
-[node name="WorldMembership" type="Node" parent="Pared 30m2" unique_id=1681335404]
-script = ExtResource("4_e571o")
-mode = 1
-paint_prototype_material = true
-metadata/_custom_type_script = "uid://cr2mf5ypgksws"
-
-[node name="Pared 30m3" type="Node3D" parent="." unique_id=1533815091]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -59.07547, 55.89248, -27.797806)
-metadata/_edit_group_ = true
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Pared 30m3" unique_id=386327229]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Pared 30m3/StaticBody3D" unique_id=387946561]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-mesh = SubResource("BoxMesh_m478f")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Pared 30m3/StaticBody3D" unique_id=2115210683]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-shape = SubResource("ConvexPolygonShape3D_5bvi1")
-
-[node name="WorldMembership" type="Node" parent="Pared 30m3" unique_id=79071242]
-script = ExtResource("4_e571o")
-mode = 1
-paint_prototype_material = true
-metadata/_custom_type_script = "uid://cr2mf5ypgksws"
-
-[node name="Pared 30m4" type="Node3D" parent="." unique_id=1559708340]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -59.07547, 40.89248, -27.797806)
-metadata/_edit_group_ = true
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Pared 30m4" unique_id=1284584431]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Pared 30m4/StaticBody3D" unique_id=1295820012]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-mesh = SubResource("BoxMesh_m478f")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Pared 30m4/StaticBody3D" unique_id=1870331110]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-shape = SubResource("ConvexPolygonShape3D_5bvi1")
-
-[node name="WorldMembership" type="Node" parent="Pared 30m4" unique_id=702531978]
-script = ExtResource("4_e571o")
-mode = 1
-paint_prototype_material = true
-metadata/_custom_type_script = "uid://cr2mf5ypgksws"
-
-[node name="Pared 30m5" type="Node3D" parent="." unique_id=1023001319]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -59.07547, 25.892479, -27.797806)
-metadata/_edit_group_ = true
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Pared 30m5" unique_id=1097353739]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Pared 30m5/StaticBody3D" unique_id=521868614]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-mesh = SubResource("BoxMesh_m478f")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Pared 30m5/StaticBody3D" unique_id=1123980946]
-transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 30, 0, 0, 0)
-shape = SubResource("ConvexPolygonShape3D_5bvi1")
-
-[node name="WorldMembership" type="Node" parent="Pared 30m5" unique_id=1752839044]
-script = ExtResource("4_e571o")
-mode = 1
-paint_prototype_material = true
-metadata/_custom_type_script = "uid://cr2mf5ypgksws"
-
 [node name="Pared en L2" type="Node3D" parent="." unique_id=1596764521]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 12.480618, 54.91711, -38.18685)
 metadata/_edit_group_ = true
@@ -436,8 +356,297 @@ mode = 1
 paint_prototype_material = true
 metadata/_custom_type_script = "uid://cr2mf5ypgksws"
 
+[node name="Node3D" type="Node3D" parent="." unique_id=920963400]
+metadata/_edit_group_ = true
+
+[node name="Plataforma 10x10_20" type="StaticBody3D" parent="Node3D" unique_id=1051753737]
+transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -25.223206, 58.34264, -29.21941)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D/Plataforma 10x10_20" unique_id=997633537]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D/Plataforma 10x10_20" unique_id=932692873]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D/Plataforma 10x10_20" unique_id=312520073]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_21" type="StaticBody3D" parent="Node3D" unique_id=2068273530]
+transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -45.223206, 58.34264, -29.21941)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D/Plataforma 10x10_21" unique_id=1886488855]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D/Plataforma 10x10_21" unique_id=1764524775]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D/Plataforma 10x10_21" unique_id=1248726342]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_22" type="StaticBody3D" parent="Node3D" unique_id=16458896]
+transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -65.223206, 58.34264, -29.21941)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D/Plataforma 10x10_22" unique_id=425152096]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D/Plataforma 10x10_22" unique_id=935754734]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D/Plataforma 10x10_22" unique_id=738939703]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_23" type="StaticBody3D" parent="Node3D" unique_id=73790229]
+transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -65.223206, 38.34264, -29.21941)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D/Plataforma 10x10_23" unique_id=1080099102]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D/Plataforma 10x10_23" unique_id=1035023071]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D/Plataforma 10x10_23" unique_id=1170188187]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_24" type="StaticBody3D" parent="Node3D" unique_id=1072098776]
+transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -45.223206, 38.34264, -29.21941)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D/Plataforma 10x10_24" unique_id=1653370331]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D/Plataforma 10x10_24" unique_id=39389915]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D/Plataforma 10x10_24" unique_id=689418183]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_25" type="StaticBody3D" parent="Node3D" unique_id=1206589099]
+transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -45.223206, 18.34264, -29.21941)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D/Plataforma 10x10_25" unique_id=1579669286]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D/Plataforma 10x10_25" unique_id=1879026552]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D/Plataforma 10x10_25" unique_id=2134662818]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_26" type="StaticBody3D" parent="Node3D" unique_id=1110590262]
+transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -65.223206, 18.34264, -29.21941)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D/Plataforma 10x10_26" unique_id=791106757]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D/Plataforma 10x10_26" unique_id=576971023]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D/Plataforma 10x10_26" unique_id=1731826305]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Node3D2" type="Node3D" parent="." unique_id=201624012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.552868, 0, 25.668442)
+metadata/_edit_group_ = true
+
+[node name="Plataforma 10x10_27" type="StaticBody3D" parent="Node3D2" unique_id=283675263]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, -19.797459)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D2/Plataforma 10x10_27" unique_id=346432411]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D2/Plataforma 10x10_27" unique_id=390354408]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D2/Plataforma 10x10_27" unique_id=1675001517]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_28" type="StaticBody3D" parent="Node3D2" unique_id=1224525189]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, 0.20254135)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D2/Plataforma 10x10_28" unique_id=774493588]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D2/Plataforma 10x10_28" unique_id=1666014282]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D2/Plataforma 10x10_28" unique_id=1932065144]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Node3D5" type="Node3D" parent="." unique_id=27037358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.552868, 20, 25.668442)
+metadata/_edit_group_ = true
+
+[node name="Plataforma 10x10_27" type="StaticBody3D" parent="Node3D5" unique_id=55911949]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, -19.797459)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D5/Plataforma 10x10_27" unique_id=1076987928]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D5/Plataforma 10x10_27" unique_id=1549980052]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D5/Plataforma 10x10_27" unique_id=1055447545]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_28" type="StaticBody3D" parent="Node3D5" unique_id=160142741]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, 0.20254135)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D5/Plataforma 10x10_28" unique_id=18611109]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D5/Plataforma 10x10_28" unique_id=959112891]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D5/Plataforma 10x10_28" unique_id=998113654]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Node3D3" type="Node3D" parent="." unique_id=862931884]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68.35992, 0, 25.668442)
+metadata/_edit_group_ = true
+
+[node name="Plataforma 10x10_27" type="StaticBody3D" parent="Node3D3" unique_id=194977655]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, -19.797459)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D3/Plataforma 10x10_27" unique_id=1799211787]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D3/Plataforma 10x10_27" unique_id=207876094]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D3/Plataforma 10x10_27" unique_id=1697117626]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_28" type="StaticBody3D" parent="Node3D3" unique_id=1570781904]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, 0.20254135)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D3/Plataforma 10x10_28" unique_id=1845317028]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D3/Plataforma 10x10_28" unique_id=1550734943]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D3/Plataforma 10x10_28" unique_id=1126131095]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Node3D4" type="Node3D" parent="." unique_id=292381126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68.35992, 20, 25.668442)
+metadata/_edit_group_ = true
+
+[node name="Plataforma 10x10_27" type="StaticBody3D" parent="Node3D4" unique_id=691732835]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, -19.797459)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D4/Plataforma 10x10_27" unique_id=261360860]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D4/Plataforma 10x10_27" unique_id=861785537]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D4/Plataforma 10x10_27" unique_id=891796239]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
+[node name="Plataforma 10x10_28" type="StaticBody3D" parent="Node3D4" unique_id=1148025624]
+transform = Transform3D(-8.742278e-08, 2, -8.742278e-08, 0, -8.742278e-08, -2, -2, -8.742278e-08, 3.821371e-15, 9.3742485, 15.057579, 0.20254135)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D4/Plataforma 10x10_28" unique_id=1722293053]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+mesh = SubResource("BoxMesh_ica1u")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Node3D4/Plataforma 10x10_28" unique_id=1843009876]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_s5n7p")
+
+[node name="WorldMembership" type="Node" parent="Node3D4/Plataforma 10x10_28" unique_id=317376718]
+script = ExtResource("4_e571o")
+mode = 1
+paint_prototype_material = true
+metadata/_custom_type_script = "uid://cr2mf5ypgksws"
+
 [node name="Plataforma 10x10_16" type="StaticBody3D" parent="." unique_id=1901625673]
-transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -3.8320155, 50.51889, 2.5606098)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -3.8320155, 50.51889, 2.582199)
 metadata/_edit_group_ = true
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Plataforma 10x10_16" unique_id=955760227]
@@ -455,7 +664,7 @@ paint_prototype_material = true
 metadata/_custom_type_script = "uid://cr2mf5ypgksws"
 
 [node name="Plataforma 10x10_17" type="StaticBody3D" parent="." unique_id=1385320157]
-transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -3.8320155, 50.51889, 21.797434)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -3.8320155, 50.51889, 22.5822)
 metadata/_edit_group_ = true
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Plataforma 10x10_17" unique_id=1128401781]
@@ -473,7 +682,7 @@ paint_prototype_material = true
 metadata/_custom_type_script = "uid://cr2mf5ypgksws"
 
 [node name="Plataforma 10x10_18" type="StaticBody3D" parent="." unique_id=1025933885]
-transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -3.8320155, 50.51889, 40.570175)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -3.8320155, 50.51889, 42.5822)
 metadata/_edit_group_ = true
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Plataforma 10x10_18" unique_id=1462445797]
@@ -888,7 +1097,7 @@ paint_prototype_material = true
 metadata/_custom_type_script = "uid://cr2mf5ypgksws"
 
 [node name="Rebote recto3" type="Node3D" parent="." unique_id=1787707803]
-transform = Transform3D(0.9999996, 0, -0.0008946824, 0, 1.5, 0, 0.0008946824, 0, 0.9999996, -82.953606, 15.450404, 8.443604)
+transform = Transform3D(0.9999996, 0, -0.0008946824, 0, 1.5, 0, 0.0008946824, 0, 0.9999996, -110.56198, 15.450404, 8.443604)
 metadata/_edit_group_ = true
 
 [node name="Pared rebote 1_" type="StaticBody3D" parent="Rebote recto3" unique_id=2146482659]
@@ -964,7 +1173,7 @@ paint_prototype_material = true
 metadata/_custom_type_script = "uid://cr2mf5ypgksws"
 
 [node name="Rebote recto4" type="Node3D" parent="." unique_id=1442843144]
-transform = Transform3D(1.0999995, -3.4810046e-07, -0.0012525552, -1.4551919e-11, 2, -0.00027237472, 0.0009841506, 0.00038910657, 1.3999994, -57.915325, 18.267223, 18.294693)
+transform = Transform3D(1.0999995, -3.4810046e-07, -0.0012525552, -1.4551919e-11, 2, -0.00027237472, 0.0009841506, 0.00038910657, 1.3999994, -89.62201, 18.267223, 18.294693)
 metadata/_edit_group_ = true
 
 [node name="Pared rebote 1_" type="StaticBody3D" parent="Rebote recto4" unique_id=2126842792]
@@ -1283,7 +1492,7 @@ hide_when_inactive = false
 script = ExtResource("14_b3nvj")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1210682806]
-transform = Transform3D(18.44, 0, 0, 0, 18.44, 0, 0, 0, 18.44, -10.1521, 52, 30.358765)
+transform = Transform3D(18.44, 0, 0, 0, 18.44, 0, 0, 0, 18.44, -5.6336164, 50.781292, 32.988632)
 
 [node name="SoulGothicFreeSample0018" type="MeshInstance3D" parent="StaticBody3D" unique_id=1365449059]
 mesh = ExtResource("15_b3nvj")

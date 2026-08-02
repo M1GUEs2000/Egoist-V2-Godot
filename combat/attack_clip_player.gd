@@ -61,9 +61,13 @@ func play_attack_clip(c: AttackClip) -> void:
 	_duration = maxf(0.0, real_duration)
 	_playing = true
 
-	_animation_player.speed_scale = span / _duration if _duration > 0.0 else 1.0
-	_animation_player.play(c.clip)
-	_animation_player.seek(start, true)
+	var playback_speed := span / _duration if _duration > 0.0 else 1.0
+	# `from_end` es necesario con velocidad negativa: iniciar el clip como reproducción normal y
+	# luego hacer seek al final deja algunos AnimationPlayers detenidos en el primer frame.
+	_animation_player.speed_scale = 1.0
+	_animation_player.play(c.clip, -1.0, -playback_speed if c.play_backwards else playback_speed,
+			c.play_backwards)
+	_animation_player.seek(end if c.play_backwards else start, true)
 	set_process(true)
 
 	if _duration <= 0.0:

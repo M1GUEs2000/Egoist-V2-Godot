@@ -30,7 +30,10 @@ class_name CameraRig extends Node3D
 @export var target: Node3D
 @export var tuning: CameraTuning
 
+@onready var _camera: Camera3D = $Camera3D
+
 var _snapped := false
+var _base_fov := 0.0
 var _yaw_offset := 0.0
 var _vertical_anchor := 0.0
 var _vertical_anchor_set := false
@@ -47,6 +50,7 @@ const WALL_SIDE_MIN_SPEED := 0.5
 
 func _ready() -> void:
 	add_to_group("camera_rig")  # CameraVerticalZone me encuentra por grupo
+	_base_fov = _camera.fov
 	# El export de nodo puede llegar null (referencia rota / escena instanciada por código):
 	# fallback al grupo "player", que es el cableado nativo de Godot.
 	if target == null:
@@ -56,6 +60,7 @@ func _physics_process(delta: float) -> void:
 	if target == null or tuning == null:
 		return
 	var player := target as Player
+	_update_sprint_fov(player)
 	_update_manual_height(delta, player)
 	var enemy: EnemyBase = null
 	if player != null and player.lock_on.is_locked:
@@ -64,6 +69,11 @@ func _physics_process(delta: float) -> void:
 		_update_locked(delta, enemy)
 	else:
 		_update_free(delta, player)
+
+## El FOV es feedback visual del nivel de sprint, no una propiedad permanente del CameraTuning ni
+## de la escena. Se escala desde el valor con el que la Camera3D fue creada para no acumular cambios.
+func _update_sprint_fov(player: Player) -> void:
+	_camera.fov = _base_fov * (player.sprint_scale(PlayerSprint.CAMERA_FOV) if player != null else 1.0)
 
 func _update_free(delta: float, player: Player) -> void:
 	if not _update_wall_yaw(delta, player):

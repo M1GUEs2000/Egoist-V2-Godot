@@ -36,6 +36,11 @@ class_name AttackClip extends Resource
 ## Segundo del clip donde termina el tramo. -1 = hasta el final del clip.
 @export var end_time := -1.0
 
+## Reproduce el tramo desde `end_time` hacia `start_time`. La ventana de daño sigue midiendo
+## tiempo de reproducción: al invertir un clip hay que declarar `hitbox_open`/`hitbox_close`
+## espejados para que coincidan con el impacto visual.
+@export var play_backwards := false
+
 ## Cuanto MAS RAPIDO sale este golpe que sus vecinos, en porcentaje. 0 = la duracion que le toca por
 ## defecto (el `step_time` de la cadena, o el `swing_time` del arma); 20 = un 20% mas rapido; -50 =
 ## la mitad de velocidad, o sea el doble de largo.

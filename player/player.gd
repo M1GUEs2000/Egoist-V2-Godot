@@ -50,7 +50,10 @@ var floater: Floater
 ## Mover (primitiva vertical): recorrido por trayectoria. Se instancia por codigo en _ready.
 ## Ver combat/mover.gd.
 var mover: Mover
+## Pusher balistico de ataques: reemplaza temporalmente al Mover lineal cuando el perfil lo pide.
+var pusher: PlayerPusher
 @onready var _run_smoke: SmokeStylizedVFX = get_node_or_null("RunSmoke") as SmokeStylizedVFX
+@onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
 @onready var _sprint_trail: SprintTrail = get_node_or_null("SprintTrail") as SprintTrail
 @onready var _mesh: MeshInstance3D = get_node_or_null("Mesh") as MeshInstance3D
 
@@ -98,6 +101,12 @@ func _ready() -> void:
 	mover.name = "Mover"
 	add_child(mover)
 	mover.setup(self, floater)
+	pusher = PlayerPusher.new()
+	pusher.name = "Pusher"
+	add_child(pusher)
+	pusher.setup(self)
+	pusher.pusher_started.connect(_start_push_smoke)
+	pusher.pusher_ended.connect(_stop_push_smoke)
 	dash.setup(self, locomotion, _cancel_controlled_movement)
 	combat.setup(self)
 	arm.setup(self)
@@ -167,6 +176,7 @@ func return_to_spawn() -> void:
 	floor_slide.cancel()
 	enemy_bounce.cancel()
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
+	pusher.cancel()
 	floater.cancel_float()
 	_cancel_jump_impulse()
 	_cancel_launch_arc()
@@ -182,6 +192,17 @@ func _physics_process(delta: float) -> void:
 	if is_stunned():
 		_stop_movement_fx()
 		_tick_stunned(delta)
+		return
+
+	if pusher.is_pushing():
+		_stop_movement_fx()
+		wall_slide.cancel()
+		floor_slide.cancel()
+		enemy_bounce.cancel()
+		_start_push_smoke()  # respaldo por frame: no depende de que la señal coincida con el primer tick
+		pusher.tick(delta)
+		vertical_velocity = velocity.y
+		air_state = AirState.GROUNDED if is_on_floor() else AirState.AIRBORNE
 		return
 
 	# El nivel de sprint se actualiza antes que cualquier consumidor, y sigue corriendo durante
@@ -269,6 +290,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_jump() -> void:
 	_dodge_queued = false  # saltar descarta un dodge bufferizado pendiente
+	pusher.cancel()
 	# (swing release / begin — batch 6)
 	if World.on_solid_floor(self):
 		# Saltar desde un floor slide conserva jump_momentum_keep del slide como momentum aereo.
@@ -422,6 +444,7 @@ func _on_dodge() -> void:
 	_dodge_queued = false
 	combat.cancel_attack_routines()
 	mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
+	pusher.cancel()
 	dash.dodge()
 
 # ---- API pública (armas, pickups, combate, traversal) ----
@@ -493,6 +516,7 @@ func apply_stun(duration: float = -1.0, mode := PlayerStun.Mode.STILL,
 	floor_slide.cancel()
 	enemy_bounce.cancel()
 	mover.cancel_mover(Mover.CancelReason.STUN)  # el stun corta un launch en curso
+	pusher.cancel()
 	floater.cancel_float()  # el stun corta cualquier hang del Floater
 	dash.cancel()
 	_cancel_jump_impulse()
@@ -558,6 +582,7 @@ func request_mover(settings: MoverSettings) -> void:
 		wall_slide.cancel()
 		floor_slide.cancel()
 		enemy_bounce.cancel()
+	pusher.cancel()
 	stun.cancel()
 	dash.cancel()
 	floater.cancel_float()
@@ -565,6 +590,24 @@ func request_mover(settings: MoverSettings) -> void:
 	air_state = AirState.AIRBORNE
 	vertical_velocity = 0.0
 	mover.start_mover(settings)
+
+## Pide un arco cinematico para el Player. Solo lo llama WeaponBase al resolver el Pusher que
+## vive dentro del MoverSettings del ataque.
+func request_pusher(settings: PushSettings, direction: Vector3) -> void:
+	if settings == null:
+		return
+	_dodge_queued = false
+	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
+	wall_slide.cancel()
+	floor_slide.cancel()
+	enemy_bounce.cancel()
+	stun.cancel()
+	dash.cancel()
+	floater.cancel_float()
+	_cancel_jump_impulse()
+	air_state = AirState.AIRBORNE
+	vertical_velocity = 0.0
+	pusher.start_pusher(settings, direction)
 
 func attack_step(duration: float) -> void:
 	locomotion.attack_step(duration)
@@ -625,6 +668,7 @@ func bump(dir: Vector3, h_speed: float, v_speed: float) -> void:
 	floor_slide.cancel()
 	enemy_bounce.cancel()
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)  # un bump corta un launch en curso
+	pusher.cancel()
 	floater.cancel_float()  # un bump (knockback/rebote) corta el hang del Floater
 	dash.cancel()
 	_cancel_jump_impulse()
@@ -643,6 +687,7 @@ func force_dash(dir: Vector3, distance: float, duration: float, boost_bump_momen
 		deals_damage := false) -> void:
 	_dodge_queued = false
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
+	pusher.cancel()
 	wall_slide.cancel()
 	floor_slide.cancel()
 	enemy_bounce.cancel()
@@ -655,6 +700,7 @@ func set_dash_exit_bop(dir: Vector3, forward_speed: float, vertical_speed: float
 ## Cualquier movimiento dirigido por locomocion cancela el control vertical de combate en curso.
 func _cancel_controlled_movement() -> void:
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
+	pusher.cancel()
 	floater.cancel_float()
 	_cancel_jump_impulse()
 
@@ -715,6 +761,19 @@ func _set_run_smoke(active: bool) -> void:
 	elif _run_smoke.emitting:
 		# Cortar emision deja que las nubes vivas terminen su lifetime y dissolve, como el push.
 		_run_smoke.emitting = false
+
+## Estela del Player Pusher. Igual que PushSmoke del enemigo: las particulas quedan en mundo y al
+## terminar solo se corta la emision, para que la cola se disuelva naturalmente.
+func _start_push_smoke() -> void:
+	if _push_smoke == null:
+		return
+	if not _push_smoke.emitting:
+		_push_smoke.restart()
+		_push_smoke.emitting = true
+
+func _stop_push_smoke() -> void:
+	if _push_smoke != null:
+		_push_smoke.emitting = false
 
 ## Color del humo a sprint pleno, ya empujado a HDR. Multiplica solo el RGB: subir también el alpha
 ## saturaría la transparencia y se perdería el dissolve del emisor.

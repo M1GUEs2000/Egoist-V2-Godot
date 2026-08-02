@@ -68,6 +68,9 @@ class_name PlayerTuning extends Resource
 ## techo, asi que si este bono queda por debajo de los de wall jump / impulse, el recorte se los
 ## come y el sprint no se nota en las cadenas largas. Regla: dejarlo >= al mayor de esos dos.
 @export_range(0.0, 300.0, 1.0) var sprint_momentum_max_bonus := 40.0
+## Bono % al FOV base de la camara. Se interpola con el nivel del sprint: 10 = 60 grados pasa a
+## 66 con sprint pleno. El CameraRig conserva su FOV base y solo aplica este multiplicador visual.
+@export_range(0.0, 100.0, 1.0) var sprint_fov_bonus := 10.0
 
 @export_group("Jump")
 ## Altura de cuspide con un toque corto, en metros. Mas alto = hasta donde llega un tap; mas bajo = salto corto.
@@ -302,6 +305,12 @@ class_name PlayerTuning extends Resource
 @export var dash_distance := 4.0
 ## Duración del dash, en segundos (velocidad = distancia / duración).
 @export var dash_duration := 0.12
+## Cuántos dodges seguidos se pueden encadenar EN EL SUELO antes de quedarse sin cargas.
+## No aplica al aire: ahí sigue mandando el airdash único por salto (PlayerDash.can_airdash).
+@export_range(1, 10, 1) var dash_max_charges := 3
+## Segundos sin dashear que hacen falta para recuperar TODAS las cargas de suelo de una vez.
+## No hay cooldown entre dashes: el reloj se reinicia con cada dodge y recarga el pool entero.
+@export var dash_charge_refill_delay := 0.5
 ## Al dashear con momentum (bump) activo: multiplicador del momentum que ya traías.
 @export var dash_bump_momentum_multiplier := 1.5
 ## Al dashear con momentum: cuánto aporta la velocidad propia del dash al bump resultante.

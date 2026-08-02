@@ -13,7 +13,7 @@ size = Vector3(4, 3, 0.35)
 albedo_color = Color(0.02, 0.015, 0.02, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_stripe"]
-size = Vector3(0.35, 3.08, 0.38)
+size = Vector3(0.35, 3, 0.38)
 
 [sub_resource type="StandardMaterial3D" id="Mat_stripe_preview"]
 albedo_color = Color(0.55, 0.12, 0.95, 1)
@@ -46,42 +46,42 @@ mesh = SubResource("BoxMesh_wall")
 surface_material_override/0 = SubResource("Mat_black")
 
 [node name="StripeA" type="MeshInstance3D" parent="." unique_id=1883515715]
-transform = Transform3D(0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 0, 0, 1, -1.25, 1.5, 0.02)
+transform = Transform3D(1.0000004, 0, 0, 0, 1.1000004, 0, 0, 0, 1.1, -1.1735342, 1.5000005, -0.014999997)
 mesh = SubResource("BoxMesh_stripe")
 surface_material_override/0 = SubResource("Mat_stripe_preview")
 
-[node name="StripeB" type="MeshInstance3D" parent="." unique_id=233974313]
-transform = Transform3D(0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 0, 0, 1, 0, 1.5, 0.02)
+[node name="StripeA2" type="MeshInstance3D" parent="." unique_id=123582543]
+transform = Transform3D(1.0000004, 0, 0, 0, 1.1000004, 0, 0, 0, 1.1, -0.01911068, 1.5000005, -0.014999997)
 mesh = SubResource("BoxMesh_stripe")
 surface_material_override/0 = SubResource("Mat_stripe_preview")
 
-[node name="StripeC" type="MeshInstance3D" parent="." unique_id=1114484598]
-transform = Transform3D(0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 0, 0, 1, 1.25, 1.5, 0.02)
+[node name="StripeA3" type="MeshInstance3D" parent="." unique_id=1632236173]
+transform = Transform3D(1.0000004, 0, 0, 0, 1.1000004, 0, 0, 0, 1.1, 1.3814769, 1.5000005, -0.014999997)
 mesh = SubResource("BoxMesh_stripe")
 surface_material_override/0 = SubResource("Mat_stripe_preview")
 
 [node name="SpikeFrontA" type="MeshInstance3D" parent="." unique_id=623212773]
-transform = Transform3D(1, 0, 0, 0, 0.707107, -0.707107, 0, 0.707107, 0.707107, -1.35, 0.85, -0.45)
+transform = Transform3D(1, 0, 0, 0, 1.0000004, 0, 0, 0, 1.2001756, -1.35, 0.85, -0.012160207)
 mesh = SubResource("BoxMesh_spike")
 surface_material_override/0 = SubResource("Mat_spike")
 
 [node name="SpikeFrontB" type="MeshInstance3D" parent="." unique_id=1036268614]
-transform = Transform3D(1, 0, 0, 0, 0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 1.45, -0.45)
+transform = Transform3D(1, 0, 0, 0, 1.0000004, 0, 0, 0, 1.2001756, 0, 1.45, -0.07737079)
 mesh = SubResource("BoxMesh_spike")
 surface_material_override/0 = SubResource("Mat_spike")
 
 [node name="SpikeFrontC" type="MeshInstance3D" parent="." unique_id=1411231605]
-transform = Transform3D(1, 0, 0, 0, 0.707107, -0.707107, 0, 0.707107, 0.707107, 1.35, 2.05, -0.45)
+transform = Transform3D(1, 0, 0, 0, 1.0000004, 0, 0, 0, 1.2001756, 1.35, 2.05, -0.04974959)
 mesh = SubResource("BoxMesh_spike")
 surface_material_override/0 = SubResource("Mat_spike")
 
 [node name="SpikeBackA" type="MeshInstance3D" parent="." unique_id=346990004]
-transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, -0.7, 2.15, 0.45)
+transform = Transform3D(1, 0, 0, 0, 1.0000004, 0, 0, 0, 1.2001756, -0.7, 2.15, -0.05273722)
 mesh = SubResource("BoxMesh_spike")
 surface_material_override/0 = SubResource("Mat_back_spike")
 
 [node name="SpikeBackB" type="MeshInstance3D" parent="." unique_id=2062911638]
-transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0.7, 0.95, 0.45)
+transform = Transform3D(1, 0, 0, 0, 1.0000004, 0, 0, 0, 1.2001756, 0.7, 0.95, 0.1286588)
 mesh = SubResource("BoxMesh_spike")
 surface_material_override/0 = SubResource("Mat_back_spike")
 

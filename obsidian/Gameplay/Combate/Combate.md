@@ -127,7 +127,7 @@ Todos los momentos de gravedad del player (launcher float/fall, air stall, whiff
 - Al retunear la gravedad base, conservar el feel de un momento exige re-derivar su escala: `escala_nueva = escala_vieja x (g_vieja / g_nueva)`.
 - Al retunear velocidades verticales, la convencion es conservar el tiempo de subida y escalar la altura (si la gravedad se duplica, la velocidad se duplica).
 - Alturas/tiempos posicionales (launcher `height`/`hang_time`, `meet_height`) son independientes de la gravedad: no se convierten.
-- El arco del push de cada arma lleva su propio impulso (`PushSettings.initial_speed`) y aceleracion vertical (`PushSettings.acceleration`). El angulo admite valores negativos para empujar hacia abajo. `stop_on` usa los mismos flags de Mover (Distance, Floor, Wall, Hit); por defecto Wall esta desmarcado para permitir el rebote configurado.
+- El arco del push de cada arma lleva su propio impulso (`PushSettings.initial_speed`) y aceleracion vertical (`PushSettings.acceleration`). El angulo admite valores negativos para empujar hacia abajo. `stop_on` ofrece Floor, Wall y Hit; Wall termina el arco si esta marcado. El piso usa `floor_bounce_times` y `floor_bounce_decay_percent`: si hay botes, el arco continua hasta consumirlos todos, y cada bote reinicia el impulso hacia arriba perdiendo ese porcentaje de fuerza. Tras el ultimo contacto, `floor_slide_deceleration` frena el deslizamiento horizontal hasta velocidad 0.
 - `EnemyBase.airborne_gravity` (-20) es la gravedad propia de cada enemigo, independiente de la del player; si el mundo entero debe sentirse igual de pesado, se ajusta aparte en los prefabs.
 
 ## Trampa de migracion (Godot 4.7)

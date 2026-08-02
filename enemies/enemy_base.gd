@@ -207,10 +207,11 @@ var _bounce_gravity := -30.0
 var _launch_id := 0
 var _push_settings: PushSettings
 var _push_active := false     # hay un arco de push vivo (aun le queda presupuesto de caida)
-var _push_cut_y := 0.0        # altura a la que se agota el arco y pasa a caida vertical
-var _push_start_position := Vector3.ZERO
-var _push_distance_limit := 0.0
-var _push_bounced := false    # ya gasto su unico rebote de pared
+var _push_floor_bounces := 0      # botes de piso ya consumidos en este push
+var _push_floor_slide_active := false
+var _push_floor_slide_direction := Vector3.ZERO
+var _push_floor_slide_speed := 0.0
+var _push_floor_slide_deceleration := 0.0
 var _air_gravity := 0.0  # gravedad del vuelo actual; el push la override con su propio arco
 var _stun_tween: Tween
 var _squash_tween: Tween
@@ -436,7 +437,13 @@ func tick_base(delta: float) -> bool:
 	if _ragdolling:
 		_update_combat_state()
 		_set_run_dust(false)
-		_update_ragdoll()
+		_update_ragdoll(delta)
+		return false
+	# El slide de piso es la secuela del push: tiene prioridad sobre el vencimiento del stun y sobre
+	# la IA, o el enemigo se levantaria en el frame siguiente al aterrizaje sin recorrer nada.
+	if _push_floor_slide_active:
+		_set_run_dust(false)
+		_tick_push_floor_slide_character_body(delta)
 		return false
 	_update_combat_state()
 	if is_airborne():
@@ -674,20 +681,20 @@ func push(direction: Vector3, settings: PushSettings) -> void:
 		return
 	if settings == null:
 		settings = PushSettings.new()  # defaults seguros si el arma no configuro su push
-	# El push impone un arco balistico PROPIO (_tick_push_arc), no un Mover. Si el enemigo venia en un
+	# El push impone un arco balistico PROPIO, no un Mover. Si el enemigo venia en un
 	# Mover (ej. el air_plunge_enemy_mover que baja a la par del plunge del jugador), hay que cancelarlo:
 	# _update_airborne prioriza el Mover (mover.tick + return) y pisaria el arco antes de que corra.
 	if mover != null:
 		mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
 	_begin_airborne()
-	# Sin hang: el push es un arco balistico que sale al angulo pedido y aterriza a la distancia
-	# pedida. El arco termina al tocar el piso.
+	# Sin hang: el push es un arco balistico que sale al angulo pedido y termina por contacto.
 	_air_gravity = settings.acceleration
 	_airborne_until = World.now()
 	_cancel_air_hold()
 	_push_settings = settings
-	_push_bounced = false
-	_start_push_arc(direction.normalized(), settings.distance)
+	_push_floor_bounces = 0
+	_push_floor_slide_active = false
+	_start_push_arc(direction.normalized())
 	# Empujado = cae acostado. Un push sobre un enemigo en el piso tambien lo acuesta: entra igual
 	# a AIRBORNE (arco bajo), sigue su trayectoria y el ragdoll arranca al tocar el suelo.
 	_set_lying(true)
@@ -701,57 +708,63 @@ func _end_push() -> void:
 	if not _push_active:
 		return
 	_push_active = false
-	_stop_push_smoke()
+	# El arco termino al tocar el piso, pero el humo pertenece tambien al slide que viene despues.
+	if not _push_floor_slide_active:
+		_stop_push_smoke()
 	push_ended.emit()
 
-## Arranca un arco con impulso y aceleracion declarados en PushSettings. Cada rebote reinicia sus
-## limites desde el choque, pero conserva los mismos valores de tuning.
-func _start_push_arc(direction: Vector3, distance: float) -> void:
-	var speeds := _push_settings.initial_velocity()
+## Arranca un arco con impulso y aceleracion declarados en PushSettings.
+func _start_push_arc(direction: Vector3, speed_scale := 1.0) -> void:
+	var speeds := _push_settings.initial_velocity() * maxf(0.0, speed_scale)
 	velocity = direction * speeds.x
 	velocity.y = speeds.y
 	_push_active = true
-	_push_start_position = global_position
-	_push_distance_limit = maxf(0.0, distance)
-	# Cada rebote reinicia su propio presupuesto vertical desde donde choco.
-	_push_cut_y = global_position.y - maxf(0.0, _push_settings.fall_height)
 
-## Gastada la altura, el arco murio: se corta el horizontal y el cuerpo baja a plomo el resto.
-func _tick_push_arc() -> void:
-	if not _push_active:
-		return
-	var travelled := Vector2(global_position.x - _push_start_position.x, global_position.z - _push_start_position.z).length()
-	var reached_distance := _push_settings.stops_on(PushSettings.STOP_ON_DISTANCE) \
-		and _push_distance_limit > 0.0 and travelled >= _push_distance_limit
-	if not reached_distance and global_position.y > _push_cut_y:
-		return
-	_end_push()
-	velocity.x = 0.0
-	velocity.z = 0.0
-
-## Choque contra pared a mitad del arco: la devuelve `wall_bounce_distance` metros reflejando
-## contra la normal. Un solo bote por push (_push_bounced): con rebotes encadenados un pasillo
-## angosto deja al enemigo en ping-pong eterno, porque la distancia del bote no decae.
+## Choque contra pared: sin rebote de pared, `Stop On Wall` decide si el arco termina.
 func _tick_push_wall_bounce() -> void:
-	if not _push_active or _push_bounced or _push_settings == null:
+	if not _push_active or _push_settings == null or not _push_settings.stops_on(PushSettings.STOP_ON_WALL):
 		return
 	for i in get_slide_collision_count():
 		var normal := get_slide_collision(i).get_normal()
 		if absf(normal.y) > 0.7:
 			continue  # piso/techo: no es pared, lo resuelve el aterrizaje
-		if _push_settings.stops_on(PushSettings.STOP_ON_WALL):
-			_end_push()
-			velocity.x = 0.0
-			velocity.z = 0.0
-			return
-		if _push_settings.wall_bounce_distance <= 0.0:
-			return
-		var away := Vector3(normal.x, 0.0, normal.z)
-		if away.length_squared() < 0.0001:
-			continue
-		_push_bounced = true
-		_start_push_arc(away.normalized(), _push_settings.wall_bounce_distance)
+		_end_push()
+		velocity.x = 0.0
+		velocity.z = 0.0
 		return
+
+## Rebote contra piso: conserva la direccion horizontal y reinicia el arco hacia arriba. Tiene su
+## propio contador, asi que un push puede rebotar una vez contra pared y varias veces contra piso.
+## Con `floor_bounce_times` prendido el arco no corta en el aire; cada bote solo reduce su impulso
+## inicial segun el decay declarado por PushSettings.
+func _try_push_floor_bounce() -> bool:
+	if not _push_active or _push_settings == null:
+		return false
+	if _push_floor_bounces >= _push_settings.floor_bounce_times:
+		return false
+	var direction := Vector3(velocity.x, 0.0, velocity.z)
+	if direction.length_squared() < 0.0001:
+		return false
+	var scale := _push_settings.floor_bounce_scale(_push_floor_bounces)
+	_push_floor_bounces += 1
+	_start_push_arc(direction.normalized(), scale)
+	# Un arco que llegaba con angulo negativo igual rebota HACIA arriba.
+	velocity.y = absf(velocity.y)
+	return true
+
+## Guarda el slide que va a tomar el ragdoll al aterrizar. El arco sigue siendo dueño del aire;
+## esto se arma solo una vez que el push de verdad toca el suelo y no va a rebotar otra vez.
+func _arm_push_floor_slide() -> void:
+	if not _push_active or _push_settings == null \
+			or _push_settings.floor_slide_deceleration <= 0.0:
+		return
+	var planar := Vector3(velocity.x, 0.0, velocity.z)
+	if planar.length_squared() < 0.0001:
+		return
+	_push_floor_slide_active = true
+	_push_floor_slide_direction = planar.normalized()
+	_push_floor_slide_speed = planar.length()
+	_push_floor_slide_deceleration = maxf(0.0, _push_settings.floor_slide_deceleration)
 
 ## Base: un enemigo sin ataques no se puede parriar. GroundedEnemy lo sobreescribe consultando
 ## sus MeleeAttack (la ventana mid-swing) y, si alguno estaba en ventana, llama resolve_parry.
@@ -912,7 +925,10 @@ func _update_combat_state() -> void:
 	# mientras el enemigo seguia visiblemente por el aire. `_airborne_until` es fijo, asi que la
 	# caída arranca igual cuando termina el Floater o cuando toca piso.
 	# Generaliza lo que _do_bounce_arc ya hacia a mano para el pique del Mazo. *(2026-07-19)*
-	if combat_state == CombatState.STUNNED and World.now() >= _stunned_until and not is_airborne():
+	# El slide posterior a un push prolonga el stun de forma semantica: mientras el cuerpo siga
+	# deslizandose, no puede levantarse ni devolverle el control a la IA aunque su reloj venciera.
+	if combat_state == CombatState.STUNNED and World.now() >= _stunned_until and not is_airborne() \
+			and not _push_floor_slide_active:
 		combat_state = CombatState.NORMAL
 		_recovery_until = World.now() + post_stun_recovery_time
 		_reset_stun_reaction()
@@ -955,7 +971,6 @@ func _update_airborne(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y += _air_gravity * delta
-	_tick_push_arc()
 	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
 	velocity.x += unstack.x
 	velocity.z += unstack.z
@@ -972,6 +987,9 @@ func _update_airborne(delta: float) -> void:
 		_left_ground_once = true
 	var early_ground := use_ragdoll and _lying and _left_ground_once and sensed
 	if World.on_solid_floor(self) or early_ground:
+		if _try_push_floor_bounce():
+			return
+		_arm_push_floor_slide()
 		if _push_active and _push_settings != null \
 				and _push_settings.stops_on(PushSettings.STOP_ON_FLOOR):
 			_end_push()
@@ -1027,7 +1045,9 @@ func _land() -> void:
 	_cancel_air_hold()  # tocar el piso corta el hang, igual que en el Player
 	_bouncing = false
 	_end_push()
-	_push_bounced = false
+	_push_floor_bounces = 0
+	_push_floor_slide_active = false
+	_stop_push_smoke()
 	_air_gravity = airborne_gravity  # limpia el override del push para el proximo vuelo
 
 ## Acuesta al enemigo: la pose horizontal del vuelo (push o stun aereo). Reusa el mismo eje que
@@ -1073,6 +1093,11 @@ func _start_ragdoll() -> void:
 		# Ragdoll apagado, o escena sin nodo Ragdoll (fallback defensivo, como el resto de modulos
 		# opcionales por get_node_or_null): aterriza de pie. _set_lying (no `_lying = false` a secas)
 		# porque hay que DESHACER la pose acostada del vuelo; sin eso el cuerpo camina horizontal.
+		if _push_floor_slide_active:
+			air_state = AirState.GROUNDED
+			velocity.y = 0.0
+			_end_push()
+			return
 		_set_lying(false)
 		_land()
 		return
@@ -1100,13 +1125,53 @@ func _start_ragdoll() -> void:
 	velocity = Vector3.ZERO
 	_refresh_visual_state()
 
-func _update_ragdoll() -> void:
+func _update_ragdoll(delta: float) -> void:
 	if ragdoll_body != null:
+		_tick_push_floor_slide(delta)
 		# El cuerpo (Hurtbox, luz, chispas) sigue al ragdoll en el plano mientras rueda.
 		global_position.x = ragdoll_body.global_position.x
 		global_position.z = ragdoll_body.global_position.z
 	if World.now() >= _ragdoll_until:
 		_end_ragdoll()
+
+## Controla el movimiento horizontal del ragdoll despues de que un push aterriza. La fisica sigue
+## resolviendo el contacto vertical y el giro; solo imponemos el plano para tener un knob de feel
+## estable en vez de depender de la friccion del RigidBody.
+func _tick_push_floor_slide(delta: float) -> void:
+	if not _push_floor_slide_active or ragdoll_body == null:
+		return
+	_push_floor_slide_speed = move_toward(_push_floor_slide_speed, 0.0,
+			_push_floor_slide_deceleration * delta)
+	if _push_floor_slide_speed <= 0.0:
+		_push_floor_slide_active = false
+		_stop_push_smoke()
+		var deceleration_stopped_velocity := ragdoll_body.linear_velocity
+		deceleration_stopped_velocity.x = 0.0
+		deceleration_stopped_velocity.z = 0.0
+		ragdoll_body.linear_velocity = deceleration_stopped_velocity
+		return
+	var planar_velocity := _push_floor_slide_direction * _push_floor_slide_speed
+	var ragdoll_velocity := ragdoll_body.linear_velocity
+	ragdoll_velocity.x = planar_velocity.x
+	ragdoll_velocity.z = planar_velocity.z
+	ragdoll_body.linear_velocity = ragdoll_velocity
+
+## Variante sin ragdoll: conserva la pose acostada del CharacterBody y aplica los mismos knobs
+## de frenada. Asi el feel del push no depende de que el prefab active fisica de ragdoll.
+func _tick_push_floor_slide_character_body(delta: float) -> void:
+	_push_floor_slide_speed = move_toward(_push_floor_slide_speed, 0.0,
+			_push_floor_slide_deceleration * delta)
+	if _push_floor_slide_speed <= 0.0:
+		_finish_push_floor_slide_character_body()
+		return
+	velocity = _push_floor_slide_direction * _push_floor_slide_speed
+	move_and_slide()
+
+func _finish_push_floor_slide_character_body() -> void:
+	_push_floor_slide_active = false
+	_stop_push_smoke()
+	_set_lying(false)
+	_land()
 
 ## El ragdoll fisico sigue siendo una capsula por ahora, pero su visual es el maniqui UAL. Se deja
 ## congelado en una pose de impacto para que ruede como un cuerpo y no como una capsula visible.
@@ -1142,6 +1207,8 @@ func _freeze_ragdoll_for_stun() -> void:
 ## Visual. NO endereza: el que llama decide (getup normal o re-launch para juggle). Devuelve la
 ## posicion donde estaba el ragdoll.
 func _restore_body_from_ragdoll() -> Vector3:
+	_push_floor_slide_active = false
+	_stop_push_smoke()
 	var rest := ragdoll_body.global_position if ragdoll_body != null else global_position
 	if ragdoll_body != null:
 		ragdoll_body.freeze = true

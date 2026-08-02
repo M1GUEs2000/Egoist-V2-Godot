@@ -209,8 +209,11 @@ class_name SwordTuning extends WeaponTuning
 
 @export_subgroup("Coreografia e input", "tap_forward_y_")
 ## Segundos para pulsar Y despues de un tap que se acerca al objetivo lockeado. 0 desactiva
-## el gesto. Reusa la vuelta final de la rama espera; en aire ademas arma el push del Enemy.
+## el gesto. En aire usa el launcher invertido y ademas arma el push del Enemy.
 @export var tap_forward_y_window := 0.15
+## Barras que cuesta mantener RT al usar tap adelante + Y. Si no alcanza, conserva las 2 vueltas
+## normales; pagando usa las 4 repeticiones declaradas por la AttackSequence aerea.
+@export_range(0.0, 5.0, 0.05) var tap_forward_y_meter_cost := 0.5
 
 @export_group("Tap Y atras — launcher / plunge", "tap_back_y_")
 ## SUELO: sigue siendo un perfil suelto y no una secuencia. Es el unico gesto de la Espada que sale

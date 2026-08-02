@@ -28,7 +28,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | Tap atras + X (lock-on) | Animacion del launcher con golpe de hoja normal y retroceso del Player; no eleva ni mueve al enemigo. Si RT esta presionado al llegar X dentro de `tap_back_x_window`, gasta medio meter, el retroceso sale mas lejos y mas rapido, y dispara un proyectil al terminar. |
 | Y cargado            | Launcher. Area pequena/media. Gasta 1 barra (con kill window, como el X cargado); sin barra cae al tap normal. *(2026-07-28: antes era gratis)* |
 | Tap atras + Y (lock-on) | Launcher sin gastar barra que eleva solo al enemigo. "Atras" se calcula alejandose del objetivo lockeado y Y debe llegar dentro de `tap_back_y_window`; al iniciar, el Player vuelve a encarar al objetivo y limpia su momentum horizontal. |
-| Tap adelante + Y (lock-on) | Vuelta final de `X X espera X X`: avanza al Player hacia el objetivo bloqueado, sin empujar al enemigo. Y debe llegar dentro de `tap_forward_y_window`. |
+| Tap adelante + Y (lock-on) | En aire reproduce el launcher al reves: 2 golpes normales o 4 al mantener RT (cuesta 0.5 barras); el tercer remate usa un Pusher curvo para el Player y empuja al enemigo. El Pusher solo sale si esa ventana conecto; `pusher_at` decide si sale junto o despues del push enemigo. Y debe llegar dentro de `tap_forward_y_window`. |
 | Y cargado sweet spot | Golpe hacia arriba que sube a los enemigos un poco. Despues te elevas con otro Y. Aumenta un poco el AOE.                  |
 
 ## Aereo

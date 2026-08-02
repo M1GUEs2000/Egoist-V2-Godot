@@ -8,6 +8,7 @@ class_name HUD extends CanvasLayer
 @onready var _meter_bars: HBoxContainer = $Root/VBox/MeterBars
 @onready var _double_jump_icon: Label = $Root/VBox/AirResourceRow/DoubleJumpIcon
 @onready var _airdash_icon: Label = $Root/VBox/AirResourceRow/AirDashIcon
+@onready var _dash_charge_row: HBoxContainer = $Root/VBox/DashChargeRow
 @onready var _arm_tap_row: HBoxContainer = $Root/VBox/ArmTapRow
 @onready var _state_label: Label = $Root/VBox/StateLabel
 @onready var _loadout_menu: ActionLoadoutMenu = $ActionLoadoutMenu
@@ -20,6 +21,11 @@ const AIR_RESOURCE_INACTIVE_ALPHA := 0.35
 const ARM_TAP_COLOR := Color(0.62, 0.25, 0.95)
 const ARM_TAP_SPENT_COLOR := Color(0.32, 0.34, 0.36, 0.35)
 const ARM_TAP_ICON_SIZE := Vector2(16.0, 16.0)
+
+## Un icono por dodge de suelo disponible (ver PlayerDash.charges_changed). Mismo patrón que los
+## iconos del brazo, pero pintados desde World: el color del dash tiene una sola fuente de verdad.
+const DASH_CHARGE_SPENT_COLOR := Color(0.32, 0.34, 0.36, 0.35)
+const DASH_CHARGE_ICON_SIZE := Vector2(16.0, 16.0)
 
 ## Preview del cargado: las barras que el ataque en curso va a consumir laten sobre el meter. El
 ## color lo trae el arma (WeaponBase.charge_glow_color), así el meter late del mismo tono que la
@@ -34,6 +40,7 @@ var _meter: PlayerMeter
 var _meter_segments: Array[ProgressBar] = []
 var _meter_spend_overlays: Array[ColorRect] = []
 var _arm_tap_icons: Array[ColorRect] = []
+var _dash_charge_icons: Array[ColorRect] = []
 ## Barras que consumirá el cargado en curso (0 = nadie está cargando) y color de su glow.
 var _spend_preview := 0.0
 var _spend_color := Color.WHITE
@@ -65,6 +72,8 @@ func _bind_player() -> void:
 		player.double_jump_changed.connect(_on_double_jump_changed)
 	if player.dash != null and not player.dash.airdash_changed.is_connected(_on_airdash_changed):
 		player.dash.airdash_changed.connect(_on_airdash_changed)
+	if player.dash != null and not player.dash.charges_changed.is_connected(_on_dash_charges_changed):
+		player.dash.charges_changed.connect(_on_dash_charges_changed)
 	if player.arm != null and not player.arm.taps_changed.is_connected(_on_arm_taps_changed):
 		player.arm.taps_changed.connect(_on_arm_taps_changed)
 	if player.combat != null and not player.combat.charge_meter_preview_changed.is_connected(
@@ -74,6 +83,8 @@ func _bind_player() -> void:
 	_update_health()
 	_on_meter_changed(_meter.meter(), _meter.bars())
 	_update_air_resource_icons()
+	if player.dash != null:
+		_on_dash_charges_changed(player.dash.charges_available(), player.dash.max_charges())
 	if player.arm != null:
 		_on_arm_taps_changed(player.arm.taps_available(), player.arm.max_taps())
 	if _loadout_menu != null:
@@ -189,6 +200,30 @@ func _update_meter_spend_overlays() -> void:
 		overlay.offset_top = 0.0
 		overlay.offset_bottom = 0.0
 		overlay.color = Color(_spend_color.r, _spend_color.g, _spend_color.b, overlay.color.a)
+
+## Un icono verde por dodge de suelo: encendidos los que quedan, apagados los gastados. Como el pool
+## se recarga entero, los apagados se encienden todos juntos al cumplirse la ventana sin dashear.
+func _on_dash_charges_changed(available: int, max_charges: int) -> void:
+	if _dash_charge_icons.size() != max_charges:
+		_rebuild_dash_charges(max_charges)
+	for index in range(_dash_charge_icons.size()):
+		_dash_charge_icons[index].color = World.COLOR_TRAVERSAL_DASH if index < available \
+				else DASH_CHARGE_SPENT_COLOR
+
+func _rebuild_dash_charges(max_charges: int) -> void:
+	for icon in _dash_charge_icons:
+		icon.queue_free()
+	_dash_charge_icons.clear()
+
+	for index in range(max_charges):
+		var icon := ColorRect.new()
+		icon.name = "DashChargeIcon%d" % (index + 1)
+		icon.color = World.COLOR_TRAVERSAL_DASH
+		icon.custom_minimum_size = DASH_CHARGE_ICON_SIZE
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dash_charge_row.add_child(icon)
+		_dash_charge_icons.append(icon)
 
 ## Un icono morado por golpe de brazo: encendidos los que quedan, apagados los gastados. Mientras
 ## corre el cooldown quedan todos apagados y se encienden de golpe al recuperarse.

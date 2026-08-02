@@ -53,6 +53,10 @@ var _player: Player
 var _window_hits: Array[Hurtbox] = []
 ## PushSettings de la ventana en curso una vez cumplido su delay (null = sin armar).
 var _armed_push: PushSettings
+## Pusher del Player pendiente: solo se cobra si esta misma ventana conecto contra un empujable.
+var _armed_player_pusher: PushSettings
+var _armed_player_pusher_direction := Vector3.ZERO
+var _armed_player_pusher_window_id := -1
 var _shared_dedup: Array[Hurtbox] = []
 var _window_id := 0
 var _routine_id := 0
@@ -674,6 +678,43 @@ func arm_push(settings: PushSettings, delay: float) -> void:
 	_armed_push = settings
 	_push_window_hits(settings)
 
+## Arma el arco del Player, pero solo lo cobra si esta ventana conecto contra un enemigo empujable.
+## Asi un swing al aire no activa el arco, y la direccion queda congelada durante el retraso.
+func arm_player_pusher(mover_settings: MoverSettings, delay: float) -> void:
+	if mover_settings == null or mover_settings.pusher == null:
+		return
+	var direction := mover_settings.aimed_direction
+	if direction.length_squared() < 0.0001:
+		direction = mover_settings.direction_vector(_player.forward())
+	if direction.length_squared() < 0.0001:
+		return
+	var id := _routine_id
+	await wait_seconds(delay)
+	if not is_routine_current(id):
+		return
+	_armed_player_pusher = mover_settings.pusher
+	_armed_player_pusher_direction = direction
+	_armed_player_pusher_window_id = _window_id
+	_try_trigger_player_pusher()
+
+## Cobra el Pusher una sola vez si este golpe de verdad toco un receptor que admite Push.
+func _try_trigger_player_pusher() -> void:
+	if _armed_player_pusher == null or _armed_player_pusher_window_id != _window_id:
+		return
+	for hurtbox in _window_hits:
+		if not is_instance_valid(hurtbox):
+			continue
+		var target: Node = hurtbox.owner_node
+		if not is_instance_valid(target) or not target.has_method("push"):
+			continue
+		var settings := _armed_player_pusher
+		var direction := _armed_player_pusher_direction
+		_armed_player_pusher = null
+		_armed_player_pusher_direction = Vector3.ZERO
+		_armed_player_pusher_window_id = -1
+		_player.request_pusher(settings, direction)
+		return
+
 ## Empuja a los golpeados de la ventana en curso.
 func _push_window_hits(settings: PushSettings) -> void:
 	for hurtbox in _window_hits.duplicate():
@@ -726,6 +767,7 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 	_window_hits.append(hurtbox)
 	if _armed_push != null:
 		_push_target(hurtbox, _armed_push)
+	_try_trigger_player_pusher()
 	# Recorrido ON_HIT del perfil: sale para cualquier golpe del arma sin que la rutina pida nada,
 	# así prenderlo o apagarlo es solo poner/sacar el Mover en el inspector.
 	request_profile_enemy_travel(hurtbox)
@@ -833,6 +875,11 @@ func run_attack_movement(profile: AttackMovementProfile, routine_id: int,
 	if profile.enemy_push != null:
 		var base := duration if duration > 0.0 else tuning.swing_time
 		arm_push(profile.enemy_push, base * profile.enemy_push_at)
+	# El Pusher del Player vive dentro de SU MoverSettings: asi comparte el perfil de movimiento
+	# del golpe, pero su arco no se confunde con el Mover lineal ni con el Push del Enemy.
+	if profile.player_travel != null and profile.player_travel.pusher != null:
+		var player_push_base := duration if duration > 0.0 else tuning.swing_time
+		arm_player_pusher(profile.player_travel, player_push_base * profile.player_travel.pusher_at)
 	if not start_player_now:
 		return false
 	if profile.player_travel_at_window_end:
@@ -847,6 +894,10 @@ func _profile_is_payable(profile: AttackMovementProfile, with_meter: bool) -> bo
 func _start_player_travel(profile: AttackMovementProfile, with_meter: bool) -> bool:
 	var started := false
 	if profile.player_travel != null:
+		# Un perfil con Pusher ya se programo arriba. No iniciar tambien el Mover lineal: ambos
+		# escribirian velocity y la curva perderia su trayectoria.
+		if profile.player_travel.pusher != null:
+			return true
 		var travel := _resolve_travel(profile, with_meter)
 		if travel != null:
 			_player.request_mover(travel)
@@ -1076,7 +1127,10 @@ func run_vertical_window_from_profile(hitbox: Hitbox, profile: AttackMovementPro
 	var player_mover: MoverSettings = null
 	var enemy_mover: MoverSettings = null
 	if profile != null and _profile_is_payable(profile, with_meter):
-		if profile.player_travel != null:
+		# El Pusher ya fue armado por run_attack_movement y espera una conexion. Esta ventana
+		# vertical no puede pedir ademas su Mover lineal: al abrir cerca del objetivo lo iniciaba,
+		# elevaba al Player y luego pisaba/cancelaba el arco del Pusher.
+		if profile.player_travel != null and profile.player_travel.pusher == null:
 			player_mover = _resolve_travel(profile, with_meter)
 		if profile.enemy_travel_at == AttackMovementProfile.EnemyTravelAt.BEFORE_DAMAGE:
 			enemy_mover = profile.enemy_travel
@@ -1116,6 +1170,9 @@ func begin_routine() -> int:
 	end_damage_window()
 	end_vertical_window()
 	_armed_push = null
+	_armed_player_pusher = null
+	_armed_player_pusher_direction = Vector3.ZERO
+	_armed_player_pusher_window_id = -1
 	_combo_playing = false
 	_combo_window_open = false
 	_combo_auto = false

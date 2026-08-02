@@ -13,7 +13,7 @@
 [ext_resource type="PackedScene" uid="uid://b3svs3jmxxk1q" path="res://world/blocks/spike_wall.tscn" id="13_spike_wall"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="14_occlusion"]
 [ext_resource type="PackedScene" uid="uid://ddiwctuct5igd" path="res://enemies/ranged_dead.tscn" id="15_ranged_dead"]
-[ext_resource type="PackedScene" path="res://enemies/flying_enemy.tscn" id="16_flying_enemy"]
+[ext_resource type="PackedScene" uid="uid://yxqtvxwuiily" path="res://enemies/flying_enemy.tscn" id="16_flying_enemy"]
 [ext_resource type="PackedScene" uid="uid://b6jcfprab47c1" path="res://enemies/world_switch_enemy.tscn" id="16_world_switch_enemy"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="17_world_scan"]
 [ext_resource type="PackedScene" path="res://enemies/ultra_aggressive_enemy.tscn" id="18_ultra_aggressive"]

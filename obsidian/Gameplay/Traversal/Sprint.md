@@ -89,6 +89,7 @@ Cada canal tiene su porcentaje propio, asi se decide por separado cuanto le entr
 | `WALL_JUMP_V` | `sprint_wall_jump_v_bonus` | Salida vertical del rebote (min y max). |
 | `WALL_IMPULSE` | `sprint_wall_impulse_bonus` | Carril Wall Impulse entero: arranque, aceleracion y techo. |
 | `MOMENTUM_MAX` | `sprint_momentum_max_bonus` | Techo global de momentum. |
+| `CAMERA_FOV` | `sprint_fov_bonus` | FOV de la camara; es feedback visual y escala desde el FOV base de la escena. |
 
 **Los rangos se escalan enteros (min y max), no solo el techo.** Escalar solo el max cambiaria la *forma* de la progresion y no solo su magnitud.
 

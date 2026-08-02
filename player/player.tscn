@@ -77,6 +77,37 @@ scale_curve = SubResource("CurveTex_player_smoke_scale")
 color_ramp = SubResource("GradTex_player_smoke")
 alpha_curve = SubResource("CurveTex_player_smoke_alpha")
 
+[sub_resource type="Curve" id="Curve_player_push_alpha"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.2, 0.95), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTex_player_push_alpha"]
+curve = SubResource("Curve_player_push_alpha")
+
+[sub_resource type="Curve" id="Curve_player_push_scale"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.9), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTex_player_push_scale"]
+curve = SubResource("Curve_player_push_scale")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_player_push_smoke"]
+particle_flag_rotate_y = true
+emission_shape = 1
+emission_sphere_radius = 0.22
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 1, 0)
+initial_velocity_min = 0.2
+initial_velocity_max = 0.6
+gravity = Vector3(0, 0, 0)
+damping_min = 1.2
+damping_max = 2.5
+scale_min = 0.5
+scale_max = 0.7
+scale_curve = SubResource("CurveTex_player_push_scale")
+alpha_curve = SubResource("CurveTex_player_push_alpha")
+
 [sub_resource type="ParticleProcessMaterial" id="PPM_wall_slide_smoke"]
 particle_flag_rotate_y = true
 emission_shape = 1
@@ -202,6 +233,15 @@ lifetime = 0.38
 local_coords = false
 randomness = 0.4
 process_material = SubResource("PPM_run_smoke")
+
+[node name="PushSmoke" parent="." instance=ExtResource("28_smoke")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+emitting = false
+amount = 34
+lifetime = 0.6
+local_coords = false
+randomness = 0.4
+process_material = SubResource("PPM_player_push_smoke")
 
 [node name="WallSlideSmoke" parent="." unique_id=1402134054 instance=ExtResource("28_smoke")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

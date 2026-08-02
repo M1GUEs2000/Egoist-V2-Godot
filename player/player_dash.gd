@@ -7,6 +7,9 @@ class_name PlayerDash extends Node3D
 ## de v1). El dodge de esquivar choca con enemigos y objetos, no los traspasa.
 
 signal airdash_changed(available: bool)
+## Cambio en la reserva de dodges de SUELO. Lo escucha el HUD para dibujar un icono por carga
+## (mismo patrón que PlayerArm.taps_changed).
+signal charges_changed(available: int, max_charges: int)
 
 var is_dashing := false
 
@@ -21,6 +24,11 @@ var _active_duration := 0.01
 var _iframe_timer := 0.0
 var _exit_bop_velocity := Vector3.ZERO
 var _exit_bop_vertical_speed := 0.0
+## Cargas de suelo gastadas. El aire NO las toca: allá manda `_can_airdash` (uno por salto).
+var _charges_used := 0
+## Instante en que vuelve el pool ENTERO. Cada dodge de suelo lo re-arma, así que no es un
+## cooldown por carga: es una ventana de inactividad (ver _refresh_charges).
+var _refill_at := -999.0
 
 @onready var _hitbox: Hitbox = $DashHitbox
 @onready var _hitbox_shape: CollisionShape3D = $DashHitbox/CollisionShape3D
@@ -63,17 +71,51 @@ func restore_airdash() -> void:
 func can_airdash() -> bool:
 	return _can_airdash
 
+## Dodges de suelo que quedan en la reserva.
+func charges_available() -> int:
+	return maxi(0, max_charges() - _charges_used)
+
+func max_charges() -> int:
+	if _body == null or _body.tuning == null:
+		return 1
+	return _body.tuning.dash_max_charges
+
+## Recuperación del pool de suelo: NO hay cooldown entre dashes ni recarga de a una. Basta con
+## pasar `dash_charge_refill_delay` segundos sin dodgear para que vuelvan TODAS las cargas de
+## golpe, se haya gastado una o el pool entero.
+## Vive en _process (y no colgado del dodge) por lo mismo que PlayerArm._refresh_regen: el guard
+## de `dodge()` corta antes de llegar a gastar cuando no queda margen, así que si la recuperación
+## dependiera de un dodge el jugador quedaría sin dash para siempre al agotarse.
+func _process(_delta: float) -> void:
+	if _charges_used <= 0 or World.now() < _refill_at:
+		return
+	_charges_used = 0
+	charges_changed.emit(charges_available(), max_charges())
+
+func _spend_charge() -> void:
+	_charges_used = mini(_charges_used + 1, max_charges())
+	_refill_at = World.now() + _body.tuning.dash_charge_refill_delay
+	charges_changed.emit(charges_available(), max_charges())
+
 func cancel() -> void:
 	if is_dashing:
 		_end_dash()
 
 ## Esquiva del jugador (el dueño ya soltó el swing si lo había).
 func dodge() -> void:
-	_body.fire_action_world_switch()
-	# En el aire: un solo airdash por salto. En el piso: dash libre.
-	if not _body.is_on_floor():
-		if not _can_airdash:
+	# En el aire: un solo airdash por salto. En el piso: pool de `dash_max_charges` seguidos,
+	# sin cooldown entre ellos, que se recarga entero tras `dash_charge_refill_delay` sin dodgear.
+	# Los dos gates van ANTES del world switch: un dodge que no sale no dispara el modificador.
+	var grounded := _body.is_on_floor()
+	if grounded:
+		if charges_available() <= 0:
 			return
+	elif not _can_airdash:
+		return
+	_body.fire_action_world_switch()
+	if grounded:
+		_spend_charge()
+	else:
 		_set_airdash_available(false)
 	# El dodge golpea SOLO si había barra: spend_dash devuelve si alcanzaba el coste
 	# (igual mueve sin barra, solo que sin daño).

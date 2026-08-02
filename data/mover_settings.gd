@@ -86,3 +86,12 @@ func direction_vector(player_forward: Vector3) -> Vector3:
 ## fall_scale del Floater que se pide al terminar: 0.0 = hold total, 1.0 = gravedad normal,
 ## intermedio = deriva lenta (ver combat/floater.gd). Solo aplica si float_duration > 0.
 @export_range(0.0, 1.0) var float_fall_scale := 0.0
+
+@export_group("Pusher del Player")
+## Arco balistico opcional para el Player. Reemplaza este Mover lineal por un Pusher con los
+## mismos datos que usa el enemigo; null conserva el recorrido normal.
+@export var pusher: PushSettings
+## Multiplicador de la duracion del golpe en que arranca el Pusher. 1.0 coincide con un Enemy
+## Push At en 1.0; bajar este valor lo adelanta y subirlo por encima del valor enemigo lo retrasa.
+## El rango llega a 2 para poder detonarlo DESPUES aun si Enemy Push At esta en 1.0.
+@export_range(0.0, 2.0, 0.05) var pusher_at := 1.0

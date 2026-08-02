@@ -34,6 +34,7 @@ const WALL_JUMP_H := &"wall_jump_h"
 const WALL_JUMP_V := &"wall_jump_v"
 const WALL_IMPULSE := &"wall_impulse"
 const MOMENTUM_MAX := &"momentum_max"
+const CAMERA_FOV := &"camera_fov"
 
 signal level_changed(level: float)
 
@@ -111,4 +112,6 @@ func _bonus_percent(channel: StringName) -> float:
 			return t.sprint_wall_impulse_bonus
 		MOMENTUM_MAX:
 			return t.sprint_momentum_max_bonus
+		CAMERA_FOV:
+			return t.sprint_fov_bonus
 	return 0.0

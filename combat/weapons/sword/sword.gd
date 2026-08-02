@@ -349,9 +349,20 @@ func _run_forward_y_push() -> void:
 	_player.locomotion.lock_facing(tuning.swing_time)
 	_player.locomotion.lock_movement(tuning.swing_time)
 	_player.bump_velocity = Vector3.ZERO
-	var sequence: AttackSequence = _t().tap_forward_y_air_sequence if _player.is_airborne() \
+	var airborne := _player.is_airborne()
+	var with_meter := _try_spend_forward_y_meter() if airborne else false
+	var sequence: AttackSequence = _t().tap_forward_y_air_sequence if airborne \
 			else _t().tap_forward_y_ground_sequence
-	run_attack_sequence(&"tap_forward_y", sequence)
+	if with_meter:
+		_play_tap_x_meter_flash(sequence)
+	run_attack_sequence(&"tap_forward_y", sequence, with_meter)
+
+## RT es el boton de gasto de meter tambien para este gesto. La variante terrestre no declara
+## repeticiones distintas, asi que pagar solo altera la secuencia aerea que las tiene.
+func _try_spend_forward_y_meter() -> bool:
+	if not Input.is_action_pressed("meter_button"):
+		return false
+	return _player.meter.spend_bars(_t().tap_forward_y_meter_cost)
 
 ## Tap adelante + X: vueltas puras, sin Mover ni proyectil. En aire sostiene a ambos cuerpos
 ## con el Floater propio. RT solo usa la cantidad mejorada.
@@ -447,8 +458,9 @@ func _try_spend_tap_x_meter() -> bool:
 		return false
 	return true
 
-## El brillo usa el mismo reloj que el runner: cambiar pasos, repeticiones o RT Animation Speed
-## Bonus cambia automaticamente su duracion, sin otro slider que pueda quedar desincronizado.
+## El brillo de un tap direccional pagado usa el mismo reloj que el runner: cambiar pasos,
+## repeticiones o RT Animation Speed Bonus cambia automaticamente su duracion, sin otro slider que
+## pueda quedar desincronizado. X e Y comparten el feedback visual de gasto de meter.
 func _play_tap_x_meter_flash(sequence: AttackSequence) -> void:
 	_player.play_combat_flash(_t().tap_x_meter_flash_color, _t().tap_x_meter_flash_energy,
 			automatic_sequence_duration(sequence, true))
