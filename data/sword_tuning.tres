@@ -20,6 +20,7 @@
 [ext_resource type="Resource" uid="uid://ci25uuosadjik" path="res://data/sword_tap_forward_y_ground.tres" id="15_tap_fwd_y_ground"]
 [ext_resource type="Resource" uid="uid://cj54aytla6ylx" path="res://data/sword_tap_forward_y_air.tres" id="16_tap_fwd_y_air"]
 [ext_resource type="Resource" uid="uid://cqxame12hd5js" path="res://data/sword_tap_back_y_air.tres" id="17_tap_back_y_air"]
+[ext_resource type="PackedScene" uid="uid://cdaqq8pwbm647" path="res://visual/vfx_sword_slash.tscn" id="18_slash"]
 
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
@@ -95,7 +96,6 @@ metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 script = ExtResource("6_movement")
 rt_animation_speed_bonus = 100.0
 rt_only = true
-rt_fires_projectile = true
 rt_projectile_enemy_mover = SubResource("Resource_474jx")
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
@@ -103,6 +103,8 @@ metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 script = ExtResource("13_c06jm")
 clip = SubResource("Resource_3s0nb")
 movement = SubResource("Resource_r4f4r")
+fires_projectile = true
+projectile_at = 0.5
 metadata/_custom_type_script = "uid://b1755lpansqbo"
 
 [sub_resource type="Resource" id="Resource_73axi"]
@@ -161,7 +163,6 @@ metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 script = ExtResource("6_movement")
 rt_animation_speed_bonus = 100.0
 rt_only = true
-rt_fires_projectile = true
 rt_projectile_enemy_mover = SubResource("Resource_y3e10")
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
@@ -170,6 +171,7 @@ script = ExtResource("13_c06jm")
 clip = SubResource("Resource_ov34f")
 movement = SubResource("Resource_f61fr")
 fires_projectile = true
+projectile_at = 0.5
 metadata/_custom_type_script = "uid://b1755lpansqbo"
 
 [sub_resource type="Resource" id="Resource_6vrif"]
@@ -207,8 +209,7 @@ tap_forward_x_air_sequence = ExtResource("12_tap_fwd_x_air")
 tap_back_x_ground_sequence = SubResource("Resource_6vrif")
 tap_back_x_air_sequence = SubResource("Resource_73axi")
 tap_x_meter_flash_energy = 2.7
-tap_x_meter_projectile_radius = 0.3
-tap_x_meter_projectile_energy = 5.0
+tap_x_meter_projectile_scene = ExtResource("18_slash")
 tap_forward_y_ground_sequence = ExtResource("15_tap_fwd_y_ground")
 tap_forward_y_air_sequence = ExtResource("16_tap_fwd_y_air")
 tap_back_y_ground = SubResource("Resource_profile_tap_back_y_ground")

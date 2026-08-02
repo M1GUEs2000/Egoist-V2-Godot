@@ -177,24 +177,29 @@ class_name SwordTuning extends WeaponTuning
 @export_range(0.0, 12.0, 0.1) var tap_x_meter_flash_energy := 5.0
 
 @export_group("Tap X direccional — proyectil", "tap_x_meter_projectile_")
-## Valores visuales y ofensivos compartidos. Cada ataque que dispara define su launcher junto a
-## sus propios perfiles; el proyectil no decide cuanto eleva al Enemy.
+## Valores de vuelo y dano compartidos. Cada ataque que dispara define su launcher junto a sus
+## propios perfiles; el proyectil no decide cuanto eleva al Enemy.
+##
+## La onda de corte que sale hoy (`visual/vfx_sword_slash.tscn`): un `Projectile` con `pierce`, su
+## CollisionShape3D propio y la media luna procedural de `vfx_slash_wave.gdshader`.
+## Va como PackedScene y no armada por codigo para cumplir el contrato de VFX del proyecto: cambiar
+## el efecto es cambiar este campo, y su FORMA (tamano del hitbox, ancho del arco, color, brillo) se
+## tunea abriendo la escena, no con campos duplicados aca.
+@export var tap_x_meter_projectile_scene: PackedScene
 ## Velocidad del proyectil, en m/s.
 @export var tap_x_meter_projectile_speed := 22.0
-## Grados por segundo de homing hacia el target bloqueado. 0 = recto.
-@export var tap_x_meter_projectile_turn_rate := 180.0
+## Grados por segundo de homing hacia el target bloqueado. 0 = recto, que es lo que quiere una onda
+## de corte: la direccion la elige el gesto y el jugador apunta con el.
+@export var tap_x_meter_projectile_turn_rate := 0.0
 ## Daño del proyectil ofensivo. El stun reutiliza el `stun` de la Espada.
 @export var tap_x_meter_projectile_damage := 3.0
 ## Segundos antes de destruir el proyectil si no impacta.
 @export var tap_x_meter_projectile_lifetime := 1.5
-## Radio de colision y del mesh esferico del proyectil, en metros.
-@export var tap_x_meter_projectile_radius := 0.22
+## Escala de la escena del proyectil. 1 = el tamano con el que esta autorada.
+@export_range(0.1, 4.0, 0.05) var tap_x_meter_projectile_scale := 1.0
 ## Avance y altura del origen respecto al Player, en metros.
 @export var tap_x_meter_projectile_forward_offset := 1.1
 @export var tap_x_meter_projectile_height := 1.0
-## Color HDR y energia del proyectil. El RGB se escala con la energia para producir bloom.
-@export var tap_x_meter_projectile_color := Color(0.2, 0.9, 1.0)
-@export_range(0.0, 12.0, 0.1) var tap_x_meter_projectile_energy := 3.0
 
 @export_group("Tap Y adelante — avance con vuelta", "tap_forward_y_")
 ## El gesto entero como datos, UNO POR TRAMO. El paso trae el clip y su `movement`: el avance del

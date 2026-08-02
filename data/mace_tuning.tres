@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="3_push"]
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="4_mover"]
 [ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="5_floater"]
+[ext_resource type="PackedScene" path="res://visual/vfx_mace_impact.tscn" id="6_hit_vfx"]
 
 [sub_resource type="Resource" id="Resource_maceairfreeze"]
 script = ExtResource("2_stun")
@@ -19,7 +20,6 @@ fall_scale = 0.15
 
 [sub_resource type="Resource" id="Resource_macefinalpush"]
 script = ExtResource("3_push")
-distance = 22.0
 angle_degrees = 34.0
 initial_speed = 26.644129
 acceleration = -40.0
@@ -43,7 +43,6 @@ float_duration = 1.1
 
 [sub_resource type="Resource" id="Resource_macepush"]
 script = ExtResource("3_push")
-distance = 13.0
 angle_degrees = 24.0
 initial_speed = 19.375738
 acceleration = -40.0
@@ -69,3 +68,4 @@ push_at = 0.5
 parry_poise_normal = 8.0
 parry_poise_charged_x = 12.0
 parry_poise_charged_y = 16.0
+hit_vfx_scene = ExtResource("6_hit_vfx")

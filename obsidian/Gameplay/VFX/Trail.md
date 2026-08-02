@@ -37,13 +37,37 @@ del arma o del Player la estela viajaria con el jugador en vez de quedarse donde
 exactamente lo que la haria dejar de ser una estela.
 
 > [!important] Cuando se dibuja NO se tunea
-> La prende y apaga `WeaponBase.begin_damage_window` junto al hitbox de la hoja, o sea que sale de
-> los mismos `hitbox_open`/`hitbox_close` del [[Contrato AttackClip|AttackClip]] del paso. Por eso
-> cubre de una los dos combos, los cuatro taps direccionales, el X cargado y la Y cargada **sin
-> tocar `sword.gd`**: se engancho donde ya se abria la hoja, no gesto por gesto.
+> La prenden y apagan las **ventanas de dano**, o sea que sale de los mismos
+> `hitbox_open`/`hitbox_close` del [[Contrato AttackClip|AttackClip]] del paso. No hay un segundo
+> lugar donde tunear cuando aparece el arco.
 
 El cierre usa `stop()` y no un corte seco: la cola que ya se dibujo se desvanece sola por su
 `lifetime`, asi un golpe interrumpido no hace desaparecer el arco de golpe.
+
+## El arco es del GESTO, no del hitbox
+
+> [!warning] Enganchar la estela a UNA ventana deja gestos sin arco
+> Durante un tiempo la estela vivia dentro de `begin_damage_window`, que abre hoja y disco aereo.
+> Parecia que cubria todo el arma "sin tocar `sword.gd`", pero **tres gestos no pasan por ahi** y
+> salian sin arco: el X cargado (tiene su `ChargedDashHitbox` propio) y el Y cargado terrestre y el
+> tap atras + Y (usan el hitbox **vertical**). No se rompio nunca — nacio asi y no se noto.
+
+La hoja hace el mismo swing en los tres casos; **de que hitbox sale el dano es otra decision**. Por
+eso el control vive en `WeaponBase.emit_trail()` / `stop_trail()` y lo llama cada ventana:
+
+| Ventana | Que gestos | Donde |
+|---|---|---|
+| `begin_damage_window` | Los dos combos, los cuatro taps direccionales, la Y cargada aerea, el X cargado sin barra | `weapon_base.gd` |
+| `run_vertical_window` | Y cargado terrestre, tap atras + Y | `weapon_base.gd` |
+| `_begin_charged_dash_window` | X cargado terrestre y aereo | `sword.gd` |
+
+> [!important] Una ventana nueva tiene que llamar `emit_trail()`
+> Es la unica regla que hay que recordar al agregar una fuente de dano al arma. `check_sword_trail`
+> falla si alguna funcion abre un hitbox (`begin_swing`) sin prender la estela.
+
+El X cargado teletransporta al Player al otro lado del enemigo al conectar. Eso **no** tiende una
+banda recta de varios metros: la corta sola `max_segment_length` (ver abajo), que existe justo para
+este caso.
 
 ## Contrato nodo ↔ shader
 
@@ -78,9 +102,33 @@ plana en su recorrido (ver [[Sprint]]), no el ancho de una hoja.
 
 | Grupo | Knobs | Que decide |
 |---|---|---|
-| Color | `gradient`, `brightness` | El gradiente se recorre por edad: su extremo izquierdo es lo que acaba de salir de la hoja. **Su alpha es lo que apaga la cola** — un gradiente que termina opaco deja la estela cortada en seco. |
+| Color | `gradient`, `tint`, `meter_tint`, `brightness` | El gradiente lleva la **forma** (grises + alpha) y los tintes el **color**. El gradiente se recorre por edad: su extremo izquierdo es lo que acaba de salir de la hoja. **Su alpha es lo que apaga la cola** — un gradiente que termina opaco deja la estela cortada en seco. |
 | Forma | `lifetime`, `base_fade`, `min_sample_distance`, `max_segment_length` | `lifetime` ES el largo del arco. `base_fade` afina la estela hacia la empunadura, que es lo que la hace leer como un corte y no como una cinta. |
 | Erosion | `erosion_noise`, `erosion_scale`, `erosion_scroll`, `erosion_strength`, `erosion_softness` | Rompe el borde de la cola. El ruido es procedural (`NoiseTexture2D` + `FastNoiseLite`), sin PNG en disco. |
+
+> [!important] El gradiente NO lleva el color
+> Es escala de grises con su alpha; el color lo pone el tinte, porque el shader los **multiplica**.
+> Un gradiente ya pintado de azul se apaga a negro en cuanto se lo tinta de rojo. `check_sword_trail`
+> falla si el gradiente vuelve al default de Godot (negro→blanco), que deja la estela apagada en la
+> hoja y encendida en la cola — al reves de lo que tiene que ser, y se confunde con "hay que tunear".
+
+## El color dice si el golpe costo barra
+
+`tint` azul = gesto gratis. `meter_tint` rojo = **el golpe pago meter**: RT en los taps direccionales,
+cualquier cargado, sweet spot.
+
+Es el unico canal que dice "esto costo" **mientras** el golpe sale. Todo lo demas que cambia con la
+barra —mas dano, mas recorrido, el paso extra, la onda de corte— no se ve hasta que conecta o hasta
+que el gesto ya termino.
+
+Lo decide `WeaponBase._swing_paid_meter`, que se pone en false en **cada** `begin_routine()`: un
+gesto que no lo declara es gratis por default, y por eso la rama sin barra de la X cargada —la que
+cae a un swing normal— sale azul sola.
+
+> [!warning] `with_meter` no alcanza para saber si costo
+> En un tap `with_meter` **es** el RT que ya se cobro, pero en un cargado significa "solto en sweet
+> spot" y el cargado paga su barra en las dos ramas. Por eso `run_attack_sequence` tiene un
+> `paid_meter` aparte, que los tres cargados de la Espada pasan explicito.
 
 Dos que se calibran contra otra cosa y no a ojo:
 
@@ -95,8 +143,9 @@ Dos que se calibran contra otra cosa y no a ojo:
 ## Pendiente H1
 
 - **Tunear jugando.** Los valores de hoy son un punto de partida, no una decision de feel.
-- El gradiente por defecto va blanco a azul y convive con un glow de carga naranja
-  (`WeaponBase.charge_glow_color`): son dos vocabularios distintos, decidir cual manda.
+- El azul/rojo de la hoja convive con un glow de carga naranja (`WeaponBase.charge_glow_color`): son
+  dos vocabularios distintos, decidir cual manda. El rojo de barra si esta alineado con las motas de
+  sweet spot (`SwordTuning.sweet_spot_particle_color`), que ya eran rojas.
 - Falta la capa de **highlight** (ver [[Animacion Espada]] > H3): sobre lo que ya existe es una
   segunda tira mas delgada con su propio gradiente. `base_fade` es hoy un sustituto pobre.
 

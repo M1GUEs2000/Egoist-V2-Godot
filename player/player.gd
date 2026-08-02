@@ -264,6 +264,7 @@ func _physics_process(delta: float) -> void:
 	horizontal_with_momentum = floor_slide.apply_slide_velocity(horizontal_with_momentum, input_dir, delta)
 	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
 	velocity = horizontal_with_momentum + unstack + Vector3(0.0, vertical_velocity, 0.0)
+	_try_step_up(horizontal_with_momentum + unstack, delta)
 	var before_move := global_position
 	move_and_slide()
 	mover.finish_partial_vertical(before_move)
@@ -287,6 +288,28 @@ func _physics_process(delta: float) -> void:
 	_set_sprint_trail()
 
 	_bleed_momentum(delta)
+
+## Sube bordillos bajos sin convertir paredes altas ni personajes en escalones. Solo se intenta
+## desde suelo real y mientras cae/avanza: el salto y cualquier impulso aereo conservan su colision
+## normal. Las tres pruebas son: hay pared delante, cabe la capsula elevada y el choque es mundo.
+func _try_step_up(planar_velocity: Vector3, delta: float) -> void:
+	if tuning.ground_step_height <= 0.0 or not World.on_solid_floor(self) or vertical_velocity > 0.0:
+		return
+	var planar_motion := Vector3(planar_velocity.x, 0.0, planar_velocity.z) * delta
+	if planar_motion.length_squared() < 0.000001:
+		return
+	var front_collision := KinematicCollision3D.new()
+	if not test_move(global_transform, planar_motion, front_collision):
+		return
+	var collider := front_collision.get_collider() as CollisionObject3D
+	if collider == null or (collider.collision_layer & World.LAYER_WORLD) == 0:
+		return
+	var raised_transform := global_transform.translated(Vector3.UP * tuning.ground_step_height)
+	if test_move(global_transform, Vector3.UP * tuning.ground_step_height):
+		return
+	if test_move(raised_transform, planar_motion):
+		return
+	global_transform = raised_transform
 
 func _on_jump() -> void:
 	_dodge_queued = false  # saltar descarta un dodge bufferizado pendiente

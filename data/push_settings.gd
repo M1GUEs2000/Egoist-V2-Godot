@@ -13,8 +13,8 @@ const STOP_ON_WALL := 4
 const STOP_ON_HIT := 8
 
 ## Inclinacion inicial respecto de la horizontal. Negativo empuja hacia abajo; positivo levanta.
-## +/-80 evita una direccion casi vertical sin componente horizontal.
-@export_range(-80.0, 80.0) var angle_degrees := 25.0
+## +/-90 permite un push completamente vertical.
+@export_range(-90.0, 90.0) var angle_degrees := 25.0
 ## Magnitud del impulso inicial, en m/s. El angulo reparte esta velocidad entre horizontal y Y.
 @export var initial_speed := 15.112016
 ## Cambio de velocidad vertical, en m/s^2. Negativo curva hacia abajo; positivo hacia arriba.
@@ -34,7 +34,7 @@ const STOP_ON_HIT := 8
 
 ## Devuelve (velocidad horizontal, velocidad vertical inicial) en m/s.
 func initial_velocity() -> Vector2:
-	var angle := deg_to_rad(clampf(angle_degrees, -80.0, 80.0))
+	var angle := deg_to_rad(clampf(angle_degrees, -90.0, 90.0))
 	var speed := maxf(0.0, initial_speed)
 	return Vector2(speed * cos(angle), speed * sin(angle))
 

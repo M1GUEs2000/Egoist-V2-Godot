@@ -1,0 +1,134 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://visual/vfx_mace_impact.gd" id="1_script"]
+[ext_resource type="Shader" path="res://visual/vfx_impact_ring.gdshader" id="2_ring_shader"]
+
+[sub_resource type="Gradient" id="Grad_blob"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.55, 0.55, 0.55, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GT_blob"]
+gradient = SubResource("Grad_blob")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Curve" id="Curve_flash_scale"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(0.18, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.8), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_flash_alpha"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.5, 0.7), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_ring_radius"]
+_data = [Vector2(0, 0.1), 0.0, 0.0, 0, 0, Vector2(0.45, 0.75), 0.0, 0.0, 0, 0, Vector2(1, 0.95), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CT_ring_radius"]
+curve = SubResource("Curve_ring_radius")
+
+[sub_resource type="Curve" id="Curve_ring_alpha"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.6, 0.85), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CT_ring_alpha"]
+curve = SubResource("Curve_ring_alpha")
+
+[sub_resource type="FastNoiseLite" id="FNL_erosion"]
+frequency = 0.08
+
+[sub_resource type="NoiseTexture2D" id="NT_erosion"]
+seamless = true
+noise = SubResource("FNL_erosion")
+
+[sub_resource type="StandardMaterial3D" id="Mat_flash"]
+resource_local_to_scene = true
+transparency = 1
+shading_mode = 0
+blend_mode = 1
+albedo_color = Color(1, 0.85, 0.55, 1)
+albedo_texture = SubResource("GT_blob")
+emission_enabled = true
+emission = Color(1, 0.85, 0.55, 1)
+emission_energy_multiplier = 2.2
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QM_flash"]
+size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="SM_ring"]
+resource_local_to_scene = true
+shader = ExtResource("2_ring_shader")
+shader_parameter/progress = 0.0
+shader_parameter/thickness = 0.12
+shader_parameter/squash = 0.45
+shader_parameter/erosion_scale = 3.0
+shader_parameter/erosion_scroll = Vector2(0.6, 0)
+shader_parameter/erosion_strength = 0.85
+shader_parameter/erosion_softness = 0.3
+shader_parameter/tint = Color(1, 0.85, 0.55, 1)
+shader_parameter/brightness = 2.2
+shader_parameter/radius_curve = SubResource("CT_ring_radius")
+shader_parameter/alpha_curve = SubResource("CT_ring_alpha")
+shader_parameter/erosion_noise = SubResource("NT_erosion")
+
+[sub_resource type="QuadMesh" id="QM_ring"]
+size = Vector2(2.4, 2.4)
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_debris"]
+lifetime_randomness = 0.25
+emission_shape = 1
+emission_sphere_radius = 0.15
+direction = Vector3(0, 1, 0)
+spread = 75.0
+initial_velocity_min = 2.5
+initial_velocity_max = 5.5
+gravity = Vector3(0, -14, 0)
+damping_min = 1.0
+damping_max = 2.0
+scale_min = 0.35
+scale_max = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_debris"]
+transparency = 1
+shading_mode = 0
+blend_mode = 1
+albedo_color = Color(0.85, 0.6, 0.35, 1)
+albedo_texture = SubResource("GT_blob")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QM_debris"]
+material = SubResource("Mat_debris")
+size = Vector2(0.22, 0.22)
+
+[node name="VfxMaceImpact" type="Node3D"]
+script = ExtResource("1_script")
+flash_scale = SubResource("Curve_flash_scale")
+flash_alpha = SubResource("Curve_flash_alpha")
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("QM_flash")
+material_override = SubResource("Mat_flash")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("QM_ring")
+material_override = SubResource("SM_ring")
+
+[node name="Debris" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+randomness = 0.3
+process_material = SubResource("PPM_debris")
+draw_pass_1 = SubResource("QM_debris")

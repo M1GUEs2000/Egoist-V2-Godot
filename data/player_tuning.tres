@@ -33,6 +33,7 @@ airborne = 0.5
 [resource]
 script = ExtResource("1_tuning")
 move_speed = 10.0
+ground_step_height = 0.5
 sprint_charge_seconds = 0.2
 sprint_decay_seconds = 0.1
 sprint_meter_drain_per_second = 0.02

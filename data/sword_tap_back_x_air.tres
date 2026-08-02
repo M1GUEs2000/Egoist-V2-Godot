@@ -26,7 +26,6 @@ float_duration = 0.3
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_player_retreat")
 rt_only = true
-rt_fires_projectile = true
 rt_projectile_enemy_mover = SubResource("Resource_projectile_launcher")
 overrides_air_hit = true
 
@@ -35,6 +34,8 @@ script = ExtResource("2_step")
 clip = SubResource("Resource_clip_spin")
 movement = SubResource("Resource_profile_retreat")
 advances = false
+fires_projectile = true
+projectile_at = 0.5
 
 [resource]
 script = ExtResource("3_sequence")

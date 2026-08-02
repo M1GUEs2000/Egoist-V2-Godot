@@ -129,10 +129,12 @@ enum EnemyTravelAt {
 @export var rt_only := false
 
 @export_group("Proyectil (solo con RT)")
-## Si este golpe dispara su proyectil al cerrar `player_travel`. Es siempre premio de RT: sin barra
-## no dispara nunca. Sin recorrido no dispara (no hay momento que esperar), y un recorrido cancelado
-## (stun, pared, Mover nuevo) tampoco: no quedan disparos tardios.
-@export var rt_fires_projectile := false
+## QUIEN dispara y CUANDO es del paso (`AttackStep.fires_projectile` + `projectile_at`), no del
+## perfil. El `rt_fires_projectile` que vivia aca —disparar al cerrar `player_travel`— se elimino:
+## sobrevivio a su propia migracion y, con las dos rutas prendidas en el mismo gesto, el tap atras +
+## X terrestre disparaba dos veces (el recorrido del paso 1 cerraba con el perfil del paso 2 ya
+## puesto). El gate de RT no se perdio: estos pasos son `rt_only`, asi que sin barra no existen.
+##
 ## Launcher que el proyectil le aplica al enemigo que impacta. Va a mano, sin porcentajes: es el
 ## unico Mover del perfil que no le pertenece ni al Player ni al enemigo que golpea este swing.
 ## null conserva el proyectil y desactiva solo su elevacion.

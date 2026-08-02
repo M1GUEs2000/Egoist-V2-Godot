@@ -94,6 +94,15 @@ var _movement_profile_with_meter := false
 ## no dejar disparos tardios de un recorrido abortado.
 var _movement_profile_travel_done := false
 
+## Si el GESTO en curso costo barra. Es mas amplio que `_movement_profile_with_meter`, que es el eje
+## RT de los taps: un cargado siempre paga aunque corra con `with_meter = false` (ahi ese flag
+## significa sweet spot, no si costo). Lo unico que lo consume hoy es el color de la estela.
+##
+## Arranca en false en cada `begin_routine()`, o sea que un gesto que NO lo declara es gratis por
+## defecto. Es lo que hace que la rama sin barra de la X cargada —la que cae a un swing normal—
+## salga azul sin tener que acordarse de apagarlo a mano.
+var _swing_paid_meter := false
+
 ## Sigue existiendo en la escena, pero ya no orbita: PlayerAnimationController le saca los meshes y
 ## el BladeHitbox al hueso de la mano en cuanto el arma entra al árbol. Queda como percha de lo que
 ## se crea en runtime (las motas de sweet spot), que el controller también reparenta.
@@ -339,8 +348,12 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 ## en el aire, a dónde apunta. Eso se resuelve antes de llamar acá.
 ##
 ## Arrancar una cadena invalida cualquier otra en curso (routine_id compartido).
+##
+## `paid_meter` existe porque `with_meter` NO alcanza para saber si el gesto costo: en un cargado
+## ese eje significa "solto en sweet spot", y el cargado paga su barra en las dos ramas. Los taps no
+## lo pasan porque ahi si coinciden — `with_meter` ES el RT que ya se cobro.
 func run_attack_sequence(kind: StringName, sequence: AttackSequence,
-		with_meter := false) -> void:
+		with_meter := false, paid_meter := false) -> void:
 	if sequence == null or sequence.steps.is_empty() or _player == null:
 		return
 	# Recovery post-cadena: completarla deja esta ventana muerta. Cortarla a mitad no la cobra.
@@ -350,6 +363,8 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 	if not sequence.auto_chain and World.now() < _combo_recovery_until:
 		return
 	var id := begin_routine()
+	# Despues de begin_routine, que lo baja a false: si no, el gesto se pintaria gratis.
+	_swing_paid_meter = with_meter or paid_meter
 	_combo_playing = true
 	_combo_kind = kind
 	_combo_auto = sequence.auto_chain
@@ -507,10 +522,25 @@ func _begin_sequence_step(step: AttackStep, chain_step: int, finisher: bool, dur
 		begin_sequence_step_damage_window(step, duration, finisher or movement != null, step.clip)
 		ComboTracker.register_hit()
 	if step.fires_projectile:
-		var launcher: MoverSettings = null
-		if step.movement != null:
-			launcher = step.movement.rt_projectile_enemy_mover
-		_fire_attack_projectile(launcher)
+		_fire_step_projectile(step, duration)
+
+## Dispara el proyectil del paso en su `projectile_at`, no con el primer frame. Fire-and-forget como
+## el resto de la coreografía: se llama sin await y valida la rutina al despertar, porque el gesto se
+## puede cancelar (stun, muerte, otro ataque) durante la espera.
+##
+## El launcher que el proyectil aplica al impactar sigue viniendo del perfil del paso: es el único
+## Mover que no le pertenece a ninguno de los dos cuerpos del swing.
+func _fire_step_projectile(step: AttackStep, duration: float) -> void:
+	var id := _routine_id
+	var delay := clampf(step.projectile_at, 0.0, 1.0) * duration
+	if delay > 0.0:
+		await wait_seconds(delay)
+		if not is_routine_current(id):
+			return
+	var launcher: MoverSettings = null
+	if step.movement != null:
+		launcher = step.movement.rt_projectile_enemy_mover
+	_fire_attack_projectile(launcher)
 
 ## Mismo recorte en 0 que los bonos del perfil (ver _rt_scale): un daño negativo no significa nada.
 ## La local NO se llama `scale`: eso sombrearía la propiedad de Node3D.
@@ -624,16 +654,14 @@ func begin_damage_window(duration: float, runs_profile_hooks := true,
 	_blade_hitbox.begin_swing()
 	# La estela vive exactamente la ventana de la hoja: mismo `hitbox_open`/`hitbox_close` del
 	# AttackClip, sin un segundo lugar donde tunear cuándo se dibuja el arco.
-	if _trail != null:
-		_trail.emit()
+	emit_trail()
 	if _air_disc_hitbox != null and _player != null and _player.is_airborne():
 		_air_disc_hitbox.begin_swing()
 	await wait_seconds(open_time)
 	if id != _window_id:
 		return  # otro swing ya arrancó: él es dueño de los hitboxes ahora
 	_blade_hitbox.end_swing()
-	if _trail != null:
-		_trail.stop()
+	stop_trail()
 	if _air_disc_hitbox != null:
 		_air_disc_hitbox.end_swing()
 	# El sobrante entre el cierre del hitbox y el fin del golpe. Con la ventana completa es 0 y esto
@@ -653,10 +681,7 @@ func end_damage_window() -> void:
 	_window_hits.clear()
 	if _blade_hitbox != null:
 		_blade_hitbox.end_swing()
-	# stop() y no un corte seco: la cola que ya se dibujó se desvanece sola por su lifetime, así un
-	# golpe interrumpido no hace desaparecer el arco de golpe.
-	if _trail != null:
-		_trail.stop()
+	stop_trail()
 	if _air_disc_hitbox != null:
 		_air_disc_hitbox.end_swing()
 
@@ -665,6 +690,27 @@ func end_vertical_window() -> void:
 	if _active_vertical_hitbox != null:
 		_active_vertical_hitbox.end_swing()
 		_active_vertical_hitbox = null
+		stop_trail()
+
+## Prende la estela de la hoja. Es público y no inline en begin_damage_window porque el arco NO le
+## pertenece a una ruta: la hoja, el hitbox vertical del launcher y el hitbox propio del dash cargado
+## son tres ventanas de daño distintas, y las tres dibujan el mismo swing. Cuando esto vivía dentro
+## de begin_damage_window, el Y cargado terrestre y el X cargado salían SIN estela — no porque nadie
+## la apagara, sino porque nunca pasan por ahí.
+##
+## El color se pone ANTES de emit(): emit() limpia la cinta y arranca a muestrear, así que tintar
+## después dejaría la primera muestra con el color del golpe anterior.
+func emit_trail() -> void:
+	if _trail == null:
+		return
+	_trail.set_meter(_swing_paid_meter)
+	_trail.emit()
+
+## Corta el muestreo. stop() y no un borrado: la cola que ya se dibujó se desvanece sola por su
+## lifetime, así un golpe interrumpido no hace desaparecer el arco de golpe.
+func stop_trail() -> void:
+	if _trail != null:
+		_trail.stop()
 
 ## Arma el push de esta ventana. Tras `delay` segundos empuja a todo lo golpeado hasta
 ## ese momento y queda armado: lo que conecte después se empuja en el instante del hit.
@@ -1061,10 +1107,10 @@ func _on_player_mover_finished(_reason: int) -> void:
 	if not _movement_profile_is_current() or _movement_profile_travel_done:
 		return
 	_movement_profile_travel_done = true
-	# El hang de salida ya lo detono el propio Mover desde su `float_duration` (ver combat/mover.gd):
-	# aca solo queda el proyectil, que es premio de RT y por eso pide las dos condiciones.
-	if _movement_profile.rt_fires_projectile and _movement_profile_with_meter:
-		_fire_attack_projectile(_movement_profile.rt_projectile_enemy_mover)
+	# El hang de salida ya lo detono el propio Mover desde su `float_duration` (ver combat/mover.gd).
+	# El proyectil YA NO sale de acá: era la ruta vieja (`AttackMovementProfile.rt_fires_projectile`)
+	# que se migró a `AttackStep.fires_projectile`, y convivir con ella disparaba DOS veces cuando el
+	# recorrido de un paso cerraba con el perfil del siguiente ya puesto. Ver AttackStep.
 
 ## Recorrido abortado (stun, muerte, Mover nuevo, regla del ataque): quema los slots diferidos sin
 ## cobrarlos. El hang del enemigo NO se toca: sigue vivo mientras dure la rutina del golpe.
@@ -1151,11 +1197,15 @@ func run_vertical_window(hitbox: Hitbox, player_mover: MoverSettings, enemy_move
 		_player.request_mover(_vertical_player_mover)
 	_active_vertical_hitbox = hitbox
 	hitbox.begin_swing()
+	# El launcher es un swing como cualquier otro: su hitbox es vertical, pero la hoja se mueve y
+	# tiene que dejar arco. Sin esto el Y cargado terrestre salía sin estela.
+	emit_trail()
 	ComboTracker.register_hit()
 	await wait_seconds(duration)
 	if id != _vertical_window_id:
 		return
 	hitbox.end_swing()
+	stop_trail()
 	if _active_vertical_hitbox == hitbox:
 		_active_vertical_hitbox = null
 
@@ -1173,6 +1223,7 @@ func begin_routine() -> int:
 	_armed_player_pusher = null
 	_armed_player_pusher_direction = Vector3.ZERO
 	_armed_player_pusher_window_id = -1
+	_swing_paid_meter = false
 	_combo_playing = false
 	_combo_window_open = false
 	_combo_auto = false

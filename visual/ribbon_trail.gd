@@ -119,4 +119,4 @@ func _build_material() -> void:
 	_material.set_shader_parameter(&"erosion_softness", tuning.erosion_softness)
 	_material.set_shader_parameter(&"base_fade", tuning.base_fade)
 	_material.set_shader_parameter(&"brightness", tuning.brightness)
-	_material.set_shader_parameter(&"tint", Color.WHITE)
+	_material.set_shader_parameter(&"tint", tuning.tint)

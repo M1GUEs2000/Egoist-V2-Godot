@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://cdaqq8pwbm647"]
+
+[ext_resource type="Script" uid="uid://c6lvt8g2gnjrh" path="res://enemies/attacks/projectile.gd" id="1_7xheg"]
+[ext_resource type="Material" uid="uid://b12js633asev5" path="res://visual/vfx_slash_wave_material.tres" id="2_5cu45"]
+[ext_resource type="Material" path="res://visual/vfx_slash_trail_material.tres" id="3_trail"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7xheg"]
+size = Vector3(3.2, 1.2, 0.9)
+
+[sub_resource type="QuadMesh" id="QuadMesh_5cu45"]
+size = Vector2(2.6, 3.6)
+
+[sub_resource type="QuadMesh" id="QuadMesh_trail"]
+size = Vector2(4, 2.4)
+
+[node name="SwordSlashWave" type="Area3D" unique_id=1226490005]
+script = ExtResource("1_7xheg")
+parryable = false
+pierce = true
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=575707444]
+shape = SubResource("BoxShape3D_7xheg")
+
+[node name="Wave" type="MeshInstance3D" parent="." unique_id=1554668197]
+material_override = ExtResource("2_5cu45")
+mesh = SubResource("QuadMesh_5cu45")
+
+[node name="Trail" type="MeshInstance3D" parent="." unique_id=1554668198]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.2)
+material_override = ExtResource("3_trail")
+mesh = SubResource("QuadMesh_trail")

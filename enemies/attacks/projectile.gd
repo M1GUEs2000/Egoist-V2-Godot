@@ -15,6 +15,11 @@ class_name Projectile extends Area3D
 ## Launcher opcional del Enemy impactado. Null conserva el proyectil normal; si existe, se pide
 ## antes del daño con preserve_next_hit para que ese mismo impacto no cancele el ascenso.
 @export var enemy_mover: MoverSettings
+## ATRAVIESA: en vez de morir en el primer impacto sigue viaje y puede cobrarle a varios cuerpos en
+## linea. Cada uno cobra UNA sola vez (ver `_pierced`); el mundo lo sigue frenando igual, una pared
+## no la atraviesa nadie. Existe para la onda de corte de la Espada, cuya forma ancha promete varios
+## objetivos: un proyectil que muere en el primero desmiente lo que se ve.
+@export var pierce := false
 
 var _speed := 0.0
 var _turn_rate := 0.0
@@ -30,6 +35,10 @@ var _target: Node3D
 var _shooter: Node3D
 var _deflected := false
 var _hurtbox: Hurtbox
+## Instance ids de lo que ya cobro, solo con `pierce`. Se anota el CUERPO (o el `owner_node` de la
+## hurtbox), nunca la hurtbox: un mismo enemigo entra por las dos puertas —`body_entered` por su
+## CharacterBody y `area_entered` por su Hurtbox— y sin esto cobraria dos veces por atravesarlo una.
+var _pierced: Array[int] = []
 
 func _ready() -> void:
 	collision_layer = 0
@@ -123,8 +132,26 @@ func _physics_process(delta: float) -> void:
 	global_position += _velocity * delta
 	_face_velocity()
 
+## Reclama el impacto contra `target`. false = ya le cobro a ese cuerpo atravesandolo y este contacto
+## no vale. Sin `pierce` siempre reclama: el proyectil muere en el primero, no hay repeticion posible.
+func _claim_hit(target: Node) -> bool:
+	if not pierce:
+		return true
+	var id := target.get_instance_id()
+	if _pierced.has(id):
+		return false
+	_pierced.append(id)
+	return true
+
+## Cierra el impacto. El que atraviesa sigue viaje; el normal muere donde pego, como siempre.
+func _consume_on_hit() -> void:
+	if not pierce:
+		queue_free()
+
 func _on_body_entered(body: Node3D) -> void:
 	if _is_shooter(body):
+		return
+	if not _claim_hit(body):
 		return
 	if body.has_method("take_damage"):
 		_prepare_enemy_launcher(body)
@@ -143,14 +170,15 @@ func _on_body_entered(body: Node3D) -> void:
 				body.call("receive_stun", _stun)
 		if world_switch_on_player_hit and body is Player:
 			WorldManager.switch_world(global_position)
-		queue_free()
+		_consume_on_hit()
 	elif body is EnemyBase:
 		var enemy := body as EnemyBase
 		var enemy_shooter := _shooter as EnemyBase
 		_prepare_enemy_launcher(enemy)
 		enemy.take_hit_from_enemy(_enemy_hits, _velocity.normalized(), _stun, enemy_shooter)
-		queue_free()
+		_consume_on_hit()
 	else:
+		# El mundo frena a todos: `pierce` atraviesa cuerpos, no paredes.
 		var collider := body as CollisionObject3D
 		if collider != null and collider.collision_layer & World.LAYER_WORLD:
 			queue_free()
@@ -163,6 +191,8 @@ func _on_area_entered(area: Area3D) -> void:
 		return
 	if hurtbox.owner_node == self:
 		return  # mi propia superficie parryable: el proyectil no se dispara a si mismo
+	if not _claim_hit(hurtbox.owner_node):
+		return
 	var enemy_shooter := _shooter as EnemyBase
 	var enemy_target := hurtbox.owner_node as EnemyBase
 	if enemy_shooter != null and enemy_target != null \
@@ -172,7 +202,7 @@ func _on_area_entered(area: Area3D) -> void:
 	var amount := _enemy_hits if hurtbox.owner_node is EnemyBase else _damage
 	_prepare_enemy_launcher(hurtbox.owner_node)
 	hurtbox.receive_hit(_shooter, amount, _velocity.normalized(), _stun)
-	queue_free()
+	_consume_on_hit()
 
 func _prepare_enemy_launcher(target: Node) -> void:
 	if enemy_mover == null or not (target is EnemyBase):

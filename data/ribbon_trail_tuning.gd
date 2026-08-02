@@ -5,7 +5,14 @@ class_name RibbonTrailTuning extends Resource
 @export_group("Color")
 ## Gradiente por edad: izquierda = muestra nueva, derecha = cola a punto de morir. Su alpha apaga
 ## la cinta de forma continua.
+##
+## Lleva la FORMA, no el color: escala de grises con su alpha. El color lo pone `tint` porque el
+## shader los multiplica, y un gradiente ya pintado de azul se apaga a negro cuando el dueño lo
+## tinta de rojo (ver SwordTrailTuning.meter_tint).
 @export var gradient: Gradient
+## Color base de la cinta, el que se ve cuando nadie la tinta en runtime. Blanco = el gradiente
+## manda solo, que es lo que quiere el sprint (escala su verde por nivel con set_tint).
+@export var tint := Color.WHITE
 ## Multiplicador de brillo sobre el gradiente. >1 alimenta el bloom.
 @export_range(0.0, 8.0, 0.05) var brightness := 1.6
 

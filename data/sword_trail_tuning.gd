@@ -13,3 +13,13 @@ class_name SwordTrailTuning extends RibbonTrailTuning
 ##
 ## Organizacion del inspector igual que el resto del tuning del arma: un grupo por decision, no por
 ## tipo de dato.
+
+@export_group("Color")
+## Color de la estela cuando el golpe PAGO barra: RT en los taps direccionales, cualquier cargado,
+## sweet spot. El azul de `tint` es el gesto gratis.
+##
+## Es el unico canal que dice "esto costo" MIENTRAS el golpe sale. Todo lo demas que cambia con la
+## barra —mas dano, mas recorrido, el paso extra, la onda de corte— no se ve hasta que conecta o
+## hasta que ya termino, asi que sin esto el jugador no tiene como leer en el momento si su RT
+## entro o si se quedo sin barra.
+@export var meter_tint := Color(1.0, 0.16, 0.14)

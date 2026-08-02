@@ -57,6 +57,7 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | `FlipbookVFX` | Spritesheet en grilla sobre un quad billboard (`flipbook_vfx.gdshader`). `blend_add`, asi que el fondo negro de los sheets se vuelve transparente solo. Tuneable: textura, grilla, fps, tinte, brillo. |
 | `ParticleBurstVFX` | Burst de `GPUParticles3D` con un sprite suelto. El script solo pone sprite y tinte: amount, lifetime, spread y velocidad se tunean en el inspector nativo de Godot. |
 | `SmokeStylizedVFX` | Nubes 3D con volumen y shader propio, no billboards. Lo usan la estela del push y el feedback continuo del Player (correr y wall slide; ver [[Humo del Push]]). |
+| `VfxMaceImpact` | Impacto propio del [[Mazo]] (`visual/vfx_mace_impact.tscn`): flash con punch de escala + anillo de choque aplastado (`vfx_impact_ring.gdshader`, SDF procedural sin textura) + escombros con gravedad. Disenado para leer PESO; curvas y colores tuneables en el inspector. |
 | [[Trail]] | Estela de la hoja. Es el unico que **no** es one-shot ni sale por `VfxInjector`: genera su geometria en runtime y lo prende la ventana de dano del golpe. |
 
 ## Frontera: que NO es VFX
@@ -71,7 +72,9 @@ carpeta:
 
 ## Pendiente H1
 
-- Decidir el efecto de impacto real de cada arma: hoy `hit_vfx_scene` toma lo que haya del bundle.
+- Decidir el efecto de impacto real de cada arma. El [[Mazo]] ya tiene el suyo (`VfxMaceImpact`,
+  pendiente de aprobar jugando); la [[Espada]] sigue sin efecto propio. Arte final del Mazo para
+  H3: blob del flash con caracter romo y ruido de grietas del anillo (hoy todo procedural).
 - Re-ubicar el feedback de stun y poise-chip: pintaba la capsula del player, que quedo invisible al
   entrar el maniqui UAL (ver [[Player]]).
 - Tunear la estela jugando (ver [[Trail]]).

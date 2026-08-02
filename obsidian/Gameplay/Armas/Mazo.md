@@ -102,6 +102,8 @@ Arma de mas dano. Controla masas. Tiene bastante knockback. Tumba a los enemigos
   `AirDiscHitbox` es el disco para golpes aereos normales. `AirSlamHitbox` (el AOE del Y aereo con
   rebote) se borro junto con el move. *(2026-07-21)*
 - Los ángulos/tiempos/daños de `data/mace_tuning.tres` son un primer pase sin jugar.
+- Los impactos usan `VfxMaceImpact` como `hit_vfx_scene`: flash, anillo de choque procedural y
+  escombros, para que el Mazo lea peso. Pendiente de aprobación jugando; ver [[VFX]].
 - Instanciado como hijo del player en `player.tscn`; `PlayerCombat` solo muestra las
   armas asignadas a slots.
 

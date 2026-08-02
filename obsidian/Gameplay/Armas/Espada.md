@@ -138,7 +138,7 @@ Que hace RT en cada gesto de X, ya expresado como bonos:
 
 Ademas, cada tramo tiene su **bono % de dano con RT**, hoy en `0` (RT pega igual, solo hace mas cosas). Vive en el tuning y no en el perfil porque el dano no es posicion: ver [[Armas]] > La variante RT es un porcentaje. El bono escala el `1.0` base del hitbox y lo limpia la entrada del ataque siguiente, por eso la Espada llama `reset_hit_profile()` en todas sus entradas de ataque.
 
-El vuelo, dano y visual del proyectil siguen compartidos bajo `tap_x_meter_projectile_*`, pero el disparo es un beat de la secuencia (`AttackStep.fires_projectile`) y no el cierre de un recorrido: asi se puede declarar "sale en el segundo golpe de los tres que agrega RT". El launcher que aplica al impactar sigue en el perfil del paso (`rt_projectile_enemy_mover`), a mano y sin porcentajes — es el unico Mover que no le pertenece a ninguno de los dos cuerpos del swing. Un launcher en `null` conserva el proyectil y desactiva solo su elevacion.
+El vuelo y dano del proyectil siguen compartidos bajo `tap_x_meter_projectile_*`, pero el disparo es un beat de la secuencia (`AttackStep.fires_projectile` + `projectile_at`) y no el cierre de un recorrido: asi se puede declarar "sale en el segundo golpe de los tres que agrega RT" y desprenderlo a mitad del swing. La forma visual/hitbox vive en `tap_x_meter_projectile_scene` (`vfx_sword_slash.tscn`): es una onda de corte procedural con `Projectile`, no una esfera creada por codigo. El launcher que aplica al impactar sigue en el perfil del paso (`rt_projectile_enemy_mover`), a mano y sin porcentajes — es el unico Mover que no le pertenece a ninguno de los dos cuerpos del swing. Un launcher en `null` conserva el proyectil y desactiva solo su elevacion.
 
 ## Pendiente H1
 

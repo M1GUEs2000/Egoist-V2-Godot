@@ -24,6 +24,8 @@ func _run() -> void:
 	if trail != null:
 		_check_markers(trail)
 		_check_geometry(trail)
+		_check_color(trail)
+	_check_routes()
 		# La espada se instancio a mano, asi que se libera a mano. Los 2 ObjectDB leaks que igual
 		# reporta el motor al salir NO son de aca: el check_attack_data que ya existia los reporta
 		# iguales sin instanciar ninguna escena (vienen del helper del plugin MCP).
@@ -93,6 +95,44 @@ func _check_geometry(trail: SwordTrail) -> void:
 	trail._process(0.016)
 	if (trail.mesh as ImmediateMesh).get_surface_count() != 0:
 		_fail("la cola no se desvanecio al pasar el lifetime con la estela apagada.")
+
+## El color tiene dos formas de romperse sin que nada falle, y las dos se confunden con "hay que
+## tunear": el gradiente vuelto al default de Godot (negro -> blanco, o sea la estela invisible en la
+## hoja y encendida en la cola, que es al reves de lo que tiene que ser) y el tinte que no llega al
+## shader. Lo segundo apagaria la lectura de "este golpe costo barra".
+func _check_color(trail: SwordTrail) -> void:
+	var tuning := trail.tuning as SwordTrailTuning
+	if tuning == null:
+		_fail("el Trail no tiene un SwordTrailTuning: sin meter_tint no hay rojo de barra.")
+		return
+	if tuning.gradient == null:
+		_fail("el tuning no tiene gradiente: la estela no se apaga hacia la cola.")
+	else:
+		# Se compara la muestra recien salida de la hoja contra la cola: la cabeza tiene que ser la
+		# parte encendida. El default de Godot va justo al reves.
+		var head := tuning.gradient.sample(0.0)
+		var tail := tuning.gradient.sample(1.0)
+		if head.a * head.v <= tail.a * tail.v:
+			_fail("el gradiente no se apaga hacia la cola (cabeza <= cola): " \
+					+ "es el default negro->blanco de Godot, la estela se ve al reves.")
+
+	# El tinte va al shader por set_tint; si el material no lo expone, el rojo de barra no se ve.
+	trail.set_meter(true)
+	var paid: Variant = _material_tint(trail)
+	trail.set_meter(false)
+	var free_swing: Variant = _material_tint(trail)
+	if paid == null or free_swing == null:
+		_fail("el material de la estela no expone el parametro `tint`.")
+	elif paid == free_swing:
+		_fail("set_meter no cambia el color: un golpe con barra se ve igual que uno gratis.")
+	elif free_swing != tuning.tint or paid != tuning.meter_tint:
+		_fail("set_meter no usa los colores del tuning (tint / meter_tint).")
+
+func _material_tint(trail: SwordTrail) -> Variant:
+	var material := trail._material as ShaderMaterial
+	if material == null:
+		return null
+	return material.get_shader_parameter(&"tint")
 
 func _fail(message: String) -> void:
 	_failures.append(message)

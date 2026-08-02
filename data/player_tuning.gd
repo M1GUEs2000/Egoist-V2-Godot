@@ -22,6 +22,8 @@ class_name PlayerTuning extends Resource
 @export var lock_move_snap_angle := 45.0
 ## Avance (lunge) hacia adelante en cada golpe del combo terrestre, en metros.
 @export var attack_step_distance := 0.7
+## Altura maxima (m) de un bordillo que el player sube automaticamente al caminar. 0 = desactivado.
+@export_range(0.0, 0.5, 0.01) var ground_step_height := 0.1
 
 @export_group("Sprint")
 # El sprint NO es una velocidad aparte: es un nivel 0-1 (boton `meter_button` sostenido) que multiplica

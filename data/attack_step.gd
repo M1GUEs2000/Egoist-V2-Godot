@@ -90,6 +90,15 @@ class_name AttackStep extends Resource
 ## secuencia, que es lo que permite decir "sale en el segundo golpe de los tres que agrega RT".
 @export var fires_projectile := false
 
+## En que fraccion del paso sale el proyectil, 0-1 sobre su duracion. Normalizado igual que
+## `AttackClip.hitbox_open` y `AttackMovementProfile.enemy_push_at`, y por el mismo motivo: cambiar
+## cuanto dura el golpe no tiene que reubicar el disparo.
+##
+## 0 = con el primer frame del paso, que es como salia hasta ahora y por eso es el default. Una onda
+## que se desprende de la hoja quiere la mitad del swing: con 0 aparece antes de que la hoja se haya
+## movido y se lee como un objeto escupido, no como el corte que viaja.
+@export_range(0.0, 1.0, 0.05) var projectile_at := 0.0
+
 ## FAMILIA del golpe: la etiqueta con la que el arma reconoce mecanicas suyas que no tienen sentido
 ## como campo generico. No dibuja nada — el dibujo es `clip`. Hoy la Espada la usa para dos cosas:
 ## los pasos terrestres sostienen al Player en el aire mientras dura el combo, y el finisher aereo

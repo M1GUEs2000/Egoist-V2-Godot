@@ -271,7 +271,9 @@ func _hold_x() -> void:
 	_charged_dash_connected = false
 	if _player.meter.spend_charged(1, true, tuning.meter_cost_scale(_sweet_spot_dash)):
 		_charged_dash_travel_direction = _charged_dash_direction(_sweet_spot_dash).normalized()
-		run_attack_sequence(&"charged_x_dash", _t().charged_x_dash_sequence)
+		# paid_meter: el dash ya cobro su barra arriba. `with_meter` queda en false porque para este
+		# gesto ese eje es el sweet spot, que aca viaja por `_sweet_spot_dash`.
+		run_attack_sequence(&"charged_x_dash", _t().charged_x_dash_sequence, false, true)
 	else:
 		# ponytail: sin barra no hay dash — cae a un swing cargado normal.
 		# "sweet spot degradado sin meter" es diseño futuro, ver bóveda Combate.
@@ -309,7 +311,8 @@ func _hold_y() -> void:
 ## segundo golpe sin crear otra AttackSequence ni otro flag solo para este launcher.
 func _run_ground_launcher(with_meter := false) -> void:
 	_begin_launcher(false)
-	run_attack_sequence(&"charged_y_ground", _t().ground_charged_y_sequence, with_meter)
+	# paid_meter siempre true: el launcher cuesta barra en las dos ramas, sea sweet spot o no.
+	run_attack_sequence(&"charged_y_ground", _t().ground_charged_y_sequence, with_meter, true)
 
 ## Tap atras + Y: comparte el golpe con el launcher cargado, pero su perfil deja vacio el slot del
 ## Player, asi que solo sube el Enemy. Es perfil aparte para poder tunearlo sin arrastrar al cargado.
@@ -487,35 +490,25 @@ func _complete_directional_x_mover(routine_id: int) -> void:
 	if _directional_x_animation_done:
 		_directional_x_routine_id = -1
 
+## La onda de corte del tap X + RT. La Espada solo decide desde donde y hacia donde sale: la forma,
+## el hitbox y el look son de la escena (`tap_x_meter_projectile_scene`), que antes se armaba a mano
+## aca —esfera + emission— contra el contrato de VFX del proyecto.
 func _fire_tap_x_meter_projectile(enemy_mover: MoverSettings) -> void:
-	var radius := _t().tap_x_meter_projectile_radius
-	if radius <= 0.0 or _t().tap_x_meter_projectile_lifetime <= 0.0:
+	var scene := _t().tap_x_meter_projectile_scene
+	if scene == null or _t().tap_x_meter_projectile_lifetime <= 0.0:
 		return
-	var projectile := Projectile.new()
-	projectile.name = "SwordSprintProjectile"
-	projectile.parryable = false
+	var projectile := scene.instantiate() as Projectile
+	# La escena declara un Projectile o no hay disparo: el vuelo, el homing y el deflect son suyos.
+	if projectile == null:
+		push_warning("tap_x_meter_projectile_scene no tiene un Projectile de raiz")
+		return
 	projectile.enemy_mover = enemy_mover
-	var shape := CollisionShape3D.new()
-	var sphere := SphereShape3D.new()
-	sphere.radius = radius
-	shape.shape = sphere
-	projectile.add_child(shape)
-	var mesh := MeshInstance3D.new()
-	var sphere_mesh := SphereMesh.new()
-	sphere_mesh.radius = radius
-	sphere_mesh.height = radius * 2.0
-	mesh.mesh = sphere_mesh
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.emission_enabled = true
-	material.emission = _t().tap_x_meter_projectile_color
-	material.emission_energy_multiplier = _t().tap_x_meter_projectile_energy
-	mesh.material_override = material
-	projectile.add_child(mesh)
+	projectile.scale = Vector3.ONE * _t().tap_x_meter_projectile_scale
 	var parent := get_tree().current_scene
 	if parent == null:
 		parent = _player.get_parent()
 	if parent == null:
+		projectile.free()  # instanciada y sin arbol donde colgarla: se libera o queda huerfana
 		return
 	parent.add_child(projectile)
 	var direction := _player.forward()
@@ -581,7 +574,8 @@ func _run_aerial_charged_y(is_sweet_spot: bool) -> void:
 	if is_sweet_spot and t.aerial_charged_y_sweet_sequence != null:
 		sequence = t.aerial_charged_y_sweet_sequence
 	_aerial_charged_y_active = true
-	await run_attack_sequence(&"charged_y_air", sequence)
+	# paid_meter: la barra ya se cobro en _aerial_charged_y, que es el unico que llama aca.
+	await run_attack_sequence(&"charged_y_air", sequence, false, true)
 	_aerial_charged_y_active = false
 
 ## Golpe aéreo NORMAL (no cargado) conectado: suspende al enemigo en el aire con un hold puro
@@ -625,10 +619,17 @@ func _begin_charged_dash_window(duration: float, clip: AttackClip) -> void:
 		if id != _charged_dash_id:
 			return
 	_charged_dash_hitbox.begin_swing()
+	# El dano sale de otro hitbox, pero la hoja igual hace el swing: la estela es del gesto, no del
+	# hitbox. Sin esto el X cargado salia sin arco en las dos variantes.
+	#
+	# El teleport al otro lado del enemigo al conectar NO deja una banda recta de varios metros: la
+	# corta sola `max_segment_length` del tuning, que existe justo para este caso.
+	emit_trail()
 	await wait_seconds(open_time)
 	if id != _charged_dash_id:
 		return  # otro dash cargado ya arranco: el es dueño del hitbox
 	_charged_dash_hitbox.end_swing()
+	stop_trail()
 
 ## Solo alimenta el meter (sin _window_hits: no es parte de un combo aéreo). Un kill en la
 ## ventana del cargado devuelve la barra completa (gain_on_kill lo resuelve).

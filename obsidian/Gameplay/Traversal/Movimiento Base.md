@@ -24,6 +24,7 @@ Movimiento terrestre principal del jugador.
 - Leer input direccional y convertirlo en velocidad sobre el plano del mundo.
 - Mantener la locomocion base separada de acciones especiales como dash, launcher, stun o wall slide.
 - Dejar que `Player` orqueste el estado general, mientras `PlayerLocomotion` resuelve la decision fina de movimiento.
+- Subir automaticamente bordillos de hasta `ground_step_height` (0.1 m por defecto) cuando el player esta en suelo real. Solo escala colisiones de `World`: enemigos, paredes altas, saltos e impulsos conservan su comportamiento normal.
 
 ## Salto dirigido y control aereo
 
@@ -45,7 +46,7 @@ El jugador deja humo 3D en el suelo por encima de `run_dust_min_speed` (`PlayerT
 
 ## Tuning
 
-Los valores de feel viven en `PlayerTuning`. Para el salto: altura de cuspide, distancia minima/maxima de aterrizaje, duracion total, tiempo de hold, porcentaje de liberacion y escala de control posterior. Cualquier cambio de aceleracion, velocidad, friccion o control debe hacerse ahi si el knob ya existe; si no existe, primero se crea como tuning.
+Los valores de feel viven en `PlayerTuning`. Para el salto: altura de cuspide, distancia minima/maxima de aterrizaje, duracion total, tiempo de hold, porcentaje de liberacion y escala de control posterior. `ground_step_height` define el bordillo maximo que se escala automaticamente. Cualquier cambio de aceleracion, velocidad, friccion o control debe hacerse ahi si el knob ya existe; si no existe, primero se crea como tuning.
 
 ## Relacionado
 
