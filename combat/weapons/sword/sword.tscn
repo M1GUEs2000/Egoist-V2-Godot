@@ -4,24 +4,17 @@
 [ext_resource type="Resource" uid="uid://cok7ui8lum50e" path="res://data/sword_tuning.tres" id="2_tuning"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="3_hitbox"]
 [ext_resource type="Script" uid="uid://sb1saxg44ie4" path="res://visual/sword_trail.gd" id="4_2j5np"]
+[ext_resource type="PackedScene" uid="uid://bqljuxsae3fw" path="res://assets/models/weapons/human_greatsword.tscn" id="4_fsoeg"]
 [ext_resource type="Resource" uid="uid://bj1w8k3yyuhrq" path="res://data/sword_trail_tuning.tres" id="5_fsoeg"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_blade"]
-size = Vector3(0.18, 0.18, 1.5)
-
-[sub_resource type="StandardMaterial3D" id="Mat_sword"]
-albedo_color = Color(0.75, 0.78, 0.82, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_blade"]
-size = Vector3(0.35, 0.35, 1.683789)
-
-[sub_resource type="SphereShape3D" id="SphereShape3D_air_disc"]
-radius = 1.35
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fsoeg"]
+radius = 0.7807617
+height = 2.385254
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vertical"]
 size = Vector3(1.2, 1.4, 1.2)
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_charged_dash"]
+[sub_resource type="SphereShape3D" id="SphereShape3D_charged_x_dash"]
 radius = 1.1
 
 [node name="Sword" type="Node3D" unique_id=1121969572]
@@ -36,31 +29,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.71)
 
 [node name="BladeMesh" type="MeshInstance3D" parent="Hand/Pivot" unique_id=1928621873 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
-mesh = SubResource("BoxMesh_blade")
-surface_material_override/0 = SubResource("Mat_sword")
+
+[node name="Human_Greatsword" parent="Hand/Pivot/BladeMesh" unique_id=1525346160 instance=ExtResource("4_fsoeg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4925478, -1, 0.38399136)
+
+[node name="Human_Greatsword" parent="Hand/Pivot/BladeMesh/Human_Greatsword" index="0" unique_id=954632582]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -1.4954567, 0.9826431, 0.31336284)
 
 [node name="TrailBase" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=1507836108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.75)
 
 [node name="TrailTip" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=809545687]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, -1.1799564)
 
 [node name="BladeHitbox" type="Area3D" parent="Hand/Pivot" unique_id=2004569022 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
 script = ExtResource("3_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=592468529]
-transform = Transform3D(1.045, 0, 0, 0, 1.045, 1.5571755e-08, 0, -1.5571755e-08, 1.045, 0, -5.364418e-07, -0.041894436)
-shape = SubResource("BoxShape3D_blade")
-
-[node name="AirDiscHitbox" type="Area3D" parent="." unique_id=883772324]
-transform = Transform3D(0.83, 0, 0, 0, 0.83, 0, 0, 0, 0.83, 0, 0.8784466, -1.5367947)
-script = ExtResource("3_hitbox")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="AirDiscHitbox" unique_id=2038705934]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.17930734)
-shape = SubResource("SphereShape3D_air_disc")
-debug_color = Color(0.66560966, 0.50965834, 0.13546959, 0.41960785)
+transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, -0.24318957)
+shape = SubResource("CapsuleShape3D_fsoeg")
 
 [node name="VerticalHitbox" type="Area3D" parent="." unique_id=138822131]
 transform = Transform3D(1.385, 0, 0, 0, 2.206571, -0.12071069, 0, 0.19304995, 1.3797296, 0, 0.9296448, -1.4961276)
@@ -70,16 +58,24 @@ script = ExtResource("3_hitbox")
 shape = SubResource("BoxShape3D_vertical")
 debug_color = Color(0.8473857, 0.0009641552, 0.90749025, 0.41960785)
 
-[node name="ChargedDashHitbox" type="Area3D" parent="." unique_id=1780498613]
-transform = Transform3D(1.165, 0, 0, 0, 1.165, 0, 0, 0, 1.165, 0, 0.9, -0.6)
+[node name="ChargedXDashHitbox" type="Area3D" parent="." unique_id=109131722]
 script = ExtResource("3_hitbox")
-damage = 5.0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ChargedDashHitbox" unique_id=2119546284]
-shape = SubResource("SphereShape3D_charged_dash")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ChargedXDashHitbox" unique_id=1527586923]
+shape = SubResource("SphereShape3D_charged_x_dash")
+
+[node name="ChargedXDashSweep" type="ShapeCast3D" parent="." unique_id=887262071]
+enabled = false
+shape = SubResource("SphereShape3D_charged_x_dash")
+target_position = Vector3(0, 0, -1.25)
+collision_mask = 8
+collide_with_areas = true
+collide_with_bodies = false
 
 [node name="Trail" type="MeshInstance3D" parent="." unique_id=633984223]
 script = ExtResource("4_2j5np")
 tuning = ExtResource("5_fsoeg")
 base_marker = NodePath("../Hand/Pivot/BladeMesh/TrailBase")
 tip_marker = NodePath("../Hand/Pivot/BladeMesh/TrailTip")
+
+[editable path="Hand/Pivot/BladeMesh/Human_Greatsword"]

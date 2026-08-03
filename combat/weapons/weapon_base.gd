@@ -6,7 +6,8 @@ class_name WeaponBase extends Node3D
 ##
 ## La ventana de daño reemplaza los trace-hitboxes muestreados de v1: el Hitbox de la hoja es un
 ## Area3D que barre físicamente con el arma (Jolt lo samplea cada physics frame, mismo grano que el
-## trace de v1). En el aire se suma el disco.
+## trace de v1). En el aire se suma el disco SI el arma lo tiene (hoy solo el Mazo; la Espada lo
+## eliminó el 2026-08-03 — su hoja real golpea también en aire).
 ##
 ## HAY UNA SOLA ESPADA. Hasta el refactor de animación había dos: la que se veía colgaba del hueso
 ## de la mano y seguía el clip, y la que golpeaba era invisible, orbitaba al player y la movían
@@ -74,6 +75,10 @@ var _combo_queued_time := 0.0
 var _combo_kind := &""
 ## La cadena en curso es un GESTO (AttackSequence.auto_chain), no un combo: no acepta encolar.
 var _combo_auto := false
+## Si el ultimo paso de la AttackSequence conecto. El siguiente puede declararse condicional con
+## AttackStep.requires_previous_hit; se limpia al iniciar (o saltar) cada paso para que solo lea
+## su predecesor inmediato.
+var _previous_sequence_step_hit := false
 var _vertical_window_id := 0
 var _vertical_player_mover: MoverSettings
 var _vertical_enemy_mover: MoverSettings
@@ -135,7 +140,7 @@ func setup(player: Player) -> void:
 		hitbox.damage = 1.0
 		hitbox.stun = tuning.stun
 		hitbox.share_already_hit(_shared_dedup)
-		hitbox.landed.connect(_on_hit)
+		hitbox.landed.connect(_on_hit.bind(hitbox))
 	# El cierre del recorrido del Player es lo que detona los slots diferidos del perfil de
 	# movimiento (hang TRAVEL_END y proyectil), asi que el enganche vive aca y no en cada arma.
 	player.mover.mover_finished.connect(_on_player_mover_finished)
@@ -384,19 +389,28 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		# RT] y sin barra conserva el primero sin filtrar el segundo.
 		var times := _sequence_step_repeat_count(step, with_meter)
 		if times <= 0:
+			_previous_sequence_step_hit = false
+			index += 1
+			continue
+		if step.requires_previous_hit and not _previous_sequence_step_hit:
+			_previous_sequence_step_hit = false
 			index += 1
 			continue
 		var finisher := _is_last_sequence_step(steps, index, with_meter)
 		_combo_queued = false
 		_combo_window_open = false
 		var duration := _step_duration(step, sequence, with_meter)
+		# Un follow-up que exige impacto (dash -> launcher, por ejemplo) no debe esperar el final
+		# nominal del clip si el Mover ya se corto al conectar. El paso siguiente arranca entonces en
+		# el impacto, no unas decimas despues con los cuerpos ya desincronizados.
+		var advance_on_hit := _next_active_step_requires_previous_hit(steps, index, with_meter)
 		# Copia literal: cada vuelta reproduce el clip, abre SU ventana y vuelve a pedir su
 		# movimiento. Solo la última cuenta como finisher — el recovery y los hooks de cierre de la
 		# cadena son del gesto, no de cada vuelta.
 		for pass_index in times:
 			var last_pass := pass_index == times - 1
 			_begin_sequence_step(step, chain_step, finisher and last_pass, duration, id, with_meter)
-			await wait_seconds(duration)
+			await _wait_sequence_step(duration, id, advance_on_hit and last_pass)
 			if id != _routine_id:
 				return
 			if not last_pass:
@@ -457,6 +471,35 @@ func _is_last_sequence_step(steps: Array[AttackStep], index: int, with_meter: bo
 			return false
 	return true
 
+## True cuando el proximo paso que realmente existe en esta variante espera una conexion del actual.
+## Los pasos apagados por repeat/RT se saltan: no son el predecesor real de nadie.
+func _next_active_step_requires_previous_hit(steps: Array[AttackStep], index: int,
+		with_meter: bool) -> bool:
+	for next_index in range(index + 1, steps.size()):
+		var next_step := steps[next_index]
+		if _sequence_step_repeat_count(next_step, with_meter) <= 0:
+			continue
+		return next_step.requires_previous_hit
+	return false
+
+## Espera el tiempo normal del paso, salvo que su follow-up condicional haya quedado habilitado.
+## Al terminar naturalmente, un paso cuyo siguiente tramo requiere impacto espera UN tick de fisica
+## antes de decidir. El runner vive en process pero `Hitbox.area_entered` llega en physics: sin este
+## cierre, un contacto que cae exactamente en el ultimo frame del paso podia registrar despues de
+## que el runner ya habia saltado al siguiente, haciendo intermitente 0 -> 1 -> 2.
+func _wait_sequence_step(duration: float, routine_id: int, advance_on_hit: bool) -> void:
+	var until := World.now() + maxf(0.0, duration)
+	while World.now() < until:
+		if advance_on_hit and _previous_sequence_step_hit:
+			return
+		await get_tree().process_frame
+		if routine_id != _routine_id:
+			return
+	if advance_on_hit:
+		await get_tree().physics_frame
+		if routine_id != _routine_id:
+			return
+
 ## Duracion real de un gesto automatico lineal: respeta pasos rt_only, repeticiones y los bonus de
 ## velocidad del clip/RT exactamente igual que el runner. No suma recovery porque el ataque visual
 ## ya termino cuando empieza esa espera.
@@ -486,6 +529,7 @@ func _step_duration(step: AttackStep, sequence: AttackSequence, with_meter: bool
 ## fire-and-forget igual que el resto de la coreografía; quien mide el tiempo es el runner.
 func _begin_sequence_step(step: AttackStep, chain_step: int, finisher: bool, duration: float,
 		id: int, with_meter := false) -> void:
+	_previous_sequence_step_hit = false
 	# El perfil de daño se rearma en CADA paso en vez de multiplicarse encima del anterior: si no,
 	# una cadena de cuatro con damage_scale 0.6 terminaría en 0.13 del daño base por acumulación.
 	reset_hit_profile()
@@ -556,11 +600,13 @@ func _apply_step_damage(step: AttackStep) -> void:
 ## recurso del .tres se pasa tal cual y nadie lo muta. Un paso sin stun propio no hace nada acá
 ## porque `reset_hit_profile()` —que corre al empezar CADA paso— ya dejó puesto el del arma.
 func _apply_step_stun(step: AttackStep) -> void:
-	if step.stun == null:
-		return
-	_blade_hitbox.stun = step.stun
+	var stun := step.stun if step.stun != null else tuning.stun
+	_blade_hitbox.stun = stun
 	if _air_disc_hitbox != null:
-		_air_disc_hitbox.stun = step.stun
+		_air_disc_hitbox.stun = stun
+	var vertical_hitbox := sequence_step_vertical_hitbox(step)
+	if vertical_hitbox != null:
+		vertical_hitbox.stun = stun
 
 ## Gancho por paso para lo que NO es tuning: el arco procedural de la mano mientras siga existiendo
 ## (cada arma traduce AttackStep.choreography a su tween) y las mecánicas propias del arma que no
@@ -776,15 +822,16 @@ func _push_target(hurtbox: Hurtbox, settings: PushSettings) -> void:
 ## Reacción común a cualquier golpe conectado del arma (hoja, disco, vertical, dash
 ## cargado): air-hit-stall + meter + progresión de kills.
 func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true,
-		triggers_player_float := true) -> void:
+		triggers_player_float := true, hit_stun: StunSettings = null) -> void:
 	# Conectar en el aire contra algo que lo dispara ralentiza la caída del jugador, y (si el golpe
 	# es normal) le come momentum horizontal. Los cargados pasan cuts_air_momentum = false; cada
 	# ruta puede desactivar triggers_player_float si ya tiene un Mover/Floater propio.
 	if triggers_player_float and hurtbox.triggers_air_hit_stall:
 		_register_air_hit_float(cuts_air_momentum)
 	var meter := _player.meter
-	if meter != null:
-		meter.gain_on_hit(tuning.meter_gain_on_hit)
+	if meter != null and not _swing_paid_meter:
+		var meter_gain := hit_stun.meter_gain_on_hit if hit_stun != null else 0.0
+		meter.gain_on_hit(meter_gain)
 		if died:
 			meter.gain_on_kill(tuning.meter_gain_on_kill)
 	if died:
@@ -809,7 +856,8 @@ func _register_air_hit_float(cuts_momentum: bool) -> void:
 func is_charged_move_active() -> bool:
 	return false
 
-func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
+func _on_hit(hurtbox: Hurtbox, died: bool, source_hitbox: Hitbox) -> void:
+	mark_sequence_step_hit()
 	_window_hits.append(hurtbox)
 	if _armed_push != null:
 		_push_target(hurtbox, _armed_push)
@@ -817,9 +865,70 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 	# Recorrido ON_HIT del perfil: sale para cualquier golpe del arma sin que la rutina pida nada,
 	# así prenderlo o apagarlo es solo poner/sacar el Mover en el inspector.
 	request_profile_enemy_travel(hurtbox)
-	register_weapon_hit(hurtbox, died, not is_charged_move_active())
-	VfxInjector.spawn_impact(tuning.hit_vfx_scene, _player.get_parent(), hurtbox.global_position,
-			tuning.hit_vfx_scale)
+	register_weapon_hit(hurtbox, died, not is_charged_move_active(), true, source_hitbox.stun)
+	VfxInjector.spawn_impact(tuning.hit_vfx_scene, _hit_vfx_host(hurtbox), _hit_vfx_point(hurtbox),
+			tuning.hit_vfx_scale, false, Color.WHITE, Color.WHITE, 1.0, _hit_vfx_aim())
+
+## Los hitboxes propios de un arma que no pasan por `_on_hit` (ej. el dash cargado de Espada)
+## llaman esto al aterrizar para que los pasos condicionales del runner reciban el mismo contrato.
+func mark_sequence_step_hit() -> void:
+	_previous_sequence_step_hit = true
+
+## Nodo donde CUELGA el impacto: el enemigo golpeado, no la escena. El golpe es algo que le pasa a
+## él, asi que tiene que viajar con él — colgado del mundo en una posicion fija, un enemigo que sale
+## empujado o lanzado deja el efecto flotando atras, y eso se lee como que aparecio en cualquier
+## lado. Fallback al padre del Player para un hurtbox que no sea Node3D (una pared).
+func _hit_vfx_host(hurtbox: Hurtbox) -> Node:
+	var host := hurtbox.owner_node as Node3D
+	return host if host != null else _player.get_parent()
+
+## Nodo opcional del enemigo que fuerza el centro de sus impactos. Sin el —el caso normal— el centro
+## sale de la MESH, ver _hit_vfx_bounds.
+const HIT_VFX_ORIGIN := "HitVfxOrigin"
+
+## Donde nace el VFX de impacto. Tres referencias, cada una aportando lo que sabe:
+##
+##   La MESH del enemigo dice donde esta el cuerpo de verdad (no la capsula de fisica, que es un
+##   cilindro fijo, ni el hurtbox, que es generoso por feel).
+##   La HOJA dice por donde entro el filo (via la estela, la misma fuente que dibuja el arco).
+##   `hit_vfx_inset` dice cuanto se hunde el efecto: 0 lo deja donde toco la hoja, 1 lo manda al
+##   centro del cuerpo.
+##
+## El punto de la hoja se RECORTA contra la caja de la mesh antes de nada: un golpe que conecta con
+## el borde generoso del hurtbox tiene la hoja lejos del cuerpo, y sin recortar el tajo salia al lado
+## del enemigo en vez de encima.
+func _hit_vfx_point(hurtbox: Hurtbox) -> Vector3:
+	var bounds := _hit_vfx_bounds(hurtbox)
+	var center := bounds.get_center()
+	var marker := hurtbox.owner_node.get_node_or_null(HIT_VFX_ORIGIN) as Node3D
+	if marker != null:
+		center = marker.global_position
+	if _trail == null:
+		return center
+	var blade: Vector3 = _trail.closest_point_on_ribbon(center)
+	var contact := VfxInjector.clamp_to_bounds(blade, bounds)
+	return contact.lerp(center, clampf(tuning.hit_vfx_inset, 0.0, 1.0))
+
+## Caja de lo que se VE del enemigo. Vive en VfxInjector porque la onda de corte la necesita igual
+## (ver Projectile.hit_vfx_scene): el golpe melee la mide contra la hoja y el proyectil contra su
+## propia posicion, pero la referencia del cuerpo es la misma.
+func _hit_vfx_bounds(hurtbox: Hurtbox) -> AABB:
+	return VfxInjector.visible_bounds(hurtbox.owner_node as Node3D, hurtbox.global_position)
+
+## Hacia donde encara el VFX de impacto (su -Z): la tangente del swing, o sea por donde iba la punta
+## al conectar. Vector3.ZERO = el efecto queda sin orientar, que es lo correcto para uno radial (el
+## Mazo, que no tiene estela).
+##
+## El fallback al frente del Player cubre el golpe que conecta en el PRIMER frame de la ventana:
+## ahi todavia no hay dos muestras de la punta y no hay tangente que medir. Sin el, ese golpe salia
+## con la rotacion que le tocara — es la mitad del "aparece donde quiere".
+func _hit_vfx_aim() -> Vector3:
+	if _trail == null:
+		return Vector3.ZERO
+	var sweep := _trail.sweep_direction()
+	if sweep.length_squared() > 0.000001:
+		return sweep
+	return -_player.global_transform.basis.z
 
 # ---- Progresión ----
 
@@ -1148,7 +1257,7 @@ func setup_vertical_hitbox(hitbox: Hitbox, deals_damage: bool, stun_settings: St
 	_vertical_stun = stun_settings
 	_vertical_starts_lying = starts_lying
 	hitbox.about_to_hit.connect(_on_vertical_about_to_hit)
-	hitbox.landed.connect(_on_hit)
+	hitbox.landed.connect(_on_hit.bind(hitbox))
 
 ## El perfil del Enemy se pide antes del dano para que el Stun vea al objetivo en el aire.
 func _on_vertical_about_to_hit(hurtbox: Hurtbox) -> void:
@@ -1228,7 +1337,13 @@ func begin_routine() -> int:
 	_combo_window_open = false
 	_combo_auto = false
 	_combo_kind = &""
+	_previous_sequence_step_hit = false
 	return _routine_id
+
+## Marca un gesto legacy que ya gastó meter. Las AttackSequence lo hacen internamente; el Mazo
+## todavía tiene cargados fuera de ese runner y llama esto tras cobrar su barra.
+func mark_current_attack_paid_meter() -> void:
+	_swing_paid_meter = true
 
 ## False si otra rutina arrancó mientras esta esperaba: hay que retornar sin tocar nada
 ## (el hitbox y el Pivot ya son de la rutina nueva).

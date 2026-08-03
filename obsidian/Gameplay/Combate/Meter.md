@@ -25,7 +25,7 @@ salen de `PlayerTuning`, pero las **ganancias** las trae cada fuente.
 
 | Fuente | Knob |
 |---|---|
-| Golpe de arma | `WeaponTuning.meter_gain_on_hit` (por arma, en su `.tres`) |
+| Golpe de arma | `StunSettings.meter_gain_on_hit` (por `AttackStep`; 0 por defecto) |
 | Kill con arma | `WeaponTuning.meter_gain_on_kill` (por arma) |
 | Golpe del Brazo | `ArmTuning.meter_gain_on_hit` (ver [[Brazo]]) |
 | Bloques de traversal | export de la escena del bloque |
@@ -44,7 +44,10 @@ meter mas lento. Si tienen que empatar, se sube el hit del Mazo.
 | Sprint activo | `sprint_meter_drain_per_second` | fraccion del meter COMPLETO por segundo (ver [[Sprint]]) |
 | Variante RT de un tap direccional | `SwordTuning.tap_x_meter_cost` | media barra, por arma (ver [[Taps Direccionales]]) |
 
-Los cargados usan `spend_charged` (pide barras enteras y abre la kill window); los gestos puntuales
+Un stun nuevo da `0` por defecto. RT, cargados y sweet spots tampoco acreditan meter aunque su
+stun tenga valor, porque ya lo gastaron para activar el golpe.
+
+Los cargados usan `spend_charged` (pide barras enteras, sin recuperar meter por kill); los gestos puntuales
 que cobran fracciones sin abrir esa ventana usan `spend_bars`.
 
 ## El meter button
@@ -57,7 +60,7 @@ que cobran fracciones sin abrir esa ventana usan `spend_bars`.
 | Funcion | Mecanica madre | Que hace |
 |---|---|---|
 | Sprint | Traversal | Sostenerlo moviendose sube el nivel de sprint (velocidad, salto, cadenas de pared). Drena meter mientras esta activo. Ver [[Sprint]] |
-| Taps direccionales reforzados | Combate | Sostenerlo al ejecutar un tap direccional paga media barra y saca la variante fuerte: mas vueltas, Movers propios, proyectil y flash. Ver [[Taps Direccionales]] |
+| Taps direccionales reforzados | Combate | Sostenerlo al ejecutar un tap direccional paga media barra y saca la variante fuerte: mas vueltas, Movers propios, onda de corte, flash y la estela de la hoja en rojo (ver [[Trail]]). Ver [[Taps Direccionales]] |
 
 Lo que unifica las dos: apretarlo significa **"quemo recurso para ir mas fuerte"**, corras o pelees.
 Por eso el mismo boton sirve para traversal y para combate, y por eso el nombre viejo confundia — un

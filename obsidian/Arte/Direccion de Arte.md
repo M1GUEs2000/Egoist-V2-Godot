@@ -50,6 +50,39 @@ hito: H3
 - Si se disenan features nuevas de camara, tener presente que el destino es
   ortogonal: evitar mecanicas que dependan de la perspectiva.
 
+## Experimento visual en H1 (2026-08-03)
+
+Por decision de Tutupa, hay un primer pase reversible del look para evaluarlo antes de H3. Esta activo
+en `test_scene` y en `world/lvl_1_v_0_1.tscn`.
+
+### Stack que esta aplicado
+
+- `visual/pixel_art/pixel_art_viewport.gd` crea un `SubViewport` que comparte el `World3D` y espeja
+  la `Camera3D` real del `CameraRig`. La camara de gameplay sigue siendo la autoridad: no cambia
+  proyeccion, control, FOV, zoom ni lock-on.
+- El viewport se presenta con `TextureRect` a pantalla completa y filtro nearest, a `pixel_scale = 2`.
+  El HUD queda fuera, nitido y recibe input normalmente.
+- `visual/pixel_art/shaders/pixel_outline_post.gdshader` corre en un quad fullscreen dentro del
+  SubViewport. Detecta siluetas por depth y aristas por normales; mide solo derecha/abajo para que
+  el contorno ocupe un pixel interno, y oscurece el color local en vez de pintarlo negro plano.
+- En `test_scene`, los materiales greybox tambien usan `pixel_toon.gdshader`: la direccional se lee
+  en bandas y las luces locales conservan radio suave con dithering fino. En `lvl_1_v_0_1` no se
+  reemplazaron los materiales importados de rocas, paredes y texturas: el look de pantalla se aplica
+  sin perder sus assets.
+- El Environment de ambos pases limita glow a los niveles 1 y 2. Los niveles altos produjeron los
+  cuadros enormes de luz; no reintroducirlos para intentar intensificar el bloom.
+
+> [!warning] Transparencias y VFX
+> El quad de outline tiene prioridad de render baja para calcular el borde antes de las transparencias.
+> Particulas y trails deben conservar sus materiales/transparencia propios; no convertirlos a toon ni
+> mover el quad al final sin volver a probarlos en juego.
+
+### Limites y siguiente paso
+
+Todavia no hay pasto ni arte final y esto no promociona el sistema de arte antes de aprobarlo jugando.
+El rim light contextual del jugador queda como pendiente H3: requiere integrar de forma fiable el
+outline de postproceso con las luces y los materiales del personaje final. Ver [[backlog]].
+
 ## Relacionado
 
 - [[Blender Pipeline]]

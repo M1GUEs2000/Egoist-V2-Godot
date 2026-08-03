@@ -83,7 +83,7 @@ Ganchos opcionales que vas a querer:
 
 - `on_sequence_step(step, chain_step, finisher, duration)` — mecanicas del arma que no son dato, reconocidas por `AttackStep.choreography`. **No dibuja nada**: el dibujo es el clip.
 - `is_charged_move_active()` — si el arma tiene cargados que mueven al Player a proposito, para que el corte de momentum aereo los deje pasar.
-- `begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)` — si un golpe cobra con un hitbox propio en vez de la hoja (el X cargado de la Espada usa su `ChargedDashHitbox`). Sobrescribirlo evita duplicar el runner entero.
+- `begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)` — si un golpe cobra con un hitbox propio en vez de la hoja. Sobrescribirlo evita duplicar el runner entero.
 - `sequence_step_movement_profile(step)` — ajustar el perfil de un paso con contexto de runtime sin mutar el `.tres` (el sweet spot aereo de la Espada reapunta el Mover en 3D al target lockeado).
 
 ### 3. El tuning
@@ -219,6 +219,11 @@ El **X cargado** es el caso donde un slot mentiria y aun asi lleva perfil: no mu
 
 ### Los combos tambien son datos
 
+`AttackStep.requires_previous_hit` esta apagado por defecto. Al prenderlo, ese paso solo sale si el
+paso inmediatamente anterior conecto contra una Hurtbox. Es el gate declarativo para follow-ups
+como un launcher despues de un dash: conserva el remate fuera del whiff sin volverlo una llamada
+hardcodeada del arma.
+
 Un `AttackSequence` por cadena, con un `AttackStep` por golpe. Cada paso trae su clip, su `damage_scale`, su `stun` propio, cuantas veces sale (`repeat` / `repeat_with_meter`), si dispara el proyectil del arma (`fires_projectile`), y **su propio `AttackMovementProfile`** — asi que "el Mover sale en el tercer golpe" se declara en el inspector. Las ramas por espera cuelgan del propio paso (`wait_threshold` / `wait_steps`): tardar mas de ese umbral en encadenar reemplaza toda la cola de la cadena. *(2026-07-30)*
 
 El `stun` por paso existe porque "un paso = un golpe" tambien multiplico el stun: si los cuatro golpes de una cadena comen el poise entero del arma, el primer swing quiebra igual que el finisher y no hay progresion posible. Es un `StunSettings` entero y no un multiplicador porque un golpe aereo suele querer `airborne` en 0 —que el Floater lo sostenga en vez de congelarlo— y eso no se expresa escalando un numero. **Nunca bajar `poise_damage` a 0 en un golpe aereo**: el Floater del enemigo tiene un gate de poise quebrado, asi que sin quiebre no lo sostiene y el juggle se cae.
@@ -261,4 +266,3 @@ Y ojo con la otra mitad de la regla: **que RT sea un porcentaje no significa que
 - [[Mover y Floater]]
 - [[Areas]]
 - [[README]]
-

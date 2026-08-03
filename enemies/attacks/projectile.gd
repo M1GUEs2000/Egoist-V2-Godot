@@ -21,6 +21,20 @@ class_name Projectile extends Area3D
 ## objetivos: un proyectil que muere en el primero desmiente lo que se ve.
 @export var pierce := false
 
+@export_group("VFX de impacto")
+## Efecto que se instancia en cada cuerpo al que este proyectil le cobra. null = sin VFX, que es el
+## default y el caso de los tiros enemigos. Contrato: one_shot/play()/finished (ver VfxInjector).
+##
+## Existe para que la ONDA DE CORTE de la Espada (tap X direccional) remate igual que un golpe de
+## hoja: es el mismo corte, solo que sale volando. Sin esto la onda atravesaba enemigos sin dejar
+## marca y el tap se sentia mas flojo que el melee aunque hiciera mas daño.
+@export var hit_vfx_scene: PackedScene
+## Escala del VFX de impacto al instanciarse.
+@export var hit_vfx_scale := 1.0
+## Cuanto se HUNDE el efecto en el cuerpo golpeado: 0 lo deja donde entro el proyectil (sobre la piel
+## de la mesh), 1 lo manda al centro. Mismo criterio que WeaponTuning.hit_vfx_inset.
+@export_range(0.0, 1.0) var hit_vfx_inset := 0.45
+
 var _speed := 0.0
 var _turn_rate := 0.0
 var _damage := 0.0
@@ -170,12 +184,14 @@ func _on_body_entered(body: Node3D) -> void:
 				body.call("receive_stun", _stun)
 		if world_switch_on_player_hit and body is Player:
 			WorldManager.switch_world(global_position)
+		_spawn_hit_vfx(body)
 		_consume_on_hit()
 	elif body is EnemyBase:
 		var enemy := body as EnemyBase
 		var enemy_shooter := _shooter as EnemyBase
 		_prepare_enemy_launcher(enemy)
 		enemy.take_hit_from_enemy(_enemy_hits, _velocity.normalized(), _stun, enemy_shooter)
+		_spawn_hit_vfx(enemy)
 		_consume_on_hit()
 	else:
 		# El mundo frena a todos: `pierce` atraviesa cuerpos, no paredes.
@@ -202,7 +218,29 @@ func _on_area_entered(area: Area3D) -> void:
 	var amount := _enemy_hits if hurtbox.owner_node is EnemyBase else _damage
 	_prepare_enemy_launcher(hurtbox.owner_node)
 	hurtbox.receive_hit(_shooter, amount, _velocity.normalized(), _stun)
+	_spawn_hit_vfx(hurtbox.owner_node)
 	_consume_on_hit()
+
+## Remata el impacto donde se ve el cuerpo, no donde esta el proyectil. El proyectil se detecta por
+## su Area3D, que es generosa: el contacto crudo cae fuera de la silueta y el efecto sale flotando al
+## lado. Se recorta contra la caja de las meshes visibles y despues se hunde por `hit_vfx_inset`.
+##
+## El efecto cuelga del GOLPEADO para que viaje con el: un enemigo empujado o lanzado dejaria el
+## remate flotando atras. Y encara la VELOCIDAD del proyectil, que aca hace de tangente del corte —
+## por donde iba el filo de la onda al entrar (en el melee esa direccion sale de la estela).
+func _spawn_hit_vfx(target: Node) -> void:
+	if hit_vfx_scene == null:
+		return
+	var host := target as Node3D
+	if host == null:
+		return
+	var bounds := VfxInjector.visible_bounds(host, global_position)
+	var center := bounds.get_center()
+	var contact := VfxInjector.clamp_to_bounds(global_position, bounds)
+	var at := contact.lerp(center, clampf(hit_vfx_inset, 0.0, 1.0))
+	var aim := _velocity.normalized() if _velocity.length_squared() > 0.000001 else Vector3.ZERO
+	VfxInjector.spawn_impact(hit_vfx_scene, host, at, hit_vfx_scale, false, Color.WHITE,
+			Color.WHITE, 1.0, aim)
 
 func _prepare_enemy_launcher(target: Node) -> void:
 	if enemy_mover == null or not (target is EnemyBase):

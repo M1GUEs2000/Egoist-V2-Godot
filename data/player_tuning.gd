@@ -75,15 +75,15 @@ class_name PlayerTuning extends Resource
 @export_range(0.0, 100.0, 1.0) var sprint_fov_bonus := 10.0
 
 @export_group("Jump")
-## Altura de cuspide con un toque corto, en metros. Mas alto = hasta donde llega un tap; mas bajo = salto corto.
+## Altura de cuspide con un toque corto, en metros. Un tap suelta una parabola baja.
 @export var jump_min_apex_height := 2.0
-## Altura de cuspide al mantener salto hasta el limite. Mas alto = hold salta mas alto; debe ser >= altura minima.
+## Altura de cuspide al mantener salto hasta el limite. El hold se mide antes de despegar.
 @export var jump_max_apex_height := 7.0
 ## Fraccion del impulso vertical inicial que se convierte en avance horizontal con direccion. 0 = salto vertical; mas alto = mas lejos por la misma altura.
 @export_range(0.0, 2.0) var jump_forward_impulse_ratio := 0.7
 ## Duracion total de la parabola, en segundos. Mas bajo = salto rapido y tenso; mas alto = arco lento y flotante.
 @export var jump_duration := 0.85
-## Segundos de hold para pasar de altura minima a maxima. Mas bajo = alcanza la altura maxima antes; mas alto = requiere sostener mas tiempo.
+## Segundos de hold para pasar de altura minima a maxima. El salto despega al soltar el boton.
 @export var jump_hold_time := 0.25
 ## Porcentaje del arco en que se libera el control aereo. 0 = inmediatamente; 50 = cuspide; 100 = al aterrizar.
 @export_range(0.0, 100.0, 1.0) var jump_control_release_percent := 45.0
@@ -346,8 +346,8 @@ class_name PlayerTuning extends Resource
 
 @export_group("Meter")
 # Acá vive lo que el meter CUESTA, porque el gasto es del jugador. Lo que el meter GANA es de la
-# fuente: cada arma trae su `WeaponTuning.meter_gain_on_hit` / `meter_gain_on_kill`, el Brazo el
-# suyo (`ArmTuning`) y los bloques el de su escena.
+# fuente: cada golpe de arma trae `StunSettings.meter_gain_on_hit`; el bonus de kill queda en
+# `WeaponTuning`, el Brazo usa `ArmTuning` y los bloques el export de su escena.
 ## Barras máximas de meter (hasta 5 con mejoras, futuro).
 @export var meter_max_bars := 2
 ## Barras al empezar (arranca vacío; subir para testear ataques cargados).

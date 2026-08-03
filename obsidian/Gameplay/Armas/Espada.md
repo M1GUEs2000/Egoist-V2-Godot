@@ -24,8 +24,8 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | X X espera X X       | Izquierda a derecha, derecha a izquierda, vuelta completa, vuelta completa. El ultimo golpe empuja.                        |
 | X cargado            | Dash recto. Al primer enemigo impactado lo atraviesas y apareces al otro lado, segun la direccion del dash; entonces termina. Rompe armadura. |
 | X cargado sweet spot | Tras atravesar al primer enemigo, ejecuta un launcher sin gastar otra barra. |
-| Tap adelante + X (lock-on) | Vueltas estaticas: no mueven al Player, no empujan al enemigo y nunca disparan proyectil en piso. RT gasta medio meter, activa el brillo y repite la vuelta mas veces. |
-| Tap atras + X (lock-on) | Animacion del launcher con golpe de hoja normal y retroceso del Player; no eleva ni mueve al enemigo. Si RT esta presionado al llegar X dentro de `tap_back_x_window`, gasta medio meter, el retroceso sale mas lejos y mas rapido, y dispara un proyectil al terminar. |
+| Tap adelante + X (lock-on) | Vueltas estaticas: no mueven al Player, no empujan al enemigo y nunca sueltan onda en piso. RT gasta medio meter, activa el brillo y repite la vuelta mas veces. |
+| Tap atras + X (lock-on) | Animacion del launcher con golpe de hoja normal y retroceso del Player; no eleva ni mueve al enemigo. Si RT esta presionado al llegar X dentro de `tap_back_x_window`, gasta medio meter, el retroceso sale mas lejos y mas rapido, y **a mitad del swing se desprende una onda de corte** que atraviesa a todo lo que toca (ver [[VFX]]). |
 | Y cargado            | Launcher. Area pequena/media. Gasta 1 barra (con kill window, como el X cargado); sin barra cae al tap normal. *(2026-07-28: antes era gratis)* |
 | Tap atras + Y (lock-on) | Launcher sin gastar barra que eleva solo al enemigo. "Atras" se calcula alejandose del objetivo lockeado y Y debe llegar dentro de `tap_back_y_window`; al iniciar, el Player vuelve a encarar al objetivo y limpia su momentum horizontal. |
 | Tap adelante + Y (lock-on) | En aire reproduce el launcher al reves: 2 golpes normales o 4 al mantener RT (cuesta 0.5 barras); el tercer remate usa un Pusher curvo para el Player y empuja al enemigo. El Pusher solo sale si esa ventana conecto; `pusher_at` decide si sale junto o despues del push enemigo. Y debe llegar dentro de `tap_forward_y_window`. |
@@ -38,10 +38,10 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | X X X                | Diagonal, diagonal, hacia abajo.                                                                                                                                                   |
 | X espera X X         | Diagonal, doble vuelta con empuje hacia adelante. La primera vuelta te eleva un poco; el empuje final es un arco tuneable (`push`: velocidad + altura + cierre). *(2026-07-09)*    |
 | X X espera X         | Diagonal, diagonal, plunge: tu y el enemigo golpeado caen juntos hasta el piso a velocidad constante. Cada cuerpo baja con su Mover DOWN, declarado en el perfil del paso. El enemigo se alinea a tu altura al conectar (si estaba arriba tuyo baja a tu Y) para dejar servido el rebote. El rebote en enemigo cancela el plunge; el doble salto no sale (ni se gasta) mientras dura. |
-| X cargado            | Con lock-on, dash 3D hacia el objetivo aunque este arriba o abajo; sin lock-on, dash recto. Al primer impacto lo atraviesas y apareces al otro lado de la trayectoria. |
-| X cargado sweet spot | Igual que el terrestre: tras atravesar al objetivo, activa el launcher sin gasto extra. |
-| Tap adelante + X (lock-on) | Vueltas con Floater y sin proyectil. RT + medio meter usa mas vueltas y Floaters RT propios para Player y Enemy. |
-| Tap atras + X (lock-on) | Una vuelta y retroceso corto, sin proyectil. RT usa mas vueltas, retroceso largo y Floaters propios; al terminar dispara un proyectil con launcher aereo independiente. |
+| X cargado            | Dash recto, tambien con lock-on. Al primer impacto atraviesa al objetivo, coloca al Player al otro lado de la trayectoria y termina. |
+| X cargado sweet spot | Si hay lock-on, el `force_dash` trackea al objetivo en 3D durante el recorrido; al conectar y reposicionarte al otro lado, ejecuta un segundo y unico golpe que funciona como launcher. Sin target conserva el dash recto. |
+| Tap adelante + X (lock-on) | Vueltas con Floater y sin onda. RT + medio meter usa mas vueltas y Floaters RT propios para Player y Enemy. |
+| Tap atras + X (lock-on) | Una vuelta y retroceso corto, sin onda. RT usa mas vueltas, retroceso largo y Floaters propios; **a mitad del swing** suelta la onda de corte, con launcher aereo independiente. |
 | Y cargado            | Tres golpes seguidos con las animaciones del combo aereo, y un remate que saca al enemigo en diagonal hacia abajo (30 grados, alejandose del jugador). Gasta 1 barra; sin barra cae al combo aereo normal. *(2026-07-30: antes era el rebote bloqueado por el "bouncer")* |
 | Tap atras + Y (lock-on) | Plunge sin barra: hachazo y, al cerrar el swing, Player y enemigo golpeado caen juntos. En whiff el Player tambien cae. El tap se lee contra el eje jugador-objetivo y fija el facing al enemigo durante el hachazo. |
 | Tap adelante + Y (lock-on) | Vuelta final, Mover de avance hacia el objetivo y push al enemigo, a diferencia de la variante terrestre. |
@@ -62,6 +62,13 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 - Los cuatro gestos direccionales de X/Y, sus ventanas y sus rutas de suelo/aire se documentan en [[Taps Direccionales]].
 - El meter button (`meter_button`, RT — el mismo que carga el sprint, ver [[Meter]] > El meter button) combinado con `tap adelante/atras + X` cuesta `tap_x_meter_cost` y activa flash y valores mejorados. Adelante X nunca dispara; atras X dispara con RT, y suelo y aire definen launchers independientes.
 - Mantener X despues de cualquier tap X direccional sigue cargando desde ese mismo press: la hoja muestra el progreso durante el tap, pero el cargado no se ejecuta hasta que hayan terminado tanto sus vueltas como su Mover. El float aereo de carga tambien espera ese cierre para no competir por la autoridad vertical. El flash RT usa un overlay HDR rojo-anaranjado sobre todas las mallas reales de `Visual`, y su duracion la calcula la propia secuencia (`automatic_sequence_duration`), asi que cambiar pasos o repeticiones no lo desincroniza.
+- **X cargado es la excepcion de movimiento al runner.** Su primer paso conserva clip, dano y stun
+  en `AttackSequence`, pero `Sword` ejecuta un `PlayerDash.force_dash`: recto en suelo y en aire
+  normal; solo aire + sweet spot + lock-on reorienta el dash hacia el target durante fisica. El
+  primer impacto corta el dash, atraviesa y reposiciona al Player. El segundo paso es un
+  `VerticalHitbox` con `repeat = 0`, `repeat_with_meter = 1`, `rt_only` y
+  `requires_previous_hit`: por eso el launcher existe solo con sweet spot y solo si conecto el dash.
+  *(2026-08-03)*
 - El Sweet Spot del X cargado reduce su coste y encadena launcher al conectar. Ver [[Sweet Spots]].
 - Habilidad especial de X cargado existe parcialmente por ventana de kill.
 - La hoja brilla al cargar un ataque (glow de carga, ver [[Combate]]).
@@ -85,7 +92,7 @@ Las dos cadenas son **datos**: `ground_combo` y `air_combo` apuntan a `data/swor
 |---|---|
 | `ground_combo` | Cadena terrestre: 4 pasos (A, B, A, B), ventana de encadene `0.8`, rama tras el golpe 2 con umbral `0.2` que reemplaza los golpes 3-4 por dos vueltas, la ultima con `pushes`. |
 | `air_combo` | Cadena aerea: 3 pasos (A, B, tramo de Heavy), paso de `0.2` s, ventana `0.45`, y DOS ramas — tras el golpe 1 a vueltas (la primera con el hop del Player), tras el golpe 2 al plunge. |
-| `air_finisher_hitbox_v_scale` | Estira verticalmente los hitboxes del hachazo mientras dura el golpe: alto de la hoja y disco aereo como capsula. Aplica al finisher, al plunge y al tap atras + Y aereo, que comparten coreografia. |
+| `air_finisher_hitbox_v_scale` | Alarga la capsula de la hoja a lo largo de su eje mientras dura el hachazo, extendiendo el alcance del corte. Antes estiraba tambien un disco aereo; ese disco se elimino el 2026-08-03 y en aire golpea la hoja real (el [[Mazo]] conserva el suyo). Aplica al finisher, al plunge y al tap atras + Y aereo, que comparten coreografia. |
 | `air_hit_enemy_floater` | Hold del Enemy al conectarle un golpe aereo normal (`request_float`). Se renueva por golpe (`max`), asi queda pegado durante el combo y cae al dejar de golpearlo. Gate: enemigo aereo y quebrado. No se aplica al golpe que ya esta sacando al enemigo (perfil con `enemy_travel` en `ON_HIT`), porque el Floater le pelearia al Mover; un recorrido en `WINDOW_END` si lo recibe, y de hecho lo necesita. |
 
 Los tres Movers del aereo que antes estaban sueltos aca —el hop de la primera vuelta, el spike del finisher y el plunge de los dos cuerpos— ahora viven dentro del `AttackMovementProfile` del paso que los emite, en `sword_air_combo.tres`. El spike y el plunge salen en `WINDOW_END`: arrancarlos durante el swing saca al objetivo del alcance del propio golpe.
@@ -99,9 +106,10 @@ El hold simetrico del jugador, `air_hit_player_floater`, vive en `WeaponTuning`:
 
 | Knob / perfil | Que mueve |
 |---|---|
-| `charged_x_dash_sequence` | El X cargado entero: un paso, con el clip que declara cuando abre y cierra su hitbox y el `AttackMovementProfile` del recorrido. El dano no sale de la hoja sino del `ChargedDashHitbox`, y el sweet spot aereo con lock-on reapunta el Mover en 3D al objetivo. |
-| `charged_dash_damage` / `charged_dash_hit_radius` / `charged_dash_stun` | Hitbox propio del dash en la espada, separado del dash de movimiento del dodge. |
-| `charged_dash_behind_offset` | Distancia de salida al otro lado del primer enemigo impactado, medida sobre la trayectoria del dash. |
+| `charged_x_sequence` | Dos pasos: impacto del `force_dash` y launcher `rt_only` exclusivo del sweet spot, condicionado al impacto anterior. |
+| `charged_x_dash_distance` | Distancia maxima del `force_dash`; conectar lo corta antes y reposiciona al Player. |
+| `charged_x_dash_hit_radius` | Radio compartido por el `Area3D` y el `ShapeCast3D` que detectan el primer impacto sin tunneling. |
+| `charged_x_dash_exit_offset` | Separacion al colocar al Player al lado opuesto del objetivo segun la direccion de viaje. |
 | `ground_charged_y_sequence` | La Y cargada terrestre como secuencia de un paso: el `AttackClip` declara el recorte de `Sword_Launcher` y su ventana; el paso usa `VerticalHitbox` y su perfil sube a ambos cuerpos, con Enemy en `BEFORE_DAMAGE`. |
 | `ground_charged_y_deals_damage` | Si el `VerticalHitbox` del launcher terrestre cobra daño además de elevar. |
 | `aerial_charged_y_sequence` | La Y cargada aerea entera como datos: tres pasos con `auto_chain`, y el Mover diagonal del Enemy dentro del perfil del ultimo. Reemplazo del perfil suelto `aerial_charged_y`. |
@@ -133,8 +141,12 @@ Que hace RT en cada gesto de X, ya expresado como bonos:
 |---|---|---|
 | Adelante X suelo | perfil en `null`: vueltas puras, no mueve a nadie | igual, solo mas vueltas |
 | Adelante X aire | cuelga al Player y al Enemy que conecta | `rt_player_hang_bonus -100` (el Player no cuelga) y `rt_enemy_hang_bonus -33` |
-| Atras X suelo | retrocede 3 m a 10 m/s | `+33%` distancia, `+80%` velocidad, `+100%` aceleracion, y dispara |
-| Atras X aire | vueltas en el sitio, sin recorrido | `rt_only`: aparece el retroceso de 2 m, cuelga al cerrarlo y dispara |
+| Atras X suelo | retrocede 3 m a 10 m/s | `+33%` distancia, `+80%` velocidad, `+100%` aceleracion, y suelta la onda |
+| Atras X aire | vueltas en el sitio, sin recorrido | `rt_only`: aparece el retroceso de 2 m, cuelga al cerrarlo y suelta la onda |
+
+Con RT la hoja tambien cambia de color: el arco pasa de azul a rojo mientras dura el golpe. Es lo
+unico que dice "esto costo barra" **mientras** sale — todo lo demas (mas dano, mas recorrido, la
+onda) no se ve hasta que conecta o hasta que el gesto ya termino. Detalle en [[Trail]].
 
 Ademas, cada tramo tiene su **bono % de dano con RT**, hoy en `0` (RT pega igual, solo hace mas cosas). Vive en el tuning y no en el perfil porque el dano no es posicion: ver [[Armas]] > La variante RT es un porcentaje. El bono escala el `1.0` base del hitbox y lo limpia la entrada del ataque siguiente, por eso la Espada llama `reset_hit_profile()` en todas sus entradas de ataque.
 

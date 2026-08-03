@@ -21,6 +21,7 @@ var _dash_dir := Vector3.ZERO
 var _timer := 0.0
 var _active_distance := 0.01
 var _active_duration := 0.01
+var _is_forced_dash := false
 var _iframe_timer := 0.0
 var _exit_bop_velocity := Vector3.ZERO
 var _exit_bop_vertical_speed := 0.0
@@ -129,7 +130,7 @@ func dodge() -> void:
 		_dash_dir = _body.forward()
 	# Dodge: choca con enemigos y objetos (pass_through_enemies = false).
 	_start_dash(_dash_dir, _body.tuning.dash_distance, _body.tuning.dash_duration, true, false,
-			had_bar and _body.tuning.dash_deals_damage, false)
+			had_bar and _body.tuning.dash_deals_damage, false, false)
 	# Clampeado a _active_duration: el timer de tick() solo corre mientras is_dashing, así que
 	# un i-frame más largo que el dash nunca se apagaría solo.
 	_iframe_timer = minf(_body.tuning.dodge_iframe_duration, _active_duration)
@@ -137,14 +138,22 @@ func dodge() -> void:
 ## Dash dirigido por otra mecánica (dash cargado de la espada, paso del Mazo, bloque verde).
 ## Por defecto SOLO movimiento; con `deals_damage` prende el DashHitbox propio del player y
 ## daña al atravesar (lo usa el bloque verde). Espada/Mazo lo dejan en false: su daño, si lo
-## hay, lo pone su propio hitbox (ver Sword._run_charged_dash_window).
+## hay, lo pone el ataque que solicito el desplazamiento.
 func force_dash(dir: Vector3, distance: float, duration: float, boost_bump_momentum: bool,
 		deals_damage := false) -> void:
 	if dir.length_squared() < 0.0001:
 		dir = _body.forward()
 	# Conserva Y: los bloques de traversal pueden orientar el dash hacia arriba o abajo.
 	# Dash ofensivo: atraviesa enemigos, choca con objetos (pass_through_enemies = true).
-	_start_dash(dir.normalized(), distance, duration, boost_bump_momentum, true, deals_damage, true)
+	_start_dash(dir.normalized(), distance, duration, boost_bump_momentum, true, deals_damage, true,
+			true)
+
+## Reorienta un force_dash que ya esta corriendo. No reinicia su duracion ni su distancia: solo
+## cambia la direccion que cobrara el siguiente tick. El dodge normal nunca acepta steering externo.
+func steer_force_dash(dir: Vector3) -> void:
+	if not is_dashing or not _is_forced_dash or dir.length_squared() < 0.0001:
+		return
+	_dash_dir = dir.normalized()
 
 ## Impulso extra para el final del dash (ej. el bop de salida del bloque verde).
 func set_exit_bop(dir: Vector3, forward_speed: float, vertical_speed: float) -> void:
@@ -171,7 +180,8 @@ func tick(delta: float) -> void:
 		_end_dash(true)
 
 func _start_dash(dir: Vector3, distance: float, duration: float, boost_bump_momentum: bool,
-		cancel_controlled: bool, deal_damage: bool, pass_through_enemies: bool) -> void:
+		cancel_controlled: bool, deal_damage: bool, pass_through_enemies: bool,
+		forced_dash: bool) -> void:
 	if cancel_controlled:
 		_cancel_controlled_movement.call()
 	# El dash borra la caída acumulada: sin esto, Player.vertical_velocity sobrevive al dash
@@ -180,6 +190,7 @@ func _start_dash(dir: Vector3, distance: float, duration: float, boost_bump_mome
 	_exit_bop_velocity = Vector3.ZERO
 	_exit_bop_vertical_speed = 0.0
 	_dash_dir = dir
+	_is_forced_dash = forced_dash
 	_active_distance = maxf(0.01, distance)
 	_active_duration = maxf(0.01, duration)
 	if boost_bump_momentum:
@@ -194,6 +205,7 @@ func _start_dash(dir: Vector3, distance: float, duration: float, boost_bump_mome
 
 func _end_dash(apply_exit_bop := false) -> void:
 	is_dashing = false
+	_is_forced_dash = false
 	_iframe_timer = 0.0
 	_hitbox.end_swing()
 	_body.collision_mask |= World.LAYER_ENEMY

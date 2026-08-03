@@ -47,7 +47,8 @@ El cierre usa `stop()` y no un corte seco: la cola que ya se dibujo se desvanece
 ## El arco es del GESTO, no del hitbox
 
 > [!warning] Enganchar la estela a UNA ventana deja gestos sin arco
-> Durante un tiempo la estela vivia dentro de `begin_damage_window`, que abre hoja y disco aereo.
+> Durante un tiempo la estela vivia dentro de `begin_damage_window`, que abre la hoja (y el disco
+> aereo en las armas que lo tienen, hoy solo el [[Mazo]]).
 > Parecia que cubria todo el arma "sin tocar `sword.gd`", pero **tres gestos no pasan por ahi** y
 > salian sin arco: el X cargado (tiene su `ChargedDashHitbox` propio) y el Y cargado terrestre y el
 > tap atras + Y (usan el hitbox **vertical**). No se rompio nunca — nacio asi y no se noto.
@@ -68,6 +69,21 @@ eso el control vive en `WeaponBase.emit_trail()` / `stop_trail()` y lo llama cad
 El X cargado teletransporta al Player al otro lado del enemigo al conectar. Eso **no** tiende una
 banda recta de varios metros: la corta sola `max_segment_length` (ver abajo), que existe justo para
 este caso.
+
+## La estela es tambien la posicion de la hoja
+
+Los dos markers son el unico lugar del arma que sabe donde esta el filo en el mundo, asi que
+`RibbonTrail` los publica para quien los necesite:
+
+| Funcion | Devuelve |
+|---|---|
+| `closest_point_on_ribbon(p)` | El punto del segmento base→punta de ESTE frame mas cercano a `p`. |
+| `sweep_direction()` | Por donde barre la punta, de las dos ultimas muestras. `Vector3.ZERO` en el primer frame de la ventana. |
+
+Lo usa el impacto de la [[Espada]] para nacer en el filo y encarar el swing (ver [[VFX]]). Es la
+misma logica que el arco: **una sola fuente de verdad**, la hoja real. La hitbox no sirve para esto
+—es generosa por feel— y una hitbox extra "fina" solo para el VFX seria justo la segunda referencia
+que este nodo existe para no tener.
 
 ## Contrato nodo ↔ shader
 

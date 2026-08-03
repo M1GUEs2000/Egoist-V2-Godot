@@ -13,6 +13,9 @@ class_name StunSettings extends Resource
 @export var grounded := 1.0
 ## Duracion del stun si quiebra al objetivo en el aire. No controla Float ni hang.
 @export var airborne := 1.0
+## Meter ganado al conectar ESTE golpe, en barras. El valor vive junto al stun porque ambos
+## describen el impacto concreto; 0 = no genera meter (default para especiales que lo gastan).
+@export var meter_gain_on_hit := 0.0
 
 func duration_for(is_airborne: bool) -> float:
 	return airborne if is_airborne else grounded

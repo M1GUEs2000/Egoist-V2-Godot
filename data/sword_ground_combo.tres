@@ -14,6 +14,7 @@ clip = &"Sword_Regular_A"
 [sub_resource type="Resource" id="Resource_m478f"]
 script = ExtResource("4_whdhe")
 grounded = 10.0
+meter_gain_on_hit = 1.0
 metadata/_custom_type_script = "uid://w0b3i18w442a"
 
 [sub_resource type="Resource" id="Resource_step_1"]

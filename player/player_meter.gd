@@ -29,8 +29,8 @@ func fraction() -> float:
 func affordable_bars() -> int:
 	return int(floor(_meter / _body.tuning.meter_charged_cost))
 
-## Cuánto da un golpe lo decide la FUENTE, no el player: cada arma trae su
-## `WeaponTuning.meter_gain_on_hit`, y el Brazo o un bloque traen el suyo.
+## Cuánto da un golpe lo decide la FUENTE, no el player: las armas lo declaran en el
+## `StunSettings` efectivo del impacto, y el Brazo o un bloque traen el suyo.
 func gain_on_hit(bars_amount: float) -> void:
 	_add(bars_amount)
 
@@ -66,7 +66,7 @@ func spend_dash() -> bool:
 ## especial queda activa por defecto para la Espada; otras armas pueden desactivarla.
 ## cost_scale abarata el cargado sin tocar cuantas barras pide (1.0 = precio de lista;
 ## el sweet spot pasa 0.7 = 30% menos, ver WeaponTuning.meter_cost_scale).
-func spend_charged(bars_to_spend: int = 1, opens_kill_window: bool = true,
+func spend_charged(bars_to_spend: int = 1, opens_kill_window: bool = false,
 		cost_scale: float = 1.0) -> bool:
 	var cost := _body.tuning.meter_charged_cost * float(bars_to_spend) * maxf(0.0, cost_scale)
 	if bars_to_spend <= 0 or _meter < cost:

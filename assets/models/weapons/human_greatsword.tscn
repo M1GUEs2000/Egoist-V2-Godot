@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://bqljuxsae3fw"]
+
+[ext_resource type="PackedScene" uid="uid://qf7imrvk65yu" path="res://assets/models/weapons/Human_Greatsword.fbx" id="1_rebqq"]
+
+[node name="Human_Greatsword" unique_id=1525346160 instance=ExtResource("1_rebqq")]

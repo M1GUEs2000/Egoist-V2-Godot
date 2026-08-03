@@ -6,8 +6,13 @@ class_name VfxInjector
 
 ## Instancia `scene` en `parent`, la ubica en `at` (si es Node3D), aplica tinte/escala y la
 ## arranca one-shot. Se auto-libera al terminar (`finished`) o a los 2s si el efecto no lo emite.
+##
+## `aim` orienta el efecto: su -Z queda mirando en esa direccion (el tajo de la Espada lo usa para
+## encarar la tangente del swing). Vector3.ZERO = sin orientar, que es lo que quiere cualquier
+## efecto radial (el impacto del Mazo).
 static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale := 1.0,
-		tint := false, primary := Color.WHITE, secondary := Color.WHITE, emission := 1.0) -> void:
+		tint := false, primary := Color.WHITE, secondary := Color.WHITE, emission := 1.0,
+		aim := Vector3.ZERO) -> void:
 	if scene == null or parent == null:
 		return
 	var vfx := scene.instantiate()
@@ -15,6 +20,8 @@ static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale :=
 	if vfx is Node3D:
 		var n := vfx as Node3D
 		n.global_position = at
+		_aim_at(n, at, aim)
+		# La escala va DESPUES del look_at: look_at reconstruye la basis ortonormal y se la comeria.
 		n.scale = Vector3.ONE * scale
 	apply_look(vfx, tint, primary, secondary, emission)
 	play(vfx, false)
@@ -22,6 +29,48 @@ static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale :=
 		vfx.connect("finished", vfx.queue_free, CONNECT_ONE_SHOT)
 	else:
 		parent.get_tree().create_timer(2.0).timeout.connect(vfx.queue_free)
+
+## Encara el efecto en `aim` sin dejar que un up paralelo a la direccion mande un look_at invalido
+## (pasa con un golpe vertical: la tangente es casi Y). En ese caso se usa otro up: el efecto gira
+## sobre su eje, que es justo lo que no importa cuando el eje ya es el correcto.
+static func _aim_at(node: Node3D, at: Vector3, aim: Vector3) -> void:
+	if aim.length_squared() < 0.000001:
+		return
+	var dir := aim.normalized()
+	var up := Vector3.UP if absf(dir.y) < 0.99 else Vector3.FORWARD
+	node.look_at(at + dir, up)
+
+## Caja de lo que se VE de `host`, en mundo: se recorren sus MeshInstance3D visibles y se unen sus
+## AABB. Es la referencia correcta para ubicar un impacto — la capsula de fisica es un cilindro fijo
+## y el hurtbox es generoso por feel, asi que ninguno de los dos dice donde esta el cuerpo de verdad.
+## Incluye la pose del maniqui y deja fuera el ragdoll (oculto) y los emisores de particulas.
+##
+## Sin ninguna mesh (una pared) devuelve un punto en `fallback`, que degrada al comportamiento viejo.
+## No se cachea: la caja se mueve con el enemigo y un impacto es un evento suelto, no corre por frame.
+static func visible_bounds(host: Node3D, fallback: Vector3) -> AABB:
+	if host == null:
+		return AABB(fallback, Vector3.ZERO)
+	var bounds := AABB()
+	var found := false
+	for node: Node in host.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null or not mesh_node.is_visible_in_tree():
+			continue
+		var box := mesh_node.global_transform * mesh_node.get_aabb()
+		bounds = box if not found else bounds.merge(box)
+		found = true
+	if not found:
+		return AABB(fallback, Vector3.ZERO)
+	return bounds
+
+## Mete `point` adentro de `bounds` por el eje que haga falta. El contacto crudo —la hoja, o el
+## proyectil— puede quedar lejos del cuerpo cuando el golpe entro por el borde generoso del hurtbox,
+## y sin recortarlo el efecto sale AL LADO del enemigo en vez de encima.
+static func clamp_to_bounds(point: Vector3, bounds: AABB) -> Vector3:
+	return Vector3(
+			clampf(point.x, bounds.position.x, bounds.end.x),
+			clampf(point.y, bounds.position.y, bounds.end.y),
+			clampf(point.z, bounds.position.z, bounds.end.z))
 
 ## loop=true = permanente (aura); false = one-shot (impacto).
 static func play(vfx: Node, loop: bool) -> void:

@@ -67,7 +67,7 @@ El botón (`meter_button`, RT) **no es el botón de correr**: es el botón de **
 | Función | Mecánica madre | Qué hace |
 |---|---|---|
 | **Sprint** | Traversal | Sostenerlo moviéndose sube el nivel de sprint, que escala velocidad, salto y cadenas de pared. Drena meter mientras está activo. |
-| **Taps direccionales reforzados** | Combate | Sostenerlo al ejecutar un tap direccional de arma paga media barra y saca la variante fuerte (más vueltas, Movers propios, proyectil, flash). |
+| **Taps direccionales reforzados** | Combate | Sostenerlo al ejecutar un tap direccional de arma paga media barra y saca la variante fuerte (más vueltas, Movers propios, onda de corte, flash, y la estela de la hoja en rojo). |
 
 La idea que unifica las dos: **apretar ese botón significa "quemo recurso para ir más fuerte"**,
 corras o pelees. Por eso el mismo botón sirve para traversal y para combate. *(2026-07-28: antes se

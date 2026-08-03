@@ -212,6 +212,8 @@ var _push_floor_slide_active := false
 var _push_floor_slide_direction := Vector3.ZERO
 var _push_floor_slide_speed := 0.0
 var _push_floor_slide_deceleration := 0.0
+## Corrección lateral temporal al quedar apilado sobre otro CharacterBody.
+var _unstack_velocity := Vector3.ZERO
 var _air_gravity := 0.0  # gravedad del vuelo actual; el push la override con su propio arco
 var _stun_tween: Tween
 var _squash_tween: Tween
@@ -455,11 +457,10 @@ func tick_base(delta: float) -> bool:
 		_tick_stun_knockback(delta)
 		# El stun no debe dejar al enemigo clavado sobre la cabeza del jugador (ni al revés): se
 		# despega igual mientras esté apilado.
-		var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
-		velocity.x += unstack.x
-		velocity.z += unstack.z
+		_apply_character_unstack()
 		move_and_slide()
 		return false
+	_unstack_velocity = Vector3.ZERO
 	# Polvo al correr: activo en el mundo, en el suelo y por encima del umbral. La velocidad es
 	# la del move_and_slide del frame anterior (la locomocion corre despues de tick_base).
 	_set_run_dust(_is_active and World.on_solid_floor(self)
@@ -971,9 +972,7 @@ func _update_airborne(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y += _air_gravity * delta
-	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
-	velocity.x += unstack.x
-	velocity.z += unstack.z
+	_apply_character_unstack()
 	move_and_slide()
 	_tick_push_wall_bounce()
 	# La esfera GroundSense siente el piso un pelo antes que los pies: el ragdoll de un cuerpo
@@ -999,6 +998,15 @@ func _update_airborne(delta: float) -> void:
 			_start_ragdoll()
 		else:
 			_land()
+
+## Reemplaza el corrector del frame previo antes de aplicar el actual. Sumarlos cada frame
+## convertía una separación de 6 m/s en aceleración ilimitada cuando dos cuerpos se apilaban.
+func _apply_character_unstack() -> void:
+	velocity.x -= _unstack_velocity.x
+	velocity.z -= _unstack_velocity.z
+	_unstack_velocity = World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
+	velocity.x += _unstack_velocity.x
+	velocity.z += _unstack_velocity.z
 
 func _do_bounce() -> void:
 	_slam_bounce = false
@@ -1042,6 +1050,7 @@ func _do_bounce_arc() -> void:
 func _land() -> void:
 	air_state = AirState.GROUNDED
 	velocity = Vector3.ZERO
+	_unstack_velocity = Vector3.ZERO
 	_cancel_air_hold()  # tocar el piso corta el hang, igual que en el Player
 	_bouncing = false
 	_end_push()

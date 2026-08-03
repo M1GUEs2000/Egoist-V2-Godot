@@ -31,9 +31,10 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 
 ## Reglas actuales
 
-- El meter que se GANA lo decide la fuente (cada arma trae su `WeaponTuning.meter_gain_on_hit` /
-  `meter_gain_on_kill`); el que se GASTA vive en `PlayerTuning`. `PlayerMeter` no lee ganancias: las
-  recibe. Detalle en [[Meter]]. *(2026-07-28, reemplaza la ganancia global unica para todas las armas)*
+- El meter que se GANA lo decide la fuente: cada golpe de arma lo declara su `StunSettings.meter_gain_on_hit`
+  dentro del `AttackStep` (o el stun base del arma); el bonus de kill queda en `WeaponTuning`. Los golpes
+  que gastaron meter (RT, cargados y sweet spots) no acreditan ninguno de los dos. `PlayerMeter` solo recibe
+  el monto. Detalle en [[Meter]]. *(2026-08-03)*
 - **Ningun cargado es gratis**: el Y cargado terrestre (launcher) de Espada y Mazo pasa a costar 1
   barra, y sin barra cae al tap normal. El gesto `tap atras + Y` del lock-on sigue gratis porque es
   un tap, no un cargado. *(2026-07-28, pendiente de tunear jugando)*

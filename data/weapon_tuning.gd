@@ -56,14 +56,8 @@ class_name WeaponTuning extends Resource
 @export var parry_poise_charged_y := 8.0
 
 @export_group("Meter")
-# El meter que GANA el jugador es por arma, no global: cada arma decide cuanto paga golpear con
-# ella. Lo que el meter CUESTA (dash, cargados, sprint) sigue en PlayerTuning, porque es del
-# jugador y no del arma. Otras fuentes de meter (Brazo, bloques) tienen su propio knob.
-## Meter ganado por conectar un golpe con esta arma, en barras. Un arma lenta y pesada puede
-## cobrar mas por golpe que una rapida sin desbalancear el ritmo de barras por segundo.
-@export var meter_gain_on_hit := 1.0
-## Meter ganado por matar con esta arma, en barras. Se suma aparte del golpe que remato.
-## No aplica si la muerte cae dentro de la ventana del cargado: esa devuelve 1 barra completa.
+## Meter ganado por matar con esta arma, en barras. Se suma aparte del impacto normal; los golpes
+## que ya gastaron meter no acreditan ni este bono ni el del StunSettings.
 @export var meter_gain_on_kill := 0.5
 
 @export_group("Sweet spot (carga)")
@@ -99,6 +93,14 @@ class_name WeaponTuning extends Resource
 @export var hit_vfx_scene: PackedScene
 ## Escala del VFX de impacto al instanciarse.
 @export var hit_vfx_scale := 1.0
+## Cuanto se HUNDE el efecto en el cuerpo golpeado: 0 lo deja donde toco la hoja (sobre la piel de la
+## mesh), 1 lo manda al centro. Solo hace algo en un arma con estela, que es de donde sale la
+## posicion de la hoja (ver WeaponBase._hit_vfx_point).
+##
+## Alto a proposito: pegado al filo el efecto aparece en el borde del enemigo o directamente al lado,
+## y lee como que salio "donde quiso". El golpe se ve DENTRO del cuerpo; la hoja sigue mandando en la
+## ORIENTACION, que es lo que tiene que ser exacto.
+@export_range(0.0, 1.0) var hit_vfx_inset := 0.45
 
 ## True si un hold sostenido `held` segundos cae dentro de la ventana de sweet spot.
 ## sweet_spot_duration <= 0 desactiva el sweet spot del arma entera.

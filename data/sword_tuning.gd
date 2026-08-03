@@ -25,9 +25,9 @@ class_name SwordTuning extends WeaponTuning
 ## codigo. Ver data/attack_sequence.gd.
 
 @export_group("Debug")
-## Dibuja un wireframe rojo de cada hitbox (BladeHitbox, AirDiscHitbox, VerticalHitbox,
-## ChargedDashHitbox) solo mientras esta activo (begin_swing/end_swing). Solo en builds de
-## debug; en release no hace nada. Ver combat/hitbox.gd.
+## Dibuja un wireframe rojo de cada hitbox de la espada (BladeHitbox, VerticalHitbox y dash X)
+## solo mientras esta activo (begin_swing/end_swing). Solo en builds de debug; en release no
+## hace nada. Ver combat/hitbox.gd.
 @export var debug_show_hitboxes := true
 
 # ============================================================================
@@ -50,10 +50,10 @@ class_name SwordTuning extends WeaponTuning
 @export var air_combo: AttackSequence
 
 @export_subgroup("Hitbox del finisher aereo")
-## Estira VERTICALMENTE los hitboxes del hachazo aereo mientras dura ese golpe: multiplica el
-## alto de la caja de la hoja y convierte el disco aereo en una capsula vertical de esa altura.
-## 1 = sin estirar. Aplica al finisher (X X X), al plunge (X X espera X) y al tap atras + Y aereo,
-## que comparten coreografia; no afecta a los otros golpes.
+## Estira el hitbox del hachazo aereo mientras dura ese golpe: alarga la capsula de la hoja a lo
+## largo de su eje, extendiendo el alcance del corte (el disco aereo ya no existe: en aire golpea
+## la hoja real). 1 = sin estirar. Aplica al finisher (X X X), al plunge (X X espera X) y al tap
+## atras + Y aereo, que comparten coreografia; no afecta a los otros golpes.
 @export var air_finisher_hitbox_v_scale := 1.5
 
 @export_subgroup("Impacto aereo — Floater")
@@ -70,22 +70,15 @@ class_name SwordTuning extends WeaponTuning
 @export_category("Cargados (hold)")
 # ============================================================================
 
-@export_group("X cargado — dash (suelo y aire)", "charged_")
-## El gesto completo como AttackSequence de un paso. Ese paso usa `ChargedDashHitbox` en vez de la
-## hoja: el clip declara la animacion y su ventana de dano; Sword conserva force_dash, primer
-## impacto y follow-up exclusivo del sweet spot.
-@export var charged_x_dash_sequence: AttackSequence
-## Metros que recorre el dash ofensivo.
-## El dash cargado tiene su PROPIO hitbox (en la espada), separado del dash de movimiento
-## del dodge: su daño/stun/tamaño se tunean aca, no en PlayerTuning.
-@export var charged_dash_damage := 1.0
-## Radio en metros de la esfera del hitbox propio del dash.
-@export var charged_dash_hit_radius := 1.1
-## Stun que aplica el dash al conectar.
-@export var charged_dash_stun: StunSettings
-## Separacion en metros al salir por el lado opuesto de la trayectoria del dash tras el
-## primer impacto (el Player atraviesa al enemigo y aparece detras).
-@export var charged_dash_behind_offset := 1.2
+@export_group("X cargado", "charged_x_")
+## Dos pasos declarativos: impacto del force_dash y launcher exclusivo del sweet spot.
+@export var charged_x_sequence: AttackSequence
+## Metros que recorre el force_dash si no conecta antes.
+@export var charged_x_dash_distance := 11.0
+## Radio del hitbox y del barrido que acompañan al force_dash.
+@export var charged_x_dash_hit_radius := 1.1
+## Separación al reaparecer al lado opuesto del objetivo tras atravesarlo.
+@export var charged_x_dash_exit_offset := 1.2
 
 @export_group("Y cargado suelo — launcher", "ground_charged_y_")
 ## Gesto completo como AttackSequence de un paso. Declara el recorte de Sword_Launcher, su ventana

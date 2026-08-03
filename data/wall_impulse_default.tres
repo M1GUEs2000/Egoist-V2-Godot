@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_tuning")
 max_speed = 100.0
-wall_jump_h_min = 15.0
-wall_jump_v_min = 15.0
+wall_jump_h_min = 20.0
+wall_jump_v_min = 20.0
 wall_jump_v_max = 26.0

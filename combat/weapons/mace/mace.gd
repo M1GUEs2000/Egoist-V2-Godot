@@ -131,6 +131,7 @@ func _hold_x(requested_level: int) -> void:
 	cancel_routines()
 	if _player.is_airborne():
 		if _player.meter.spend_charged(1, false):
+			mark_current_attack_paid_meter()
 			_aerial_charged_x(requested_level >= _t().max_charge_level)
 		else:
 			_tap_combo()
@@ -139,6 +140,7 @@ func _hold_x(requested_level: int) -> void:
 	if actual_level <= 0:
 		_tap_combo()
 	elif _player.meter.spend_charged(actual_level, false):
+		mark_current_attack_paid_meter()
 		_run_charged_spins(actual_level)
 	else:
 		_tap_combo()
@@ -189,6 +191,7 @@ func _hold_y() -> void:
 	if not _player.meter.spend_charged(1, false):
 		_tap_combo()
 		return
+	mark_current_attack_paid_meter()
 	var t := _t()
 	_uninterruptible = true
 	# El paso corto lleva el launcher ARMADO: el hitbox barre hacia adelante con el jugador y lanza

@@ -31,7 +31,6 @@ float_duration = 0.3
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_player_travel")
 enemy_travel = SubResource("Resource_enemy_hang")
-enemy_travel_aligns_y = true
 rt_travel_speed_bonus = 50.0
 rt_travel_acceleration_bonus = 50.0
 rt_animation_speed_bonus = 50.0
@@ -90,7 +89,7 @@ metadata/_custom_type_script = "uid://cprdodv3kypq1"
 [sub_resource type="Resource" id="Resource_uc55p"]
 script = ExtResource("4_movement")
 enemy_push = SubResource("Resource_m478f")
-enemy_push_at = 0.3
+enemy_push_at = 0.0
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
 [sub_resource type="Resource" id="Resource_hq5p0"]

@@ -11,11 +11,11 @@
 [ext_resource type="Script" uid="uid://d0abkkwvpxf51" path="res://enemies/attacks/melee_attack.gd" id="7_melee"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="8_stun"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="9_hitbox"]
-[ext_resource type="PackedScene" path="res://visual/vfx_stylized_smoke.tscn" id="10_push_smoke"]
+[ext_resource type="PackedScene" uid="uid://dii6xags02u6o" path="res://visual/vfx_stylized_smoke.tscn" id="10_push_smoke"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.45
-height = 1.8
+radius = 0.8076172
+height = 2.3283813
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
 radius = 0.45
@@ -264,7 +264,7 @@ script = ExtResource("3_hurtbox")
 triggers_air_hit_stall = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=2045482705]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86078477, 0)
 shape = SubResource("CapsuleShape3D_body")
 
 [node name="Perception" type="Node" parent="." unique_id=380815442]

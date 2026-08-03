@@ -17,70 +17,57 @@ const ANIM_LAUNCHER := &"Sword_Launcher"
 # El recorte 2.40-2.70 de Sword_Heavy_Combo para el plunge dejo de ser constante: es el
 # start_time/end_time del AttackClip de su paso (data/sword_tap_back_y_air.tres).
 
-var _charged_dash_id := 0
-var _sweet_spot_dash := false
-## El X cargado termina en su primer objetivo para reposicionar al Player una sola vez.
-var _charged_dash_connected := false
-## Direccion capturada al empezar el dash: define el lado de salida al atravesar al objetivo.
-var _charged_dash_travel_direction := Vector3.FORWARD
 var _aerial_charged_y_active := false
+var _charged_x_dash_id := 0
+var _charged_x_dash_connected := false
+var _charged_x_dash_direction := Vector3.FORWARD
+var _charged_x_dash_active := false
+var _charged_x_dash_window_active := false
+var _charged_x_tracks_target := false
+var _charged_x_target: Node3D
 ## Rutina X direccional cuyo movimiento/vueltas aun bloquean la ejecucion del hold.
 var _directional_x_routine_id := -1
 var _directional_x_animation_done := true
 var _directional_x_mover_pending := false
 ## Los launchers verticales no corren por AttackSequence, asi que necesitan su propio candado.
 var _vertical_special_input_locked := false
-# Estiramiento vertical de hitboxes del finisher aéreo (ver air_finisher_hitbox_v_scale):
-# la hoja agranda su caja y el disco esférico se cambia por una cápsula vertical mientras
-# dura el golpe. Shapes propios capturados/creados en setup().
-var _blade_shape: BoxShape3D
-var _blade_base_size := Vector3.ZERO
-var _disc_shape_node: CollisionShape3D
-var _disc_sphere: SphereShape3D
-var _disc_capsule: CapsuleShape3D
+# Estiramiento del hitbox del hachazo aéreo (ver air_finisher_hitbox_v_scale): la cápsula de
+# la hoja se alarga mientras dura el golpe. Shape propio duplicado en setup() (el .tscn comparte
+# el recurso entre instancias). El disco aéreo ya no existe (2026-08-03): en aire golpea la
+# hoja real, así que el alcance extra sale de la propia hoja.
+var _blade_capsule: CapsuleShape3D
+var _blade_base_height := 0.0
 
 @onready var _vertical_hitbox: Hitbox = $VerticalHitbox
-@onready var _charged_dash_hitbox: Hitbox = $ChargedDashHitbox
-@onready var _charged_dash_shape: CollisionShape3D = $ChargedDashHitbox/CollisionShape3D
+@onready var _charged_x_dash_hitbox: Hitbox = $ChargedXDashHitbox
+@onready var _charged_x_dash_shape: CollisionShape3D = $ChargedXDashHitbox/CollisionShape3D
+@onready var _charged_x_dash_sweep: ShapeCast3D = $ChargedXDashSweep
 
 func setup(player: Player) -> void:
 	super.setup(player)
-	for hitbox: Hitbox in [_blade_hitbox, _air_disc_hitbox, _vertical_hitbox, _charged_dash_hitbox]:
+	for hitbox: Hitbox in [_blade_hitbox, _vertical_hitbox, _charged_x_dash_hitbox]:
 		if hitbox != null:
 			hitbox.set_debug_enabled(_t().debug_show_hitboxes)
 	setup_vertical_hitbox(_vertical_hitbox, _t().ground_charged_y_deals_damage, tuning.stun)
 	# El golpe vertical terrestre (cargado Y) SI se parria: clavarlo en un enemigo atacando cuenta como
 	# parry (usa parry_poise_charged_y). setup_vertical_hitbox lo deja en false; lo reactivamos aca.
 	_vertical_hitbox.can_be_parried = true
-
-	# Dash cargado (cargado X): hitbox PROPIO de la espada (no comparte con el dash de movimiento del
-	# dodge). Su daño/stun/tamaño salen de SwordTuning. Se parria: clavarlo en un enemigo atacando
-	# cuenta como parry (usa parry_poise_charged_x).
-	_charged_dash_hitbox.source = player
-	_charged_dash_hitbox.damage = _t().charged_dash_damage
-	_charged_dash_hitbox.stun = _t().charged_dash_stun
-	_charged_dash_hitbox.can_be_parried = true
-	(_charged_dash_shape.shape as SphereShape3D).radius = _t().charged_dash_hit_radius
-	_charged_dash_hitbox.landed.connect(_on_charged_dash_hit)
+	_charged_x_dash_hitbox.source = player
+	_charged_x_dash_hitbox.can_be_parried = true
+	(_charged_x_dash_shape.shape as SphereShape3D).radius = _t().charged_x_dash_hit_radius
+	_charged_x_dash_hitbox.landed.connect(_on_charged_x_dash_hit)
 
 	# El spike del Enemy en la Y cargada aerea ya no se engancha acá: es `enemy_travel` en ON_HIT
 	# dentro de su perfil, y lo cobra WeaponBase._on_hit para cualquier golpe del arma.
-	for hitbox: Hitbox in [_blade_hitbox, _air_disc_hitbox]:
-		if hitbox != null:
-			hitbox.landed.connect(_on_aerial_normal_hit)
+	_blade_hitbox.landed.connect(_on_aerial_normal_hit)
 
-	# Shapes propios para el estiramiento del finisher aéreo: la hoja duplica su BoxShape
-	# (el .tscn comparte el recurso entre instancias) y el disco prepara su cápsula gemela.
+	# Shape propio para el estiramiento del finisher aéreo: la hoja duplica su cápsula
+	# (el .tscn comparte el recurso entre instancias).
 	var blade_shape_node := _blade_hitbox.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if blade_shape_node != null and blade_shape_node.shape is BoxShape3D:
-		_blade_shape = (blade_shape_node.shape as BoxShape3D).duplicate()
-		blade_shape_node.shape = _blade_shape
-		_blade_base_size = _blade_shape.size
-	if _air_disc_hitbox != null:
-		_disc_shape_node = _air_disc_hitbox.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if _disc_shape_node != null and _disc_shape_node.shape is SphereShape3D:
-			_disc_sphere = _disc_shape_node.shape as SphereShape3D
-			_disc_capsule = CapsuleShape3D.new()
+	if blade_shape_node != null and blade_shape_node.shape is CapsuleShape3D:
+		_blade_capsule = (blade_shape_node.shape as CapsuleShape3D).duplicate()
+		blade_shape_node.shape = _blade_capsule
+		_blade_base_height = _blade_capsule.height
 
 ## La Y cargada aérea usa el MISMO hitbox que los taps: sin este flag, su auto-launch se comería
 ## el corte de momentum del air-hit-stall.
@@ -93,11 +80,11 @@ func is_attack_input_locked() -> bool:
 ## Los especiales aereos de tap X manejan su propio float/Mover (lo declara `overrides_air_hit` en
 ## su perfil). Evitan que el air-hit-stall generico reemplace el hang propio del gesto.
 func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true,
-		triggers_player_float := true) -> void:
+		triggers_player_float := true, hit_stun: StunSettings = null) -> void:
 	if attack_movement_overrides_air_hit():
-		super.register_weapon_hit(hurtbox, died, false, false)
+		super.register_weapon_hit(hurtbox, died, false, false, hit_stun)
 		return
-	super.register_weapon_hit(hurtbox, died, cuts_air_momentum, triggers_player_float)
+	super.register_weapon_hit(hurtbox, died, cuts_air_momentum, triggers_player_float, hit_stun)
 
 func tap(_slot: World.Slot) -> void:
 	_tap_combo()
@@ -108,9 +95,8 @@ func hold(slot: World.Slot, _level: int) -> void:
 	else:
 		_hold_y()
 
-## Preview del HUD. X cargado paga con el descuento del sweet spot (_hold_x); Y cargado cuesta la
-## barra entera en aire y en suelo (_aerial_charged_y / _hold_y). El gesto tap atras + Y no pasa por
-## acá: es un tap, no un cargado, y sigue siendo gratis.
+## Preview del HUD. X cargado paga una barra con descuento de sweet spot; Y cargado cuesta la barra
+## entera en aire y suelo. El gesto tap atras + Y no pasa por aca: es un tap y sigue siendo gratis.
 func charged_meter_cost(slot: World.Slot, held_time: float) -> float:
 	if _player == null:
 		return 0.0
@@ -181,6 +167,7 @@ func directional_special_is_active() -> bool:
 			and (not _directional_x_animation_done or _directional_x_mover_pending)
 
 func cancel_routines() -> void:
+	_stop_charged_x_dash()
 	super.cancel_routines()
 	_vertical_special_input_locked = false
 
@@ -222,66 +209,163 @@ func on_sequence_step(step: AttackStep, _chain_step: int, _finisher: bool,
 			_player.hold_airborne_for_attack()
 		&"air_finisher":
 			_run_finisher_v_stretch()
+		&"charged_x_dash":
+			_start_charged_x_force_dash(_duration)
+		&"charged_x_sweet_launcher":
+			# El launcher empieza exactamente al conectar el dash. Cerrar su hitbox especial evita
+			# que el teletransporte al otro lado produzca otro contacto en el mismo frame.
+			_stop_charged_x_dash()
 
-## El dash cargado es un paso de AttackSequence, pero no usa hoja/disco: su dano viene del
-## ChargedDashHitbox. El clip sigue declarando exactamente cuando abre y cierra esa hitbox.
+## El primer paso del X cargado usa force_dash y un hitbox propio. La secuencia sigue siendo dueña
+## del clip, daño y stun; Sword solo reemplaza la ventana y el movimiento de ese paso.
 func begin_sequence_step_damage_window(step: AttackStep, duration: float,
 		runs_profile_hooks: bool, clip: AttackClip) -> void:
-	if step.choreography != &"charged_dash":
+	if step.choreography != &"charged_x_dash":
 		super.begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)
 		return
-	_begin_charged_dash_window(duration, clip)
+	_begin_charged_x_dash_window(step, duration, clip)
+
+func _start_charged_x_force_dash(duration: float) -> void:
+	_charged_x_dash_id += 1
+	_charged_x_dash_connected = false
+	_charged_x_dash_active = true
+	_charged_x_dash_direction = _charged_x_direction()
+	_player.force_dash(_charged_x_dash_direction, _t().charged_x_dash_distance, duration)
+
+func _begin_charged_x_dash_window(step: AttackStep, duration: float, clip: AttackClip) -> void:
+	var id := _charged_x_dash_id
+	_charged_x_dash_hitbox.damage = _blade_hitbox.damage
+	_charged_x_dash_hitbox.stun = step.stun if step.stun != null else tuning.stun
+	var open_delay := 0.0 if clip == null else clip.open_delay(duration)
+	var open_time := duration if clip == null else clip.open_seconds(duration)
+	if open_delay > 0.001:
+		await wait_seconds(open_delay)
+		if id != _charged_x_dash_id:
+			return
+	_charged_x_dash_window_active = true
+	_charged_x_dash_sweep.enabled = true
+	_charged_x_dash_hitbox.begin_swing()
+	emit_trail()
+	await wait_seconds(open_time)
+	if id != _charged_x_dash_id:
+		return
+	_close_charged_x_dash_window()
+	_charged_x_dash_active = false
+
+## El Area3D cubre contactos normales; este barrido cubre el trayecto rapido del force_dash para
+## que no pueda atravesar una Hurtbox entre dos ticks de fisica.
+func _physics_process(_delta: float) -> void:
+	if _charged_x_dash_active and _charged_x_tracks_target:
+		_update_charged_x_tracking()
+	if not _charged_x_dash_window_active or _charged_x_dash_connected:
+		return
+	var local_direction := global_transform.basis.inverse() * _charged_x_dash_direction
+	_charged_x_dash_sweep.target_position = local_direction.normalized() * 1.25
+	_charged_x_dash_sweep.force_shapecast_update()
+	for index in _charged_x_dash_sweep.get_collision_count():
+		var hurtbox := _charged_x_dash_sweep.get_collider(index) as Hurtbox
+		if hurtbox == null or hurtbox.owner_node == _player:
+			continue
+		_apply_charged_x_dash_contact(hurtbox)
+		return
+
+func _update_charged_x_tracking() -> void:
+	if _charged_x_target == null or not is_instance_valid(_charged_x_target):
+		_charged_x_tracks_target = false
+		return
+	var to_target := _charged_x_target.global_position - _player.global_position
+	if to_target.length_squared() < 0.0001:
+		return
+	_charged_x_dash_direction = to_target.normalized()
+	_player.steer_force_dash(_charged_x_dash_direction)
+	var horizontal := _charged_x_dash_direction
+	horizontal.y = 0.0
+	if horizontal.length_squared() > 0.0001:
+		_player.locomotion.set_facing(horizontal)
+
+func _on_charged_x_dash_hit(hurtbox: Hurtbox, died: bool) -> void:
+	_apply_charged_x_dash_contact(hurtbox, died, true)
+
+func _apply_charged_x_dash_contact(hurtbox: Hurtbox, died := false,
+		damage_already_applied := false) -> void:
+	if _charged_x_dash_connected:
+		return
+	if not damage_already_applied:
+		var parry_target := hurtbox.owner_node
+		var hit_direction := (hurtbox.global_position - _charged_x_dash_hitbox.global_position).normalized()
+		if _charged_x_dash_hitbox.can_be_parried and parry_target != null \
+				and parry_target.has_method("try_parry") \
+				and parry_target.call("try_parry", _player, hit_direction):
+			_charged_x_dash_hitbox.parried.emit(hurtbox)
+			return
+		_charged_x_dash_hitbox.about_to_hit.emit(hurtbox)
+		died = hurtbox.receive_hit(_player, _charged_x_dash_hitbox.damage, hit_direction,
+				_charged_x_dash_hitbox.stun)
+	_charged_x_dash_connected = true
+	mark_sequence_step_hit()
+	_close_charged_x_dash_window(true)
+	_player.dash.cancel()
+	_charged_x_dash_active = false
+	var target := hurtbox.owner_node as Node3D
+	if target != null and is_instance_valid(target):
+		_player.global_position = target.global_position + _charged_x_dash_direction \
+				* _t().charged_x_dash_exit_offset
+		var toward_target := target.global_position - _player.global_position
+		toward_target.y = 0.0
+		if toward_target.length_squared() > 0.0001:
+			_player.look_at(_player.global_position + toward_target, Vector3.UP)
+	register_weapon_hit(hurtbox, died, false, true, _charged_x_dash_hitbox.stun)
+
+func _close_charged_x_dash_window(deferred := false) -> void:
+	_charged_x_dash_window_active = false
+	_charged_x_dash_sweep.enabled = false
+	if deferred:
+		_charged_x_dash_hitbox.call_deferred(&"end_swing")
+	else:
+		_charged_x_dash_hitbox.end_swing()
+	stop_trail()
+
+func _stop_charged_x_dash() -> void:
+	if not _charged_x_dash_active and not _charged_x_dash_window_active:
+		return
+	_charged_x_dash_id += 1
+	_charged_x_dash_active = false
+	_charged_x_tracks_target = false
+	_close_charged_x_dash_window()
+	if _player != null:
+		_player.dash.cancel()
+
+func _charged_x_direction() -> Vector3:
+	if _charged_x_tracks_target and _charged_x_target != null \
+			and is_instance_valid(_charged_x_target):
+		var to_target := _charged_x_target.global_position - _player.global_position
+		if to_target.length_squared() > 0.0001:
+			return to_target.normalized()
+	return _player.forward()
 
 func sequence_step_vertical_hitbox(step: AttackStep) -> Hitbox:
 	return _vertical_hitbox if step.uses_vertical_hitbox else null
 
-## El X cargado viaja con Mover. Normalmente usa el forward del Player; el sweet spot aereo con
-## lock-on clona el perfil y reemplaza solo la direccion por el vector 3D hacia ese target.
-func sequence_step_movement_profile(step: AttackStep) -> AttackMovementProfile:
-	if step.choreography != &"charged_dash" or step.movement == null:
-		return super.sequence_step_movement_profile(step)
-	if not _sweet_spot_dash or not _player.is_airborne() or not _player.lock_on.is_locked:
-		return step.movement
-	var target := _player.lock_on.current_target
-	if target == null or not is_instance_valid(target):
-		return step.movement
-	var direction := target.global_position - _player.global_position
-	if direction.length_squared() < 0.0001:
-		return step.movement
-	# Apuntar a un objetivo concreto no es ninguna de las cuatro direcciones nombradas —puede estar
-	# arriba o abajo—, así que se escribe el vector ya resuelto y `_resolve_mover` lo respeta.
-	var resolved := step.movement.duplicate(true) as AttackMovementProfile
-	var travel := resolved.player_travel.duplicate() as MoverSettings
-	travel.aimed_direction = direction.normalized()
-	resolved.player_travel = travel
-	return resolved
+# ---- Personalidad X: cargado ----
 
-# ---- Personalidad X: cargado (dash sweet spot) ----
-
-## X cargado: dash ofensivo (sweet spot). Gasta 1 barra; el daño lo pone el hitbox PROPIO
-## de la espada (no el del dash de movimiento) → un kill en la ventana del cargado devuelve
-## la barra completa.
+## X cargado siempre es force_dash. El primer impacto termina el recorrido y coloca al Player al
+## otro lado del objetivo. Solo el sweet spot aereo sigue al target lockeado; el suelo y el cargado
+## aereo normal conservan la direccion inicial. El segundo paso de la secuencia es un launcher
+## `rt_only`, por lo que solo existe con sweet spot y despues de conectar el dash.
 func _hold_x() -> void:
-	# Move de compromiso: interrumpe el combo en curso y dashea.
 	cancel_routines()
 	reset_hit_profile()
-
-	# Soltar dentro de la ventana de sweet spot abarata el dash y encadena un launcher al conectar.
-	_sweet_spot_dash = sweet_spot
-	_charged_dash_connected = false
-	if _player.meter.spend_charged(1, true, tuning.meter_cost_scale(_sweet_spot_dash)):
-		_charged_dash_travel_direction = _charged_dash_direction(_sweet_spot_dash).normalized()
-		# paid_meter: el dash ya cobro su barra arriba. `with_meter` queda en false porque para este
-		# gesto ese eje es el sweet spot, que aca viaja por `_sweet_spot_dash`.
-		run_attack_sequence(&"charged_x_dash", _t().charged_x_dash_sequence, false, true)
-	else:
-		# ponytail: sin barra no hay dash — cae a un swing cargado normal.
-		# "sweet spot degradado sin meter" es diseño futuro, ver bóveda Combate.
-		# El clip lo pone acá y no antes del if: la rama con barra usa el del dash.
-		play_visual_clip(ANIM_REGULAR_C, 0.0, -1.0, tuning.swing_time)
-		_player.hold_airborne_for_attack()
-		begin_damage_window(tuning.swing_time)
-		ComboTracker.register_hit()
+	_charged_x_tracks_target = sweet_spot and _player.is_airborne() \
+			and _player.lock_on.is_locked
+	_charged_x_target = _player.lock_on.current_target if _charged_x_tracks_target else null
+	if _charged_x_target == null or not is_instance_valid(_charged_x_target):
+		_charged_x_tracks_target = false
+	var cost_scale := tuning.meter_cost_scale(sweet_spot)
+	if not _player.meter.spend_charged(1, true, cost_scale):
+		# Sin barra no nace el cargado: conserva el fallback historico a un golpe normal.
+		_tap_combo()
+		return
+	run_attack_sequence(&"charged_x", _t().charged_x_sequence, sweet_spot, true)
 
 # ---- Personalidad Y: golpe vertical / cargada aérea ----
 
@@ -297,7 +381,7 @@ func _hold_y() -> void:
 	# Golpe vertical terrestre (ex AttackLauncher: solo desde el suelo — ya garantizado acá).
 	# Cuesta 1 barra como cualquier cargado: elevar al enemigo abre el juggle entero, no puede ser
 	# el único cargado gratis del arma.
-	if not _player.meter.spend_charged():
+	if not _player.meter.spend_charged(1, false):
 		# ponytail: sin barra no hay launcher — cae al tap terrestre normal, igual que la Y aérea.
 		_tap_combo()
 		return
@@ -424,16 +508,14 @@ func _back_x_meter_damage_bonus(airborne: bool) -> float:
 			else _t().tap_back_x_ground_meter_damage_bonus
 
 ## Bono de dano de la variante RT, sobre el 1.0 base que `reset_hit_profile()` deja en el hitbox.
-## Escala hoja y disco aereo porque en aire cobran los dos. Quien lo limpia es la entrada del ataque
-## SIGUIENTE, que llama `reset_hit_profile()`: por eso el bono no se puede filtrar aunque la rutina
-## se cancele a mitad. Mismo recorte en 0 que los bonos del perfil (ver WeaponBase._rt_scale).
+## La hoja es la unica fuente de dano de los taps, tambien en aire. Quien lo limpia es la entrada
+## del ataque SIGUIENTE, que llama `reset_hit_profile()`: por eso el bono no se puede filtrar aunque
+## la rutina se cancele a mitad. Mismo recorte en 0 que los bonos del perfil (WeaponBase._rt_scale).
 func _apply_tap_x_meter_damage(bonus_percent: float) -> void:
 	var damage_scale := maxf(0.0, 1.0 + bonus_percent * 0.01)
 	if is_equal_approx(damage_scale, 1.0):
 		return
 	_blade_hitbox.damage *= damage_scale
-	if _air_disc_hitbox != null:
-		_air_disc_hitbox.damage *= damage_scale
 
 ## Bookkeeping del gesto direccional: si el golpe desplaza al Player, el gesto sigue contando como
 ## activo (retiene el hold de carga) hasta que ese recorrido cierre. Ahora que el movimiento lo pide
@@ -555,7 +637,7 @@ func _face_locked_target() -> void:
 ## combo aéreo y un remate que saca al enemigo en diagonal hacia abajo — tres golpes normalmente,
 ## cinco si se soltó dentro del sweet spot. El precio en barra es el mismo en las dos.
 func _aerial_charged_y() -> void:
-	if not _player.meter.spend_charged():
+	if not _player.meter.spend_charged(1, false):
 		# ponytail: sin barra no hay move de compromiso — cae al tap aéreo normal.
 		_tap_combo()
 		return
@@ -603,76 +685,6 @@ func _on_aerial_normal_hit(hurtbox: Hurtbox, _died: bool) -> void:
 	elif target.has_method("request_float"):
 		target.call("request_float", f.duration, f.fall_scale)
 
-# ---- Dash cargado: ventana de daño con hitbox propio de la espada ----
-
-## Prende el hitbox del dash cargado mientras dura el dash (la espada mueve al player vía
-## PlayerDash.force_dash, pero el daño lo pone ESTE hitbox, no el del dodge).
-## Abre el ChargedDashHitbox en la fraccion del AttackClip declarada por el paso. Es el equivalente
-## especializado de WeaponBase.begin_damage_window: no toca hoja/disco ni hooks de perfiles.
-func _begin_charged_dash_window(duration: float, clip: AttackClip) -> void:
-	_charged_dash_id += 1
-	var id := _charged_dash_id
-	var open_delay := 0.0 if clip == null else clip.open_delay(duration)
-	var open_time := duration if clip == null else clip.open_seconds(duration)
-	if open_delay > 0.001:
-		await wait_seconds(open_delay)
-		if id != _charged_dash_id:
-			return
-	_charged_dash_hitbox.begin_swing()
-	# El dano sale de otro hitbox, pero la hoja igual hace el swing: la estela es del gesto, no del
-	# hitbox. Sin esto el X cargado salia sin arco en las dos variantes.
-	#
-	# El teleport al otro lado del enemigo al conectar NO deja una banda recta de varios metros: la
-	# corta sola `max_segment_length` del tuning, que existe justo para este caso.
-	emit_trail()
-	await wait_seconds(open_time)
-	if id != _charged_dash_id:
-		return  # otro dash cargado ya arranco: el es dueño del hitbox
-	_charged_dash_hitbox.end_swing()
-	stop_trail()
-
-## Solo alimenta el meter (sin _window_hits: no es parte de un combo aéreo). Un kill en la
-## ventana del cargado devuelve la barra completa (gain_on_kill lo resuelve).
-## El primer objetivo corta el dash, reposiciona al Player al otro lado de la trayectoria y apaga
-## el hitbox inmediatamente para que no haya contactos extra tras el teletransporte.
-func _on_charged_dash_hit(hurtbox: Hurtbox, died: bool) -> void:
-	if _charged_dash_connected:
-		return
-	_charged_dash_connected = true
-	_charged_dash_hitbox.end_swing()
-	_player.mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
-	var target := hurtbox.owner_node as Node3D
-	if target != null and is_instance_valid(target):
-		_place_behind_target(target)
-	register_weapon_hit(hurtbox, died, false)
-	if _sweet_spot_dash:
-		# El sweet spot de X solo agrega UN launcher al dash. El segundo paso `with_meter`
-		# pertenece al Y cargado soltado en su propia ventana de sweet spot.
-		_run_ground_launcher()
-
-## Solo el sweet spot aereo puede orientar el dash en los tres ejes hacia el lock-on.
-## El cargado normal conserva la trayectoria recta, igual que la version terrestre.
-func _charged_dash_direction(is_sweet_spot: bool) -> Vector3:
-	if not is_sweet_spot or not _player.is_airborne() or not _player.lock_on.is_locked:
-		return _player.forward()
-	var target := _player.lock_on.current_target
-	if target == null or not is_instance_valid(target):
-		return _player.forward()
-	var to_target := target.global_position - _player.global_position
-	return to_target.normalized() if to_target.length_squared() > 0.0001 else _player.forward()
-
-## El lado de salida sigue la trayectoria que llevaba el Player, no la orientacion del enemigo.
-func _place_behind_target(target: Node3D) -> void:
-	var exit_direction := _charged_dash_travel_direction
-	if exit_direction.length_squared() < 0.0001:
-		exit_direction = target.global_position - _player.global_position
-	exit_direction = exit_direction.normalized()
-	_player.global_position = target.global_position + exit_direction * _t().charged_dash_behind_offset
-	var toward_target := target.global_position - _player.global_position
-	toward_target.y = 0.0
-	if toward_target.length_squared() > 0.0001:
-		_player.look_at(_player.global_position + toward_target, Vector3.UP)
-
 # ---- Coreografía (la pone la animación: cada paso trae su AttackClip) ----
 
 ## Los dos combos (bóveda Armas) ahora son datos; esto queda como mapa de lo que declara el .tres:
@@ -687,27 +699,22 @@ func _place_behind_target(target: Node3D) -> void:
 ## viven en el AttackMovementProfile del paso que los emite. El spike y el plunge salen en
 ## WINDOW_END porque arrancarlos durante el swing saca al objetivo del alcance del propio golpe.
 
-## Estira los hitboxes del finisher aéreo mientras dura el golpe y los restaura al cerrar.
+## Estira el hitbox del finisher aéreo mientras dura el golpe y lo restaura al cerrar.
+## Sin disco aéreo, el alcance extra del hachazo sale de alargar la cápsula de la hoja (su eje
+## corre a lo largo de la hoja, así que el estirón extiende el alcance del corte).
 ## La restauración es incondicional e idempotente: aunque un cargado cancele el combo a
-## mitad, el timer devuelve los shapes base igual (no contamina el golpe siguiente).
+## mitad, el timer devuelve el shape base igual (no contamina el golpe siguiente).
 func _run_finisher_v_stretch() -> void:
 	var s := _t().air_finisher_hitbox_v_scale
-	if s <= 1.0:
+	if s <= 1.0 or _blade_capsule == null:
 		return
-	if _blade_shape != null:
-		_blade_shape.size.y = _blade_base_size.y * s
-	if _disc_capsule != null:
-		_disc_capsule.radius = _disc_sphere.radius
-		_disc_capsule.height = _disc_sphere.radius * 2.0 * s
-		_disc_shape_node.shape = _disc_capsule
+	_blade_capsule.height = _blade_base_height * s
 	await wait_seconds(tuning.air_step_time)
 	_restore_finisher_hitboxes()
 
 func _restore_finisher_hitboxes() -> void:
-	if _blade_shape != null:
-		_blade_shape.size = _blade_base_size
-	if _disc_shape_node != null and _disc_sphere != null:
-		_disc_shape_node.shape = _disc_sphere
+	if _blade_capsule != null:
+		_blade_capsule.height = _blade_base_height
 
 func _t() -> SwordTuning:
 	return tuning as SwordTuning

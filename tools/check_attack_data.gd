@@ -68,6 +68,34 @@ func _check_tuning(path: String, known: PackedStringArray) -> void:
 			_check_steps("%s > %s" % [path, property.name], value.steps, known)
 	if found == 0:
 		_fail("%s no expone ninguna AttackSequence (campo renombrado?)" % path)
+	if path == "res://data/sword_tuning.tres":
+		_check_sword_charged_x(tuning)
+
+## Contrato especial del X cargado: el dash es el primer impacto y el launcher solo existe en la
+## variante sweet spot. Este check evita que un guardado del Inspector vuelva a dejar los dos pasos
+## activos en la variante normal o desconecte el requires_previous_hit.
+func _check_sword_charged_x(tuning: Resource) -> void:
+	var sequence := tuning.get("charged_x_sequence") as AttackSequence
+	if sequence == null:
+		_fail("sword_tuning: charged_x_sequence es null")
+		return
+	if sequence.steps.size() != 2:
+		_fail("sword_tuning: X cargado debe tener exactamente 2 pasos (dash + launcher sweet)")
+		return
+	var dash_step := sequence.steps[0]
+	var launcher_step := sequence.steps[1]
+	if dash_step.choreography != &"charged_x_dash":
+		_fail("sword_tuning: el primer paso de X cargado no es charged_x_dash")
+	if dash_step.movement != null:
+		_fail("sword_tuning: charged_x_dash usa force_dash y no debe declarar movement")
+	if launcher_step.choreography != &"charged_x_sweet_launcher":
+		_fail("sword_tuning: el segundo paso de X cargado no es charged_x_sweet_launcher")
+	if not launcher_step.uses_vertical_hitbox or not launcher_step.requires_previous_hit:
+		_fail("sword_tuning: el launcher sweet debe usar VerticalHitbox y exigir impacto del dash")
+	if launcher_step.repeat != 0 or launcher_step.repeat_with_meter != 1:
+		_fail("sword_tuning: el launcher sweet debe ser repeat 0 / repeat_with_meter 1")
+	if launcher_step.movement == null or not launcher_step.movement.rt_only:
+		_fail("sword_tuning: el launcher sweet debe tener un perfil rt_only")
 
 ## Recorre el arbol completo: los pasos del tronco y, recursivamente, los de cada rama por espera.
 ## Sin la recursion la mitad de los combos de la Espada quedaria sin revisar — las ramas son las que
@@ -132,6 +160,8 @@ func _check_step_stun(path: String, step: Variant) -> void:
 			_fail("%s: stun con poise_damage 0 en un paso que cuelga o mueve al enemigo (sin quiebre, el Floater no lo sostiene)" % path)
 	if stun.grounded < 0.0 or stun.airborne < 0.0:
 		_fail("%s: stun con duracion negativa" % path)
+	if stun.meter_gain_on_hit < 0.0:
+		_fail("%s: stun con meter_gain_on_hit negativo" % path)
 
 func _check_clip(path: String, clip: Variant, known: PackedStringArray) -> void:
 	# `speed_bonus = null` es lo que Godot serializo al guardar un .tres mientras el script cambiaba

@@ -53,6 +53,36 @@ func stop() -> void:
 func is_emitting() -> bool:
 	return _emitting
 
+## Punto del segmento base->punta de ESTE frame mas cercano a `point`. Es el punto de contacto
+## visual de un golpe: sale del mismo par de markers que dibuja la cinta, asi que no puede
+## desincronizarse del arco. Se calcula contra la hoja y no contra la hitbox a proposito — la hitbox
+## es generosa por feel y su centro no dice donde toco el filo. Devuelve `point` sin markers.
+func closest_point_on_ribbon(point: Vector3) -> Vector3:
+	if _base_node == null or _tip_node == null:
+		return point
+	return Geometry3D.get_closest_point_to_segment(point, _base_node.global_position,
+			_tip_node.global_position)
+
+## Hacia donde barre la punta. Es la tangente del gesto, que es lo que orienta los efectos de
+## impacto. Vector3.ZERO si todavia no hay dos muestras (el primer frame de la ventana) o si la punta
+## no se movio: quien lo use decide su propio fallback.
+##
+## Se mide contra varias muestras atras y no contra la anterior sola: el ultimo par es un tramo de
+## milisegundos y cualquier tironcito de la animacion lo gira entero, asi que un efecto orientado con
+## eso sale apuntando para cualquier lado de golpe en golpe. Un tramo mas largo es la direccion del
+## SWING, que es lo que se quiere leer.
+const SWEEP_SAMPLES := 4
+
+func sweep_direction() -> Vector3:
+	var n := _tip.size()
+	if n < 2:
+		return Vector3.ZERO
+	var first := maxi(0, n - SWEEP_SAMPLES)
+	var delta := _tip[n - 1] - _tip[first]
+	if delta.length_squared() < 0.000001:
+		return Vector3.ZERO
+	return delta.normalized()
+
 ## Tinte runtime para feedback dependiente de estado (p. ej. nivel de sprint).
 func set_tint(color: Color) -> void:
 	if _material != null:

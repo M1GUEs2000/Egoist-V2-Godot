@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cdaqq8pwbm647"]
 
 [ext_resource type="Script" uid="uid://c6lvt8g2gnjrh" path="res://enemies/attacks/projectile.gd" id="1_7xheg"]
+[ext_resource type="PackedScene" uid="uid://hx5yb66myep0" path="res://visual/vfx_sword_impact.tscn" id="4_hit_vfx"]
 [ext_resource type="Material" uid="uid://b12js633asev5" path="res://visual/vfx_slash_wave_material.tres" id="2_5cu45"]
 [ext_resource type="Material" path="res://visual/vfx_slash_trail_material.tres" id="3_trail"]
 
@@ -17,6 +18,7 @@ size = Vector2(4, 2.4)
 script = ExtResource("1_7xheg")
 parryable = false
 pierce = true
+hit_vfx_scene = ExtResource("4_hit_vfx")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=575707444]
 shape = SubResource("BoxShape3D_7xheg")

@@ -25,11 +25,14 @@ func _run() -> void:
 		_check_markers(trail)
 		_check_geometry(trail)
 		_check_color(trail)
-	_check_routes()
 		# La espada se instancio a mano, asi que se libera a mano. Los 2 ObjectDB leaks que igual
 		# reporta el motor al salir NO son de aca: el check_attack_data que ya existia los reporta
 		# iguales sin instanciar ninguna escena (vienen del helper del plugin MCP).
 		trail.get_parent().free()
+
+	# Fuera del if: no necesita la escena instanciada, y si la espada no carga esta es justamente la
+	# parte que todavia puede decir algo util.
+	_check_routes()
 
 	if _failures.is_empty():
 		print("CHECK sword_trail=OK")
@@ -133,6 +136,60 @@ func _material_tint(trail: SwordTrail) -> Variant:
 	if material == null:
 		return null
 	return material.get_shader_parameter(&"tint")
+
+## El arco es del GESTO, no del hitbox: la hoja hace el mismo swing salga el dano de la hoja, del
+## hitbox vertical del launcher o del hitbox propio del dash cargado. Enganchar la estela a UNA sola
+## de esas ventanas es lo que dejo al X cargado, al Y cargado terrestre y al tap atras + Y sin arco
+## durante toda su vida — y no fallaba nada, simplemente no se veia.
+##
+## Por eso el check es ESTATICO sobre el texto: las tres ventanas son corrutinas que dependen de
+## input y de una animacion, o sea imposibles de disparar headless, pero la regla que hay que
+## sostener es simple y se lee sola — una funcion que abre un hitbox tiene que prender la estela.
+const TRAIL_ROUTE_SOURCES := [
+	"res://combat/weapons/weapon_base.gd",
+	"res://combat/weapons/sword/sword.gd",
+]
+
+func _check_routes() -> void:
+	for path: String in TRAIL_ROUTE_SOURCES:
+		var source := FileAccess.get_file_as_string(path)
+		if source.is_empty():
+			_fail("no se pudo leer %s para revisar las rutas de la estela." % path)
+			continue
+		for function: String in _functions_without_trail(source):
+			_fail("%s: `%s` abre un hitbox pero no llama emit_trail(): " % [path, function] \
+					+ "ese gesto sale sin estela. Ver la nota Trail de la boveda.")
+
+## Nombre de cada funcion que abre un hitbox sin prender la estela. Se corta por `\nfunc ` y no por
+## indentacion porque en GDScript el cuerpo de una funcion es todo lo que va hasta la siguiente:
+## alcanza para esto y no hace falta parsear nada.
+##
+## El veredicto se saca del MISMO trozo que se troceo, sin volver a buscar la funcion por nombre: al
+## buscarla de nuevo, `run_vertical_window` encontraba primero a `run_vertical_window_from_profile`
+## —es prefijo suyo— y revisaba el cuerpo equivocado.
+func _functions_without_trail(source: String) -> PackedStringArray:
+	var names: PackedStringArray = []
+	# CRLF normalizado primero: un archivo con finales mixtos deja funciones sin cortar, y entonces
+	# un cuerpo se traga al siguiente y hereda un begin_swing que no es suyo.
+	var blocks := source.replace("\r\n", "\n").split("\nfunc ")
+	# El primer trozo es lo que va ANTES de la primera func (exports, consts): no es un cuerpo.
+	for i in range(1, blocks.size()):
+		var block: String = blocks[i]
+		if _has_code(block, ".begin_swing(") and not _has_code(block, "emit_trail("):
+			names.append(block.get_slice("(", 0))
+	return names
+
+## Busca `needle` ignorando los comentarios, y hace falta en los DOS lados de la regla:
+##  - La doc de `run_combo_chain` explica como funciona `Hitbox.begin_swing` sin abrir ninguno, y
+##    contarla la delataba como un gesto sin estela (falso positivo).
+##  - Comentar un `emit_trail()` para apagar la estela seguia contando como que estaba llamado, o
+##    sea que el check daba OK con el bug puesto (falso negativo, que es el que importa).
+func _has_code(block: String, needle: String) -> bool:
+	for line: String in block.split("\n"):
+		var code := line.strip_edges()
+		if not code.begins_with("#") and code.contains(needle):
+			return true
+	return false
 
 func _fail(message: String) -> void:
 	_failures.append(message)

@@ -23,6 +23,8 @@ var _jump_control := JumpControl.NONE
 var _jump_direction := Vector3.ZERO
 var _jump_hold_time := 0.0
 var _jump_hold_finished := false
+var _jump_charge_active := false
+var _jump_charge_started_at := -999.0
 var _jump_elapsed := 0.0
 var _jump_gravity := 0.0
 var _jump_apex_height := 0.0
@@ -155,7 +157,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_stunned():
 		return
 	if event.is_action_pressed("jump"):
-		_on_jump()
+		_begin_jump_charge()
+	elif event.is_action_released("jump"):
+		_release_jump_charge()
 	elif event.is_action_pressed("dodge"):
 		_on_dodge()
 	elif event.is_action_pressed("wall_slide"):
@@ -170,6 +174,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Regreso de depuración al punto donde esta instancia apareció en la escena actual.
 func return_to_spawn() -> void:
 	_dodge_queued = false
+	_cancel_jump_charge()
 	stun.cancel()
 	dash.cancel()
 	wall_slide.cancel()
@@ -193,7 +198,6 @@ func _physics_process(delta: float) -> void:
 		_stop_movement_fx()
 		_tick_stunned(delta)
 		return
-
 	if pusher.is_pushing():
 		_stop_movement_fx()
 		wall_slide.cancel()
@@ -264,9 +268,14 @@ func _physics_process(delta: float) -> void:
 	horizontal_with_momentum = floor_slide.apply_slide_velocity(horizontal_with_momentum, input_dir, delta)
 	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
 	velocity = horizontal_with_momentum + unstack + Vector3(0.0, vertical_velocity, 0.0)
-	_try_step_up(horizontal_with_momentum + unstack, delta)
+	var base_snap_length := floor_snap_length
+	if _try_step_up(horizontal_with_momentum + unstack, delta):
+		# El step-up eleva la cápsula por su altura máxima; este frame necesita un snap que
+		# cubra ese margen para apoyar sobre el bordillo real en vez de quedar AIRBORNE.
+		floor_snap_length = maxf(base_snap_length, tuning.ground_step_height + 0.05)
 	var before_move := global_position
 	move_and_slide()
+	floor_snap_length = base_snap_length
 	mover.finish_partial_vertical(before_move)
 	wall_slide.update_after_move(horizontal + bump_velocity, input_dir)
 	floor_slide.update_after_move(horizontal + bump_velocity, input_dir)
@@ -292,26 +301,60 @@ func _physics_process(delta: float) -> void:
 ## Sube bordillos bajos sin convertir paredes altas ni personajes en escalones. Solo se intenta
 ## desde suelo real y mientras cae/avanza: el salto y cualquier impulso aereo conservan su colision
 ## normal. Las tres pruebas son: hay pared delante, cabe la capsula elevada y el choque es mundo.
-func _try_step_up(planar_velocity: Vector3, delta: float) -> void:
+func _try_step_up(planar_velocity: Vector3, delta: float) -> bool:
 	if tuning.ground_step_height <= 0.0 or not World.on_solid_floor(self) or vertical_velocity > 0.0:
-		return
+		return false
 	var planar_motion := Vector3(planar_velocity.x, 0.0, planar_velocity.z) * delta
 	if planar_motion.length_squared() < 0.000001:
-		return
+		return false
 	var front_collision := KinematicCollision3D.new()
 	if not test_move(global_transform, planar_motion, front_collision):
-		return
+		return false
 	var collider := front_collision.get_collider() as CollisionObject3D
 	if collider == null or (collider.collision_layer & World.LAYER_WORLD) == 0:
-		return
+		return false
+	# Una superficie que mira hacia arriba es una pendiente, no un bordillo. Elevar la cápsula
+	# contra ella la separa del suelo un frame y hace titilar el estado AIRBORNE.
+	if front_collision.get_normal().dot(up_direction) > 0.01:
+		return false
 	var raised_transform := global_transform.translated(Vector3.UP * tuning.ground_step_height)
 	if test_move(global_transform, Vector3.UP * tuning.ground_step_height):
-		return
+		return false
 	if test_move(raised_transform, planar_motion):
-		return
+		return false
 	global_transform = raised_transform
+	return true
 
-func _on_jump() -> void:
+## El salto se carga al presionar y se ejecuta al soltar. Asi el hold elige la altura ANTES
+## del despegue: cada salto completo usa una sola velocidad inicial y una sola gravedad.
+func _begin_jump_charge() -> void:
+	# El salto aéreo es un tap inmediato y siempre usa el arco máximo. Solo el suelo deja
+	# cargar, porque ahí el jugador puede elegir la altura sin retrasar una corrección aérea.
+	if not World.on_solid_floor(self):
+		_on_jump(1.0)
+		return
+	if _jump_charge_active:
+		return
+	_jump_charge_active = true
+	_jump_charge_started_at = World.now()
+
+func _release_jump_charge() -> void:
+	if not _jump_charge_active:
+		return
+	var held_seconds := maxf(0.0, World.now() - _jump_charge_started_at)
+	_cancel_jump_charge()
+	if not World.on_solid_floor(self):
+		_on_jump(1.0)
+		return
+	var hold_ratio := 1.0 if tuning.jump_hold_time <= 0.0 else clampf(
+			held_seconds / tuning.jump_hold_time, 0.0, 1.0)
+	_on_jump(hold_ratio)
+
+func _cancel_jump_charge() -> void:
+	_jump_charge_active = false
+	_jump_charge_started_at = -999.0
+
+func _on_jump(hold_ratio: float) -> void:
 	_dodge_queued = false  # saltar descarta un dodge bufferizado pendiente
 	pusher.cancel()
 	# (swing release / begin — batch 6)
@@ -319,7 +362,7 @@ func _on_jump() -> void:
 		# Saltar desde un floor slide conserva jump_momentum_keep del slide como momentum aereo.
 		if floor_slide.is_sliding:
 			floor_slide.launch_into_jump()
-		_start_jump_impulse(_jump_direction_from_input())
+		_start_jump_impulse(_jump_direction_from_input(), hold_ratio)
 		air_state = AirState.AIRBORNE
 	elif wall_slide.try_wall_jump(locomotion.camera_relative(locomotion.read_move_input())):
 		# Contra una pared el salto SIEMPRE es rebote hacia afuera (aunque el slide se
@@ -334,13 +377,13 @@ func _on_jump() -> void:
 		air_state = AirState.AIRBORNE
 	elif _can_double_jump and not mover.blocks_jump():
 		_set_double_jump_available(false)
-		_start_jump_impulse(_jump_direction_from_input())
+		_start_jump_impulse(_jump_direction_from_input(), hold_ratio)
 		air_state = AirState.AIRBORNE
 		_burst_double_jump()
 
 ## Salto base y doble salto comparten una parabola dirigida definida por altura, distancia y
 ## duracion. La fuerza vertical y la gravedad se calculan: no son knobs de tuning.
-func _start_jump_impulse(direction: Vector3) -> void:
+func _start_jump_impulse(direction: Vector3, hold_ratio: float) -> void:
 	# Todo salto propulsado arranca con gravedad normal: si un Floater siguiera activo su fall_scale
 	# escalaria la subida (o con 0.0 la anularia pisando vertical_velocity a 0), asi que el hang muere
 	# al saltar. Vale para el salto de piso y el doble salto (ambos entran por aca).
@@ -348,13 +391,12 @@ func _start_jump_impulse(direction: Vector3) -> void:
 	_cancel_launch_arc()  # saltar es una salida del arco: le devuelve la vertical al player
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_jump_control = JumpControl.LOCKED
-	_jump_hold_time = 0.0
-	_jump_hold_finished = false
 	_jump_elapsed = 0.0
-	var duration := maxf(0.001, tuning.jump_duration)
-	_jump_apex_height = 0.0
-	vertical_velocity = 0.0
-	_refresh_jump_vertical_trajectory()
+	_jump_apex_height = lerpf(tuning.jump_min_apex_height, tuning.jump_max_apex_height,
+			clampf(hold_ratio, 0.0, 1.0)) * sprint_scale(PlayerSprint.JUMP_HEIGHT)
+	_jump_gravity = -8.0 * _jump_apex_height \
+			/ maxf(0.001, tuning.jump_duration * tuning.jump_duration)
+	vertical_velocity = _jump_launch_vertical_speed()
 	_refresh_jump_horizontal_velocity()
 	locomotion.set_air_velocity(Vector3.ZERO)
 
@@ -379,13 +421,7 @@ func _jump_direction_from_input() -> Vector3:
 func _tick_jump_impulse(delta: float) -> bool:
 	if _jump_control == JumpControl.NONE:
 		return false
-	if not _jump_hold_finished:
-		if Input.is_action_pressed("jump"):
-			_jump_hold_time += delta
-		else:
-			_jump_hold_finished = true
 	_jump_elapsed += delta
-	_refresh_jump_vertical_trajectory()
 	_refresh_jump_horizontal_velocity()
 	if _jump_control == JumpControl.RELEASED:
 		return false
@@ -398,12 +434,11 @@ func _tick_jump_impulse(delta: float) -> bool:
 
 func _refresh_jump_horizontal_velocity() -> void:
 	var base_speed := _jump_launch_vertical_speed() * tuning.jump_forward_impulse_ratio
-	_jump_horizontal_velocity = _jump_direction * base_speed * _jump_apex_speed_multiplier() \
+	_jump_horizontal_velocity = _jump_direction * base_speed \
 			* sprint_scale(PlayerSprint.JUMP_FORWARD)
 
-## El hold cambia solo la altura. Cada incremento agrega la parte vertical que falta y actualiza
-## la gravedad del arco; la velocidad horizontal nunca depende del boton de salto.
 func _refresh_jump_vertical_trajectory() -> void:
+	return
 	var hold_ratio := 1.0 if tuning.jump_hold_time <= 0.0 else clampf(
 			_jump_hold_time / tuning.jump_hold_time, 0.0, 1.0)
 	# El sprint escala la altura de cúspide, no la duración: el arco sube más en el mismo tiempo
@@ -451,14 +486,13 @@ func _cancel_jump_impulse() -> void:
 	_cancel_launch_arc()
 	_jump_control = JumpControl.NONE
 	_jump_direction = Vector3.ZERO
-	_jump_hold_time = 0.0
-	_jump_hold_finished = false
 	_jump_elapsed = 0.0
 	_jump_gravity = 0.0
 	_jump_apex_height = 0.0
 	_jump_horizontal_velocity = Vector3.ZERO
 
 func _on_dodge() -> void:
+	_cancel_jump_charge()
 	# Golpe casi completo (pasado el umbral): no lo cortamos, se buferea y sale al terminar.
 	# Golpe temprano o sin golpe: dashea ya (cancela el ataque).
 	if locomotion.is_attacking() and locomotion.attack_progress() >= tuning.dodge_cancel_attack_threshold:
@@ -542,6 +576,7 @@ func apply_stun(duration: float = -1.0, mode := PlayerStun.Mode.STILL,
 	pusher.cancel()
 	floater.cancel_float()  # el stun corta cualquier hang del Floater
 	dash.cancel()
+	_cancel_jump_charge()
 	_cancel_jump_impulse()
 	sprint.cancel()  # comerse un golpe apaga la carrera: el sprint se vuelve a ganar corriendo
 	if combat != null:
@@ -715,6 +750,11 @@ func force_dash(dir: Vector3, distance: float, duration: float, boost_bump_momen
 	floor_slide.cancel()
 	enemy_bounce.cancel()
 	dash.force_dash(dir, distance, duration, boost_bump_momentum, deals_damage)
+
+## Reorienta el force_dash activo sin reiniciarlo. Lo usa el sweet spot aereo de la Espada para
+## seguir al objetivo; en un dodge normal PlayerDash ignora esta llamada.
+func steer_force_dash(dir: Vector3) -> void:
+	dash.steer_force_dash(dir)
 
 ## Programa un impulso que PlayerDash aplica solo al terminar naturalmente el dash actual.
 func set_dash_exit_bop(dir: Vector3, forward_speed: float, vertical_speed: float) -> void:

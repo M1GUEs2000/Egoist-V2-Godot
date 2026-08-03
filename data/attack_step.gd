@@ -20,6 +20,11 @@ class_name AttackStep extends Resource
 ## sigue siendo un paso declarativo de AttackSequence.
 @export var uses_vertical_hitbox := false
 
+## Si esta prendido, este paso solo sale cuando el paso inmediatamente anterior conecto contra
+## al menos una Hurtbox. Apagado por defecto: los pasos siguen saliendo siempre como hasta ahora.
+## Sirve para follow-ups declarativos (ej. launcher tras un dash) sin ejecutar el remate en whiff.
+@export var requires_previous_hit := false
+
 ## Multiplicador de dano de ESTE paso sobre el dano base del arma. Existe porque partir una cadena
 ## en N impactos multiplica el dano por N sin tocar un solo numero: un flurry de tres suele querer
 ## 1.0 / 0.6 / 0.6 y no 3x plano. 1.0 = el dano de lista del arma.
