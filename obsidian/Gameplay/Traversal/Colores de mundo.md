@@ -49,7 +49,7 @@ World.colors_tuning.prototype_none   # verde      -> pieza SIN afiliacion de mun
 World.world_color(World.Kind.LIVING) # naranja    -> mundo vivo (mismo que bloques/enemigos)
 World.world_color(World.Kind.DEAD)   # morado     -> mundo muerto
 
-World.prototype_material_v3(color)       # StandardMaterial3D de color plano
+World.prototype_material_v3(color)       # ShaderMaterial (pixel_toon) de color plano
 World.paint_all_surfaces(root, material) # pinta cada superficie de cada MeshInstance3D
 ```
 
@@ -63,7 +63,19 @@ Quien pinta segun quien tenga el modulo:
 - Pieza **sin `WorldMembership`**: lleva el modulo hijo `PrototypeDefaultPaint`, que la pinta de
   **verde** en `_ready`. Verde = "esta pieza no participa del sistema de mundos".
 - **Tiles de GridMap** (`GridMapWorldBurn`, `world_burn.gdshader`): el uniform `use_flat_color`
-  hace que `ALBEDO = albedo_color` sin samplear textura. Mismo mapeo naranja/morado/gris.
+  hace que `ALBEDO = albedo_color` sin samplear textura. Mismo mapeo naranja/morado/gris. NO usa
+  pixel_toon: su propio shader ya integra un toon lighting equivalente con el quemado del switch.
+
+> [!note] Por que pixel_toon en las piezas de Structures
+> `prototype_material_v3()` usa `visual/pixel_art/shaders/pixel_toon.gdshader` (ver [[VFX]] /
+> `visual/pixel_art/README.md`), el mismo shader que `test_scene.tscn` ya aplica a mano en su
+> piso/bloques/plataformas. Asi las piezas nuevas comparten el look (bandas de luz + dithering
+> Bayer en luces puntuales) con el resto del greybox en vez de quedar lisas. Los parametros
+> (`toon_steps=4`, `light_dither_steps=8`, `rim_light_boost=0.3`, `rim_light_power=2.0`) son los
+> mismos que usa `test_scene` — en particular `rim_light_boost`, que en el shader por default
+> vale `5.0` (600%, ilegible) y test_scene lo baja a `0.3`. La escena tambien necesita su propio
+> `PixelArtViewport` (baja resolucion + `pixel_outline_post.gdshader`) para que el look final se
+> vea completo; sin eso el shader sigue funcionando pero a resolucion nativa.
 
 > [!note] Triplanar y superficies
 > El pintado por color recorre **todas** las superficies de cada mesh, no solo la 0 —

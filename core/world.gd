@@ -57,12 +57,35 @@ static func prototype_material(texture: Texture2D) -> StandardMaterial3D:
 	material.uv1_triplanar = true
 	return material
 
-## Material greybox V3 para una pieza de Structures o del GridMap: color plano tuneable
-## (WorldColorsTuning) en vez de textura Kenney. Reemplaza a prototype_material() en todos los
-## consumidores (WorldMembership, PrototypeDefaultPaint, GridMapWorldBurn).
-static func prototype_material_v3(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
+## Look 3D pixel art (WIP H3, ver visual/pixel_art/README.md): luz direccional cuantizada en
+## bandas + rim en luces puntuales. GridMapWorldBurn NO lo usa — su propio shader ya integra un
+## toon lighting equivalente con el efecto de quemado del world switch.
+const PIXEL_TOON_SHADER: Shader = preload("res://visual/pixel_art/shaders/pixel_toon.gdshader")
+## 1x1 blanco: pixel_toon.gdshader multiplica ALBEDO por su albedo_texture, y las piezas de
+## color plano no traen ninguna — sin esto el sampler quedaria sin asignar.
+static var _white_pixel: ImageTexture = _make_white_pixel()
+
+static func _make_white_pixel() -> ImageTexture:
+	var image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	return ImageTexture.create_from_image(image)
+
+## Material greybox V3 para una pieza de Structures: color plano tuneable (WorldColorsTuning)
+## con el look pixel_toon, en vez de la textura Kenney triplanar de prototype_material().
+## Consumidores: WorldMembership, PrototypeDefaultPaint.
+static func prototype_material_v3(color: Color) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = PIXEL_TOON_SHADER
+	material.set_shader_parameter("albedo_color", color)
+	material.set_shader_parameter("albedo_texture", _white_pixel)
+	# Mismos valores que los materiales pixel_toon a mano de test_scene.tscn (piso/bloques/
+	# plataformas): sobre todo rim_light_boost, MUY por debajo del default del shader (5.0 = 600%,
+	# ilegible) — sin esto estas piezas rompen contra el resto del greybox pixel art.
+	material.set_shader_parameter("toon_steps", 4)
+	material.set_shader_parameter("light_dither_steps", 8)
+	material.set_shader_parameter("light_dither_pixel_size", 1.0)
+	material.set_shader_parameter("rim_light_boost", 0.3)
+	material.set_shader_parameter("rim_light_power", 2.0)
 	return material
 
 ## Pinta TODAS las superficies de cada MeshInstance3D bajo `root` con `material`. OJO:
