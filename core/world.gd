@@ -20,10 +20,8 @@ const LAUNCH_RISE_TIME := 0.15
 ## paleta, cambia en un solo lugar. Ver bóveda Gameplay/Traversal.
 ## Los colores de MUNDO y los de FEATURE de traversal son independientes: una feature nunca
 ## reusa un color de mundo, o choca con el bloque de world switch que apunta a ese mundo.
-const COLOR_LIVING := Color(1.0, 0.55, 0.05)
-const COLOR_LIVING_EMISSION := Color(0.9, 0.4, 0.03)
-const COLOR_DEAD := Color(0.55, 0.15, 0.9)
-const COLOR_DEAD_EMISSION := Color(0.35, 0.05, 0.8)
+## Tuneable en el inspector: data/world_colors_tuning.tres (WorldColorsTuning).
+static var colors_tuning: WorldColorsTuning = preload("res://data/world_colors_tuning.tres")
 ## Launch/bump tiene color PROPIO (rojo), NO el del mundo vivo. Si usara COLOR_LIVING
 ## chocaría con el bloque de world switch al vivo (que ya usa el color del mundo destino).
 const COLOR_TRAVERSAL_LAUNCH := Color(0.9, 0.1, 0.08)
@@ -214,11 +212,11 @@ static func spawn_trail_burst(follow: Node3D, local_offset: Vector3, color: Colo
 
 ## Color base de una pieza segun el mundo al que pertenece.
 static func world_color(kind: Kind) -> Color:
-	return COLOR_LIVING if kind == Kind.LIVING else COLOR_DEAD
+	return colors_tuning.living if kind == Kind.LIVING else colors_tuning.dead
 
 ## Color de emision (glow) para el mismo mundo.
 static func world_emission(kind: Kind) -> Color:
-	return COLOR_LIVING_EMISSION if kind == Kind.LIVING else COLOR_DEAD_EMISSION
+	return colors_tuning.living_emission if kind == Kind.LIVING else colors_tuning.dead_emission
 
 static func opposite_world(kind: Kind) -> Kind:
 	return Kind.DEAD if kind == Kind.LIVING else Kind.LIVING
@@ -242,7 +240,10 @@ static func on_solid_floor(body: CharacterBody3D) -> bool:
 			continue
 		if collision.get_normal().dot(body.up_direction) < 0.5:
 			continue  # contacto de pared/techo, no de piso
-		var collider := collision.get_collider() as CollisionObject3D
+		# ponytail: sin tipar a propósito. GridMap expone collision_layer pero NO hereda de
+		# CollisionObject3D, así que castearlo lo descarta y un piso de GridMap deja de contar
+		# como suelo (el jugador queda flotando en pose aérea). No re-agregar el tipo.
+		var collider = collision.get_collider()
 		if collider != null and (collider.collision_layer & LAYER_WORLD) != 0:
 			return true
 	return false

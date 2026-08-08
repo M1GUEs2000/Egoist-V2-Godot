@@ -30,8 +30,12 @@ hito: H1
 
 ## Donde vive
 
-Fuente unica de verdad: `core/world.gd`. Nadie hardcodea el color en un `.tscn` ni en su
-propio script. Cada color tiene su par `_EMISSION` (mas apagado) para el glow.
+Fuente unica de verdad: `data/world_colors_tuning.tres` (`WorldColorsTuning`), leido por
+`core/world.gd` (`World.colors_tuning`). Nadie hardcodea el color en un `.tscn` ni en su propio
+script. Cada color tiene su par `_emission` (mas apagado) para el glow. Cambiar los valores en
+el inspector del `.tres` cambia el color en todo el proyecto: los 9 consumidores (bloques,
+spike wall, enemigos, grietas, eco del otro mundo) pasan siempre por `World.world_color()` /
+`World.world_emission()`, nunca leen el campo directo.
 
 ## Piezas de Structures: pintado por afiliacion
 
@@ -66,11 +70,11 @@ Quien pinta segun quien tenga el modulo:
 > es indexada, se escribe con `set_surface_override_material(idx, mat)`.
 
 ```gdscript
-# Mundo
-const COLOR_LIVING            := Color(1.0, 0.55, 0.05)  # naranja
-const COLOR_DEAD              := Color(0.55, 0.15, 0.9)  # morado
+# Mundo (data/world_colors_tuning.tres, WorldColorsTuning)
+living            := Color(1.0, 0.55, 0.05)  # naranja
+dead              := Color(0.55, 0.15, 0.9)  # morado
 
-# Feature de traversal (independientes del mundo)
+# Feature de traversal (independientes del mundo, siguen en core/world.gd)
 const COLOR_TRAVERSAL_LAUNCH  := Color(0.9, 0.1, 0.08)   # rojo
 const COLOR_TRAVERSAL_DASH    := Color(0.1, 0.85, 0.25)  # verde
 const COLOR_TRAVERSAL_METER   := Color(0.15, 0.85, 1.0)  # celeste
