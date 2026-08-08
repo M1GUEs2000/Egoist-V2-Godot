@@ -5,7 +5,10 @@ renderiza su mundo 3D mediante `PixelArtViewport`; Player, HUD y la cámara de g
 
 ## Archivos
 
-- `shaders/pixel_toon.gdshader`: material spatial con luz direccional cuantizada en bandas.
+- `shaders/pixel_toon.gdshader`: material spatial con luz cuantizada en bandas + dithering Bayer
+  4x4 en el borde entre bandas (halftone punteado), para luz direccional Y puntual por igual —
+  `toon_steps` controla las bandas del sol, `light_dither_steps` las de luces puntuales (VFX,
+  particulas, emisivos), ambas comparten `light_dither_pixel_size` como tamaño de celda.
 - `shaders/pixel_outline_post.gdshader`: composición de pantalla que detecta siluetas por depth y
   aristas internas por normal-roughness. Requiere Forward+.
 - `pixel_toon_material.tres`: material neutro de prueba que usa el toon shader.

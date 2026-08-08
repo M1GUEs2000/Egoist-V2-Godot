@@ -77,6 +77,16 @@ Quien pinta segun quien tenga el modulo:
 > `PixelArtViewport` (baja resolucion + `pixel_outline_post.gdshader`) para que el look final se
 > vea completo; sin eso el shader sigue funcionando pero a resolucion nativa.
 
+> [!bug] El dithering solo pasaba con luces puntuales *(corregido 2026-08-08)*
+> `pixel_toon.gdshader` solo aplicaba el punteado Bayer 4x4 a luces NO direccionales; la luz
+> direccional (el sol, la luz principal de casi todo nivel) caia en una rama aparte con banding
+> liso, sin trama. Con eso, cualquier pieza iluminada solo por el sol se veia con bandas planas
+> en vez del halftone punteado que se ve en el resto del greybox pixel art bajo luces puntuales.
+> Se unifico: ahora las dos ramas pasan por la misma funcion `dithered_bands()`, la direccional
+> usando `toon_steps` como cantidad de bandas y la puntual `light_dither_steps`, ambas con el
+> mismo `light_dither_pixel_size`. Afecta a TODOS los materiales que usan pixel_toon (test_scene
+> incluido), no solo a `prototype_material_v3()`.
+
 > [!note] Triplanar y superficies
 > El pintado por color recorre **todas** las superficies de cada mesh, no solo la 0 —
 > `surface_override_material` es indexada, se escribe con `set_surface_override_material(idx, mat)`.
