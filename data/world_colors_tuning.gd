@@ -19,3 +19,9 @@ class_name WorldColorsTuning extends Resource
 @export var dead := Color(0.55, 0.15, 0.9)
 ## Emision/glow del mundo muerto.
 @export var dead_emission := Color(0.35, 0.05, 0.8)
+
+@export_group("Prototipo V3 (piezas de Structures)")
+## Pieza en Mode.BOTH: existe en los dos mundos, no compite con living/dead.
+@export var prototype_both := Color(0.75, 0.75, 0.75)
+## Pieza sin WorldMembership: no participa del sistema de mundos.
+@export var prototype_none := Color(0.2, 0.75, 0.25)

@@ -37,20 +37,19 @@ el inspector del `.tres` cambia el color en todo el proyecto: los 9 consumidores
 spike wall, enemigos, grietas, eco del otro mundo) pasan siempre por `World.world_color()` /
 `World.world_emission()`, nunca leen el campo directo.
 
-## Piezas de Structures: pintado por afiliacion
+## Piezas de Structures y GridMap: pintado por afiliacion (V3, color plano)
 
-Las piezas greybox del pack modular de Structures se tiñen con las **texturas prototipo**
-(pack CC0 de Kenney, `assets/textures/kenney_prototype-textures/`), no con color plano. Cada
-afiliacion mapea a un color del pack, y `World` las expone como constantes + helpers:
+*(2026-08-08)* Las piezas greybox del pack modular de Structures y los tiles de `GridMapWorldBurn`
+se tiñen con **color plano** desde `WorldColorsTuning` (`data/world_colors_tuning.tres`), no con
+textura:
 
 ```gdscript
-World.PROTOTYPE_TEXTURE_LIVING  # naranja  -> mundo vivo
-World.PROTOTYPE_TEXTURE_DEAD    # morado   -> mundo muerto
-World.PROTOTYPE_TEXTURE_BOTH    # gris claro -> pieza en ambos mundos (Mode.BOTH)
-World.PROTOTYPE_TEXTURE_NONE    # verde    -> pieza SIN afiliacion de mundo
+World.colors_tuning.prototype_both   # gris claro -> pieza en ambos mundos (Mode.BOTH)
+World.colors_tuning.prototype_none   # verde      -> pieza SIN afiliacion de mundo
+World.world_color(World.Kind.LIVING) # naranja    -> mundo vivo (mismo que bloques/enemigos)
+World.world_color(World.Kind.DEAD)   # morado     -> mundo muerto
 
-World.prototype_material(texture)        # StandardMaterial3D triplanar (las piezas del
-                                         # pack no traen UVs pensadas para esta grilla)
+World.prototype_material_v3(color)       # StandardMaterial3D de color plano
 World.paint_all_surfaces(root, material) # pinta cada superficie de cada MeshInstance3D
 ```
 
@@ -63,11 +62,18 @@ Quien pinta segun quien tenga el modulo:
   repinta cuando cambia el mundo, junto al resto de `_apply_world`.
 - Pieza **sin `WorldMembership`**: lleva el modulo hijo `PrototypeDefaultPaint`, que la pinta de
   **verde** en `_ready`. Verde = "esta pieza no participa del sistema de mundos".
+- **Tiles de GridMap** (`GridMapWorldBurn`, `world_burn.gdshader`): el uniform `use_flat_color`
+  hace que `ALBEDO = albedo_color` sin samplear textura. Mismo mapeo naranja/morado/gris.
 
 > [!note] Triplanar y superficies
-> El material es triplanar a proposito (las UVs del pack modular no calzan con la grilla). El
-> pintado recorre **todas** las superficies de cada mesh, no solo la 0 — `surface_override_material`
-> es indexada, se escribe con `set_surface_override_material(idx, mat)`.
+> El pintado por color recorre **todas** las superficies de cada mesh, no solo la 0 —
+> `surface_override_material` es indexada, se escribe con `set_surface_override_material(idx, mat)`.
+
+> [!important] V2 (texturas Kenney) dormido, no borrado
+> `World.PROTOTYPE_TEXTURE_LIVING/DEAD/BOTH/NONE` y `World.prototype_material(texture)` siguen en
+> `core/world.gd`, intactos y **sin ningun consumidor**. Se dejaron a proposito por si hace falta
+> volver a texturas — no borrar sin decision explicita. El shader `world_burn.gdshader` conserva
+> tambien su camino de textura original (`use_flat_color = false`), por si algun material lo pisa.
 
 ```gdscript
 # Mundo (data/world_colors_tuning.tres, WorldColorsTuning)
@@ -110,8 +116,9 @@ World.world_emission(kind) -> Color   # glow
 | `TraversalBlock` | Neutro / destino | `World` + `TraversalBlockTuning` |
 | `SpikeWall` | Ambos (`world`) | `World.world_color()` |
 | `WorldScan` (onda del switch) | Destino | `World.world_emission()` (ver [[World Switch]]) |
-| Piezas de Structures (con `WorldMembership`) | Segun `mode`/`affiliation` | `WorldMembership.paint_prototype_material` + texturas prototipo |
-| Piezas de Structures (sin `WorldMembership`) | Ninguno (verde) | `PrototypeDefaultPaint` |
+| Piezas de Structures (con `WorldMembership`) | Segun `mode`/`affiliation` | `WorldMembership.paint_prototype_material` + `prototype_material_v3` |
+| Piezas de Structures (sin `WorldMembership`) | Ninguno (verde) | `PrototypeDefaultPaint` + `prototype_material_v3` |
+| Tiles de GridMap (`GridMapWorldBurn`) | Segun sufijo `_living`/`_dead`/ninguno | `world_burn.gdshader` (`use_flat_color`) |
 
 ## WorldEnvironment con glow
 

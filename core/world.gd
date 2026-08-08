@@ -33,11 +33,12 @@ const COLOR_TRAVERSAL_METER_EMISSION := Color(0.05, 0.55, 0.85)
 const COLOR_TRAVERSAL_CURSE := Color(1.0, 0.85, 0.1)
 const COLOR_TRAVERSAL_CURSE_EMISSION := Color(1.0, 0.65, 0.05)
 
-# ---- Texturas prototipo por afiliacion (greybox de Structures, pack CC0 Kenney) ----
-## Mismo pack que el resto del greybox: cambia el archivo aca y cambia para toda pieza
-## que use WorldMembership.paint_prototype_material o PrototypeDefaultPaint. NARANJA = vivo,
-## MORADO = muerto (ver COLOR_LIVING/COLOR_DEAD arriba); LIGHT = pieza en ambos mundos;
-## VERDE = pieza sin WorldMembership (no tiene afiliacion).
+# ---- Texturas prototipo por afiliacion (V2, greybox de Structures, pack CC0 Kenney) ----
+## DEJADO DE USAR (2026-08-08): las piezas de Structures y el GridMap ahora se pintan con color
+## plano (ver "Prototipo V3" mas abajo). Se mantiene el pack y prototype_material() intactos, sin
+## consumidores, por si hace falta volver atras — no borrar sin decision explicita.
+## NARANJA = vivo, MORADO = muerto (ver COLOR_LIVING/COLOR_DEAD arriba); LIGHT = pieza en ambos
+## mundos; VERDE = pieza sin WorldMembership (no tiene afiliacion).
 # texture_09 = relleno sólido del color + líneas de grilla. Las variantes _01/_02/_11 son
 # "contorno de color con relleno BLANCO": sobre una cara grande se ven casi blancas.
 const PROTOTYPE_TEXTURE_LIVING: Texture2D = preload("res://assets/textures/kenney_prototype-textures/PNG/Orange/texture_09.png")
@@ -47,12 +48,21 @@ const PROTOTYPE_TEXTURE_DEAD: Texture2D = preload("res://assets/textures/kenney_
 const PROTOTYPE_TEXTURE_BOTH: Texture2D = preload("res://assets/textures/kenney_prototype-textures/PNG/Light/texture_07.png")
 const PROTOTYPE_TEXTURE_NONE: Texture2D = preload("res://assets/textures/kenney_prototype-textures/PNG/Green/texture_09.png")
 
-## Material greybox para una pieza de Structures a partir de una textura prototipo de arriba.
+## Material greybox V2 para una pieza de Structures a partir de una textura prototipo de arriba.
 ## Triplanar porque las piezas del pack modular no traen UVs pensadas para esta grilla.
+## Sin consumidores desde que existe prototype_material_v3(); se deja intacta (ver nota arriba).
 static func prototype_material(texture: Texture2D) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = texture
 	material.uv1_triplanar = true
+	return material
+
+## Material greybox V3 para una pieza de Structures o del GridMap: color plano tuneable
+## (WorldColorsTuning) en vez de textura Kenney. Reemplaza a prototype_material() en todos los
+## consumidores (WorldMembership, PrototypeDefaultPaint, GridMapWorldBurn).
+static func prototype_material_v3(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
 	return material
 
 ## Pinta TODAS las superficies de cada MeshInstance3D bajo `root` con `material`. OJO:

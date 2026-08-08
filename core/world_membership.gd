@@ -27,16 +27,20 @@ signal changed(active: bool)
 enum Mode { FIXED, BOTH, TIMED, FOLLOWS }
 
 const SHELL_SHADER: Shader = preload("res://visual/other_world_shell.gdshader")
+const SMOKE_SHADER: Shader = preload("res://visual/other_world_smoke.gdshader")
 const SMOKE_TUNING: Resource = preload("res://data/other_world_smoke_tuning.tres")
+## Flipbook 8x8 de humo simulado (bundle Brackeys, greybox prestado hasta H3). El sheet trae la
+## forma Y el movimiento; el color lo pone el shader con la afiliacion.
+const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/flipbooks/wispy_smoke_01_8x8.tga")
 
 @export var mode := Mode.FIXED
 @export var affiliation := World.Kind.LIVING
 @export var hide_when_inactive := true
 @export var shift_interval := 3.0  # solo Mode.TIMED
-## Pinta los meshes del dueño con la textura prototipo de Kenney segun mode/affiliation
-## (naranja=vivo, morado=muerto, light=Mode.BOTH; ver [[Colores de mundo]]). Apagado por
-## default: WorldMembership tambien vive en enemigos, que pintan su propio color en
-## EnemyBase — esto no debe pisarlos salvo que la pieza lo pida explicitamente.
+## Pinta los meshes del dueño con color plano V3 segun mode/affiliation (naranja=vivo,
+## morado=muerto, gris=Mode.BOTH; ver [[Colores de mundo]]). Apagado por default:
+## WorldMembership tambien vive en enemigos, que pintan su propio color en EnemyBase — esto no
+## debe pisarlos salvo que la pieza lo pida explicitamente.
 @export var paint_prototype_material := false
 ## Muestra humo abstracto del mundo opuesto cuando el dueño esta inactivo en el mundo actual.
 @export var other_world_echo_enabled := true
@@ -87,8 +91,7 @@ var is_active := true
 var _shift_left := 0.0
 var _other_world_echo_anchor: Node3D
 var _other_world_echo: GPUParticles3D
-var _other_world_echo_light: OmniLight3D
-var _other_world_echo_material: StandardMaterial3D
+var _other_world_echo_material: ShaderMaterial
 var _other_world_echo_local_center := Vector3.UP * 0.9
 var _echo_last_position := Vector3.ZERO
 var _echo_has_last_position := false
@@ -136,7 +139,12 @@ func _on_world_changed(world: World.Kind) -> void:
 		_apply_world(world)
 		return
 	var token := WorldManager.switch_count
-	await get_tree().create_timer(delay).timeout
+	var tree := get_tree()
+	# El dueño puede salir del árbol mientras una señal global de cambio sigue en vuelo. En ese
+	# caso no existe SceneTree donde esperar y esta membresía ya no tiene nada que actualizar.
+	if tree == null:
+		return
+	await tree.create_timer(delay).timeout
 	# Mientras la onda venía en camino el mundo volvió a cambiar: esta onda quedó vieja y la
 	# nueva ya trae su propio turno para este objeto.
 	if WorldManager.switch_count != token or not is_instance_valid(_target):
@@ -153,7 +161,7 @@ func _exit_tree() -> void:
 func is_shell_active() -> bool:
 	return _shell_on
 
-func _smoke_float(property_name: StringName, fallback: float) -> float:
+static func _smoke_float(property_name: StringName, fallback: float) -> float:
 	var value: Variant = SMOKE_TUNING.get(property_name)
 	return fallback if value == null else float(value)
 
@@ -237,7 +245,10 @@ func _update_shell(color: Color) -> void:
 		material.set_shader_parameter("rim_color", color)
 		material.set_shader_parameter("rim_energy", rim_energy)
 		material.set_shader_parameter("rim_sharpness", _smoke_float(&"rim_sharpness", other_world_rim_sharpness))
+		# El relleno es una capa estable. En la prueba actual sus valores globales estan en cero;
+		# conservar este contrato permite restaurarlo sin volver a engancharlo a la senoide.
 		material.set_shader_parameter("fill_energy", _smoke_float(&"fill_energy", other_world_fill_energy))
+		material.set_shader_parameter("fill_alpha", _smoke_float(&"fill_alpha", 0.1))
 		material.set_shader_parameter("rim_alpha", rim_alpha if visible else 0.0)
 
 ## Estela: copias del mesh que quedan CLAVADAS donde pasó el cuerpo (por eso cuelgan de un host
@@ -306,11 +317,24 @@ func _setup_other_world_echo() -> void:
 	process.damping_max = _smoke_float(&"damping_max", 0.25)
 	process.scale_min = _smoke_float(&"scale_min", 0.45)
 	process.scale_max = _smoke_float(&"scale_max", 1.0)
+	# El puff se ABRE mientras sube. Sin esto la columna tiene ancho parejo de abajo a arriba y lee
+	# como un chorro, no como humo que se expande al alejarse de su origen.
+	var growth := clampf(_smoke_float(&"growth", 0.6), 0.0, 0.95)
+	var scale_curve := Curve.new()
+	scale_curve.add_point(Vector2(0.0, 1.0 - growth))
+	scale_curve.add_point(Vector2(1.0, 1.0))
+	var scale_texture := CurveTexture.new()
+	scale_texture.curve = scale_curve
+	process.scale_curve = scale_texture
+	# El RGB de la rampa NO es el color del humo (ese sale del uniform smoke_color): es el PROGRESO
+	# de vida 0..1 que el shader usa para subir el mip y disolver el puff. El alpha sigue siendo la
+	# curva de opacidad. Dos datos en la misma rampa, que es la unica via que tiene una particula
+	# para contarle su vida al shader sin builtins dudosos.
 	var smoke_gradient := Gradient.new()
 	smoke_gradient.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
 	smoke_gradient.colors = PackedColorArray([
-			Color(1.0, 1.0, 1.0, _smoke_float(&"alpha_start", 0.0)),
-			Color(1.0, 1.0, 1.0, _smoke_float(&"alpha_mid", 0.5)),
+			Color(0.0, 0.0, 0.0, _smoke_float(&"alpha_start", 0.0)),
+			Color(0.3, 0.3, 0.3, _smoke_float(&"alpha_mid", 0.5)),
 			Color(1.0, 1.0, 1.0, _smoke_float(&"alpha_end", 0.0)),
 	])
 	var smoke_ramp := GradientTexture1D.new()
@@ -318,25 +342,16 @@ func _setup_other_world_echo() -> void:
 	process.color_ramp = smoke_ramp
 	_other_world_echo.process_material = process
 
-	_other_world_echo_material = StandardMaterial3D.new()
-	_other_world_echo_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_other_world_echo_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_other_world_echo_material.vertex_color_use_as_albedo = true
-	_other_world_echo_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	_other_world_echo_material.emission_enabled = true
+	_other_world_echo_material = ShaderMaterial.new()
+	_other_world_echo_material.shader = SMOKE_SHADER
+	_other_world_echo_material.set_shader_parameter("opacity", _smoke_float(&"smoke_opacity", 0.55))
+	_other_world_echo_material.set_shader_parameter("loops", _smoke_float(&"smoke_loops", 1.0))
+	_other_world_echo_material.set_shader_parameter("soft_fade", _smoke_float(&"smoke_soft_fade", 0.35))
+	_other_world_echo_material.set_shader_parameter("flipbook", SMOKE_FLIPBOOK)
 	var smoke_mesh := QuadMesh.new()
 	smoke_mesh.size = _smoke_vector2(&"quad_size", Vector2(0.9, 0.9))
 	smoke_mesh.material = _other_world_echo_material
 	_other_world_echo.draw_pass_1 = smoke_mesh
-
-	_other_world_echo_light = OmniLight3D.new()
-	_other_world_echo_light.name = "Glow"
-	_other_world_echo_light.position = Vector3.UP * 0.25
-	_other_world_echo_light.omni_range = _smoke_float(&"light_range", other_world_echo_light_range)
-	_other_world_echo_light.light_indirect_energy = _smoke_float(&"light_indirect_energy", 0.15)
-	_other_world_echo_light.light_volumetric_fog_energy = _smoke_float(&"light_volumetric_energy", 0.2)
-	_other_world_echo_light.visible = false
-	_other_world_echo_anchor.add_child(_other_world_echo_light)
 	_update_other_world_echo(0.0)
 
 ## Las dos capas de la presencia del otro mundo:
@@ -353,7 +368,6 @@ func _update_other_world_echo(delta: float) -> void:
 	if not is_other_world or _other_world_echo_material == null:
 		_other_world_echo.visible = false
 		_other_world_echo.emitting = false
-		_other_world_echo_light.visible = false
 		_echo_last_position = _target.global_position
 		_echo_has_last_position = true
 		return
@@ -370,9 +384,10 @@ func _update_other_world_echo(delta: float) -> void:
 
 	_update_shell(color)
 	var pulse_visible := _is_pulse_visible()
-	_other_world_echo.visible = pulse_visible
-	_other_world_echo.emitting = pulse_visible
-	_other_world_echo_light.visible = pulse_visible
+	# El humo es la lectura CONSTANTE del otro mundo; el pulso solo controla el borde y contagia
+	# algo de energía. Apagar el emisor en cada valle hacía que nunca llegara a formar un volumen.
+	_other_world_echo.visible = true
+	_other_world_echo.emitting = true
 
 	var motion := clampf(speed / maxf(0.01, _smoke_float(&"motion_speed", other_world_echo_motion_speed)), 0.0, 1.0)
 	# El humo sigue el mismo progreso valle-cresta que el borde.
@@ -380,13 +395,10 @@ func _update_other_world_echo(delta: float) -> void:
 			_smoke_float(&"max_energy", other_world_echo_max_energy), motion) \
 			+ _pulse_progress * _smoke_float(&"smoke_pulse_boost", other_world_smoke_pulse_boost)
 	var particle_glow := maxf(1.0, _pulse_progress * _smoke_float(&"particle_pulse_glow", 8.0))
-	var particle_emission := color * particle_glow
-	particle_emission.a = color.a
-	_other_world_echo_material.albedo_color = color
-	_other_world_echo_material.emission = particle_emission
-	_other_world_echo_material.emission_energy_multiplier = energy
-	_other_world_echo_light.light_color = color
-	_other_world_echo_light.light_energy = energy
+	_other_world_echo_material.set_shader_parameter("smoke_color", color)
+	_other_world_echo_material.set_shader_parameter("energy", energy * particle_glow)
+	# El humo es presencia constante; solo el contorno obedece la senoide.
+	_other_world_echo_material.set_shader_parameter("pulse_alpha", 1.0)
 
 	# Conserva los frames saltados, pero solo durante el tramo positivo de esta misma senoide.
 	var afterimage_lifetime_in_pulse := minf(afterimage_lifetime, _pulse_visible_time_left())
@@ -426,15 +438,15 @@ func _apply_world(world: World.Kind) -> void:
 	_update_other_world_echo(0.0)
 	changed.emit(is_active)
 
-## Textura fija por mode/affiliation, no por is_active: la pieza se lee del mismo color
+## Color fijo por mode/affiliation, no por is_active: la pieza se lee del mismo color
 ## este o no en su mundo actual (el eco de cascara ya comunica eso por su cuenta).
 func _paint_prototype() -> void:
 	if not paint_prototype_material or _target == null:
 		return
-	var texture := World.PROTOTYPE_TEXTURE_BOTH
+	var color := World.colors_tuning.prototype_both
 	if mode != Mode.BOTH:
-		texture = World.PROTOTYPE_TEXTURE_LIVING if affiliation == World.Kind.LIVING else World.PROTOTYPE_TEXTURE_DEAD
-	World.paint_all_surfaces(_target, World.prototype_material(texture))
+		color = World.world_color(affiliation)
+	World.paint_all_surfaces(_target, World.prototype_material_v3(color))
 
 func _apply_visibility() -> void:
 	if _target == null:
