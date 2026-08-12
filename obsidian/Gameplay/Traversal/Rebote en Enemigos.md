@@ -25,6 +25,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 ## Reglas
 
 - Solo en el aire.
+- Solo se activa si hay input de movimiento DIRIGIDO HACIA el enemigo (stick apuntando hacia adentro, no alejandose ni neutro).
 - El rebote no consume doble salto y tampoco lo restaura.
 - `enemy_bounce_grace` permite saltar un instante despues del contacto.
 - `enemy_bounce_cooldown` bloquea rebotar del mismo enemigo dos veces seguidas, pero permite encadenar enemigos distintos.

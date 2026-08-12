@@ -66,6 +66,9 @@ func _try_wall_bounce() -> void:
 		var normal := _body.get_slide_collision(i).get_normal()
 		if absf(normal.y) > 0.7:
 			continue
+		var player := _body as Player
+		if player != null:
+			player.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 		_finish()
 		return
 

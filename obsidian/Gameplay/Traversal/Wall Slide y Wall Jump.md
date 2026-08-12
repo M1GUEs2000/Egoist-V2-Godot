@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -59,6 +59,7 @@ Trepar esta acotado **por construccion**: se sube acelerando hasta `final_speed`
 - Engancharse requiere estar en el aire + empuje real contra la pared (`wall_slide_min_push_speed`). No exige apretar hacia el muro. La pared se detecta con las colisiones de `CharacterBody3D` tras `move_and_slide`, filtrando `World.LAYER_WORLD`.
 - **Assist:** una vez enganchado, el slide se mantiene con input neutro; solo se corta si el stick apunta claramente **hacia afuera** (`wall_slide_input_dot`). Hay ventana de gracia coyote (`wall_slide_release_grace`) al perder contacto, asi el estado no titila en esquinas.
 - **Cooldown de re-enganche** (`wall_slide_reattach_cooldown`, 0.35 s): tras despegarse **a proposito**, no se puede volver a engancharse durante esa ventana. Sin el, soltar y re-pegar es un **reset gratis**: reinicia la rampa, cancela el drenaje y devuelve potencia plena, asi que aleteando el stick uno se queda en la pared para siempre. Solo aplica al despegue voluntario — perder contacto por geometria sigue pudiendo reenganchar en el acto, que es lo que hace fluido el encadenado en esquinas. Reusa el mismo `_ignore_until` que el wall jump y toma el maximo, asi los dos bloqueos no se pisan.
+- **Engancharse recarga doble salto y airdash**, igual que tocar suelo (`_restore_air_resources`, en el frame del enganche). La pared es un apoyo: si la cadena entre muros exigiera llegar con los recursos aereos intactos, encadenar castigaria por haberlos gastado para LLEGAR ahi. No es gratis — el enganche cuesta el pedido con el boton, asi que hay que ejecutar el slide, no rozar el muro. La recarga es del **enganche**, no del rebote: el wall jump sigue sin consumir ni recargar nada. *(2026-08-10)*
 - Mientras se desliza se aplica presion constante contra la pared (`wall_slide_press_speed`) que sostiene el contacto fisico.
 - Se cancela al tocar suelo, dashear, ser lanzado, recibir bump o entrar en stun.
 - API: `apply_slide_velocity`, `update_after_move`, `try_wall_jump`, `cancel`, `blocks_move_input`.
@@ -66,7 +67,7 @@ Trepar esta acotado **por construccion**: se sube acelerando hasta `final_speed`
 ## Wall jump
 
 - Contra una pared, el boton de salto SIEMPRE produce el rebote, nunca un salto vertical ni el doble salto: si el slide no esta activo ese frame pero hay contacto real, se re-detecta la normal y rebota igual.
-- Es un **impulso de la pared**, no un salto del jugador: no consume el doble salto, y la pared tampoco recarga uno gastado (eso solo lo hacen el suelo o `restore_double_jump`).
+- Es un **impulso de la pared**, no un salto del jugador: no consume el doble salto ni lo recarga. La recarga la da el **enganche** del slide, no el rebote (ver [[#Enganche y despegue]]).
 - **Todo sale de una sola fraccion 0-1** (`_wall_jump_power_frac`): rapidez horizontal, subida y angulo se interpolan con ella entre su minimo y su maximo. Sin multiplicadores ni pisos por separado.
 
 | Pieza | Como sale |
@@ -119,7 +120,9 @@ Efecto lateral: el sistema paso de ~14 knobs a ~20, pero todos en **m/s, m/s² o
 
 Chequeos de regresion headless: `world/wall_slide_probe.tscn` (cae pegado a una pared con input sostenido y cuenta transiciones del estado de slide) y `world/wall_impulse_probe.tscn` (captura el primer input tangencial y verifica que no cambie al alterar el stick).
 
-Estado **E3**: la reescritura fue **aprobada jugando** — rampa, trepada con tope de angulo, rebote por rangos y cooldown de re-enganche. Lo que queda es iterar valores como ajuste fino, no buscar la direccion del feel. El sistema paso por la regresion E3 → E2 al reescribirse y volvio a E3 en la misma sesion. *(2026-07-27)*
+Estado **E2** *(2026-08-10)*: la recarga de doble salto y airdash al enganchar es nueva y todavia no se probo jugando — regresion E3 → E2 hasta que Tutupa la apruebe.
+
+Historico — la reescritura fue **aprobada jugando** — rampa, trepada con tope de angulo, rebote por rangos y cooldown de re-enganche. Lo que queda es iterar valores como ajuste fino, no buscar la direccion del feel. El sistema paso por la regresion E3 → E2 al reescribirse y volvio a E3 en la misma sesion. *(2026-07-27)*
 
 Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`, que es la **escena principal** del proyecto. Sus rangos de wall jump por pared (2026-07-27) tambien se probaron jugando.
 

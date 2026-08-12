@@ -1,21 +1,21 @@
 [gd_scene format=3 uid="uid://c5y7l00xx4ab"]
 
 [ext_resource type="Script" uid="uid://l6rxmw0losr8" path="res://combat/weapons/sword/sword.gd" id="1_sword"]
-[ext_resource type="Resource" uid="uid://cok7ui8lum50e" path="res://data/sword_tuning.tres" id="2_tuning"]
+[ext_resource type="Resource" uid="uid://cok7ui8lum50e" path="res://data/weapons/sword/sword_tuning.tres" id="2_tuning"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="3_hitbox"]
 [ext_resource type="Script" uid="uid://sb1saxg44ie4" path="res://visual/sword_trail.gd" id="4_2j5np"]
 [ext_resource type="PackedScene" uid="uid://bqljuxsae3fw" path="res://assets/models/weapons/human_greatsword.tscn" id="4_fsoeg"]
-[ext_resource type="Resource" uid="uid://bj1w8k3yyuhrq" path="res://data/sword_trail_tuning.tres" id="5_fsoeg"]
+[ext_resource type="Resource" uid="uid://bj1w8k3yyuhrq" path="res://data/weapons/sword/sword_trail_tuning.tres" id="5_fsoeg"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fsoeg"]
-radius = 0.7807617
-height = 2.385254
+radius = 0.7192383
+height = 2.279419
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vertical"]
 size = Vector3(1.2, 1.4, 1.2)
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_charged_x_dash"]
-radius = 1.1
+radius = 2.1228065
 
 [node name="Sword" type="Node3D" unique_id=1121969572]
 script = ExtResource("1_sword")
@@ -28,7 +28,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.71)
 
 [node name="BladeMesh" type="MeshInstance3D" parent="Hand/Pivot" unique_id=1928621873 groups=["hand_attachment_payload"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
+transform = Transform3D(-4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0, 1, 0, 0, -0.75000006)
 
 [node name="Human_Greatsword" parent="Hand/Pivot/BladeMesh" unique_id=1525346160 instance=ExtResource("4_fsoeg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4925478, -1, 0.38399136)
@@ -47,7 +47,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
 script = ExtResource("3_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=592468529]
-transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, -0.24318957)
+transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, 0.16086769)
 shape = SubResource("CapsuleShape3D_fsoeg")
 
 [node name="VerticalHitbox" type="Area3D" parent="." unique_id=138822131]

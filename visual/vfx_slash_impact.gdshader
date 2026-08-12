@@ -57,6 +57,10 @@ uniform float slash_taper : hint_range(0.2, 4.0) = 1.6;
 // a mano si algun gesto lo pide, no para que el tajo sea curvo por naturaleza.
 uniform float bow : hint_range(-0.6, 0.6) = 0.0;
 uniform float edge_softness : hint_range(0.005, 0.3) = 0.045;
+// Giro del tajo DENTRO del plano de la pantalla, en radianes. Existe para cruzar dos tajos en X (el
+// zarpazo del Brazo, VfxArmImpact) sin tocar la orientacion 3D del nodo: rotar el nodo cambiaria el
+// eje del billboard y los tajos se irian en profundidad en vez de cruzarse. 0 = el tajo de la Espada.
+uniform float roll : hint_range(-3.1416, 3.1416) = 0.0;
 
 // ---- Nucleo ----
 // El corazon amarillo, definido como FRACCION del grosor local (no en UV): asi se afina solo hacia
@@ -109,6 +113,15 @@ void vertex() {
 		}
 		normal = normalize(normal);
 		vec3 across = cross(normal, axis);
+		// El roll gira la base {axis, across} alrededor de la normal, o sea dentro del plano de la
+		// pantalla: el tajo entero (forma y escala) rota rigido y sigue encarando la camara.
+		if (abs(roll) > 0.0001) {
+			float cr = cos(roll);
+			float sr = sin(roll);
+			vec3 rolled_axis = axis * cr + across * sr;
+			across = across * cr - axis * sr;
+			axis = rolled_axis;
+		}
 		// La escala del nodo se conserva: X estira a lo LARGO de la tangente, Y a lo ANCHO del tajo
 		// (VfxSwordImpact.slash_width usa justo esa Y para aplanarlo).
 		float sx = length(MODEL_MATRIX[0].xyz);

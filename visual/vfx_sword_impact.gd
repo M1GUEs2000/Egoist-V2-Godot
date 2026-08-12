@@ -3,8 +3,10 @@ class_name VfxSwordImpact extends Node3D
 ## Impacto del golpe de la Espada (WeaponTuning.hit_vfx_scene). Tres capas, disenadas para leer
 ## CORTE (el Mazo lee PESO con las suyas, ver VfxMaceImpact):
 ##
-##   Slash  - el tajo: media luna SDF que se abre en la tangente del swing y se cierra a un hilo
-##            (visual/vfx_slash_impact.gdshader). Es la capa que manda.
+##   Slash* - el tajo: SDF procedural que se abre en la tangente del swing y se cierra a un hilo
+##            (visual/vfx_slash_impact.gdshader). Es la capa que manda. Son TODOS los hijos que
+##            empiecen con `Slash`, porque el mismo efecto lo reusa el Brazo con dos cruzados en X
+##            (visual/vfx_arm_impact.tscn): una capa por tajo, cada una con su `roll`.
 ##   Flash  - el frame del contacto: blob billboard aditivo, corto y chico. Solo acompana.
 ##   Sparks - motas que salen DISPARADAS hacia donde iba la punta, no radiales.
 ##
@@ -64,11 +66,14 @@ signal finished
 @warning_ignore("unused_private_class_variable")
 @export_tool_button("Play") var _play_button := func() -> void: play()
 
-@onready var _slash: MeshInstance3D = get_node_or_null("Slash")
 @onready var _flash: MeshInstance3D = get_node_or_null("Flash")
 @onready var _sparks: GPUParticles3D = get_node_or_null("Sparks")
 
-var _slash_mat: ShaderMaterial
+## TODAS las capas de tajo, no una: el zarpazo del Brazo (VfxArmImpact) son dos tajos cruzados en X
+## y comparten vida, color y escala. Se toman por prefijo `Slash` para que agregar o sacar uno sea
+## duplicar un nodo en la escena, sin tocar este script.
+var _slashes: Array[MeshInstance3D] = []
+var _slash_mats: Array[ShaderMaterial] = []
 var _flash_mat: StandardMaterial3D
 var _tween: Tween
 
@@ -82,8 +87,8 @@ func play() -> void:
 		_tween.kill()
 	if _sparks != null:
 		_sparks.restart()
-	if _slash != null:
-		_slash.visible = true
+	for slash in _slashes:
+		slash.visible = true
 	if _flash != null:
 		_flash.visible = true
 	_apply_progress(0.0)
@@ -93,12 +98,13 @@ func play() -> void:
 
 ## Vida del tajo y el flash, 0->1. Las curvas deciden la forma; esto solo las muestrea.
 func _apply_progress(t: float) -> void:
-	if _slash != null:
+	if not _slashes.is_empty():
 		var s := maxf(0.001, slash_size * (slash_scale.sample_baked(t) if slash_scale != null else 1.0))
-		# Escala NO uniforme: Y es el ancho del tajo (el shader lo lee de MODEL_MATRIX[1]).
-		_slash.scale = Vector3(s, s * slash_width, s)
-		if _slash_mat != null:
-			_slash_mat.set_shader_parameter(&"progress", t)
+		for slash in _slashes:
+			# Escala NO uniforme: Y es el ancho del tajo (el shader lo lee de MODEL_MATRIX[1]).
+			slash.scale = Vector3(s, s * slash_width, s)
+		for mat in _slash_mats:
+			mat.set_shader_parameter(&"progress", t)
 	if _flash != null:
 		var fs := flash_size * (flash_scale.sample_baked(t) if flash_scale != null else 1.0 - t)
 		_flash.scale = Vector3.ONE * maxf(0.001, fs)
@@ -110,8 +116,8 @@ func _apply_progress(t: float) -> void:
 ## El nucleo termino; las motas pueden seguir volando. `finished` (que VfxInjector conecta a
 ## queue_free) espera a la ultima capa viva para no cortar particulas en el aire.
 func _on_core_done() -> void:
-	if _slash != null:
-		_slash.visible = false
+	for slash in _slashes:
+		slash.visible = false
 	if _flash != null:
 		_flash.visible = false
 	if _sparks != null and _sparks.emitting:
@@ -120,16 +126,25 @@ func _on_core_done() -> void:
 		finished.emit()
 
 func _grab_materials() -> void:
-	if _slash_mat == null and _slash != null:
-		_slash_mat = _slash.material_override as ShaderMaterial
+	if _slashes.is_empty():
+		for child in get_children():
+			var mesh_node := child as MeshInstance3D
+			if mesh_node == null or not mesh_node.name.begins_with("Slash"):
+				continue
+			_slashes.append(mesh_node)
+			# Los materiales son resource_local_to_scene y cada tajo trae el suyo (distinto `roll`):
+			# compartir uno solo dejaria la X con los dos brazos pisados en el mismo angulo.
+			var mat := mesh_node.material_override as ShaderMaterial
+			if mat != null:
+				_slash_mats.append(mat)
 	if _flash_mat == null and _flash != null:
 		_flash_mat = _flash.material_override as StandardMaterial3D
 
 func _apply_look() -> void:
-	if _slash_mat != null:
-		_slash_mat.set_shader_parameter(&"tint", tint_color)
-		_slash_mat.set_shader_parameter(&"fringe_tint", fringe_color)
-		_slash_mat.set_shader_parameter(&"brightness", brightness)
+	for mat in _slash_mats:
+		mat.set_shader_parameter(&"tint", tint_color)
+		mat.set_shader_parameter(&"fringe_tint", fringe_color)
+		mat.set_shader_parameter(&"brightness", brightness)
 	if _flash_mat != null:
 		_flash_mat.emission = Color(tint_color.r, tint_color.g, tint_color.b)
 		_flash_mat.emission_energy_multiplier = brightness

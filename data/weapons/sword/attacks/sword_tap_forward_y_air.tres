@@ -1,0 +1,204 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://cj54aytla6ylx"]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="6_push"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="6_qdjqt"]
+
+[sub_resource type="Resource" id="Resource_qdjqt"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 2.4
+end_time = 2.7
+speed_bonus = 50.0
+hitbox_open = 0.1
+metadata/_custom_type_script = "uid://b0xd72invappo"
+
+[sub_resource type="Resource" id="Resource_t8oek"]
+script = ExtResource("5_mover")
+direction = 1
+distance = 100.0
+speed = 20.0
+acceleration = 30.0
+stop_on = 7
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_eab72"]
+script = ExtResource("5_mover")
+direction = 1
+distance = 100.0
+speed = 20.0
+acceleration = 30.0
+stop_on = 7
+maintain_animation = true
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_7471q"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_eab72")
+enemy_travel = SubResource("Resource_t8oek")
+metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+
+[sub_resource type="Resource" id="Resource_bp68n"]
+script = ExtResource("6_qdjqt")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_0v3tu"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_qdjqt")
+uses_vertical_hitbox = true
+stun = SubResource("Resource_bp68n")
+movement = SubResource("Resource_7471q")
+repeat_with_meter = 0
+metadata/_custom_type_script = "uid://b1755lpansqbo"
+
+[sub_resource type="Resource" id="Resource_clip_reverse_launcher"]
+script = ExtResource("1_clip")
+clip = &"Sword_Launcher"
+start_time = 0.1
+end_time = 0.7
+play_backwards = true
+speed_bonus = 50.0
+
+[sub_resource type="Resource" id="Resource_enemy_push"]
+script = ExtResource("6_push")
+angle_degrees = -85.0
+initial_speed = 40.0
+acceleration = -30.0
+floor_bounce_times = 1
+floor_bounce_decay_percent = 32.0
+floor_slide_deceleration = 10.0
+
+[sub_resource type="Resource" id="Resource_player_advance"]
+script = ExtResource("5_mover")
+only_floater = true
+direction = 2
+float_duration = 0.1
+
+[sub_resource type="Resource" id="Resource_profile_advance"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_player_advance")
+enemy_push = SubResource("Resource_enemy_push")
+enemy_push_at = 0.4
+
+[sub_resource type="Resource" id="Resource_ys4aw"]
+script = ExtResource("6_qdjqt")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_step_reverse_launcher"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_reverse_launcher")
+stun = SubResource("Resource_ys4aw")
+movement = SubResource("Resource_profile_advance")
+repeat = 0
+repeat_with_meter = 1
+
+[sub_resource type="Resource" id="Resource_o0ihc"]
+script = ExtResource("1_clip")
+clip = &"Sword_Launcher"
+start_time = 0.2
+end_time = 0.6
+play_backwards = true
+speed_bonus = 100.0
+metadata/_custom_type_script = "uid://b0xd72invappo"
+
+[sub_resource type="Resource" id="Resource_dis2a"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_hfhfi"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+float_duration = 0.1
+float_fall_scale = 0.2
+
+[sub_resource type="Resource" id="Resource_uolql"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_hfhfi")
+enemy_travel = SubResource("Resource_dis2a")
+
+[sub_resource type="Resource" id="Resource_5y700"]
+script = ExtResource("6_qdjqt")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_0pa8q"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_o0ihc")
+stun = SubResource("Resource_5y700")
+movement = SubResource("Resource_uolql")
+repeat = 0
+repeat_with_meter = 1
+metadata/_custom_type_script = "uid://b1755lpansqbo"
+
+[sub_resource type="Resource" id="Resource_vddpd"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 2.4
+end_time = 2.7
+speed_bonus = 75.0
+metadata/_custom_type_script = "uid://b0xd72invappo"
+
+[sub_resource type="Resource" id="Resource_cnejy"]
+script = ExtResource("5_mover")
+direction = 1
+distance = 100.0
+speed = 25.0
+acceleration = 30.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_u6evk"]
+script = ExtResource("5_mover")
+direction = 1
+distance = 100.0
+speed = 25.0
+acceleration = 30.0
+stop_on = 7
+maintain_animation = true
+
+[sub_resource type="Resource" id="Resource_a2ly7"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_u6evk")
+enemy_travel = SubResource("Resource_cnejy")
+
+[sub_resource type="Resource" id="Resource_w3asc"]
+script = ExtResource("6_qdjqt")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_1bfd5"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_vddpd")
+uses_vertical_hitbox = true
+stun = SubResource("Resource_w3asc")
+movement = SubResource("Resource_a2ly7")
+repeat = 0
+repeat_with_meter = 1
+metadata/_custom_type_script = "uid://b1755lpansqbo"
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_0v3tu"), SubResource("Resource_step_reverse_launcher"), SubResource("Resource_0pa8q"), SubResource("Resource_1bfd5")])
+auto_chain = true
+recovery = 0.0

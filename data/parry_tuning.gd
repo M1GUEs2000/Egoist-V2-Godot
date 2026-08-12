@@ -18,3 +18,7 @@ class_name ParryTuning extends Resource
 @export var cyan_color := Color(0.3, 0.85, 1.0, 1.0)
 ## Energia de emision del cuerpo mientras esta vulnerable. Alto = "celeste brilloso" con el bloom.
 @export var cyan_emission_energy := 3.0
+## Color verde del telegraph mientras la ventana de parry (mid-swing) esta abierta.
+@export var window_color := Color(0.25, 1.0, 0.35, 1.0)
+## Energia de emision del cuerpo mientras la ventana de parry esta abierta.
+@export var window_emission_energy := 2.0

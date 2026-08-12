@@ -1,0 +1,1 @@
+traversal bloques, hay un bug que si un enemigo le pega a un traversal block, a mi se me aplica el efecto enves de a el dime porque, donde pasa y como arreglar pero no arregles, solo dime

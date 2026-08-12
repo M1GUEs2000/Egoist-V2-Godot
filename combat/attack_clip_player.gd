@@ -74,14 +74,21 @@ func play_attack_clip(c: AttackClip) -> void:
 		_finish(_playback_id)
 
 func cancel() -> void:
+	release_without_reset()
+	if _animation_player != null:
+		_animation_player.speed_scale = 1.0
+		_animation_player.stop()
+
+## Suelta el control del tramo SIN tocar la pose en pantalla. `cancel()` hace `stop()`, que devuelve
+## el esqueleto a la pose de reposo: eso sirve para abortar un golpe, pero no para el freeze de
+## `maintain_animation`, donde la pose visible es justamente la que hay que conservar. Tampoco
+## restaura `speed_scale`, que el congelador deja en 0.
+func release_without_reset() -> void:
 	_playback_id += 1
 	_playing = false
 	_elapsed = 0.0
 	_duration = 0.0
 	set_process(false)
-	if _animation_player != null:
-		_animation_player.speed_scale = 1.0
-		_animation_player.stop()
 
 ## Inyección interna usada por PlayerAnimationController. No forma parte del contrato
 ## que consumen las armas.

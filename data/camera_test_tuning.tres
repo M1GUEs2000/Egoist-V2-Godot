@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CameraTuning" format=3 uid="uid://df1d75ml0wcno"]
+
+[ext_resource type="Script" uid="uid://bur5g6y2gogb2" path="res://data/camera_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+pitch = 35.0
+distance = 19.0
+damping = 6.0
+orthographic_size = 20.0
+yaw_snap_steps = 6
+yaw_speed = 194.0
+lock_zoom_min_distance = 9.0
+lock_zoom_max_distance = 31.0
+wall_slide_yaw_damping = 20.0

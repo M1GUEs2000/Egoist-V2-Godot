@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://ypho74w41u40"]
+
+[ext_resource type="PackedScene" uid="uid://bntpw4dkpktoi" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces/ground.fbx" id="1_gnslr"]
+
+[node name="ground" unique_id=1157748546 instance=ExtResource("1_gnslr")]
+
+[node name="ground" parent="." index="0" unique_id=1138676484]
+transform = Transform3D(100, 0, 0, 0, -1.1920929e-05, 99.99999, 0, -99.99999, -1.1920929e-05, 0, -3.5665124e-07, 0.008192532)

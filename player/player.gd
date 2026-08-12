@@ -8,6 +8,9 @@ class_name Player extends CharacterBody3D
 enum AirState { GROUNDED, AIRBORNE }
 enum JumpControl { NONE, LOCKED, RELEASED }
 
+const DEBUG_FLOOR_SIZE := Vector3(8.0, 0.8, 8.0)
+const DEBUG_BLOCK_SCENE := preload("res://world/blocks/traversal_block.tscn")
+
 signal double_jump_changed(available: bool)
 
 @export var tuning: PlayerTuning
@@ -17,18 +20,22 @@ var vertical_velocity := 0.0
 var bump_velocity := Vector3.ZERO
 var poise := Poise.new()
 
+## Pila de lo spawneado por el cheat de debug (piso/bloque), en orden, para poder deshacer
+## con DPad arriba (ver _debug_undo_spawn). No sobrevive a cerrar el juego, igual que lo spawneado.
+var _debug_spawned: Array[Node3D] = []
+
 var _can_double_jump := true
 var _dodge_queued := false  # dodge pedido tarde en un golpe: sale al terminarlo
 var _jump_control := JumpControl.NONE
 var _jump_direction := Vector3.ZERO
 var _jump_hold_time := 0.0
-var _jump_hold_finished := false
 var _jump_charge_active := false
 var _jump_charge_started_at := -999.0
 var _jump_elapsed := 0.0
 var _jump_gravity := 0.0
 var _jump_apex_height := 0.0
 var _jump_horizontal_velocity := Vector3.ZERO
+var _jump_forward_scale := 1.0
 var _spawn_transform := Transform3D.IDENTITY
 
 @onready var locomotion: PlayerLocomotion = $Locomotion
@@ -40,6 +47,7 @@ var _spawn_transform := Transform3D.IDENTITY
 @onready var air_kill_reset: PlayerAirKillReset = $AirKillReset
 @onready var stun: PlayerStun = $Stun
 @onready var meter: PlayerMeter = $Meter
+@onready var meter_boost: PlayerMeterBoost = $MeterBoost
 @onready var health: Health = $Health
 @onready var player_health: PlayerHealth = $PlayerHealth
 @onready var combat: PlayerCombat = $Combat
@@ -58,6 +66,7 @@ var pusher: PlayerPusher
 @onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
 @onready var _sprint_trail: SprintTrail = get_node_or_null("SprintTrail") as SprintTrail
 @onready var _mesh: MeshInstance3D = get_node_or_null("Mesh") as MeshInstance3D
+@onready var _player_glow_light: OmniLight3D = get_node_or_null("PlayerGlowLight") as OmniLight3D
 
 # Launch de bloque: mientras dura, el bloque es DUEÑO del arco. Impone su propia gravedad (igual
 # que el salto impone la suya) para que distancia, altura y duración del inspector se cumplan
@@ -73,6 +82,7 @@ var _chip_tween: Tween
 var _combat_flash_meshes: Array[MeshInstance3D] = []
 var _combat_flash_material: StandardMaterial3D
 var _combat_flash_tween: Tween
+var _player_emission_materials: Array[ShaderMaterial] = []
 
 func _ready() -> void:
 	add_to_group("player")  # la cámara y los enemigos me encuentran por grupo
@@ -84,6 +94,7 @@ func _ready() -> void:
 	collision_mask = World.LAYER_WORLD | World.LAYER_ENEMY
 	setup_poise()
 	player_health.setup(self)
+	meter_boost.setup(self)  # antes que meter: el meter le pregunta su multiplicador al ganar
 	meter.setup(self)
 	lock_on.setup(self, get_viewport().get_camera_3d())
 	locomotion.setup(self, get_viewport().get_camera_3d())
@@ -91,6 +102,7 @@ func _ready() -> void:
 	_collect_combat_flash_meshes(get_node_or_null("Visual"))
 	if _combat_flash_meshes.is_empty() and _mesh != null:
 		_combat_flash_meshes.append(_mesh)
+	_setup_player_emission()
 	wall_slide.setup(self)
 	floor_slide.setup(self)
 	enemy_bounce.setup(self)
@@ -131,6 +143,15 @@ func is_armored() -> bool:
 func can_receive_hit() -> bool:
 	return not dash.is_invulnerable()
 
+## Contrato duck-typed que Hurtbox.receive_hit pide por owner_node (mismo que EnemyBase.
+## on_hurtbox_hit): sin esto NINGUN ataque que pegue via Hurtbox (todo el melee enemigo) te
+## staggerea, porque Hurtbox.receive_hit nunca aplica stun por su cuenta — se lo delega entero al
+## dueño. Un golpe que ya venia con su propio empujon (PushSettings.enemy_push, ver
+## AttackGlue.register_step_hit) necesita is_stunned()==true para poder empujarte (ver Player.push):
+## este metodo es lo que lo deja en true.
+func on_hurtbox_hit(_from: Node, _damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
+	receive_stun(stun, PlayerStun.Mode.STILL, hit_direction)
+
 func forward() -> Vector3:
 	return -global_basis.z
 
@@ -166,10 +187,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		wall_slide.request_slide()
 	elif event.is_action_pressed("lock_on"):
 		lock_on.toggle_lock()
-	elif lock_on.is_locked and event.is_action_pressed("camera_left"):
-		lock_on.cycle_target(-1)
-	elif lock_on.is_locked and event.is_action_pressed("camera_right"):
-		lock_on.cycle_target(1)
+	elif event.is_action_pressed("debug_spawn_floor"):
+		_debug_spawn_floor()
+	elif event.is_action_pressed("debug_spawn_block"):
+		_debug_spawn_block()
+	elif event.is_action_pressed("debug_save_scene"):
+		_debug_save_scene()
+	elif event.is_action_pressed("debug_undo_spawn"):
+		_debug_undo_spawn()
 
 ## Regreso de depuración al punto donde esta instancia apareció en la escena actual.
 func return_to_spawn() -> void:
@@ -191,6 +216,108 @@ func return_to_spawn() -> void:
 	vertical_velocity = 0.0
 	velocity = Vector3.ZERO
 	global_transform = _spawn_transform
+
+## Piso de depuracion para greybox: una caja simple, sin escena propia, con la cara de arriba
+## a la altura de los pies. ponytail: cheat de sesion de prueba, no un sistema de gameplay.
+func _debug_spawn_floor() -> void:
+	var body := _make_debug_floor()
+	get_tree().current_scene.add_child(body)
+	body.global_position = global_position - Vector3(0.0, DEBUG_FLOOR_SIZE.y * 0.5, 0.0)
+	_debug_spawned.append(body)
+
+## Caja de piso lista para usar, sin posicionar. La usan tanto el spawn en vivo como el guardado
+## (que arma copias frescas en vez de duplicar el nodo en vivo, ver _add_saved_copy).
+func _make_debug_floor() -> StaticBody3D:
+	var box := BoxShape3D.new()
+	box.size = DEBUG_FLOOR_SIZE
+	var shape := CollisionShape3D.new()
+	shape.name = "CollisionShape3D"
+	shape.shape = box
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = DEBUG_FLOOR_SIZE
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Mesh"
+	mesh.mesh = box_mesh
+	var body := StaticBody3D.new()
+	body.name = "DebugFloor"
+	body.collision_layer = World.LAYER_WORLD
+	# Agrupado en el editor: clickear el piso en el viewport selecciona el StaticBody, no su
+	# CollisionShape ni su Mesh. Se serializa al .tscn como metadata/_edit_group_.
+	body.set_meta("_edit_group_", true)
+	body.add_child(shape)
+	body.add_child(mesh)
+	return body
+
+## Bloque de depuracion para greybox: instancia la escena real de TraversalBlock (ya sabe
+## defenderse sola) en la posicion del jugador. ponytail: cheat de sesion de prueba.
+func _debug_spawn_block() -> void:
+	var block := DEBUG_BLOCK_SCENE.instantiate()
+	get_tree().current_scene.add_child(block)
+	block.global_position = global_position
+	_debug_spawned.append(block)
+
+## DPad arriba: deshace el ultimo piso/bloque spawneado por el cheat (pila LIFO). No toca nada
+## que ya se haya guardado con _debug_save_scene: eso ya quedo escrito en el .tscn.
+func _debug_undo_spawn() -> void:
+	if _debug_spawned.is_empty():
+		return
+	_debug_spawned.pop_back().queue_free()
+
+## DPad abajo: escribe los pisos/bloques spawneados DENTRO del .tscn del nivel que estas jugando,
+## para poder armar el nivel jugando y que queden donde los pusiste.
+##
+## Carga el nivel LIMPIO de disco y le agrega las copias ahi. Nunca empaqueta el arbol en vivo:
+## eso horneaba la posicion del momento del jugador, los enemigos y la camara como si fuera su
+## posicion de diseno (fue lo que rompio el nivel). Instanciar sin agregar al SceneTree no dispara
+## _ready de nadie, asi que el nivel cargado queda exactamente como esta en disco.
+func _debug_save_scene() -> void:
+	if _debug_spawned.is_empty():
+		print("Debug save: nada spawneado para guardar.")
+		return
+	var path := get_tree().current_scene.scene_file_path
+	if path.is_empty():
+		push_warning("Debug save: la escena actual no tiene scene_file_path, no hay donde guardar.")
+		return
+	var disk_scene := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if disk_scene == null:
+		push_warning("Debug save: no se pudo leer '%s' de disco." % path)
+		return
+	var root := disk_scene.instantiate()
+	for node in _debug_spawned:
+		_add_saved_copy(root, node)
+	var packed := PackedScene.new()
+	var pack_error := packed.pack(root)
+	root.free()
+	if pack_error != OK:
+		push_warning("Debug save: fallo al empaquetar el nivel (error %d)." % pack_error)
+		return
+	var error := ResourceSaver.save(packed, path)
+	if error != OK:
+		push_warning("Debug save: fallo al guardar '%s' (error %d)." % [path, error])
+		return
+	print("Debug save: %d objeto(s) escritos en '%s'." % [_debug_spawned.size(), path])
+	# Ya viven en el .tscn: sacarlos de la pila evita duplicarlos en el proximo guardado.
+	# ponytail: despues de guardar, deshacer es Ctrl+Z en el editor, no DPad arriba.
+	_debug_spawned.clear()
+
+## Copia FRESCA (no el nodo en vivo) de un spawn dentro de `root`, en la misma posicion. Fresca
+## porque el TraversalBlock se arma luces, particulas, gajos de glow y cintas como hijos en runtime:
+## duplicar el nodo vivo hornearia toda esa basura dentro del .tscn del nivel.
+func _add_saved_copy(root: Node, source: Node3D) -> void:
+	var is_block := source.scene_file_path == DEBUG_BLOCK_SCENE.resource_path
+	var copy: Node3D
+	if is_block:
+		copy = DEBUG_BLOCK_SCENE.instantiate() as Node3D
+	else:
+		copy = _make_debug_floor()
+	root.add_child(copy)
+	copy.global_transform = source.global_transform
+	copy.owner = root
+	# El piso se construye por codigo, asi que sus hijos necesitan owner propio para entrar al
+	# .tscn. El bloque NO: es una instancia de escena, y darle owner a sus hijos la expandiria.
+	if not is_block:
+		for child in copy.get_children():
+			child.owner = root
 
 func _physics_process(delta: float) -> void:
 	stun.tick()
@@ -266,6 +393,7 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal_with_momentum := wall_slide.apply_slide_velocity(horizontal + bump_velocity, input_dir, delta)
 	horizontal_with_momentum = floor_slide.apply_slide_velocity(horizontal_with_momentum, input_dir, delta)
+	horizontal_with_momentum = clamp_max_speed(horizontal_with_momentum)
 	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
 	velocity = horizontal_with_momentum + unstack + Vector3(0.0, vertical_velocity, 0.0)
 	var base_snap_length := floor_snap_length
@@ -310,7 +438,8 @@ func _try_step_up(planar_velocity: Vector3, delta: float) -> bool:
 	var front_collision := KinematicCollision3D.new()
 	if not test_move(global_transform, planar_motion, front_collision):
 		return false
-	var collider := front_collision.get_collider() as CollisionObject3D
+	# ponytail: sin tipar, ver World.on_solid_floor — castear a CollisionObject3D descarta al GridMap.
+	var collider = front_collision.get_collider()
 	if collider == null or (collider.collision_layer & World.LAYER_WORLD) == 0:
 		return false
 	# Una superficie que mira hacia arriba es una pendiente, no un bordillo. Elevar la cápsula
@@ -362,7 +491,7 @@ func _on_jump(hold_ratio: float) -> void:
 		# Saltar desde un floor slide conserva jump_momentum_keep del slide como momentum aereo.
 		if floor_slide.is_sliding:
 			floor_slide.launch_into_jump()
-		_start_jump_impulse(_jump_direction_from_input(), hold_ratio)
+		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
 		air_state = AirState.AIRBORNE
 	elif wall_slide.try_wall_jump(locomotion.camera_relative(locomotion.read_move_input())):
 		# Contra una pared el salto SIEMPRE es rebote hacia afuera (aunque el slide se
@@ -377,19 +506,20 @@ func _on_jump(hold_ratio: float) -> void:
 		air_state = AirState.AIRBORNE
 	elif _can_double_jump and not mover.blocks_jump():
 		_set_double_jump_available(false)
-		_start_jump_impulse(_jump_direction_from_input(), hold_ratio)
+		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, false)
 		air_state = AirState.AIRBORNE
 		_burst_double_jump()
 
 ## Salto base y doble salto comparten una parabola dirigida definida por altura, distancia y
 ## duracion. La fuerza vertical y la gravedad se calculan: no son knobs de tuning.
-func _start_jump_impulse(direction: Vector3, hold_ratio: float) -> void:
+func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: bool) -> void:
 	# Todo salto propulsado arranca con gravedad normal: si un Floater siguiera activo su fall_scale
 	# escalaria la subida (o con 0.0 la anularia pisando vertical_velocity a 0), asi que el hang muere
 	# al saltar. Vale para el salto de piso y el doble salto (ambos entran por aca).
 	floater.cancel_float()
 	_cancel_launch_arc()  # saltar es una salida del arco: le devuelve la vertical al player
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()
+	_jump_forward_scale = _ground_jump_forward_scale() if from_ground else 1.0
 	_jump_control = JumpControl.LOCKED
 	_jump_elapsed = 0.0
 	_jump_apex_height = lerpf(tuning.jump_min_apex_height, tuning.jump_max_apex_height,
@@ -405,6 +535,9 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float) -> void:
 ## mientras dura, y las deja atras en el mundo (no pegadas) para que se vean como una estela
 ## que lo sigue, cada una desvaneciendose sola.
 func _burst_double_jump() -> void:
+	# Acostado mirando arriba: el impulso del doble salto sale hacia arriba, contra el aire.
+	_spawn_traversal_burst(tuning.double_jump_burst_vfx, tuning.double_jump_burst_vfx_offset,
+			tuning.double_jump_burst_vfx_scale, Vector3.UP)
 	if not tuning.double_jump_burst_enabled:
 		return
 	World.spawn_trail_burst(self, Vector3(0.0, 0.1, 0.0),
@@ -412,6 +545,30 @@ func _burst_double_jump() -> void:
 			tuning.double_jump_burst_amount, tuning.double_jump_burst_speed,
 			tuning.double_jump_burst_gravity, tuning.double_jump_burst_lifetime,
 			tuning.double_jump_burst_size)
+
+## Suelta el estallido EN EL MUNDO, no colgando del jugador: el doble salto lo saca volando en el
+## mismo frame, y un efecto pegado a él viajaría con el cuerpo en vez de quedarse marcando el punto
+## donde arrancó la habilidad. Sin escena asignada no pasa nada.
+##
+## `aim` orienta el plano del estallido: es la dirección en la que sale la energía, así que un
+## salto lo deja ACOSTADO mirando arriba (la patada va contra el suelo). El efecto no es billboard
+## justamente para que esa orientación se lea.
+func _spawn_traversal_burst(scene: PackedScene, offset: Vector3, burst_scale: float,
+		aim: Vector3) -> void:
+	if scene == null:
+		return
+	var host := get_parent()
+	VfxInjector.spawn_impact(scene, host if host != null else self,
+			global_position + offset, burst_scale, false, Color.WHITE, Color.WHITE, 1.0, aim)
+
+## Impacto blanco comun de traversal. El modulo que dispara conserva la normal/direccion del
+## contacto; Player solo centraliza el tuning y el padre para que wall/enemy/pusher no diverjan.
+func spawn_traversal_bounce_vfx(at: Vector3, aim: Vector3) -> void:
+	if tuning.traversal_bounce_vfx == null:
+		return
+	var host := get_parent()
+	VfxInjector.spawn_impact(tuning.traversal_bounce_vfx, host if host != null else self,
+			at, tuning.traversal_bounce_vfx_scale, false, Color.WHITE, Color.WHITE, 1.0, aim)
 
 func _jump_direction_from_input() -> Vector3:
 	var input := locomotion.read_move_input()
@@ -435,20 +592,22 @@ func _tick_jump_impulse(delta: float) -> bool:
 func _refresh_jump_horizontal_velocity() -> void:
 	var base_speed := _jump_launch_vertical_speed() * tuning.jump_forward_impulse_ratio
 	_jump_horizontal_velocity = _jump_direction * base_speed \
-			* sprint_scale(PlayerSprint.JUMP_FORWARD)
+			* sprint_scale(PlayerSprint.JUMP_FORWARD) * _jump_forward_scale
+
+## El salto de piso solo alcanza su distancia maxima cuando ya llevaba velocidad en la direccion
+## elegida. Pedir direccion desde quieto conserva un minimo legible; el doble salto no entra aqui.
+func _ground_jump_forward_scale() -> float:
+	if _jump_direction.length_squared() < 0.0001:
+		return 0.0
+	var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var forward_speed := maxf(0.0, planar_velocity.dot(_jump_direction))
+	var run_speed := tuning.move_speed * sprint_scale(PlayerSprint.MOVE_SPEED)
+	var momentum_ratio := forward_speed / maxf(0.001, run_speed)
+	var minimum := clampf(tuning.ground_jump_min_forward_percent / 100.0, 0.0, 1.0)
+	return lerpf(minimum, 1.0, clampf(momentum_ratio, 0.0, 1.0))
 
 func _refresh_jump_vertical_trajectory() -> void:
 	return
-	var hold_ratio := 1.0 if tuning.jump_hold_time <= 0.0 else clampf(
-			_jump_hold_time / tuning.jump_hold_time, 0.0, 1.0)
-	# El sprint escala la altura de cúspide, no la duración: el arco sube más en el mismo tiempo
-	# (la gravedad del salto se recalcula abajo a partir de esta altura, así que sigue cerrando).
-	var target_height := lerpf(tuning.jump_min_apex_height, tuning.jump_max_apex_height, hold_ratio) \
-			* sprint_scale(PlayerSprint.JUMP_HEIGHT)
-	var duration := maxf(0.001, tuning.jump_duration)
-	vertical_velocity += 4.0 * (target_height - _jump_apex_height) / duration
-	_jump_apex_height = target_height
-	_jump_gravity = -8.0 * target_height / (duration * duration)
 
 func _jump_launch_vertical_speed() -> float:
 	return 4.0 * _jump_apex_height / maxf(0.001, tuning.jump_duration)
@@ -490,6 +649,7 @@ func _cancel_jump_impulse() -> void:
 	_jump_gravity = 0.0
 	_jump_apex_height = 0.0
 	_jump_horizontal_velocity = Vector3.ZERO
+	_jump_forward_scale = 1.0
 
 func _on_dodge() -> void:
 	_cancel_jump_charge()
@@ -599,24 +759,15 @@ func apply_stun(duration: float = -1.0, mode := PlayerStun.Mode.STILL,
 func fire_action_world_switch() -> void:
 	action_world_switch.fire_action()
 
-## Golpe aereo del Brazo. VERTICAL: un Floater por `duration` seg con `fall_scale` propio (el ataque
-## trae ambos en su FloaterSettings) — el mismo primitivo que el resto de los ataques, sin sistema
-## propio. A diferencia del freeze viejo que reemplaza, al terminar la ventana la caida arranca de 0
-## en vez de retomar la velocidad previa. HORIZONTAL: decelera el momentum (bump) por `horizontal_keep`
-## (0-1) en el acto; no es una pausa, es un freno que decrece con cada golpe, y por eso no es del Floater.
-func register_arm_air_hit(duration: float, fall_scale: float, horizontal_keep: float) -> void:
-	if is_on_floor():
-		return
-	bump_velocity *= clampf(horizontal_keep, 0.0, 1.0)
-	floater.start_float(duration, fall_scale)
-
-## Pide un Floater para el propio jugador (lo usa un ataque que quiere colgarlo en el aire). En el
-## aire TOMA la autoridad vertical: cancela el salto en curso —suba o caiga— y snapea la vertical a 0
-## para que el hang se lea como una pausa real. Es la contraparte simetrica de saltar, que a su vez
-## cancela el Floater (ver _start_jump_impulse): salto y hang nunca coexisten, gana el ultimo pedido.
-## No actúa en piso. `fall_scale` 0 = hold total; 0.15 = deriva lenta (como el air stall). No gasta el
-## doble salto: la ventana existe para que el jugador lo use. La duración y el fall_scale los define el
-## ataque (por arma/ataque, en su tuning). Ver combat/floater.gd.
+## Pide un Floater para el propio jugador (lo usan los golpes que conectan en el aire: air-hit-stall
+## y el impacto del dash ofensivo, ver WeaponBase._register_air_hit_float y PlayerDash._on_dash_hit
+## — sus dos unicos llamadores, ambos "al conectar"). En el aire TOMA la autoridad vertical: cancela
+## el salto en curso —suba o caiga— y snapea la vertical a 0 para que el hitstop se lea como una
+## pausa real, tambien si el golpe te agarro subiendo. Es la contraparte simetrica de saltar, que a
+## su vez cancela el Floater (ver _start_jump_impulse): salto y hang nunca coexisten, gana el ultimo
+## pedido. No actúa en piso. `fall_scale` 0 = hold total; 0.15 = deriva lenta (como el air stall). No
+## gasta el doble salto: la ventana existe para que el jugador lo use. La duración y el fall_scale
+## los define el ataque (por arma/ataque, en su tuning). Ver combat/floater.gd.
 func request_float(duration: float, fall_scale: float) -> void:
 	# El dash es dueño de su propia vertical mientras corre (el glue hace return temprano y dash.tick
 	# pisa velocity). Un float pedido durante el dash arrancaria un hang fantasma que deja al jugador
@@ -625,7 +776,7 @@ func request_float(duration: float, fall_scale: float) -> void:
 	# termina y recien ahi el jugador vuelve a aceptar floats.
 	if is_on_floor() or dash.is_dashing:
 		return
-	_cancel_jump_impulse()  # el golpe mata el salto en curso: la vertical pasa entera al Floater
+	_cancel_jump_impulse()
 	vertical_velocity = 0.0
 	air_state = AirState.AIRBORNE
 	floater.start_float(duration, fall_scale)
@@ -646,8 +797,39 @@ func request_mover(settings: MoverSettings) -> void:
 	floater.cancel_float()
 	_cancel_jump_impulse()
 	air_state = AirState.AIRBORNE
-	vertical_velocity = 0.0
+	# only_floater no mueve al cuerpo (Mover.start_mover lo despacha directo al Floater, ver
+	# combat/mover.gd): zanjar la vertical entera mataria una subida en curso igual que el bug
+	# que se corrigio en request_float. Un Mover con recorrido real si necesita partir en 0: es
+	# la autoridad EXCLUSIVA de la vertical mientras dura (ver Mover.tick).
+	if settings.only_floater:
+		if vertical_velocity < 0.0:
+			vertical_velocity = 0.0
+	else:
+		vertical_velocity = 0.0
 	mover.start_mover(settings)
+
+## Empujon en arco de un ataque enemigo (AttackMovementProfile.enemy_push). Contrato duck-typed
+## identico a EnemyBase.push(direction, settings), que es lo que AttackGlue._push_target espera de
+## CUALQUIER cuerpo golpeado, Player incluido — "cada enemigo tiene un jugador ahi" tambien vale
+## al reves.
+##
+## A diferencia de EnemyBase.push, esto NO es un arco balistico propio con rebotes: reusa el modo
+## PUSH que el Player ya tiene para el stun (ver PlayerStun.Mode, Player._tick_stunned), que deja
+## que el momentum se sienta y decaiga en vez de frenar en seco. El poise/stun YA lo consumio
+## Hurtbox.receive_hit antes de que este golpe emita `landed` (mismo orden que en EnemyBase.push:
+## "todos los pushes corren DESPUES de que el golpe cobro el poise"), asi que alcanza con
+## is_stunned() — si el poise aguanto, no hay push.
+func push(direction: Vector3, settings: PushSettings) -> void:
+	if not is_stunned() or dash.is_invulnerable():
+		return
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001 or settings == null:
+		return
+	var launch := settings.initial_velocity()
+	stun.mode = PlayerStun.Mode.PUSH
+	set_momentum(direction.normalized() * launch.x)
+	vertical_velocity = launch.y
+	air_state = AirState.AIRBORNE
 
 ## Pide un arco cinematico para el Player. Solo lo llama WeaponBase al resolver el Pusher que
 ## vive dentro del MoverSettings del ataque.
@@ -674,6 +856,19 @@ func hold_airborne_for_attack() -> void:
 	if not is_on_floor():
 		air_state = AirState.AIRBORNE
 
+## Hooks del Mover con `maintain_animation` (ver combat/mover.gd). El recorrido abre la ventana al
+## arrancar y la cierra al terminar; adentro, el AnimationController congela el esqueleto en el
+## ultimo frame visible del golpe durante el hueco entre el fin del clip y el fin del recorrido.
+func begin_maintain_animation() -> void:
+	var ac := get_node_or_null("AnimationController") as PlayerAnimationController
+	if ac != null:
+		ac.begin_maintain_animation()
+
+func end_maintain_animation() -> void:
+	var ac := get_node_or_null("AnimationController") as PlayerAnimationController
+	if ac != null:
+		ac.end_maintain_animation()
+
 ## Techo del momentum. `sprint_scaled` decide QUIÉN es dueño de la velocidad resultante:
 ## - false (default): la fuente es EXTERNA y manda ella — bloque de launch, knockback, spike wall.
 ##   Capea contra el techo base para que el impulso sea el mismo se venga corriendo o sprinteando:
@@ -681,6 +876,15 @@ func hold_airborne_for_attack() -> void:
 ##   de lo que el techo permite, así que este recorte no es un detalle: ES la distancia que entregan.)
 ## - true: la velocidad la generó el propio jugador con su movimiento (wall jump, Wall Impulse), y
 ##   ahí el sprint sí tiene que poder empujar el techo o el recorte se come el bono en las cadenas.
+## Techo DURO de la velocidad horizontal real, aplicado al final sobre la suma de locomocion +
+## momentum + slide. A diferencia de `momentum_max_speed` (que techa solo el exceso y por eso
+## depende de cuanto valga `move_speed`), este es el numero que se ve en pantalla. El dash no
+## pasa por aca: corta antes en _physics_process porque es dueño de su propia velocidad.
+func clamp_max_speed(horizontal: Vector3) -> Vector3:
+	if tuning.max_speed <= 0.0:
+		return horizontal
+	return horizontal.limit_length(tuning.max_speed)
+
 func _momentum_max_speed(sprint_scaled: bool) -> float:
 	if not sprint_scaled:
 		return tuning.momentum_max_speed
@@ -927,6 +1131,40 @@ func _collect_combat_flash_meshes(root: Node) -> void:
 		_combat_flash_meshes.append(mesh)
 	for child in root.get_children():
 		_collect_combat_flash_meshes(child)
+
+## Da emision al material toon sin modificar el Resource compartido por otras instancias.
+## Los flashes siguen usando `material_overlay`, asi que se componen encima de este brillo base.
+func _setup_player_emission() -> void:
+	_player_emission_materials.clear()
+	for mesh in _combat_flash_meshes:
+		if mesh.mesh == null:
+			continue
+		for surface in range(mesh.mesh.get_surface_count()):
+			var base := mesh.get_surface_override_material(surface)
+			if base == null:
+				base = mesh.mesh.surface_get_material(surface)
+			var shader_material := base as ShaderMaterial
+			if shader_material == null or shader_material.shader == null \
+					or shader_material.shader.resource_path != \
+							"res://visual/pixel_art/shaders/pixel_toon.gdshader":
+				continue
+			var local_material := shader_material.duplicate() as ShaderMaterial
+			mesh.set_surface_override_material(surface, local_material)
+			_player_emission_materials.append(local_material)
+	_refresh_player_emission()
+	if not tuning.changed.is_connected(_refresh_player_emission):
+		tuning.changed.connect(_refresh_player_emission)
+
+func _refresh_player_emission() -> void:
+	for material in _player_emission_materials:
+		material.set_shader_parameter(&"emission_color", tuning.player_emission_color)
+		material.set_shader_parameter(&"emission_energy", maxf(0.0, tuning.player_emission_energy))
+	if _player_glow_light != null:
+		_player_glow_light.light_color = tuning.player_emission_color
+		_player_glow_light.light_energy = maxf(0.0, tuning.player_glow_light_energy)
+		_player_glow_light.omni_range = maxf(0.01, tuning.player_glow_light_range)
+		_player_glow_light.visible = tuning.player_glow_light_energy > 0.0 \
+				and tuning.player_glow_light_range > 0.0
 
 ## Fogonazo aditivo de un ataque que gasto meter. Usa el mismo material_overlay HDR del wall slide:
 ## conserva el material original del personaje y multiplica el RGB para que el Environment haga bloom.

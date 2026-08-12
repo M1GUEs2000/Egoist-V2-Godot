@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode specular_disabled;
 // Geometría de mundo que se revela / se consume al paso del frente del world switch.
 //
 // El revelado es POR PIXEL, no por objeto: cada fragmento compara su propia posición global
@@ -16,13 +17,17 @@ shader_type spatial;
 // Lo único que aporta cada material es `affiliation`: 0 vivo, 1 muerto, 2 ambos (default, así
 // una pieza sin configurar nunca desaparece).
 //
-// La parte de toon lighting es el shader del pack de assets (stylized.gdshader), copiado acá sin
-// cambios para que la geometría siga viéndose igual. Todo lo nuevo está en el bloque BURN.
+// La iluminación es la MISMA que la de las piezas de Structures: sale de
+// `pixel_art/shaders/pixel_toon_light.gdshaderinc`. Antes acá vivía una copia del toon del pack
+// de assets (stylized.gdshader) y el greybox terminaba con dos modelos de luz distintos en el
+// mismo frame — el GridMap no ditheraba y no matcheaba con las piezas pixel_toon a su lado.
+// Todo lo propio de este shader está en el bloque BURN y en `fragment()`.
+
+#include "res://visual/pixel_art/shaders/pixel_toon_light.gdshaderinc"
 
 group_uniforms Shader.Albedo;
 uniform vec4 albedo_color : source_color  = vec4(1.0);
 uniform sampler2D albedo_texture;
-uniform float albedo_affect : hint_range(0.0, 1.0, 0.05) = 0.0;
 /* Las mallas del pack de Kenney no traen UVs pensadas para esta grilla: una textura sale
    estirada si se samplea por UV. Triplanar la proyecta desde los tres ejes en espacio de mundo,
    igual que hace World.prototype_material() para las piezas sueltas — así un tile del GridMap y
@@ -33,38 +38,11 @@ uniform float albedo_triplanar_scale = 0.5;
    albedo_texture. El camino de textura (V2, arriba) se deja intacto para cuando este en false. */
 uniform bool use_flat_color = false;
 
-group_uniforms Shader.Light;
-uniform bool use_stepped = true;
-uniform float steps = 3.0;
-uniform float step_smoothness : hint_range(0.0, 1.0, 0.05) = 0.3;
-uniform vec4 shadow_tint : source_color;
-uniform float shadow_tint_amount : hint_range(0.0, 1.0, 0.1) = 0.4;
-
-group_uniforms Shader.Specular;
-uniform float specular : hint_range(0.0, 1.0, 0.05) = 0.0;
-
 group_uniforms Shader.Normal;
 uniform float normal_strength : hint_range(0.0, 1.0, 0.05) = 0.0;
 uniform sampler2D normal_texture;
 
-group_uniforms Shader.Rim;
-uniform bool use_rim = true;
-uniform vec4 rim_color : source_color = vec4(1.0);
-uniform float rim_amount = 2.0;
-uniform float rim_smoothness = 0.2;
-uniform float rim_mask_shadow : hint_range(0.0, 1.0, 0.05) = 1.0;
-uniform float rim_blend : hint_range(0.0, 1.0, 0.05) = 1.0;
-
-group_uniforms Shader.Pattern;
-uniform bool use_pattern = true;
-uniform sampler2D pattern_texture;
-uniform int pattern_uv_mode : hint_enum("UV", "Screen", "Local Screen") = 2;
-uniform float pattern_tiling = 32.0;
-uniform float pattern_amount : hint_range(0.0, 1.0, 0.05) = 0.5;
-uniform float pattern_smoothness : hint_range(0.0, 1.0, 0.05) = 0.5;
-uniform float pattern_blend : hint_range(0.0, 1.0, 0.05) = 0.2;
-
-// ---------------------------------------------------------------- BURN (nuevo)
+// ---------------------------------------------------------------- BURN
 group_uniforms Shader.Burn;
 global uniform vec3 burn_origin;
 global uniform float burn_radius;
@@ -84,9 +62,7 @@ uniform float burn_erosion_scale : hint_range(0.01, 1.0, 0.01) = 0.14;
 /* Brillo del filo. Alto a propósito: el WorldEnvironment tiene glow y esto tiene que florecer. */
 uniform float burn_heat : hint_range(0.0, 12.0, 0.1) = 5.0;
 
-varying vec3 v_world;
 varying vec3 v_world_normal;
-varying vec4 node_position;
 
 // Proyecta la textura desde los tres ejes y mezcla según hacia dónde mira la cara. Evita depender
 // de las UVs de la malla, que en el pack de prototipado no sirven.
@@ -114,29 +90,8 @@ float burn_noise(vec2 p) {
 }
 // ---------------------------------------------------------------- fin BURN
 
-float fresnel(float amount, vec3 normal, vec3 view)
-{
-	return pow((1.0 - clamp(dot(normalize(normal), normalize(view)), 0.0, 1.0 )), amount);
-}
-
-vec2 pattern_uv(vec2 uv, vec2 screen_uv){
-	vec2 p_uv = uv;
-	if(pattern_uv_mode == 1) { p_uv = screen_uv; }
-	if(pattern_uv_mode == 2) { p_uv = (screen_uv * 2.0 - 1.0) * node_position.w - node_position.xy; }
-	return p_uv;
-}
-
-float shape_value(float value, vec2 uv, vec2 screen_size){
-	float aspect = screen_size.y / screen_size.x;
-	vec2 pattern_uv = uv * pattern_tiling * vec2(1.0, aspect);
-	float shadow_pattern = texture(pattern_texture, pattern_uv).r;
-	shadow_pattern = clamp(smoothstep(shadow_pattern - pattern_smoothness, shadow_pattern + pattern_smoothness, value + pattern_amount), 0.0, value + pattern_amount);
-	return shadow_pattern;
-}
-
 void vertex() {
-	node_position = (PROJECTION_MATRIX * vec4(NODE_POSITION_VIEW, 1.0));
-	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world = pixel_toon_world(VERTEX, MODEL_MATRIX);
 	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -157,13 +112,10 @@ void fragment() {
 			: (albedo_triplanar
 					? triplanar_sample(albedo_texture, v_world, v_world_normal, albedo_triplanar_scale)
 					: texture(albedo_texture, UV)) * albedo_color;
-	vec4 normal_map = texture(normal_texture, UV);
 
 	ALBEDO = albedo.rgb;
-
-	NORMAL_MAP = mix(vec3(0.5,0.5,1.0), normal_map.rgb, normal_strength);
-
-	SPECULAR = specular;
+	ROUGHNESS = 1.0;
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(normal_texture, UV).rgb, normal_strength);
 
 	// El filo: banda encendida a ambos lados del frente, con un núcleo casi blanco. Las piezas de
 	// afiliación 2 no se queman (nunca cambian), así que tampoco encienden borde.
@@ -172,39 +124,4 @@ void fragment() {
 		float core = 1.0 - smoothstep(0.0, burn_edge * 0.35, abs(signed_edge));
 		EMISSION += mix(burn_color.rgb, vec3(1.0), core * 0.6) * edge * burn_heat;
 	}
-}
-
-void light () {
-	float ndotl = clamp(dot(NORMAL,LIGHT),0.0,1.0) * ATTENUATION;
-
-	float light = ndotl;
-
-	if(use_stepped){
-		float light_mult = light * steps;
-		float step_base = floor(light_mult);
-		float light_factor = light_mult - step_base;
-
-		light_factor = smoothstep(0.5 - step_smoothness, 0.5 + step_smoothness, light_factor);
-		light = (step_base + light_factor) / steps;
-	}
-
-	if(use_pattern){
-		vec2 p_uv = pattern_uv(UV, SCREEN_UV);
-
-		light = mix(light, shape_value(light, p_uv, VIEWPORT_SIZE), pattern_blend);
-	}
-
-	vec3 diffuse = vec3(pow(light, 1.0)) * (LIGHT_COLOR / PI);
-	diffuse = (shadow_tint.rgb * (1.0 - (light)) * shadow_tint_amount) + diffuse * light;
-
-	if(use_rim){
-		float rim_value = fresnel(rim_amount, NORMAL, VIEW);
-		rim_value = smoothstep(0.5 - (rim_smoothness / 2.0), 0.5 + (rim_smoothness / 2.0), rim_value);
-		rim_value = mix(rim_value, rim_value * light, rim_mask_shadow);
-
-		diffuse += rim_color.rgb * rim_value * rim_blend;
-	}
-
-	DIFFUSE_LIGHT += mix(diffuse, ALBEDO * diffuse, albedo_affect);
-	SPECULAR_LIGHT += vec3(pow(light, 50.0)) * specular;
 }

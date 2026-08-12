@@ -21,11 +21,12 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 | Golpeables | `Health`, `Hurtbox`, `Hitbox` |
 | Input | `InputBuffer` |
 | Combo global | `ComboTracker` |
-| Armas | `WeaponBase`, `Sword`, `Mace` (combos alineados con Espada, E2 pend. playtest, ver [[Mazo]]) |
+| Armas | `WeaponBase` + sus dos subsistemas `AttackSequenceRunner` / `AttackMovement`, `Sword`, `Mace` (combos alineados con Espada, E2 pend. playtest, ver [[Mazo]]). Que hace cada uno: [[Armas]] > Donde vive que cosa |
 | Tuning | `WeaponTuning`, `SwordTuning`, `StunSettings`, `PushSettings`, `PlayerTuning` |
 | Movimiento dirigido | [[Mover y Floater]] (`MoverSettings` y `FloaterSettings`) |
 | Gestos y carga | [[Taps Direccionales]], [[Sweet Spots]], `InputBuffer` |
 | Meter | `PlayerMeter` |
+| Meter Boost | `PlayerMeterBoost` — medidor 0-100 de variedad; al tope el meter rinde 150% mas. Ver [[Meter Boost]]. **E3: feel aprobado, falta juice** *(2026-08-11)* |
 | Loadout | `ActionLoadoutMenu` (overlay en HUD) |
 | Stun del player | `PlayerStun` (nodo hijo `Stun`) |
 
@@ -52,7 +53,7 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 - Cada golpe de un combo, en tierra o en aire, avanza al jugador hacia el enemigo lockeado (o hacia su frente) con `Player.attack_step`. Distancia en `PlayerTuning.attack_step_distance`. *(2026-07-09)*
 - El golpe aereo flota solo si conecta; si falla, cae mas fuerte. Un golpe aereo normal conectado tambien suspende al enemigo golpeado con un Floater propio, simetrico al hang del jugador (ver [[Espada]] `air_hit_enemy_floater`).
 - Un move puede pedir un **hang propio** con `Player.request_float(duration, fall_scale)` (componente Floater, ver [[Plan Autoridad Vertical]]): frena la caida en seco (o la escala) y sostiene al jugador un tiempo exacto, sin gastarle el doble salto. **Salto y Floater se cancelan mutuamente** (gana el ultimo pedido): saltar —piso, doble salto, wall jump o rebote en enemigo— corta cualquier hang activo, y a la inversa un golpe que pide Floater cancela el salto en curso, suba o caiga, y toma la vertical. `request_float` no actua en piso ni mientras el dash es dueño de la vertical (el dash cargado la conserva hasta terminar).
-- El finisher aereo usa los verbos `slam`, `push` y `slam_bounce` de `EnemyBase`. `push` es una mecanica aislada con solver propio (no depende de Mover/Floater). `slam`/`slam_bounce` (y `slam_arc` del Mazo) describen arcos balisticos que el Mover lineal todavia no cubre: esperan el "bouncer" (Mover en modo balistico) planeado en [[Plan Autoridad Vertical]] F5, sin fecha.
+- El arco balistico de un golpe sale de `push`: una mecanica aislada con solver propio, que no depende de Mover/Floater. Un ataque lo pide por `AttackMovementProfile.enemy_push` para el enemigo y por `MoverSettings.pusher` para el Player. Los verbos `slam`, `slam_bounce` y `slam_arc` siguen declarados en `EnemyBase` pero ya no los llama nadie; ver [[Plan Autoridad Vertical]] F5.
 - El combo aereo `X espera X X`: la primera vuelta eleva un poco al jugador (hop, `air_wait_spin_hop`). *(2026-07-06)*
 - El push es un verbo generico que cualquier ataque puede armar con `WeaponBase.arm_push`: a `push_at` del swing empuja lo ya golpeado, y lo que conecte despues se empuja al instante. Usa `WeaponTuning.push` y sirve en tierra o aire. *(2026-07-09)*
 - Un enemigo empujado (`push`) o stuneado en el aire cae **acostado** y, al tocar el piso, pasa a un ragdoll fisico (RigidBody capsula) que rueda y se para en ~0.5s. Solo cambia la pose y la reaccion de aterrizaje; el hang del stun y el arco del push no se tocan (ver [[Stun]]). *(2026-07-10)*
@@ -73,13 +74,11 @@ Mover/Floater anterior, salvo el perfil preparado por ese mismo golpe antes del 
 
 Espada usa Mover/Floater para sus rutas verticales, incluido hop, finisher y plunge. Todos los floats
 verticales del jugador (impacto aereo, sweet spot, dash, carga aerea, Brazo) son `FloaterSettings` por
-ataque, igual que los Movers; el whiff conserva gravedad normal y el rebote del Y aereo esta
-desactivado. Mazo se reconstruyo sobre el mismo contrato (2026-07-21): su launcher terrestre pide un
-`MoverSettings` propio para el enemigo (antes lo tenia cableado en null y no elevaba a nadie); su Y
-cargado aereo se borro por completo en vez de migrarlo, porque dependia de un rebote balistico que
-necesita el "bouncer" todavia sin diseñar (ver [[Plan Autoridad Vertical]] F5). El ground pound de su
-X cargado aereo sigue escribiendo `vertical_velocity` directo a proposito: es una caida recta, no un
-arco balistico.
+ataque, igual que los Movers; el whiff conserva gravedad normal. Mazo corre sobre el mismo contrato:
+sus dos launchers de Y piden un `MoverSettings` propio para el enemigo, y el arco de su Y cargado
+aereo sale del solver balistico de `PushSettings` (`MoverSettings.pusher` para el Player,
+`enemy_push` para el enemigo), no de un Mover lineal. El ground pound de su X cargado aereo escribe
+`vertical_velocity` directo a proposito: es una caida recta, no un arco.
 
 ## De donde sale el arco de un golpe
 

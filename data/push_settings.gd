@@ -25,12 +25,17 @@ const STOP_ON_HIT := 8
 ## Cuantas veces rebota contra el piso. 0 desactiva los rebotes. Si es mayor que 0, el arco debe
 ## aterrizar, consumir todos los botes y recien entonces slide.
 @export_range(0, 8, 1) var floor_bounce_times := 0
-## Porcentaje que pierde cada rebote de piso despues del primero. Escala su impulso inicial:
-## 25 significa 100%, 75%, 56.25%...; 0 conserva todos los botes iguales.
+## Porcentaje que pierde cada rebote de piso, YA DESDE EL PRIMERO. Escala el impulso inicial:
+## 25 significa 75%, 56.25%, 42.2%...; 0 conserva todos los botes iguales al empujon original.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var floor_bounce_decay_percent := 25.0
 ## Cuanto pierde de velocidad horizontal el slide por segundo, en m/s². Cuando llega a 0, termina
 ## el slide. 0 lo desactiva; 30 es el feel base.
 @export var floor_slide_deceleration := 30.0
+## Porcentaje que pierde cada repeticion SEGUIDA del mismo ataque conectando (ver
+## AttackGlue._scaled_push_settings). La primera vez pushea entero; la segunda pierde este %,
+## la tercera lo pierde otra vez sobre lo que quedaba, etc. Se reinicia apenas conecta un ataque
+## de otro tipo. 0 desactiva el debilitamiento.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var repeat_push_decay_percent := 25.0
 
 ## Devuelve (velocidad horizontal, velocidad vertical inicial) en m/s.
 func initial_velocity() -> Vector2:
@@ -39,9 +44,22 @@ func initial_velocity() -> Vector2:
 	return Vector2(speed * cos(angle), speed * sin(angle))
 
 ## Escala del rebote de piso `index` (0 = primero). Se aplica al impulso inicial.
+##
+## El exponente es `index + 1` y no `index`: TODO contacto con el piso cuesta energia, incluido el
+## primero. Antes el primer bote salia en 1.0, o sea con el empujon original entero — y como el
+## rebote no conserva la velocidad de llegada sino que reinicia el arco desde `initial_velocity()`,
+## eso lo volvia un reset a fuerza completa en vez de un rebote. *(2026-08-04)*
 func floor_bounce_scale(index: int) -> float:
 	var retained := clampf(1.0 - floor_bounce_decay_percent * 0.01, 0.0, 1.0)
-	return pow(retained, max(0, index))
+	return pow(retained, max(0, index) + 1)
 
 func stops_on(condition: int) -> bool:
 	return (stop_on & condition) != 0
+
+## Escala de fuerza para la N-esima repeticion SEGUIDA del mismo ataque (0 = primer uso, fuerza
+## completa). Mismo modelo que floor_bounce_scale pero sin el +1 de exponente: ahi TODO contacto
+## con el piso cuesta energia desde el primero; aca el primer uso pushea entero y recien el
+## segundo pierde `repeat_push_decay_percent`.
+func repeat_push_scale(streak_index: int) -> float:
+	var retained := clampf(1.0 - repeat_push_decay_percent * 0.01, 0.0, 1.0)
+	return pow(retained, max(0, streak_index))

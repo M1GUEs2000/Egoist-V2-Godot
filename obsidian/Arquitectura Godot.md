@@ -12,7 +12,7 @@ hito: H0
 
 # Arquitectura Godot
 
-Godot V2 es la version activa. Unity V1 solo se usa como referencia de comportamiento cuando una mecanica no este clara.
+Godot V2 es la version activa y la unica fuente de verdad tecnica.
 
 ## Stack
 
@@ -23,7 +23,7 @@ Godot V2 es la version activa. Unity V1 solo se usa como referencia de comportam
 | Fisica | Jolt Physics |
 | Lenguaje | GDScript tipado estatico |
 | Entrada | `[input]` en `project.godot` |
-| Camara | `CameraRig`, pitch 30, yaw 45, distance 18 |
+| Camara | `CameraRig`, proyeccion ortogonal, pitch 30, yaw 45, distance 18 |
 | Datos tuneables | `Resource` + `.tres` en `data/` |
 | Integracion IA | LimboAI v1.1.1 (`addons/limboai/`): unico motor de decision de enemigos |
 
@@ -31,17 +31,27 @@ Godot V2 es la version activa. Unity V1 solo se usa como referencia de comportam
 
 ```text
 autoload/   WorldManager, GameManager, ComboTracker
-core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifier
-combat/     Health, Hurtbox, Hitbox, InputBuffer, Poise, weapons/
-data/       PlayerTuning, SwordTuning, MaceTuning, WeaponTuning, StunSettings, PushSettings, GameTuning, TraversalBlockTuning, WorldScanTuning, ArmTuning, CameraTuning
+core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifier, RiftSpawner
+combat/     Health, Hurtbox, Hitbox, InputBuffer, Poise, AttackGlue (base compartida player/enemigo), weapons/ (AttackSequenceRunner, AttackMovement)
+data/       PlayerTuning, MaceTuning, WeaponTuning, StunSettings, PushSettings, GameTuning, TraversalBlockTuning, WorldScanTuning, ArmTuning, CameraTuning, FloorSlideTuning
+            weapons/sword/    SwordTuning + attacks/ (AttackSequence de cada gesto de la Espada)
+            weapons/mace/     attacks/ (AttackSequence de cada gesto del Mazo; su MaceTuning sigue en data/)
+            enemies/attacks/  AttackSequence de cada enemigo
 player/     Player glue + Locomotion, Dash, Launcher, Meter, Combat, LockOn, Arm, Swing, WallSlide, EnemyBounce, AirKillReset, Stun, AnimationController
-enemies/    EnemyBase, GroundedEnemy, Perception, GroundLocomotion, attacks/ (MeleeAttack, RangedAttack, Projectile, AttackLoadout)
+enemies/    EnemyBase, GroundedEnemy, Perception, GroundLocomotion, attacks/ (MeleeAttack extends AttackGlue, RangedAttack, Projectile, AttackLoadout)
             ai/       EnemyAIBlackboard, EnemyLimboTreeBuilder, tasks/ (hojas BTAction/BTCondition)
             ai_spec/  spec YAML del arbol: estados, blackboard, perfiles, hojas
 ui/         HUD, ActionLoadoutMenu
-visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, WorldScan (+ world_scan.gdshader)
-world/      test_scene, wall_slide_probe, blocks, pickups
-tools/      checks headless enfocados (check_attack_data, generate_clip_names)
+visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, WorldScan (driver de world_burn.gdshader)
+            VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
+world/      test_scene, wall_slide_probe, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
+            Mesh Libraries/   MeshLibrary de prototipado de los GridMap
+tools/      checks headless enfocados: uno por contrato que NO falla en voz alta, con el nombre del
+            sistema que vigila (check_attack_data, check_clash_vfx, check_sword_impact_vfx,
+            check_slash_projectile, check_sword_trail, check_weapon_split...). generate_clip_names
+            add_world_variants (crea las variantes _living/_dead de un item de MeshLibrary)
+            check_world_tiles (cuantas celdas de cada GridMap cambian de mundo y cuantas son neutras)
+            fix_proto_variant_names (alinea el nombre del MeshInstance3D con el item a exportar)
 obsidian/   esta boveda
 ```
 
@@ -94,8 +104,8 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 
 | Nodo | Carpeta | Subnotas registradas |
 |---|---|---|
-| [[Combate]] | `Gameplay/Combate/` | [[Meter]], [[Input Feel]], [[Lock On]], [[Mover y Floater]], [[Taps Direccionales]], [[Sweet Spots]] |
-| [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Wall Slide y Wall Jump]], [[Floor Slide]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Colores de mundo]] |
+| [[Combate]] | `Gameplay/Combate/` | [[Meter]], [[Meter Boost]], [[Input Feel]], [[Lock On]], [[Mover y Floater]], [[Taps Direccionales]], [[Sweet Spots]] |
+| [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Push]], [[Wall Slide y Wall Jump]], [[Floor Slide]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Colores de mundo]] |
 | [[Brazo]] | `Gameplay/Brazo/` | [[brazo-combate|Brazo Combate]], [[brazo-traversal|Brazo Traversal]] |
 | [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Jefes]] |
 | [[IA]] | `Gameplay/IA/` | Arbol de decision (LimboAI), percepcion, locomocion y ataques. Subnota: [[Comportamientos]]. |
@@ -124,25 +134,11 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | Golpeables | `Hitbox`/`Hurtbox`, grupo `hurtbox`, no interfaces C# |
 | Gate del stun | `Poise`: el golpe come poise, el stun entra al quebrar la reserva (ver [[Stun]]) |
 | Swing de arma | Nodo `Hand` que orbita al player + `Pivot` rigido que sostiene la hoja (ver [[Combate]]) |
-| Direccion de un golpe recibido | Se calcula desde el ATACANTE, nunca desde la hitbox (ver [[Stun]]) |
+| Direccion de un golpe recibido | Se calcula desde el ATACANTE, salvo los golpes que VIAJAN (proyectiles), que la fuerzan desde su trayectoria con `override_next_hit_direction` (ver [[Stun]]) |
 | UI | `CanvasLayer`/Control que escucha senales |
 | Tuneables legibles | Todo `@export` de tuning lleva comentario `##` encima (tooltip en el inspector: que hace, unidades, efecto) |
 | Tuning de un arma | Inspector agrupado por tipo de ataque, nunca por tipo de dato: un perfil por golpe y por cuerpo (ver [[Armas]]) |
-
-## Mapa Unity V1 a Godot V2
-
-| Unity V1 | Godot V2 |
-|---|---|
-| Singleton lazy C# | Autoload |
-| Eventos C# | Senales |
-| `CharacterController` + `PlayerMotor` | `CharacterBody3D.velocity` + `move_and_slide()` |
-| `IHittable` | `Hurtbox` + grupo |
-| `ILaunchable`, `IParryable` | `has_method("launch")`, `has_method("try_parry")` |
-| `ScriptableObject` | `Resource` `.tres` |
-| `TestSceneBuilder.cs` | Escenas `.tscn` editadas directo |
-| Unity Behavior Tree | LimboAI BT + HSM con blackboard (`enemies/ai/`) |
-| Unity Input System | `project.godot` input map |
-| URP Shader Graph | Materiales/Shader Godot H3 |
+| Motor de un ataque | `AttackGlue` es la base compartida (hitboxes, ventana de daño, push, rutina); `WeaponBase` (player) y `MeleeAttack` (enemigo) la extienden. Encadenado (`AttackSequenceRunner`) y movimiento (`AttackMovement`) son nodos hijos que solo le hablan al glue (ver [[Armas]] > Donde vive que cosa) |
 
 ## Verificacion
 
@@ -160,5 +156,4 @@ cosa concreta; el feel lo aprueba Tutupa jugando.
 
 - [[Metodologia V2]]
 - [[Integraciones]]
-- [[Matriz Vault Unity Godot]]
 - [[Combate]]

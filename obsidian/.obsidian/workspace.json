@@ -13,30 +13,15 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "tareas.md",
+                "file": "Arte/Viraje de Mundo.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "tareas"
-            }
-          },
-          {
-            "id": "98dbec3731a6bae9",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Gameplay/Combate/Combate.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Combate"
+              "title": "Viraje de Mundo"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -56,7 +41,9 @@
               "type": "file-explorer",
               "state": {
                 "sortOrder": "alphabetical",
-                "autoReveal": false
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
               },
               "icon": "lucide-folder-closed",
               "title": "Explorador de archivos"
@@ -195,43 +182,43 @@
       "bases:Crear nueva base": false
     }
   },
-  "active": "98dbec3731a6bae9",
+  "active": "1074526fb6201017",
   "lastOpenFiles": [
-    "Gameplay/Combate/Meter.md.tmp.17576.070688a2894f",
-    "Gameplay/Combate/Sweet Spots.md",
-    "Gameplay/Combate/Taps Direccionales.md",
-    "Gameplay/Combate/Mover y Floater.md",
-    "Tareas/backlog.md",
-    "Bases/Hitos.base",
-    "Bases/Sistemas.base",
-    "Gameplay/Armas/Espada.md",
-    "Gameplay/Armas/Armas.md",
-    "Diccionario.md",
-    "Tareas/backlog.md.tmp.20516.0686d3f50721",
-    "Diccionario.md.tmp.20516.5f9dadbe01c6",
-    "Diccionario.md.tmp.20516.85791c47d680",
-    "Diccionario.md.tmp.20516.ab170e9c81cc",
-    "Diccionario.md.tmp.20516.ef37afc9675e",
-    "Diccionario.md.tmp.20516.11f6f89f5b8f",
-    "Diccionario.md.tmp.20516.9d70c27ab070",
-    "Diccionario.md.tmp.20516.9d9db4222de3",
-    "Arquitectura Godot.md",
-    "Integraciones.md",
-    "Metodologia V2.md",
-    "README.md",
-    "Smoke Test.md",
     "tareas.md",
-    "Tareas/ideas.md",
-    "Gameplay/Traversal/Grieta.md",
-    "Gameplay/Camara/Camara.md",
+    "Gameplay/Traversal/Colores de mundo.md.tmp.22848.25d88673e247",
+    "Arte/Paleta Mundo Muerto.md",
+    "Arte/Paleta Mundo Vivo.md",
+    "Arte/Paleta Mundo Vivo.md.tmp.22848.65841da45d50",
+    "Arte/Viraje de Mundo.md",
+    "Gameplay/VFX/VfxSlashBurst.md",
+    "Gameplay/VFX/VFX.md",
+    "Gameplay/VFX/Trail.md",
+    "Gameplay/VFX/Humo del Push.md",
+    "Gameplay/Traversal/Traversal.md",
+    "Gameplay/Traversal/Sprint.md",
+    "Gameplay/Traversal/Reset Aereo por Kill.md",
+    "Gameplay/Traversal/Rebote en Enemigos.md",
+    "Gameplay/Traversal/Push.md",
+    "Gameplay/Combate/Mover y Floater.md",
+    "Gameplay/Combate/Meter.md",
+    "Gameplay/Combate/Lock On.md",
+    "Gameplay/Combate/Input Feel.md",
+    "Gameplay/Combate/Combate.md",
+    "Gameplay/Brazo/brazo-combate.md",
+    "Gameplay/Brazo/Brazo.md",
+    "Gameplay/Armas/Armas.md",
+    "Gameplay/Areas/Areas.md",
+    "Metodologia V2.md",
+    "Gameplay/Animacion/Player.md.tmp.11768.a0d0de76c5bb",
+    "Gameplay/Traversal/Floor Slide.md.tmp.11768.bd7c6b938846",
+    "Gameplay/Traversal/Floor Slide.md.tmp.11768.b3c576b02e39",
+    "Gameplay/Traversal/Floor Slide.md.tmp.11768.7ac39b8518b9",
+    "Metodologia V2.md.tmp.11768.a84f0302b69b",
+    "Gameplay/Enemigos/Afiliacion de Mundo.md.tmp.11768.23da89a5db96",
+    "Arquitectura Godot.md.tmp.11768.b05d412d2df1",
+    "Arquitectura Godot.md.tmp.11768.1332b9a0be79",
+    "Tareas/backlog.md",
     "Tareas/hitos.md",
-    "Tareas/tareasenprogreso.md",
-    "Tareas/tareascompletadas.md",
-    "Tareas/tareaspendientes.md",
-    "Tareas/H1 - Vertical Slice.md",
-    "Tareas/H0 - Fundacion.md",
-    "Tareas/Pendientes e Ideas.md",
-    "Tareas/Roadmap Futuro.md",
-    "Gameplay/Brazo/brazo-combate.md"
+    "Gameplay/Combate/Sweet Spots.md"
   ]
 }

@@ -16,6 +16,9 @@ class_name StunSettings extends Resource
 ## Meter ganado al conectar ESTE golpe, en barras. El valor vive junto al stun porque ambos
 ## describen el impacto concreto; 0 = no genera meter (default para especiales que lo gastan).
 @export var meter_gain_on_hit := 0.0
+## Dano de ESTE golpe. -1 = usa el default del atacante (1.0 para el player, attack_damage para
+## el enemigo). >=0 = ese valor exacto, antes de aplicar damage_scale del paso.
+@export var damage := -1.0
 
 func duration_for(is_airborne: bool) -> float:
 	return airborne if is_airborne else grounded

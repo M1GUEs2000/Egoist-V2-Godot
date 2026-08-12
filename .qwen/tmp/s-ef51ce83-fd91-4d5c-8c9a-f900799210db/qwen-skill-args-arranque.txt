@@ -1,0 +1,2 @@
+enemy bounce 
+qwen veras el enemy bounce ahorita solo requiere que yo este dentro del hitbox del bounce para saltar sin embargo eso esta mal deberia requerir tambien el input hacia el enemigo para esto me entiendes, revisale y dime si es verdad lo que te digo

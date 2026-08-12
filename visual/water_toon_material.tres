@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dv2b3j1h406tv"]
+
+[ext_resource type="Shader" uid="uid://t6fccrb3ddab" path="res://visual/water_toon.gdshader" id="1_d8oov"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_d8oov")
+shader_parameter/wave_speed = 0.6
+shader_parameter/wave_scale = 0.35
+shader_parameter/wave_height = 0.25
+shader_parameter/wave_dir_a = Vector2(1, 0.35)
+shader_parameter/wave_dir_b = Vector2(-0.4, 1)
+shader_parameter/color_steps = 3
+shader_parameter/foam_tile = 90.4170041998075
+shader_parameter/foam_speed = 1.5
+shader_parameter/shore_distance = 2.2
+shader_parameter/shore_width = 0.55
+shader_parameter/shore_noise = 0.35
+shader_parameter/alpha_shore = 0.35
+shader_parameter/alpha_deep = 0.95
+shader_parameter/depth_fade = 8.0

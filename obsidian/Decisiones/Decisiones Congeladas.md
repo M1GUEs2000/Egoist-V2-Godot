@@ -25,6 +25,5 @@ La boveda vieja dice `Dodge = world switch`. Esa decision fue reemplazada por el
 
 ## Relacionado
 
-- [[Matriz Vault Unity Godot]]
 - [[Workflow]]
 

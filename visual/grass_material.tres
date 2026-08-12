@@ -1,0 +1,43 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bgsja2q14bwcp"]
+
+[ext_resource type="Shader" uid="uid://2fq0lopswkb" path="res://visual/grass.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://krquhnqiluio" path="res://assets/BinbunGrass/src/texture/basic/grass_basic_atlas.png" id="2_atlas"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/toon_steps = 4
+shader_parameter/light_dither_steps = 8
+shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/rim_light_boost = 0.3
+shader_parameter/rim_light_power = 2.0
+shader_parameter/rim_fresnel_boost = 0.0
+shader_parameter/rim_fresnel_power = 3.0
+shader_parameter/rim_fresnel_smoothness = 0.2
+shader_parameter/rim_fresnel_mask_shadow = 1.0
+shader_parameter/cloud_shadow_strength = 0.3
+shader_parameter/cloud_shadow_density = 0.55
+shader_parameter/cloud_shadow_tiling = Vector2(0.02, 0.02)
+shader_parameter/cloud_shadow_wind = Vector2(0.4, 0.25)
+shader_parameter/shape_atlas = ExtResource("2_atlas")
+shader_parameter/atlas_grid = 2
+shader_parameter/alpha_dither_pixel_size = 1.0
+shader_parameter/shape_threshold = 0.2999999932944
+shader_parameter/shape_softness = 0.124999997206
+shader_parameter/living_grass_primary = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/living_grass_secondary = Color(0.3372549, 0.61960787, 0.44313726, 1)
+shader_parameter/dead_grass_primary = Color(0.023529412, 0.6431373, 0.6117647, 1)
+shader_parameter/dead_grass_secondary = Color(0.11372549, 0.25490198, 0.35686275, 1)
+shader_parameter/patch_noise_scale = 0.38999999128272
+shader_parameter/sparkle_chance = 0.02
+shader_parameter/wind_direction = Vector2(1, 0.4)
+shader_parameter/wind_speed = 0.35
+shader_parameter/wind_scale = 0.06
+shader_parameter/wind_divergence_deg = 20.0
+shader_parameter/wind_strength = 0.55
+shader_parameter/wind_brightness = 0.1
+shader_parameter/fake_perspective_strength = 0.35
+shader_parameter/player_position = Vector3(100000, 100000, 100000)
+shader_parameter/player_radius = 2.5
+shader_parameter/player_falloff_power = 2.0
+shader_parameter/player_strength = 1.0

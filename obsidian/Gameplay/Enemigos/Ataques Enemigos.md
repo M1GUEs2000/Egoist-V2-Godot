@@ -33,11 +33,35 @@ Antes, "este enemigo no pega de cerca" pedia **escribir una subclase por enemigo
 
 ## Melee fisico
 
-`MeleeAttack` usa el mismo contrato de arma procedural que la Espada: `Hand` orbita el
-enemigo, `Pivot` mantiene la hoja rigida y `BladeHitbox` barre con la trayectoria real.
-El combo base es **swing, swing, estocada, estocada**. `attack_range` solo decide cuando
-la IA inicia el ataque; nunca aplica dano a distancia. Dano, stun y empuje del player solo
-ocurren cuando `BladeHitbox` toca su `Hurtbox`.
+`MeleeAttack extends AttackGlue` (`combat/attack_glue.gd`): el mismo motor de golpes que usa
+la Espada del player, no una version reducida. `AttackGlue` es la base compartida que le habla
+al `AttackSequenceRunner`/`AttackMovement` (encadenado y movimiento del golpe); `WeaponBase`
+(armas del player) y `MeleeAttack` (enemigos) son sus dos glue concretos — "cada enemigo tiene
+un jugador ahi". Lo que es exclusivo del player (meter, lock-on, glow de carga, progresion por
+kills) se queda en `WeaponBase`; `MeleeAttack` solo trae lo suyo: `attack_range` (decide cuando
+la IA inicia el ataque, nunca aplica dano a distancia), `attack_cooldown`, ventana de parry y la
+coreografia de mano orbital heredada del swing procedural. Ver [[Armas]] > Donde vive que cosa.
+
+El combo (`data/enemies/attacks/melee_ground_combo.tres`, un `AttackSequence`) es dato, no codigo:
+un `AttackStep` por golpe con su `AttackClip`, `damage_scale` y `stun` propios, igual que un combo
+de arma. El combo base de `GroundedEnemy` es `Sword_Dash` → `Sword_Regular_A` → `Sword_Launcher`; el
+launcher trae ademas un `AttackMovementProfile.enemy_push` (`PushSettings`) que lanza al player por
+el aire al conectar.
+
+**Arma e hitbox reparentados al hueso real**, mismo patron que el player: `EnemyAnimationController`
+reparenta (no copia) los nodos `BladeMesh`/`BladeHitbox` del grupo `hand_attachment_payload` a un
+`BoneAttachment3D` sobre `hand_r`. Lo que se ve es lo que golpea. Cada paso del combo reproduce su
+clip real via `AttackClipPlayer`, exactamente como un golpe de arma del player — ver [[Animacion]].
+Dano, stun y empuje solo ocurren cuando el `BladeHitbox` (ya sobre el hueso) toca la `Hurtbox` del
+player.
+
+Para que el golpe alimente el motor generico (push armado, Mover `ON_HIT` del perfil,
+`advance_on_hit`), `MeleeAttack` conecta `_blade_hitbox.landed` a `AttackGlue.register_step_hit` —
+el mismo gancho que usa `WeaponBase._on_hit`. Y para que el player reciba stun/push de un golpe que
+llega por `Hurtbox` (todo el melee enemigo), `Player` implementa `on_hurtbox_hit`/`push` con el mismo
+contrato duck-typed que `EnemyBase`: sin eso `Hurtbox.receive_hit` aplica el dano pero nunca staggerea
+ni empuja, porque el stun **no** es automatico — lo decide siempre el dueño golpeado. Ver [[Stun]] >
+Golpes al player.
 
 ## Hibridos
 

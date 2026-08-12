@@ -16,44 +16,46 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 
 - [ ] Definir que pasa tras la muerte del player (hoy solo estado global) — [[Combate]]
 - [ ] Rediseñar el HUD de combate: armas, meter, combo y cooldowns — [[Combate]]
-- [ ] Decidir el knockback de golpes normales — [[Combate]]
+- [x] Decidir el knockback de golpes normales — [[Combate]] ✅ 2026-08-04
 - [ ] Implementar el columpio de cadenas (PlayerSwing, batch 6) — [[Cadenas]]
-- [ ] Implementar Visual de mundos (WorldVisual: 2 Environments + lerp) — [[Colores de mundo]]
-- [f] Scan de cambio de mundo: tunear world_scan_tuning (velocidad, radio, brillo/trama, luz) y validar que la revelacion barrida no rompa el feel del switch — [[World Switch]]
+- [x] Implementar Visual de mundos (WorldVisual: 2 Environments + lerp) — [[Colores de mundo]] ✅ 2026-08-04
+- [x] Scan de cambio de mundo: tunear world_scan_tuning (velocidad, radio, brillo/trama, luz) y validar que la revelacion barrida no rompa el feel del switch — [[World Switch]] ✅ 2026-08-04
 - [ ] Crear prefabs/escenas: player, melee, ranged, armored, bloques y pickups — [[Enemigos]] [[Arquitectura Godot]]
 - [t] Greybox del primer tramo de Playa: `lvl_1_v_0_1.tscn` es la escena principal con ruta modular, Player, HUD y pickups de switch; falta integrar el roster H1 y validarlo jugando — [[Playa]]
 - [ ] Playtest externo con 2-3 personas — [[Playa]]
-- [f] Ragdoll de aterrizaje: headless + tunear pose acostada, radio GroundSense, getup/spin/gravity — [[Stun]] [[Enemigos]]
-- [t] Reset aereo por kill/carga: probar doble salto/airdash por kill + reduccion de caida por cargas — [[Reset Aereo por Kill]]
-- [t] Dash del bloque verde: probar el daño al atravesar — [[Bloques]]
-- [t] Rebote en enemigos: probar el push sin dañar — [[Rebote en Enemigos]]
-- [t] Mazo aereo: probar AOE cilindrico + slam_bounce, rebote del jugador arriba+adelante, combo X de 2 — [[Mazo]]
-- [f] Espada X/Y: iterar combos/angulos/ventanas + mano orbital; tunear sword_tuning — [[Espada]] [[Combate]]
-- [t] Mazo: probar combos jugando; loadout X/Y + placeholder — [[Mazo]]
-- [ ] Sweet spots de la Espada: crear el efecto extra que se dispara al SOLTAR el cargado en el momento justo (timing, no nivel maximo), para TODOS sus cargados (X/Y, terrestre y aereo) — heredan del ataque cargado, no del base — [[Espada]] [[Combate]]
+- [ ] Ragdoll de aterrizaje: headless + tunear pose acostada, radio GroundSense, getup/spin/gravity — [[Stun]] [[Enemigos]]
+- [x] Reset aereo por kill/carga: probar doble salto/airdash por kill + reduccion de caida por cargas — [[Reset Aereo por Kill]] ✅ 2026-08-04
+- [x] Dash del bloque verde: probar el daño al atravesar — [[Bloques]] ✅ 2026-08-04
+- [x] Rebote en enemigos: probar el push sin dañar — [[Rebote en Enemigos]] ✅ 2026-08-04
+- [ ] Mazo aereo: probar AOE cilindrico + slam_bounce, rebote del jugador arriba+adelante, combo X de 2 — [[Mazo]]
+- [x] Espada X/Y: iterar combos/angulos/ventanas + mano orbital; tunear sword_tuning — [[Espada]] [[Combate]] ✅ 2026-08-04
+- [ ] Mazo: probar combos jugando; loadout X/Y + placeholder — [[Mazo]]
+- [x] Sweet spots de la Espada: crear el efecto extra que se dispara al SOLTAR el cargado en el momento justo (timing, no nivel maximo), para TODOS sus cargados (X/Y, terrestre y aereo) — heredan del ataque cargado, no del base — [[Espada]] [[Combate]] ✅ 2026-08-04
 - [ ] Sweet spots del Mazo: crear el efecto extra que se dispara al SOLTAR el cargado en el momento justo (timing, no nivel maximo), para TODOS sus cargados (X/Y, terrestre y aereo) — heredan del ataque cargado, no del base — [[Mazo]] [[Combate]]
-- [t] Movimiento del player: tunear player_tuning (momentum, dash, wall slide/jump, gracia) — [[Movimiento Base]]
+- [x] Movimiento del player: tunear player_tuning (momentum, dash, wall slide/jump, gracia) — [[Movimiento Base]] ✅ 2026-08-04
 - [t] IA por hostilidad: tunear percepcion/FLEE-HIDE jugando — [[IA]]
-- [t] Stun universal + spike wall: probar en player y enemigos — [[Stun]] [[Combate]]
+- [x] Stun universal + spike wall: probar en player y enemigos — [[Stun]] [[Combate]] ✅ 2026-08-04
 - [t] Enemigo de world switch: probar latido, fogonazo de muerte y su costo (vida/stun) jugando — [[Afiliacion de Mundo]] [[World Switch]]
 - [t] Combo entre dos armas: verificar sin daño fantasma por cancel_routines — [[Combate]]
 - [ ] Corregir la propiedad de las señales de Mover: al iniciar un recorrido nuevo, `mover_cancelled(SUPERSEDED)` del recorrido reemplazado no debe quemar los slots diferidos ni cerrar el bookkeeping del `AttackMovementProfile` nuevo — [[Mover y Floater]] [[Espada]] [[Combate]]
-- [ ] Hacer que `PlayerCombat.cancel_input()` descarte el press/cargado sin ejecutarlo al recibir stun o volver al spawn; hoy delega en `InputBuffer.release()` y puede disparar el hold cancelado — [[Input Feel]] [[Stun]] [[Combate]]
-- [ ] Impedir que se empiece a cargar otro ataque mientras sigue ejecutándose un cargado; además, proteger el cierre tardío de la Y cargada aérea para que una rutina anterior no apague el estado de otra — [[Input Feel]] [[Espada]] [[Combate]]
+- [x] Hacer que `PlayerCombat.cancel_input()` descarte el press/cargado sin ejecutarlo al recibir stun o volver al spawn; hoy delega en `InputBuffer.release()` y puede disparar el hold cancelado — [[Input Feel]] [[Stun]] [[Combate]] ✅ 2026-08-04
+- [x] Impedir que se empiece a cargar otro ataque mientras sigue ejecutándose un cargado; además, proteger el cierre tardío de la Y cargada aérea para que una rutina anterior no apague el estado de otra — [[Input Feel]] [[Espada]] [[Combate]] ✅ 2026-08-04
 - [t] Occlusion fade de camara: tunear feel/valores — [[Occlusion Fade de Camara]]
 - [t] Tunear el bloom del glow (WorldEnvironment) jugando — [[Combate]]
 - [t] Verificacion headless del batch (--import, --quit-after 2) — [[Arquitectura Godot]]
 - [t] I-frames del dodge del player: implementados (dodge_iframe_duration, gate en Player.try_apply_stun + Hurtbox.can_receive_hit vía dash.is_invulnerable). Falta tunear el valor jugando; el esquive enemigo (EVADE) ya existe pero **sin i-frames** por diseño — [[Combate]] [[Stun]]
 - [x] Entender y documentar el stun threshold efectivo: el umbral instantaneo (`power >= threshold`) se reemplazo por el medidor de poise — [[Stun]] [[Combate]]
-- [/] Poise (stagger): correr headless del medidor nuevo — [[Stun]] [[Combate]]
-- [t] Poise: tunear reservas por enemigo, poise por arma/ataque, drenaje, escalera de degradacion y el fogonazo blanco del golpe absorbido — [[Stun]] [[Combate]] [[Espada]] [[Mazo]]
+- [x] Poise (stagger): correr headless del medidor nuevo — [[Stun]] [[Combate]] ✅ 2026-08-04
+- [x] Poise: tunear reservas por enemigo, poise por arma/ataque, drenaje, escalera de degradacion y el fogonazo blanco del golpe absorbido — [[Stun]] [[Combate]] [[Espada]] [[Mazo]] ✅ 2026-08-04
 - [t] Hostilidad/ecosistema: hacer que todos los enemigos consideren al ultra agresivo tambien como enemigo valido y validar el targeting sin flip-flop grave — prefab `ultra_aggressive_enemy.tscn` + score de utility (proximidad/compromiso) + stuck-check; falta headless y tunear pesos/stats jugando — [[Ultra Agresivo]] [[Ecosistema Vivo]] [[IA]]
 - [t] Enemigo hibrido: alternar entre melee y ranged, y evaluar si su variante/proyectil puede forzar cambio de mundo sin romper la lectura del combate — modulo `AttackLoadout` (inyectable a cualquier enemigo) + prefab `hybrid_enemy.tscn` con WorldSwitchTrigger ON_DEATH; falta headless y tunear rangos/cadencia jugando — [[Ataques Enemigos]] [[Ranged Dead]] [[World Switch]] [[IA]]
-- [t] VFX de presencia para enemigos y objetos: humo + afterimages (capa constante) y borde encendido que late, con el humo enganchado al pulso (capa por pulsos) — cascara `other_world_shell.gdshader` en `WorldMembership`; el cuerpo fuera de mundo ya no desaparece; falta headless y tunear tiempos/intensidades jugando — [[Enemigos]] [[Objetos Golpeables]] [[Colores de mundo]] [[Afiliacion de Mundo]]
+- [x] VFX de presencia para enemigos y objetos: humo + afterimages (capa constante) y borde encendido que late, con el humo enganchado al pulso (capa por pulsos) — cascara `other_world_shell.gdshader` en `WorldMembership`; el cuerpo fuera de mundo ya no desaparece; falta headless y tunear tiempos/intensidades jugando — [[Enemigos]] [[Objetos Golpeables]] [[Colores de mundo]] [[Afiliacion de Mundo]] ✅ 2026-08-04
 - [ ] Activity enemiga: implementar una actividad idle real dentro del comportamiento enemigo y definir cuando cae a `ACTIVITY` vs `ROAM`/`GUARD` — [[Comportamientos]] [[IA]]
-- [/] Camara que rota: implementado offset de yaw por stick (`camera_left`/`camera_right`) libre (360°, sin clamp ni recentrado automatico) sobre `center_yaw`; falta headless, tunear `yaw_speed` jugando y el centro por area (hoy `center_yaw` es fijo) — [[Camara]]
-- [/] Zoom de camara en lock-on: la distancia escala segun separacion jugador-target (`lock_zoom_min_distance`/`lock_zoom_max_distance` entre `lock_zoom_near_separation`/`lock_zoom_far_separation`) y el yaw ya no orbita a la espalda del jugador; falta headless y tunear `lock_focus_weight`/rango de zoom jugando — [[Lock On]]
+- [x] Camara que rota: implementado offset de yaw por stick (`camera_left`/`camera_right`) libre (360°, sin clamp ni recentrado automatico) sobre `center_yaw`; falta headless, tunear `yaw_speed` jugando y el centro por area (hoy `center_yaw` es fijo) — [[Camara]] ✅ 2026-08-04
+- [x] Zoom de camara en lock-on: la distancia escala segun separacion jugador-target (`lock_zoom_min_distance`/`lock_zoom_max_distance` entre `lock_zoom_near_separation`/`lock_zoom_far_separation`) y el yaw ya no orbita a la espalda del jugador; falta headless y tunear `lock_focus_weight`/rango de zoom jugando — [[Lock On]] ✅ 2026-08-04
 - [/] Brazo traversal (bloques verdes): el brazo marca el bloque de dash mas cercano en su propio cono/rango (`traversal_lock_*`) y lo activa empujando al jugador con un dash forzado (`teleport_duration`) + cooldown propio (`traversal_cooldown_duration`); falta headless y tunear rango/duracion/cooldown jugando — [[brazo-traversal|Brazo Traversal]]
+- [/] Brazo normal (combate): `arm_tap_sequence.tres` con 3 `AttackStep` sin repeat, un golpe por press (sin rafaga); reserva de 3 cargas que se regenera ENTERA de una sola vez al agotarse (no de a una, `cooldown_duration`); movimiento/hang por `AttackStep.movement` (Mover), reemplazo el floater universal viejo; falta tunear jugando — [[brazo-combate|Brazo Combate]]
+- [ ] Brazo burst y brazo fuerte (launcher): dos variantes nuevas del Brazo, cada una con su propio `AttackSequence` y tuning (usos/cargas, cadencia, daño); pendiente de especificar — [[Brazo]] [[brazo-combate|Brazo Combate]]
 - [/] Enemigo de la grieta: su reloj arranca con el PRIMER golpe recibido (no es un timer suelto); al cumplirse se va al otro mundo y deja una [[Grieta]] cruzable donde estaba, de un solo uso y con ventana antes de cerrarse. Irse no voltea el mundo de nadie: cruzar la grieta si. Modulos `RiftSpawner` + `WorldRift` (detonable por cualquier sistema, no solo por este enemigo) + prefab `rift_enemy.tscn`; falta headless y tunear jugando el delay, la ventana y la lectura visual — [[Grieta]] [[World Switch]] [[Afiliacion de Mundo]]
 - [/] Enemigo con proyectil de world switch: variante de `RangedAttack`/`Projectile` que cambia el mundo al impactar al JUGADOR (`world_switch_on_player_hit` en `Projectile`); falta headless y armar el `projectile_scene` con el flag activo — [[World Switch]] [[Ataques Enemigos]]
 - [f] EVADE enemigo (esquive humano): aprobado jugando — salta hacia atras (recto o diagonal, sorteado), distancia tuneable con evade_distance, sin i-frames por diseño. Faltan juice y edge cases — [[Comportamientos]] [[IA]] [[Stun]]

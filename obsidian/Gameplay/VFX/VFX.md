@@ -17,9 +17,10 @@ Capa de efectos visuales del combate y las habilidades: lo que se ve cuando algo
 impactos. Misma regla que [[Animacion]]: traduce estados ya resueltos a imagen.
 
 > [!warning] Cero arte final antes de H3
-> Lo que hay hoy es greybox y assets prestados (bundles Brackeys y Binbun en `assets/`, mas efectos
-> procedurales sin textura). Ver [[Direccion de Arte]] para el estilo objetivo y [[Blender Pipeline]]
-> para lo que se autora de verdad. Nada de esto es definitivo.
+> Lo que hay hoy es greybox y assets prestados (bundles Brackeys y Binbun en `assets/`, flares
+> sueltos en `assets/textures/vfx/`, mas efectos procedurales sin textura). Ver [[Direccion de Arte]]
+> para el estilo objetivo y [[Blender Pipeline]] para lo que se autora de verdad. Nada de esto es
+> definitivo.
 
 ## El contrato: VfxInjector
 
@@ -31,7 +32,7 @@ sistema. Es **duck typing**, no una clase base: cualquier nodo que exponga `one_
 |---|---|
 | `spawn_impact(scene, parent, at, ...)` | Instancia el efecto one-shot en un punto del mundo y lo auto-libera al terminar (o a los 2 s si el efecto no emite `finished`). |
 | `play(vfx, loop)` | `loop = true` para un efecto permanente (el aura del brazo), `false` para one-shot. |
-| `apply_look(vfx, tint, ...)` | Pinta el efecto con colores propios. Cubre las dos convenciones que conviven: `primary_color`/`secondary_color`/`emission` de los Binbun y `tint_color`/`brightness` de los flipbooks y particulas. |
+| `apply_look(vfx, tint, ...)` | Pinta el efecto con colores propios. Cubre las dos convenciones que conviven: `primary_color`/`secondary_color`/`emission` de los Binbun y `tint_color`/`fringe_color`/`brightness` de los flipbooks y particulas. `fringe_color` es la panza del tajo de la [[Espada]]: cumple el mismo rol que `secondary` en los Binbun, con otro nombre, y por eso lee del mismo parametro. |
 
 Nacio duplicado dentro de `PlayerArm` (aura + impacto) y se extrajo cuando las armas necesitaron lo
 mismo para el golpe.
@@ -43,8 +44,14 @@ en su tuning, asi que cambiar un efecto es cambiar un campo en el inspector.
 
 | Sistema | Campo | Cuando |
 |---|---|---|
-| Armas ([[Espada]], [[Mazo]]) | `WeaponTuning.hit_vfx_scene` · `hit_vfx_scale` | Al conectar un golpe (`WeaponBase`). |
-| [[Brazo]] | `ArmTuning.vfx_scene` | Doble uso: aura permanente colgada de un `BoneAttachment3D`, y el impacto del puño. |
+| Armas ([[Espada]], [[Mazo]]) | `WeaponTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`WeaponBase`). |
+| Armas | `WeaponTuning.hit_vfx_empowered_*` | El MISMO impacto, mas grande y mas rojo, cuando el golpe vale mas (RT / cargado / sweet spot). Ver abajo. |
+| Armas | `WeaponTuning.push_vfx_scene` · `push_vfx_scale` · `push_vfx_inset` | Al empujar un cuerpo. `VfxClash`, ver abajo. |
+| Armas | `WeaponTuning.parry_vfx_scene` · `parry_vfx_scale` · `parry_vfx_duration_scale` | Al parriar (solo melee; el deflect de proyectil no lo usa). `VfxClash`. |
+| Armas ([[Sweet Spots]]) | `WeaponTuning.sweet_spot_vfx_scene` · `sweet_spot_vfx_scale` · `sweet_spot_vfx_offset` | Al soltar un cargado DENTRO de la ventana perfecta (`WeaponBase.arm_sweet_spot`). `VfxSweetSpotActivate`, ver abajo. |
+| proyectil (onda de corte) | `Projectile.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al atravesar un cuerpo con `pierce = true`. Cada objetivo recibe su propio impacto usando el mismo `VfxSwordImpact`; `aim` sale de `_velocity` del proyectil. Ver abajo. |
+| [[Brazo]] | `ArmTuning.vfx_scene` | Aura permanente colgada de un `BoneAttachment3D`. Tambien es el impacto **si** no hay zarpazo. |
+| [[Brazo]] | `ArmTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`PlayerArm._spawn_impact_vfx`). El zarpazo en X, ver abajo. |
 | [[Enemigos]] | nodo `PushSmoke` en la escena | Mientras dura el push (ver [[Humo del Push]]). No sale por `VfxInjector` ni se declara en un tuning: esta cableado en `grounded_enemy.tscn`. |
 | Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Mientras corre por el suelo o se desliza en pared. Tampoco salen por `VfxInjector`: son emisores continuos cableados en `player.tscn`. |
 
@@ -58,9 +65,37 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | `ParticleBurstVFX` | Burst de `GPUParticles3D` con un sprite suelto. El script solo pone sprite y tinte: amount, lifetime, spread y velocidad se tunean en el inspector nativo de Godot. |
 | `SmokeStylizedVFX` | Nubes 3D con volumen y shader propio, no billboards. Lo usan la estela del push y el feedback continuo del Player (correr y wall slide; ver [[Humo del Push]]). |
 | `VfxSwordImpact` | Impacto propio de la [[Espada]] (`visual/vfx_sword_impact.tscn`): tajo recto (`vfx_slash_impact.gdshader`, SDF procedural) + flash chico + motas disparadas en la tangente. Disenado para leer CORTE; vive en el enemigo y lo apunta la hoja, ver abajo. |
+| `VfxArmImpact` | Zarpazo del [[Brazo]] (`visual/vfx_arm_impact.tscn`): el **mismo** script y el mismo shader que el tajo de la Espada, con dos capas cruzadas en X y en morado/azul. Ver abajo. |
 | `VfxMaceImpact` | Impacto propio del [[Mazo]] (`visual/vfx_mace_impact.tscn`): flash con punch de escala + anillo de choque aplastado (`vfx_impact_ring.gdshader`, SDF procedural sin textura) + escombros con gravedad. Disenado para leer PESO; curvas y colores tuneables en el inspector. |
+| `VfxClash` | Estallido de CHOQUE del parry y del push (`visual/vfx_clash.tscn`). Aro hueco + cruces que lo atraviesan. Unico efecto que va en **mezcla** y no en aditivo, ver abajo. |
+| `VfxSweetSpotActivate` | Estallido de ACTIVACION del sweet spot (`visual/vfx_sweetspot_activate.tscn`): sale del centro del Player al soltar un cargado dentro de la ventana perfecta. Mismo script y mismo shader que `VfxClash`, con dos aros que se expanden; grande pero con las lineas MAS finas, ver abajo. |
+| `VfxRadialBurst` | Corona de puas alrededor de un centro vacio + chispas (`visual/vfx_radial_burst.tscn`). Marca el ARRANQUE de una habilidad. Lo usa el doble salto (`PlayerTuning.double_jump_burst_vfx`). No billboardea: su plano lo fija el `aim`. |
+| `VfxTraversalBounce` | Estallido con fragmentos con volumen (`visual/vfx_traversal_bounce.tscn`): cada cono apunta a una profundidad distinta para leerse contra una pared. Lo usa el rebote de traversal (`PlayerTuning.traversal_bounce_vfx`). |
+| [[VfxSlashBurst]] | Burst radial corto que complementa al tajo del impacto. |
 | [[Trail]] | Estela de la hoja. **No** es one-shot ni sale por `VfxInjector`: genera su geometria en runtime y lo prenden las ventanas de dano del golpe. Su color dice si el golpe pago barra. |
 | `SwordSlashWave` | Onda de corte de la [[Espada]] (`visual/vfx_sword_slash.tscn`): la media luna que sale del tap atras + X con RT. Tampoco sale por `VfxInjector` — **tiene hitbox propia**, ver abajo. |
+
+## Aditivo o mezcla: lo decide el FONDO contra el que sale el efecto
+
+La convencion del proyecto es `blend_add` (el negro de las texturas se vuelve transparente solo y el
+brillo >1 se convierte en glow con el bloom). Vale mientras el efecto salga contra algo **oscuro**:
+un enemigo, una pared, el cuerpo golpeado.
+
+> [!warning] Contra el cielo y el suelo del mundo, el aditivo no tiene rango
+> El mundo de Egoist es gris **claro** (~0.75). Sumar sobre eso solo puede ir hacia el blanco: con
+> brillo alto el efecto revienta en una mancha blanca sin forma, y con brillo bajo desaparece. No hay
+> punto intermedio — no es cuestion de tunear el brillo, el fondo ya se comio el rango.
+>
+> Un efecto que puede salir al aire libre va en **`blend_mix`**: pinta su color con la mascara como
+> alpha, asi la silueta sobrevive contra cualquier fondo. **El glow no se pierde**: el
+> `glow_hdr_threshold` del mundo es 1.0, asi que un color por encima de 1 sigue disparando el bloom
+> aunque no se sume al fondo.
+
+Hoy el unico en mezcla es [[#VfxClash]], que es tambien el unico que sale al aire libre en vez de
+pegado a un cuerpo. Los impactos de arma nacen DENTRO del enemigo y siguen en aditivo.
+
+La regla aplica a cada capa por separado: mezclar capas de los dos tipos en un mismo efecto deja las
+aditivas reventando en blanco al lado de las otras.
 
 ## El impacto vive en el ENEMIGO, y la hoja solo lo apunta
 
@@ -109,6 +144,31 @@ fallback es el frente del Player.
 tajo lo usa para billboardear cilindricamente alrededor de la tangente, igual que la onda de corte
 alrededor de su eje de vuelo.
 
+## El zarpazo del Brazo es el mismo tajo, en X
+
+`VfxArmImpact` (`visual/vfx_arm_impact.tscn`) **no** es un efecto nuevo: reusa `vfx_sword_impact.gd`
+y `vfx_slash_impact.gdshader` tal cual. Lo unico propio son la escena y sus valores — dos capas de
+tajo en vez de una, nucleo **azul** y contorno **morado** (el color del Brazo, el mismo del aura).
+
+El script toma como tajo a **todos** los hijos que empiecen con `Slash`, asi que sumar o sacar
+brazos de la X es duplicar un nodo en la escena. Comparten vida, escala y color; lo unico que los
+separa es el `roll` de su material.
+
+> [!important] La X se hace con `roll`, no rotando el nodo
+> El tajo billboardea **cilindricamente** alrededor del -Z del nodo. Rotar el `MeshInstance3D` para
+> cruzar el segundo tajo le cambia ese eje: los dos se irian en profundidad y se verian de canto en
+> vez de cruzarse. `roll` gira la base dentro del plano de la **pantalla**, con el eje intacto.
+>
+> Los dos rolls tienen que ser opuestos (hoy `±0.65 rad`). Si se emparejan, los quads quedan uno
+> encima del otro: no hay error, solo un tajo unico que se ve mas brillante — que es justo lo que
+> `tools/check_arm_impact_vfx.gd` vigila.
+
+> [!warning] El `aim` del zarpazo es el LATERAL del Player, no su frente
+> El Brazo pega de frente, y ese seria el eje "honesto"; pero con la camara detras el eje apuntaria
+> a la camara y el billboard cilindrico se queda sin plano (cae al degenerado). Con el lateral, la X
+> queda de frente. Es la unica libertad que se toma respecto al tajo de la Espada, que si tiene una
+> tangente de swing de verdad.
+
 ## La onda de corte es la excepcion a "ningun VFX abre hitboxes"
 
 `SwordSlashWave` **si** hace dano: no es un efecto sobre un ataque, **es** el ataque. Es un
@@ -125,17 +185,130 @@ el resto: quien dispara y **cuando** lo decide el paso del ataque
 | Escena | `visual/vfx_sword_slash.tscn` | `Projectile` con `pierce = true` + `BoxShape3D` + los dos quads. |
 | Media luna | `visual/vfx_slash_wave.gdshader` | La hoja que corta: Base (la panza) + Highlight (el filo) + erosion, todo SDF procedural. |
 | Estela | `visual/vfx_slash_trail.gdshader` | La cola que deja al viajar. Quad aparte, ver abajo. |
+| Remate | `Projectile.hit_vfx_scene` | El mismo `VfxSwordImpact` de la hoja: la onda **es** el corte, solo que sale volando, asi que deja la misma marca. `aim` sale de su velocidad, que hace de tangente. |
 
-> [!important] El tajo del impacto es un PERFIL, no un recorte de discos
-> El primer intento reuso la media luna de la onda y a esa escala leia como una **"C"**: una media
-> luna es un arco. Aplanar el arco subiendo su radio tampoco sirve — le manda las puntas fuera del
-> quad y queda cortado en seco a los costados. Intersecar los dos discos (una lente) ya sale recto,
-> pero su perfil es un circulo y engorda las puntas.
->
-> Lo que funciona es calcular el grosor directo: `belly · (1 - (y/span)²)^taper`. Gordo al centro,
-> cero exacto en las puntas, y `slash_taper` decide cuanto se demora en afilar (0.5 = la elipse de
-> la lente; mas alto = agujas). Las tres medidas son las que uno quiere pensar, sin radios de por
-> medio, y la forma no puede salirse del quad.
+Por eso `visible_bounds()` y `clamp_to_bounds()` viven en `VfxInjector` y no en `WeaponBase`: el
+golpe melee mide el contacto contra la hoja y el proyectil contra su propia posicion, pero la
+referencia del cuerpo golpeado es la misma para los tres (arma, onda y [[Brazo]]).
+
+### El proyectil y sus knobs
+
+`Projectile` (`enemies/attacks/projectile.gd`) fue extendido para dar soporte a la onda de corte:
+
+| Campo | Que hace | Cuando importa |
+|---|---|---|
+| `pierce` | Atraviesa multiples cuerpos sin morir. Se anota cada dueno en `_pierced` por `instance_id`. | Siempre que el efecto debe llegar a varios objetivos en linea (onda de corte). |
+| `hit_vfx_scene` | Impacto que se instancia en CADA cuerpo atravessado. Null = sin VFX (tiro enemigo default). | La onda de corte lo pone en `VfxSwordImpact`; asi cada objetivo recibe el mismo corte al ser atravesado. |
+| `hit_vfx_scale` / `hit_vfx_inset` | Escala y profundidad del impacto dentro del cuerpo golpeado. | Mismo criterio que `WeaponTuning`. |
+| `hit_direction_from_trajectory` | Usa `_velocity` como direccion del golpe en vez de la linea hacia el tirador. | Onda que viene de costado; si estuviera apagado el stun saldra por "atacante" en vez de por vuelo. |
+| `parryable` | arma su hurtbox parryable. Si es false el proyectil atraviesa sin poder interceptarse. | `false` en la onda de corte — el player no puede parriar su propio ataque. |
+| `world_switch_on_player_hit` | Voltea mundo si pega al jugador. | Para proyectiles del enemigo que cambian zona. No usado por la onda. |
+| `enemy_mover` / `enemy_pusher` | Launcher o push balistico del enemy impactado. | Proyectiles enemigos con knockback extra. |
+
+`_spawn_hit_vfx()` en `Projectile` replica la logica de `WeaponBase` aplicada al impacto melee:
+1. Obtiene bounds de meshes visibles del target via `VfxInjector.visible_bounds(host, global_position)`.
+2. Clampea su posicion actual al borde del bounds (`contact`).
+3. Interpola entre contact y centro con `hit_vfx_inset`.
+4. Pasa `aim = _velocity.normalized()` (hace de tangente del corte).
+
+El sistema de `pierce` mantiene un array `_pierced: Array[int]` con `instance_id` de cada **cuerpo**
+ya cobrado. Se anota el CUERPO (o `owner_node` de la hurtbox), nunca la hurtbox: un mismo enemigo
+entra por las dos puertas — `body_entered` por su CharacterBody y `area_entered` por su Hurtbox —
+y sin esto cobraria dos veces.
+
+#### Check headless
+
+`tools/check_slash_projectile.gd` verifica en un solo run que:
+- La escena declarada en tuning tiene `Projectile` como raiz + hitbox collision.
+- `pierce = true`, `parryable = false`.
+- Cada `AttackSequence` que dispara tiene EXACTAMENTE UN paso con `fires_projectile > 0` y
+  `projectile_at > 0` (evita disparar con el primer frame).
+- `turn_rate = 0` (la onda va recta).
+
+### Modulos relacionados
+
+| Archivo | Que hace |
+|---|---|
+| `visual/vfx_sword_slash.tscn` | Escena del proyectil: `Area3D` con script `Projectile`, `CollisionShape3D`, quad de media luna (`Wave`) + quad de estela (`Trail`). Hitbox `BoxShape3D(3.2, 1.2, 0.9)` escala 1.0. |
+| `visual/vfx_slash_wave.gdshader` | Media luna SDF procedural: disco menos disco corrido (crescent). Tres capas channel-packed: Base (panza) + Highlight (filo exterior) + erosion. Billboard cilindrico alrededor de `-Z` (eje de vuelo). Knobs tuneables en `vfx_slash_wave_material.tres`. |
+| `visual/vfx_slash_trail.gdshader` | Estela/tail del proyectil: cinta que se afina hacia atras (head→tail). Nucleo brillante central para indicar direccion. ShaderMaterial separada en `vfx_slash_trail_material.tres`. |
+| `data/weapons/sword/sword_tuning.tres` | Declara `tap_x_meter_projectile_scene`, velocidad, dano, lifetime, offset de origen. Los pasos del gesto (`tap_back_x_ground_sequence` / `tap_back_x_air_sequence`) declaran `fires_projectile = true` y `projectile_at` en el paso del swing. |
+
+## El tajo del impacto: VfxSwordImpact + vfx_slash_impact.gdshader
+
+`VfxSwordImpact` (`visual/vfx_sword_impact.tscn`) es el impacto que se instancia al conectar cada
+golpe melee y cada cuerpo atravesado por la onda de corte. Orquestado por `VfxInjector.spawn_impact`.
+
+| Capa | Nodo | Shader / Material |
+|---|---|---|
+| Tajo(s) | Hijos cuyo nombre empieza con `Slash` (`MeshInstance3D`) | `vfx_slash_impact.gdshader`. Todos los hijos `Slash` comparten vida, color, escala; se diferencian por `roll` (mismo script, mismo shader). |
+| Flash | `Flash` (`MeshInstance3D`, `StandardMaterial3D`) | Standard unshaded, alpha driven por `flash_alpha` curve sobre `duration`. |
+| Motas | `Sparks` (`GPUParticles3D`) | Particulas nativas Godot, lifetime propio independiente del nucleo. |
+
+El script controla el ciclo 0→1 con un `Tween` de `duration` segundos (default 0.16s). Al terminar:
+oculta tajos y flash, espera a que `Sparks.finished` emita si aun hay particulas activas.
+Solo entonces emite `finished` (señal que `VfxInjector` conecta a `queue_free`).
+
+### vfx_slash_impact.gdshader
+
+SDF procedural de forma perfilada, **no viaja**: nace, se abre y muere en el sitio. Corre todo
+sobre `progress` (0→1), movido por el script con Tween. Los knobs son tuneables en el `.tres` del
+proyecto, no horneados.
+
+**Capas (channel packing de FORMA):**
+
+| Canal | Funcion | Significado visual |
+|---|---|---|
+| Base | Contorno del tajo | Borde tomate, la "brasa" que enmarca el corte. |
+| Highlight | Nucleo amarillo | Centro brillante, el metal caliente. Se mide en fraccion del grosor LOCAL (`core_width`), asi se afina solo hacia las puntas junto con el tajo. |
+| Support | Erosion | Ruido que crece con `progress` y se come el tajo progresivamente. |
+
+**Orientacion:** billboard **cilindrico** alrededor del `-Z` del modelo. Ese eje es la **tangente del
+swing** (por donde iba la punta de la hoja al conectar). El nodo llega ya orientado con `look_at`:
+es quien spawnea (`VfxInjector.spawn_impact` pasa `aim`) o sale de la velocidad del proyectil
+(`Projectile._spawn_hit_vfx`).
+
+**Forma — Perfil, no recorte:**
+
+```
+half_thickness = belly * pow(1.0 - along^2, taper)
+```
+
+`belly * (1 - (y/span)²)^taper`: gordo al centro, cero exacto en ±span. El exponente decide cuanto
+se demora en afilar (0.5 = elipse de lente; mas alto = agujas). Nunca se sale del quad. A diferencia
+de la media luna (disco menos disco) que era un arco, esto es recto porque es una lente que se cierra
+en las puntas sin arcos.
+
+**Parámetros clave:**
+
+| Parametro | Default | Que hace |
+|---|---|---|
+| `slash_span` | 0.98 | Medio LARGO del tajo en UV. |
+| `slash_belly` | 0.5 | Medio GROSOR al centro. Knob principal de ancho. |
+| `slash_taper` | 1.6 | Cuanto AFILA hacia lados. Mas alto = caida brusca en puntas. |
+| `bow` | 0.0 | Curvatura parabola sobre el largo. 0 = RECTO. |
+| `roll` | 0.0 | Giro del tajo DENTRO del plano de pantalla (rad). Para cruzar dos tajos en X (Brazo). |
+| `edge_softness` | 0.045 | Suavidad del contorno. |
+| `core_width` | 0.18 | Donde ARRANCA el nucleo amarillo, fraccion del grosor local. |
+| `core_length` | 0.66 | Cuanto del LARGO cubre el nucleo. < 1 = lente adentro del cuerpo. |
+| `highlight_gain` | 3.2 | Multiplicador extra sobre el color mezclado. Sube temperatura del centro. |
+| `tint` | `(1.0, 0.86, 0.28, 1.0)` | Nucleo amarillo (aplicado por `apply_look`). |
+| `fringe_tint` | `(1.0, 0.38, 0.12, 1.0)` | Contorno tomate. |
+| `brightness` | 2.6 | Multiplicador general, empuja bloom. |
+| `alpha_curve` | white | Alpha sobre progress. White = no se apaga (util para mirarlo quieto). |
+| `thickness_curve` | white | Grosor sobre progress. White = thickness constante. |
+
+**Erosion:** mismo patron que la media luna y sword_trail — ruido FBM que se come el tajo conforme
+sube `progress`. El umbral es `threshold = progress * erosion_strength`. Scroll hacia atras para que
+parezca que la brasa se desintegra. La escala baja (1.4) evita picarlo en puntitos.
+
+**Render mode:** `blend_add, cull_disabled, unshaded, shadows_disabled, depth_draw_never,
+depth_test_disabled`. Las dos ultimas son criticas: nace **dentro** del cuerpo golpeado y si tuviera
+depth test lo taparia justo el enemigo que acaba de recibir el golpe.
+
+**Key del script — `_grab_materials()`:** toma TODOS los hijos con nombre empezando `Slash` como
+capas de tajo independientes. Cada una puede tener su `ShaderMaterial` propio (distinto `roll`).
+Esto permite que `VfxArmImpact` tenga dos tajos cruzados sin tocar el script ni el shader.
 
 > [!important] El tajo se colorea de ADENTRO hacia afuera
 > Contorno **tomate**, nucleo **amarillo** y mas brillante. La primera version lo pintaba de un borde
@@ -145,6 +318,53 @@ el resto: quien dispara y **cuando** lo decide el paso del ataque
 > El nucleo se mide en fracciones del GROSOR LOCAL (`core_width`), no en UV: asi se afina solo donde
 > el tajo se afina y siempre queda orillado de tomate, muevas el `belly` que muevas. `core_length` lo
 > cierra en lente antes de las puntas para que el amarillo no sea una espina de punta a punta.
+
+### El golpe potenciado se ve mas caro
+
+Un golpe que costo barra, que salio con RT o que acerto el sweet spot ya pega mas y empuja mas, pero
+se veia **identico** a un tap suelto: el unico feedback de haber gastado el recurso era el numero del
+daño. `WeaponBase._spawn_hit_vfx` le da el escalon visual — el mismo tajo, mas grande y mas rojo.
+
+| Knob | Default | Que hace |
+|---|---|---|
+| `hit_vfx_empowered_enabled` | `true` | Apaga el escalon: todos los impactos salen iguales. |
+| `hit_vfx_empowered_length` | 1.6 | Estira SOLO el largo del tajo. Ver abajo. |
+| `hit_vfx_empowered_tint` | `(1.0, 0.42, 0.13)` | Nucleo del tajo (el filo). Rojo, contra el amarillo normal. |
+| `hit_vfx_empowered_fringe` | `(1.0, 0.11, 0.06)` | Panza del tajo. Mas roja todavia que el nucleo. |
+| `hit_vfx_empowered_brightness` | 1.35 | **ABSOLUTO**: pisa el `brightness` de la escena. |
+
+> [!important] Es el MISMO trio que decide el daño
+> El gate es `is_empowered_hit()` —cargado, RT y sweet spot—, el mismo que ya escala el golpe y
+> sacude mas fuerte el push. No hay una regla nueva que aprender: si el golpe vale mas, se ve mas.
+> Por eso tampoco lleva escenas separadas: es la misma lectura (un corte), mas caliente y mas grande.
+> Dos escenas obligarian a tunear el tajo dos veces y se desincronizarian al primer cambio de forma.
+
+> [!important] Se alarga, NO se agranda
+> El primer intento multiplicaba la escala del efecto, y la escala es **uniforme**: engordaba el
+> grosor del filo junto con el largo, asi que el golpe caro se leia como una **mancha** en vez de
+> como un corte mas fuerte. *(2026-08-12)*
+>
+> La forma correcta es estirar solo el eje del largo. En el tajo ese eje es `slash_width` —la Y del
+> nodo escala `across`, y `p.y` es el largo del tajo (ver `vfx_slash_impact.gdshader`)—, asi que el
+> grosor, que lo pone la X, queda intacto. Viaja por `length_scale` de `spawn_impact`, al lado de
+> `duration_scale` y por el mismo motivo: ajustar una propiedad del efecto sin tocar la escena
+> compartida. Un impacto sin tajo (el [[Mazo]]) no tiene la propiedad y solo cambia de color.
+>
+> `tools/check_sword_impact_vfx.gd` verifica las dos mitades: que el tajo se alargue **y** que la
+> escala del nodo quede en 1 — si alguien vuelve a la escala uniforme, el grosor delata el atajo.
+
+> [!warning] El brillo potenciado no multiplica, PISA
+> `hit_vfx_empowered_brightness` es absoluto porque `apply_look` escribe el valor final. Hoy calza
+> con el `brightness = 1.0` de la escena, pero si se sube el de la escena y no este, **el golpe caro
+> va a quemar menos que el normal**. Es el unico de los cinco knobs que se puede desincronizar solo.
+
+> [!note] La panza viajaba sin pintar
+> `apply_look` tintaba `tint_color` (el filo) pero no la panza, que en el tajo se llama
+> `fringe_color` y no `secondary_color`. Con solo el filo rojo el impacto salia a dos temperaturas.
+> Se resolvio leyendo la panza del parametro `secondary` que ya existia para los Binbun —es el mismo
+> rol con otro nombre— en vez de agregar uno nuevo. Un efecto sin panza (el [[Mazo]]) no tiene la
+> propiedad y no se entera. Lo cubre `tools/check_sword_impact_vfx.gd`, que tinta de verdad y lee lo
+> que quedo: es duck typing, asi que un rename futuro no fallaria en voz alta.
 
 > [!important] La media luna es un disco MENOS otro disco
 > No es una banda de grosor constante: eso es una **"C"**, igual de gorda en las puntas que en el
@@ -164,21 +384,148 @@ la camara, y una onda de corte tiene que conservar su direccion. El eje sale del
 `pierce` existe por la forma: una media luna ancha promete varios objetivos, y un proyectil que
 muere en el primero desmiente lo que se ve. Atraviesa **cuerpos**, no paredes.
 
+## VfxClash
+
+El choque del parry y del push. `VfxClash` (`visual/vfx_clash.tscn` + `vfx_clash.gd` +
+`vfx_clash_layer.gdshader`) es el efecto compartido de los dos eventos. Los dos dicen lo mismo — una fuerza se freno en seco contra algo y se
+descargo desde el punto de contacto — asi que comparten escena y se separan por color y escala desde
+el tuning del arma. No es un corte (eso es `VfxSwordImpact`) ni un aplaste (`VfxMaceImpact`).
+
+Las capas son **todas el mismo shader** sobre un quad billboard; lo unico que las separa es su
+textura, sus curvas y su color:
+
+| Capa | Rol | Que es |
+|---|---|---|
+| `LayerRing` | Base | El aro del choque. SDF procedural, sin textura (`ring_mode`). |
+| `LayerStar` | Highlight | La cruz larga que atraviesa el aro. Vende el frame del contacto. |
+| `LayerStarMinor` | Support | La misma cruz girada 30° y mas chica: entre las dos dan ocho puntas de largos distintos. |
+
+El script toma como capa a **cualquier hijo `Layer*`** con `ShaderMaterial` — mismo patron que los
+`Slash*` de `VfxSwordImpact` —, asi que sumar o sacar una capa es tocar la escena y nada mas. Solo
+corre `progress` 0→1 sobre `duration` y reparte el reloj; la forma de cada capa vive en sus curvas.
+
+> [!important] El centro va HUECO
+> Los flares saturan en su centro, y con varias cruces apiladas el medio se vuelve una bola blanca
+> que se come el aro. Dos uniforms lo evitan y son los que separan "impacto" de "pelota de luz":
+> `hollow` abre un agujero en la forma, y `contrast` eleva la mascara a una potencia para matar los
+> grises bajos —el halo difuso que traen los flares alrededor de las puntas—. Subir `contrast`
+> tambien acorta las puntas (les come la cola), asi que se compensa agrandando el quad.
+
+> [!warning] No lleva particulas
+> Tuvo un emisor de motas y se saco: era la unica capa en aditivo, asi que contra el gris claro
+> reventaba a blanco y tapaba el aro. Si vuelven, tienen que ir en mezcla como el resto.
+
+> [!important] El detalle fino pone un piso a la escala
+> El aro tiene `0.03` de grosor sobre un quad de 1.6. Por debajo de `~0.9` de escala el aro y las
+> puntas caen debajo del pixel: dejan de dibujarse y lo unico que queda es el centro, o sea una bola
+> sin forma. `tools/check_clash_vfx.gd` lo vigila porque no falla en voz alta — el efecto "funciona",
+> solo que no se puede leer.
+
+### Donde nace cada uno
+
+Es lo que distingue a los dos eventos, y cada uno mide contra una referencia distinta:
+
+| | Punto | Anclaje |
+|---|---|---|
+| **Parry** | Punto medio entre las dos hitboxes de arma: la propia y la del enemigo (`EnemyBase.parry_weapon_point`, que `MeleeAttack` captura ANTES de resetear su mano — el ultimo instante en que la posicion refleja el choque). | El **mundo**. Un parry es un choque en un punto del espacio y las dos armas rebotan desde ahi; colgado del enemigo, el destello se iria con el mientras retrocede por el stun. |
+| **Push** | El contacto de la hoja recortado contra la mesh, hundido segun `push_vfx_inset` (**0** = sobre la piel). | El **mundo**. El cuerpo sale disparado y el estallido no lo acompaña: eso es lo que hace leer el desplazamiento. |
+
+> [!important] El push tiene su propio inset, separado del impacto
+> Los dos efectos quieren cosas opuestas: el impacto se hunde (`hit_vfx_inset`) para leer como un
+> golpe DENTRO del cuerpo, y el push tiene que quedarse en el contacto — es la puerta por la que el
+> enemigo sale. Con un solo inset compartido, subir el del impacto mandaba el estallido del push al
+> centro del enemigo.
+
+### Color
+
+`tint_color` y `core_tint` **multiplican** el color propio de cada capa en vez de pisarlo, asi que
+recolorean el efecto entero conservando las relaciones entre capas. `brightness` moderado (1.6): en
+mezcla ya no suma al fondo, pero pasarse devuelve la mancha blanca.
+
+## VfxSweetSpotActivate: la ventana acertada
+
+El estallido que sale del **centro del Player hacia afuera** cuando un cargado se suelta dentro de la
+ventana de [[Sweet Spots]]. Reusa `vfx_clash.gd` y `vfx_clash_layer.gdshader` tal cual —mismo patron
+que el zarpazo del [[Brazo]] con el tajo de la Espada—: lo unico propio son la escena
+(`visual/vfx_sweetspot_activate.tscn`) y sus valores.
+
+Las motas de la hoja **prometen** la ventana; esto la **cumple**. Por eso comparte su color: el aura
+avisa "solta AHORA" y el estallido confirma que se acerto.
+
+> [!important] Sale al SOLTAR, no al conectar
+> Vive en `WeaponBase.arm_sweet_spot`, o sea en el instante en que se resuelve el flag. Lo que premia
+> es el timing, y eso ya ocurrio: un sweet spot que whiffea sigue siendo un sweet spot y ya cobro su
+> descuento de meter. Colgarlo del impacto lo convertiria en "otro VFX de golpe", que es justo lo que
+> no es.
+
+Se ancla al **mundo**, no al Player, con el mismo criterio que el estallido del doble salto y el del
+parry: el cargado saca al jugador disparado en el mismo frame —el X de la Espada es un dash—, y
+pegado al cuerpo el efecto viajaria con el en vez de quedarse marcando de donde arranco. Que el
+jugador **salga** del aro es lo que lo hace leer. Tampoco lleva `aim`: la energia sale para todos
+lados, asi que billboardea y se ve igual venga el cargado de donde venga.
+
+### Grande no es "el choque escalado"
+
+Es lo unico que hace a este efecto un efecto distinto, y son cuatro decisiones, no una:
+
+| | `VfxClash` | `VfxSweetSpotActivate` |
+|---|---|---|
+| Quad del aro | 1.6 | 4.4 |
+| `ring_thickness` | 0.03 | 0.011 |
+| Aro **en metros** | ~0.024 | ~0.024 |
+| Curva de escala | 0.25 → 1.0 en el 12% de la vida, y se queda | crece durante TODA la vida |
+| Aros | uno | dos, escalonados |
+| `contrast` de las cruces | 2.5 / 3.4 | 4.2 / 5.0 |
+| `hollow` | 0.07 / 0.055 | 0.16 / 0.14 |
+| Muerte de las cruces | fade plano (`erosion_strength` 0) | erosion |
+
+> [!important] El grosor del aro se baja en la MISMA proporcion en que crece el quad
+> `ring_thickness` es UV: escalar la escena engorda la linea junto con todo lo demas, y eso es
+> exactamente lo que delata a un efecto como "el mismo pero mas grande". Bajandolo de 0.03 a 0.011
+> el aro mide los mismos ~0.024 m de ancho sobre un quad casi tres veces mayor.
+>
+> `tools/check_clash_vfx.gd` vigila las dos mitades: que el aro no supere los 0.03 m de grosor y que
+> el quad no baje de 3.0. Cualquiera de las dos sola devuelve el clash — gordo escalado, o flaco del
+> mismo tamaño.
+
+> [!important] Expande, no estalla
+> El choque abre de golpe y se queda quieto: es un frame congelado, que es lo correcto para algo que
+> **se freno en seco**. Aca cada capa crece durante toda su vida y el segundo aro sale detras y se
+> queda atras. Un aro solo lee como sello; dos escalonados leen como onda que se propaga, y eso es
+> lo que dice "sale de mi centro".
+
+> [!warning] Su piso de escala es mas alto que el del choque
+> Mismo problema que [[#VfxClash]] pero peor, porque sus lineas son mas finas: por debajo de `1.0`
+> de `sweet_spot_vfx_scale` los aros caen debajo del pixel y queda una mancha. Tambien lo vigila el
+> check.
+
 ## Frontera: que NO es VFX
 
 Los shaders que pintan el MUNDO tienen dueño propio y no viven en este nodo, aunque compartan
 carpeta:
 
-- `world_scan.gdshader` → [[World Switch]]
+- `world_burn.gdshader` → [[World Switch]] (el filo encendido del barrido; su cascara wireframe se saco)
 - `other_world_shell.gdshader` → [[Colores de mundo]]
 - `camera_occlusion_fade.gd` → [[Occlusion Fade de Camara]]
 - El glow de carga de la hoja y las motas de sweet spot viven en `WeaponBase` → [[Combate]], [[Sweet Spots]]
 
 ## Pendiente H1
 
+- Aprobar jugando el escalon del golpe potenciado (ver arriba): que el rojo se distinga del amarillo
+  normal a la escala real del juego, y que el 1.45 no tape al enemigo golpeado.
 - Aprobar jugando los dos impactos: `VfxMaceImpact` (PESO) y `VfxSwordImpact` (CORTE). Arte final
   para H3: blob del flash con caracter romo y ruido de grietas del anillo en el Mazo; el tajo de la
   Espada es SDF puro y aguanta H3 sin textura, pero sus motas piden un sprite propio.
+- Aprobar jugando [[#VfxSweetSpotActivate: la ventana acertada|VfxSweetSpotActivate]]: es el unico
+  efecto grande que sale ENCIMA del jugador, asi que lo que hay que mirar es si tapa la lectura del
+  cargado que dispara en el mismo frame. Si estorba, el primer knob es `sweet_spot_vfx_scale` y el
+  segundo la `duration` de la escena (0.42), no sacarle capas.
+- Aprobar jugando [[#VfxClash]] en sus dos eventos, que piden lecturas distintas con la misma escena:
+  el parry es un choque que frena y el push es algo que sale disparado. Si no alcanza con separarlos
+  por escala y `parry_vfx_duration_scale`, el siguiente paso es color propio por evento.
+- Revisar el resto de los efectos contra fondo CLARO, no solo contra el enemigo: el aditivo que se ve
+  bien sobre un cuerpo oscuro puede reventar en blanco al aire libre (ver la seccion de blending).
+  `VfxClash` ya paso a mezcla; los demas estan sin revisar.
 - El amarillo→tomate del tajo convive con el azul/rojo de la [[Trail|estela]] y el naranja del glow
   de carga: el tajo es el unico que sale AL CONECTAR, asi que hoy no se pisan, pero el naranja de
   carga y el tomate del impacto son el mismo vocabulario y hay que decidirlo junto.
@@ -186,6 +533,9 @@ carpeta:
   entrar el maniqui UAL (ver [[Player]]).
 - Tunear la estela jugando (ver [[Trail]]).
 - La onda de corte **desaparece de golpe** al vencer su `lifetime`: no tiene fade de salida.
+- Integrar `VfxSlashBurst` como complemento del impacto: ver [[VfxSlashBurst]] para el estado del nodo.
+- Decidir si la onda de corte necesita un fade-out visual antes de que `Projectile.queue_free()` la
+  elimine instantaneamente (se ve como "corte al cubo" al desaparecer).
 
 ## Relacionado
 

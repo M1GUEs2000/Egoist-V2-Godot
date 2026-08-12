@@ -42,10 +42,10 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | X cargado sweet spot | Si hay lock-on, el `force_dash` trackea al objetivo en 3D durante el recorrido; al conectar y reposicionarte al otro lado, ejecuta un segundo y unico golpe que funciona como launcher. Sin target conserva el dash recto. |
 | Tap adelante + X (lock-on) | Vueltas con Floater y sin onda. RT + medio meter usa mas vueltas y Floaters RT propios para Player y Enemy. |
 | Tap atras + X (lock-on) | Una vuelta y retroceso corto, sin onda. RT usa mas vueltas, retroceso largo y Floaters propios; **a mitad del swing** suelta la onda de corte, con launcher aereo independiente. |
-| Y cargado            | Tres golpes seguidos con las animaciones del combo aereo, y un remate que saca al enemigo en diagonal hacia abajo (30 grados, alejandose del jugador). Gasta 1 barra; sin barra cae al combo aereo normal. *(2026-07-30: antes era el rebote bloqueado por el "bouncer")* |
+| Y cargado            | Tres golpes seguidos con las animaciones del combo aereo, y un remate que saca al enemigo en diagonal hacia abajo (30 grados, alejandose del jugador). Gasta 1 barra; sin barra cae al combo aereo normal. |
 | Tap atras + Y (lock-on) | Plunge sin barra: hachazo y, al cerrar el swing, Player y enemigo golpeado caen juntos. En whiff el Player tambien cae. El tap se lee contra el eje jugador-objetivo y fija el facing al enemigo durante el hachazo. |
 | Tap adelante + Y (lock-on) | Vuelta final, Mover de avance hacia el objetivo y push al enemigo, a diferencia de la variante terrestre. |
-| Y cargado sweet spot | Los dos primeros golpes van repetidos (A B A B) y despues entra el MISMO remate en diagonal: cinco golpes en vez de tres. Cuesta lo mismo que la version normal — el premio es el largo del gesto, no un final distinto. *(2026-07-30: antes era el doble rebote bloqueado por el "bouncer")* |
+| Y cargado sweet spot | Los dos primeros golpes van repetidos (A B A B) y despues entra el MISMO remate en diagonal: cinco golpes en vez de tres. Cuesta lo mismo que la version normal — el premio es el largo del gesto, no un final distinto. |
 
 ## Estado Godot
 
@@ -54,6 +54,9 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
   un `AttackSequence` en su propio `.tres`. En `sword.gd` queda solo lo que no es dato — si el gesto
   cuesta barra, si exige estar en el aire, encarar al objetivo, los locks de facing/movimiento y el
   fallback sin barra. Ver [[Armas]] > Los combos tambien son datos. *(2026-07-30)*
+  El metodo sigue siendo de `WeaponBase`, pero el motor ya no: vive en `AttackSequenceRunner`, un
+  nodo hijo del arma. Para tocar como encadena un combo se va ahi, no a `weapon_base.gd`; para tocar
+  cuanto empuja se va a `AttackMovement`. Ver [[Armas]] > Donde vive que cosa. *(2026-08-04)*
 - El hitbox cuelga del hueso de la mano y el arco de cada golpe lo dibuja su `AttackClip`; el swing
   procedural ya no existe. Ver [[Contrato AttackClip]].
 - Tap X/Y usa la misma cadena de combo terrestre/aerea; solo el cargado bifurca por slot.
@@ -82,11 +85,11 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 
 ## Tuning
 
-`SwordTuning` (instancia `data/sword_tuning.tres`) sigue la organizacion por tipo de ataque de [[Armas]]: categoria por familia, grupo por golpe, subgrupo por tramo y un campo por cuerpo. La Espada no escribe velocidad vertical ni llama verbos especializados: pide perfiles `MoverSettings`/`FloaterSettings` a Player y EnemyBase, que son los duenos de su fisica (ver [[Mover y Floater]]).
+`SwordTuning` (instancia `data/weapons/sword/sword_tuning.tres`) sigue la organizacion por tipo de ataque de [[Armas]]: categoria por familia, grupo por golpe, subgrupo por tramo y un campo por cuerpo. La Espada no escribe velocidad vertical ni llama verbos especializados: pide perfiles `MoverSettings`/`FloaterSettings` a Player y EnemyBase, que son los duenos de su fisica (ver [[Mover y Floater]]).
 
 ### Ataques normales (tap)
 
-Las dos cadenas son **datos**: `ground_combo` y `air_combo` apuntan a `data/sword_ground_combo.tres` y `data/sword_air_combo.tres`, un `AttackSequence` cada uno. Ahi viven los pasos, sus clips, su dano, sus ramas y los Movers de cada beat. Ver [[Armas]] > Los combos tambien son datos. *(2026-07-30)*
+Las dos cadenas son **datos**: `ground_combo` y `air_combo` apuntan a `data/weapons/sword/attacks/sword_ground_combo.tres` y `data/weapons/sword/attacks/sword_air_combo.tres`, un `AttackSequence` cada uno. Ahi viven los pasos, sus clips, su dano, sus ramas y los Movers de cada beat. Ver [[Armas]] > Los combos tambien son datos. *(2026-07-30)*
 
 | Knob / perfil | Que mueve |
 |---|---|
@@ -150,7 +153,7 @@ onda) no se ve hasta que conecta o hasta que el gesto ya termino. Detalle en [[T
 
 Ademas, cada tramo tiene su **bono % de dano con RT**, hoy en `0` (RT pega igual, solo hace mas cosas). Vive en el tuning y no en el perfil porque el dano no es posicion: ver [[Armas]] > La variante RT es un porcentaje. El bono escala el `1.0` base del hitbox y lo limpia la entrada del ataque siguiente, por eso la Espada llama `reset_hit_profile()` en todas sus entradas de ataque.
 
-El vuelo y dano del proyectil siguen compartidos bajo `tap_x_meter_projectile_*`, pero el disparo es un beat de la secuencia (`AttackStep.fires_projectile` + `projectile_at`) y no el cierre de un recorrido: asi se puede declarar "sale en el segundo golpe de los tres que agrega RT" y desprenderlo a mitad del swing. La forma visual/hitbox vive en `tap_x_meter_projectile_scene` (`vfx_sword_slash.tscn`): es una onda de corte procedural con `Projectile`, no una esfera creada por codigo. El launcher que aplica al impactar sigue en el perfil del paso (`rt_projectile_enemy_mover`), a mano y sin porcentajes — es el unico Mover que no le pertenece a ninguno de los dos cuerpos del swing. Un launcher en `null` conserva el proyectil y desactiva solo su elevacion.
+El vuelo y dano del proyectil siguen compartidos bajo `tap_x_meter_projectile_*`, pero el disparo es un beat de la secuencia (`AttackStep.fires_projectile` + `projectile_at`) y no el cierre de un recorrido: asi se puede declarar "sale en el segundo golpe de los tres que agrega RT" y desprenderlo a mitad del swing. La forma visual/hitbox vive en `tap_x_meter_projectile_scene` (`vfx_sword_slash.tscn`): es una onda de corte procedural con `Projectile`, no una esfera creada por codigo. Lo que la onda le hace al cuerpo que impacta vive en el perfil del paso, a mano y sin porcentajes — es lo unico del perfil que no le pertenece a ninguno de los dos cuerpos del swing. Son dos slots **alternativos**, uno por variante: el terrestre eleva con `rt_projectile_enemy_mover` y el aereo manda a volar con `rt_projectile_enemy_pusher`, que empuja en la direccion en que viajaba la onda. Los dos en `null` conservan el proyectil y desactivan solo su reaccion. Ver [[Mover y Floater]] y [[Push]].
 
 ## Pendiente H1
 

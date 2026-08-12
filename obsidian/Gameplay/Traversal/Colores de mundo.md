@@ -137,15 +137,24 @@ World.world_emission(kind) -> Color   # glow
 `test_scene` ya tiene un `WorldEnvironment` (Environment inline, glow HDR threshold 1.0, tonemap
 Filmic, fondo oscuro). Es el bloom que hace que TODA la emision alta se lea como halo: glow de
 carga de la espada, `HitSparks`, glow verde del wall slide, emision de los bloques y las
-particulas brillantes del dash. Es distinto de `WorldVisual` (E0), que sera el sistema de DOS
-Environments por mundo con lerp — sigue pendiente. Las particulas del dash pintan su color desde
+particulas brillantes del dash. Las particulas del dash pintan su color desde
 `World.COLOR_TRAVERSAL_DASH` en codigo, nunca hardcodean el verde en el `.tscn`.
+
+`WorldVisual` es un sistema **distinto de este** y ya esta implementado (no se resolvio con dos
+Environments, sino con un solo `Environment` mas un global shader parameter). Vira cielo, mar,
+cesped, ambiente, niebla y luz direccional por tiempo, en vez de repintar piezas por afiliacion.
+Ver [[Viraje de Mundo]], [[Paleta Mundo Vivo]] y [[Paleta Mundo Muerto]].
+
+> [!warning] Esta convencion y los valores del `.tres` no coinciden hoy
+> La nota declara **NARANJA = vivo / MORADO = muerto**, pero `data/world_colors_tuning.tres`
+> tiene un turquesa `#1DBDA3` para vivo y un azul petroleo `#1D415B` para muerto (con emisiones
+> magenta y verde lima). Hay que decidir cual manda y alinear el otro; hasta entonces, no dar por
+> cierto ninguno de los dos sin abrir el `.tres`.
 
 ## Pendiente
 
 - Definir el color neutro de las piezas `Mode.BOTH`.
-- `WorldVisual` (E0) deberia derivar los dos Environments de estos mismos colores, partiendo del
-  `WorldEnvironment` unico que ya existe.
+- Resolver la discrepancia naranja/morado vs. los valores reales del `.tres` (ver arriba).
 
 ## Relacionado
 

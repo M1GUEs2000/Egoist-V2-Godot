@@ -23,3 +23,4 @@ func register_hit() -> void:
 
 func reset_combo() -> void:
 	hit_count = 0
+	hit_registered.emit(0)

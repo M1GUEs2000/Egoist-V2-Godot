@@ -57,6 +57,26 @@ const BOTH := 2
 ## Brillo del filo. Alto a propósito: el WorldEnvironment tiene glow y esto tiene que florecer.
 @export_range(0.0, 12.0, 0.1) var burn_heat := 5.0
 
+@export_group("Luz pixel art")
+## Tonos de la luz direccional. Los tiles comparten el modelo de luz de las piezas de Structures
+## (pixel_toon_light.gdshaderinc), así que estos valores arrancan iguales a los que pone
+## World.prototype_material_v3(): si se tunean acá, hay que tunearlos allá para que matcheen.
+@export_range(2, 8, 1) var toon_steps := 4
+## Escalones que el dithering Bayer entrelaza en las luces PUNTUALES (los OmniLight/SpotLight de
+## los bloques traversal). La direccional no ditherea: se queda en bandas limpias.
+@export_range(2, 16, 1) var light_dither_steps := 8
+## Tamaño de la celda de dither en píxeles del SubViewport de pixel art. Subirlo engorda la trama.
+@export_range(1.0, 4.0, 1.0) var light_dither_pixel_size := 1.0
+## Rim interno por luz puntual, relativo a la luz que ya recibe el fragmento. MUY por debajo del
+## default del shader (5.0 = 600%, ilegible): con el piso entero encendido eso se quema solo.
+@export_range(0.0, 6.0, 0.1) var rim_light_boost := 0.3
+## Finura de ese rim. Más alto = filo más delgado sobre la silueta.
+@export_range(1.0, 8.0, 0.1) var rim_light_power := 2.0
+## Cuanto oscurece la direccional donde pasa una nube (ver visual/sky/world_sky.gdshader). 0 =
+## apagado (default del shader). Sincronizado a ojo con las nubes del cielo, no literalmente: son
+## dos proyecciones distintas (domo vs. plano XZ) que comparten viento y escala de mancha.
+@export_range(0.0, 1.0, 0.05) var cloud_shadow_strength := 0.3
+
 @export_group("Color prototipo (V3)")
 ## Pinta cada tile de color plano segun su afiliación (naranja vivo / morado muerto / gris
 ## ambos), la misma convención que usan las piezas sueltas. Apagalo si los tiles ya traen su arte.
@@ -277,9 +297,10 @@ func _prototype_color_v3(affiliation: int) -> Color:
 		return World.world_color(World.Kind.DEAD)
 	return World.colors_tuning.prototype_both
 
-## Conserva el look que ya tenía el tile. world_burn.gdshader declara los mismos uniforms que el
-## toon del pack de assets, así que alcanza con copiarlos por nombre: la geometría se sigue viendo
-## igual y lo único que se suma es el quemado.
+## Conserva el albedo que ya tenía el tile copiando los uniforms por nombre; la ILUMINACIÓN, en
+## cambio, ya no se hereda: world_burn.gdshader usa el mismo modelo de luz que las piezas de
+## Structures (pixel_toon_light.gdshaderinc), así que los knobs de luz se escriben siempre desde
+## acá. Si se dejaran sin setear tomarían los defaults del shader, y rim_light_boost vale 5.0 ahí.
 func _burn_material(source: Material, affiliation: int) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = BURN_SHADER
@@ -299,6 +320,12 @@ func _burn_material(source: Material, affiliation: int) -> ShaderMaterial:
 	material.set_shader_parameter(&"burn_erosion", burn_erosion)
 	material.set_shader_parameter(&"burn_erosion_scale", burn_erosion_scale)
 	material.set_shader_parameter(&"burn_heat", burn_heat)
+	material.set_shader_parameter(&"toon_steps", toon_steps)
+	material.set_shader_parameter(&"light_dither_steps", light_dither_steps)
+	material.set_shader_parameter(&"light_dither_pixel_size", light_dither_pixel_size)
+	material.set_shader_parameter(&"rim_light_boost", rim_light_boost)
+	material.set_shader_parameter(&"rim_light_power", rim_light_power)
+	material.set_shader_parameter(&"cloud_shadow_strength", cloud_shadow_strength)
 	if paint_prototype_texture:
 		material.set_shader_parameter(&"use_flat_color", true)
 		material.set_shader_parameter(&"albedo_color", _prototype_color_v3(affiliation))

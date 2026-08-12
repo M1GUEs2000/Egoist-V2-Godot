@@ -11,6 +11,8 @@ func setup(body: Player) -> void:
 	_body.health.set_max(max_health)
 	if not _body.health.died.is_connected(_on_died):
 		_body.health.died.connect(_on_died)
+	if not _body.health.damaged.is_connected(_on_damaged):
+		_body.health.damaged.connect(_on_damaged)
 
 func take_damage(amount: float) -> bool:
 	if _body == null:
@@ -24,3 +26,8 @@ func refill() -> void:
 
 func _on_died() -> void:
 	GameManager.set_state(GameManager.State.DEAD)
+
+func _on_damaged(_amount: float) -> void:
+	ComboTracker.reset_combo()
+	if _body.meter_boost != null:
+		_body.meter_boost.on_damaged()

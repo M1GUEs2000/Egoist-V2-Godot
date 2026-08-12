@@ -330,6 +330,11 @@ func on_world_changed() -> void:
 func try_parry(player_ref: Player, hit_direction: Vector3 = Vector3.ZERO) -> bool:
 	for attack in _attacks:
 		if attack.has_method("try_parry") and attack.call("try_parry"):
+			# El ataque ya guardo el punto de contacto ANTES de resetear su mano (ver
+			# MeleeAttack.parry_contact_point): la hitbox ya volvio a la pose de reposo aca.
+			if attack.has_method("parry_contact_point"):
+				_last_parry_weapon_point = attack.call("parry_contact_point")
+				_has_parry_weapon_point = true
 			# El ataque estaba en ventana: EnemyBase resuelve el outcome (poise del player → cian+stun
 			# o fogonazo blanco). El poise sale del arma/ataque con que el player pego (player_ref).
 			resolve_parry(player_ref, hit_direction)

@@ -5,6 +5,17 @@ class_name PlayerFloorSlide extends Node
 ## cuesta abajo como un tobogan. Modulo inyectable hermano de PlayerWallSlide: mismo contrato
 ## setup(body) y mismas dos fases (apply_slide_velocity antes de move_and_slide, update_after_move
 ## despues). Mientras desliza el modulo es el dueño del horizontal del jugador.
+##
+## Tiene DOS vias de entrada, con la misma maquinaria:
+## 1. Por plataforma — pisar una FloorSlideSurface con su .tres (hielo / tobogan).
+## 2. Por exceso de velocidad (`momentum_tuning`) — el REGULADOR: si el jugador toca suelo por
+##    encima de `min_enter_speed`, patina hasta volver a `move_speed` en vez de frenar de golpe.
+##    Es lo que evita salir disparado tras encadenar impulsos. Solo actua en suelo: en el aire no
+##    interviene, y se re-engancha cada vez que se toca piso arriba del umbral.
+
+## Tuning del slide por exceso de velocidad. Se usa cuando NO hay FloorSlideSurface bajo los pies.
+## Null = sin regulador (el exceso solo se drena por momentum_bleed_*).
+@export var momentum_tuning: FloorSlideTuning
 
 var is_sliding := false
 
@@ -12,6 +23,9 @@ var _body: Player
 var _tuning: FloorSlideTuning
 var _slide_velocity := Vector3.ZERO
 var _floor_normal := Vector3.UP
+## True cuando el slide activo entro por exceso de velocidad y no por plataforma. Solo este corta
+## al volver a move_speed: el de plataforma sigue mientras la plataforma este abajo.
+var _is_momentum_slide := false
 
 func setup(body: Player) -> void:
 	_body = body
@@ -48,20 +62,35 @@ func update_after_move(horizontal_velocity: Vector3, _input_dir: Vector3) -> voi
 	if not _body.is_on_floor():
 		_end_slide(true)
 		return
+	# La plataforma manda sobre el regulador: si hay superficie, desliza con SU tuning.
 	var surface := _surface_under_floor()
-	if surface == null or surface.tuning == null:
+	var surface_tuning: FloorSlideTuning = surface.tuning if surface != null else null
+	var tuning_here: FloorSlideTuning = surface_tuning if surface_tuning != null else momentum_tuning
+	if tuning_here == null:
 		_end_slide(true)
 		return
 
-	_tuning = surface.tuning
+	_tuning = tuning_here
 	_floor_normal = _body.get_floor_normal()
 
-	if not is_sliding:
-		var speed := Vector2(horizontal_velocity.x, horizontal_velocity.z).length()
-		if speed < _tuning.min_enter_speed:
-			return
-		_slide_velocity = Vector3(horizontal_velocity.x, 0.0, horizontal_velocity.z)
-		is_sliding = true
+	if is_sliding:
+		# Fin del regulador: ya devolvio al jugador a su velocidad de correr, suelta el horizontal.
+		# carry=false porque no queda exceso que volcar — set_momentum(0) es lo mismo que cortar.
+		if _is_momentum_slide and _slide_velocity.length() <= _momentum_exit_speed():
+			_end_slide(false)
+		return
+
+	var speed := Vector2(horizontal_velocity.x, horizontal_velocity.z).length()
+	if speed < _tuning.min_enter_speed:
+		return
+	_slide_velocity = Vector3(horizontal_velocity.x, 0.0, horizontal_velocity.z)
+	_is_momentum_slide = surface_tuning == null
+	if _is_momentum_slide:
+		# El slide pasa a ser dueño del horizontal: si el exceso siguiera vivo en bump_velocity,
+		# se sumaria encima del slide Y drenaria en paralelo (dos frenos sobre la misma velocidad,
+		# el bug que ya tuvo el wall slide). El excedente vuelve al salir, via _end_slide/jump.
+		_body.bump_velocity = Vector3.ZERO
+	is_sliding = true
 
 ## Salto desde el slide: conserva jump_momentum_keep del slide como momentum en el aire. Lo
 ## llama Player._on_jump cuando el jugador salta estando en slide.
@@ -82,9 +111,17 @@ func _end_slide(carry: bool) -> void:
 
 func cancel() -> void:
 	is_sliding = false
+	_is_momentum_slide = false
 	_slide_velocity = Vector3.ZERO
 	_tuning = null
 	_floor_normal = Vector3.UP
+
+## Velocidad a la que el regulador suelta el horizontal. Normalmente es `move_speed` (te devolvio
+## a correr normal), pero si el umbral de entrada quedo POR DEBAJO de move_speed manda el umbral:
+## si no, el slide engancharia y se cortaria en el frame siguiente por estar ya bajo move_speed,
+## que se ve exactamente igual que no entrar nunca. El margen evita reenganchar el mismo frame.
+func _momentum_exit_speed() -> float:
+	return minf(_body.tuning.move_speed, _tuning.min_enter_speed * 0.98)
 
 func _surface_under_floor() -> FloorSlideSurface:
 	for index in range(_body.get_slide_collision_count()):

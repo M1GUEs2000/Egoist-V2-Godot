@@ -295,6 +295,7 @@ func update_after_move(horizontal_velocity: Vector3, input_dir: Vector3) -> void
 	_grace_until = World.now() + _body.tuning.wall_slide_release_grace
 	if not was_sliding:
 		_begin_slide(horizontal_velocity)
+		_restore_air_resources()
 		_set_glow(true)
 		_set_smoke(true)
 	_set_impulse_surface(_find_wall_impulse_surface())
@@ -335,6 +336,16 @@ func _begin_slide(horizontal_velocity: Vector3) -> void:
 	# acelerar, que no es lo que nadie espera al mover esos knobs. Se aplana a "no acelera".
 	_slide_final_speed = maxf(_slide_final_speed, _slide_speed)
 
+## Engancharse a una pared RECARGA doble salto y airdash, igual que tocar suelo. La pared es un
+## apoyo: si la cadena entre muros dependiera de llegar con los recursos aereos intactos, encadenar
+## castigaria por haberlos usado para LLEGAR ahi. Se hace solo en el frame del enganche (no por
+## frame) y el enganche ya cuesta el pedido con el boton, asi que no es gratis: para recargar hay
+## que ejecutar el slide, no rozar el muro. El wall jump sigue sin consumir ni recargar nada — la
+## recarga es del enganche, no del rebote.
+func _restore_air_resources() -> void:
+	_body.restore_double_jump()
+	_body.restore_airdash()
+
 ## Toque del botón de wall slide. Solo ARMA el pedido: el enganche real lo resuelve
 ## update_after_move cuando además haya pared y empuje contra ella.
 func request_slide() -> void:
@@ -367,6 +378,7 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	# (a diferencia de un bloque de launch, que debe entregar siempre la misma distancia).
 	_body.set_momentum(Vector3(launch.x, 0.0, launch.z), true)
 	_body.vertical_velocity = launch.y
+	_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 	_ignore_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_move_lock_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
 	cancel()

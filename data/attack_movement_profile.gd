@@ -88,8 +88,7 @@ enum EnemyTravelAt {
 ##
 ## Reemplaza al bool `AttackStep.pushes`, que apuntaba al PushSettings unico del arma
 ## (`WeaponTuning.push`): con un solo arco por arma, los dos golpes que empujan empujaban idéntico y
-## no habia forma de separarlos. El Mazo ya habia chocado con eso y se habia hecho un campo suelto
-## propio (`MaceTuning.charged_final_push`). *(2026-07-30)*
+## no habia forma de separarlos. *(2026-07-30)*
 @export var enemy_push: PushSettings
 ## En que fraccion del golpe se arma el empujon, 0-1 sobre su duracion. Normalizado igual que
 ## `AttackClip.hitbox_open`, y por el mismo motivo: cambiar cuanto dura el golpe no tiene que
@@ -139,6 +138,13 @@ enum EnemyTravelAt {
 ## unico Mover del perfil que no le pertenece ni al Player ni al enemigo que golpea este swing.
 ## null conserva el proyectil y desactiva solo su elevacion.
 @export var rt_projectile_enemy_mover: MoverSettings
+## Push balistico que el proyectil le aplica al enemigo que impacta: arco propio (angulo, botes,
+## slide) en vez del recorrido lineal. Es ALTERNATIVA a `rt_projectile_enemy_mover`, no acumulativo
+## —el push cancela el Mover al entrar—, asi que se pone uno u otro. null = sin push.
+##
+## Se cobra DESPUES del daño, al reves que el mover: el gate de `EnemyBase.push` exige el poise ya
+## quebrado y no tiene la consulta predictiva de `request_mover` (ver Projectile._push_enemy).
+@export var rt_projectile_enemy_pusher: PushSettings
 
 @export_group("Reglas")
 ## Este golpe se hace cargo de la vertical del Player: el arma NO le aplica encima su air-hit-stall

@@ -81,6 +81,8 @@ class_name PlayerTuning extends Resource
 @export var jump_max_apex_height := 7.0
 ## Fraccion del impulso vertical inicial que se convierte en avance horizontal con direccion. 0 = salto vertical; mas alto = mas lejos por la misma altura.
 @export_range(0.0, 2.0) var jump_forward_impulse_ratio := 0.7
+## Alcance horizontal minimo del salto de piso al pedir direccion sin momentum previo, como porcentaje del alcance maximo. El doble salto siempre usa 100%.
+@export_range(0.0, 100.0, 1.0) var ground_jump_min_forward_percent := 33.0
 ## Duracion total de la parabola, en segundos. Mas bajo = salto rapido y tenso; mas alto = arco lento y flotante.
 @export var jump_duration := 0.85
 ## Segundos de hold para pasar de altura minima a maxima. El salto despega al soltar el boton.
@@ -242,6 +244,12 @@ class_name PlayerTuning extends Resource
 ## Reaccion opcional del enemigo al rebote. Null = sin reaccion.
 @export var enemy_bounce_push: PushSettings
 
+@export_group("Traversal bounce VFX")
+## Estallido blanco que marca la liberacion de un wall jump, rebote de pared o enemy bounce.
+@export var traversal_bounce_vfx: PackedScene
+## Escala mundial del estallido. 1 = el tamano definido por la escena del VFX.
+@export_range(0.1, 5.0, 0.05) var traversal_bounce_vfx_scale := 1.0
+
 @export_group("Motor")
 ## Gravedad, en m/s² (negativa hacia abajo).
 @export var gravity := -20.0
@@ -249,7 +257,15 @@ class_name PlayerTuning extends Resource
 ## Segundos que tarda en drenarse un exceso equivalente a UNA move_speed, apoyado en el suelo.
 ## El drenaje es lineal: el doble de exceso tarda el doble de tiempo.
 @export var momentum_bleed_seconds_per_unit := 3.0
-## Techo del exceso acumulable (m/s). Encadenar rebotes compone: sin techo, diverge.
+## Techo DURO de la velocidad horizontal real (m/s): la que se ve en pantalla, ya sumados
+## locomocion + momentum + slide. De aca no se pasa nunca. Es el knob que responde "que tan
+## rapido puede ir el jugador"; `momentum_max_speed` es plomeria interna que techa solo el
+## EXCESO. El dash queda exento (es dueño de su velocidad y corta antes). 0 = sin techo.
+@export var max_speed := 45.0
+## Techo del exceso acumulable (m/s), SIN contar la locomocion normal: la velocidad real que
+## habilita es `move_speed + esto`. Encadenar rebotes compone: sin techo, diverge. Lo leen los
+## bloques de launch para saber cuanta distancia pueden prometer, y el sprint lo escala. Para el
+## techo que se ve en pantalla, ver `max_speed`.
 @export var momentum_max_speed := 18.0
 ## Multiplicador del drenaje apoyado en el suelo. Es la referencia: dejarlo en 1.0.
 @export_range(0.0, 1.0) var momentum_bleed_ground := 1.0
@@ -359,6 +375,60 @@ class_name PlayerTuning extends Resource
 ## Ventana tras el cargado para que un kill cuente como kill especial, en segundos.
 @export var meter_charged_kill_window := 0.6
 
+@export_group("Meter Boost")
+# Medidor 0-100 que premia la VARIEDAD (ver obsidian Gameplay/Combate/Meter Boost.md). Sube al
+# CONECTAR, una vez por gesto, y escala por la "frescura" de ese gesto: repetir el mismo ataque
+# rinde el piso; encadenar cosas distintas rinde entero. Al tope, todo el meter que ganes vale doble.
+## Techo del medidor. Es la unidad en la que estan expresadas todas las ganancias de abajo.
+@export var boost_max := 100.0
+## Cuanto suma un golpe normal conectado (a frescura plena).
+@export var boost_gain_normal := 2.5
+## Cuanto suma un ataque cargado. Arranca igual que el RT a proposito; knob aparte para despegarlos.
+@export var boost_gain_charged := 5.0
+## Cuanto suma la variante RT de un tap direccional. Mismo valor que el cargado por default.
+@export var boost_gain_rt := 5.0
+## Cuanto suma un sweet spot. El gesto de mas destreza es el que mas paga: por encima de RT/cargado.
+@export var boost_gain_sweet_spot := 9.0
+## Cuanto suma un golpe del Brazo conectado.
+@export var boost_gain_arm := 4.0
+## Cuanto suma contragolpear a un enemigo en su ventana (parry). Mismo escalon que RT/cargado.
+@export var boost_gain_parry := 5.0
+## Cuanto suma devolver un proyectil enemigo (deflect). Mismo escalon que RT/cargado.
+@export var boost_gain_deflect := 5.0
+## Segundos que tarda un gesto ya usado en volver a valer su ganancia entera. Es la palanca madre
+## de la mecanica: bajarlo permite maximizar alternando dos ataques; subirlo obliga a variar mas.
+@export var boost_variety_recovery := 8.0
+## Fraccion de la ganancia que rinde un gesto RECIEN usado (0.08 = 8%). Es el castigo por repetir:
+## bajarlo hace que machacar el mismo boton no sume nada.
+@export var boost_repeat_floor := 0.08
+## Multiplicador del meter ganado con el boost al tope. Se expresa como el TOTAL que cobras, no como
+## el extra: 2.5 = ganas un 150% mas de lo normal (lo tuyo mas metro y medio encima).
+@export var boost_full_multiplier := 2.5
+## Segundos sin un golpe FRESCO antes de que el boost empiece a caer. Corto a proposito: el medidor
+## tiene que sentirse siempre queriendo bajar, y sostenerlo tiene que costar variedad continua.
+@export var boost_idle_grace := 1.0
+## Puntos de boost que se pierden por segundo una vez pasada la gracia. Lento pero constante: la
+## presion se tiene que notar sin vaciar el medidor de golpe.
+@export var boost_decay_per_second := 3.0
+## Que tan fresco tiene que ser un golpe para POSTERGAR el decaimiento (0.4 = 40% de frescura).
+## Debajo de esto el golpe suma su miseria pero no compra tregua, asi que repetir deja caer el
+## medidor igual. Subirlo exige mas variedad para sostener el boost; bajarlo lo vuelve permisivo.
+@export var boost_decay_pause_freshness := 0.4
+## Cuanto se multiplica el decaimiento MIENTRAS estas conectando golpes gastados (3.0 = triple).
+## Machacar tiene que ser PEOR que no hacer nada: quedarse quieto solo deja caer el medidor, pero
+## insistir con el mismo gesto lo tira abajo. Con 1.0 repetir cae al mismo ritmo que estar quieto.
+@export var boost_repeat_decay_scale := 2.5
+## Cuanto se multiplica el decaimiento en el TOPE del medidor respecto al piso (1.5 = cae un 50%
+## mas rapido en 100 que en 0, interpolado por el camino). Hace que lo alto sea resbaladizo sin
+## castigar los tramos bajos: sostener 100 cuesta mas que sostener 30. Con 1.0 cae parejo.
+@export var boost_decay_top_scale := 1.5
+## Cuanto boost te saca el PRIMER golpe recibido, como fraccion del techo (0.2 = 20%). Los golpes
+## encadenados suben de a este mismo escalon: 20%, 40%, 60%... (ver boost_damage_chain_window).
+@export var boost_damage_penalty_step := 0.2
+## Segundos desde el ultimo golpe recibido para que el siguiente cuente como ENCADENADO y castigue
+## un escalon mas. Pasado esto, el castigo vuelve al primer escalon.
+@export var boost_damage_chain_window := 2.0
+
 @export_group("Input feel")
 ## Input durante animación se guarda esto y dispara en el primer frame libre (InputBuffer).
 @export var input_buffer_time := 0.15
@@ -381,11 +451,28 @@ class_name PlayerTuning extends Resource
 ## propio forward (ex LockOnTargeting.lockHalfAngle). Separado de `lock_half_angle` porque ese
 ## vive en el marco de la cámara: mezclarlos hacía que tunear el lock-on moviera el feel del golpe.
 @export var attack_snap_half_angle := 60.0
+## Magnitud que debe alcanzar el stick horizontal de camara para cambiar de target.
+@export_range(0.0, 1.0, 0.01) var lock_cycle_press_threshold := 0.6
+## Magnitud por debajo de la cual el stick cuenta como neutral y permite otro cambio.
+## Debe ser menor que `lock_cycle_press_threshold` para evitar rebotes cerca del umbral.
+@export_range(0.0, 1.0, 0.01) var lock_cycle_release_threshold := 0.25
+## Guardia contra un segundo gesto accidental al volver a neutral demasiado rapido.
+@export_range(0.0, 1.0, 0.01) var lock_cycle_cooldown := 0.15
 ## Si es true, el reticle solo se muestra con armas afuera (el auto-aim del golpe
 ## y el snap de movimiento funcionan igual, tengan armas afuera o no).
 @export var lock_require_weapons_out := true
 ## Offset vertical del reticle sobre la cabeza del enemigo.
 @export var lock_reticle_height := 0.25
+
+@export_group("Player glow")
+## Emision constante del mesh del Player. Se aplica solo a su copia local del material toon.
+@export var player_emission_color := Color.WHITE
+## Intensidad HDR de la emision del mesh. 0 la apaga: el Player puede iluminar alrededor sin brillar.
+@export_range(0.0, 4.0, 0.01) var player_emission_energy := 0.0
+## Energia de la luz que el Player proyecta sobre piso, paredes y objetos cercanos.
+@export_range(0.0, 8.0, 0.05) var player_glow_light_energy := 0.8
+## Radio en metros de esa iluminacion ambiental. 0 la apaga.
+@export_range(0.0, 12.0, 0.1) var player_glow_light_range := 4.0
 
 @export_group("Combat")
 ## Cuánto duran las "armas afuera" tras el último ataque (gatilla el lock-on, batch 6).
@@ -418,6 +505,21 @@ class_name PlayerTuning extends Resource
 ## Intensidad HDR de la cinta, con el mismo truco que el humo: el material es unshaded, así que el
 ## brillo sale de empujar el RGB por encima de 1.0 para que lo levante el glow del WorldEnvironment.
 @export_range(1.0, 20.0, 0.25) var sprint_trail_emission_energy := 4.0
+@export_group("Traversal burst FX")
+# ESTALLIDO RADIAL (visual/vfx_radial_burst.tscn): corona de puas alrededor de un centro vacio +
+# chispas disparadas en domo. Marca el ARRANQUE de una habilidad, no un impacto: por eso es radial
+# y no tiene direccion.
+#
+# El COLOR no se tunea desde aca: vive en el gradiente de la escena del efecto (su extremo pinta
+# tanto las puntas como las chispas). El estallido del push NO esta aca sino en el arma
+# (WeaponTuning.push_vfx_scene): sale sobre el enemigo empujado, no sobre el jugador.
+## Estallido al gastar el doble salto. Vacio = sin estallido (queda solo la estela de motas).
+@export var double_jump_burst_vfx: PackedScene
+## Tamano del estallido del doble salto. Multiplica la escala guardada en la escena.
+@export_range(0.1, 6.0, 0.05) var double_jump_burst_vfx_scale := 1.4
+## Donde sale, relativo al jugador. A los pies: el doble salto empuja DESDE ahi.
+@export var double_jump_burst_vfx_offset := Vector3(0.0, 0.15, 0.0)
+
 @export_group("Dash air hit float")
 ## Hold del jugador cuando el hitbox del dash ofensivo conecta en el aire (request_float). duration 0
 ## = sin hang; fall_scale 0 = hold total, 0.15 = deriva lenta. Ver combat/floater.gd.
@@ -429,3 +531,9 @@ class_name PlayerTuning extends Resource
 ## ventana. El desgaste queda como idea futura del Floater. duration 0 = cargar en aire no sostiene;
 ## fall_scale 0 = hold total, 0.15 = deriva lenta (como el air stall). Ver combat/floater.gd.
 @export var air_charge_floater: FloaterSettings
+
+@export_group("Mover maintain_animation")
+## Segundos que se mantiene visible la animacion del ataque despues de terminar un Mover con
+## `maintain_animation` prendido. Deja que capas inferiores (aire, locomocion) corran y
+## reemplacen la pose despues de este tiempo. Si vale 0, usa swing_time del arma en su lugar.
+@export_range(0.0, 2.0, 0.05) var maintain_animation_duration := 0.3

@@ -31,6 +31,7 @@ Roster por hito y area. H1 usa placeholders claros; arte final entra H3.
 - [[Flying Enemy]]: prototipo implementado para patrulla horizontal, aleteo y stun suspendido; falta decidir combate, comportamiento reactivo y rol en el roster.
 - Animales como enemigos.
 - Insane que atacan todo.
+- Enemigo n-patas con locomocion procedural (IK por pata) — idea no comprometida, ver [[ideas]].
 - **Enemigo "Rescatista" / cuerda** (idea 2026-07-09): si el jugador tira a un
   enemigo al vacio, este NPC le lanza una cuerda, lo agarra y lo trepa de vuelta
   a la plataforma. Contra-mecanica a los knockback/launcher del jugador (Mazo

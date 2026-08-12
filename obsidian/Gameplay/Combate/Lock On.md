@@ -17,10 +17,6 @@ Reworkeado a boton dedicado tipo Dark Souls (ex sistema tipo Hades por direccion
 suelta con el mismo boton o si el target muere/sale de rango. Con lock activo, `camera_left`/
 `camera_right` (Q/E) dejan de rotar la camara libre y ciclan entre targets en rango en su lugar.
 
-## Referencia Unity
-
-`LockOnTargeting.cs`
-
 ## Godot
 
 `player/lock_on.gd`: `toggle_lock()` ancla el enemigo mas centrado en camara (`_best_camera_target`,

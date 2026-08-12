@@ -60,6 +60,8 @@ Espada (Node3D + sword.gd)
 └── ...los hitboxes propios de los especiales del arma
 ```
 
+A eso se le suman **dos hijos que no van en la `.tscn`**: `WeaponBase._ready` crea por codigo los nodos `SequenceRunner` y `Movement`, que son los dos subsistemas del arma. No se tocan desde el editor ni se declaran en la escena; ver "Donde vive que cosa" mas abajo.
+
 Lo que hay que respetar, y por que:
 
 - **`Hand/Pivot` y `Hand/Pivot/BladeHitbox` son rutas fijas.** `WeaponBase` las toma con `@onready`; si no existen, el arma revienta al entrar al arbol. Sobrevivieron al swing procedural aunque ya no orbiten: `Pivot` quedo como percha de lo que se crea en runtime (las motas de sweet spot).
@@ -78,6 +80,8 @@ func _default_tuning() -> WeaponTuning: return MiArmaTuning.new()
 ```
 
 `WeaponBase` ya trae la ventana de daño, el runner de secuencias, el push, el parry, la progresion por kills, el glow de carga y el cobro de los `AttackMovementProfile`. El arma pone **solo su personalidad**: que hace X, que hace Y, tap contra hold, y los ganchos direccionales (`try_lock_back_y_launcher` y familia) si los usa.
+
+Un arma **siempre le habla a `WeaponBase`**, nunca a sus subsistemas: `run_attack_sequence`, `try_queue_combo` y compania siguen siendo metodos suyos aunque el motor viva en otro nodo. Ver "Donde vive que cosa".
 
 Ganchos opcionales que vas a querer:
 
@@ -172,6 +176,50 @@ Los pasos de `METODOLOGIA.md`: `--import`, `--quit-after 2`, y **jugarla**. El f
 
 ---
 
+## Donde vive que cosa
+
+El motor de un ataque son **tres archivos**, no uno, y **dos glue distintos lo comparten**:
+`WeaponBase` (armas del player) y `MeleeAttack` (`enemies/attacks/melee_attack.gd`, combate
+enemigo) extienden los dos la misma base, `AttackGlue` (`combat/attack_glue.gd`). `AttackGlue` es
+lo que `AttackSequenceRunner`/`AttackMovement` necesitan de vuelta para correr un `AttackSequence` —
+ventana de daño, hitboxes activos, push armado, rutina cancelable — sin nada exclusivo del player
+(meter, lock-on, glow de carga, progresion por kills, VFX de impacto, que se quedan en
+`WeaponBase`). Los dos subsistemas son nodos hijos creados por codigo en `_ready`, iguales para
+cualquiera de los dos glue. *(2026-08-05)*
+
+```text
+Arma (sword.gd / mace.gd)      <- SOLO personalidad: que hace X, que hace Y, tap vs hold
+MeleeAttack (enemigo)          <- SOLO su coreografia y sus @export de escena
+└── AttackGlue                 <- base compartida: hitboxes, ventana de daño, rutina, push
+    ├── SequenceRunner   (AttackSequenceRunner)  <- como se encadenan los golpes
+    └── Movement         (AttackMovement)        <- que le hace el golpe a la posicion
+```
+
+| Archivo | Duena de | Ir aca cuando |
+|---|---|---|
+| `combat/attack_glue.gd` | Ventana de daño y sus hitboxes, push (`arm_push`/`register_step_hit`), rutina cancelable (`_routine_id`), motor de cadenas/movimiento delegado | Un golpe (de cualquiera de los dos glue) no abre ventana, el push armado no llega, una rutina no se cancela al cortar el combo |
+| `combat/weapons/weapon_base.gd` | Lo exclusivo del player: parry, VFX de impacto, estela, glow de carga, sweet spot, progresion por kills, ventana vertical | Un golpe de arma no saca chispas, no prende la estela, no brilla al cargar |
+| `combat/weapons/attack_sequence_runner.gd` | `AttackSequence` corriendo: pasos, `repeat`, ramas por espera, encolado de taps, `chain_window`, `recovery`, paso diferido de `AFTER_MOVER` | Un combo no encadena, una rama no sale, un tap se pierde, un paso sale dos veces |
+| `combat/weapons/attack_movement.gd` | El `AttackMovementProfile` vigente: resolver Movers de Player y Enemy, bonos de RT, y los momentos `BEFORE_DAMAGE` / `ON_HIT` / `WINDOW_END` | Un golpe empuja de mas, el retroceso ignora RT, el enemigo sale volando en el beat equivocado |
+
+Reglas del reparto, y por que:
+
+- **Los dos subsistemas hablan SOLO con su glue (`AttackGlue`), nunca entre ellos ni con el atacante concreto.** `_attacker` (el `Player` o el `EnemyBase`) es un `Node` generico dentro del runner/movement: los pocos puntos de contacto reales (`attack_step`, `forward`, `request_mover`) se resuelven por duck-typing (`has_method` + `.call()`), no por herencia compartida — `Player` y `EnemyBase` no comparten clase.
+- **Un golpe conectado tiene que avisarle a su glue.** Cualquier atacante que quiera push armado, `advance_on_hit`/`requires_previous_hit` o el Mover `ON_HIT` del perfil conecta el `landed` de su hitbox a `AttackGlue.register_step_hit`. `WeaponBase._on_hit` lo llama primero y le suma lo exclusivo del player; `MeleeAttack` lo llama directo, sin nada mas encima.
+- **La API publica no se movio.** `run_attack_sequence`, `try_queue_combo`, `is_attack_input_locked`, `automatic_sequence_duration` y `chain_wait_before_step` viven en `AttackGlue` y las heredan los dos; un arma, `MeleeAttack`, `PlayerCombat` o un tool nunca tocan `SequenceRunner` ni `Movement` directo.
+- **Los hitboxes se quedan en el glue concreto** (`_blade_hitbox`, resuelto por `@onready` contra `Hand/Pivot/BladeHitbox` — contrato de escena obligatorio para cualquiera que extienda `AttackGlue`). El runner no abre ventanas: se las pide de vuelta por `begin_sequence_step_damage_window` / `apply_step_hit_profile`.
+- **Los dos subsistemas nacen en `_ready`, no en `setup(atacante)`.** El arma puede recibir input antes de que `PlayerCombat` la enganche, y un runner en `null` no tiene fallback que valga.
+- **`_routine_id` es de `AttackGlue`.** Los dos subsistemas caducan su trabajo preguntandole `is_routine_current(id)`: es lo que hace que cancelar una rutina corte la cadena y el perfil de movimiento a la vez, sin que ninguno de los dos sepa del otro.
+
+> [!info] Por que se partio
+> `weapon_base.gd` habia llegado a **1479 lineas** con tres temas encima. Los dos que salieron son
+> justamente los que se tocan al tunear combos y al tunear empujones —las dos tareas mas frecuentes—
+> y eran los que obligaban a leer el archivo entero para cambiar algo. La extraccion de `AttackGlue`
+> vino despues, para que el combate enemigo (`MeleeAttack`) pudiera reusar el mismo motor en vez de
+> una version reducida. Verificado con `tools/check_weapon_split.tscn`, que corre un gesto real y
+> cuenta que se abra **una ventana de daño por paso**. *(2026-08-04, extraccion de AttackGlue
+> 2026-08-05)*
+
 ## Organizacion del tuning
 
 Cada arma tiene su recurso propio (`SwordTuning`, `MaceTuning`) que extiende `WeaponTuning`, con la instancia editable en `data/`. Lo que es transversal al arma —swing time, push, parry, meter, sweet spot— vive en `WeaponTuning`; lo que es personalidad de un golpe vive en el recurso del arma.
@@ -257,7 +305,7 @@ Y ojo con la otra mitad de la regla: **que RT sea un porcentaje no significa que
 ## Notas
 
 - El orden de desbloqueo por area vive en [[Areas]].
-- La implementacion Godot cubre [[Espada]]; [[Mazo]] esta en desarrollo activo con combos propios sobre `WeaponBase` (E2), pendiente de playtest. *(2026-07-09)*
+- [[Espada]] y [[Mazo]] son las dos armas implementadas, las dos enteramente sobre `AttackSequence`. La Espada es la referencia de la organizacion del tuning; el Mazo, la prueba de que el motor sirve para una personalidad distinta sin heredar de ella. Las dos estan pendientes de playtest. *(2026-08-06)*
 - No agregar armas nuevas al backlog activo sin moverlas primero a [[hitos]].
 
 ## Relacionado

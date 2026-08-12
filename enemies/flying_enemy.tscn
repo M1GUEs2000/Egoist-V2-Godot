@@ -8,6 +8,9 @@
 [sub_resource type="SphereShape3D" id="SphereShape_body"]
 radius = 0.55
 
+[sub_resource type="SphereShape3D" id="SphereShape_hurtbox"]
+radius = 0.55
+
 [sub_resource type="SphereShape3D" id="SphereShape_ground_sense"]
 radius = 0.2
 
@@ -109,4 +112,4 @@ hide_when_inactive = false
 script = ExtResource("3_hurtbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=588667392]
-shape = SubResource("SphereShape_body")
+shape = SubResource("SphereShape_hurtbox")

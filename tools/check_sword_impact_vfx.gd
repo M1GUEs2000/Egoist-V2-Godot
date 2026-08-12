@@ -9,7 +9,7 @@ extends SceneTree
 ##   & $GODOT --headless --path . --script res://tools/check_sword_impact_vfx.gd
 
 const IMPACT_SCENE := "res://visual/vfx_sword_impact.tscn"
-const SWORD_TUNING := "res://data/sword_tuning.tres"
+const SWORD_TUNING := "res://data/weapons/sword/sword_tuning.tres"
 
 var _failures: PackedStringArray = []
 
@@ -23,6 +23,7 @@ func _run() -> void:
 	_check_tuning_wiring()
 	_check_wave_wiring()
 	_check_contract()
+	_check_empowered_look()
 	_check_aim()
 	_check_enemy_origin()
 	if _failures.is_empty():
@@ -76,6 +77,82 @@ func _check_contract() -> void:
 		if vfx.get_node_or_null(layer) == null:
 			_fail("al impacto le falta la capa `%s`." % layer)
 	vfx.free()
+
+## El escalon visual del golpe potenciado (RT / cargado / sweet spot) viaja por `apply_look`, que es
+## DUCK TYPING: escribe cada color solo si el efecto expone esa propiedad, y si no la expone no dice
+## nada. O sea que renombrar `fringe_color` en VfxSwordImpact no rompe nada visible en el codigo — el
+## impacto potenciado sale con el filo rojo y la panza en el tomate de siempre, a dos temperaturas, y
+## eso se confunde con "hay que tunear el color". Lo mismo si se pierde `brightness`.
+##
+## Por eso se prueba el resultado y no la existencia: se tinta de verdad y se lee lo que quedo.
+func _check_empowered_look() -> void:
+	var parent := Node3D.new()
+	root.add_child(parent)
+	var packed := load(IMPACT_SCENE) as PackedScene
+	if packed == null:
+		parent.free()
+		return
+	var core := Color(1.0, 0.42, 0.13)
+	var fringe := Color(1.0, 0.11, 0.06)
+	VfxInjector.spawn_impact(packed, parent, Vector3.ZERO, 1.0, true, core, fringe, 1.35)
+	var vfx := parent.get_child(parent.get_child_count() - 1)
+	if vfx == null:
+		_fail("spawn_impact no instancio el efecto al tintarlo.")
+		parent.free()
+		return
+	for prop: String in ["tint_color", "fringe_color", "brightness"]:
+		if not (prop in vfx):
+			_fail("el impacto no expone `%s`: apply_look no puede pintar el golpe potenciado y lo deja igual que un tap." % prop)
+	if ("tint_color" in vfx) and not (vfx.get("tint_color") as Color).is_equal_approx(core):
+		_fail("apply_look no pinto el NUCLEO del tajo (quedo %s, se pedia %s)."
+				% [vfx.get("tint_color"), core])
+	# La mitad que se pierde en silencio: sin esto el filo va rojo y la panza queda tomate.
+	if ("fringe_color" in vfx) and not (vfx.get("fringe_color") as Color).is_equal_approx(fringe):
+		_fail("apply_look no pinto la PANZA del tajo (quedo %s, se pedia %s): el golpe potenciado saldria a dos temperaturas."
+				% [vfx.get("fringe_color"), fringe])
+	if ("brightness" in vfx) and not is_equal_approx(float(vfx.get("brightness")), 1.35):
+		_fail("apply_look no aplico el brillo del golpe potenciado (quedo %s)." % vfx.get("brightness"))
+	parent.free()
+	_check_empowered_length()
+
+## El golpe potenciado se alarga, NO se agranda. `slash_width` es el eje del LARGO del tajo (la Y del
+## nodo escala `across`, y `p.y` es el largo — ver vfx_slash_impact.gdshader), asi que estirar por ahi
+## deja el grosor del filo intacto. La alternativa obvia —subir `scale` del efecto— es uniforme:
+## engorda el filo junto con el largo y el corte pasa a leerse como una mancha.
+##
+## Se prueba porque es duck typing otra vez: si `slash_width` se renombra, el estiron simplemente no
+## ocurre y el golpe caro sale del mismo largo que un tap, sin que nada falle.
+func _check_empowered_length() -> void:
+	var parent := Node3D.new()
+	root.add_child(parent)
+	var packed := load(IMPACT_SCENE) as PackedScene
+	if packed == null:
+		parent.free()
+		return
+	var plain := packed.instantiate()
+	if not ("slash_width" in plain):
+		_fail("el impacto no expone `slash_width`: el golpe potenciado no se puede alargar y sale igual que un tap.")
+		plain.free()
+		parent.free()
+		return
+	var base := float(plain.get("slash_width"))
+	plain.free()
+
+	VfxInjector.spawn_impact(packed, parent, Vector3.ZERO, 1.0, false, Color.WHITE, Color.WHITE,
+			1.0, Vector3.ZERO, 1.0, 2.0)
+	var vfx := parent.get_child(parent.get_child_count() - 1) as Node3D
+	if vfx == null:
+		_fail("spawn_impact no instancio el efecto al alargarlo.")
+		parent.free()
+		return
+	if not is_equal_approx(float(vfx.get("slash_width")), base * 2.0):
+		_fail("`length_scale` no alargo el tajo (slash_width quedo %s, se esperaba %s)."
+				% [vfx.get("slash_width"), base * 2.0])
+	# La otra mitad del contrato: alargar no puede tocar la escala del nodo, que es la que engorda.
+	if not vfx.scale.is_equal_approx(Vector3.ONE):
+		_fail("`length_scale` toco la escala del nodo (%s): eso engorda el grosor del filo, que es lo que hay que conservar."
+				% vfx.scale)
+	parent.free()
 
 ## El caso que importa es el golpe VERTICAL: ahi la tangente es casi Y y un look_at con up = UP se
 ## queda sin base. Si eso pasara, el tajo del launcher saldria con la rotacion del frame anterior.

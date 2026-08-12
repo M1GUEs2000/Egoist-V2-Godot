@@ -1,0 +1,77 @@
+[gd_scene load_steps=8 format=3]
+
+; Banco de pruebas del HUMO DEL OTRO MUNDO (visual/other_world_smoke.gdshader).
+; El humo no existe como escena: lo crea WorldMembership por codigo al quedar fuera de mundo. Esta
+; escena es la unica forma de mirarlo aislado — corrarla con F6 y tunear data/other_world_smoke_tuning.tres.
+;
+; El mundo arranca en LIVING, asi que el sujeto DEAD esta fuera de mundo y humea desde el frame 1.
+; El sujeto LIVING queda solido al lado, de referencia: es el mismo cuerpo visto desde el otro lado.
+
+[ext_resource type="Script" path="res://core/world_membership.gd" id="1_wm"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.04, 0.04, 0.06, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.28, 0.28, 0.36, 1)
+ambient_light_energy = 0.35
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.05
+glow_hdr_threshold = 1.0
+
+[sub_resource type="CapsuleMesh" id="Body"]
+radius = 0.45
+height = 1.8
+
+[sub_resource type="PlaneMesh" id="FloorMesh"]
+size = Vector2(24, 24)
+
+[sub_resource type="StandardMaterial3D" id="FloorMat"]
+albedo_color = Color(0.13, 0.13, 0.16, 1)
+
+[sub_resource type="StandardMaterial3D" id="BodyMat"]
+albedo_color = Color(0.35, 0.35, 0.4, 1)
+
+[node name="VfxSmokeBench" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.7, -0.5, 0.5, 0, 0.7, 0.7, -0.7, -0.5, 0.5, 0, 6, 0)
+light_energy = 0.6
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 0, 2.6, 6.5)
+current = true
+fov = 45.0
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("FloorMesh")
+surface_material_override/0 = SubResource("FloorMat")
+
+; --- El sujeto que humea: afiliado al mundo MUERTO, con el mundo actual en VIVO ---
+[node name="SujetoMuerto" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="SujetoMuerto"]
+mesh = SubResource("Body")
+surface_material_override/0 = SubResource("BodyMat")
+
+[node name="WorldMembership" type="Node" parent="SujetoMuerto"]
+script = ExtResource("1_wm")
+affiliation = 1
+
+; --- Referencia solida: mismo cuerpo, afiliado al mundo actual, sin eco ---
+[node name="SujetoVivo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="SujetoVivo"]
+mesh = SubResource("Body")
+surface_material_override/0 = SubResource("BodyMat")
+
+[node name="WorldMembership" type="Node" parent="SujetoVivo"]
+script = ExtResource("1_wm")
+affiliation = 0

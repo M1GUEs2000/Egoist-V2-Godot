@@ -41,8 +41,19 @@ func try_bounce(input_dir: Vector3) -> bool:
 		_body.set_momentum(Vector3.ZERO)
 		_body.vertical_velocity = t.enemy_bounce_up_speed
 		_body.air_state = Player.AirState.AIRBORNE
+		_body.spawn_traversal_bounce_vfx(_body.global_position, Vector3.UP)
 		_react(Vector3.ZERO)
 		return true
+
+	# El rebote lateral exige input dirigido hacia el enemigo: neutro o alejandose no activa,
+	# asi que el salto sigue de largo hacia el doble salto en vez de forzar un rebote accidental.
+	var flat_input := Vector3(input_dir.x, 0.0, input_dir.z)
+	if flat_input.length_squared() < 0.0001:
+		return false
+	var dir_to_enemy := -flat.normalized()
+	var dot := dir_to_enemy.dot(flat_input.normalized())
+	if dot < 0.0:
+		return false
 
 	_move_lock_until = World.now() + t.enemy_bounce_lock_time
 	flat = flat.normalized()
@@ -57,6 +68,7 @@ func try_bounce(input_dir: Vector3) -> bool:
 	_body.set_momentum(dir + carried)
 	_body.vertical_velocity = t.enemy_bounce_up_speed
 	_body.air_state = Player.AirState.AIRBORNE
+	_body.spawn_traversal_bounce_vfx(_body.global_position - flat * 0.35, flat)
 	_react(flat)
 	return true
 

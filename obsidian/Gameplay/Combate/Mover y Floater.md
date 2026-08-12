@@ -20,7 +20,7 @@ hito: H1
 - El ataque es dueno de la intencion y del tuning: define `MoverSettings` o `FloaterSettings` en su recurso.
 - `Player` y `EnemyBase` son duenos de su fisica: instancian ambos componentes, aplican el resultado en su loop y deciden sus gates de estado.
 - Cada componente solo controla a su propio cuerpo. Un movimiento para Player y Enemy requiere dos solicitudes y, normalmente, dos perfiles distintos.
-- No mezclar estos movimientos con `push`, `slam_arc` o rebotes balisticos: esas rutas conservan trayectoria balistica propia hasta que exista el bouncer planeado.
+- No mezclar estos movimientos con `push`: un arco balistico conserva su solver propio y no es un Mover. Un mismo golpe puede pedir los dos, pero a cuerpos distintos o en momentos distintos; sobre el mismo cuerpo el push cancela el Mover al entrar.
 
 ## Floater
 
@@ -59,7 +59,8 @@ if target is EnemyBase:
 
 ### Reglas de autoridad
 
-- En Player, `request_float` no actua en piso ni mientras un dash es dueno de la vertical. Cancela el salto en curso y fija la vertical inicial en cero para que el hang sea legible.
+- En Player, `request_float` no actua en piso ni mientras un dash es dueno de la vertical. Cancela el salto en curso y fija la vertical inicial en cero **siempre**, suba o caiga el cuerpo, para que el hang se lea como un hitstop real. Sus unicos llamadores son golpes que YA conectaron (air-hit-stall del arma, dash ofensivo): la pausa de la subida es exclusiva de conectar.
+- `request_mover` con un perfil `only_floater` (el hang coreografiado que un paso dispara con su propio timing, conecte o no) solo zanja la vertical si el cuerpo ya estaba cayendo; una subida en curso sigue intacta y el `fall_scale` recien entra cuando el cuerpo llega al apex y empieza a caer. Un Mover con recorrido real (`only_floater = false`) sigue zanjando siempre: necesita partir en cero porque es autoridad exclusiva de la vertical mientras dura.
 - Un salto, wall jump o rebote de enemigo cancela el Floater. Tambien lo cancelan stun, dash, Mover nuevo y movimiento de locomocion que toma autoridad.
 - En Enemy, un Floater no puede levantar ni sostener a alguien con poise intacto: requiere stun, ragdoll o que el golpe haya quebrado la reserva.
 
@@ -116,6 +117,7 @@ if target is EnemyBase:
 | `rt_*_bonus` | Bonos en % de la variante RT sobre los slots de arriba. Ver mas abajo. |
 | `rt_only` | El golpe existe SOLO con RT. Dentro de una secuencia se omite el paso entero sin barra, lo que permite declarar [ataque normal, remate RT] en el mismo auto-chain. |
 | `rt_projectile_enemy_mover` | Launcher que el proyectil aplica al impactar. Quien dispara es el paso (`AttackStep.fires_projectile`), no el cierre del recorrido. |
+| `rt_projectile_enemy_pusher` | Arco balistico que el proyectil aplica al impactar, con su trayectoria como direccion. **Alternativa** al slot de arriba, no acumulativo: el arco cancela el Mover al entrar (ver [[Push]]). |
 | `overrides_air_hit` | El golpe se hace cargo de la vertical del Player: el arma no le aplica encima su air-hit-stall generico. Aplica con RT y sin RT: es regla del gesto, no recompensa. |
 
 > [!warning] Un solo slot por cuerpo, a proposito
@@ -164,7 +166,7 @@ La variante RT de un gesto no es otro perfil: son **bonos en % sobre la misma ba
 Dos cosas quedan afuera del modelo a proposito:
 
 - **El `fall_scale` no lleva %.** `0` es hold total y `0` por cualquier bono sigue siendo `0`; ademas el rango esta clampeado a 0-1, asi que un bono positivo no tendria a donde ir. Si RT tiene que cambiar COMO caes y no solo cuanto, eso es un campo propio.
-- **`rt_projectile_enemy_mover` va a mano.** Es el unico Mover del perfil que no le pertenece al Player, asi que no comparte escala con nada.
+- **Los dos slots del proyectil van a mano.** `rt_projectile_enemy_mover` y `rt_projectile_enemy_pusher` no le pertenecen a ninguno de los dos cuerpos del swing —golpean a un tercero—, asi que no comparten escala con nada.
 
 Un bono se recorta en `0`: `-100` apaga el canal en vez de invertirlo. Distancias y duraciones negativas no significan nada.
 
@@ -189,7 +191,8 @@ Antes de agregar una mecanica, elegir una sola fuente de autoridad por tramo: Mo
 | `data/mover_settings.gd` | Perfil de trayectoria por ataque. |
 | `player/player.gd` | API y ejecucion de Player. |
 | `enemies/enemy_base.gd` | API, gate de poise y ejecucion del Enemy. |
-| `combat/weapons/weapon_base.gd` | Ventana vertical que coordina Player, Enemy e hitbox; aplicador de `AttackMovementProfile`. |
+| `combat/weapons/weapon_base.gd` | Ventana vertical que coordina Player, Enemy e hitbox. Expone `run_attack_movement` y delega en el subsistema de abajo. |
+| `combat/weapons/attack_movement.gd` | **Aplicador real del `AttackMovementProfile`**: resuelve los Movers de los dos cuerpos, aplica los bonos de RT y cobra `BEFORE_DAMAGE` / `ON_HIT` / `WINDOW_END`. Es un nodo hijo del arma; ver [[Armas]] > Donde vive que cosa. *(2026-08-04)* |
 | `data/attack_movement_profile.gd` | Perfil de movimiento de una variante de ataque (agrupa los slots de arriba). |
 
 ## Relacionado

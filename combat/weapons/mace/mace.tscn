@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dv6cue7n7nrdf"]
 
 [ext_resource type="Script" uid="uid://c1rjnwwvq0h0p" path="res://combat/weapons/mace/mace.gd" id="1_mace"]
-[ext_resource type="Resource" uid="uid://y671umdl4mld" path="res://data/mace_tuning.tres" id="2_tuning"]
+[ext_resource type="Resource" uid="uid://y671umdl4mld" path="res://data/weapons/maze/mace_tuning.tres" id="2_tuning"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="3_hitbox"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_handle"]
@@ -20,12 +20,13 @@ height = 0.76
 albedo_color = Color(0.35, 0.36, 0.38, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_mace"]
-size = Vector3(0.8, 0.8, 1.7)
+size = Vector3(1.4702637, 1.3050416, 2.703711)
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_air_disc"]
 radius = 1.6
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_dxisi"]
+size = Vector3(2.7246704, 3.4312134, 2.6123047)
 
 [node name="Maso" type="Node3D" unique_id=703914882]
 script = ExtResource("1_mace")
@@ -37,21 +38,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 [node name="Pivot" type="Node3D" parent="Hand" unique_id=1634085958]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.71)
 
-[node name="HandleMesh" type="MeshInstance3D" parent="Hand/Pivot" groups=["hand_attachment_payload"] unique_id=586591196]
+[node name="HandleMesh" type="MeshInstance3D" parent="Hand/Pivot" unique_id=586591196 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, -0.9583202)
 mesh = SubResource("CylinderMesh_handle")
 surface_material_override/0 = SubResource("Mat_handle")
 
-[node name="HeadMesh" type="MeshInstance3D" parent="Hand/Pivot" groups=["hand_attachment_payload"] unique_id=749881759]
+[node name="HeadMesh" type="MeshInstance3D" parent="Hand/Pivot" unique_id=749881759 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.169717)
 mesh = SubResource("SphereMesh_head")
 surface_material_override/0 = SubResource("Mat_head")
 
-[node name="BladeHitbox" type="Area3D" parent="Hand/Pivot" groups=["hand_attachment_payload"] unique_id=269124499]
+[node name="BladeHitbox" type="Area3D" parent="Hand/Pivot" unique_id=269124499 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.78)
 script = ExtResource("3_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=38448451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02805172, 0.0214293, -0.5018555)
 shape = SubResource("BoxShape3D_mace")
 
 [node name="AirDiscHitbox" type="Area3D" parent="." unique_id=973395872]
@@ -66,6 +68,6 @@ transform = Transform3D(1.23, 0, 0, 0, 0.86602527, -0.6225003, 0, 0.50000024, 1.
 script = ExtResource("3_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="LauncherHitbox" unique_id=254872507]
-transform = Transform3D(1, 0, 0, 0, 0.787, 0, 0, 0, 1, 0, -0.032795757, -0.056803823)
+transform = Transform3D(1, 0, 0, 0, 0.787, -2.3841858e-07, 0, -2.9802322e-08, 1, 0.07528684, -0.31997105, -0.86295617)
 shape = SubResource("BoxShape3D_dxisi")
 debug_color = Color(0.6117647, 0.39607844, 0, 0.8117647)

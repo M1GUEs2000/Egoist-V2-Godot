@@ -1,7 +1,17 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
 [ext_resource type="PackedScene" path="res://ui/action_loadout_menu.tscn" id="2_loadout"]
+
+[sub_resource type="FontVariation" id="FontVariation_boost"]
+variation_embolden = 1.0
+
+[sub_resource type="LabelSettings" id="LabelSettings_boost"]
+font = SubResource("FontVariation_boost")
+font_size = 48
+font_color = Color(1, 1, 1, 1)
+outline_size = 8
+outline_color = Color(0, 0, 0, 1)
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -82,5 +92,17 @@ vertical_alignment = 1
 
 [node name="StateLabel" type="Label" parent="Root/VBox"]
 text = "Estado: PLAYING"
+
+[node name="MeterBoostLabel" type="Label" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_right = -18.0
+offset_top = 90.0
+offset_bottom = 150.0
+mouse_filter = 2
+text = "0"
+label_settings = SubResource("LabelSettings_boost")
+horizontal_alignment = 2
 
 [node name="ActionLoadoutMenu" parent="." instance=ExtResource("2_loadout")]

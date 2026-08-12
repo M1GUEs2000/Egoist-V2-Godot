@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1_parry")
-cyan_emission_energy = 1.0
+cyan_emission_energy = 2.0

@@ -87,6 +87,22 @@ class_name WeaponTuning extends Resource
 ## Cuanto suben flotando, en m/s.
 @export var sweet_spot_particle_rise_speed := 1.6
 
+@export_subgroup("Estallido de activacion")
+# El aura de arriba PROMETE la ventana; esto la CUMPLE. Sale una sola vez, en el instante en que el
+# cargado se solto dentro de la ventana (WeaponBase.arm_sweet_spot), y no depende de que el golpe
+# conecte: premia la destreza del timing, que ya ocurrio.
+## Estallido que sale del centro del Player al soltar un cargado en sweet spot. null = sin estallido
+## (queda solo el aura de la hoja). Mismo contrato que hit_vfx_scene (one_shot/play()/finished).
+@export var sweet_spot_vfx_scene: PackedScene
+## Escala del estallido. La escena ya nace grande a proposito; esto la ajusta por arma.
+## OJO: el efecto esta hecho de lineas MAS finas que el estallido de choque, asi que su piso de
+## legibilidad es mas alto — por debajo de ~1.0 los aros caen debajo del pixel y solo queda una
+## mancha (lo vigila tools/check_clash_vfx.gd).
+@export_range(0.5, 4.0, 0.05) var sweet_spot_vfx_scale := 1.0
+## Donde sale, relativo al Player (su origen esta en los PIES). Al centro del cuerpo: la energia
+## sale de él, no del suelo ni de la hoja.
+@export var sweet_spot_vfx_offset := Vector3(0.0, 0.9, 0.0)
+
 @export_group("VFX de impacto")
 ## Efecto (ParticleBurstVFX, FlipbookVFX o Binbun) que se instancia en cada golpe conectado.
 ## null = sin VFX. Contrato: one_shot/play()/finished (ver VfxInjector).
@@ -101,6 +117,56 @@ class_name WeaponTuning extends Resource
 ## y lee como que salio "donde quiso". El golpe se ve DENTRO del cuerpo; la hoja sigue mandando en la
 ## ORIENTACION, que es lo que tiene que ser exacto.
 @export_range(0.0, 1.0) var hit_vfx_inset := 0.45
+
+@export_subgroup("Golpe potenciado (RT / cargado)")
+# Un golpe que costo barra o que salio con RT ya pega mas y empuja mas (ver AttackGlue.is_empowered_hit),
+# pero se veia EXACTAMENTE igual que un tap suelto. Esto le da el escalon visual: mas grande y mas
+# rojo. Es el mismo trio que mira `is_empowered_hit()` —cargado, RT y sweet spot—, o sea que no hay
+# una regla nueva que aprender: si el golpe vale mas, se ve mas.
+## Apaga el escalon visual del golpe potenciado: todos los impactos salen iguales.
+@export var hit_vfx_empowered_enabled := true
+## Cuanto MAS LARGO sale el tajo potenciado. Estira SOLO el largo (multiplica `slash_width`, que en
+## el shader es el eje del largo): el grosor del filo queda igual, asi que el corte se alarga en vez
+## de engordar. No es escala uniforme a proposito — un tajo mas gordo lee como mancha, no como un
+## golpe mas fuerte. Un arma cuyo impacto no tenga tajo (el Mazo) lo ignora.
+@export_range(1.0, 4.0, 0.05) var hit_vfx_empowered_length := 1.6
+## Nucleo del tajo (el filo) en un golpe potenciado. Mas rojo que el amarillo normal.
+@export var hit_vfx_empowered_tint := Color(1.0, 0.42, 0.13)
+## Panza del tajo en un golpe potenciado. Va mas rojo todavia que el nucleo: el degrade entre los dos
+## es lo que le da temperatura al corte (un arma sin panza, como el Mazo, lo ignora).
+@export var hit_vfx_empowered_fringe := Color(1.0, 0.11, 0.06)
+## Brillo del impacto potenciado. Es ABSOLUTO, no multiplica: pisa el `brightness` de la escena del
+## efecto. Ojo — si subis el de la escena (hoy vfx_sword_impact esta en 1.0), subi tambien este o el
+## golpe caro va a quemar MENOS que el normal.
+@export_range(0.1, 6.0, 0.05) var hit_vfx_empowered_brightness := 1.35
+
+@export_group("VFX de push")
+# Un push no es un golpe mas: el cuerpo SALE DISPARADO. Por eso tiene efecto propio y no alcanza
+# con el de impacto — este sale solo en el golpe que empuja, encima del cuerpo empujado, y marca
+# el punto del que arranco el arco.
+## Estallido que se instancia sobre CADA cuerpo que este golpe empuja. null = sin VFX. Mismo
+## contrato que hit_vfx_scene (one_shot/play()/finished, ver VfxInjector).
+@export var push_vfx_scene: PackedScene
+## Escala del estallido de push al instanciarse. Mas grande que el de impacto: el push mueve mas.
+@export var push_vfx_scale := 1.9
+## Cuanto se HUNDE el estallido en el cuerpo empujado: 0 lo deja DONDE EL ARMA LO AGARRO (sobre la
+## piel de la mesh), 1 lo manda al centro. Mismo criterio que hit_vfx_inset pero knob aparte, porque
+## los dos efectos quieren cosas opuestas: el impacto se hunde para leer como un golpe DENTRO del
+## cuerpo, y el push tiene que quedarse en el contacto — es la puerta por la que el enemigo sale
+## disparado, y hundido en el centro se lee como que el estallido lo sigue en vez de marcar de donde
+## arranco (ver WeaponBase._push_vfx_point).
+@export_range(0.0, 1.0) var push_vfx_inset := 0.0
+
+@export_group("VFX de parry")
+## Efecto que se instancia al conectar un parry (contacto de la hoja con la hurtbox dentro de la
+## ventana). null = sin VFX. Solo dispara en el parry melee — el deflect de proyectil no lo usa
+## (ver WeaponBase._on_parried). Mismo contrato que hit_vfx_scene (one_shot/play()/finished).
+@export var parry_vfx_scene: PackedScene
+## Escala del VFX de parry al instanciarse.
+@export var parry_vfx_scale := 1.0
+## Multiplica la duracion del VFX de parry (si expone `duration`), sin tocar la escena compartida.
+## 1.0 = duracion original.
+@export var parry_vfx_duration_scale := 1.0
 
 ## True si un hold sostenido `held` segundos cae dentro de la ventana de sweet spot.
 ## sweet_spot_duration <= 0 desactiva el sweet spot del arma entera.

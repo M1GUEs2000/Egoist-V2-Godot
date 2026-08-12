@@ -6,9 +6,10 @@ class_name PlayerArm extends Node
 ## - Combate: golpea al target del lock-on pasivo (lockeado si hay uno, si no el más cercano en
 ##   el cono de mira — mismo target que usa PlayerLocomotion para el snap del golpe normal). Daño
 ##   y poise bajos; genera meter propio y bajo al conectar. Gasta una carga de una reserva de
-##   `max_taps` que se regenera sola de a una cada `cooldown_duration` (ver _refresh_regen). No pega
-##   mas rapido que `tuning.tap_cadence`: mashear no acelera, encola los taps de mas en vez de
-##   perderlos (hasta agotar max_taps).
+##   `max_taps`: cada golpe dispara el paso de `tuning.tap_sequence` en esa posicion (pum, pum, pum).
+##   La reserva se regenera ENTERA de una sola vez, `cooldown_duration` segundos despues de gastar
+##   la ultima carga (ver _refresh_regen). No pega mas rapido que `tuning.tap_cadence`: mashear no
+##   acelera, encola los taps de mas en vez de perderlos (hasta agotar max_taps).
 ## - Traversal: si no hay enemigo en el cono de combate, marca el bloque de dash (verde) más
 ##   cercano en su propio cono/rango (`tuning.traversal_lock_*`) y, al tap, teletransporta al
 ##   jugador encima y lo activa (mismo efecto que golpearlo). No gasta tap ni entra en el
@@ -21,8 +22,8 @@ class_name PlayerArm extends Node
 signal taps_changed(available: int, max_taps: int)
 
 var _taps_used := 0
-## Instante en que vuelve el proximo golpe. No es un bloqueo tras agotarse: arranca apenas
-## `_taps_used` sube de 0 y se re-arma solo mientras queden golpes por devolver (ver _refresh_regen).
+## Instante en que vuelve la reserva entera. Solo se arma cuando `_taps_used` llega a `max_taps`
+## (la ultima carga gastada); usar 1 o 2 y parar no dispara ningun reloj (ver _refresh_regen).
 var _regen_at := -999.0
 var _traversal_cooldown_until := -999.0
 var _player: Player
@@ -36,6 +37,11 @@ var _next_tap_ready_at := -999.0
 
 @onready var _hitbox: Hitbox = $ArmHitbox
 @onready var _marker: MeshInstance3D = $ArmMarker
+
+## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
+## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
+## WeaponBase, asi que no hay donde mas guardar "que paso conecto" entre begin_swing y el landed.
+var _current_movement: AttackMovementProfile
 
 func _ready() -> void:
 	if tuning == null:
@@ -70,19 +76,17 @@ func taps_available() -> int:
 func max_taps() -> int:
 	return tuning.max_taps
 
-## Regeneracion de golpes: NO es un bloqueo que empieza al quedarte en cero. Basta con no estar
-## completo para que corra el reloj, y cada `cooldown_duration` vuelve UN golpe; si todavia falta
-## alguno, el reloj se re-arma solo. Gastar mientras corre no lo reinicia (el reloj es de la carga
-## que se esta regenerando, no del ultimo apreton).
+## Regeneracion de golpes: ES un bloqueo por agotamiento a proposito. Gastar 1 o 2 cargas y parar
+## no arranca ningun reloj (te quedas con la reserva parcial hasta la proxima vez que la vacies
+## del todo); solo gastar la ULTIMA carga arma `_regen_at` (ver _tap_enemy). Al cumplirse vuelve
+## la reserva ENTERA de una, no de a una.
 ## Vive en _process y NO dentro de _tap_enemy: el guard de _try_tap corta antes de llegar a pegar
 ## cuando no hay margen, asi que si la recuperacion dependiera de un tap el brazo quedaria muerto
 ## para siempre al agotarse.
 func _refresh_regen() -> void:
-	if _taps_used <= 0 or World.now() < _regen_at:
+	if _taps_used < tuning.max_taps or World.now() < _regen_at:
 		return
-	_taps_used -= 1
-	if _taps_used > 0:
-		_regen_at = World.now() + tuning.cooldown_duration
+	_taps_used = 0
 	_notify_taps()
 
 func _notify_taps() -> void:
@@ -183,41 +187,41 @@ func _fire_tap(target: EnemyBase) -> void:
 func _tap_enemy(target: EnemyBase) -> void:
 	if _taps_used >= tuning.max_taps:
 		return  # sin margen: la recuperacion la hace _refresh_regen, no este camino
+	var sequence := tuning.tap_sequence
+	if sequence == null or sequence.steps.is_empty():
+		return  # sin secuencia no hay golpe: no se gasta carga por algo que no sale
+	var step: AttackStep = sequence.steps[_taps_used % sequence.steps.size()]
 
 	# Se gasta el tap ACA (antes del await): si no, taps mas rapidos que el paso se
 	# colarian todos antes de que el primero llegue a incrementar el contador.
 	_taps_used += 1
-	if _taps_used == 1:
-		# Se acaba de romper el full: arranca el reloj de regeneracion. Los gastos siguientes NO lo
-		# reinician — si no, mashear congelaba la recarga y volvia a ser un bloqueo por agotamiento.
+	if _taps_used >= tuning.max_taps:
+		# Se acaba de gastar la ULTIMA carga: recien ahi arranca el reloj de regeneracion (ver
+		# _refresh_regen). Gastar la 1ra o la 2da no lo arma.
 		_regen_at = World.now() + tuning.cooldown_duration
 	_notify_taps()
 
 	_swing_id += 1
-	_run_tap_sequence(target, tuning.resolved_tap_sequence(), _swing_id)
+	_run_tap_step(target, sequence, step, _swing_id)
 
-## El Brazo no tiene animacion: su secuencia reproduce pasos mecanicos y conserva el contrato
-## original de cada tap: abre el hitbox sobre el target, espera su ventana y lo cierra solo si no
-## empezo un tap nuevo. La secuencia solo declara cuantos pasos hay y cuanto dura cada uno.
-func _run_tap_sequence(target: EnemyBase, sequence: AttackSequence, id: int) -> void:
-	if sequence == null:
+## Un golpe = un paso de `tap_sequence`, sin repeat: cada press dispara UN paso (elegido por
+## posicion en la reserva, ver _tap_enemy), no una vuelta completa como antes. Abre el hitbox
+## sobre el target, espera su ventana y lo cierra solo si no empezo un tap nuevo mientras tanto.
+func _run_tap_step(target: EnemyBase, sequence: AttackSequence, step: AttackStep, id: int) -> void:
+	if not is_instance_valid(target):
 		return
-	for step in sequence.steps:
-		for _pass_index in step.repeat:
-			if not is_instance_valid(target):
-				return
-			_begin_tap_sequence_step(target, step)
-			var duration: float = sequence.step_time if sequence.step_time > 0.0 else 0.1
-			await get_tree().create_timer(maxf(0.01, duration)).timeout
-			if id != _swing_id:
-				return
-			_hitbox.end_swing()
-
-func _begin_tap_sequence_step(target: EnemyBase, step: AttackStep) -> void:
-	_hitbox.damage = tuning.damage * step.damage_scale
-	_hitbox.stun = step.stun if step.stun != null else tuning.stun
+	var profile: StunSettings = step.stun if step.stun != null else tuning.stun
+	var base_damage := tuning.damage if profile == null or profile.damage < 0.0 else profile.damage
+	_hitbox.damage = base_damage * step.damage_scale
+	_hitbox.stun = profile
+	_current_movement = step.movement
 	_hitbox.global_position = target.global_position
 	_hitbox.begin_swing()
+	var duration: float = sequence.step_time if sequence.step_time > 0.0 else 0.1
+	await get_tree().create_timer(maxf(0.01, duration)).timeout
+	if id != _swing_id:
+		return
+	_hitbox.end_swing()
 
 ## Empuja al jugador hacia el bloque de dash marcado (dash forzado, ver PlayerDash.force_dash,
 ## a lo largo de `tuning.teleport_duration` segundos) y lo activa al llegar (mismo efecto que
@@ -274,33 +278,66 @@ func _resolve_target() -> EnemyBase:
 	return _player.lock_on.nearest_in_cone(_player.forward())
 
 func _on_hit(hurtbox: Hurtbox, _died: bool) -> void:
-	_apply_universal_float(hurtbox)
+	_apply_step_movement(hurtbox)
 	if _player.meter != null:
 		_player.meter.gain_bars(tuning.meter_gain_on_hit)
+	# El Brazo es UN gesto para la variedad: no se desglosa por golpe como los kinds de un arma.
+	if _player.meter_boost != null:
+		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
 
-## El Brazo no tiene un hang propio: al conectar pide Floater para ambos cuerpos, con perfiles
-## tuneables e independientes. El Enemy solo acepta su solicitud si ya esta aereo y quebrado.
-func _apply_universal_float(hurtbox: Hurtbox) -> void:
-	var player_float := tuning.air_player_floater
-	if player_float != null and player_float.duration > 0.0:
-		# Mantiene el freno horizontal ya tuneado del Brazo; su parte vertical solo inicia Floater.
-		_player.register_arm_air_hit(player_float.duration, player_float.fall_scale,
-				tuning.air_horizontal_keep)
+## El Brazo no tiene un Floater universal propio: el hang de cada golpe sale de
+## `step.movement.player_travel.float_duration` / `enemy_travel.float_duration`, igual que en la
+## Espada (ver AttackMovementProfile). Un Mover con distance 0 corre un frame y detona su Floater
+## al terminar (ver Mover._finish), asi que "colgar sin viajar" es simplemente distance = 0.
+func _apply_step_movement(hurtbox: Hurtbox) -> void:
+	if _current_movement == null:
+		return
+	var player_travel := _resolve_mover(_current_movement.player_travel)
+	if player_travel != null:
+		_player.request_mover(player_travel)
 
-	var enemy_float := tuning.air_enemy_floater
-	if enemy_float == null or enemy_float.duration <= 0.0:
+	var enemy_travel := _resolve_mover(_current_movement.enemy_travel)
+	if enemy_travel == null:
 		return
 	var target: Node = hurtbox.owner_node
 	if target is EnemyBase:
-		(target as EnemyBase).request_float(enemy_float.duration, enemy_float.fall_scale)
-	elif target.has_method("request_float"):
-		target.call("request_float", enemy_float.duration, enemy_float.fall_scale)
+		(target as EnemyBase).request_mover(enemy_travel)
+	elif target.has_method("request_mover"):
+		target.call("request_mover", enemy_travel)
 
-## Mismo VFX que el aura, pero one-shot y clavado en el punto de impacto (se agrega al mundo, no
-## al brazo, para que se quede quieto). Se auto-libera al terminar. Solo visual.
+## Clona el MoverSettings y resuelve la direccion contra el facing del Player (ver
+## MoverSettings.Direction: FORWARD/BACK SIEMPRE se leen contra "tu adelante", tambien para el
+## Enemy). Sin RT: el Brazo todavia no tiene variante con meter, asi que no hay bonos que aplicar
+## (a diferencia de AttackMovement._resolve_mover, que si los tiene).
+func _resolve_mover(settings: MoverSettings) -> MoverSettings:
+	if settings == null:
+		return null
+	var aimed := settings.direction_vector(_player.forward())
+	if aimed.length_squared() < 0.0001:
+		return null
+	var resolved := settings.duplicate() as MoverSettings
+	resolved.aimed_direction = aimed
+	return resolved
+
+## One-shot clavado en el punto de impacto. Con `hit_vfx_scene` es el zarpazo propio del Brazo, que
+## cuelga del ENEMIGO (lo acompana si el golpe lo mueve) y se ubica contra la caja de sus meshes
+## visibles, igual que el tajo de la Espada. Sin el, cae al VFX del aura pegado al mundo.
 func _spawn_impact_vfx(hurtbox: Hurtbox) -> void:
 	var at := hurtbox.global_position if hurtbox != null else _hitbox.global_position
-	VfxInjector.spawn_impact(tuning.vfx_scene, _player.get_parent(), at, tuning.vfx_impact_scale,
-			tuning.vfx_tint, tuning.vfx_primary_color, tuning.vfx_secondary_color,
-			tuning.vfx_emission)
+	if tuning.hit_vfx_scene == null:
+		VfxInjector.spawn_impact(tuning.vfx_scene, _player.get_parent(), at, tuning.vfx_impact_scale,
+				tuning.vfx_tint, tuning.vfx_primary_color, tuning.vfx_secondary_color,
+				tuning.vfx_emission)
+		return
+	var host := (hurtbox.owner_node if hurtbox != null else null) as Node3D
+	var parent: Node = host if host != null else _player.get_parent()
+	var bounds := VfxInjector.visible_bounds(host, at)
+	var contact := VfxInjector.clamp_to_bounds(at, bounds)
+	var point := contact.lerp(bounds.get_center(), clampf(tuning.hit_vfx_inset, 0.0, 1.0))
+	# El zarpazo no tiene swing: su eje es el LATERAL del jugador, que es lo que deja los dos tajos
+	# cruzados de frente a la camara. Con el forward el eje apuntaria a la camara y la X se veria de
+	# canto (el billboard cilindrico se queda sin plano, ver vfx_slash_impact.gdshader).
+	var aim := _player.global_basis.x.normalized()
+	VfxInjector.spawn_impact(tuning.hit_vfx_scene, parent, point, tuning.hit_vfx_scale,
+			false, Color.WHITE, Color.WHITE, 1.0, aim)

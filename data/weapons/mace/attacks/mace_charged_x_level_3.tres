@@ -1,0 +1,114 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://bx4qmnw0hs2ry"]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="6_stun"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="7_push"]
+
+[sub_resource type="Resource" id="Resource_clip_spin"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 1.3
+end_time = 2.0
+
+[sub_resource type="Resource" id="Resource_mover_plain_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_plain_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_plain"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_plain_player")
+enemy_travel = SubResource("Resource_mover_plain_enemy")
+
+[sub_resource type="Resource" id="Resource_stun_plain"]
+script = ExtResource("6_stun")
+poise_damage = 6.0
+airborne = 0.9
+meter_gain_on_hit = 1.0
+damage = 1.0
+
+[sub_resource type="Resource" id="Resource_step_plain"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_spin")
+stun = SubResource("Resource_stun_plain")
+movement = SubResource("Resource_movement_plain")
+repeat = 2
+repeat_with_meter = 0
+advances = false
+
+[sub_resource type="Resource" id="Resource_mover_freeze_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_freeze_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_freeze"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_freeze_player")
+enemy_travel = SubResource("Resource_mover_freeze_enemy")
+
+[sub_resource type="Resource" id="Resource_stun_freeze"]
+script = ExtResource("6_stun")
+poise_damage = 12.0
+grounded = 1.4
+airborne = 1.4
+damage = 0.0
+
+[sub_resource type="Resource" id="Resource_step_freeze"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_spin")
+stun = SubResource("Resource_stun_freeze")
+movement = SubResource("Resource_movement_freeze")
+repeat = 0
+repeat_with_meter = 5
+advances = false
+
+[sub_resource type="Resource" id="Resource_push_final"]
+script = ExtResource("7_push")
+angle_degrees = 34.0
+initial_speed = 26.644129
+acceleration = -40.0
+
+[sub_resource type="Resource" id="Resource_mover_final_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_final_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_final"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_final_player")
+enemy_travel = SubResource("Resource_mover_final_enemy")
+enemy_push = SubResource("Resource_push_final")
+enemy_push_at = 0.5
+
+[sub_resource type="Resource" id="Resource_stun_final"]
+script = ExtResource("6_stun")
+poise_damage = 6.0
+airborne = 0.9
+meter_gain_on_hit = 1.0
+damage = 3.0
+
+[sub_resource type="Resource" id="Resource_step_final"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_spin")
+stun = SubResource("Resource_stun_final")
+movement = SubResource("Resource_movement_final")
+advances = false
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_plain"), SubResource("Resource_step_freeze"), SubResource("Resource_step_final")])
+step_time = 0.4
+auto_chain = true

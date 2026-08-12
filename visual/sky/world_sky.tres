@@ -1,0 +1,6 @@
+[gd_resource type="Sky" format=3 uid="uid://ftury73mhhjv"]
+
+[ext_resource type="Material" uid="uid://cabjcn131r18t" path="res://visual/sky/world_sky_material.tres" id="1_5wkkq"]
+
+[resource]
+sky_material = ExtResource("1_5wkkq")

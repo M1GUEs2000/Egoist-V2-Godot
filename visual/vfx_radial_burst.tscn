@@ -1,0 +1,93 @@
+[gd_scene format=3 uid="uid://cq3cvr183bkkn"]
+
+[ext_resource type="Script" uid="uid://c4kfq8atriftj" path="res://visual/vfx_radial_burst.gd" id="1_script"]
+[ext_resource type="Material" uid="uid://8qeawtvamomo" path="res://visual/vfx_radial_burst_material.tres" id="2_core_mat"]
+
+[sub_resource type="Gradient" id="Grad_core"]
+offsets = PackedFloat32Array(0, 0.4675615, 1)
+colors = PackedColorArray(0.65, 1, 0.75, 1, 0.43520683, 0.8533672, 0.875821, 1, 0.072682075, 0.5543789, 0.7250978, 1)
+
+[sub_resource type="Curve" id="Curve_core_scale"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(0.52141327, 0.57926834), 1.6365296, 1.6365296, 0, 0, Vector2(1, 1.15), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="QuadMesh" id="QM_core"]
+
+[sub_resource type="Gradient" id="Grad_spark_fade"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GT_spark_fade"]
+gradient = SubResource("Grad_spark_fade")
+
+[sub_resource type="Curve" id="Curve_spark_scale"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.55, 0.8), 0.0, 0.0, 0, 0, Vector2(1, 0.15), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CT_spark_scale"]
+curve = SubResource("Curve_spark_scale")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_sparks"]
+resource_local_to_scene = true
+emission_shape = 6
+emission_ring_axis = Vector3(0, 0, 1)
+emission_ring_height = 0.04
+emission_ring_radius = 0.36
+emission_ring_inner_radius = 0.26
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 0.4
+initial_velocity_max = 1.6
+radial_velocity_min = 3.5
+radial_velocity_max = 9.0
+gravity = Vector3(0, -9, 0)
+damping_min = 4.0
+damping_max = 9.0
+scale_min = 0.55
+scale_max = 1.4
+scale_curve = SubResource("CT_spark_scale")
+color_ramp = SubResource("GT_spark_fade")
+
+[sub_resource type="StandardMaterial3D" id="SM_spark"]
+resource_local_to_scene = true
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.072682075, 0.5543789, 0.7250978, 1)
+disable_receive_shadows = true
+
+[sub_resource type="QuadMesh" id="QM_spark"]
+material = SubResource("SM_spark")
+size = Vector2(0.055, 0.34)
+
+[node name="VfxRadialBurst" type="Node3D" unique_id=1604163534]
+script = ExtResource("1_script")
+duration = 0.18
+gradient = SubResource("Grad_core")
+core_scale = SubResource("Curve_core_scale")
+core_size = 1.5
+rim_spike_count = 10
+rim_spike_radius = 0.43
+rim_spike_depth = 0.8
+rim_spike_min_length = 0.36
+rim_spike_max_length = 1.18
+spark_amount = 20
+
+[node name="Core" type="MeshInstance3D" parent="." unique_id=1508287115]
+transform = Transform3D(1.7249999, 0, 0, 0, 1.7249999, 0, 0, 0, 1.7249999, 0, 0, 0)
+material_override = ExtResource("2_core_mat")
+cast_shadow = 0
+mesh = SubResource("QM_core")
+
+[node name="Sparks" type="GPUParticles3D" parent="." unique_id=55842144]
+cast_shadow = 0
+emitting = false
+amount = 20
+lifetime = 0.45
+one_shot = true
+explosiveness = 1.0
+transform_align = 3
+process_material = SubResource("PPM_sparks")
+draw_pass_1 = SubResource("QM_spark")

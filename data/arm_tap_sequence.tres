@@ -4,29 +4,117 @@
 [ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="2_sequence"]
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="3_axn7w"]
 [ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_im3af"]
-
-[sub_resource type="Resource" id="Resource_p201h"]
-script = ExtResource("3_axn7w")
-direction = 2
-distance = 0.5
-stop_on = 15
-float_duration = 0.1
-float_fall_scale = 0.2
-metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="5_im3af"]
 
 [sub_resource type="Resource" id="Resource_tvm5x"]
+script = ExtResource("3_axn7w")
+only_floater = true
+direction = 2
+distance = 0.1
+float_duration = 0.1
+float_fall_scale = 0.5
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_uc55p"]
+script = ExtResource("3_axn7w")
+only_floater = true
+direction = 2
+distance = 0.0
+float_duration = 0.1
+float_fall_scale = 0.5
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_hq5p0"]
 script = ExtResource("4_im3af")
-enemy_travel = SubResource("Resource_p201h")
+player_travel = SubResource("Resource_uc55p")
+enemy_travel = SubResource("Resource_tvm5x")
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
-[sub_resource type="Resource" id="Resource_tap"]
+[sub_resource type="Resource" id="Resource_qsi3x"]
+script = ExtResource("5_im3af")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_tap_1"]
 script = ExtResource("1_step")
-movement = SubResource("Resource_tvm5x")
-repeat = 3
+stun = SubResource("Resource_qsi3x")
+movement = SubResource("Resource_hq5p0")
+
+[sub_resource type="Resource" id="Resource_eho2p"]
+script = ExtResource("3_axn7w")
+only_floater = true
+direction = 2
+distance = 0.1
+float_duration = 0.1
+float_fall_scale = 0.5
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_v3klc"]
+script = ExtResource("3_axn7w")
+only_floater = true
+direction = 2
+distance = 0.1
+float_duration = 0.1
+float_fall_scale = 0.5
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_p201h"]
+script = ExtResource("4_im3af")
+player_travel = SubResource("Resource_v3klc")
+enemy_travel = SubResource("Resource_eho2p")
+metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+
+[sub_resource type="Resource" id="Resource_cyevq"]
+script = ExtResource("5_im3af")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_tap_2"]
+script = ExtResource("1_step")
+stun = SubResource("Resource_cyevq")
+movement = SubResource("Resource_p201h")
 advances = false
+
+[sub_resource type="Resource" id="Resource_b45p2"]
+script = ExtResource("3_axn7w")
+only_floater = true
+direction = 2
+distance = 0.1
+float_duration = 0.1
+float_fall_scale = 0.5
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_g7qug"]
+script = ExtResource("3_axn7w")
+only_floater = true
+distance = 0.1
+float_duration = 0.1
+float_fall_scale = 0.5
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_5xdmx"]
+script = ExtResource("4_im3af")
+player_travel = SubResource("Resource_g7qug")
+enemy_travel = SubResource("Resource_b45p2")
+metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+
+[sub_resource type="Resource" id="Resource_gae2c"]
+script = ExtResource("5_im3af")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_tap_3"]
+script = ExtResource("1_step")
+stun = SubResource("Resource_gae2c")
+movement = SubResource("Resource_5xdmx")
 
 [resource]
 script = ExtResource("2_sequence")
-steps = Array[ExtResource("1_step")]([SubResource("Resource_tap")])
+steps = Array[ExtResource("1_step")]([SubResource("Resource_tap_1"), SubResource("Resource_tap_2"), SubResource("Resource_tap_3")])
 step_time = 0.1
-recovery = 0.0

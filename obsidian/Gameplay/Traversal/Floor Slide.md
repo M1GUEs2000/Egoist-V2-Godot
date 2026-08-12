@@ -6,15 +6,38 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E1
+system_status: E2
 hito: H1
 ---
 
 # Floor Slide
 
-Deslizamiento de suelo **por plataforma**: una plataforma marcada permite deslizar, el resto es
-suelo normal. Modulo inyectable hermano de [[Wall Slide y Wall Jump|wall slide]] (`PlayerFloorSlide`,
-nodo hijo `FloorSlide` del player). *(2026-07-14)*
+Deslizamiento de suelo del player. Modulo inyectable hermano de [[Wall Slide y Wall Jump|wall slide]]
+(`PlayerFloorSlide`, nodo hijo `FloorSlide` del player), con **dos vias de entrada** que comparten
+toda la maquinaria y se diferencian solo en que dispara cada una:
+
+| Via | Entra cuando | Para que |
+|---|---|---|
+| **Por plataforma** | se pisa una `FloorSlideSurface` con su `.tres` | hielo y toboganes: la plataforma decide |
+| **Por exceso de velocidad** | se toca suelo por encima de `min_enter_speed` | el **regulador**: devuelve al jugador a `move_speed` sin frenarlo de golpe |
+
+La plataforma tiene prioridad: si hay superficie bajo los pies manda su tuning. *(2026-08-04)*
+
+## Regulador por exceso de velocidad
+
+Evita salir disparado tras encadenar impulsos. Su tuning es `data/momentum_slide.tres`, asignado al
+export `momentum_tuning` del nodo `FloorSlide` (null = sin regulador; el exceso solo se drena por
+`momentum_bleed_*`).
+
+- **Solo actua en suelo.** En el aire no interviene, y se re-engancha cada vez que se toca piso por
+  encima del umbral: saltar pausa el regulador, no lo esquiva.
+- Al enganchar **consume el `bump_velocity`**: el slide pasa a ser dueño del horizontal, asi no
+  quedan dos frenos actuando sobre la misma velocidad (ver [[Momentum y Bump]]).
+- **Suelta** al bajar a `move_speed`, o al umbral de entrada si ese quedo mas bajo — un umbral por
+  debajo de `move_speed` engancha y corta en el frame siguiente, que se ve igual que no entrar nunca.
+  Para que el regulador regule, el umbral va **por encima** de `move_speed`.
+- Saltar durante el slide conserva `jump_momentum_keep` de la velocidad que se lleva **en ese
+  momento**, ya frenada — no el pico de entrada.
 
 ## Como se marca una plataforma
 
@@ -31,9 +54,10 @@ jugador tras `move_and_slide` (filtra colisiones con `normal.y > 0.5` = suelo, n
 Una sola formula cubre hielo y rampa: el termino de pendiente se calcula desde la normal del suelo,
 que en plataforma plana es vertical y se anula solo.
 
-- **Enganche**: estar en el suelo de una `FloorSlideSurface` + velocidad horizontal ≥ `min_enter_speed`.
-  Mientras desliza, el modulo es el **dueño del horizontal** del jugador (reemplaza la locomocion
-  normal), igual que el wall slide manda mientras esta pegado.
+- **Enganche**: tocar suelo con velocidad horizontal ≥ `min_enter_speed` (sobre una
+  `FloorSlideSurface`, o en cualquier suelo si hay regulador). Mientras desliza, el modulo es el
+  **dueño del horizontal** del jugador (reemplaza la locomocion normal), igual que el wall slide
+  manda mientras esta pegado.
 - **Pendiente** (`slope_accel`, tope `max_speed`): empuja cuesta abajo segun la inclinacion. En plano
   no hace nada → queda hielo puro.
 - **Friccion** (`friction`): cuanto frena el slide por si solo. 0 = hielo (no frena nunca).
@@ -51,19 +75,23 @@ Saltar desde el floor slide **conserva `jump_momentum_keep`** (0-1) de la veloci
 momentum aereo: 0 = el salto sale limpio, 1 = te llevas todo el slide al aire. Es el knob que pediste
 para elegir con cuanto te quedas al saltar.
 
+## Animacion
+
+Usa los mismos tres clips que el wall slide (`Slide_Start` → loop → `Slide_Exit`), derecho sobre el
+forward normal del player en vez de acostado contra la pared. Detalle de clips en [[Player]].
+
 ## Tuning
 
-`FloorSlideTuning` (`data/floor_slide_tuning.gd`), instancia de ejemplo `data/floor_slide_ice.tres`.
-Knobs: `min_enter_speed`, `max_speed`, `slope_accel`, `friction`, `steer_control`, `steer_accel`,
-`jump_momentum_keep`. Todos con comentario `##` de tooltip en el inspector.
+`FloorSlideTuning` (`data/floor_slide_tuning.gd`). Instancias: `data/floor_slide_ice.tres` (hielo por
+plataforma) y `data/momentum_slide.tres` (el regulador). Knobs: `min_enter_speed`, `max_speed`,
+`slope_accel`, `friction`, `steer_control`, `steer_accel`, `jump_momentum_keep`. Todos con comentario
+`##` de tooltip en el inspector; los valores vigentes viven en los `.tres`, no en esta nota.
 
 ## Verificacion
 
 Probe de regresion headless: `world/floor_slide_probe.tscn` (plataforma plana de hielo, lanza al
-player con momentum y cuenta transiciones del estado de slide + frames deslizando).
-
-**Estado E0**: recien construido. Falta correr headless/probe y validarlo jugando (feel de friccion,
-pendiente, control y retencion al saltar). Los knobs existen pero la direccion del feel es desconocida.
+player con momentum y cuenta transiciones del estado de slide + frames deslizando). Cubre la via por
+plataforma; el regulador todavia no tiene probe propio.
 
 ## Pendiente / deferido
 

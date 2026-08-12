@@ -8,18 +8,7 @@ La fuente de verdad operativa esta en la boveda V2:
 
 ## 1. Entrar por la boveda
 
-Lo primero al abrir el proyecto es entrar a la boveda y leer su README:
-
-`C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/obsidian/README.md`
-
-Ese README ensena como moverse dentro de la boveda. La boveda esta organizada por nodos: primero se entiende el mapa general en `Arquitectura Godot.md`, y desde ahi se baja al nodo que toque (`Gameplay`, `Arte`, `Tareas`, `Decisiones`, `Migracion`, etc.).
-
-Orden minimo antes de disenar, modificar o borrar algo:
-
-1. `C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/obsidian/README.md`
-2. `C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/METODOLOGIA.md`
-3. `C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/obsidian/Arquitectura Godot.md`
-4. La nota especifica del sistema dentro de `obsidian/Gameplay/`, `obsidian/Arte/`, `obsidian/Tareas/`, `obsidian/Decisiones/` o `obsidian/Migracion/`.
+Antes de disenar, modificar o borrar algo, correr el protocolo de arranque de sesion: skill `/arranque` (`C:/Users/Tutupa/.claude/skills/arranque/SKILL.md`). Esa skill entra a la boveda, lee `README.md` y `METODOLOGIA.md` y `Arquitectura Godot.md`, verifica el servidor MCP godot-ai y baja al nodo especifico que toque. Es la fuente unica del orden de lectura — no repetirlo aca.
 
 No duplicar en este archivo lo que ya vive en la boveda. Si cambia una decision de diseno o arquitectura, actualizar la nota correcta en `obsidian/`.
 
@@ -28,8 +17,7 @@ No duplicar en este archivo lo que ya vive en la boveda. Si cambia una decision 
 - Proyecto Godot: `C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/`
 - Archivo de proyecto: `C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/project.godot`
 - Boveda V2: `C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/obsidian/`
-- Boveda vieja, solo historica: `C:/Users/Tutupa/Documents/Proyectos/Egoist/Boveda/`
-- Unity V1, solo referencia: `C:/Users/Tutupa/Documents/Proyectos/Egoist/Unity/Egoist V1/`
+
 
 Si la boveda vieja o Unity contradicen la boveda V2, manda la boveda V2.
 
@@ -50,26 +38,10 @@ Usar estas skills cuando aplique:
 
 `METODOLOGIA.md` define cuando usar skills y como cerrar cambios. Seguirla antes de tocar codigo.
 
-## 5. Verificacion rapida
+## 5. Verificacion del trabajo realizado
 
-Desde `C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/`:
 
-```powershell
-$GODOT="C:/Users/Tutupa/Downloads/Godot_v4.7-stable_win64.exe/Godot_v4.7-stable_win64_console.exe"
-& $GODOT --headless --path . --import
-& $GODOT --headless --path . --quit-after 2
-```
-
-Si tocaste logica core y hace falta verificar un contrato puntual, se escribe un script
-enfocado en `tools/` (ver `tools/check_attack_data.gd`) y se corre con `--headless --script`.
-Es un check de una cosa concreta, no una bateria de regresion.
-
-Para probar jugando:
-
-```powershell
-$GODOT="C:/Users/Tutupa/Downloads/Godot_v4.7-stable_win64.exe/Godot_v4.7-stable_win64_console.exe"
-& $GODOT --path . res://world/test_scene.tscn
-```
+Usar el MCP de Godot si no esta activo decirle al usuario que pruebe el o que lo encienda
 
 El feel lo aprueba Tutupa jugando; headless solo verifica que no este roto.
 

@@ -1,0 +1,157 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://50iqio3pv3y6"]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
+
+[sub_resource type="Resource" id="Resource_clip_swing_1"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+end_time = 0.6
+
+[sub_resource type="Resource" id="Resource_mover_1_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_1_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_1"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_1_player")
+enemy_travel = SubResource("Resource_mover_1_enemy")
+
+[sub_resource type="Resource" id="Resource_step_1"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_swing_1")
+stun = null
+movement = SubResource("Resource_movement_1")
+choreography = &"mace_ground"
+
+[sub_resource type="Resource" id="Resource_clip_swing_2"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 1.5
+end_time = 2.0
+
+[sub_resource type="Resource" id="Resource_mover_2_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_2_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_2"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_2_player")
+enemy_travel = SubResource("Resource_mover_2_enemy")
+
+[sub_resource type="Resource" id="Resource_clip_smash_mid"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 2.1
+end_time = 3.1
+speed_bonus = 50.0
+
+[sub_resource type="Resource" id="Resource_mover_mid_a_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_mid_a_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_mid_a"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_mid_a_player")
+enemy_travel = SubResource("Resource_mover_mid_a_enemy")
+
+[sub_resource type="Resource" id="Resource_step_wait_mid_a"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_smash_mid")
+stun = null
+movement = SubResource("Resource_movement_mid_a")
+choreography = &"mace_ground"
+
+[sub_resource type="Resource" id="Resource_mover_mid_b_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_mid_b_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_mid_b"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_mid_b_player")
+enemy_travel = SubResource("Resource_mover_mid_b_enemy")
+
+[sub_resource type="Resource" id="Resource_step_wait_mid_b"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_smash_mid")
+stun = null
+movement = SubResource("Resource_movement_mid_b")
+choreography = &"mace_ground"
+
+[sub_resource type="Resource" id="Resource_clip_smash_final"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 2.1
+
+[sub_resource type="Resource" id="Resource_mover_wait_final_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_wait_final_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_wait_final"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_wait_final_player")
+enemy_travel = SubResource("Resource_mover_wait_final_enemy")
+
+[sub_resource type="Resource" id="Resource_step_wait_final"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_smash_final")
+stun = null
+movement = SubResource("Resource_movement_wait_final")
+choreography = &"mace_ground"
+
+[sub_resource type="Resource" id="Resource_step_2"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_swing_2")
+stun = null
+movement = SubResource("Resource_movement_2")
+choreography = &"mace_ground"
+wait_threshold = 0.35
+wait_steps = Array[ExtResource("2_step")]([SubResource("Resource_step_wait_mid_a"), SubResource("Resource_step_wait_mid_b"), SubResource("Resource_step_wait_final")])
+
+[sub_resource type="Resource" id="Resource_mover_3_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_3_player"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_movement_3"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_3_player")
+enemy_travel = SubResource("Resource_mover_3_enemy")
+
+[sub_resource type="Resource" id="Resource_step_3"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_smash_final")
+stun = null
+movement = SubResource("Resource_movement_3")
+choreography = &"mace_ground"
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_1"), SubResource("Resource_step_2"), SubResource("Resource_step_3")])
+chain_window = 0.7

@@ -11,6 +11,10 @@ class_name CameraTuning extends Resource
 @export_range(1.0, 60.0, 0.5) var distance := 18.0
 ## Suavizado del follow (posicion). Mas alto = alcanza al target mas rapido.
 @export_range(0.1, 20.0, 0.1) var damping := 5.0
+@export_group("Proyeccion ortogonal")
+## Tamano vertical del encuadre ortogonal. 0 = conservar el `size` de la Camera3D de la escena.
+## Menor = mas cerca; mayor = mas lejos.
+@export_range(0.0, 100.0, 0.5) var orthographic_size := 0.0
 
 @export_group("Altura manual")
 ## Cuánto puede subir o bajar la cámara respecto a su encuadre base. El jugador sigue siendo el
@@ -24,6 +28,9 @@ class_name CameraTuning extends Resource
 @export_range(0.1, 30.0, 0.1) var manual_height_return_speed := 12.0
 
 @export_group("Rotacion por stick")
+## Cantidad de posiciones equidistantes a las que el stick puede llevar la camara. 0 = giro
+## libre; 4 = las cuatro esquinas isometricas, con un salto de 90 grados por pulsacion.
+@export_range(0, 8, 1) var yaw_snap_steps := 0
 ## Velocidad de giro mientras se mantiene el stick, en grados por segundo.
 ## La rotacion es libre (360, sin tope) y no se recentra sola.
 @export_range(1.0, 360.0, 1.0) var yaw_speed := 90.0
@@ -65,6 +72,33 @@ class_name CameraTuning extends Resource
 ## Que tan rapido la camara se acomoda a ese encuadre al engancharte (y lo sigue en paredes
 ## curvas). Mas alto = mas seco; mas bajo = giro largo y suave.
 @export_range(0.1, 20.0, 0.1) var wall_slide_yaw_damping := 4.0
+
+@export_group("Shake")
+## Interruptor del temblor de camara. false = ninguna fuente sacude la camara.
+@export var shake_enabled := true
+## Cuantos metros se corre la camara con el trauma al maximo (100%). Es la amplitud BASE: cada
+## fuente pide un porcentaje de esto (ver `shake_attack_hit_strength` / `shake_push_strength`).
+## El corrimiento es en el plano de la pantalla; en ortogonal moverla en profundidad no se ve.
+##
+## Se mide contra el `size` de la Camera3D (la altura del mundo que entra en pantalla, ~24 hoy), no
+## contra el tamano del personaje: 4 metros al 15% son 0.6, o sea un 2.5% de la pantalla — que es lo
+## que se lee como golpe. Un valor "razonable en metros" como 0.6 daba 0.2% y no se veia nada.
+@export_range(0.0, 12.0, 0.05) var shake_amplitude := 4.0
+## Que tan nervioso es el temblor, en Hz del ruido. Mas alto = vibracion mas rapida y seca; mas
+## bajo = un bamboleo lento.
+@export_range(1.0, 60.0, 0.5) var shake_frequency := 20.0
+## Que tan rapido se apaga la sacudida, en fracciones por segundo (decaimiento exponencial). 8 la
+## deja en ~0.5s, 4 en ~1s, 16 en un golpe seco de ~0.25s. Es lo que decide la DURACION, y NO cambia
+## con la fuerza: el 5% y el 15% duran lo mismo, solo sacuden distinto.
+@export_range(0.5, 30.0, 0.5) var shake_decay := 8.0
+## Porcentaje de `shake_amplitude` que pide un ataque al conectar (ver WeaponBase._on_hit).
+@export_range(0.0, 1.0, 0.01) var shake_attack_hit_strength := 0.02
+## Porcentaje de `shake_amplitude` que pide un push al empujar a alguien (ver
+## AttackGlue._push_target). Lo dispara CUALQUIER push, tambien el que te empuja a vos.
+@export_range(0.0, 1.0, 0.01) var shake_push_strength := 0.05
+## Lo mismo, pero cuando el golpe que pushea salio POTENCIADO: con RT, cargado o en sweet spot (ver
+## WeaponBase.is_empowered_hit). Un enemigo nunca llega aca — ninguno de los tres ejes es suyo.
+@export_range(0.0, 1.0, 0.01) var shake_push_empowered_strength := 0.08
 
 @export_group("Seguimiento vertical")
 ## Cuántos metros por sobre/bajo de la última altura "asentada" sigue la cámara al target antes

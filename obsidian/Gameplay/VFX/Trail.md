@@ -19,7 +19,7 @@ Estela de la hoja: el arco que deja el arma al golpear. Subnota de [[VFX]].
 | Nucleo | `visual/ribbon_trail.gd` (`RibbonTrail`) |
 | Nodo | `visual/sword_trail.gd` (`SwordTrail`) |
 | Shader | `visual/sword_trail.gdshader` |
-| Tuning | `SwordTrailTuning` → `data/sword_trail_tuning.tres` |
+| Tuning | `SwordTrailTuning` → `data/weapons/sword/sword_trail_tuning.tres` |
 | Check | `tools/check_sword_trail.gd` |
 
 ## Es procedural, no una card

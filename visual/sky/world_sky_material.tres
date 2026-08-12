@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cabjcn131r18t"]
+
+[ext_resource type="Shader" uid="uid://c3tocgphpt0e3" path="res://visual/sky/world_sky.gdshader" id="1_vf2a8"]
+[ext_resource type="Texture2D" uid="uid://b2oryf582mhbx" path="res://visual/sky/textures/cloud_noise_01.tres" id="2_aymv6"]
+[ext_resource type="Texture2D" uid="uid://dfpjh6gat4ney" path="res://visual/sky/textures/cloud_noise_02.tres" id="3_meqb7"]
+[ext_resource type="Texture2D" uid="uid://ltqncx8okke2" path="res://visual/sky/textures/star_noise_01.tres" id="4_tpng5"]
+[ext_resource type="Texture2D" uid="uid://67s6mqel1brx" path="res://visual/sky/textures/star_noise_02.tres" id="5_blj6d"]
+
+[resource]
+shader = ExtResource("1_vf2a8")
+shader_parameter/horizon_exponent = 2.0
+shader_parameter/cloud_tex_01 = ExtResource("2_aymv6")
+shader_parameter/cloud_tex_02 = ExtResource("3_meqb7")
+shader_parameter/cloud_tiling = Vector2(0.3, 0.3)
+shader_parameter/wind_speed = Vector2(0.5, 0.5)
+shader_parameter/cloud_density = 0.7
+shader_parameter/cloud_depth = 2.0
+shader_parameter/cloud_shape_exponent = 2.0
+shader_parameter/cloud_occlude_exponent = 1.0
+shader_parameter/night_noise_01 = ExtResource("4_tpng5")
+shader_parameter/night_noise_02 = ExtResource("5_blj6d")
+shader_parameter/sun_scale = 0.05
+shader_parameter/sun_strength = 15.0
+shader_parameter/sun_color = Color(1, 0.9, 0, 1)

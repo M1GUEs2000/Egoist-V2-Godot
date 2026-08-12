@@ -10,9 +10,16 @@ class_name VfxInjector
 ## `aim` orienta el efecto: su -Z queda mirando en esa direccion (el tajo de la Espada lo usa para
 ## encarar la tangente del swing). Vector3.ZERO = sin orientar, que es lo que quiere cualquier
 ## efecto radial (el impacto del Mazo).
+## `duration_scale` estira/encoge la vida del efecto sin tocar la escena compartida: multiplica su
+## propiedad `duration` (si expone una) antes de arrancarlo. 1.0 = sin cambios. Util para un llamador
+## puntual que necesita mas tiempo de lectura que el resto de los que usan la misma escena (ver
+## WeaponBase._spawn_parry_vfx, que pide mas duracion que el resto de VfxTraversalBounce).
+## `length_scale` estira el tajo a lo LARGO sin engordarlo, para el escalon del golpe potenciado
+## (ver WeaponBase._spawn_hit_vfx). Va aparte de `scale` porque `scale` es uniforme: agranda el largo
+## y el GROSOR a la vez, y un tajo mas gordo lee como una mancha en vez de como un corte mas fuerte.
 static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale := 1.0,
 		tint := false, primary := Color.WHITE, secondary := Color.WHITE, emission := 1.0,
-		aim := Vector3.ZERO) -> void:
+		aim := Vector3.ZERO, duration_scale := 1.0, length_scale := 1.0) -> void:
 	if scene == null or parent == null:
 		return
 	var vfx := scene.instantiate()
@@ -24,6 +31,14 @@ static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale :=
 		# La escala va DESPUES del look_at: look_at reconstruye la basis ortonormal y se la comeria.
 		n.scale = Vector3.ONE * scale
 	apply_look(vfx, tint, primary, secondary, emission)
+	if duration_scale != 1.0 and "duration" in vfx:
+		vfx.set("duration", float(vfx.get("duration")) * duration_scale)
+	# `slash_width` es el eje del LARGO del tajo, no su grosor: en el shader la Y del nodo escala
+	# `across` y `p.y` es el largo (ver vfx_slash_impact.gdshader). Estirar por aca conserva el filo
+	# fino —el grosor lo pone la X, que no se toca— asi que el golpe se alarga en vez de engordar.
+	# Un efecto sin tajo (el impacto del Mazo) no tiene la propiedad y se queda igual.
+	if length_scale != 1.0 and "slash_width" in vfx:
+		vfx.set("slash_width", float(vfx.get("slash_width")) * length_scale)
 	play(vfx, false)
 	if vfx.has_signal("finished"):
 		vfx.connect("finished", vfx.queue_free, CONNECT_ONE_SHOT)
@@ -94,5 +109,12 @@ static func apply_look(vfx: Node, tint: bool, primary: Color, secondary: Color,
 	# Flipbooks/particulas Brackeys (FlipbookVFX, ParticleBurstVFX): tinte + brillo.
 	if "tint_color" in vfx:
 		vfx.set("tint_color", primary)
+	# El impacto de la Espada tiene DOS colores (filo + panza del tajo, ver VfxSwordImpact) y el
+	# degrade entre ellos es lo que le da temperatura al corte: tintar solo el filo deja la panza en
+	# el tomate de la escena y el efecto sale a dos temperaturas. Es el mismo rol que `secondary` ya
+	# cumple en los efectos Binbun, con otro nombre — por eso lee del mismo parametro y no de uno
+	# nuevo. Un efecto sin panza (el Mazo) simplemente no tiene la propiedad y no se entera.
+	if "fringe_color" in vfx:
+		vfx.set("fringe_color", secondary)
 	if "brightness" in vfx:
 		vfx.set("brightness", emission)

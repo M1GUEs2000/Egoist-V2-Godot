@@ -79,8 +79,11 @@ en `test_scene` y en `world/lvl_1_v_0_1.tscn`.
 
 ### Limites y siguiente paso
 
-Todavia no hay pasto ni arte final y esto no promociona el sistema de arte antes de aprobarlo jugando.
-El rim light contextual del jugador queda como pendiente H3: requiere integrar de forma fiable el
+Hay un prototipo de pasto H1/greybox (`visual/grass.gdshader`, ver [[Cesped]]) que reutiliza este
+mismo modelo de luz — no es arte final ni la tecnica objetivo de esta tabla (un tono por instancia
+sombreado desde el origen del modelo): por ahora comparte bandas/dithering con el resto del greybox
+para no traer un segundo modelo de luz al mismo frame. Revisar ese punto cuando se retome pasto en
+H3. El rim light contextual del jugador queda como pendiente H3: requiere integrar de forma fiable el
 outline de postproceso con las luces y los materiales del personaje final. Ver [[backlog]].
 
 ## Relacionado
@@ -88,4 +91,8 @@ outline de postproceso con las luces y los materiales del personaje final. Ver [
 - [[Blender Pipeline]]
 - [[Camara]]
 - [[Colores de mundo]]
+- [[Viraje de Mundo]]
+- [[Paleta Mundo Vivo]]
+- [[Paleta Mundo Muerto]]
+- [[Cesped]]
 - [[hitos]]

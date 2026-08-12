@@ -7,7 +7,8 @@ class_name PlayerAnimationController extends Node
 ## Capas por prioridad, cada physics frame:
 ##   1. Golpe de arma (WeaponBase.visual_clip_started): tramo de clip escalado a la
 ##      duración mecánica del golpe.
-##   2. Wall slide: Slide_Start → Slide_Loop → Slide_Exit; el maniquí rota hacia la pared.
+##   2. Slide: Slide_Start → Slide_Loop → Slide_Exit. Contra la pared el maniquí rota hacia
+##      ella; en el slide de suelo usa los mismos clips derecho, sin rotar.
 ##   3. Aire: NinjaJump_Start → NinjaJump_Idle_Loop → NinjaJump_Land al aterrizar.
 ##   4. Locomoción: Idle / Walk / Sprint por velocidad horizontal.
 ##
@@ -131,6 +132,12 @@ var _stun_segment_ends_at := -INF
 var _attack_clip_player: AttackClipPlayer
 var _hand_attachment: BoneAttachment3D
 var _hand_payloads: Dictionary[WeaponBase, Node3D] = {}
+## Ventana abierta por un Mover con `maintain_animation` (ver combat/mover.gd). Mientras dura, al
+## terminar el clip del golpe el esqueleto queda congelado en su ultimo frame visible.
+var _maintain_hold := false
+var _maintain_frozen := false
+## AttackClip del ultimo golpe recibido: de el sale el segundo exacto que se congela.
+var _last_attack_clip: AttackClip
 
 func _ready() -> void:
 	_player = get_parent() as Player
@@ -185,12 +192,24 @@ func _physics_process(_delta: float) -> void:
 	# Stun o dash cancelan el golpe en curso: soltamos el override. El stun tiene capa
 	# propia (abajo); el dash no tiene clip en el plan y cae a aire/locomoción.
 	if _player.is_stunned() or _player.dash.is_dashing:
+		# El dash/dodge también rompe la pose congelada: es una acción deliberada del jugador
+		# y tiene que devolver el control del maniquí en el acto, sin esperar a que el Mover
+		# cierre (aunque el dodge además lo cancele, ver Player._start_dodge).
+		end_maintain_animation()
 		_release_override()
 	if _player.is_stunned():
 		_update_stun_visual()
 		return
 	_stop_stun_visual()
 	if _override_active:
+		return
+	# Mover con maintain_animation: el clip del golpe ya terminó pero el recorrido sigue. El
+	# esqueleto queda congelado en el último frame visible del golpe hasta que el Mover cierre
+	# (piso, distancia) o lo cancelen. Sin esto las capas de abajo lo pisan con el loop de aire
+	# apenas termina el clip y el resto del viaje se ve como una caída normal.
+	if _maintain_hold:
+		if not _maintain_frozen:
+			_freeze_attack_pose()
 		return
 	if _update_slide_visual(_delta):
 		return
@@ -218,18 +237,28 @@ func _on_weapon_clip_started(attack_clip: AttackClip) -> void:
 	_stop_slide_rotation()
 	# En el aire: versión compuesta del clip (piernas en pose de salto, torso atacando).
 	# Mismos tiempos/longitud que el original, así el tramo y el escalado no cambian.
-	if air_upper_body_blend and _player.is_airborne():
+	# OJO: se chequea contacto físico real (is_on_floor), no is_airborne(). Player.request_mover
+	# marca air_state = AIRBORNE para CUALQUIER Mover pedido por un golpe, incluido un empujón
+	# chiquito de un combo terrestre que nunca despega — is_airborne() da true ese mismo frame
+	# aunque el Y no se mueva, y el golpe entero queda con las piernas en pose de salto.
+	if air_upper_body_blend and not _player.is_on_floor():
 		var composite := _air_composite_for(attack_clip.clip)
 		if composite != attack_clip.clip:
 			attack_clip = attack_clip.duplicate() as AttackClip
 			attack_clip.clip = composite
 	_override_active = true
+	_last_attack_clip = attack_clip
 	_attack_clip_player.play_attack_clip(attack_clip)
 
 func _release_override() -> void:
 	if not _override_active:
 		return
 	_override_active = false
+	# Con la ventana de maintain_animation abierta, soltar la capa 1 NO puede tocar el
+	# AnimationPlayer: `cancel()` hace `stop()` y devuelve el esqueleto a la pose de reposo, así
+	# que el freeze del frame siguiente congelaría eso en vez del último frame del golpe.
+	if _maintain_hold:
+		return
 	if _attack_clip_player != null:
 		_attack_clip_player.cancel()
 	_animation_player.speed_scale = 1.0
@@ -320,6 +349,55 @@ func _on_weapon_tree_exiting(weapon: WeaponBase) -> void:
 	if is_instance_valid(payload):
 		payload.queue_free()
 
+# ---- Freeze de maintain_animation (lo abre y cierra el Mover; ver combat/mover.gd) ----
+
+## Abre la ventana: mientras dure, al terminar el clip del golpe el esqueleto se congela en su
+## último frame visible y las capas 2-4 no lo pisan. Es open-ended a propósito — el que sabe cuánto
+## dura es el Mover, que la cierra al terminar el recorrido.
+func begin_maintain_animation() -> void:
+	_maintain_hold = true
+	_maintain_frozen = false
+
+## Cierra la ventana: descongela y la cascada vuelve a mandar el mismo frame (al aterrizar eso es
+## NinjaJump_Land, que es justo lo que se quiere ver al tocar el piso).
+func end_maintain_animation() -> void:
+	if not _maintain_hold:
+		return
+	_maintain_hold = false
+	if _maintain_frozen:
+		_maintain_frozen = false
+		_animation_player.speed_scale = 1.0
+
+## Congela el esqueleto en el último frame visible del tramo del golpe.
+##
+## Por qué hace falta el seek y no alcanza con la pausa: AttackClipPlayer ya deja el maniquí parado
+## en el frame correcto cuando el tramo termina solo, pero un golpe que se suelta ANTES (el arma
+## emite visual_clip_ended al cerrar su ventana) queda a mitad del swing. El seek lleva los dos
+## casos al mismo lugar — el final declarado del tramo, que con play_backwards es `start_time`.
+##
+## El destino sale del AttackClip y NO del largo del clip: el plunge es el tramo 2.4→2.7 de
+## Sword_Heavy_Combo, así que el final del clip completo es el final de otro swing distinto.
+func _freeze_attack_pose() -> void:
+	_maintain_frozen = true
+	# Que el reproductor deje de manejar el clip, pero sin resetear la pose que vamos a congelar.
+	if _attack_clip_player != null:
+		_attack_clip_player.release_without_reset()
+	if _last_attack_clip != null and _has_animation(_last_attack_clip.clip):
+		if _animation_player.current_animation != _last_attack_clip.clip:
+			_animation_player.play(_last_attack_clip.clip)
+		_animation_player.seek(_clip_freeze_time(_last_attack_clip), true)
+	_animation_player.speed_scale = 0.0
+
+## Último segundo visible del tramo, con la misma resolución que usa AttackClipPlayer para
+## reproducirlo (end_time negativo = hasta el final del clip; al revés, el último es `start_time`).
+func _clip_freeze_time(c: AttackClip) -> float:
+	var animation := _animation_player.get_animation(c.clip)
+	var start := clampf(c.start_time, 0.0, animation.length)
+	if c.play_backwards:
+		return start
+	return animation.length if c.end_time < 0.0 \
+			else clampf(c.end_time, start, animation.length)
+
 ## El payload sigue la visibilidad del arma (PlayerCombat muestra solo la activa).
 func _sync_attached_weapons_visibility() -> void:
 	for weapon: WeaponBase in _hand_payloads:
@@ -384,16 +462,21 @@ func _stop_stun_visual() -> void:
 	_stun_visual_active = false
 	_stun_animation_frozen = false
 
-# ---- Capa 2: wall slide ----
+# ---- Capa 2: slide (pared y suelo) ----
 
-## True si esta capa es dueña del frame (pegado a la pared o saliendo del slide).
+## True si esta capa es dueña del frame (pegado a la pared, deslizando en el suelo, o saliendo).
 ##
-## La condición es el CONTACTO (`can_attach`), no el slide: en cuanto el jugador está en posición de
-## engancharse, el maniquí ya adopta la pose contra la pared aunque todavía no haya apretado el
-## botón. Así la pose es el aviso visual de que el wall slide está disponible, y apretar el botón
-## solo agrega el movimiento — el personaje no cambia de forma al enganchar.
+## Contra la PARED la condición es el CONTACTO (`can_attach`), no el slide: en cuanto el jugador
+## está en posición de engancharse, el maniquí ya adopta la pose contra la pared aunque todavía no
+## haya apretado el botón. Así la pose es el aviso visual de que el wall slide está disponible, y
+## apretar el botón solo agrega el movimiento — el personaje no cambia de forma al enganchar.
+##
+## En el SUELO la condición es el slide real (`floor_slide.is_sliding`). Usa los mismos tres clips
+## y se diferencia solo en la orientación: la pared acuesta el maniquí con el tilt, el suelo lo
+## deja derecho sobre el forward normal del player. La pared tiene prioridad si se dan las dos.
 func _update_slide_visual(delta: float) -> bool:
-	if _player.wall_slide.can_attach:
+	var on_wall := _player.wall_slide.can_attach
+	if on_wall or _player.floor_slide.is_sliding:
 		if not _slide_active:
 			_slide_active = true
 			_slide_exit_until = -INF
@@ -403,7 +486,12 @@ func _update_slide_visual(delta: float) -> bool:
 				or _animation_player.current_animation != slide_start_animation:
 			# Entrada terminada — o pisada por un override de arma: sostiene el loop.
 			_play_loop(slide_loop_animation)
-		_face_wall_normal(_player.wall_slide.contact_normal, delta)
+		if on_wall:
+			_face_wall_normal(_player.wall_slide.contact_normal, delta)
+		else:
+			# Slide de suelo: sin tilt ni look_at. El maniquí queda derecho, mirando adonde
+			# apunta el player, que es lo que lo distingue visualmente del slide de pared.
+			_stop_slide_rotation()
 		return true
 	if _slide_active:
 		_slide_active = false

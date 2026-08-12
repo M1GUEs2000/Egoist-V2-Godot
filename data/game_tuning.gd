@@ -4,4 +4,4 @@ class_name GameTuning extends Resource
 
 @export_group("Combo global")
 ## Segundos entre hits para mantener el combo (ComboTracker).
-@export var combo_window := 1.5
+@export var combo_window := 6.0

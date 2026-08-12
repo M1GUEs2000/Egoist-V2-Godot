@@ -67,7 +67,7 @@ func available_weapons() -> Array[WeaponBase]:
 	if _body != null:
 		for child in _body.get_children():
 			var weapon := child as WeaponBase
-			if weapon != null and weapon is not Mace and weapon not in out:
+			if weapon != null and weapon not in out:
 				out.append(weapon)
 	for weapon in _weapons():
 		if weapon != null and weapon not in out:
@@ -233,7 +233,10 @@ func _start_lock_special(weapon: WeaponBase, slot: World.Slot, start_special: Ca
 	var press_id := _press_id
 	_charging_weapon = weapon
 	_charging_slot = slot
+	# Misma baseline que en `_on_press`: un tap direccional tampoco hereda el sweet spot del gesto
+	# anterior.
 	_attack_kind = AttackKind.NORMAL
+	weapon.clear_sweet_spot()
 	_air_charge_fall_applied = false
 	if weapon.should_reset_pose_on_press():
 		weapon.quaternion = _rest_rotations[weapon]
@@ -281,8 +284,11 @@ func _on_press(weapon: WeaponBase, slot: World.Slot) -> void:
 	_charging_weapon = weapon
 	_charging_slot = slot
 	# Baseline: el press arranca como tap (NORMAL). Si escala a hold, _fire_hold lo pasa a cargado
-	# antes de que salga el swing cargado — asi el parry lee el tipo correcto.
+	# antes de que salga el swing cargado — asi el parry lee el tipo correcto. El sweet spot es la
+	# otra mitad de esa misma baseline: sin apagarlo aca se queda pegado del gesto anterior y todo
+	# lo que venga despues sale potenciado (ver WeaponBase.clear_sweet_spot).
 	_attack_kind = AttackKind.NORMAL
+	weapon.clear_sweet_spot()
 	_air_charge_fall_applied = false
 	if weapon.should_reset_pose_on_press():
 		weapon.quaternion = _rest_rotations[weapon]

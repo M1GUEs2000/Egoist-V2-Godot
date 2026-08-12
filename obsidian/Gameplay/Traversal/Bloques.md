@@ -5,7 +5,7 @@ tags:
   - gameplay
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -23,6 +23,20 @@ Objetos golpeables de traversal.
 
 `world/blocks/traversal_block.tscn` reemplaza los prefabs separados de Tomato, Purple dash, Action curse y World switch. Cada instancia activa caracteristicas con exports; puede tener una o varias a la vez.
 
+### Cuerpo
+
+El cuerpo ya no es una capsula: es un **rombo de lados concavos** modelado en Blender (`assets/models/blocks/traversal_block.blend`, exportado a `.glb`) y partido en **tres piezas**, que entran a la escena como el nodo `Body`:
+
+| Pieza | Que es |
+|---|---|
+| `Core` | El nucleo, el tercio central. Es lo UNICO que prende. |
+| `TipTop` / `TipBottom` | Las dos puntas, separadas del nucleo por un hueco. Siempre oscuras. |
+
+- La figura mide lo mismo de alto que la capsula vieja (3.166) y se apoya en Y=0, asi que las instancias ya escaladas 2x-5x no cambian de tamano.
+- Esta girada 45 a proposito: una **cara plana** mira a -Z local (el rumbo del dash, donde sale la flecha) y, como la camara isometrica esta a 45, el jugador la ve por su **diagonal ancha**.
+- Los gajos de color por feature envuelven **solo el nucleo** — antes cubrian el cuerpo entero. `_read_core_shape` mide el `Core` real y de ahi salen el glow, la omni, el estallido al golpe y el nacimiento de las cintas; el derrame hacia abajo nace del fondo de la figura completa para no salir desde adentro de la punta.
+- La forma del gajo replica la del modelo (superelipse concava en la vertical, seccion de 4 caras en la horizontal). Las constantes `CORE_*` del script son el contrato con el `.blend`: si cambia el exponente, los lados o el giro alla, cambian aca. El tamano no — ese se deriva del AABB, asi que reescalar el modelo no pide tocar codigo.
+
 | Caracteristica | Efecto | Color |
 |---|---|---|
 | Launch / bump | Suma momentum horizontal, aplica bump vertical, restaura doble salto y airdash. | Rojo |
@@ -37,6 +51,7 @@ Objetos golpeables de traversal.
   - **Luz real** (`OmniLight3D`, una por bloque, sin sombras): ilumina el entorno. Color = promedio de las features del bloque; energia de 0 lejos a `light_energy_max` encima, con alcance `light_range`. Poner `light_energy_max = 0` deja solo la emision de superficie.
 - Los colores viven en `World`, no en la escena. Ver [[Colores de mundo]]: las features usan colores propios y nunca reusan un color de mundo.
 - `hits_to_break = 0` significa indestructible. Valores mayores usan `Health` + `BreakOnDeath` para romperse tras esa cantidad de golpes.
+- **Cooldown de activacion** (`hit_cooldown`, default 0.3s, grupo *Caracteristicas*): un golpe durante el cooldown no dispara nada, sin importar que feature tenga el bloque (launch, dash, meter, maldicion o world switch). Es un solo cooldown por bloque, universal a todas sus features — ya no hay un cooldown separado solo para el dash. Mientras dura, la emision de superficie, la luz real y las particulas de derrame se apagan del todo (`_set_glow_off`) como aviso visual de que todavia no responde.
 - El launch ahora alimenta el modelo de [[Momentum y Bump]]: encadenar bloques compone exceso hasta `momentum_max_speed`, y el exceso se drena por superficie en vez de morir de golpe al aterrizar.
 - Un bloque con `enable_dash` tambien se puede activar sin golpearlo: [[brazo-traversal|Brazo Traversal]] lo marca a distancia y teletransporta al jugador encima (`TraversalBlock.activate()`, mismo efecto que un golpe).
 - **Estallido al golpe**: cada impacto (`_on_hit`) lanza una explosion one-shot de motas **por feature**, cada una del color puro de esa feature. Sobrevive aunque el golpe rompa el bloque (se cuelga del padre). Knobs en `traversal_block_tuning.tres`, grupo *Explosion al golpe* (`burst_*`).
@@ -58,6 +73,10 @@ Pared de pinchos reusable (`world/blocks/spike_wall.tscn`). **Una sola escena pa
 - Prefabs H1.
 - Tuning de impulsos por zona.
 - Probar la spike wall jugando.
+- Probar jugando el cuerpo nuevo (rombo de tres piezas con solo el nucleo encendido): que el
+  hueco entre punta y nucleo se lea a distancia de juego y que el bloque siga siendo obvio como
+  golpeable. La `CollisionShape3D` de la Hurtbox sigue siendo una capsula y queda corta contra
+  la punta de arriba: decidir si se estira o si golpear solo la panza es lo correcto.
 - Probar jugando el nuevo rumbo fijo del dash verde (rotar el bloque en vez de que el jugador
   decida la direccion) y el tamaño/alpha de la flecha (E3→E2 hasta reprobarse).
 

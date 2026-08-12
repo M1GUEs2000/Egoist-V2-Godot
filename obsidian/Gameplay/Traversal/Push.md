@@ -1,0 +1,144 @@
+---
+title: Push
+tags:
+  - egoist
+  - gameplay
+  - sistema
+  - traversal
+status: active
+system_status: E2
+hito: H1
+---
+
+# Push
+
+Empuje en arco balistico para enemigos. Es el unico desplazamiento que usa su propia fisica (no un `Mover`), asi cada ataque puede empujar con trayectoria, botes y slide propios. El gate universal es _`breaks_poise`_: sin reserva quebrada, el enemigo no se mueve. *(2026-07-13)*
+
+## Modelo cinemático
+
+`PushSettings` define todo el arco: angulo inicial, velocidad, aceleracion vertical, condiciones de fin, botes contra el piso y slide posterior. Lo define **QUIEN ataca**, no el enemigo — cada arma/ataque lleva su propio perfil.
+
+| Knob | Default | Que hace |
+|---|---|---|
+| `angle_degrees` | 25.0 | Inclinacion inicial respecto de la horizontal. Negativo = hacia abajo, positivo = levanta. +/-90 = vertical puro. |
+| `initial_speed` | 15.11 | Magnitud del impulso inicial en m/s. El angulo reparte entre horizontal y Y. |
+| `acceleration` | -20.0 | Cambio de velocidad vertical en m/s². Negativo curva hacia abajo; positivo hacia arriba. |
+| `stop_on` | Floor + Wall + Hit | Condiciones de fin combinables (flags). Por defecto cortan en piso, pared o golpe nuevo. |
+| `floor_bounce_times` | 0 | Cuantas veces rebota contra el piso. 0 = desactiva botes. Si > 0, el arco debe aterrizar y consumir todos los botes antes de slide. |
+| `floor_bounce_decay_percent` | 25.0 | Porcentaje que pierde cada bote, ya desde el primero. 25 = 75%, 56.25%, 42.2%…; 0 conserva todos iguales. |
+| `floor_slide_deceleration` | 30.0 | Cuanto pierde velocidad horizontal el slide por segundo (m/s²). Cuando llega a 0, termina. 0 = desactiva slide. |
+
+Los valores se resuelven en `initial_velocity() → Vector2(horizontal, vertical)` desde angulo + magnitud. Cada bote escala el impulso inicial: `floor_bounce_scale(index) = pow(retained, index + 1)` donde `retained = 1.0 - decay_percent * 0.01`.
+
+> [!info] El primer bote tambien decae
+> El exponente es `index + 1`: todo contacto con el piso cuesta energia, incluido el primero. El rebote **no conserva la velocidad de llegada** —reinicia el arco desde `initial_velocity()` escalado—, asi que sin decay en el primer bote seria un reset al empujon original entero en vez de un rebote. Con `decay = 25`, un push de 30 m/s rebota a 22.5 y despues a 16.9. *(2026-08-04)*
+
+## Gate: solo si poise esta quebrado
+
+Push corre **siempre despues** de que el golpe cobro el poise y el stun. Pasa por `_breaks_poise()` — el mismo gate universal de `launch`, `slam`, `slam_bounce` y `slam_arc`. Un enemigo con poise intacto come el daño pero **no se mueve**.
+
+> [!warning] El orden no es opcional
+> `push()` llama a `_breaks_poise()` **sin** el `StunSettings` entrante, o sea que solo ve la reserva que ya esta quebrada: no tiene la consulta predictiva (`would_break`) que si usa `request_mover` para salir antes del daño. Armar un push contra un enemigo cuyo golpe todavia no cobro es pedirselo con la reserva intacta, y el gate lo descarta **en silencio**. Todo push se cobra despues del impacto; el unico desplazamiento que sale antes es el Mover de `BEFORE_DAMAGE`.
+
+La excepcion es el enemigo aereo (`AIRBORNE`): nunca tuvo poise que oponer, asi que `_breaks_poise()` devuelve true y recibe el push completo aunque no este `STUNNED`.
+
+El rebote del jugador (`PlayerEnemyBounce`) NO trae `poise_damage` propio: llamar `push()` sobre un enemigo que no estaba ya stuneado se descarta entero porque `_breaks_poise()` falla. *(2026-07-13)*
+
+## Ejecucion del arco
+
+1. **Entrada:** `EnemyBase.push(direction, settings)` verifica `can_receive_hit() + _breaks_poise() + !ragdolling`.
+2. Cancela cualquier `Mover` activo (porque `_update_airborne` prioriza el Mover y pisaria el arco).
+3. `_begin_airborne()` — abre estado aereo.
+4. `_start_push_arc(direction.normalized())` — calcula velocidades desde `PushSettings`, asigna `_air_gravity = settings.acceleration`, `_cancel_air_hold()`, setea `_push_active = true`.
+5. Cada frame en `_update_airborne()`: aplica aceleracion vertical propia (ignora gravedad normal), ejecuta `move_and_slide()`.
+
+**Durante el arco:**
+- Pinta al enemigo **acostado** (`_set_lying(true)`) — misma pose que stun aereo.
+- Enciende humo (`_start_push_smoke()`) que tambien cubre el slide posterior.
+- Desactiva colision con enemy_bounce_hitbox del enemigo itself (evita loop infinito de contacto) mediante `apply_spike_hit` path — el push es auto-contenido.
+
+## Rebote contra pared
+
+`\_tick_push_wall_bounce()` revisa cada frame las colisiones laterales (`absf(normal.y) <= 0.7`). Si `stop_on` incluye `STOP_ON_WALL`, el arco termina: `_end_push()` corta `_push_active`, apaga senal y humo (si no hay slide), y pone X/Z a cero.
+
+No hay rebotar contra pared: solo termina o sigue segun los flags.
+
+## Rebote contra piso
+
+`\_try_push_floor_bounce()` se llama despues de `is_on_floor()` en `_update_airborne()`. Si quedan botes disponibles:
+
+1. Captura direccion horizontal planar. Si no hay horizontal, no rebota.
+2. Calcula escala: `floor_bounce_scale(_push_floor_bounces)` — con el default de 25%, primer bote 75%, segundo 56.25%, tercero 42.2%, etc.
+3. Reinicia arco: `_start_push_arc(planar.normalized(), scale)` — direccion horizontal conservada, nueva vertical como `absf(velocity.y)` (el arco siempre sube al rebotar).
+4. Incrementa contador `_push_floor_bounces += 1`.
+
+Con `floor_bounce_times > 0` el arco **no corta en el aire**: cada bote reduce impulso pero garantiza al menos ese bote. Solo después de agotarlos entra el slide.
+
+## Slide post-piso
+
+Cuando el arco toca suelo definitivamente (sin más botes), se arma el slide:
+
+```gdscript
+func _arm_push_floor_slide():
+    if floor_slide_deceleration <= 0.0: return
+    var planar := Vector3(velocity.x, 0.0, velocity.z)
+    if planar.length_squared() < 0.0001: return
+    _push_floor_slide_active = true
+    _push_floor_slide_direction = planar.normalized()
+    _push_floor_slide_speed = planar.length()
+    _push_floor_slide_deceleration = floor_slide_deceleration
+```
+
+Captura direccion y velocidad horizontal en el instante de aterrizaje. A partir de aqui, el slide frena por separado hasta llegar a 0.
+
+### Dos variantes segun cuerpo
+
+Al aterrizar, el enemigo cae **acostado** (como todo push). Tiene dos rutas segun si tiene ragdoll fisicamente activo:
+
+**Ragdoll** (`_tick_push_floor_slide`):
+- El `RigidBody3D` rueda con `_push_floor_slide_direction * _push_floor_slide_speed`.
+- Se sobreescribe X/Z del RigidBody via `move_toward(speed, 0.0, deceleration * delta)`.
+- La friccion fisica NO interviene — el knob manda siempre.
+- Cuando llega a 0: corta velocidad plana, para humo, deja caer el ragdoll natural.
+
+**CharacterBody** (`_tick_push_floor_slide_character_body`):
+- Se sobreescribe `velocity.x/z` directo del cuerpo y se llama `move_and_slide()`.
+- El knock puede chocar contra paredes reales (a diferencia del ragdoll, donde el slide es pura fuerza aplicada).
+- Cuando llega a 0: endereza con `_set_lying(false)`, aplica `_land()`.
+
+Ambas usan exactamente la misma formula de frenado — diferencia solo en el tipo de cuerpo. A 60 Hz con default 30 m/s², demora ~0.23 s en detenerse desde una velocidad plana de 7 m/s.
+
+
+## Weapon push windows
+
+Las armas arman push de tres formas:
+
+1. **Directo:** `WeaponBase.arm_push(settings, delay)` — tras `delay` segundos desde el inicio de la ventana, ejecuta `_push_target(hurtbox, settings)` en todos los hurtboxes golpeados. El target recibe `call("push", direction, settings)`. La direccion es el facing del Player.
+
+2. **Pusher del Player:** `WeaponBase.arm_player_pusher(mover_settings, delay)` — programa un `PlayerPusher` para el jugador. Una vez que la ventana conecta, dispara `_player.request_pusher(settings, direction)`. El Pusher es independiente del push del enemigo: maneja su propio arco, wall-bounce y floor-bounce.
+
+3. **Desde un proyectil:** `AttackMovementProfile.rt_projectile_enemy_pusher` viaja hasta el `Projectile`, que lo aplica al cuerpo que impacta con **su propia trayectoria** como direccion. Es **alternativa** a `rt_projectile_enemy_mover`, no acumulativo: si estan los dos, el arco balistico cancela el Mover al entrar. Ver [[Mover y Floater]].
+
+El pusher del Player (`PlayerPusher`) funciona igual que el del enemigo: usa `PushSettings`, tiene wall-bounce (termina), floor-bounce (reinicia arco), y slide al aterrizar. La diferencia clave: activa `collision_mask &= ~LAYER_ENEMY` al iniciar para atravesar cuerpos enemigos, y restaura la colision al terminar.
+
+## Relación con el momentum
+
+Push no interactua con `bump_velocity` del jugador directamente. Pero si el jugador rebota sobre un enemigo que recibe un push, el push cancela el Mover que tenia el enemigo (ej. el plunge compartido) y el enemigo sale volando por su propio arco, lo que a su vez puede afectar la posicion del jugador durante el bounce.
+
+El slide de push del enemigo es independiente del `bump_velocity` del jugador. El enemigo usa su propio `_push_floor_slide_*` mientras el player drena el suyo via `_bleed_momentum()`. Son modelos separados que operan en paralelos sin comunicacion.
+
+## Interacciones conocidas
+
+- **Cancelacion de Mover:** el push corta cualquier `Mover` activo (`ATTACK_RULE`) porque `_update_airborne` prioriza el Mover sobre el arco. Esto permite que un push sobrescriba un launch o plunge en curso.
+- **Interrupcion por golpe:** un nuevo golpe que aplique puise rompe el push activo. `_end_push()` se llama, el enemigo queda en el aire, y el nuevo ataque toma control.
+- **Ragdoll intermedio:** durante el ragdoll, el `_tick_push_floor_slide` (variante RigidBody) aplica la misma deceleracion de push. Si un `launch` interrumpe el ragdoll, el push anterior se pierde y el nuevo ataque toma control.
+- **World switch:** si el enemigo cambia de mundo durante el push, pierde colision activada (`collision_layer = 0`) y el arco simplemente no avanza. Al reactivarse, continua desde donde quedo.
+
+## Relacionado
+
+- [[Stun]] — gate de poise, direccion del golpe, feedback visual, ragdoll.
+- [[Mover y Floater]] — la otra via de desplazamiento, y los slots del perfil que arman push.
+- [[Momentum y Bump]] — el modelo de `bump_velocity` del jugador.
+- [[Bloques]] — `SpikeWall`, que dispara push como hazard.
+- [[Launcher y Aire]] — `slam_bounce` y `slam_arc`.
+- [[Rebote en Enemigos]] — la contraparte del lado del jugador.

@@ -9,12 +9,13 @@
 [ext_resource type="Script" uid="uid://cttyioaixbthw" path="res://enemies/perception.gd" id="5_perception"]
 [ext_resource type="Script" uid="uid://bomqo1j8a12ug" path="res://enemies/ground_locomotion.gd" id="6_locomotion"]
 [ext_resource type="Script" uid="uid://d0abkkwvpxf51" path="res://enemies/attacks/melee_attack.gd" id="7_melee"]
+[ext_resource type="Resource" uid="uid://ce3fdm2nnxfuu" path="res://data/enemies/attacks/melee_ground_combo.tres" id="7_melee_combo"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="8_stun"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="9_hitbox"]
 [ext_resource type="PackedScene" uid="uid://dii6xags02u6o" path="res://visual/vfx_stylized_smoke.tscn" id="10_push_smoke"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.8076172
+radius = 0.40234375
 height = 2.3283813
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
@@ -149,6 +150,10 @@ radius = 0.6
 [sub_resource type="StandardMaterial3D" id="Mat_ragdoll"]
 albedo_color = Color(0.9, 0.2, 0.2, 1)
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 1.2236328
+height = 3.295166
+
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_qymcn"]
 
 [sub_resource type="Resource" id="Resource_melee_stun"]
@@ -158,10 +163,10 @@ grounded = 0.35
 airborne = 0.5
 
 [sub_resource type="BoxMesh" id="BoxMesh_weapon"]
-size = Vector3(0.25, 0.25, 1.1)
+size = Vector3(0.25, 0.25, 1.6920898)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_blade"]
-size = Vector3(0.35, 0.35, 1.15)
+size = Vector3(1.1182007, 0.91782224, 1.8468262)
 
 [node name="GroundedEnemy" type="CharacterBody3D" unique_id=1176923943]
 script = ExtResource("1_enemy")
@@ -170,9 +175,12 @@ passive_remembers_attackers = true
 evade_chance = 0.81
 evade_reaction_time = 0.1
 evade_cooldown = 1.0
-evade_distance = 4.0
-evade_duration = 0.2
+evade_distance = 5.0
+evade_duration = 0.3
 evade_range = 6.0
+alert_radius = 20.0
+armored = true
+armor_hits_to_break = 10
 airborne_gravity = -15.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1862644087]
@@ -195,7 +203,6 @@ script = ExtResource("2_animation_controller")
 
 [node name="StunLight" type="OmniLight3D" parent="." unique_id=915778972]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
-visible = false
 light_color = Color(0.91764706, 0.43137255, 0, 1)
 light_energy = 0.5
 light_indirect_energy = 0.591
@@ -237,6 +244,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("SphereShape3D_groundsense")
 
 [node name="Ragdoll" type="RigidBody3D" parent="." unique_id=223542423]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.8951669, 0)
 top_level = true
 visible = false
 freeze = true
@@ -254,18 +262,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, 0)
 
 [node name="Health" type="Node" parent="." unique_id=1832183654]
 script = ExtResource("2_health")
-max_health = 300.0
+max_health = 1000.0
 
 [node name="WorldMembership" type="Node" parent="." unique_id=345613920]
 script = ExtResource("4_membership")
 
 [node name="Hurtbox" type="Area3D" parent="." unique_id=606287432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47444272, 0)
 script = ExtResource("3_hurtbox")
 triggers_air_hit_stall = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=2045482705]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86078477, 0)
-shape = SubResource("CapsuleShape3D_body")
+transform = Transform3D(0.9999039, -0.013862383, 0, 0.013862383, 0.9999039, 0, 0, 0, 1, 0, 0.4790709, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+debug_color = Color(0.94484884, 5.8719515e-06, 0.597455, 0.41960785)
 
 [node name="Perception" type="Node" parent="." unique_id=380815442]
 script = ExtResource("5_perception")
@@ -273,7 +283,7 @@ script = ExtResource("5_perception")
 [node name="GroundLocomotion" type="Node" parent="." unique_id=1424312942]
 script = ExtResource("6_locomotion")
 chase_range = null
-chase_speed = null
+chase_speed = 5.0
 roam_speed = null
 roam_radius = null
 strafe_speed = 6.0
@@ -292,22 +302,24 @@ blackboard_plan = SubResource("BlackboardPlan_qymcn")
 
 [node name="MeleeAttack" type="Node3D" parent="." unique_id=2066280899]
 script = ExtResource("7_melee")
+combo_sequence = ExtResource("7_melee_combo")
+parry_window_duration = 0.2
 stun = SubResource("Resource_melee_stun")
 hand_radius = 1.52
-player_stun_push_speed = 2.0
 
 [node name="Hand" type="Node3D" parent="MeleeAttack" unique_id=1729610825]
 
 [node name="Pivot" type="Node3D" parent="MeleeAttack/Hand" unique_id=691455168]
 transform = Transform3D(0.72, 0, 0, 0, 0.72, 0, 0, 0, 0.72, 0, 0, -1)
 
-[node name="BladeMesh" type="MeshInstance3D" parent="MeleeAttack/Hand/Pivot" unique_id=307906946]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.55)
+[node name="BladeMesh" type="MeshInstance3D" parent="MeleeAttack/Hand/Pivot" unique_id=307906946 groups=["hand_attachment_payload"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8460448)
 mesh = SubResource("BoxMesh_weapon")
 
-[node name="BladeHitbox" type="Area3D" parent="MeleeAttack/Hand/Pivot" unique_id=2060167217]
+[node name="BladeHitbox" type="Area3D" parent="MeleeAttack/Hand/Pivot" unique_id=2060167217 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.55)
 script = ExtResource("9_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeleeAttack/Hand/Pivot/BladeHitbox" unique_id=2091237449]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.034808345, 0.07282714, -0.3484131)
 shape = SubResource("BoxShape3D_blade")

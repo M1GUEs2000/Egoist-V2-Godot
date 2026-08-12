@@ -27,7 +27,6 @@ Esta es la boveda nueva del proyecto Godot. La boveda vieja queda como archivo h
 | Main scene | `res://world/test_scene.tscn` |
 | Hito activo | H1 — Vertical Slice (ver [[hitos]]) |
 | Fuente historica | `C:/Users/Tutupa/Documents/Proyectos/Egoist/Boveda` |
-| Referencia tecnica | `C:/Users/Tutupa/Documents/Proyectos/Egoist/Unity/Egoist V1` |
 
 ## Navegacion
 
@@ -35,11 +34,10 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 
 | Nodo | Que contiene |
 |---|---|
-| [[Arquitectura Godot]] | Estructura real del repo, mapa Unity V1 a Godot V2 y contratos tecnicos. |
+| [[Arquitectura Godot]] | Estructura real del repo y contratos tecnicos. |
 | [[Diccionario]] | Glosario: que significa cada termino del proyecto y como se llama en el codigo. |
 | [[Integraciones]] | Dependencias externas: Godot, Blender, LimboAI, Claude, Codex. |
 | [[Metodologia V2]] | Flujo para crear, modificar, borrar y clasificar sistemas E0-E4. |
-| [[Matriz Vault Unity Godot]] | Matriz de migracion por sistema: diseno viejo, referencia Unity y modulo Godot. |
 | [[Combate]] | Slots X/Y, espada, hitbox/hurtbox, meter, parry, input feel. |
 | [[Traversal]] | World switch, dash, salto, airdash, bloques, cadenas y momentum. |
 | [[Camara]] | Follow isometrico y rotacion horizontal por stick (CameraRig). |
@@ -54,6 +52,10 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[VFX]] | Efectos visuales: contrato VfxInjector, reproductores (flipbook, particulas, humo) y la estela de la hoja. |
 | [[Blender Pipeline]] | Regla de arte, targets tecnicos y workflow por asset. |
 | [[Direccion de Arte]] | Estilo visual objetivo (H3): 3D pixel art estilo t3ssel8r — stack tecnico e impacto en camara/glow. |
+| [[Viraje de Mundo]] | Como cambia el arte al switchear: `world_blend`, quien pinta cielo/mar/cesped/luz y con que tiempos. |
+| [[Paleta Mundo Vivo]] | Todos los colores del mundo vivo: cielo, mar, cesped, luz. |
+| [[Paleta Mundo Muerto]] | Todos los colores del mundo muerto: cielo, mar, cesped, luz. |
+| [[Cesped]] | Sistema tecnico del cesped: forma, viento, billboard, color por parche e interaccion con la luz del toon shader. |
 | [[tareas]] | Hub del kanban: subtareas por estado (pendientes, en progreso, completadas). |
 | [[hitos]] | Los hitos H0-H5 en un solo nodo: metas, puerta de salida y roadmap. |
 | [[ideas]] | Ideas potenciales, no comprometidas. |

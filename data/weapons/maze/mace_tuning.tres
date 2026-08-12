@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="MaceTuning" format=3 uid="uid://y671umdl4mld"]
+
+[ext_resource type="Resource" uid="uid://c4wayxpuiylb2" path="res://data/weapons/mace/attacks/mace_air_charged_x.tres" id="1_gq8pq"]
+[ext_resource type="Resource" uid="uid://6jfqcnt251j" path="res://data/weapons/mace/attacks/mace_air_combo.tres" id="2_8x3bg"]
+[ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="3_x7ttk"]
+[ext_resource type="Resource" uid="uid://dviepup5gjswa" path="res://data/weapons/mace/attacks/mace_air_charged_y.tres" id="4_f20hx"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="5_i8exe"]
+[ext_resource type="Resource" uid="uid://c312rpmxsxc0h" path="res://data/weapons/mace/attacks/mace_charged_x_level_1.tres" id="6_meke6"]
+[ext_resource type="Resource" uid="uid://didwvvaft6kgg" path="res://data/weapons/mace/attacks/mace_charged_x_level_2.tres" id="7_8yli4"]
+[ext_resource type="Resource" uid="uid://bx4qmnw0hs2ry" path="res://data/weapons/mace/attacks/mace_charged_x_level_3.tres" id="8_c3pwm"]
+[ext_resource type="Resource" uid="uid://50iqio3pv3y6" path="res://data/weapons/mace/attacks/mace_ground_combo.tres" id="9_amjas"]
+[ext_resource type="Resource" uid="uid://cwllk1hmsi8bv" path="res://data/weapons/mace/attacks/mace_ground_charged_y.tres" id="10_2vhvq"]
+[ext_resource type="PackedScene" uid="uid://5om6u8bkaakv" path="res://visual/vfx_mace_impact.tscn" id="11_tn0eu"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="12_dw2jd"]
+[ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="13_clash_vfx"]
+[ext_resource type="Script" uid="uid://dovrlefoxx4qi" path="res://data/mace_tuning.gd" id="14_8ymjl"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="15_3ng6f"]
+[ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="16_sweet_vfx"]
+
+[sub_resource type="Resource" id="Resource_air_hit_player_floater"]
+script = ExtResource("3_x7ttk")
+duration = 0.25
+fall_scale = 0.15
+
+[sub_resource type="Resource" id="Resource_macepush"]
+script = ExtResource("12_dw2jd")
+angle_degrees = 24.0
+initial_speed = 19.375738
+acceleration = -40.0
+
+[sub_resource type="Resource" id="Resource_macestun"]
+script = ExtResource("15_3ng6f")
+poise_damage = 6.0
+airborne = 0.9
+meter_gain_on_hit = 1.0
+
+[resource]
+script = ExtResource("14_8ymjl")
+ground_combo = ExtResource("9_amjas")
+air_combo = ExtResource("2_8x3bg")
+charged_x_level_sequences = Array[ExtResource("5_i8exe")]([ExtResource("6_meke6"), ExtResource("7_8yli4"), ExtResource("8_c3pwm")])
+air_charged_x_sequence = ExtResource("1_gq8pq")
+air_smash_fall_speed = 25.0
+ground_y_sequence = ExtResource("10_2vhvq")
+air_y_sequence = ExtResource("4_f20hx")
+ground_y_dash_distance = 4.0
+ground_y_dash_duration = 0.15
+ground_y_launcher_size = Vector3(5, 2, 5)
+swing_time = 0.5
+stun = SubResource("Resource_macestun")
+air_step_time = 0.09
+air_hit_player_floater = SubResource("Resource_air_hit_player_floater")
+push = SubResource("Resource_macepush")
+push_at = 0.5
+parry_poise_normal = 8.0
+parry_poise_charged_x = 12.0
+parry_poise_charged_y = 16.0
+sweet_spot_vfx_scene = ExtResource("16_sweet_vfx")
+hit_vfx_scene = ExtResource("11_tn0eu")
+push_vfx_scene = ExtResource("13_clash_vfx")
+push_vfx_scale = 1.5
+parry_vfx_scene = ExtResource("13_clash_vfx")
+parry_vfx_scale = 1.5
+parry_vfx_duration_scale = 1.5

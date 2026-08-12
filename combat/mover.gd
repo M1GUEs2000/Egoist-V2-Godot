@@ -58,6 +58,15 @@ func start_mover(settings: MoverSettings) -> void:
 	if _active:
 		_active = false
 		mover_cancelled.emit(CancelReason.SUPERSEDED)
+	# Un Mover nuevo se lleva la ventana del anterior: cada paso de una secuencia declara la suya
+	# y la cierra por su propia condicion, asi que nunca hay dos abiertas a la vez.
+	_end_maintain_animation()
+	if settings.only_floater:
+		_settings = null
+		mover_finished.emit(FinishReason.DISTANCE)
+		if settings.float_duration > 0.0 and _floater != null:
+			_floater.start_float(settings.float_duration, settings.float_fall_scale)
+		return
 	_settings = settings
 	# `aimed_direction` la escribe quien dispara el ataque, que es el único que conoce el facing del
 	# Player (ver MoverSettings.direction_vector). Sin resolver —un launcher que EnemyBase arma solo—
@@ -69,6 +78,11 @@ func start_mover(settings: MoverSettings) -> void:
 	_speed = settings.speed
 	_traveled = 0.0
 	_active = true
+	# La ventana se abre con el RECORRIDO, no con el clip: el clip del golpe suele terminar mucho
+	# antes (el plunge son 0.3 s de tramo sobre ~2 s de caida) y es justo ese hueco el que hay que
+	# cubrir para que el esqueleto no se caiga al loop de aire a mitad del viaje.
+	if settings.maintain_animation:
+		_begin_maintain_animation()
 
 ## Aborta el recorrido en curso con una CancelReason. No detona el Floater de `settings`.
 func cancel_mover(reason: int) -> void:
@@ -84,6 +98,7 @@ func cancel_mover(reason: int) -> void:
 		return
 	_active = false
 	mover_cancelled.emit(reason)
+	_end_maintain_animation()
 
 func _on_owner_hit(_from: Node, _damage: float) -> void:
 	if not _active or _settings == null:
@@ -95,6 +110,12 @@ func _on_owner_hit(_from: Node, _damage: float) -> void:
 
 func is_moving() -> bool:
 	return _active
+
+## True mientras este recorrido sostenga la pose del golpe (ver la seccion maintain_animation). Lo
+## consulta el arma para saber que el golpe sigue vivo VISUALMENTE aunque su ventana de dano haya
+## cerrado, y no apagarle la estela a mitad del viaje.
+func maintains_animation() -> bool:
+	return _active and _settings != null and _settings.maintain_animation
 
 func is_total() -> bool:
 	return _active and _settings != null and _settings.mode == MoverSettings.Mode.TOTAL
@@ -164,3 +185,22 @@ func _finish(reason: int) -> void:
 	mover_finished.emit(reason)
 	if _settings.float_duration > 0.0 and _floater != null:
 		_floater.start_float(_settings.float_duration, _settings.float_fall_scale)
+	_end_maintain_animation()
+
+# ---- maintain_animation ----
+#
+# El Mover es dueno de la VENTANA, no de la pose: la abre al arrancar el recorrido y la cierra al
+# terminar por cualquier razon (piso, distancia, pared, golpe, cancelacion). Quien congela el
+# esqueleto es el AnimationController del duenio, que es el unico que sabe cuando termino el clip
+# del golpe y cual era su ultimo frame visible.
+#
+# Un cuerpo sin estos hooks (los enemigos, que no tienen la cascada de capas del Player)
+# simplemente no participa: `maintain_animation` es tuning del Mover del Player.
+
+func _begin_maintain_animation() -> void:
+	if _body.has_method("begin_maintain_animation"):
+		_body.call("begin_maintain_animation")
+
+func _end_maintain_animation() -> void:
+	if _body.has_method("end_maintain_animation"):
+		_body.call("end_maintain_animation")

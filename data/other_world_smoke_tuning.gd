@@ -27,10 +27,21 @@ class_name OtherWorldSmokeTuning extends Resource
 @export var scale_min := 0.45
 ## Escala maxima de cada particula.
 @export var scale_max := 1.0
+## Cuanto CRECE el puff entre nacer y morir, como fraccion de su escala final. 0 = sale ya del
+## tamano final (columna de ancho parejo); 0.7 = nace chico y se abre al subir, que es lo que hace
+## que la estela lea como humo expandiendose y no como un chorro.
+@export_range(0.0, 0.95, 0.01) var growth := 0.6
 
 @export_group("Material")
 ## Tamano del quad/billboard que dibuja cada particula.
 @export var quad_size := Vector2(0.9, 0.9)
+## Opacidad general del puff.
+@export_range(0.0, 1.0, 0.01) var smoke_opacity := 0.55
+## Vueltas completas del flipbook durante la vida de un puff. 1 = la simulacion corre una sola vez,
+## que es lo que la hace leer como humo de verdad; subirlo la acelera y la repite.
+@export_range(0.25, 4.0, 0.05) var smoke_loops := 1.0
+## Metros de fundido contra la geometria atravesada (soft particles). 0 = corte duro contra el piso.
+@export_range(0.0, 3.0, 0.01) var smoke_soft_fade := 0.35
 ## Transparencia del humo al nacer.
 @export_range(0.0, 1.0, 0.01) var alpha_start := 0.0
 ## Transparencia del humo en la mitad de la vida.
@@ -73,5 +84,7 @@ class_name OtherWorldSmokeTuning extends Resource
 @export var particle_pulse_glow := 8.0
 ## Relleno tenue de la cascara. En 0 queda solo el borde.
 @export var fill_energy := 0.03
+## Opacidad del volumen interior de la figura fantasmal.
+@export_range(0.0, 1.0, 0.01) var fill_alpha := 0.1
 ## Finura del contorno encendido: mas alto = anillo mas fino.
 @export var rim_sharpness := 3.0

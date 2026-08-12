@@ -1,0 +1,10 @@
+[gd_resource type="NoiseTexture2D" format=3 uid="uid://ltqncx8okke2"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_6g3ov"]
+noise_type = 2
+seed = 303
+frequency = 0.18
+
+[resource]
+noise = SubResource("FastNoiseLite_6g3ov")
+seamless = true

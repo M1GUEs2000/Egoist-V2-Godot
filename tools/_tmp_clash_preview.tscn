@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://b5yj1uoeq4jtm"]
+
+[ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="1_clash"]
+[ext_resource type="Script" path="res://tools/_tmp_clash_preview.gd" id="2_preview"]
+
+[sub_resource type="Environment" id="Env_dark"]
+background_mode = 1
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.15
+
+[sub_resource type="CameraAttributesPractical" id="CamAttr"]
+
+[node name="ClashPreview" type="Node3D" unique_id=1281319556]
+script = ExtResource("2_preview")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1459900918]
+environment = SubResource("Env_dark")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1739079716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+attributes = SubResource("CamAttr")
+current = true
+fov = 45.0
+
+[node name="VfxClash" parent="." unique_id=1091349987 instance=ExtResource("1_clash")]
+brightness = 2.6

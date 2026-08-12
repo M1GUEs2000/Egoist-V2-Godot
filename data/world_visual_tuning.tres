@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="WorldVisualTuning" format=3 uid="uid://d0l57a1i8u7j6"]
+
+[ext_resource type="Script" uid="uid://brv8rbt3fwed4" path="res://data/world_visual_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+dead_grass_primary = Color(1.4439225e-06, 0.6407163, 0.6337282, 1)
+blend_curve = 1.35

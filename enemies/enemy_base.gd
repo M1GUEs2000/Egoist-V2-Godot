@@ -73,14 +73,13 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 # enemigos: si queda null en _ready se resuelve al .tres comun. Se puede sobreescribir por enemigo.
 @export var parry_tuning: ParryTuning
 
-## Margen (m) que la BounceHitbox suma a cada lado de la caja derivada del cuerpo. La caja cruda
-## coincide con la colision solida, que frena al jugador antes de que llegue a solaparla: sin margen
-## el rebote casi no se puede pedir. Subir para poder rebotar desde mas lejos y desde mas arriba.
-@export var bounce_hitbox_margin := 0.45
+## Radio de la esfera de rebote (BounceHitbox). Si es 0, se deriva del shape corporal + margen.
+## Editable desde la escena para manipular el alcance del rebote sin tocar la colision fisica.
+@export var bounce_hitbox_radius := 0.0
 
-## Dibuja el wireframe de la BounceHitbox mientras se juega: cian = caja viva, verde = el jugador
-## esta adentro y el rebote es pedible. Se ve a traves del enemigo. Es ayuda de tuning para calibrar
-## `bounce_hitbox_margin`; prenderlo o apagarlo no cambia ninguna colision ni ningun contacto.
+## Dibuja el wireframe de la BounceHitbox mientras se juega: cian = esfera viva, verde = el jugador
+## esta adentro y el rebote es pedible. Se ve a traves del enemigo. Es ayuda de tuning; prenderlo
+## o apagarlo no cambia ninguna colision ni ningun contacto.
 @export var bounce_hitbox_debug := true
 
 @export var airborne_gravity := -20.0
@@ -187,11 +186,17 @@ var _armor_hits_taken := 0
 var _dead := false
 var _is_active := true
 var _last_hit_direction := Vector3.FORWARD
+## Direccion forzada para el proximo golpe (ver override_next_hit_direction). Vector3.ZERO = sin
+## override, o sea el calculo normal desde el atacante.
+var _hit_direction_override := Vector3.ZERO
 var _stunned_until := -999.0
 var _recovery_until := -999.0  # ventana post-stun sin poder atacar (post_stun_recovery_time)
 var _stun_feedback_color := Color(1.0, 0.9, 0.15, 1.0)
 var _parry_vulnerable_until := -999.0  # ventana cian de daño multiplicado tras un parry
 var _parry_damage_multiplier := 1.0
+var _parry_window_open := false  # telegraph verde: la ventana de parry mid-swing esta abierta
+var _last_parry_weapon_point := Vector3.ZERO
+var _has_parry_weapon_point := false
 var _airborne_until := -999.0
 var _preserve_vertical_on_next_hit := false
 var _airborne_ground_y := 0.0
@@ -385,6 +390,12 @@ func is_active_in_current_world() -> bool:
 func is_airborne() -> bool:
 	return air_state == AirState.AIRBORNE
 
+## Hacia donde encara el enemigo. Lo pide `AttackMovement`/`AttackSequenceRunner` (ver
+## `combat/attack_glue.gd`) para resolver direcciones de `MoverSettings` y el lunge de
+## `attack_step`, igual que `Player.forward()` del lado del jugador.
+func forward() -> Vector3:
+	return -global_transform.basis.z
+
 func is_stunned() -> bool:
 	return combat_state == CombatState.STUNNED
 
@@ -432,6 +443,38 @@ func can_attack() -> bool:
 
 func can_receive_hit() -> bool:
 	return _is_active and not _dead
+
+## Distancia (m) que el enemigo avanza durante `attack_step`, ver AttackStep.advances.
+@export var attack_step_distance := 0.3
+
+var _attack_step_id := 0
+
+## Lunge corto en la direccion que el enemigo ya esta encarando durante `duration` segundos. Mismo
+## espiritu que `Player.attack_step` (`player_locomotion.gd`), pero sin lock-on: el combate melee ya
+## gira al enemigo hacia su target entre swing y swing (ver GroundedEnemy.combo_turn_speed), asi que
+## `forward()` ya apunta ahi. Lo llama `AttackSequenceRunner._begin_sequence_step` por duck-typing
+## cuando `AttackStep.advances` esta prendido — solo corre en tierra, que es donde sucede todo
+## melee (`can_attack()` ya excluye `is_airborne()`).
+func attack_step(duration: float) -> void:
+	_attack_step_id += 1
+	var id := _attack_step_id
+	var dir := forward()
+	dir.y = 0.0
+	if dir.length_squared() < 0.0001:
+		return
+	dir = dir.normalized()
+	var speed := attack_step_distance / maxf(0.01, duration)
+	var elapsed := 0.0
+	while elapsed < duration:
+		if id != _attack_step_id or not can_receive_hit() or is_stunned() or is_airborne():
+			return
+		var delta := get_physics_process_delta_time()
+		velocity.x = dir.x * speed
+		velocity.z = dir.z * speed
+		velocity.y = -1.0
+		move_and_slide()
+		elapsed += delta
+		await get_tree().physics_frame
 
 func tick_base(delta: float) -> bool:
 	if _dead:
@@ -744,11 +787,14 @@ func _try_push_floor_bounce() -> bool:
 	if _push_floor_bounces >= _push_settings.floor_bounce_times:
 		return false
 	var direction := Vector3(velocity.x, 0.0, velocity.z)
+	# Un push vertical puro (por ejemplo -90°) no trae componente planar que conservar,
+	# pero igual debe poder rebotar. La direccion es irrelevante en ese caso porque su
+	# velocidad horizontal inicial tambien es cero.
 	if direction.length_squared() < 0.0001:
-		return false
-	var scale := _push_settings.floor_bounce_scale(_push_floor_bounces)
+		direction = Vector3.FORWARD
+	var bounce_scale := _push_settings.floor_bounce_scale(_push_floor_bounces)
 	_push_floor_bounces += 1
-	_start_push_arc(direction.normalized(), scale)
+	_start_push_arc(direction.normalized(), bounce_scale)
 	# Un arco que llegaba con angulo negativo igual rebota HACIA arriba.
 	velocity.y = absf(velocity.y)
 	return true
@@ -803,6 +849,21 @@ func incoming_damage_multiplier() -> float:
 
 func _is_parry_vulnerable() -> bool:
 	return World.now() < _parry_vulnerable_until
+
+## Telegraph de la ventana de parry mid-swing: lo llama el MeleeAttack propio (ver
+## MeleeAttack.parry_window_changed) cada vez que la ventana se abre o se cierra.
+func set_parry_telegraph(open: bool) -> void:
+	if _parry_window_open == open:
+		return
+	_parry_window_open = open
+	_refresh_visual_state()
+
+## Punto de contacto real de las dos armas en el parry mas reciente (mundo). Lo llena
+## GroundedEnemy.try_parry ANTES de resolve_parry, leyendo MeleeAttack.parry_contact_point().
+## WeaponBase lo usa para ubicar el VFX del parry en el choque real, no clampeado contra la mesh
+## del cuerpo como el impacto normal (ver WeaponBase._parry_vfx_point). Sin dato: centro del cuerpo.
+func parry_weapon_point() -> Vector3:
+	return _last_parry_weapon_point if _has_parry_weapon_point else global_position
 
 func receive_stun(stun: StunSettings, feedback_color := Color.TRANSPARENT) -> bool:
 	if stun == null:
@@ -869,9 +930,27 @@ func on_world_changed() -> void:
 func _setup_bounce_hitbox() -> void:
 	if _body_shape == null or _body_shape.shape == null:
 		return
+	var radius := bounce_hitbox_radius
+	if radius <= 0.0:
+		radius = _derive_bounce_radius(_body_shape.shape)
 	_bounce_hitbox = EnemyBounceHitbox.new()
 	add_child(_bounce_hitbox)
-	_bounce_hitbox.setup(self, _body_shape, bounce_hitbox_margin, bounce_hitbox_debug)
+	_bounce_hitbox.setup(self, radius, bounce_hitbox_debug)
+
+## Radio del volumen de rebote derivado del shape corporal. Cubre el volumen del cuerpo entero
+## mas un margen generoso para que el rebote sea pedible desde fuera de la colision solida.
+func _derive_bounce_radius(body_shape: Shape3D) -> float:
+	if body_shape is CapsuleShape3D:
+		var capsule := body_shape as CapsuleShape3D
+		return maxf(capsule.radius, capsule.height * 0.5) + 0.45
+	elif body_shape is SphereShape3D:
+		return (body_shape as SphereShape3D).radius + 0.45
+	elif body_shape is BoxShape3D:
+		return (body_shape as BoxShape3D).size.length() * 0.5 + 0.45
+	elif body_shape is CylinderShape3D:
+		var cylinder := body_shape as CylinderShape3D
+		return maxf(cylinder.radius, cylinder.height * 0.5) + 0.45
+	return 1.0
 
 func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
 	if not can_receive_hit():
@@ -1293,7 +1372,28 @@ func _ragdoll_spin_axis() -> Vector3:
 ## (ver la Hand en WeaponBase), así que a mitad de un swing está a un costado del enemigo —
 ## usarla como origen mandaba el retroceso de lado, o de vuelta hacia el jugador.
 ## hit_direction (hitbox → hurtbox) queda solo de fallback: golpes sin atacante posicionable.
+## Fuerza la direccion del PROXIMO golpe recibido en vez de deducirla del atacante. Se consume en
+## el primer `_remember_hit_direction`, asi que vale para un golpe y despues vuelve el calculo
+## normal — un override que sobrevive es un enemigo que se acuesta mal el resto de la pelea.
+##
+## Existe porque la regla de abajo (deducir del atacante) resuelve el problema del MELEE, donde la
+## hoja orbita al jugador. Un proyectil no orbita: viaja recto, y quien lo tiro puede estar en
+## cualquier lado — mas todavia tras un homing o un deflect. Ahi la trayectoria ES la direccion real
+## del golpe. `apply_spike_hit` ya escribia `_last_hit_direction` a mano por el mismo motivo.
+##
+## Ojo que esto no es solo pose: `_apply_stun_knockback` mueve el cuerpo con esta direccion, asi que
+## tambien decide hacia donde retrocede el golpeado. *(2026-08-04)*
+func override_next_hit_direction(direction: Vector3) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.length_squared() < 0.0001:
+		return
+	_hit_direction_override = flat.normalized()
+
 func _remember_hit_direction(from: Node, hit_direction: Vector3) -> void:
+	if _hit_direction_override.length_squared() > 0.0001:
+		_last_hit_direction = _hit_direction_override
+		_hit_direction_override = Vector3.ZERO
+		return
 	var attacker := from as Node3D
 	if attacker != null:
 		var away := global_position - attacker.global_position
@@ -1508,7 +1608,11 @@ func _refresh_visual_state() -> void:
 		color = Color(0.6, 0.2, 0.9, 1.0)
 	elif is_stunned():
 		color = _stun_feedback_color
+	elif _parry_window_open:
+		color = parry_tuning.window_color
 	var stunned := is_stunned() and not _dead and _is_active
+	var telegraphing := _parry_window_open and not stunned and not hit_flashing and not is_armored() \
+			and not _dead and _is_active
 	# El de world switch late siempre que este vivo y entero: su emision queda prendida y la
 	# energia la mueve _process. El stun sigue mandando (amarillo) mientras dura.
 	var pulsing := is_world_switch() and not stunned and not _dead and _is_active
@@ -1529,7 +1633,7 @@ func _refresh_visual_state() -> void:
 			var mesh_instance := mesh as MeshInstance3D
 			var material := _own_material_for(mesh_instance)
 			material.albedo_color = color
-			material.emission_enabled = stunned or pulsing or hit_flashing
+			material.emission_enabled = stunned or pulsing or hit_flashing or telegraphing
 			if hit_flashing:
 				material.emission = hit_flash_color
 				material.emission_energy_multiplier = hit_flash_energy
@@ -1538,6 +1642,9 @@ func _refresh_visual_state() -> void:
 				# Vulnerable por parry = celeste brilloso: mas emision que el stun amarillo comun.
 				material.emission_energy_multiplier = parry_tuning.cyan_emission_energy \
 						if _is_parry_vulnerable() else stun_emission_energy
+			elif telegraphing:
+				material.emission = parry_tuning.window_color
+				material.emission_energy_multiplier = parry_tuning.window_emission_energy
 			elif pulsing:
 				material.emission = color
 

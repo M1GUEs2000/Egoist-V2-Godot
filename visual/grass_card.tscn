@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://d1vyxv2d3d8dl"]
+
+[ext_resource type="Material" uid="uid://bgsja2q14bwcp" path="res://visual/grass_material.tres" id="1_4r3yi"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_4r3yi"]
+size = Vector2(0.615, 0.955)
+
+[node name="grass_card" type="Node3D" unique_id=1580999585]
+
+[node name="GrassLOD0" type="MeshInstance3D" parent="." unique_id=1191875724]
+material_override = ExtResource("1_4r3yi")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_4r3yi")

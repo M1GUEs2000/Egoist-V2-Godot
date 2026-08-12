@@ -12,8 +12,9 @@ const ANIM_REGULAR_B := &"Sword_Regular_B"
 const ANIM_REGULAR_C := &"Sword_Regular_C"
 const ANIM_DASH := &"Sword_Dash"
 const ANIM_HEAVY := &"Sword_Heavy_Combo"
-# Clip propio (WIP, animaciones/) para el golpe vertical terrestre (launcher).
-const ANIM_LAUNCHER := &"Sword_Launcher"
+# Sword_Launcher (golpe vertical terrestre) dejo de ser constante: los dos gestos que lo usan
+# (Y cargada suelo y tap atras+Y suelo) lo declaran en su AttackClip. Ver data/sword_ground_charged_y.tres
+# y data/sword_tap_back_y_ground.tres.
 # El recorte 2.40-2.70 de Sword_Heavy_Combo para el plunge dejo de ser constante: es el
 # start_time/end_time del AttackClip de su paso (data/sword_tap_back_y_air.tres).
 
@@ -28,9 +29,10 @@ var _charged_x_target: Node3D
 ## Rutina X direccional cuyo movimiento/vueltas aun bloquean la ejecucion del hold.
 var _directional_x_routine_id := -1
 var _directional_x_animation_done := true
+## Routine ID de la corrida de tap atras + Y aereo (plunge). Al terminarse, se solicita al Player un
+## congelamiento que lo mantiene suspendido hasta pisar o cancelar con dash.
+var _plunge_routine_id := -1
 var _directional_x_mover_pending := false
-## Los launchers verticales no corren por AttackSequence, asi que necesitan su propio candado.
-var _vertical_special_input_locked := false
 # Estiramiento del hitbox del hachazo aéreo (ver air_finisher_hitbox_v_scale): la cápsula de
 # la hoja se alarga mientras dura el golpe. Shape propio duplicado en setup() (el .tscn comparte
 # el recurso entre instancias). El disco aéreo ya no existe (2026-08-03): en aire golpea la
@@ -73,9 +75,6 @@ func setup(player: Player) -> void:
 ## el corte de momentum del air-hit-stall.
 func is_charged_move_active() -> bool:
 	return _aerial_charged_y_active or attack_movement_overrides_air_hit()
-
-func is_attack_input_locked() -> bool:
-	return _vertical_special_input_locked or super.is_attack_input_locked()
 
 ## Los especiales aereos de tap X manejan su propio float/Mover (lo declara `overrides_air_hit` en
 ## su perfil). Evitan que el air-hit-stall generico reemplace el hang propio del gesto.
@@ -169,7 +168,6 @@ func directional_special_is_active() -> bool:
 func cancel_routines() -> void:
 	_stop_charged_x_dash()
 	super.cancel_routines()
-	_vertical_special_input_locked = false
 
 func _begin_directional_x() -> void:
 	_directional_x_routine_id = _routine_id
@@ -394,24 +392,29 @@ func _hold_y() -> void:
 ## significa haber soltado en sweet spot. Asi el mismo `repeat_with_meter` puede declarar el
 ## segundo golpe sin crear otra AttackSequence ni otro flag solo para este launcher.
 func _run_ground_launcher(with_meter := false) -> void:
-	_begin_launcher(false)
+	_begin_launcher()
 	# paid_meter siempre true: el launcher cuesta barra en las dos ramas, sea sweet spot o no.
 	run_attack_sequence(&"charged_y_ground", _t().ground_charged_y_sequence, with_meter, true)
 
-## Tap atras + Y: comparte el golpe con el launcher cargado, pero su perfil deja vacio el slot del
-## Player, asi que solo sube el Enemy. Es perfil aparte para poder tunearlo sin arrastrar al cargado.
+## Tap atras + Y: comparte el hitbox vertical con el launcher cargado, pero su secuencia deja vacio
+## el slot del Player, asi que solo sube el Enemy. Es AttackSequence aparte para poder tunearlo sin
+## arrastrar al cargado. El paso corre por el mismo runner que ground_charged_y_sequence: el lock de
+## input lo da is_gesture_locked() mientras dure el auto_chain, sin candado propio. *(2026-08-04)*
+##
+## El push del perfil sale SIEMPRE, con RT y sin RT: el primer golpe del gesto empuja hacia arriba
+## y punto. Lo que paga RT son los pasos que la secuencia declara con `repeat_with_meter`.
 func _run_enemy_only_launcher() -> void:
 	_begin_launcher()
-	run_vertical_window_from_profile(_vertical_hitbox, _t().tap_back_y_ground, _routine_id,
-			_t().tap_back_y_ground_hitbox_duration)
-	_lock_vertical_special_input(_t().tap_back_y_ground_hitbox_duration)
+	run_attack_sequence(&"tap_back_y_ground", _t().tap_back_y_ground_sequence,
+			_try_spend_tap_back_y_meter())
 
-func _lock_vertical_special_input(duration: float) -> void:
-	_vertical_special_input_locked = true
-	var id := _routine_id
-	await wait_seconds(duration)
-	if is_routine_current(id):
-		_vertical_special_input_locked = false
+## Mismo boton que el resto de los taps direccionales (RT = gasto de meter). Sin barra el launcher
+## sale igual —con su push incluido— y solo se pierden los pasos que la secuencia declara con
+## `repeat_with_meter`: no hay fallback a otro golpe porque el gesto ya es gratis de base.
+func _try_spend_tap_back_y_meter() -> bool:
+	if not Input.is_action_pressed("meter_button"):
+		return false
+	return _player.meter.spend_bars(_t().tap_back_y_ground_meter_cost)
 
 ## En aire, tap atras + Y es un plunge: el hachazo conserva alcance y, al cerrarse, ambos cuerpos
 ## bajan. Los dos recorridos son WINDOW_END en el perfil del paso, asi que los arranca el cierre de
@@ -425,7 +428,9 @@ func _run_air_back_y_plunge() -> void:
 	_player.locomotion.lock_facing(tuning.swing_time)
 	_player.locomotion.lock_movement(tuning.swing_time)
 	_player.bump_velocity = Vector3.ZERO
-	run_attack_sequence(&"tap_back_y", _t().tap_back_y_air_sequence)
+	_plunge_routine_id = _routine_id
+	run_attack_sequence(&"tap_back_y", _t().tap_back_y_air_sequence,
+			_try_spend_tap_back_y_meter())
 
 ## Tap adelante + Y: la misma vuelta final de la rama espera. En suelo solo avanza el Player; en aire
 ## ademas empuja al Enemy. Las dos cosas viven en el `movement` del paso de cada tramo, que es por lo
@@ -437,15 +442,17 @@ func _run_forward_y_push() -> void:
 	_player.locomotion.lock_movement(tuning.swing_time)
 	_player.bump_velocity = Vector3.ZERO
 	var airborne := _player.is_airborne()
-	var with_meter := _try_spend_forward_y_meter() if airborne else false
+	# El array terrestre tambien declara pasos exclusivos de RT. Si se forzara false en suelo,
+	# esos pasos nunca podrian salir aunque el jugador tuviera y gastara meter.
+	var with_meter := _try_spend_forward_y_meter()
 	var sequence: AttackSequence = _t().tap_forward_y_air_sequence if airborne \
 			else _t().tap_forward_y_ground_sequence
 	if with_meter:
 		_play_tap_x_meter_flash(sequence)
 	run_attack_sequence(&"tap_forward_y", sequence, with_meter)
 
-## RT es el boton de gasto de meter tambien para este gesto. La variante terrestre no declara
-## repeticiones distintas, asi que pagar solo altera la secuencia aerea que las tiene.
+## RT es el boton de gasto de meter para este gesto tanto en suelo como en aire. Cada
+## AttackSequence decide cuales pasos adicionales salen con `repeat_with_meter`.
 func _try_spend_forward_y_meter() -> bool:
 	if not Input.is_action_pressed("meter_button"):
 		return false
@@ -510,7 +517,7 @@ func _back_x_meter_damage_bonus(airborne: bool) -> float:
 ## Bono de dano de la variante RT, sobre el 1.0 base que `reset_hit_profile()` deja en el hitbox.
 ## La hoja es la unica fuente de dano de los taps, tambien en aire. Quien lo limpia es la entrada
 ## del ataque SIGUIENTE, que llama `reset_hit_profile()`: por eso el bono no se puede filtrar aunque
-## la rutina se cancele a mitad. Mismo recorte en 0 que los bonos del perfil (WeaponBase._rt_scale).
+## la rutina se cancele a mitad. Mismo recorte en 0 que los bonos del perfil (AttackMovement._rt_scale).
 func _apply_tap_x_meter_damage(bonus_percent: float) -> void:
 	var damage_scale := maxf(0.0, 1.0 + bonus_percent * 0.01)
 	if is_equal_approx(damage_scale, 1.0):
@@ -555,8 +562,8 @@ func _play_tap_x_meter_flash(sequence: AttackSequence) -> void:
 func _on_attack_movement_ended() -> void:
 	_complete_directional_x_mover(_routine_id)
 
-func _fire_attack_projectile(enemy_mover: MoverSettings) -> void:
-	_fire_tap_x_meter_projectile(enemy_mover)
+func _fire_attack_projectile(enemy_mover: MoverSettings, enemy_pusher: PushSettings = null) -> void:
+	_fire_tap_x_meter_projectile(enemy_mover, enemy_pusher)
 
 func _finish_directional_x(routine_id: int) -> void:
 	if _directional_x_routine_id != routine_id or not is_routine_current(routine_id):
@@ -575,7 +582,7 @@ func _complete_directional_x_mover(routine_id: int) -> void:
 ## La onda de corte del tap X + RT. La Espada solo decide desde donde y hacia donde sale: la forma,
 ## el hitbox y el look son de la escena (`tap_x_meter_projectile_scene`), que antes se armaba a mano
 ## aca —esfera + emission— contra el contrato de VFX del proyecto.
-func _fire_tap_x_meter_projectile(enemy_mover: MoverSettings) -> void:
+func _fire_tap_x_meter_projectile(enemy_mover: MoverSettings, enemy_pusher: PushSettings = null) -> void:
 	var scene := _t().tap_x_meter_projectile_scene
 	if scene == null or _t().tap_x_meter_projectile_lifetime <= 0.0:
 		return
@@ -585,6 +592,7 @@ func _fire_tap_x_meter_projectile(enemy_mover: MoverSettings) -> void:
 		push_warning("tap_x_meter_projectile_scene no tiene un Projectile de raiz")
 		return
 	projectile.enemy_mover = enemy_mover
+	projectile.enemy_pusher = enemy_pusher
 	projectile.scale = Vector3.ONE * _t().tap_x_meter_projectile_scale
 	var parent := get_tree().current_scene
 	if parent == null:
@@ -609,16 +617,14 @@ func _fire_tap_x_meter_projectile(enemy_mover: MoverSettings) -> void:
 			_t().tap_x_meter_projectile_turn_rate, _t().tap_x_meter_projectile_damage,
 			_t().tap_x_meter_projectile_lifetime, tuning.stun)
 
-## Parte visual y de control comun a ambas variantes del launcher.
-func _begin_launcher(play_visual := true) -> void:
+## Parte de control comun a las dos variantes del launcher. El clip lo pone la AttackSequence de cada
+## una (uses_vertical_hitbox = true en su paso), asi que aca ya no queda dibujo: solo encarar al
+## objetivo y los locks de facing/movimiento antes de correr la secuencia. *(2026-08-04)*
+func _begin_launcher() -> void:
 	_face_locked_target()
 	_player.locomotion.lock_facing(tuning.swing_time)
 	_player.locomotion.lock_movement(tuning.swing_time)
 	_player.bump_velocity = Vector3.ZERO
-	if play_visual:
-		# El tap atrás+Y terrestre aún usa la ventana vertical legacy; la Y cargada ya trae
-		# este mismo tramo en su AttackSequence.
-		play_visual_clip(ANIM_LAUNCHER, 0.2, 0.8, tuning.swing_time)
 
 ## El launcher no hereda el facing del tap atras: con lock-on siempre barre hacia el objetivo.
 ## Se proyecta al suelo porque look_at no debe inclinar al Player aunque el enemigo este arriba.

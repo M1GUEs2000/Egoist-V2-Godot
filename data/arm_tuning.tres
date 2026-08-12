@@ -3,30 +3,19 @@
 [ext_resource type="Script" uid="uid://cj14fn3tnv6va" path="res://data/arm_tuning.gd" id="1_tuning"]
 [ext_resource type="Resource" uid="uid://eyi1a88usmmc" path="res://data/arm_stun.tres" id="2_stun"]
 [ext_resource type="PackedScene" uid="uid://ccg2qrwq3kse7" path="res://visual/arm_vfx_pulse.tscn" id="3_vk5ia"]
-[ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="4_floater"]
-[ext_resource type="Resource" uid="uid://ddidxm1eo5bu8" path="res://data/arm_tap_sequence.tres" id="5_sequence"]
-
-[sub_resource type="Resource" id="Resource_air_enemy_floater"]
-script = ExtResource("4_floater")
-duration = 0.15
-
-[sub_resource type="Resource" id="Resource_air_player_floater"]
-script = ExtResource("4_floater")
-duration = 0.1
+[ext_resource type="PackedScene" uid="uid://lrsc0kdysdda" path="res://visual/vfx_arm_impact.tscn" id="6_hit_vfx"]
+[ext_resource type="Resource" uid="uid://ddidxm1eo5bu8" path="res://data/arm_tap_sequence.tres" id="7_sequence"]
 
 [resource]
 script = ExtResource("1_tuning")
 stun = ExtResource("2_stun")
 max_taps = 3
-cooldown_duration = 1.0
-tap_cadence = 0.3
-tap_buffer_duration = 0.15
-tap_sequence = ExtResource("5_sequence")
+cooldown_duration = 1.5
+tap_cadence = 0.2
+tap_buffer_duration = 0.2
+tap_sequence = ExtResource("7_sequence")
 hitbox_radius = 1.0
 meter_gain_on_hit = 0.01
-air_player_floater = SubResource("Resource_air_player_floater")
-air_enemy_floater = SubResource("Resource_air_enemy_floater")
-air_horizontal_keep = 0.201
 traversal_lock_max_range = 25.0
 traversal_lock_half_angle = 100.0
 traversal_lock_vertical_half_angle = 45.0
@@ -40,3 +29,4 @@ vfx_tint = true
 vfx_primary_color = Color(0.72176015, 0.2037946, 0.729114, 1)
 vfx_secondary_color = Color(0.93217206, 0.5851327, 0.88586533, 1)
 vfx_emission = 2.285
+hit_vfx_scene = ExtResource("6_hit_vfx")

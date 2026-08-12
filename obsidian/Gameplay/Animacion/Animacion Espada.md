@@ -31,7 +31,7 @@ Clips en `assets/animations/Universal Animation Library 2[Standard]/.../Unreal-G
 
 ## Combo terrestre (tap)
 
-Motor: `run_combo_chain` en `sword.gd`, combo de 4 pasos con rama de espera en los pasos 3-4 (ver [[Espada]] para la descripción de diseño: swing, swing, estocada/vuelta).
+Cuatro pasos con rama de espera que reemplaza los pasos 3-4, declarados en `sword_ground_combo.tres` (ver [[Espada]] para la descripción de diseño: swing, swing, estocada/vuelta).
 
 | Input | Secuencia de clips |
 |---|---|

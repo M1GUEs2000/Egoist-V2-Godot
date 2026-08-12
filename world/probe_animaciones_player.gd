@@ -67,9 +67,12 @@ func _assert_clips() -> void:
 			&"ground_stun_animation", &"air_stun_animation"]:
 		assert(_animation_player.has_animation(_clip(property)))
 	for clip: StringName in [Sword.ANIM_REGULAR_A, Sword.ANIM_REGULAR_B, Sword.ANIM_REGULAR_C,
-			Sword.ANIM_DASH, Sword.ANIM_HEAVY, Sword.ANIM_LAUNCHER]:
+			Sword.ANIM_DASH, Sword.ANIM_HEAVY]:
 		assert(_animation_player.has_animation(clip))
-	assert(_animation_player.has_animation(Mace.ANIM_HEAVY))
+	# Sword_Launcher dejo de ser constante: lo declara el AttackClip del Y cargado terrestre.
+	assert(_animation_player.has_animation(_sword_launcher_clip().clip))
+	# El Mazo ya no tiene constantes de clip: sus tramos viven en las AttackSequence del tuning.
+	assert(_animation_player.has_animation(_mace_clip(0).clip))
 	print("PROBE animaciones_player=clips_presentes")
 
 # ---- Arma en mano: una sola arma, meshes E HITBOX colgando del hueso ----
@@ -271,12 +274,16 @@ func _run_sword() -> void:
 	await _hold(0.6)
 	_tick_controller()
 
-	# Y cargado terrestre: tramo 0.2-0.8 de Sword_Launcher.
-	_sword.play_visual_clip(Sword.ANIM_LAUNCHER, 0.2, 0.8, _sword.tuning.swing_time)
+	# Y cargado terrestre: el tramo de Sword_Launcher lo declara el AttackClip de su paso, no una
+	# constante del arma (la Espada migro a AttackSequence antes que el Mazo).
+	var launcher_sequence := (_sword.tuning as SwordTuning).ground_charged_y_sequence
+	var launcher := _sword_launcher_clip()
+	var launcher_seconds := _step_seconds(launcher_sequence, launcher, _sword)
+	_sword.play_attack_clip(launcher, launcher_seconds)
 	_tick_controller()
-	assert(_animation_player.current_animation == Sword.ANIM_LAUNCHER)
-	assert(_animation_player.current_animation_position >= 0.2 - 0.02)
-	_assert_speed(0.6, _sword.tuning.swing_time)
+	assert(_animation_player.current_animation == launcher.clip)
+	assert(_animation_player.current_animation_position >= launcher.start_time - 0.02)
+	_assert_speed(_clip_span(launcher), launcher_seconds)
 	print("PROBE animaciones_player=espada_y_cargado_launcher")
 	await _wait_override_release()
 	# tap() llamó hold_airborne_for_attack: sin piso con colisión, el player quedó AIRBORNE.
@@ -285,47 +292,59 @@ func _run_sword() -> void:
 
 # ---- Mazo: tramos de Sword_Heavy_Combo por paso + corte anticipado del Y aereo ----
 
+## El Mazo dejo de tener constantes de tramo (2026-08-06): cada golpe declara el suyo en el
+## AttackClip de su paso, dentro de data/weapons/mace/attacks/. El probe recorre esos datos en vez
+## de literales, asi que retunear un tramo desde el inspector no deja este test mintiendo.
 func _run_mace() -> void:
-	# Paso 1 del combo terrestre por la coreografia real.
-	_mace._play_ground_step_visual(1, false)
+	var t := _mace.tuning as MaceTuning
+	var ground := t.ground_combo
+
+	# Paso 1 del combo terrestre.
+	var step_1 := _mace_clip(0)
+	var step_1_seconds := _step_seconds(ground, step_1, _mace)
+	_mace.play_attack_clip(step_1, step_1_seconds)
 	_tick_controller()
-	assert(_animation_player.current_animation == Mace.ANIM_HEAVY)
-	assert(_animation_player.current_animation_position <= Mace.HEAVY_STEP_1.y)
-	_assert_speed(Mace.HEAVY_STEP_1.y - Mace.HEAVY_STEP_1.x, _mace.tuning.swing_time)
+	assert(_animation_player.current_animation == step_1.clip)
+	assert(_animation_player.current_animation_position <= step_1.end_time)
+	_assert_speed(_clip_span(step_1), step_1_seconds)
 	print("PROBE animaciones_player=mazo_paso_1")
 	await _wait_override_release()
 
-	# Smash intermedio (rama espera) vs finisher: comparten arranque 2.10 pero el finisher
-	# remata hasta el final del clip (span mas largo -> speed_scale distinto).
-	_mace._play_ground_step_visual(3, false)
+	# Smash intermedio (rama espera tras el paso 2) vs finisher: comparten arranque pero el
+	# finisher remata hasta el final del clip (span mas largo -> speed_scale distinto).
+	var mid := ground.steps[1].wait_steps[0].clip
+	var mid_seconds := _step_seconds(ground, mid, _mace)
+	_mace.play_attack_clip(mid, mid_seconds)
 	_tick_controller()
-	assert(_animation_player.current_animation_position >= Mace.HEAVY_SMASH_MID.x - 0.02)
-	_assert_speed(Mace.HEAVY_SMASH_MID.y - Mace.HEAVY_SMASH_MID.x, _mace.tuning.swing_time)
+	assert(_animation_player.current_animation_position >= mid.start_time - 0.02)
+	_assert_speed(_clip_span(mid), mid_seconds)
 	print("PROBE animaciones_player=mazo_smash_intermedio")
 	await _wait_override_release()
 
-	_mace._play_ground_step_visual(3, true)
+	var finisher := _mace_clip(2)
+	var finisher_seconds := _step_seconds(ground, finisher, _mace)
+	_mace.play_attack_clip(finisher, finisher_seconds)
 	_tick_controller()
-	var full_length := _length(Mace.ANIM_HEAVY)
-	assert(_animation_player.current_animation_position >= Mace.HEAVY_SMASH_FINAL.x - 0.02)
-	_assert_speed(full_length - Mace.HEAVY_SMASH_FINAL.x, _mace.tuning.swing_time)
+	assert(_animation_player.current_animation_position >= finisher.start_time - 0.02)
+	_assert_speed(_clip_span(finisher), finisher_seconds)
 	print("PROBE animaciones_player=mazo_smash_finisher")
 	await _wait_override_release()
 
-	# Vuelta del X cargado: un tramo por vuelta, a charged_spin_time.
-	var t := _mace.tuning as MaceTuning
-	_mace.play_visual_clip(Mace.ANIM_HEAVY, Mace.HEAVY_CHARGED_X_SPIN.x,
-			Mace.HEAVY_CHARGED_X_SPIN.y, t.charged_spin_time)
+	# Vuelta del X cargado: un tramo por vuelta, al step_time de la secuencia de su nivel.
+	var spin_sequence := t.charged_x_level_sequences[0]
+	var spin := spin_sequence.steps[0].clip
+	var spin_seconds := _step_seconds(spin_sequence, spin, _mace)
+	_mace.play_attack_clip(spin, spin_seconds)
 	_tick_controller()
-	_assert_speed(Mace.HEAVY_CHARGED_X_SPIN.y - Mace.HEAVY_CHARGED_X_SPIN.x, t.charged_spin_time)
+	_assert_speed(_clip_span(spin), spin_seconds)
 	print("PROBE animaciones_player=mazo_x_cargado_vuelta")
 	await _wait_override_release()
 
 	# Y cargado terrestre: tramo propio, cortado por end_visual_clip como cualquier otro golpe.
-	_mace.play_visual_clip(Mace.ANIM_HEAVY, Mace.HEAVY_CHARGED_Y_GROUND.x,
-			Mace.HEAVY_CHARGED_Y_GROUND.y, 2.0)
+	var launcher := t.ground_y_sequence.steps[0].clip
+	_mace.play_attack_clip(launcher, 2.0)
 	_tick_controller()
-	assert(_animation_player.current_animation == Mace.ANIM_HEAVY)
+	assert(_animation_player.current_animation == launcher.clip)
 	await _hold(0.3)
 	_mace.end_visual_clip()
 	_tick_controller()
@@ -439,6 +458,26 @@ func _hold(seconds: float) -> void:
 
 func _length(animation: StringName) -> float:
 	return _animation_player.get_animation(animation).length
+
+## AttackClip del paso N (0-based) del combo terrestre del Mazo.
+func _mace_clip(step: int) -> AttackClip:
+	return (_mace.tuning as MaceTuning).ground_combo.steps[step].clip
+
+## AttackClip del Y cargado terrestre de la Espada (el recorte de Sword_Launcher).
+func _sword_launcher_clip() -> AttackClip:
+	return (_sword.tuning as SwordTuning).ground_charged_y_sequence.steps[0].clip
+
+## Segundos reales de ese clip dentro de la linea de tiempo del maniqui: `end_time` en -1 significa
+## "hasta el final del clip", asi que el span sale del largo real de la animacion.
+func _clip_span(clip: AttackClip) -> float:
+	var end_time := clip.end_time if clip.end_time >= 0.0 else _length(clip.clip)
+	return end_time - clip.start_time
+
+## Cuanto dura un paso de esta secuencia: la base la pone `step_time` (o el `swing_time` del arma) y
+## el clip la escala con su `speed_bonus`. Misma cuenta que AttackSequenceRunner._step_duration.
+func _step_seconds(sequence: AttackSequence, clip: AttackClip, weapon: WeaponBase) -> float:
+	var base := sequence.step_time if sequence.step_time > 0.0 else weapon.tuning.swing_time
+	return clip.scaled_duration(base)
 
 func _clip(property: StringName) -> StringName:
 	return StringName(_controller.get(property))

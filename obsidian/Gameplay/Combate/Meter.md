@@ -125,6 +125,7 @@ nadie todavia. *(2026-07-28)*
 ## Relacionado
 
 - [[Combate]]
+- [[Meter Boost]]
 - [[Sprint]]
 - [[Taps Direccionales]]
 - [[Espada]]

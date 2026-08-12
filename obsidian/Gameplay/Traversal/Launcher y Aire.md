@@ -54,7 +54,7 @@ para el enemigo: `EnemyBase._launch_routine` lee la constante directo, sin param
 ## Interacciones importantes
 
 - [[Dash y Airdash]] consume/restaura disponibilidad de airdash segun la accion.
-- [[Wall Slide y Wall Jump]] no consume doble salto al rebotar de pared.
+- [[Wall Slide y Wall Jump]] no consume doble salto al rebotar de pared, y **engancharse a la pared recarga doble salto y airdash** como si tocaras suelo.
 - [[Momentum y Bump]] puede lanzar al jugador desde bloques o impactos.
 - [[Landing Indicator]] solo visualiza el punto de caida; no decide gameplay.
 

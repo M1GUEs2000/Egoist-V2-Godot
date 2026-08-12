@@ -1,0 +1,18 @@
+[gd_resource type="Environment" format=3 uid="uid://12d2ff6hwvvi"]
+
+[ext_resource type="Sky" uid="uid://ftury73mhhjv" path="res://visual/sky/world_sky.tres" id="1_v2q0r"]
+
+[resource]
+background_mode = 2
+background_color = Color(0.41029823, 0.41065508, 0.49886286, 1)
+sky = ExtResource("1_v2q0r")
+ambient_light_source = 2
+ambient_light_color = Color(0.36078432, 0.57254905, 0.4509804, 1)
+tonemap_mode = 2
+glow_enabled = true
+glow_levels/1 = 0.7
+glow_levels/2 = 0.3
+glow_intensity = 0.55
+volumetric_fog_enabled = true
+volumetric_fog_anisotropy = 0.6
+volumetric_fog_length = 32.0

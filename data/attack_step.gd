@@ -1,3 +1,4 @@
+@tool
 class_name AttackStep extends Resource
 ## UN golpe dentro de una secuencia: que animacion lo dibuja, cuanto pega, y que le hace a la
 ## posicion de los cuerpos. Es la unidad que reemplaza a la coreografia hardcodeada de cada arma
@@ -9,6 +10,42 @@ class_name AttackStep extends Resource
 ## Con un paso por golpe, N pasos son N impactos, N register_hit y N aplicaciones de stun.
 ##
 ## Ver data/attack_sequence.gd para como se encadenan y como ramifican por espera.
+
+## Relleno default de `stun`: cada paso nuevo pega poise 5, stunea 0.5s (suelo y aire) y hace 5 de
+## dano, en vez de heredar en silencio el default del arma. Instancia nueva por paso (no un
+## recurso compartido) para que nadie pueda mutarlo y afectar a otro golpe.
+static func _default_stun() -> StunSettings:
+	var s := StunSettings.new()
+	s.poise_damage = 5.0
+	s.grounded = 0.5
+	s.airborne = 0.5
+	s.meter_gain_on_hit = 0.0
+	s.damage = 5.0
+	return s
+
+## Relleno default de un cuerpo (Player o Enemy) dentro de `movement`: solo Floater, sin
+## recorrido real (only_floater ignora direction/distance/speed/stop_on/mode/pusher), pero con
+## esos campos igual poblados por si se apaga only_floater mas adelante.
+static func _default_floater_mover() -> MoverSettings:
+	var m := MoverSettings.new()
+	m.only_floater = true
+	m.direction = MoverSettings.Direction.UP
+	m.pitch_degrees = 0.0
+	m.distance = 5.0
+	m.speed = 20.0
+	m.acceleration = 10.0
+	m.stop_on = MoverSettings.STOP_ON_DISTANCE | MoverSettings.STOP_ON_FLOOR \
+			| MoverSettings.STOP_ON_WALL | MoverSettings.STOP_ON_HIT
+	m.mode = MoverSettings.Mode.TOTAL
+	return m
+
+## Relleno default de `movement`: Player y Enemy con el mismo perfil de solo-Floater de arriba,
+## cada uno su propia instancia.
+static func _default_movement() -> AttackMovementProfile:
+	var p := AttackMovementProfile.new()
+	p.player_travel = _default_floater_mover()
+	p.enemy_travel = _default_floater_mover()
+	return p
 
 ## El tramo de animacion que dibuja este golpe y define cuando abre el hitbox. Ver
 ## data/attack_clip.gd (contrato compartido con el modulo de animacion). null = el paso no dibuja
@@ -25,13 +62,22 @@ class_name AttackStep extends Resource
 ## Sirve para follow-ups declarativos (ej. launcher tras un dash) sin ejecutar el remate en whiff.
 @export var requires_previous_hit := false
 
+## Si esta prendido, ESTE paso corta su espera apenas registra un impacto (`mark_step_hit`) en vez
+## de esperar su `duration` completa. Es independiente de `requires_previous_hit` del paso
+## siguiente: uno declara que el siguiente golpe exige conexion, este declara si el golpe actual
+## se deja interrumpir apenas conecta. Apagado por defecto: el paso siempre juega su animacion
+## entera. Sirve para un follow-up que debe salir YA con el impacto (dash -> launcher) en vez de
+## esperar el resto de un clip que ya no tiene sentido seguir viendo con los cuerpos ya movidos.
+@export var advance_on_hit := false
+
 ## Multiplicador de dano de ESTE paso sobre el dano base del arma. Existe porque partir una cadena
 ## en N impactos multiplica el dano por N sin tocar un solo numero: un flurry de tres suele querer
 ## 1.0 / 0.6 / 0.6 y no 3x plano. 1.0 = el dano de lista del arma.
 @export_range(0.0, 4.0, 0.05) var damage_scale := 1.0
 
-## El stun de ESTE golpe: cuanto poise come y cuanto congela si quiebra. null = usa el del arma
-## (WeaponTuning.stun), que es lo que hacian todos los golpes hasta ahora.
+## El stun de ESTE golpe: cuanto poise come y cuanto congela si quiebra. Un paso nuevo viene con
+## `_default_stun()` ya cargado (poise 5, stun 0.5s suelo/aire, dano 5); null explicito vuelve a
+## usar el del arma (WeaponTuning.stun), que es lo que hacian todos los golpes hasta ahora.
 ##
 ## Existe porque "un paso = un golpe" tambien multiplico el stun: los cuatro golpes del combo
 ## terrestre de la Espada comen 6 de poise CADA UNO, asi que la cadena mete 24 y no hay progresion
@@ -49,13 +95,14 @@ class_name AttackStep extends Resource
 ## igual, solo que sin congelar—, pero `poise_damage` en 0 deja al enemigo sin quiebre, y entonces
 ## el Floater no lo sostiene y el juggle aereo se cae. Si un golpe aereo no tiene que stunear, se
 ## baja `airborne`, nunca `poise_damage`.
-@export var stun: StunSettings
+@export var stun: StunSettings = _default_stun()
 
 ## Que le hace este paso a la posicion de los cuerpos. Ver data/attack_movement_profile.gd. Es lo
 ## que permite decir "el Mover sale en el tercer golpe" desde el inspector: antes el beat de la
 ## cadena en el que salia un recorrido era codigo, porque un perfil por gesto no podia expresarlo.
-## null = este paso no mueve a nadie.
-@export var movement: AttackMovementProfile
+## Un paso nuevo viene con `_default_movement()` ya cargado (solo Floater, Player y Enemy); null
+## explicito = este paso no mueve a nadie.
+@export var movement: AttackMovementProfile = _default_movement()
 
 ## Cuantas veces sale este paso, una detras de otra. Es una COPIA LITERAL: cada repeticion vuelve a
 ## reproducir el clip, abre su propia ventana de dano, cuenta su register_hit y vuelve a pedir su
@@ -131,3 +178,11 @@ class_name AttackStep extends Resource
 ## Es autorreferencia (un AttackStep que contiene AttackSteps), no un ciclo entre dos clases: el
 ## grafo es un arbol y Godot lo serializa anidando sub-recursos.
 @export var wait_steps: Array[AttackStep] = []
+
+## Vaciar `stun` o `movement` en el inspector tiene que PERSISTIR. Godot omite del .tres toda
+## propiedad Object que quede en null, asi que el default del @export volvia a llenarla al cargar y
+## el campo vaciado revivia solo — con `movement` eso resucita un Mover que le cancela el dash al X
+## cargado. STORE_IF_NULL fuerza a escribir el `= null` y el vaciado queda.
+func _validate_property(property: Dictionary) -> void:
+	if property.name == &"stun" or property.name == &"movement":
+		property.usage |= PROPERTY_USAGE_STORE_IF_NULL

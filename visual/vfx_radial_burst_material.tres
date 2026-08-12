@@ -1,0 +1,44 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://8qeawtvamomo"]
+
+[ext_resource type="Shader" uid="uid://btgriser11rv2" path="res://visual/vfx_radial_burst.gdshader" id="1_shader"]
+
+[sub_resource type="Curve" id="Curve_core_alpha"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.62, 0.95), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CT_core_alpha"]
+curve = SubResource("Curve_core_alpha")
+
+[sub_resource type="Gradient" id="Grad_core"]
+offsets = PackedFloat32Array(0, 0.4675615, 1)
+colors = PackedColorArray(0.65, 1, 0.75, 1, 0.43520683, 0.8533672, 0.875821, 1, 0.072682075, 0.5543789, 0.7250978, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_yvtwe"]
+gradient = SubResource("Grad_core")
+
+[sub_resource type="FastNoiseLite" id="FNL_spikes"]
+noise_type = 2
+frequency = 0.08
+
+[sub_resource type="NoiseTexture2D" id="NT_spikes"]
+noise = SubResource("FNL_spikes")
+seamless = true
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_gradient = SubResource("GradientTexture1D_yvtwe")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/brightness = 2.2
+shader_parameter/progress = 1.0
+shader_parameter/alpha_curve = SubResource("CT_core_alpha")
+shader_parameter/hole_radius = 0.3
+shader_parameter/ring_radius = 0.42
+shader_parameter/edge_softness = 0.03
+shader_parameter/spike_noise = SubResource("NT_spikes")
+shader_parameter/spike_tiling = 7.0
+shader_parameter/spike_length = 0.5
+shader_parameter/spike_sharpness = 2.5
+shader_parameter/spike_growth = 0.6
+shader_parameter/spike_spin = 0.08
+shader_parameter/spike_seed = 0.5

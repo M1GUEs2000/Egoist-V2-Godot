@@ -5,11 +5,11 @@
 
 [resource]
 script = ExtResource("1_tuning")
-proximity_radius = 20.0
-glow_min_energy = 0.5
-glow_max_energy = 3.7
-light_range = 13.67
-light_energy_max = 6.5
+proximity_radius = 15.0
+glow_min_energy = 0.05
+glow_max_energy = 2.0
+light_range = 15.0
+light_energy_max = 1.6
 down_light_range = 30.0
 down_light_angle_degrees = 20.0
 down_light_max_energy = 8.0
@@ -19,3 +19,12 @@ particle_fall_speed = 6.0
 burst_amount = 73
 burst_speed = 8.125
 burst_size = 0.4
+glitch_base_force = 0.5
+glitch_speed_step = 20.0
+glitch_force_per_step = 0.3
+glitch_max_force = 6.0
+glitch_displace = 0.12
+glitch_rgb_split = 1.0
+glitch_color_bleed = 0.9
+glitch_fringe_thickness = 0.8
+glitch_dropout = 0.25

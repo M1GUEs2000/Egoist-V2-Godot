@@ -76,6 +76,11 @@ func spend_charged(bars_to_spend: int = 1, opens_kill_window: bool = false,
 		_charged_kill_expiry = World.now() + _body.tuning.meter_charged_kill_window
 	return true
 
+## El Meter Boost multiplica lo que se GANA, nunca lo que se gasta: por eso el multiplicador se
+## aplica solo con delta positivo. Si escalara los gastos, tener el boost lleno encarecería dashear
+## y cargar — lo contrario de lo que la mecánica promete. Ver PlayerMeterBoost.
 func _add(bars_delta: float) -> void:
+	if bars_delta > 0.0 and _body.meter_boost != null:
+		bars_delta *= _body.meter_boost.multiplier()
 	_meter = clampf(_meter + bars_delta, 0.0, float(bars()))
 	bars_changed.emit(_meter, bars())

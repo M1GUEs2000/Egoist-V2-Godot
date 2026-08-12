@@ -20,28 +20,37 @@ Uso del [[Brazo]] dentro del combate. Su funcion no es hacer de arma nueva, sino
 ## Implementado en Godot
 
 `player/player_arm.gd` (`PlayerArm`) + `data/arm_tuning.gd` (`ArmTuning`, instancia
-`arm_tuning.tres`). El tap corre `arm_tap_sequence.tres`: un `AttackSequence` de un paso sin clip
-que declara su ventana; el Brazo conserva su ciclo propio de `ArmHitbox`, cargas, cadencia y target pasivo. Un
-tap (`arm_attack`) pega al target del lock-on pasivo: lockeado si hay uno
-(mismo [[Lock On]] de combos), si no el enemigo mas centrado en el cono de mira (mismo target que
-usa el snap del golpe normal sin lock). Daño y poise bajos (`damage`, `stun` en `ArmTuning`);
-genera meter propio al conectar (`meter_gain_on_hit`). `max_taps` seguidos antes de forzar
-`cooldown_duration` segundos de bloqueo.
+`arm_tuning.tres`). Primera pasada: solo el **brazo normal** (tap por tap); **brazo burst** y
+**brazo fuerte** (ver [[Brazo]] > Decisiones abiertas) son diseño a futuro, todavia sin implementar.
 
-**Reaccion aerea propia** (si el tap conecta con el jugador en el aire): mas corta que el hang del
-combo aereo de la Espada. Dos efectos separados, ambos en `arm_tuning.tres`:
+El Brazo conserva su propio ciclo de `ArmHitbox`, cargas, cadencia y target pasivo — no es
+`WeaponBase` y no usa `AttackSequenceRunner`. Un tap (`arm_attack`) pega al target del lock-on
+pasivo: lockeado si hay uno (mismo [[Lock On]] de combos), si no el enemigo mas centrado en el
+cono de mira (mismo target que usa el snap del golpe normal sin lock). Daño y poise bajos
+(`damage`, `stun` en `ArmTuning`); genera meter propio al conectar (`meter_gain_on_hit`).
 
-- **Vertical → Floater**: `Player.register_arm_air_hit` arranca un Floater con el perfil
-  `air_hang_floater` (un `FloaterSettings`: `duration` 0.1, `fall_scale` 0 = hold total). Mismo
-  primitivo que cualquier otro ataque (ver [[Plan Autoridad Vertical]]), no un sistema propio del
-  brazo. Al terminar la ventana la caida arranca de 0 (se lee como "hang", no como "pausa").
-- **Horizontal → freno que decrece**: el momentum `bump` se **decelera** en el acto por
-  `air_horizontal_keep` (0-1; 0.5 = lo parte a la mitad cada golpe, 1.0 = no frena, 0.0 = lo mata).
-  No es pausa: cada golpe encadenado lo baja mas.
+**Secuencia del tap normal** (`arm_tap_sequence.tres`, `tuning.tap_sequence`): un `AttackSequence`
+de **3 `AttackStep` sin repeat, sin clip** (el Brazo todavia no tiene animacion; solo abre/cierra
+`ArmHitbox` durante `AttackSequence.step_time`). Cada golpe consume UN slot y dispara UN paso —
+`pum, pum, pum` en tres presses, nunca una rafaga de los tres pasos en un solo press. La carga
+solo se gasta si el golpe realmente sale (un tap descartado por cadencia no cuesta nada).
 
-Ambos knobs viven en `ArmTuning` (propios del Brazo, no comparten los del arma) y estan pendientes
-de tunear jugando. El resto de esta nota (brazo cargado, sostenimiento aereo con agarre del
-enemigo, golpe a objetos) es diseño a futuro, todavia no implementado.
+**Reserva de cargas** (`max_taps = 3`, `tap_cadence`): a diferencia de otros contadores del juego,
+la regeneracion es **todo o nada**. El reloj (`cooldown_duration`) NO arranca al gastar la primera
+carga: arranca recien al gastar la ULTIMA (la 3ra), y al cumplirse vuelve la reserva ENTERA de una
+sola vez, no de a una. Gastar 1 o 2 cargas y parar deja la reserva parcial indefinidamente, sin
+recuperar nada, hasta que se vacia del todo.
+
+**Movimiento y hang por golpe**: cada `AttackStep.movement` es un `AttackMovementProfile` con
+`player_travel`/`enemy_travel` (`MoverSettings`), igual que los golpes de la Espada — NO existe un
+floater universal aparte (`Player.register_arm_air_hit` se borro). Al conectar, `PlayerArm`
+resuelve la direccion contra el facing del jugador y pide `request_mover()` a los dos cuerpos; el
+hang de cada golpe sale de `float_duration`/`float_fall_scale` dentro de ese mismo `MoverSettings`
+(un Mover con `distance = 0` corre un frame y detona su Floater al terminar, ver
+`combat/mover.gd`). Ver [[Mover y Floater]] y [[Plan Autoridad Vertical]].
+
+El resto de esta nota (brazo cargado, sostenimiento aereo con agarre del enemigo, golpe a objetos)
+es diseño a futuro, todavia no implementado.
 
 ## Intencion
 

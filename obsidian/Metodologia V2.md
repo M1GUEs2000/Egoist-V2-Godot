@@ -42,7 +42,6 @@ La verdad operativa vive en esta boveda y en `METODOLOGIA.md` del repo Godot. La
 - No renombrar `@export` al pasar: resetea valores en escenas y `.tres`.
 - No crear un singleton si basta un nodo hijo.
 - No hardcodear tunables nuevos.
-- No portar Unity literal si Godot tiene un patron nativo mas simple.
 - Si un sistema E3/E4 se modifica, baja de estado hasta volver a probarse.
 
 ## Relacionado

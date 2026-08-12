@@ -1,0 +1,162 @@
+[gd_scene format=3 uid="uid://0hb750dio7vo"]
+
+[ext_resource type="Script" uid="uid://ddcbdxp556b5x" path="res://visual/vfx_clash.gd" id="1_script"]
+[ext_resource type="Shader" uid="uid://bxjtjk02lxwch" path="res://visual/vfx_clash_layer.gdshader" id="2_layer_shader"]
+[ext_resource type="Texture2D" uid="uid://bqam4nqg5i6yn" path="res://assets/textures/vfx/t_flare81.png" id="6_star"]
+
+[sub_resource type="Curve" id="Curve_ring_alpha"]
+_data = [Vector2(0, 0.9), 0.0, 0.0, 0, 0, Vector2(0.15, 1), 0.0, 0.0, 0, 0, Vector2(0.55, 0.6), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="CT_ring_alpha"]
+curve = SubResource("Curve_ring_alpha")
+
+[sub_resource type="Curve" id="Curve_ring_radius"]
+_data = [Vector2(0, 0.25), 0.0, 0.0, 0, 0, Vector2(0.35, 0.62), 0.0, 0.0, 0, 0, Vector2(1, 0.72), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CT_ring_radius"]
+curve = SubResource("Curve_ring_radius")
+
+[sub_resource type="ShaderMaterial" id="SM_ring"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_layer_shader")
+shader_parameter/progress = 1.0
+shader_parameter/scale_curve = SubResource("CT_ring_radius")
+shader_parameter/alpha_curve = SubResource("CT_ring_alpha")
+shader_parameter/ring_mode = true
+shader_parameter/ring_thickness = 0.03
+shader_parameter/spin = 0.0
+shader_parameter/spin_offset = 0.0
+shader_parameter/tint = Color(0.99999994, 0.623063, 0.16099595, 1)
+shader_parameter/core_color = Color(1, 0.97, 0.8, 1)
+shader_parameter/core_start = 0.35
+shader_parameter/core_end = 0.85
+shader_parameter/hollow = 0.0
+shader_parameter/hollow_softness = 0.18
+shader_parameter/contrast = 1.0
+shader_parameter/brightness = 1.6
+shader_parameter/erosion_scale = 2.0
+shader_parameter/erosion_scroll = Vector2(0, -0.35)
+shader_parameter/erosion_strength = 0.0
+shader_parameter/erosion_softness = 0.35
+
+[sub_resource type="QuadMesh" id="QM_ring"]
+size = Vector2(1.6, 1.6)
+
+[sub_resource type="Curve" id="Curve_star_minor_alpha"]
+_data = [Vector2(0, 0.85), 0.0, 0.0, 0, 0, Vector2(0.2, 0.75), 0.0, 0.0, 0, 0, Vector2(0.55, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="CT_star_minor_alpha"]
+curve = SubResource("Curve_star_minor_alpha")
+
+[sub_resource type="Curve" id="Curve_star_minor_scale"]
+_data = [Vector2(0, 0.2), 0.0, 0.0, 0, 0, Vector2(0.15, 0.95), 0.0, 0.0, 0, 0, Vector2(1, 0.85), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CT_star_minor_scale"]
+curve = SubResource("Curve_star_minor_scale")
+
+[sub_resource type="ShaderMaterial" id="SM_star_minor"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_layer_shader")
+shader_parameter/layer_tex = ExtResource("6_star")
+shader_parameter/progress = 1.0
+shader_parameter/scale_curve = SubResource("CT_star_minor_scale")
+shader_parameter/alpha_curve = SubResource("CT_star_minor_alpha")
+shader_parameter/ring_mode = false
+shader_parameter/ring_thickness = 0.05
+shader_parameter/spin = 0.0
+shader_parameter/spin_offset = 0.524
+shader_parameter/tint = Color(0.99999994, 0.55915916, 0.114997104, 1)
+shader_parameter/core_color = Color(1, 0.95, 0.75, 1)
+shader_parameter/core_start = 0.4
+shader_parameter/core_end = 0.85
+shader_parameter/hollow = 0.055
+shader_parameter/hollow_softness = 0.28
+shader_parameter/contrast = 3.4
+shader_parameter/brightness = 1.6
+shader_parameter/erosion_scale = 2.0
+shader_parameter/erosion_scroll = Vector2(0, -0.35)
+shader_parameter/erosion_strength = 0.0
+shader_parameter/erosion_softness = 0.35
+
+[sub_resource type="QuadMesh" id="QM_star_minor"]
+size = Vector2(2, 2)
+
+[sub_resource type="Curve" id="Curve_star_alpha"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.25, 0.9), 0.0, 0.0, 0, 0, Vector2(0.6, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="CT_star_alpha"]
+curve = SubResource("Curve_star_alpha")
+
+[sub_resource type="FastNoiseLite" id="FNL_erosion"]
+frequency = 0.06
+
+[sub_resource type="NoiseTexture2D" id="NT_erosion"]
+noise = SubResource("FNL_erosion")
+seamless = true
+
+[sub_resource type="Curve" id="Curve_star_scale"]
+_data = [Vector2(0, 0.25), 0.0, 0.0, 0, 0, Vector2(0.12, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.9), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CT_star_scale"]
+curve = SubResource("Curve_star_scale")
+
+[sub_resource type="ShaderMaterial" id="SM_star"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_layer_shader")
+shader_parameter/layer_tex = ExtResource("6_star")
+shader_parameter/progress = 1.0
+shader_parameter/scale_curve = SubResource("CT_star_scale")
+shader_parameter/alpha_curve = SubResource("CT_star_alpha")
+shader_parameter/ring_mode = false
+shader_parameter/ring_thickness = 0.05
+shader_parameter/spin = 0.0
+shader_parameter/spin_offset = 0.0
+shader_parameter/tint = Color(0.99999994, 0.5990991, 0.1264968, 1)
+shader_parameter/core_color = Color(1, 1, 0.92, 1)
+shader_parameter/core_start = 0.3
+shader_parameter/core_end = 0.8
+shader_parameter/hollow = 0.07
+shader_parameter/hollow_softness = 0.28
+shader_parameter/contrast = 2.5
+shader_parameter/brightness = 1.6
+shader_parameter/erosion_noise = SubResource("NT_erosion")
+shader_parameter/erosion_scale = 2.0
+shader_parameter/erosion_scroll = Vector2(0, -0.35)
+shader_parameter/erosion_strength = 0.0
+shader_parameter/erosion_softness = 0.35
+
+[sub_resource type="QuadMesh" id="QM_star"]
+size = Vector2(3.4, 3.4)
+
+[node name="VfxClash" type="Node3D" unique_id=1178075528]
+script = ExtResource("1_script")
+brightness = 1.6
+tint_color = Color(0.99999994, 0.7987988, 0.5749855, 1)
+
+[node name="LayerRing" type="MeshInstance3D" parent="." unique_id=1709188257]
+visible = false
+material_override = SubResource("SM_ring")
+cast_shadow = 0
+mesh = SubResource("QM_ring")
+
+[node name="LayerStarMinor" type="MeshInstance3D" parent="." unique_id=1951643132]
+visible = false
+material_override = SubResource("SM_star_minor")
+cast_shadow = 0
+mesh = SubResource("QM_star_minor")
+
+[node name="LayerStar" type="MeshInstance3D" parent="." unique_id=1208851169]
+visible = false
+material_override = SubResource("SM_star")
+cast_shadow = 0
+mesh = SubResource("QM_star")
+

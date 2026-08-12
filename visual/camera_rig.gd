@@ -26,6 +26,11 @@ class_name CameraRig extends Node3D
 ## el target está dentro del tope). Pasado el tope se congela: el
 ## jugador sale de cuadro en vertical en vez de que la cámara lo persiga sin fin. `CameraVerticalZone`
 ## puede apilar un tope distinto por área (`push_vertical_limit`/`pop_vertical_limit`).
+##
+## Shake: `add_trauma(strength)` acumula trauma (0-1) que decae solo; el temblor se aplica a la
+## POSICIÓN LOCAL de la Camera3D hija, nunca al rig — `_move_to` lerpea la posición del rig, así que
+## un offset ahí se realimentaría en el damping (desviaría la cámara en vez de sacudirla) y el
+## `look_at` giraría con el temblor. Ver `_update_shake`.
 
 @export var target: Node3D
 @export var tuning: CameraTuning
@@ -35,6 +40,7 @@ class_name CameraRig extends Node3D
 var _snapped := false
 var _base_fov := 0.0
 var _yaw_offset := 0.0
+var _yaw_step_input_held := false
 var _vertical_anchor := 0.0
 var _vertical_anchor_set := false
 var _vertical_overrides: Array[float] = []
@@ -44,13 +50,33 @@ var _manual_height_idle_time := 0.0
 var _wall_side := 0.0
 ## Cuán vertical es el movimiento sobre la pared (0 = lateral, 1 = caída seca → encuadre 2D).
 var _wall_vertical_blend := 0.0
+## Sacudida pendiente (0-1). Lo suman las fuentes con `add_trauma`, decae solo en `_update_shake`.
+var _trauma := 0.0
+var _shake_time := 0.0
+var _shake_noise: FastNoiseLite
+
+## Separación en el campo de ruido entre los dos ejes del temblor. Sin esto ambos se muestrean
+## sobre la misma curva y la cámara tiembla en diagonal en vez de en todas direcciones.
+const SHAKE_NOISE_AXIS_OFFSET := 137.0
+
+## Trauma por debajo del cual la sacudida se corta seca. El decaimiento exponencial nunca llega a
+## cero solo: sin este piso la cámara queda temblando sub-milímetro para siempre.
+const SHAKE_CUTOFF := 0.002
 
 ## Rapidez mínima a lo largo del muro para (re)definir el lado del encuadre de wall slide.
 const WALL_SIDE_MIN_SPEED := 0.5
 
 func _ready() -> void:
-	add_to_group("camera_rig")  # CameraVerticalZone me encuentra por grupo
+	add_to_group("camera_rig")  # CameraVerticalZone y request_shake me encuentran por grupo
 	_base_fov = _camera.fov
+	_shake_noise = FastNoiseLite.new()
+	# Ruido continuo, no random por frame: un valor nuevo cada frame no es un temblor, es epilepsia.
+	_shake_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_shake_noise.seed = randi()
+	# El default de FastNoiseLite es 0.01, o sea que avanzar 1.0 en el tiempo recorre 1/100 del campo:
+	# el ruido salía casi constante y la cámara derivaba en vez de temblar. Con 1.0 quien manda la
+	# velocidad del temblor es `shake_frequency`, que es lo tuneable.
+	_shake_noise.frequency = 1.0
 	# El export de nodo puede llegar null (referencia rota / escena instanciada por código):
 	# fallback al grupo "player", que es el cableado nativo de Godot.
 	if target == null:
@@ -59,6 +85,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if target == null or tuning == null:
 		return
+	_apply_orthographic_size()
 	var player := target as Player
 	_update_sprint_fov(player)
 	_update_manual_height(delta, player)
@@ -69,11 +96,18 @@ func _physics_process(delta: float) -> void:
 		_update_locked(delta, enemy)
 	else:
 		_update_free(delta, player)
+	_update_shake(delta)
 
 ## El FOV es feedback visual del nivel de sprint, no una propiedad permanente del CameraTuning ni
 ## de la escena. Se escala desde el valor con el que la Camera3D fue creada para no acumular cambios.
 func _update_sprint_fov(player: Player) -> void:
 	_camera.fov = _base_fov * (player.sprint_scale(PlayerSprint.CAMERA_FOV) if player != null else 1.0)
+
+## En ortogonal, mover la camara no cambia el tamano en pantalla: el zoom lo controla `size`.
+## Se actualiza en fisica para que editar el Resource durante play cambie el encuadre al instante.
+func _apply_orthographic_size() -> void:
+	if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL and tuning.orthographic_size > 0.0:
+		_camera.size = tuning.orthographic_size
 
 func _update_free(delta: float, player: Player) -> void:
 	if not _update_wall_yaw(delta, player):
@@ -171,6 +205,61 @@ func push_vertical_limit(limit: float) -> void:
 func pop_vertical_limit(limit: float) -> void:
 	_vertical_overrides.erase(limit)
 
+## Qué está pidiendo la sacudida. La fuerza de cada una es un PORCENTAJE de `shake_amplitude` y vive
+## en el CameraTuning, no en quien la pide: así los dos valores se tunean juntos y comparables, y un
+## arma no necesita saber cuántos metros tiembla la cámara.
+enum ShakeSource { ATTACK_HIT, PUSH, PUSH_EMPOWERED }
+
+## Atajo para las fuentes de sacudida: encuentra el rig por grupo y le suma trauma. Vive acá y no en
+## cada consumidor para que el lookup por grupo no se duplique golpe a golpe.
+static func request_shake(source: Node, kind: ShakeSource) -> void:
+	if source == null or not source.is_inside_tree():
+		return
+	var rig := source.get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if rig != null:
+		rig.add_trauma(kind)
+
+## Suma sacudida pendiente. Es ADITIVO con tope en 1: dos impactos seguidos se refuerzan en vez de
+## pisarse (un golpe que pushea a tres enemigos pide tres veces y sacude más), pero el clamp evita
+## que una cadena larga mande la cámara a la estratósfera.
+func add_trauma(kind: ShakeSource) -> void:
+	if tuning == null or not tuning.shake_enabled:
+		return
+	var strength := tuning.shake_attack_hit_strength
+	match kind:
+		ShakeSource.PUSH:
+			strength = tuning.shake_push_strength
+		ShakeSource.PUSH_EMPOWERED:
+			strength = tuning.shake_push_empowered_strength
+	_trauma = clampf(_trauma + maxf(0.0, strength), 0.0, 1.0)
+
+## Convierte el trauma en un corrimiento de la Camera3D hija, en su plano X/Y local (= el plano de
+## la pantalla, porque la cámara no tiene rotación propia y el rig ya hizo el `look_at`). En Z no se
+## mueve: la proyección es ortogonal y acercarla no cambia nada en pantalla.
+##
+## La amplitud es LINEAL sobre el trauma y el decaimiento es EXPONENCIAL, y las dos cosas van juntas
+## a propósito: es lo que separa la fuerza de la duración. Con amplitud al cuadrado un pedido chico
+## (0.05) se aplasta a 0.0025 y no se ve; con decaimiento lineal ese mismo 0.05 se agota en 12 ms, o
+## sea menos de un frame. Exponencial, en cambio, el 5% y el 15% duran lo mismo y solo se
+## diferencian en cuánto sacuden — que es lo que "5%" quiere decir.
+func _update_shake(delta: float) -> void:
+	if _trauma <= 0.0:
+		if _camera.position != Vector3.ZERO:
+			_camera.position = Vector3.ZERO
+		return
+	_trauma *= exp(-tuning.shake_decay * delta)
+	if _trauma < SHAKE_CUTOFF:
+		_trauma = 0.0
+		_camera.position = Vector3.ZERO
+		return
+	_shake_time += delta * tuning.shake_frequency
+	var amount := _trauma * tuning.shake_amplitude
+	_camera.position = Vector3(
+		_shake_noise.get_noise_2d(_shake_time, 0.0) * amount,
+		_shake_noise.get_noise_2d(_shake_time, SHAKE_NOISE_AXIS_OFFSET) * amount,
+		0.0
+	)
+
 ## Fuerza el yaw libre para que la camara quede detras del jugador en el sentido opuesto a
 ## `direction` (lo usa TraversalBlock al activar launch/dash, para que el jugador siempre vea
 ## hacia donde lo mandan). Solo mueve `_yaw_offset`; `_move_to` interpola la posicion con el
@@ -242,6 +331,17 @@ func _camera_direction() -> Vector3:
 
 func _update_yaw_offset(delta: float) -> void:
 	var input := Input.get_axis("camera_left", "camera_right")
+	if tuning.yaw_snap_steps > 0:
+		var step := 360.0 / float(tuning.yaw_snap_steps)
+		# Al salir de lock-on o wall slide, vuelve a la esquina isometrica mas cercana.
+		_yaw_offset = wrapf(snappedf(_yaw_offset, step), -180.0, 180.0)
+		if absf(input) <= tuning.input_deadzone:
+			_yaw_step_input_held = false
+			return
+		if not _yaw_step_input_held:
+			_yaw_offset = wrapf(_yaw_offset + signf(input) * step, -180.0, 180.0)
+			_yaw_step_input_held = true
+		return
 	if absf(input) > tuning.input_deadzone:
 		# wrapf solo mantiene el número acotado (-180..180); la rotación es libre, sin tope.
 		_yaw_offset = wrapf(_yaw_offset + input * tuning.yaw_speed * delta, -180.0, 180.0)

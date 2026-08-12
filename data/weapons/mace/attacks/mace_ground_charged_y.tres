@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://cwllk1hmsi8bv"]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
+
+[sub_resource type="Resource" id="Resource_clip_launcher"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 0.9
+end_time = 1.3
+hitbox_open = 0.08
+hitbox_close = 0.82
+
+[sub_resource type="Resource" id="Resource_launcher_enemy_mover"]
+script = ExtResource("5_mover")
+distance = 3.6
+speed = 24.0
+float_duration = 1.1
+
+[sub_resource type="Resource" id="Resource_launcher_movement"]
+script = ExtResource("4_movement")
+enemy_travel = SubResource("Resource_launcher_enemy_mover")
+enemy_travel_at = 0
+
+[sub_resource type="Resource" id="Resource_step_launcher"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_launcher")
+uses_vertical_hitbox = true
+stun = null
+movement = SubResource("Resource_launcher_movement")
+advances = false
+
+[sub_resource type="Resource" id="Resource_clip_shockwave"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 2.1
+end_time = 3.1
+hitbox_open = 0.1
+hitbox_close = 0.9
+
+[sub_resource type="Resource" id="Resource_shockwave_enemy_mover"]
+script = ExtResource("5_mover")
+distance = 5.0
+speed = 30.0
+float_duration = 1.4
+
+[sub_resource type="Resource" id="Resource_shockwave_movement"]
+script = ExtResource("4_movement")
+enemy_travel = SubResource("Resource_shockwave_enemy_mover")
+enemy_travel_at = 0
+
+[sub_resource type="Resource" id="Resource_step_shockwave"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_shockwave")
+uses_vertical_hitbox = true
+stun = null
+movement = SubResource("Resource_shockwave_movement")
+repeat = 0
+repeat_with_meter = 1
+advances = false
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_launcher"), SubResource("Resource_step_shockwave")])
+auto_chain = true

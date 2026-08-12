@@ -21,6 +21,16 @@ enum Mode {
 	PARTIAL,
 }
 
+## Cuando se reproduce el clip de animacion del paso respecto a este Mover. Solo tiene efecto en
+## `player_travel` (el clip es la animacion del Player). DURING = animacion y mover arrancan juntos
+## (default). BEFORE_MOVER = la animacion se reproduce primero, el mover arranca al terminar.
+## AFTER_MOVER = el mover arranca primero, el clip y la ventana de dano arrancan al terminar.
+enum AnimationTiming {
+	BEFORE_MOVER,  ## La animacion se reproduce primero; el mover arranca al terminar el clip
+	DURING,        ## Animacion y mover arrancan juntos (default)
+	AFTER_MOVER,   ## El mover arranca primero; clip y ventana de dano arrancan al cerrar el mover
+}
+
 ## Las cuatro direcciones que un recorrido puede tomar. Reemplazan al Vector3 crudo (2026-07-30):
 ## un vector obliga a pensar en ejes del mundo para decir algo tan simple como "hacia atras", y
 ## acepta valores que no significan nada — `(0,0,0)` mandaba el recorrido hacia arriba por el
@@ -35,6 +45,12 @@ enum Direction {
 	FORWARD,  ## Horizontal, hacia donde mira el Player. Avances y empujones.
 	BACK,     ## Horizontal, opuesto al facing del Player. Retrocesos.
 }
+
+## Si esta activo, este MoverSettings NO mueve el cuerpo: ignora direction/distance/speed/stop_on/
+## mode/pusher por completo y solo aplica el Floater (float_duration/float_fall_scale) al terminar.
+## Pensado para golpes que solo quieren "hang" sin recorrido, sin tener que simular eso con
+## distance = 0 (que igual depende de un tick() de por medio).
+@export var only_floater := false
 
 ## Hacia donde va el recorrido. La inclinacion sale aparte, en `pitch_degrees`.
 @export var direction := Direction.UP
@@ -95,3 +111,16 @@ func direction_vector(player_forward: Vector3) -> Vector3:
 ## Push At en 1.0; bajar este valor lo adelanta y subirlo por encima del valor enemigo lo retrasa.
 ## El rango llega a 2 para poder detonarlo DESPUES aun si Enemy Push At esta en 1.0.
 @export_range(0.0, 2.0, 0.05) var pusher_at := 1.0
+
+@export_group("Timing de animacion")
+## Cuando se reproduce el clip de animacion respecto a este Mover. Solo tiene efecto en
+## `player_travel` (el clip es la animacion del Player; el Enemy no tiene clip propio en el paso).
+## BEFORE_MOVER = la animacion se reproduce primero, el mover arranca al terminar.
+## DURING = animacion y mover arrancan juntos (default).
+## AFTER_MOVER = el mover arranca primero, el clip y la ventana de dano arrancan al cerrar.
+@export var animation_timing := AnimationTiming.DURING
+## Si prendido, preserva la animacion que tenia el Player al iniciar el recorrido (sin tocarla ni
+## revertirla) hasta que termine el mover por cualquier razon. Al terminar restaura lo que habia
+## antes (locomocion, aire, salto...) en el siguiente tick fisico. No aplica si el recorrido es
+## solo Floater (`only_floater = true`). Solo se usa en el Mover del Player.
+@export var maintain_animation := false

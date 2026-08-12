@@ -10,12 +10,17 @@ extends Node
 ## que deja funcionar a una escena sin jugador.
 
 signal world_changed(world: World.Kind)
-## La onda arrancó. `world` es el mundo DESTINO (de él sale el color de la onda) y `origin` el punto
-## global donde nace. Solo se emite si hay onda.
-signal scan_started(world: World.Kind, origin: Vector3)
+## La onda arrancó. `world` es el mundo DESTINO (de él sale el color de la onda), `origin` el punto
+## global donde nace, `speed` la velocidad del frente en m/s y `max_radius` su alcance en metros
+## (ver switch_world). Solo se emite si hay onda.
+signal scan_started(world: World.Kind, origin: Vector3, speed: float, max_radius: float)
 
 ## Origen nulo: no hay onda, el switch cae de golpe en todo el mapa.
 const NO_ORIGIN := Vector3.INF
+## Sin override de velocidad: switch_world usa tuning.speed (ver _resolve_speed).
+const NO_SPEED := -1.0
+## Sin override de alcance: switch_world usa tuning.max_radius.
+const NO_RADIUS := -1.0
 
 var tuning: WorldScanTuning = preload("res://data/world_scan_tuning.tres")
 var current := World.Kind.LIVING
@@ -25,27 +30,36 @@ var switch_count := 0
 
 var _scan_origin := NO_ORIGIN
 var _scan_start := 0.0
+var _scan_speed := 0.0
+var _scan_max_radius := 0.0
 
 ## `origin` = de dónde sale la onda, en espacio global. Lo pasa el trigger que causó el switch
 ## (bloque golpeado, enemigo al morir). Sin él, la onda nace en el jugador.
-func switch_world(origin: Vector3 = NO_ORIGIN) -> void:
+## `speed` = velocidad del frente en m/s para ESTE switch (ver TraversalBlock.world_switch_speed,
+## que pasa la suya por bloque). NO_SPEED usa tuning.speed, el default del proyecto.
+## `max_radius` = alcance en metros para ESTE switch (ver TraversalBlock.world_switch_max_radius).
+## NO_RADIUS usa tuning.max_radius, el default del proyecto.
+func switch_world(origin: Vector3 = NO_ORIGIN, speed: float = NO_SPEED,
+		max_radius: float = NO_RADIUS) -> void:
 	current = World.opposite_world(current)
 	switch_count += 1
 	_scan_origin = _resolve_origin(origin)
 	_scan_start = World.now()
+	_scan_speed = speed if speed > 0.0 else tuning.speed
+	_scan_max_radius = max_radius if max_radius > 0.0 else tuning.max_radius
 	world_changed.emit(current)
 	if _scan_origin != NO_ORIGIN:
-		scan_started.emit(current, _scan_origin)
+		scan_started.emit(current, _scan_origin, _scan_speed, _scan_max_radius)
 
 ## Segundos que le faltan a la onda del switch en curso para llegar a `point`. 0 = ya pasó por ahí
 ## (o no hay onda): quien pregunte se voltea ya. Es lo que escalona la aparición de las cosas.
 func scan_delay_for(point: Vector3) -> float:
-	if _scan_origin == NO_ORIGIN or tuning.speed <= 0.0:
+	if _scan_origin == NO_ORIGIN or _scan_speed <= 0.0:
 		return 0.0
-	# El clamp a max_radius evita que una esquina lejanísima del mapa tarde una eternidad en
+	# El clamp a _scan_max_radius evita que una esquina lejanísima del mapa tarde una eternidad en
 	# existir: pasado ese radio, todo lo que queda se voltea junto con el frente.
-	var distance := minf(_scan_origin.distance_to(point), tuning.max_radius)
-	var eta := distance / tuning.speed
+	var distance := minf(_scan_origin.distance_to(point), _scan_max_radius)
+	var eta := distance / _scan_speed
 	return maxf(eta - (World.now() - _scan_start), 0.0)
 
 func _resolve_origin(origin: Vector3) -> Vector3:

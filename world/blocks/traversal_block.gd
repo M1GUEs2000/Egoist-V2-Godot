@@ -23,6 +23,20 @@ class_name TraversalBlock extends Node3D
 @export var enable_meter := false
 @export var enable_action_curse := false
 @export var enable_world_switch := false
+## Velocidad del frente de la onda de este switch, en m/s (ver WorldManager.switch_world /
+## WorldScanTuning.speed, que es el default cuando un trigger no pasa la suya). Solo importa si
+## enable_world_switch está prendido.
+@export var world_switch_speed := 60.0
+## Alcance de la onda de este switch, en metros (ver WorldManager.switch_world /
+## WorldScanTuning.max_radius, que es el default cuando un trigger no pasa el suyo). Mas alla de
+## este radio la onda se apaga y lo que quede se voltea sin esperar. Solo importa si
+## enable_world_switch está prendido.
+@export var world_switch_max_radius := 130.0
+## Cooldown entre activaciones de este bloque, sin importar que feature dispare (launch, dash,
+## meter, maldicion o world switch): un golpe durante el cooldown no hace nada. Mientras dura,
+## la emision de superficie, la luz real y las particulas de derrame se apagan del todo (ver
+## _update_glow) como aviso de que el bloque no va a responder todavia.
+@export var hit_cooldown := 0.3
 
 @export_group("Launch / bump")
 # El launch se define por el ARCO que querés, no por velocidades: distancia, altura y duración
@@ -76,7 +90,6 @@ class_name TraversalBlock extends Node3D
 @export var boost_existing_bump_momentum := false
 ## Si el dash forzado por el bloque verde prende el DashHitbox del player y daña al atravesar.
 @export var dash_deals_damage := true
-@export var hit_cooldown := 0.1
 
 @export_group("Meter")
 @export var meter_bars := 1.0
@@ -86,24 +99,81 @@ class_name TraversalBlock extends Node3D
 @export var hits_to_break := 0
 
 const INDESTRUCTIBLE_HEALTH := 999999.0
-## Resolucion de los gajos de esfera del glow (anillos a lo largo del corte y pasos del giro).
+## Resolucion de los gajos del glow (anillos a lo largo del corte y pasos del giro).
 const SEGMENT_MESH_RINGS := 12
 const SEGMENT_MESH_RADIAL := 32
 
-var _last_dash_hit_time := -999.0
-var _segment_materials: Array[StandardMaterial3D] = []
+# --- Forma del nucleo -----------------------------------------------------------------------
+# El cuerpo del bloque es un rombo de lados concavos partido en tres piezas (ver
+# assets/models/blocks/traversal_block.blend): dos puntas oscuras y un NUCLEO al medio, que es
+# lo unico que prende. Los gajos del glow envuelven solo ese nucleo, asi que tienen que seguir
+# su superficie exacta: estas constantes son el contrato con el .blend y si cambian alla,
+# cambian aca. `_read_core_shape` deriva del AABB real todo lo que si es medible (radio del
+# ecuador y altura), asi reescalar el modelo no pide tocar codigo.
+## Exponente de la superelipse del perfil: <1 = lados concavos. Igual que `N` en el .blend.
+const CORE_PROFILE_EXPONENT := 0.75
+## Caras del cuerpo. Igual que `SIDES` en el .blend.
+const CORE_SIDES := 4
+## Giro del poligono: con PI/4 una CARA mira a -Z local (el rumbo del dash) y la camara
+## isometrica, que esta a 45, ve la diagonal ancha. Igual que `YAW` en el .blend.
+const CORE_YAW := PI / 4.0
+## Fraccion de la altura total que ocupa el nucleo. Igual que `CORE` en el .blend.
+const CORE_HEIGHT_RATIO := 1.0 / 3.0
+## Cuanto se infla el gajo hacia los lados sobre la superficie del nucleo. Tiene que sobrarle:
+## con el gajo justo encima, apenas la emision baja (el jugador lejos) el mesh del nucleo empieza
+## a asomar por entre el gajo y el bloque se ve rayado.
+const CORE_GLOW_INFLATE := 1.06
+## Cuanto se pasa el gajo por arriba y por abajo de los cortes del nucleo, como fraccion de su
+## semialtura. El inflado radial no alcanza solo: los cortes son tapas planas y ahi el gajo
+## terminaba justo al ras, dejando ver el borde del mesh. Se mete en el hueco que separa al
+## nucleo de las puntas, asi que no conviene subirlo hasta tocarlas.
+const CORE_GLOW_OVERHANG := 0.12
+## El gajo de world switch no usa StandardMaterial3D como los demas: se rompe en bandas con este
+## shader (ver _make_segment_material). Los gajos con glitch necesitan mas anillos que los lisos,
+## porque el corrimiento lateral se aplica por vertice: con pocos anillos las bandas se estiran en
+## diagonal en vez de cortarse limpio.
+const GLITCH_SHADER := preload("res://visual/traversal_glitch.gdshader")
+const GLITCH_MESH_RINGS := 48
+
+var _last_hit_time := -999.0
+## Mezcla StandardMaterial3D (gajos normales) y ShaderMaterial (el gajo de world switch). El color y
+## la energia se escriben por los helpers _set_segment_colors / _set_segment_energy, que saben cual
+## es cual: no acceder a las propiedades directo desde afuera de ellos.
+var _segment_materials: Array[Material] = []
 var _light: OmniLight3D
 var _down_lights: Array[SpotLight3D] = []
 var _down_particles: Array[GPUParticles3D] = []
 var _down_particle_materials: Array[StandardMaterial3D] = []
+## Una cinta por feature, en el mismo orden que _feature_colors (ver _rebuild_tethers).
+var _tethers: Array[VfxTether] = []
+## Cuerpos de fisica propios (colision del bloque + Hurtbox), para que el raycast que recorta las
+## cintas contra las paredes no choque contra el bloque mismo (ver _clip_to_walls).
+var _own_collider_rids: Array[RID] = []
 var _dash_arrow: Node3D
 var _dash_trajectory: Node3D
 var _launch_trajectory: Node3D
+
+## Forma real del NUCLEO, leida en `_read_core_shape`: centro, radio del ecuador y semialtura.
+## El glow, la luz real y las cintas se paran de estos numeros — todo lo que prende sale del
+## nucleo, nunca de las puntas. Si el modelo se reescala, el overlay lo sigue solo.
+var _body_center := Vector3(0.0, 1.583, 0.0)
+var _body_radius := 0.99
+var _body_half_height := 0.48
+## Semi-alto del cuerpo COMPLETO si no estuviera cortado (ver `_read_core_shape`): es el `B` de
+## la superelipse, del que sale el perfil del nucleo. No es la altura de la pieza.
+var _profile_half_height := 1.44
+## Piso de la figura entera (punta de abajo incluida), en local. El derrame hacia abajo nace de
+## aca y no del nucleo: si naciera del nucleo, los conos y las particulas atravesarian la punta.
+var _body_bottom_y := 0.0
 
 @onready var _health: Health = $Health
 @onready var _hurtbox: Hurtbox = $Hurtbox
 @onready var _break_on_death: BreakOnDeath = $BreakOnDeath
 @onready var _glow_segments: Node3D = $GlowSegments
+## Las tres piezas del cuerpo importadas del .blend. `find_child` en vez de un path fijo porque
+## el nivel de anidado depende de como Godot arme la escena importada del .glb.
+@onready var _body: Node3D = $Body
+@onready var _core: MeshInstance3D = _body.find_child("Core", true, false) as MeshInstance3D
 
 func _ready() -> void:
 	if tuning == null:
@@ -115,12 +185,17 @@ func _ready() -> void:
 		# reconstruirse cuando el bloque se mueve o rota en el editor, no solo al tocar un
 		# export: sin esto quedaban congeladas en la posicion de cuando se instancio el bloque.
 		set_notify_transform(true)
+		# La flecha y las trayectorias nacen del borde del nucleo, asi que el preview del editor
+		# necesita la forma medida igual que el gameplay (ver _build_dash_arrow).
+		_read_core_shape()
 		_refresh_editor_previews()
 		return
 	_configure_health()
 	_hurtbox.hit.connect(_on_hit)
 	_health.died.connect(_on_died)
 	WorldManager.world_changed.connect(_on_world_changed)
+	_read_core_shape()
+	_collect_own_colliders()
 	_setup_light()
 	_rebuild_glow_segments()
 	_update_glow()
@@ -128,11 +203,18 @@ func _ready() -> void:
 		_build_dash_arrow()
 		add_to_group("arm_dash_target")  # PlayerArm me encuentra por acá para el lock-on de traversal
 
+## Todo cuerpo de fisica del bloque, sin importar como este armada la escena. Se lee una sola vez:
+## el bloque no gana ni pierde colisionadores en runtime (al romperse desaparece entero).
+func _collect_own_colliders() -> void:
+	_own_collider_rids.clear()
+	for node in find_children("*", "CollisionObject3D", true, false):
+		_own_collider_rids.append((node as CollisionObject3D).get_rid())
+
 ## Luz real (no solo emision del material) para que el bloque ilumine el entorno.
 ## El color y el encendido se ajustan en _repaint_segments y _update_glow.
 func _setup_light() -> void:
 	_light = OmniLight3D.new()
-	_light.position = Vector3(0.0, 0.55, 0.0)  # centro del cuerpo del bloque
+	_light.position = _body_center
 	_light.shadow_enabled = false
 	add_child(_light)
 
@@ -148,6 +230,46 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and is_node_ready():
 		_refresh_editor_previews()
 
+## Mide el NUCLEO real (la pieza `Core` del modelo) para que el glow, la luz y las cintas se
+## paren de el y no de la figura entera: las puntas son decoracion oscura y nunca prenden.
+## Del AABB salen las dos medidas que si son medibles — el radio del ecuador y la altura del
+## nucleo — y de ahi se reconstruye el `B` de la superelipse con CORE_HEIGHT_RATIO. Asi
+## reescalar el modelo en Blender no pide tocar nada aca.
+## `_body_bottom_y` sale de la figura COMPLETA, porque el derrame hacia abajo tiene que salir
+## por debajo de la punta inferior, no del nucleo.
+func _read_core_shape() -> void:
+	if _core == null or _core.mesh == null:
+		return
+	var aabb := _core.mesh.get_aabb()
+	# El nucleo cuelga de `Body`, asi que hay que componer las dos transforms para dejar el
+	# centro en el espacio del TraversalBlock, que es donde viven la omni y los gajos.
+	var to_block := _body.transform * _core.transform
+	_body_center = to_block * aabb.get_center()
+	var extent := aabb.size * 0.5
+	# El ancho del AABB no es el radio: el poligono esta girado CORE_YAW, asi que su vertice
+	# mas saliente en X proyecta solo una fraccion del circunradio. Se despeja esa fraccion.
+	var extent_factor := 0.0
+	for j in range(CORE_SIDES):
+		extent_factor = maxf(extent_factor, absf(cos(CORE_YAW + TAU * float(j) / float(CORE_SIDES))))
+	_body_radius = extent.x / maxf(0.001, extent_factor)
+	_body_half_height = extent.y
+	_profile_half_height = extent.y / maxf(0.001, CORE_HEIGHT_RATIO)
+	_body_bottom_y = (_body.transform * _body_aabb()).position.y
+
+## AABB de las tres piezas juntas, en el espacio de `Body`. Se usa para saber donde termina la
+## figura hacia abajo (ver `_read_core_shape`), no para el glow.
+func _body_aabb() -> AABB:
+	var total := AABB()
+	var first := true
+	for node in _body.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var piece := mesh_instance.transform * mesh_instance.mesh.get_aabb()
+		total = piece if first else total.merge(piece)
+		first = false
+	return total
+
 func _configure_health() -> void:
 	if hits_to_break > 0:
 		_health.set_max(float(hits_to_break))
@@ -160,21 +282,39 @@ func _on_hit(from: Node, _damage: float) -> void:
 	_burst_impact()  # estallido de color en cada golpe, aunque este sea el golpe que lo rompe
 	activate(from)
 
-## Dispara todas las features activas del bloque sobre quien lo activa. Mismo efecto sea por
-## golpe de arma (`_hurtbox.hit` -> `_on_hit`) o por el Brazo, que teletransporta al jugador
-## encima del bloque de dash marcado y activa directo, sin pegarle (ver PlayerArm).
+## Dispara todas las features activas del bloque sobre quien lo activa, sea jugador o enemigo.
+## Mismo efecto por golpe de arma (`_hurtbox.hit` -> `_on_hit`, `from` = el atacante, ver
+## Hitbox.source) o por el Brazo, que teletransporta al jugador encima del bloque de dash marcado
+## y activa directo, sin pegarle (ver PlayerArm).
 func activate(from: Node) -> void:
-	if enable_world_switch:
-		WorldManager.switch_world(global_position)  # la onda del scan nace en el bloque activado
-	var player := _resolve_player(from)
-	if player == null:
+	if World.now() - _last_hit_time < hit_cooldown:
 		return
+	_last_hit_time = World.now()
+	if enable_world_switch:
+		# La onda del scan nace en el bloque activado, con SU velocidad y alcance.
+		WorldManager.switch_world(global_position, world_switch_speed, world_switch_max_radius)
+	var activator := _resolve_activator(from)
+	if activator is Player:
+		_apply_to_player(activator as Player)
+	elif activator is EnemyBase:
+		_apply_to_enemy(activator as EnemyBase)
+
+func _apply_to_player(player: Player) -> void:
 	if enable_launch:
 		_apply_launch(player)
 	if enable_dash:
 		_apply_dash(player)
 	if enable_meter and player.meter != null:
 		player.meter.gain_bars(meter_bars)
+
+## El enemigo no tiene dash ni meter: launch usa su propio `launch()` (mismo arco altura/duracion
+## que ya definen los exports del bloque) y dash se traduce al equivalente que sí tiene, `push()`
+## (settings null = defaults seguros de PushSettings, ver EnemyBase.push).
+func _apply_to_enemy(enemy: EnemyBase) -> void:
+	if enable_launch:
+		enemy.launch(launch_apex_height, launch_duration)
+	if enable_dash:
+		_apply_dash_enemy(enemy)
 
 func _on_died() -> void:
 	if not enable_action_curse:
@@ -186,11 +326,12 @@ func _on_died() -> void:
 func _on_world_changed(_world: World.Kind) -> void:
 	_repaint_segments()
 
-func _resolve_player(from: Node) -> Player:
-	var player := from as Player
-	if player == null:
-		player = get_tree().get_first_node_in_group("player") as Player
-	return player
+## Solo Player o EnemyBase activan el bloque: quien lo golpeó de verdad (`Hitbox.source`, ver
+## `_on_hit`) o el jugador que el Brazo teletransporta encima (ya llega tipado, ver PlayerArm).
+func _resolve_activator(from: Node) -> Node:
+	if from is Player or from is EnemyBase:
+		return from
+	return null
 
 ## Pone la camara detras del jugador en el sentido opuesto a `direction` (ver
 ## CameraRig.snap_behind), para que el jugador siempre vea hacia donde lo manda el launch/dash.
@@ -250,15 +391,16 @@ func _launch_exceeds_momentum_cap() -> bool:
 ## Empuja siempre hacia la cara -Z del bloque (misma convencion que Player.forward()), sin
 ## importar por donde llego el jugador: rotarlo en el editor cambia el rumbo, incluida Y.
 func _apply_dash(player: Player) -> void:
-	if World.now() - _last_dash_hit_time < hit_cooldown:
-		return
-	_last_dash_hit_time = World.now()
 	var dash_dir := -global_transform.basis.z
 	player.force_dash(dash_dir, dash_distance, dash_duration,
 			boost_existing_bump_momentum, dash_deals_damage)
 	# El dash conserva la inclinacion; el bop se aplica solo cuando termina.
 	player.set_dash_exit_bop(dash_dir, dash_bop_forward_speed, dash_vertical_bop_speed)
 	_snap_camera_behind(dash_dir)
+
+## Mismo rumbo que _apply_dash, pero traducido al push del enemigo (no tiene dash).
+func _apply_dash_enemy(enemy: EnemyBase) -> void:
+	enemy.push(-global_transform.basis.z, null)
 
 ## Estallido de motas al recibir un golpe: una explosion one-shot por feature, cada una del
 ## color puro de esa feature (mismo criterio que el derrame hacia abajo).
@@ -279,9 +421,12 @@ func _spawn_burst(color: Color, emission: Color) -> void:
 	var host := get_parent()
 	if host == null:
 		host = self
-	var scale := global_transform.basis.get_scale()
-	var burst_radius := 0.55 * (scale.x + scale.y + scale.z) / 3.0
-	World.spawn_color_burst(host, global_position + Vector3(0.0, 0.55, 0.0), color, emission,
+	var block_scale := global_transform.basis.get_scale()
+	# El radio sale del nucleo medido (ver _read_core_shape) y no de un 0.55 fijo heredado de
+	# cuando el cuerpo era una capsula: las motas tienen que nacer en la panza del rombo, que es
+	# de donde sale el color, no adentro de el.
+	var burst_radius := _body_radius * (block_scale.x + block_scale.y + block_scale.z) / 3.0
+	World.spawn_color_burst(host, global_position + _body_center, color, emission,
 			tuning.burst_amount, tuning.burst_speed, tuning.burst_gravity,
 			tuning.burst_lifetime, tuning.burst_size, burst_radius)
 
@@ -293,64 +438,205 @@ func _rebuild_glow_segments() -> void:
 	if colors.is_empty():
 		return
 	var count := colors.size()
+	var glitch_index := _world_switch_segment_index(count)
+	# Segmentos radiales por gajo: se reparte el detalle total (SEGMENT_MESH_RADIAL) entre los
+	# gajos para que el poligonaje no crezca con la cantidad de features.
+	var radial_segments := maxi(4, roundi(float(SEGMENT_MESH_RADIAL) / float(count)))
 	for i in range(count):
+		var is_glitch := i == glitch_index
 		var segment := MeshInstance3D.new()
-		# Cada segmento es un gajo de esfera cortado por planos verticales en x: la misma
-		# particion en franjas iguales de ancho que tenia el cubo, para que se prenda el
-		# bloque entero (no solo una franja arriba). Radio 0.51 = un pelin mas grande que el
-		# cuerpo (esfera de radio 0.5) para envolverlo sin z-fighting.
-		var x0 := -0.51 + float(i) * 1.02 / float(count)
-		segment.mesh = _build_sphere_slab_mesh(x0, x0 + 1.02 / float(count), 0.51)
-		# Todos los gajos se generan centrados en el cuerpo; y=0.55 = centro del cuerpo
-		# del bloque (Mesh del .tscn).
-		segment.position = Vector3(0.0, 0.55, 0.0)
-		var material := StandardMaterial3D.new()
-		material.emission_enabled = true
+		# Cada segmento es un gajo angular alrededor del eje Y (como rebanar una torta desde
+		# arriba), no una franja cortada en X: asi cada gajo recorre TODA la altura del NUCLEO
+		# sin importar cuantas features tenga el bloque. Las puntas quedan afuera a proposito —
+		# son las unicas partes de la figura que nunca prenden. La forma sale de _body_radius /
+		# _profile_half_height (ver _read_core_shape), leidos del modelo real -> si el nucleo
+		# cambia de tamano, el gajo lo sigue solo.
+		var theta0 := TAU * float(i) / float(count)
+		var theta1 := TAU * float(i + 1) / float(count)
+		var rings := GLITCH_MESH_RINGS if is_glitch else SEGMENT_MESH_RINGS
+		segment.mesh = _build_core_wedge_mesh(theta0, theta1, radial_segments, rings)
+		segment.position = _body_center
+		var material := _make_segment_material(is_glitch)
 		segment.set_surface_override_material(0, material)
+		if is_glitch:
+			# El corrimiento lateral de las bandas saca vertices fuera del AABB horneado del mesh.
+			# Sin este margen Godot cullea el gajo apenas el bloque toca el borde de la pantalla y
+			# el glitch desaparece de golpe justo cuando mas se mira.
+			segment.extra_cull_margin = tuning.glitch_displace * tuning.glitch_max_force
 		_glow_segments.add_child(segment)
 		_segment_materials.append(material)
 	_rebuild_down_emitters(count)
 	_repaint_segments()
 
-## Centro en x del segmento i, con el bloque partido en `count` franjas iguales.
-func _segment_x(i: int, count: int) -> float:
-	return -0.51 + (float(i) + 0.5) * 1.02 / float(count)
+## Indice del gajo de world switch dentro de _feature_colors, o -1 si el bloque no tiene esa feature.
+## _feature_colors la agrega SIEMPRE al final, asi que le toca el ultimo gajo; si algun dia se
+## reordenan las features, este es el unico lugar a tocar.
+func _world_switch_segment_index(count: int) -> int:
+	return count - 1 if enable_world_switch else -1
 
-## Gajo de esfera: la porcion de superficie con x entre `x0` y `x1` (cortes por planos
-## verticales, la misma particion en franjas que tenian las cajas del cuerpo cubico).
-## Godot no trae primitiva de esfera parcial, asi que se genera con SurfaceTool. Sin tapas
-## en los cortes: los gajos vecinos continuan la superficie y el interior nunca se ve.
-func _build_sphere_slab_mesh(x0: float, x1: float, radius: float) -> ArrayMesh:
+## El gajo de world switch se rompe en bandas (visual/traversal_glitch.gdshader); los demas son
+## StandardMaterial3D lisos. Los dos exponen lo mismo hacia afuera (color, emision y energia) a
+## traves de _set_segment_colors / _set_segment_energy, que es lo unico que los distingue.
+## Los knobs de forma del glitch se escriben una sola vez aca; solo la energia se mueve por frame.
+func _make_segment_material(is_glitch: bool) -> Material:
+	if not is_glitch:
+		var standard := StandardMaterial3D.new()
+		standard.emission_enabled = true
+		return standard
+	var glitch := ShaderMaterial.new()
+	glitch.shader = GLITCH_SHADER
+	glitch.set_shader_parameter("force", _glitch_force())
+	glitch.set_shader_parameter("band_count", tuning.glitch_band_count)
+	glitch.set_shader_parameter("displace", tuning.glitch_displace)
+	glitch.set_shader_parameter("rgb_split", tuning.glitch_rgb_split)
+	glitch.set_shader_parameter("color_bleed", tuning.glitch_color_bleed)
+	glitch.set_shader_parameter("fringe_thickness", tuning.glitch_fringe_thickness)
+	glitch.set_shader_parameter("dropout", tuning.glitch_dropout)
+	glitch.set_shader_parameter("churn", tuning.glitch_churn)
+	glitch.set_shader_parameter("band_activity", tuning.glitch_band_activity)
+	glitch.set_shader_parameter("scanline_density", tuning.glitch_scanline_density)
+	glitch.set_shader_parameter("scanline_strength", tuning.glitch_scanline_strength)
+	glitch.set_shader_parameter("scanline_scroll", tuning.glitch_scanline_scroll)
+	return glitch
+
+## Fuerza del glitch de ESTE bloque: sale de su `world_switch_speed`, contada en escalones de
+## `glitch_speed_step`, donde cada escalon suma `glitch_force_per_step` de la base. Con base 1.0,
+## escalon 10 y +0.1 por escalon, una onda de 60 m/s da 1.6 (6 escalones = +60%). El techo
+## `glitch_max_force` existe porque muy arriba el gajo se desarma tanto que deja de leerse como
+## bloque. La fuerza mueve amplitud, cantidad de bandas rotas y ritmo a la vez (ver el shader).
+func _glitch_force() -> float:
+	var step := maxf(0.001, tuning.glitch_speed_step)
+	var steps := maxf(0.0, world_switch_speed) / step
+	var force := tuning.glitch_base_force * (1.0 + steps * tuning.glitch_force_per_step)
+	return minf(force, tuning.glitch_max_force)
+
+## Color base + emision de un gajo, sea liso o glitcheado. El albedo va apagado a proposito: de
+## lejos el gajo se distingue por color pero esta "apagado", y el encendido lo lleva la emision,
+## que sube por proximidad en _update_glow. Con el albedo pleno el sol lo iluminaria siempre y el
+## "prende al acercarse" no se leeria.
+func _set_segment_colors(material: Material, color: Color, emission: Color) -> void:
+	var dimmed := color.darkened(0.8)
+	if material is ShaderMaterial:
+		var glitch := material as ShaderMaterial
+		glitch.set_shader_parameter("albedo_color", dimmed)
+		glitch.set_shader_parameter("emission_color", emission)
+		# El `color` que llega es el del mundo DESTINO (asi lo arma _feature_colors para esta
+		# feature), o sea a donde te manda el bloque. El fringe es el contrario: el mundo que estas
+		# pisando ahora, el que el switch esta por tapar. Se relee en cada _repaint_segments, que
+		# corre en _on_world_changed, asi que los dos colores se dan vuelta juntos al cambiar de mundo.
+		# OJO: es `current` pelado, no `opposite_world(current)`. _feature_colors ya le da al gajo el
+		# opuesto (el destino), asi que pasar el opuesto de nuevo dejaria fringe y base del mismo
+		# color y las bandas teñidas no se verian.
+		glitch.set_shader_parameter("fringe_albedo", World.world_color(WorldManager.current).darkened(0.8))
+		glitch.set_shader_parameter("fringe_color", World.world_emission(WorldManager.current))
+		return
+	var standard := material as StandardMaterial3D
+	standard.albedo_color = dimmed
+	standard.emission = emission
+
+## Energia de emision de un gajo, sea liso o glitcheado. Es lo unico que se toca por frame.
+func _set_segment_energy(material: Material, energy: float) -> void:
+	if material is ShaderMaterial:
+		(material as ShaderMaterial).set_shader_parameter("emission_energy", energy)
+		return
+	(material as StandardMaterial3D).emission_energy_multiplier = energy
+
+## Direccion (en el plano XZ) del gajo i, con el cuerpo partido en `count` porciones angulares
+## iguales alrededor de Y. Usada para ubicar el derrame hacia abajo de cada feature bajo su
+## propio gajo (ver _rebuild_down_emitters).
+func _segment_direction(i: int, count: int) -> Vector2:
+	var theta := TAU * (float(i) + 0.5) / float(count)
+	return Vector2(cos(theta), sin(theta))
+
+## Gajo angular del NUCLEO: la porcion de su superficie entre los angulos `theta0` y `theta1`
+## alrededor del eje Y, recorriendo la altura completa del nucleo. Replica la forma del modelo
+## — perfil de superelipse concava en la vertical, seccion poligonal de CORE_SIDES caras en la
+## horizontal — inflada CORE_GLOW_INFLATE para apoyarse encima sin pelear el z-buffer.
+## Cerrado arriba y abajo (ver _add_wedge_cap): el nucleo no termina en punta como la capsula
+## vieja sino en tapas planas, y sin cierre se ven. `rings` es la densidad a lo largo de la
+## altura: el gajo con glitch pide mas que los lisos (ver GLITCH_MESH_RINGS), porque sus bandas
+## se cortan por vertice.
+func _build_core_wedge_mesh(theta0: float, theta1: float, radial_segments: int,
+		rings: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var alpha_start := acos(clampf(x1 / radius, -1.0, 1.0))
-	var alpha_end := acos(clampf(x0 / radius, -1.0, 1.0))
-	for i in range(SEGMENT_MESH_RINGS):
-		var alpha_a := lerpf(alpha_start, alpha_end, float(i) / float(SEGMENT_MESH_RINGS))
-		var alpha_b := lerpf(alpha_start, alpha_end, float(i + 1) / float(SEGMENT_MESH_RINGS))
-		for j in range(SEGMENT_MESH_RADIAL):
-			var beta_a := TAU * float(j) / float(SEGMENT_MESH_RADIAL)
-			var beta_b := TAU * float(j + 1) / float(SEGMENT_MESH_RADIAL)
-			var p00 := _sphere_slab_point(radius, alpha_a, beta_a)
-			var p01 := _sphere_slab_point(radius, alpha_a, beta_b)
-			var p10 := _sphere_slab_point(radius, alpha_b, beta_a)
-			var p11 := _sphere_slab_point(radius, alpha_b, beta_b)
+	for i in range(rings):
+		var y_a := _core_ring_y(float(i) / float(rings))
+		var y_b := _core_ring_y(float(i + 1) / float(rings))
+		var r_a := _core_ring_radius(y_a)
+		var r_b := _core_ring_radius(y_b)
+		for j in range(radial_segments):
+			var theta_a := lerpf(theta0, theta1, float(j) / float(radial_segments))
+			var theta_b := lerpf(theta0, theta1, float(j + 1) / float(radial_segments))
+			var p00 := _core_surface_point(r_a, y_a, theta_a)
+			var p01 := _core_surface_point(r_a, y_a, theta_b)
+			var p10 := _core_surface_point(r_b, y_b, theta_a)
+			var p11 := _core_surface_point(r_b, y_b, theta_b)
 			_add_slab_triangle(st, p00, p01, p10)
 			_add_slab_triangle(st, p01, p11, p10)
+	_add_wedge_cap(st, theta0, theta1, radial_segments, 0.0)
+	_add_wedge_cap(st, theta0, theta1, radial_segments, 1.0)
 	return st.commit()
 
-## Punto de la esfera con x como eje de los cortes: `alpha` recorre de +x a -x y `beta`
-## gira el anillo alrededor de ese eje.
-func _sphere_slab_point(radius: float, alpha: float, beta: float) -> Vector3:
-	var ring := radius * sin(alpha)
-	return Vector3(radius * cos(alpha), ring * cos(beta), ring * sin(beta))
+## Cierra el gajo con un abanico de triangulos en uno de sus extremos (`u` 0 = abajo, 1 = arriba).
+## El nucleo no termina en punta como terminaba la capsula vieja: termina en una TAPA PLANA que
+## mira al hueco que lo separa de la punta. Sin este cierre la camara isometrica, que mira desde
+## arriba, ve esa tapa por el hueco iluminada de lleno por el sol — es el brillo que se colaba
+## cuando el bloque quedaba lejos y su emision no alcanzaba para disimularlo.
+func _add_wedge_cap(st: SurfaceTool, theta0: float, theta1: float, radial_segments: int,
+		u: float) -> void:
+	var y := _core_ring_y(u)
+	var radius := _core_ring_radius(y)
+	var center := Vector3(0.0, y, 0.0)
+	for j in range(radial_segments):
+		var theta_a := lerpf(theta0, theta1, float(j) / float(radial_segments))
+		var theta_b := lerpf(theta0, theta1, float(j + 1) / float(radial_segments))
+		var a := _core_surface_point(radius, y, theta_a)
+		var b := _core_surface_point(radius, y, theta_b)
+		# La tapa de arriba mira a +Y y la de abajo a -Y: se invierte el orden para que cada una
+		# quede de cara al afuera y no se la coma el back-face culling.
+		if u > 0.5:
+			_add_slab_triangle(st, center, a, b)
+		else:
+			_add_slab_triangle(st, center, b, a)
 
-## Triangulo con winding horario visto desde afuera (front face en Godot) y normal suave
-## radial por vertice.
+## Altura (relativa al centro del nucleo) del anillo `u`, con 0 = abajo y 1 = arriba. Se pasa
+## CORE_GLOW_OVERHANG de los cortes del nucleo hacia el hueco que lo separa de las puntas, para
+## que el gajo envuelva el borde en vez de morir al ras. Como el perfil de la superelipse sigue
+## definido mas alla del corte, el gajo se cierra ahi solo, siguiendo la misma silueta.
+func _core_ring_y(u: float) -> float:
+	var reach := _body_half_height * (1.0 + CORE_GLOW_OVERHANG)
+	return lerpf(-reach, reach, clampf(u, 0.0, 1.0))
+
+## Circunradio del nucleo a la altura `y`: la superelipse |r/A|^n + |y/B|^n = 1 despejada en r,
+## donde A es _body_radius (radio del ecuador) y B es _profile_half_height. Con el exponente
+## por debajo de 1 los lados salen concavos, que es lo que le da la panza al rombo.
+func _core_ring_radius(y: float) -> float:
+	var t := absf(y / maxf(0.001, _profile_half_height))
+	var inner := maxf(1.0 - pow(t, CORE_PROFILE_EXPONENT), 0.0)
+	return _body_radius * pow(inner, 1.0 / CORE_PROFILE_EXPONENT) * CORE_GLOW_INFLATE
+
+## Punto de la superficie del nucleo: el anillo de circunradio `radius` no es un circulo sino
+## el poligono de CORE_SIDES caras girado CORE_YAW, asi que el radio efectivo en la direccion
+## `theta` se estira desde la apotema hasta el vertice. Sin esto el gajo seria un tubo redondo
+## y se despegaria de las caras planas del modelo en el medio de cada una.
+func _core_surface_point(radius: float, y: float, theta: float) -> Vector3:
+	var apothem := radius * cos(PI / float(CORE_SIDES))
+	var sector := TAU / float(CORE_SIDES)
+	# Angulo respecto de la bisectriz de la cara mas cercana: 0 en el medio de una cara,
+	# +-PI/CORE_SIDES en un vertice (donde el radio vuelve a ser el circunradio entero).
+	var alpha := fposmod(theta - CORE_YAW, sector) - sector * 0.5
+	var effective := apothem / maxf(0.001, cos(alpha))
+	return Vector3(effective * cos(theta), y, effective * sin(theta))
+
+## Triangulo con winding horario visto desde afuera (front face en Godot). La normal se calcula
+## por cara (no por vertice) para que el gajo quede facetado como el modelo, que esta en flat
+## shading: interpolarla redondearia las aristas del rombo y delataria que son dos mallas.
 func _add_slab_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
-	for point: Vector3 in [a, b, c]:
-		st.set_normal(point.normalized())
-		st.add_vertex(point)
+	var normal := (b - a).cross(c - a).normalized()
+	for vertex in [a, b, c]:
+		st.set_normal(normal)
+		st.add_vertex(vertex)
 
 ## Derrame hacia abajo: un cono de luz + una columna de particulas POR FEATURE, alineados con
 ## la franja de color que le toca en el cuerpo. Asi el bloque marca el piso debajo y se lee
@@ -365,17 +651,37 @@ func _rebuild_down_emitters(count: int) -> void:
 	_down_particle_materials.clear()
 	if count == 0:
 		return
-	var width := 1.02 / float(count)
+	# Ancho aproximado (arco) del gajo, para el tamano del emisor de particulas.
+	var width := TAU * _body_radius / float(count)
 	for i in range(count):
-		var x := _segment_x(i, count)
-		_down_lights.append(_make_down_light(x))
+		var dir := _segment_direction(i, count)
+		_down_lights.append(_make_down_light(dir))
 		if tuning.particles_enabled and tuning.particle_amount > 0:
-			_down_particles.append(_make_down_particles(x, width))
+			_down_particles.append(_make_down_particles(dir, width))
+	_rebuild_tethers(count)
 
-func _make_down_light(x: float) -> SpotLight3D:
+## Una cinta por feature, que se tiende hasta el jugador mientras esta dentro de proximity_radius.
+## Mismo criterio de color que el derrame hacia abajo: cada una lleva el color PURO de su feature,
+## no el promedio de la omni, porque es lo que dice que te ofrece el bloque antes de golpearlo.
+func _rebuild_tethers(count: int) -> void:
+	for tether in _tethers:
+		tether.queue_free()
+	_tethers.clear()
+	if count == 0 or not tuning.tether_enabled:
+		return
+	for i in range(count):
+		var tether := VfxTether.new()
+		add_child(tether)
+		tether.configure(tuning)  # despues de add_child: configure necesita el _ready ya corrido
+		_tethers.append(tether)
+
+func _make_down_light(dir: Vector2) -> SpotLight3D:
 	var light := SpotLight3D.new()
-	# Justo debajo del cuerpo (que va de y=0.04 a y=1.06), mirando al piso.
-	light.position = Vector3(x, 0.0, 0.0)
+	# A mitad de camino del radio, en la direccion del gajo, justo debajo de la figura ENTERA
+	# (_body_bottom_y, ver _read_core_shape): si naciera bajo el nucleo, el cono saldria desde
+	# adentro de la punta de abajo.
+	var offset := dir * _body_radius * 0.5
+	light.position = Vector3(offset.x, _body_bottom_y, offset.y)
 	light.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	light.shadow_enabled = false
 	light.spot_range = tuning.down_light_range
@@ -383,16 +689,17 @@ func _make_down_light(x: float) -> SpotLight3D:
 	add_child(light)
 	return light
 
-func _make_down_particles(x: float, width: float) -> GPUParticles3D:
+func _make_down_particles(dir: Vector2, width: float) -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
-	particles.position = Vector3(x, 0.0, 0.0)
+	var offset := dir * _body_radius * 0.5
+	particles.position = Vector3(offset.x, _body_bottom_y, offset.y)
 	particles.amount = tuning.particle_amount
 	particles.lifetime = tuning.particle_lifetime
 	particles.local_coords = false  # las motas quedan atras si el bloque se mueve
 
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(width * 0.5, 0.01, 0.5)
+	process.emission_box_extents = Vector3(width * 0.5, 0.01, width * 0.5)
 	process.direction = Vector3(0.0, -1.0, 0.0)
 	process.spread = 0.0
 	process.gravity = Vector3(0.0, -tuning.particle_fall_speed, 0.0)
@@ -425,22 +732,21 @@ func _repaint_segments() -> void:
 	var colors := _feature_colors()
 	var emissions := _feature_emissions()
 	for i in range(mini(_segment_materials.size(), colors.size())):
-		var material := _segment_materials[i]
-		# Albedo apagado: de lejos el segmento se ve tenue (se distingue el color, pero
-		# está "apagado"). El encendido lo lleva la emisión, que sube por proximidad en
-		# _update_glow. Si el albedo llevara el color pleno, el sol lo iluminaría al 100%
-		# siempre y el "prende al acercarse" no se notaría.
-		material.albedo_color = colors[i].darkened(0.8)
-		material.emission = emissions[i]
-	_repaint_light(colors)
+		_set_segment_colors(_segment_materials[i], colors[i], emissions[i])
+	_repaint_light(emissions)
 	_repaint_down_emitters(colors, emissions)
+	for i in range(mini(_tethers.size(), colors.size())):
+		_tethers[i].set_colors(colors[i], emissions[i])
 
 ## Cada cono y cada columna de particulas lleva el color PURO de su feature (no el promedio
 ## que usa la omni): el derrame del piso es lo que dice de que tipo es el bloque.
+##
+## El CONO se tiñe con la emision, no con el albedo: lo que un bloque tira sobre el piso es su
+## brillo. Ver la nota de _repaint_light — el albedo aca solo pinta las motas.
 func _repaint_down_emitters(colors: Array[Color], emissions: Array[Color]) -> void:
-	for i in range(mini(_down_lights.size(), colors.size())):
+	for i in range(mini(_down_lights.size(), emissions.size())):
 		var light := _down_lights[i]
-		light.light_color = colors[i]
+		light.light_color = emissions[i]
 		light.spot_range = tuning.down_light_range
 		light.spot_angle = tuning.down_light_angle_degrees
 	for i in range(mini(_down_particle_materials.size(), emissions.size())):
@@ -448,19 +754,27 @@ func _repaint_down_emitters(colors: Array[Color], emissions: Array[Color]) -> vo
 		material.albedo_color = colors[i]
 		material.emission = emissions[i]
 
-## Tiñe la luz con el promedio de los colores de las features (una sola luz por bloque,
+## Tiñe la luz con el promedio de las EMISIONES de las features (una sola luz por bloque,
 ## aunque tenga varias features). Sin features no hay luz.
-func _repaint_light(colors: Array[Color]) -> void:
+##
+## Emision y no albedo a proposito: el albedo es el color del bloque APAGADO (de hecho el gajo lo
+## oscurece un 80% antes de usarlo, ver _set_segment_colors), y la emision es de que color BRILLA.
+## Una luz es brillo, asi que va con la emision. Con las features de traversal daba igual — su
+## albedo y su emision son el mismo tono — pero los colores de mundo son un par libre
+## (world_colors_tuning.tres) y ahi la diferencia decide todo: pintar la luz desde el albedo hacia
+## que un mundo de albedo claro y acromatico saturara los tres canales a blanco con
+## light_energy_max, y que uno de albedo oscuro no iluminara nada, sin importar que emision tuviera.
+func _repaint_light(emissions: Array[Color]) -> void:
 	if _light == null:
 		return
-	if colors.is_empty():
+	if emissions.is_empty():
 		_light.visible = false
 		return
 	_light.visible = true
 	var blended := Color(0.0, 0.0, 0.0)
-	for color in colors:
-		blended += color
-	_light.light_color = blended / float(colors.size())
+	for emission in emissions:
+		blended += emission
+	_light.light_color = blended / float(emissions.size())
 	_light.omni_range = tuning.light_range
 
 ## Preview del viewport (solo editor): reconstruye flecha + trayectorias cuando cambia una
@@ -508,7 +822,7 @@ func _build_dash_arrow() -> void:
 	shaft.mesh = shaft_mesh
 	shaft.set_surface_override_material(0, material)
 	shaft.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	shaft.position = Vector3(0.0, 0.55, -0.5 - tuning.arrow_shaft_length * 0.5)
+	shaft.position = Vector3(0.0, _body_center.y, _dash_arrow_start_z() - tuning.arrow_shaft_length * 0.5)
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dash_arrow.add_child(shaft)
 
@@ -520,10 +834,16 @@ func _build_dash_arrow() -> void:
 	head.mesh = head_mesh
 	head.set_surface_override_material(0, material)
 	head.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	head.position = Vector3(0.0, 0.55,
-			-0.5 - tuning.arrow_shaft_length - tuning.arrow_head_length * 0.5)
+	head.position = Vector3(0.0, _body_center.y,
+			_dash_arrow_start_z() - tuning.arrow_shaft_length - tuning.arrow_head_length * 0.5)
 	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dash_arrow.add_child(head)
+
+## Z local donde arranca la flecha (y el dash): la CARA -Z del nucleo, no su vertice. El modelo
+## esta girado para que una cara mire justo ahi, asi que la distancia al eje es la apotema y no
+## el circunradio; con el circunradio la flecha arrancaria flotando lejos de la superficie.
+func _dash_arrow_start_z() -> float:
+	return -_body_radius * cos(PI / float(CORE_SIDES))
 
 ## Trayectoria completa del dash verde: tramo recto (dash_distance por la cara -Z del bloque,
 ## con su inclinacion si esta rotado) seguido del arco balistico del bop de salida, si tiene
@@ -531,7 +851,7 @@ func _build_dash_arrow() -> void:
 ## de sumar un offset fijo en global_position, para que respete la escala del bloque (varios
 ## bloques de la escena estan escalados 2x-5x; sumar un offset plano los desalineaba del todo).
 func _build_dash_trajectory() -> void:
-	var origin := to_global(Vector3(0.0, 0.55, -0.5))
+	var origin := to_global(Vector3(0.0, _body_center.y, _dash_arrow_start_z()))
 	var dash_dir := (-global_transform.basis.z).normalized()
 	var dash_end := origin + dash_dir * dash_distance
 	var points := PackedVector3Array([origin, dash_end])
@@ -548,7 +868,7 @@ func _build_dash_trajectory() -> void:
 ## fija la cara -Z del bloque, la misma convencion que ya usa el dash, solo para poder dibujar
 ## algo util en el editor.
 func _build_launch_trajectory() -> void:
-	var origin := to_global(Vector3(0.0, 0.55, 0.0))
+	var origin := to_global(Vector3(0.0, _body_center.y, 0.0))
 	var forward := -global_transform.basis.z
 	var horizontal_dir := Vector3(forward.x, 0.0, forward.z)
 	if horizontal_dir.length_squared() < 0.0001:
@@ -657,6 +977,9 @@ func _build_trajectory_tube(points: PackedVector3Array, color: Color, emission: 
 	return container
 
 func _update_glow() -> void:
+	if World.now() - _last_hit_time < hit_cooldown:
+		_set_glow_off()
+		return
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var proximity := 0.0
 	if player != null and tuning.proximity_radius > 0.0:
@@ -664,7 +987,7 @@ func _update_glow() -> void:
 		proximity = clampf(1.0 - distance / tuning.proximity_radius, 0.0, 1.0)
 	var energy := lerpf(tuning.glow_min_energy, tuning.glow_max_energy, proximity)
 	for material in _segment_materials:
-		material.emission_energy_multiplier = energy
+		_set_segment_energy(material, energy)
 	# La luz real sigue la misma proximidad: apagada de lejos, prende al acercarse.
 	if _light != null:
 		_light.light_energy = lerpf(0.0, tuning.light_energy_max, proximity)
@@ -679,6 +1002,65 @@ func _update_glow() -> void:
 	var emitting := proximity > 0.0
 	for particles in _down_particles:
 		particles.emitting = emitting
+	_update_tethers(player, proximity)
+
+## Tiende la cinta de cada feature hasta el jugador. Conecta punta a punta apenas entra al radio:
+## lo que sube con la proximidad es la INTENSIDAD (brillo y opacidad), no el largo. Fuera del radio
+## (proximity 0) no hay cinta.
+##
+## Cada cinta nace en la superficie del gajo de SU feature, no en el centro del bloque: es lo que
+## hace que un bloque con dos features tienda dos cintas separadas en vez de dos superpuestas.
+func _update_tethers(player: Node3D, proximity: float) -> void:
+	if _tethers.is_empty():
+		return
+	if player == null or proximity <= 0.0:
+		for tether in _tethers:
+			tether.clear_tether()
+		return
+	var target := player.global_position + Vector3(0.0, tuning.tether_player_offset_y, 0.0)
+	var intensity := lerpf(tuning.tether_min_intensity, tuning.tether_max_intensity, proximity)
+	var space := get_world_3d().direct_space_state
+	var count := _tethers.size()
+	for i in range(count):
+		var dir := _segment_direction(i, count)
+		var origin := to_global(_body_center + Vector3(dir.x, 0.0, dir.y) * _body_radius)
+		_tethers[i].update_tether(origin, _clip_to_walls(space, origin, target), intensity)
+
+## Recorta el destino de una cinta contra la geometria del nivel: con una pared en el medio, la cinta
+## muere ahi en vez de atravesarla. El corte lo decide el BLOQUE y no VfxTether a proposito: la capa
+## visual traduce estados ya resueltos y no consulta el mundo (ver la nota VFX de la boveda).
+##
+## Solo mira LAYER_WORLD. El jugador, los enemigos y las hurtbox no cortan el vinculo: la cinta VA
+## hacia el jugador, asi que chocar contra el seria cortarla siempre justo antes de llegar.
+func _clip_to_walls(space: PhysicsDirectSpaceState3D, from: Vector3, target: Vector3) -> Vector3:
+	if not tuning.tether_blocked_by_walls:
+		return target
+	var query := PhysicsRayQueryParameters3D.create(from, target, World.LAYER_WORLD)
+	# Sin esto el rayo choca contra el propio bloque apenas el jugador esta del lado opuesto al gajo
+	# (el rayo lo cruza de lado a lado) y la cinta se corta contra si misma.
+	query.exclude = _own_collider_rids
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return target
+	var contact: Vector3 = hit.position
+	var normal: Vector3 = hit.normal
+	return contact + normal * tuning.tether_wall_margin
+
+## Apaga emision, luz real, luces de derrame y particulas sin importar la proximidad: es el
+## aviso visual de que el bloque esta en `hit_cooldown` y no va a responder a un golpe todavia.
+func _set_glow_off() -> void:
+	for material in _segment_materials:
+		_set_segment_energy(material, 0.0)
+	if _light != null:
+		_light.light_energy = 0.0
+	for light in _down_lights:
+		light.light_energy = 0.0
+	for material in _down_particle_materials:
+		material.emission_energy_multiplier = 0.0
+	for particles in _down_particles:
+		particles.emitting = false
+	for tether in _tethers:
+		tether.clear_tether()
 
 func _feature_colors() -> Array[Color]:
 	var colors: Array[Color] = []

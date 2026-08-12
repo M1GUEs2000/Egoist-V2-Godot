@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://6jfqcnt251j"]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="6_push"]
+
+[sub_resource type="Resource" id="Resource_clip_handle"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+end_time = 0.7
+
+[sub_resource type="Resource" id="Resource_mover_handle_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_handle_player"]
+script = ExtResource("5_mover")
+only_floater = true
+float_duration = 0.1
+float_fall_scale = 0.2
+
+[sub_resource type="Resource" id="Resource_movement_handle"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_handle_player")
+enemy_travel = SubResource("Resource_mover_handle_enemy")
+
+[sub_resource type="Resource" id="Resource_step_handle"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_handle")
+stun = null
+movement = SubResource("Resource_movement_handle")
+choreography = &"mace_air"
+
+[sub_resource type="Resource" id="Resource_clip_head"]
+script = ExtResource("1_clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 1.5
+end_time = 2.1
+
+[sub_resource type="Resource" id="Resource_push_head"]
+script = ExtResource("6_push")
+angle_degrees = 24.0
+initial_speed = 19.375738
+acceleration = -40.0
+
+[sub_resource type="Resource" id="Resource_mover_head_enemy"]
+script = ExtResource("5_mover")
+only_floater = true
+
+[sub_resource type="Resource" id="Resource_mover_head_player"]
+script = ExtResource("5_mover")
+only_floater = true
+float_duration = 0.1
+float_fall_scale = 0.2
+
+[sub_resource type="Resource" id="Resource_movement_head"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_head_player")
+enemy_travel = SubResource("Resource_mover_head_enemy")
+enemy_push = SubResource("Resource_push_head")
+enemy_push_at = 0.5
+
+[sub_resource type="Resource" id="Resource_step_head"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_head")
+stun = null
+movement = SubResource("Resource_movement_head")
+choreography = &"mace_air"
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_handle"), SubResource("Resource_step_head")])
+chain_window = 0.7

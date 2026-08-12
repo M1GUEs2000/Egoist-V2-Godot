@@ -15,6 +15,21 @@ class_name Projectile extends Area3D
 ## Launcher opcional del Enemy impactado. Null conserva el proyectil normal; si existe, se pide
 ## antes del daño con preserve_next_hit para que ese mismo impacto no cancele el ascenso.
 @export var enemy_mover: MoverSettings
+## Push balistico opcional del Enemy impactado: arco propio con angulo, botes y slide, en vez de la
+## velocidad lineal del mover. Se pide DESPUES del daño, porque el gate de push exige el poise ya
+## quebrado (ver _push_enemy). null = sin push.
+##
+## Es ALTERNATIVA a `enemy_mover`, no acumulativo: si estan los dos, `EnemyBase.push` cancela el
+## Mover que se acaba de pedir (su arco balistico es dueño de la trayectoria). Poner uno u otro.
+@export var enemy_pusher: PushSettings
+## La direccion del golpe sale de la TRAYECTORIA del proyectil, no de la linea que lo une con quien
+## lo tiro. Decide hacia donde retrocede el golpeado (`_apply_stun_knockback`), hacia donde se
+## inclina, sobre que eje ragdollea y de que lado salen las chispas.
+##
+## Prenderlo en todo proyectil cuyo tirador no represente el golpe: una onda que sale de costado,
+## un tiro con homing, o cualquiera deflectado (ahi el "atacante" pasa a ser el player aunque el
+## proyectil venga de enfrente). Apagado, la direccion se deduce del tirador como en el melee.
+@export var hit_direction_from_trajectory := false
 ## ATRAVIESA: en vez de morir en el primer impacto sigue viaje y puede cobrarle a varios cuerpos en
 ## linea. Cada uno cobra UNA sola vez (ver `_pierced`); el mundo lo sigue frenando igual, una pared
 ## no la atraviesa nadie. Existe para la onda de corte de la Espada, cuya forma ancha promete varios
@@ -168,6 +183,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if not _claim_hit(body):
 		return
 	if body.has_method("take_damage"):
+		_declare_hit_direction(body)
 		_prepare_enemy_launcher(body)
 		body.call("take_damage", _damage)
 		if _stun != null and body.has_method("receive_stun"):
@@ -182,6 +198,7 @@ func _on_body_entered(body: Node3D) -> void:
 						_player_stun_push_vertical_speed)
 			else:
 				body.call("receive_stun", _stun)
+		_push_enemy(body)
 		if world_switch_on_player_hit and body is Player:
 			WorldManager.switch_world(global_position)
 		_spawn_hit_vfx(body)
@@ -189,13 +206,16 @@ func _on_body_entered(body: Node3D) -> void:
 	elif body is EnemyBase:
 		var enemy := body as EnemyBase
 		var enemy_shooter := _shooter as EnemyBase
+		_declare_hit_direction(enemy)
 		_prepare_enemy_launcher(enemy)
 		enemy.take_hit_from_enemy(_enemy_hits, _velocity.normalized(), _stun, enemy_shooter)
+		_push_enemy(enemy)
 		_spawn_hit_vfx(enemy)
 		_consume_on_hit()
 	else:
 		# El mundo frena a todos: `pierce` atraviesa cuerpos, no paredes.
-		var collider := body as CollisionObject3D
+		# ponytail: sin tipar, ver World.on_solid_floor — castear a CollisionObject3D descarta al GridMap.
+		var collider = body
 		if collider != null and collider.collision_layer & World.LAYER_WORLD:
 			queue_free()
 
@@ -216,8 +236,10 @@ func _on_area_entered(area: Area3D) -> void:
 		queue_free()
 		return
 	var amount := _enemy_hits if hurtbox.owner_node is EnemyBase else _damage
+	_declare_hit_direction(hurtbox.owner_node)
 	_prepare_enemy_launcher(hurtbox.owner_node)
 	hurtbox.receive_hit(_shooter, amount, _velocity.normalized(), _stun)
+	_push_enemy(hurtbox.owner_node)
 	_spawn_hit_vfx(hurtbox.owner_node)
 	_consume_on_hit()
 
@@ -242,10 +264,37 @@ func _spawn_hit_vfx(target: Node) -> void:
 	VfxInjector.spawn_impact(hit_vfx_scene, host, at, hit_vfx_scale, false, Color.WHITE,
 			Color.WHITE, 1.0, aim)
 
+## Le avisa al golpeado que este golpe viaja, asi su retroceso, inclinacion y ragdoll salen por la
+## trayectoria en vez de por la linea hacia el tirador. Tiene que correr ANTES del daño: el stun se
+## aplica dentro del mismo `receive_hit` y ya se lleva la direccion puesta.
+func _declare_hit_direction(target: Node) -> void:
+	if not hit_direction_from_trajectory or not (target is EnemyBase):
+		return
+	(target as EnemyBase).override_next_hit_direction(_velocity)
+
+## Launcher del Enemy impactado. Corre ANTES del daño a proposito: le pasa el `_stun` entrante a
+## `request_mover`, que consulta el poise que el golpe va a cobrar enseguida (would_break, sin
+## consumirlo) en vez de exigirlo ya quebrado. `preserve_next_hit` evita que ese mismo impacto le
+## cancele el ascenso.
 func _prepare_enemy_launcher(target: Node) -> void:
 	if enemy_mover == null or not (target is EnemyBase):
 		return
 	(target as EnemyBase).request_mover(enemy_mover, _stun, false, true)
+
+## Push del Enemy impactado. Corre DESPUES del daño y el stun, al reves que el launcher de arriba:
+## el gate de `EnemyBase.push` es `_breaks_poise()` SIN stun, o sea que solo mira si la reserva YA
+## esta quebrada — no tiene la consulta predictiva de `request_mover`. Adelantarlo al impacto lo
+## dejaba fallando en silencio contra cualquier enemigo con poise intacto, que es el caso normal.
+## Es el mismo orden que el push del melee (WeaponBase._on_hit -> _push_target).
+func _push_enemy(target: Node) -> void:
+	if enemy_pusher == null or not (target is EnemyBase):
+		return
+	# Sin velocidad no hay hacia donde empujar. Antes caia a Vector3.FORWARD, que es una direccion
+	# del mundo sin relacion con el disparo: el mismo tipo de fallback que miente y que ya habia
+	# causado el empujon que no empujaba (ver MoverSettings.Direction).
+	if _velocity.length_squared() < 0.0001:
+		return
+	(target as EnemyBase).push(_velocity.normalized(), enemy_pusher)
 
 func _is_shooter(node: Node) -> bool:
 	if not is_instance_valid(_shooter) or node == null:

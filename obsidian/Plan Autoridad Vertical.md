@@ -384,8 +384,9 @@ parámetros opcionales, con fallback escalar para Mazo y dummy (no se rompió su
 estructura, no de comportamiento: los valores se migraron idénticos (mismo baile de migración). No
 baja más el estado (sigue E2 pendiente del mismo playtest). `--import` exit 0.
 
-Salida: todos los movimientos de Espada usan solo Mover + Floater (el Y aereo sigue desactivado
-esperando el bouncer) y todo su feel vertical vive como recursos en el `.tres`.
+Salida: todos los movimientos de Espada usan solo Mover + Floater y todo su feel vertical vive como
+recursos en el `.tres`. Su Y aereo es hoy una `AttackSequence` de tres golpes con remate en diagonal
+(ver [[Espada]]): no espera nada.
 
 ### F5 — Mazo, Brazo y limpieza total
 
@@ -393,16 +394,15 @@ esperando el bouncer) y todo su feel vertical vive como recursos en el `.tres`.
 necesita — incluido extender el Mover lineal (modo no-exclusivo + extras de dash) para desbloquear
 plunge y X cargado (ver "Desbloqueo" en F4).**
 
-Primero se DESACTIVO lo que si depende del bouncer (Y aereo), despues se hizo la limpieza:
+**Ningun move del juego espera ya al bouncer.** Los dos Y aereos que eran su unica via viva se
+resolvieron sin el: el de la [[Espada]] es una `AttackSequence` de tres golpes con remate en
+diagonal, y el del [[Mazo]] saca sus dos arcos del solver balistico que ya existe —
+`MoverSettings.pusher` para el Player y `AttackMovementProfile.enemy_push` para el enemigo—. Los dos
+estan pendientes de playtest. *(2026-08-06)*
 
-- **Y cargado aereo DESACTIVADO en Espada y Mazo.** Es la unica via viva de los verbos de bouncer:
-  Espada `_aerial_charged_y` → `slam_bounce`; Mazo `_aerial_hold_y` → caida diagonal + `slam_arc` +
-  rebote diagonal del jugador. Ahora el `_hold_y` aereo de ambas armas cae al **combo aereo normal**
-  (`_tap_combo`, sin gastar meter). El codigo de esos moves (`_run_aerial_charged_y`,
-  `_on_aerial_charged_y_hit`, `_aerial_hold_y`, `_burst_air_slam`, etc.) queda **intacto** para
-  re-enchufarlo cuando exista el bouncer. Verificado: `--import` exit 0, sin errores de compilacion
-  en `sword.gd`/`mace.gd`. Falta playtest (Tutupa) para confirmar que el fallback al combo normal se
-  siente bien.
+Lo que sigue faltando del bouncer es la **consolidacion**: `slam_arc` y `slam_bounce` viven todavia
+en `EnemyBase` sin ningun consumidor, y son exactamente lo que un Mover en modo balistico
+absorberia. Borrarlos o absorberlos es la decision abierta; ningun gesto depende de ellos.
 - **`push` NO se toca.** Es una mecanica completa y aislada (solver geometrico propio en
   `PushSettings`, maquina de estados en `EnemyBase`, rebote de pared, tuning propio). Funciona hoy
   standalone y no llama a ningun verbo de bouncer. Mecanicamente ES un arco balistico, asi que el
@@ -435,9 +435,9 @@ Trabajo original de F5 (queda para cuando se retome, depende del bouncer):
   `MoverSettings` real; el ground pound del X cargado aereo queda como excepcion sancionada (caida
   recta, no arco balistico). Hazards y otras fuentes quedan fuera de este batch.
   (El **Brazo ya esta migrado**: se adelanto en F3, ver esa fase.)
-- [ ] Arcos balisticos del Mazo (`slam_arc` y rebotes): el Mover lineal no los cubre. Se resuelven
-  con un "bouncer" (Mover en modo balistico: lanza velocidad + gravedad propia hasta `FLOOR`).
-  Diseñar e implementar ese modo es parte de esta fase, o se agenda aparte si crece.
+- [x] Arcos balisticos del Mazo: resueltos con el solver de `PushSettings` en vez del bouncer —
+  `MoverSettings.pusher` para el Player y `AttackMovementProfile.enemy_push` para el enemigo. Queda
+  abierta solo la consolidacion (`slam_arc` / `slam_bounce` sin consumidor). *(2026-08-06)*
 - [x] Actualizar [[Combate]], [[Espada]], [[Stun]], [[Reset Aereo por Kill]] y esta nota con
   nombres finales. **[[Combate]] y [[Mazo]] actualizados (2026-07-21) con el estado nuevo del Mazo.**
 

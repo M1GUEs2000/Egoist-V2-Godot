@@ -46,6 +46,15 @@ No es un disparo de arma tradicional. La palabra "disparo" describe la accion de
 - Si el brazo puede agarrar objetos golpeables genericos o puntos de agarre puros ademas de
   los bloques de dash (hoy: solo bloques verdes de [[Bloques|traversal]]).
 
+## Pendiente: tres tipos de brazo
+
+Diseño nuevo (2026-08-04): el Brazo va a tener tres variantes de golpe, cada una con su propio
+`AttackSequence` y su propio tuning (usos/cargas, cadencia, daño, todo independiente):
+
+- **Brazo normal** — IMPLEMENTADO. Tap por tap, ver [[brazo-combate|Brazo Combate]].
+- **Brazo burst** — pendiente de especificar.
+- **Brazo fuerte** — pendiente de especificar. Empuja hacia arriba (launcher).
+
 ## Estado Godot
 
 - Implementado: combate (tap sobre el target del lock-on pasivo) y traversal (teletransporte +
@@ -56,10 +65,13 @@ No es un disparo de arma tradicional. La palabra "disparo" describe la accion de
 - El objetivo pasivo prioriza combate: si hay un enemigo en el cono de mira/lock, el tap le
   pega; si no, marca el bloque de dash mas cercano en su propio cono/rango de traversal. El
   lock-on pasivo del brazo (punto morado, `ArmMarker`) es el mismo para ambos casos.
-- Golpe aereo con reaccion propia sobre el movimiento del jugador: Floater de hold total (vertical,
-  `Player.register_arm_air_hit`) + freno que decelera el momentum horizontal, ambos tuneables y
-  separados del air stall del arma. Ver [[brazo-combate|Brazo Combate]] y
-  [[Plan Autoridad Vertical]].
+- Golpe con reaccion propia sobre el movimiento de los dos cuerpos: cada paso del `AttackSequence`
+  del tap declara su propio `Mover` (`AttackStep.movement`, mismo modelo que la Espada), que
+  resuelve tanto el recorrido como el hang (`float_duration`/`float_fall_scale`). Ya NO existe un
+  floater universal aparte del Brazo (`Player.register_arm_air_hit` se borro). Ver
+  [[brazo-combate|Brazo Combate]] y [[Plan Autoridad Vertical]].
+- Solo esta implementado el **brazo normal** (tap por tap). **Brazo burst** y **brazo fuerte**
+  (launcher) estan pendientes de especificar — ver mas abajo.
 
 ## Relacionado
 

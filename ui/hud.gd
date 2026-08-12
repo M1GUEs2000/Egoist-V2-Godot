@@ -11,6 +11,7 @@ class_name HUD extends CanvasLayer
 @onready var _dash_charge_row: HBoxContainer = $Root/VBox/DashChargeRow
 @onready var _arm_tap_row: HBoxContainer = $Root/VBox/ArmTapRow
 @onready var _state_label: Label = $Root/VBox/StateLabel
+@onready var _boost_label: Label = $MeterBoostLabel
 @onready var _loadout_menu: ActionLoadoutMenu = $ActionLoadoutMenu
 
 const AIR_RESOURCE_ACTIVE_ALPHA := 1.0
@@ -33,6 +34,7 @@ const DASH_CHARGE_ICON_SIZE := Vector2(16.0, 16.0)
 const METER_SPEND_PULSE_HZ := 2.4
 const METER_SPEND_ALPHA_MIN := 0.3
 const METER_SPEND_ALPHA_MAX := 0.85
+
 
 var _player: Player
 var _health: Health
@@ -79,8 +81,13 @@ func _bind_player() -> void:
 	if player.combat != null and not player.combat.charge_meter_preview_changed.is_connected(
 			_on_charge_meter_preview_changed):
 		player.combat.charge_meter_preview_changed.connect(_on_charge_meter_preview_changed)
+	if player.meter_boost != null and not player.meter_boost.boost_changed.is_connected(
+			_on_boost_changed):
+		player.meter_boost.boost_changed.connect(_on_boost_changed)
 
 	_update_health()
+	if player.meter_boost != null:
+		_on_boost_changed(player.meter_boost.value(), player.meter_boost.max_value())
 	_on_meter_changed(_meter.meter(), _meter.bars())
 	_update_air_resource_icons()
 	if player.dash != null:
@@ -106,6 +113,11 @@ func _on_health_damaged(_amount: float) -> void:
 
 func _on_health_died() -> void:
 	_update_health()
+
+## El numero de arriba a la derecha es el Meter Boost (0-100), no el contador de combo: el
+## ComboTracker sigue vivo porque las armas leen su `hit_count`, pero ya no se dibuja.
+func _on_boost_changed(current: float, _max_value: float) -> void:
+	_boost_label.text = str(int(floor(current)))
 
 func _on_double_jump_changed(_available: bool) -> void:
 	_update_air_resource_icons()

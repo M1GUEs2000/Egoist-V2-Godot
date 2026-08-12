@@ -29,6 +29,17 @@ Todo dueño de `WorldMembership` (enemigo, plataforma, bloque o estructura) lo h
 ### Capa CONSTANTE — "aca hay algo, y va para alla"
 
 - **Humo** alrededor del contorno + luz tenue, con el color de su afiliacion (naranja vivo, morado muerto). Su brillo crece con la velocidad. Sigue siendo continuo, como siempre.
+	- Cada puff es un billboard con un **flipbook 8x8 de humo simulado** (`visual/other_world_smoke.gdshader` + `wispy_smoke_01_8x8.tga` del bundle Brackeys, greybox prestado hasta H3). El sheet trae la forma Y el movimiento horneados: nadie anima la disolucion.
+	- La particula le cuenta su vida al shader por el **`color_ramp`**: el RGB va negro→blanco y es el progreso 0..1, que elige el cuadro del sheet; el alpha sigue siendo la curva de opacidad. El tinte NO sale del sheet (es gris) — lo pone el uniform con el color de afiliacion.
+	- Cada puff desfasa su cuadro de arranque con una semilla por `INSTANCE_ID`: sin eso las 28 particulas corren la misma simulacion en el mismo instante y se lee como un coro, no como volumen.
+	- `smoke_soft_fade` funde el puff contra la geometria que atraviesa (soft particles); en 0 vuelve el corte con filo recto contra el piso.
+
+> [!warning] Ruido procedural NO sirve para humo
+> El primer intento recortaba el puff con simplex/value noise y un disolver por mipmap. Se veia como
+> **grano picado**, no como humo: el humo real son filamentos, y ningun ruido crudo los produce.
+> Solo lo resuelve una textura que venga de una simulacion. La regla de "cero arte final antes de
+> H3" no obliga a procedural — obliga a no autorar arte definitivo, y un sheet prestado del bundle
+> es exactamente el greybox que el proyecto ya usa en el resto de los VFX.
 - **Afterimages**: copias del mesh que quedan clavadas donde paso el cuerpo y se apagan solas. Solo aparecen por encima de `afterimage_min_speed` — un fantasma quieto no arrastra nada.
 
 ### Capa POR PULSOS — el latido
@@ -45,7 +56,7 @@ La cascara y el humo se aplican via `material_override`, que **pisa el material 
 
 `BOTH` y `FOLLOWS` no muestran nada de esto: nunca estan fuera del mundo actual.
 
-Tuneables globales (`data/other_world_smoke_tuning.tres`): curva (`pulse_curve_width`, `pulse_curve_height`, `pulse_curve_midpoint`), contorno (`rim_min_alpha`, `rim_max_alpha`), brillo (`rim_min_energy`, `rim_max_energy`), humo (`other_world_echo_*`, `smoke_pulse_boost`) y estela (`afterimages_enabled`, `afterimage_interval`, `afterimage_lifetime`, `afterimage_min_speed`, `afterimage_rim_energy`). *(pendiente de tunear jugando)*
+Tuneables globales (`data/other_world_smoke_tuning.tres`): curva (`pulse_curve_width`, `pulse_curve_height`, `pulse_curve_midpoint`), contorno (`rim_min_alpha`, `rim_max_alpha`), brillo (`rim_min_energy`, `rim_max_energy`), humo (`other_world_echo_*`, `smoke_pulse_boost`), puff (`smoke_opacity`, `smoke_loops`, `smoke_soft_fade`) y estela (`afterimages_enabled`, `afterimage_interval`, `afterimage_lifetime`, `afterimage_min_speed`, `afterimage_rim_energy`). *(pendiente de tunear jugando)*
 
 ## Trigger global
 
@@ -97,15 +108,6 @@ Cuando `WorldMembership` emite `changed`, `EnemyBase._on_membership_changed` sin
 ## Triggers hijos se apagan a mano
 
 `WorldMembership` sincroniza las colisiones directas del nodo padre, pero **no** apaga `Area3D` triggers que vivan como nodos hijos separados: cada dueno debe escuchar `WorldMembership.changed` y apagar su trigger manualmente. Ejemplo: `SpikeWall` apaga su `Trigger` ademas de visual y colision (ver [[Bloques]]). *(2026-07-07)*
-
-## Equivalencias Unity viejas
-
-| Unity V1 | Godot V2 |
-|---|---|
-| `DualWorldEnemy` | `WorldMembership.BOTH` |
-| `TimedWorldShiftEnemy` | `WorldMembership.TIMED` |
-| `FatWorldFollowerEnemy` | `WorldMembership.FOLLOWS` |
-| `WorldSwitchOnDeathEnemy` | `WorldSwitchTrigger.ON_DEATH` |
 
 ## Relacionado
 

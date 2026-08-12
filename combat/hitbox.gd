@@ -57,11 +57,31 @@ func begin_swing() -> void:
 	monitoring = true
 	if _debug_gizmo != null and _debug_enabled:
 		_debug_gizmo.visible = true
+	_check_already_overlapping()
 
 func end_swing() -> void:
 	monitoring = false
 	if _debug_gizmo != null:
 		_debug_gizmo.visible = false
+
+## area_entered solo dispara en la transicion "no solapado -> solapado". Pegado al enemigo la hoja
+## puede arrancar el swing ya adentro de la Hurtbox (mas grande que la colision fisica) y esa
+## transicion nunca ocurre, asi que el golpe nunca conecta. Se busca a mano lo que ya esta
+## solapado en el instante en que se prende monitoring, igual que el sweep del dash cargado.
+func _check_already_overlapping() -> void:
+	var col := _find_collision_shape()
+	if col == null or col.shape == null:
+		return
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = col.shape
+	query.transform = col.global_transform
+	query.collision_mask = collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result in get_world_3d().direct_space_state.intersect_shape(query):
+		var area := result.get("collider") as Area3D
+		if area != null:
+			_on_area_entered(area)
 
 func _on_area_entered(area: Area3D) -> void:
 	var hurtbox := area as Hurtbox

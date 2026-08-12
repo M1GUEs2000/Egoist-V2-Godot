@@ -20,6 +20,9 @@ uniform float rim_energy = 1.5;
 uniform float rim_sharpness : hint_range(0.5, 8.0) = 3.0;
 // Relleno tenue del interior. En 0 queda solo el borde; subirlo insinua el volumen.
 uniform float fill_energy : hint_range(0.0, 1.0) = 0.03;
+// Opacidad del volumen interior. Separada de fill_energy para que el constructo pueda ser tenue
+// pero reconocible sin convertir todo el cuerpo en un bloque HDR.
+uniform float fill_alpha : hint_range(0.0, 1.0) = 0.1;
 // Cuanto del pulso ya paso, 0..1. Maneja SOLO la opacidad: si la mezclaramos con rim_energy
 // (que llega hasta ~4 para el glow), el alpha se satura a 1.0 en el primer tramo del pulso y el
 // resto del ciclo se ve plano en vez de seguir subiendo (ver WorldMembership._update_shell).
@@ -34,5 +37,5 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = rim_color * intensity;
-	ALPHA = clamp(rim, 0.0, 1.0) * rim_alpha;
+	ALPHA = max(clamp(rim, 0.0, 1.0) * rim_alpha, fill_alpha);
 }

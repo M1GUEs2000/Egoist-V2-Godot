@@ -1,14 +1,28 @@
-class_name MeleeAttack extends Node3D
-## Combo melee fÃ­sico: usa la misma mano orbital de la Espada. `attack_range` solo decide
-## cuÃ¡ndo la IA empieza a atacar; el daÃ±o existe exclusivamente si BladeHitbox toca un Hurtbox.
+class_name MeleeAttack extends AttackGlue
+## Combo melee del enemigo: la misma mano orbital de la Espada, pero corriendo sobre el motor
+## generico de AttackGlue (AttackSequenceRunner/AttackMovement) en vez de una corutina propia.
+## `attack_range` solo decide cuando la IA empieza a atacar; el dano existe exclusivamente si
+## BladeHitbox toca un Hurtbox. El combo (pasos, dano por paso, stun por paso) vive en
+## `combo_sequence`, un AttackSequence en `data/enemies/attacks/`.
+
+## Se abre/cierra junto con `_parry_window_open`; `EnemyBase.set_parry_telegraph` la escucha para
+## pintar el cuerpo en verde mientras dura (ver setup()).
+signal parry_window_changed(open: bool)
 
 @export var attack_range := 1.8
 @export var attack_damage := 10.0
 @export var attack_cooldown := 1.0
-@export var swing_time := 0.25
-@export var between_swings := 0.08
-@export var combo_steps := 4
-@export var parry_window_duration := 0.10
+## Duracion (s) del tween visual de cada swing/estocada. Independiente del `step_time` de
+## `combo_sequence`: ese decide el ritmo total del paso (swing + hueco antes del siguiente), esto
+## decide cuanto tarda la mano en recorrer su arco.
+@export var attack_swing_time := 0.25
+## Segundos de recovery tras completar el combo entero.
+@export var attack_combo_recovery := 0.2
+## La secuencia de golpes del combo: un AttackStep por swing/estocada, con su AttackClip
+## (hitbox_open/hitbox_close), damage_scale y stun propios. Ver data/enemies/attacks/.
+@export var combo_sequence: AttackSequence
+## Segundos de ventana de parry, contados desde el inicio del swing/estocada (no centrada).
+@export var parry_window_duration := 0.25
 @export var stun: StunSettings
 ## Radio de la mano orbital. Igual que WeaponTuning.hand_radius de la Espada.
 @export var hand_radius := 1.0
@@ -20,18 +34,14 @@ class_name MeleeAttack extends Node3D
 @export var combo_swing_angle := 140.0
 ## Metros extra que se extiende la mano durante las estocadas 3 y 4.
 @export var thrust_reach := 0.8
-## FracciÃ³n del swing en que la hoja empieza a poder golpear.
-@export_range(0.0, 1.0) var hit_window_start := 0.30
-## FracciÃ³n del swing en que la hoja deja de poder golpear.
-@export_range(0.0, 1.0) var hit_window_end := 0.85
-## Retroceso horizontal aplicado al player cuando este stun supera su threshold, en m/s.
-@export var player_stun_push_speed := 4.0
-## Impulso vertical aplicado al player durante el stun PUSH, en m/s.
-@export var player_stun_push_vertical_speed := 0.0
 
-var is_attacking := false
-## True solo mientras la hoja esta barriendo. Entre swing y swing es false: ahi es donde la IA
-## puede corregir su orientacion (ver GroundedEnemy.combo_turn_speed).
+## Delegar en `is_chain_playing()` (AttackGlue) evita un bool propio que se pueda desincronizar
+## del runner: GroundedEnemy lo lee por duck typing (`attack.get("is_attacking")`).
+var is_attacking: bool:
+	get:
+		return is_chain_playing()
+## True solo mientras dura el paso en curso (swing o estocada). Entre pasos es false: ahi es donde
+## la IA puede corregir su orientacion (ver GroundedEnemy.combo_turn_speed).
 var is_in_swing := false
 ## El primer golpe de un reactivo sostiene esta fase tras mostrar la pose inicial. El visual usa
 ## esta senal para pausar su clip de ataque sin adivinar tiempos ni estados de IA.
@@ -42,128 +52,155 @@ var _target: Node3D
 var _last_attack := -999.0
 var _parry_window_open := false
 var _parried_this_swing := false
-var _routine_id := 0
+var _last_parry_point := Vector3.ZERO
 var _swing_tween: Tween
 var _thrust_from := Quaternion.IDENTITY
+## Invalida la corutina de tracking de `is_in_swing`/parry de un paso anterior si uno nuevo arranca.
+var _step_track_id := 0
 
 @onready var _hand: Node3D = $Hand
 @onready var _pivot: Node3D = $Hand/Pivot
-@onready var _blade_hitbox: Hitbox = $Hand/Pivot/BladeHitbox
 
 func _ready() -> void:
+	super._ready()
 	_hand.position = Vector3.UP * hand_height
 	_reset_hand()
 
 func setup(body: EnemyBase) -> void:
 	_owner = body
+	_configure_engine(body)
 	_blade_hitbox.source = body
 	_blade_hitbox.damage = attack_damage
 	_blade_hitbox.stun = stun
 	_blade_hitbox.can_be_parried = false
-	_blade_hitbox.landed.connect(_on_blade_landed)
+	_blade_hitbox.landed.connect(register_step_hit.unbind(1))
+	parry_window_changed.connect(body.set_parry_telegraph)
+	# Nada corre `_can_continue()` por fuera de la secuencia (a diferencia del `_run_combo` viejo,
+	# que lo chequeaba el mismo cada frame): un stun o la muerte a mitad de combo cancelan la
+	# rutina activa por señal, no por polling.
+	body.stun_started.connect(_on_owner_disrupted.unbind(1))
+	var health := body.get_node_or_null("Health") as Health
+	if health != null:
+		health.died.connect(_on_owner_disrupted)
+
+func _on_owner_disrupted() -> void:
+	if is_chain_playing():
+		cancel_routines()
 
 func try_attack(target: Node3D, opening_windup := 0.0) -> bool:
-	if _owner == null or not _owner.can_attack() or is_attacking:
+	if _owner == null or not _owner.can_attack() or is_chain_playing():
 		return false
 	if World.now() - _last_attack < attack_cooldown:
 		return false
+	if combo_sequence == null or combo_sequence.steps.is_empty():
+		return false
 	_target = target
-	_run_combo(maxf(0.0, opening_windup))
+	_run_melee_sequence(maxf(0.0, opening_windup))
 	return true
 
 ## Detecta si este ataque esta en su ventana de parry (mid-swing) y, si si, lo consume: corta la
 ## hoja y devuelve true. NO aplica el stun — de eso se encarga EnemyBase.resolve_parry (necesita el
 ## arma del player para el poise). Lo llama GroundedEnemy.try_parry al recibir un golpe en ventana.
 func try_parry() -> bool:
-	if not is_attacking or not _parry_window_open or _parried_this_swing or _owner == null:
+	if not is_chain_playing() or not _parry_window_open or _parried_this_swing or _owner == null:
 		return false
 	_parried_this_swing = true
-	_parry_window_open = false
+	# Capturado ANTES del reset: _reset_hand() vuelve la mano (y la hitbox) a la pose de reposo,
+	# asi que este es el ultimo instante en que la posicion refleja el CHOQUE real de las armas.
+	_last_parry_point = _blade_hitbox.global_position
+	_set_parry_window_open(false)
 	_blade_hitbox.end_swing()
 	_reset_hand()
 	return true
 
-func _run_combo(opening_windup: float) -> void:
-	is_attacking = true
-	_routine_id += 1
-	var id := _routine_id
-	for step in range(1, combo_steps + 1):
-		if not _can_continue() or id != _routine_id:
-			break
-		await _swing_step(step, opening_windup if step == 1 else 0.0)
-		if not _can_continue() or id != _routine_id:
-			break
-		await get_tree().create_timer(between_swings).timeout
-	_blade_hitbox.end_swing()
-	_reset_hand()
-	_parry_window_open = false
-	_last_attack = World.now()
-	is_in_swing = false
-	is_attacking = false
+## Punto de contacto de ESTA arma en el ultimo parry resuelto (mundo). Lo lee
+## GroundedEnemy.try_parry para que WeaponBase pueda nacer el VFX del parry donde CHOCARON las dos
+## armas en vez del centro del cuerpo (ver WeaponBase._parry_vfx_point).
+func parry_contact_point() -> Vector3:
+	return _last_parry_point
 
-func _swing_step(step: int, windup: float) -> void:
-	_parried_this_swing = false
-	_parry_window_open = false
-	is_in_swing = true
-	_set_combo_start_pose(step)
-	is_in_opening_windup = windup > 0.0
+func _set_parry_window_open(open: bool) -> void:
+	if _parry_window_open == open:
+		return
+	_parry_window_open = open
+	parry_window_changed.emit(open)
+
+func _run_melee_sequence(opening_windup: float) -> void:
+	var id := begin_routine()
+	is_in_opening_windup = opening_windup > 0.0
 	var windup_elapsed := 0.0
-	while windup_elapsed < windup:
-		if not _can_continue():
-			break
+	while windup_elapsed < opening_windup:
+		if not is_routine_current(id):
+			is_in_opening_windup = false
+			return
 		await get_tree().physics_frame
 		windup_elapsed += get_physics_process_delta_time()
 	is_in_opening_windup = false
-	if not _can_continue():
-		is_in_swing = false
+	if not is_routine_current(id):
 		return
-	_play_combo_step(step)
-	var hitbox_active := false
-	var elapsed := 0.0
-	while elapsed < swing_time:
-		if not _can_continue():
-			break
-		var progress := elapsed / maxf(0.01, swing_time)
-		_parry_window_open = absf(progress - 0.5) <= (parry_window_duration / swing_time) * 0.5
-		if not _parried_this_swing and not hitbox_active and progress >= hit_window_start:
-			hitbox_active = true
-			_blade_hitbox.begin_swing()
-		if hitbox_active and (progress >= hit_window_end or _parried_this_swing):
-			_blade_hitbox.end_swing()
-			hitbox_active = false
-		await get_tree().physics_frame
-		elapsed += get_physics_process_delta_time()
-	_blade_hitbox.end_swing()
-	_parry_window_open = false
+	await run_attack_sequence(&"melee", combo_sequence)
+	if is_routine_current(id):
+		_last_attack = World.now()
+
+# ---- Ganchos que AttackGlue/AttackSequenceRunner piden overrideados ----
+
+func swing_time() -> float:
+	return attack_swing_time
+
+func combo_recovery() -> float:
+	return attack_combo_recovery
+
+func default_hit_damage() -> float:
+	return attack_damage
+
+func default_hit_stun() -> StunSettings:
+	return stun
+
+## Un enemigo no alimenta el combo global del Player (ver AttackGlue.registers_combo_hit).
+
+## Arranca el swing/estocada del paso (misma coreografia terrestre de Sword: swing, swing,
+## estocada, estocada) y trackea `is_in_swing`/la ventana de parry por la duracion real del paso.
+func on_sequence_step(_step: AttackStep, chain_step: int, _finisher: bool, duration: float) -> void:
+	_parried_this_swing = false
+	_set_combo_start_pose(chain_step)
+	_play_combo_step(chain_step)
+	_track_step_window(duration)
+
+## `is_in_swing` y la ventana de parry ya no se leen de un `progress` calculado a mano frame a
+## frame: se derivan de la misma `duration` que ya resolvio el runner para este paso, en una
+## corutina propia que un paso nuevo invalida por id.
+func _track_step_window(duration: float) -> void:
+	_step_track_id += 1
+	var id := _step_track_id
+	is_in_swing = true
+	# La ventana arranca al inicio mismo del paso (no centrada): dura parry_window_duration
+	# segundos desde el frame 0 del swing/estocada.
+	var open_at := 0.0
+	var close_at := minf(duration, parry_window_duration)
+	await wait_seconds(open_at)
+	if id != _step_track_id:
+		return
+	if not _parried_this_swing:
+		_set_parry_window_open(true)
+	await wait_seconds(maxf(0.0, close_at - open_at))
+	if id != _step_track_id:
+		return
+	_set_parry_window_open(false)
+	await wait_seconds(maxf(0.0, duration - close_at))
+	if id != _step_track_id:
+		return
 	is_in_swing = false
 
-func _can_continue() -> bool:
-	return _owner != null and _owner.can_attack() and _owner.can_receive_hit()
+## Lo que hay que soltar al arrancar una rutina nueva (stun/muerte a mitad de combo, o el proximo
+## `try_attack`): invalida el tracking de `is_in_swing`/parry en curso y devuelve la mano a reposo.
+func _on_routine_begin() -> void:
+	_step_track_id += 1
+	_kill_swing_tween()
+	_reset_hand()
+	_set_parry_window_open(false)
+	is_in_swing = false
 
-## La IA usa este rango solo para empezar el ataque. El impacto lo decide BladeHitbox.
-func _target_in_range() -> bool:
-	if _target == null or _owner == null:
-		return false
-	var to := _target.global_position - _owner.global_position
-	to.y = 0.0
-	return to.length() <= attack_range + 0.5
-
-func _on_blade_landed(hurtbox: Hurtbox, _died: bool) -> void:
-	# Hurtbox ya aplicÃ³ el daÃ±o. El player necesita el modo PUSH de esta fuente para que el
-	# knockback sea igual al stun de EnemyBase, pero solo si el StunSettings supera su threshold.
-	var player := hurtbox.owner_node as Player
-	if player == null or stun == null or _owner == null:
-		return
-	var away := player.global_position - _owner.global_position
-	away.y = 0.0
-	player.receive_stun(
-			stun,
-			PlayerStun.Mode.PUSH,
-			away.normalized() if away.length_squared() > 0.0001 else -_owner.global_basis.z,
-			player_stun_push_speed,
-			player_stun_push_vertical_speed)
-
-## Misma coreografÃ­a terrestre de Sword: swing, swing, estocada, estocada.
+## Misma coreografía terrestre de Sword: swing, swing, estocada, estocada.
 func _play_combo_step(step: int) -> void:
 	var half := deg_to_rad(combo_swing_angle * 0.5)
 	match step:
@@ -187,7 +224,7 @@ func _play_thrust() -> void:
 	_kill_swing_tween()
 	_thrust_from = _hand_rest()
 	_swing_tween = create_tween()
-	_swing_tween.tween_method(_set_thrust_progress, 0.0, 1.0, swing_time)
+	_swing_tween.tween_method(_set_thrust_progress, 0.0, 1.0, attack_swing_time)
 	_swing_tween.tween_callback(_reset_hand)
 
 func _set_thrust_progress(progress: float) -> void:
@@ -198,7 +235,7 @@ func _play_swing(from: Quaternion, to: Quaternion) -> void:
 	_kill_swing_tween()
 	_hand.quaternion = from
 	_swing_tween = create_tween()
-	_swing_tween.tween_property(_hand, "quaternion", to, swing_time)
+	_swing_tween.tween_property(_hand, "quaternion", to, attack_swing_time)
 	_swing_tween.tween_callback(_reset_hand)
 
 func _hand_rest() -> Quaternion:

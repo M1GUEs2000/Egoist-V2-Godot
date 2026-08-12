@@ -2,8 +2,8 @@ class_name LockOn extends Node3D
 ## Lock-on por botón tipo Dark Souls (ex sistema direccional tipo Hades). `toggle_lock()`
 ## ancla un target persistente (el más centrado en cámara, dentro de rango/cono) que ya no se
 ## recalcula solo — se suelta con el mismo botón o si el target muere/sale de rango.
-## `cycle_target()` cambia entre targets en rango con camera_left/camera_right mientras hay
-## lock activo (ver Player._unhandled_input; CameraRig deja de rotar libre mientras is_locked).
+## Con lock activo, camera_left/camera_right cambia un target por gesto y exige volver a neutral.
+## CameraRig deja de rotar libre mientras `is_locked`.
 ## El reticle solo se muestra con armas afuera, igual que antes.
 
 var current_target: EnemyBase = null
@@ -11,6 +11,8 @@ var is_locked := false
 
 var _body: Player
 var _cam: Camera3D
+var _cycle_input_armed := true
+var _cycle_cooldown := 0.0
 
 @onready var _reticle: MeshInstance3D = $Reticle
 @onready var _reticle_material: ShaderMaterial = _reticle.get_surface_override_material(0)
@@ -85,11 +87,12 @@ func nearest_in_cone(direction: Vector3) -> EnemyBase:
 			best = enemy
 	return best
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _body == null:
 		return
 	if is_locked and not _target_still_valid(current_target):
 		_release()
+	_update_cycle_input(delta)
 	var has_target := has_visible_target()
 	_reticle.visible = has_target
 	# El ring de aterrizaje del target reusa LandingIndicator: solo se muestra mientras
@@ -99,6 +102,27 @@ func _process(_delta: float) -> void:
 	if has_target:
 		_reticle.global_position = head_position(current_target)
 		_reticle_material.set_shader_parameter("fill", _target_health_ratio(current_target))
+
+## Un flick cambia una sola vez. Sostener el stick no repite; volver por debajo del umbral de
+## release rearma ambos lados. El cooldown filtra rebotes rapidos, pero no genera auto-repeat.
+func _update_cycle_input(delta: float) -> void:
+	_cycle_cooldown = maxf(0.0, _cycle_cooldown - delta)
+	var input := Input.get_axis("camera_left", "camera_right")
+	var release_threshold := minf(_body.tuning.lock_cycle_release_threshold,
+			_body.tuning.lock_cycle_press_threshold)
+	if absf(input) <= release_threshold:
+		_cycle_input_armed = true
+		return
+	if absf(input) < _body.tuning.lock_cycle_press_threshold:
+		return
+	if not is_locked or _body.is_stunned() or not _cycle_input_armed:
+		_cycle_input_armed = false
+		return
+	_cycle_input_armed = false
+	if _cycle_cooldown > 0.0:
+		return
+	cycle_target(int(signf(input)))
+	_cycle_cooldown = _body.tuning.lock_cycle_cooldown
 
 ## Fraccion de vida restante del target (1 = intacto, 0 = a punto de morir). El shader del
 ## reticle usa esto para "vaciar" la dona a medida que se le pega (ver reticle_fill.gdshader).
@@ -116,10 +140,13 @@ func _acquire() -> void:
 		return
 	current_target = best
 	is_locked = true
+	_cycle_input_armed = absf(Input.get_axis("camera_left", "camera_right")) \
+			<= _body.tuning.lock_cycle_release_threshold
 
 func _release() -> void:
 	is_locked = false
 	current_target = null
+	_cycle_cooldown = 0.0
 
 func _target_still_valid(target: EnemyBase) -> bool:
 	if target == null or not is_instance_valid(target) or not target.can_receive_hit():

@@ -31,8 +31,42 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_particles_*` | Aura sobre la hoja que anuncia visualmente la ventana. |
+| `sweet_spot_vfx_*` | Estallido que confirma la ventana acertada (escena, escala y offset). |
 
 Mientras se carga, `PlayerCombat` muestra el aura solo cuando la ventana esta abierta. Al disparar el hold, lee la duracion real sostenida, llama `weapon.arm_sweet_spot(...)` y luego inicia el cargado. Un cargado bufferizado no gana tiempo extra por esperar su ejecucion.
+
+> [!warning] El flag se apaga en el press, no solo en el hold
+> `sweet_spot` solo lo ESCRIBIA `arm_sweet_spot`, que corre unicamente al soltar un cargado — nada lo
+> apagaba. Un sweet spot acertado se quedaba prendido y convertia en **potenciados a todos los golpes
+> siguientes**: mas push, y cada tap puntuando en el escalon `SWEET_SPOT` del [[Meter Boost]], que es
+> el mas alto que hay. Se descubrio recien cuando el VFX de golpe potenciado lo hizo visible, porque
+> hasta entonces el sintoma era numerico. *(2026-08-12)*
+>
+> Ahora `PlayerCombat` llama `weapon.clear_sweet_spot()` al arrancar cualquier gesto, en el mismo
+> punto donde ya devuelve `_attack_kind` a NORMAL: son la misma baseline. **No** puede ir en
+> `_on_routine_begin` junto a `_swing_paid_meter`, que es donde uno lo buscaria — `arm_sweet_spot`
+> corre ANTES de la rutina del cargado (el arma necesita el flag para cobrar el meter con descuento)
+> y los gestos abren otra rutina en el medio con `cancel_routines()`, asi que el reset se comeria el
+> flag recien armado. Lo vigila `tools/check_sweet_spot_reset.gd`, que exige el reset debajo de cada
+> baseline: un camino de gesto nuevo queda cubierto solo.
+
+## El feedback son dos mitades
+
+El aura **promete** y el estallido **cumple**, y por eso comparten color:
+
+| | Cuando | Que es |
+|---|---|---|
+| Aura de motas | mientras la ventana esta ABIERTA | motas en la hoja: el tell de "solta ahora" ([[VFX]] > reproductores) |
+| Estallido | al SOLTAR dentro de la ventana | `VfxSweetSpotActivate`, sale del centro del Player hacia afuera |
+
+> [!important] El estallido sale al soltar, no al conectar
+> Vive en `WeaponBase.arm_sweet_spot`, junto a la resolucion del flag. Lo que se premia es el timing
+> y eso ya ocurrio: un sweet spot que whiffea sigue siendo un sweet spot y ya se cobro el descuento
+> de meter. Atado al impacto seria un VFX de golpe mas, no la confirmacion de la ventana.
+>
+> Vale para cualquier arma sin escribir una linea: el estallido no depende de que el arma consuma el
+> flag, asi que la Espada lo saca en su Y cargado —que todavia no tiene efecto de sweet spot— igual
+> que en su X.
 
 ## Ejemplo: Espada
 

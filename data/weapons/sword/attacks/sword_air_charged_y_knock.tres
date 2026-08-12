@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackMovementProfile" format=3 uid="uid://bmuejelf1t0qq"]
+
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="1_bjglu"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="2_movement"]
+
+[sub_resource type="Resource" id="Resource_inmt8"]
+script = ExtResource("1_bjglu")
+angle_degrees = -30.0
+initial_speed = 40.0
+acceleration = -30.0
+floor_slide_deceleration = 40.0
+metadata/_custom_type_script = "uid://cprdodv3kypq1"
+
+[resource]
+script = ExtResource("2_movement")
+enemy_push = SubResource("Resource_inmt8")

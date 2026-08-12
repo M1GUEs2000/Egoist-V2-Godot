@@ -6,49 +6,26 @@ class_name ArmTuning extends Resource
 @export var damage := 2.0
 ## Poise que come el golpe. Bajo a propósito: casi nunca quiebra por sí solo.
 @export var stun: StunSettings
-## Golpes de brazo acumulables (cargas). Es el techo de la reserva, no una racha: se gastan de a
-## uno y se regeneran de a uno (ver cooldown_duration).
+## Golpes de brazo acumulables (cargas). Es el techo de la reserva Y el largo de `tap_sequence`:
+## cada golpe consume una carga y dispara el paso de esa posicion (0, 1, 2...).
 @export var max_taps := 5
-## Segundos que tarda en volver UN golpe. No es un bloqueo por agotamiento: el reloj corre apenas
-## la reserva no esta completa, asi que gastar un solo golpe ya empieza a devolverlo. Si faltan
-## varios se recuperan de a uno cada `cooldown_duration`. Gastar mientras corre no lo reinicia.
+## Segundos que tarda en volver la reserva ENTERA. Es un bloqueo por agotamiento a proposito: el
+## reloj no arranca hasta gastar la ultima carga (los 3 golpes), y al cumplirse vuelve toda la
+## reserva de una, no de a uno (ver PlayerArm._refresh_regen).
 @export var cooldown_duration := 3.0
 ## Segundos minimos entre dos golpes consecutivos (cadencia).
 @export var tap_cadence := 0.15
 ## Un segundo tap durante la cadencia puede esperar como maximo este tiempo. Solo hay un tap
 ## bufferizado: mas inputs no forman una rafaga ni consumen cargas por adelantado.
 @export var tap_buffer_duration := 0.5
-## Secuencia mecánica del tap remoto. Su paso no lleva clip: solo abre/cierra el hitbox durante
-## `step_time`, y permite sumar tramos o variantes de datos sin convertir el Brazo en WeaponBase.
+## Secuencia mecanica del tap remoto: un AttackStep por golpe, sin repeat (cada press dispara UN
+## paso, no una vuelta). Sin clip: el Brazo no tiene animacion todavia, solo abre/cierra el hitbox
+## durante `AttackSequence.step_time`. steps.size() deberia calzar con `max_taps`.
 @export var tap_sequence: AttackSequence
-
-func resolved_tap_sequence() -> AttackSequence:
-	if tap_sequence != null:
-		return tap_sequence
-	var step: AttackStep = AttackStep.new()
-	step.advances = false
-	var sequence: AttackSequence = AttackSequence.new()
-	var steps: Array[AttackStep] = []
-	steps.append(step)
-	sequence.steps = steps
-	sequence.step_time = 0.1
-	sequence.auto_chain = true
-	sequence.recovery = 0.0
-	return sequence
 ## Radio de la esfera de golpe que se posiciona sobre el target.
 @export var hitbox_radius := 0.35
 ## Meter que gana un golpe conectado. Propio y bajo, independiente de WeaponTuning/PlayerTuning.
 @export var meter_gain_on_hit := 1.0
-## Perfil del Floater que el Brazo pide para el Player al conectar. duration 0 = sin hang vertical;
-## fall_scale 0 = hold total. Es independiente del perfil que recibe el Enemy.
-@export var air_player_floater: FloaterSettings
-## Perfil del Floater que el Brazo pide para el Enemy golpeado. EnemyBase solo lo acepta si el
-## objetivo ya esta aereo y quebrado: Floater sostiene un juggle, no crea un launcher.
-@export var air_enemy_floater: FloaterSettings
-## Fraccion del momentum HORIZONTAL (bump) que sobrevive cada golpe aereo del Brazo: a diferencia
-## de la vertical (pausa que conserva), la horizontal DECELERA — cada golpe la frena. 1.0 = no
-## frena, 0.5 = la parte a la mitad por golpe, 0.0 = la mata.
-@export_range(0.0, 1.0) var air_horizontal_keep := 0.5
 
 @export_group("Traversal (bloques verdes)")
 ## Alcance del brazo para marcar bloques de dash (verdes). Propio, no comparte el
@@ -95,3 +72,16 @@ func resolved_tap_sequence() -> AttackSequence:
 @export var vfx_secondary_color := Color(1.0, 0.4, 0.1)
 ## Intensidad de emision (glow). Mas alto = mas brillante. Solo si vfx_tint esta activo.
 @export var vfx_emission := 4.0
+
+@export_group("VFX de impacto")
+## Zarpazo del golpe conectado (visual/vfx_arm_impact.tscn): el MISMO tajo de la Espada, en X y en
+## morado/azul. Reemplaza a `vfx_scene` en el impacto —el aura del hombro sigue usando `vfx_scene`—
+## porque el impacto quiere decir GOLPE y el aura quiere decir PODER. Si es null, el impacto vuelve
+## a caer en `vfx_scene`, que es como estuvo hasta ahora.
+@export var hit_vfx_scene: PackedScene
+## Escala del zarpazo. Se aplica sobre el tamano propio del efecto.
+@export var hit_vfx_scale := 1.0
+## Cuanto se mete el zarpazo HACIA ADENTRO del cuerpo golpeado, 0 = en el contacto, 1 = en el centro
+## de la caja visible. Igual que en la Espada: en el contacto pelado el tajo se lee pegado al borde
+## de la silueta en vez de atravesarla.
+@export_range(0.0, 1.0) var hit_vfx_inset := 0.45

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FloorSlideTuning" format=3 uid="uid://bwwexiev2m8bu"]
+
+[ext_resource type="Script" uid="uid://vsk6odmnjd3v" path="res://data/floor_slide_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+min_enter_speed = 25.0
+max_speed = 60.0
+slope_accel = 0.0
+friction = 30.0
+steer_control = 0.511
+jump_momentum_keep = 1.0

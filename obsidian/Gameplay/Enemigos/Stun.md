@@ -85,36 +85,17 @@ Poise por fuente (primer pase, **pendiente de tunear jugando**):
 | Melee / ranged enemigo | 2.0 | Tienen que insistir para quebrar al player (reserva 6, drenaje 1.5/s). |
 | `SpikeWall` | 6.0 | Un hazard quiebra rapido: `stun_poise_damage`. |
 
-## El poise es el gate de TODO desplazamiento
+## Gate universal: _breaks_poise()
 
-> [!important] Con poise de sobra, al enemigo no se lo mueve de ninguna forma
-> `launch`, `push`, `slam`, `slam_bounce` y `slam_arc` comparten un unico gate en `EnemyBase`
-> (`_breaks_poise`): el desplazamiento entra **solo** si la reserva ya esta quebrada (`STUNNED`)
-> o si el golpe que lo trae la quiebra ahora mismo. Un enemigo que aguanta come el daño, tira el
-> fogonazo blanco y **no se mueve**. *(2026-07-13, reemplaza el viejo guard `is_armored()`)*
+Todos los verbos de desplazamiento (`launch`, `push`, `slam`, `slam_bounce`, `slam_arc`) comparten un unico gate en `EnemyBase` (`_breaks_poise`): el movimiento entra **solo** si la reserva ya esta quebrada o el golpe la quiebra ahora. Un enemigo con poise intacto come el dano, tira fogonazo blanco y **no se mueve**. La excepcion es el enemigo aereo (`AIRBORNE`), que nunca tuvo poise que oponer y recibe el impulso completo aunque no este `STUNNED`.
 
-Antes cada verbo se gateaba con `is_armored()` — el vestigio del modelo de umbral instantaneo.
-Eso producia la incoherencia: un enemigo **sin** armadura salia lanzado aunque tuviera la reserva
-intacta, y uno **con** armadura era inmune aunque el golpe se la quebrara. Ahora manda el poise y
-la armadura deja de ser un caso aparte: es reserva extra (`armor_poise_bonus`), o sea
-**resistencia, nunca inmunidad** — el sweet spot del [[Mazo]] (12) mueve a un armado igual.
-
-### El launcher consulta el poise, no lo consume
-
-El launcher corre en `about_to_hit`, **antes** de que el golpe cobre el poise (asi el stun
-posterior ve al enemigo ya `AIRBORNE` y le da la duracion aerea). Por eso `launch()` recibe el
-`StunSettings` del golpe y usa `Poise.would_break()`: **consulta** si esa reserva se va a quebrar,
-sin consumirla. El golpe la consume despues, en `on_hurtbox_hit`. Consumirla en el launch la
-cobraria dos veces.
-
-Los demas verbos corren **despues** del golpe (en `landed`, o tras el `try_apply_stun` de
-`apply_spike_hit`), asi que les alcanza con `is_stunned()`.
+- El **launcher** corre en `about_to_hit` y consulta poise sin consumirla (`Poise.would_break()`), para que el stun posterior vea al enemigo ya `AIRBORNE`. El golpe la consume despues en `on_hurtbox_hit`.
+- Los demas verbos corren **despues** del golpe (`landed` o tras `try_apply_stun`), asi que les alcanza con `is_stunned()`.
+- El **push** usa su propio arco balistico: ver [[Push]].
 
 ### El rebote del jugador no mueve al enemigo
 
-`PlayerEnemyBounce` no trae `poise_damage` propio (no figura en la tabla de fuentes de arriba):
-rebotar sobre un enemigo **no lo desplaza** salvo que ya este stuneado. El jugador rebota igual
-—su impulso es suyo—, pero el enemigo aguanta plantado. *(2026-07-13)*
+`PlayerEnemyBounce` no trae `poise_damage` propio: rebotar sobre un enemigo **no lo desplaza** salvo que ya este stuneado. El jugador rebota igual —su impulso es suyo—, pero el enemigo aguanta plantado.
 
 ## Interaccion con el aire (juggle)
 
@@ -129,10 +110,10 @@ objetivo ya aereo. Cuando llega otro golpe, `EnemyBase.cancel_vertical_control()
 Floater anteriores. Solo el perfil preparado por el mismo golpe se preserva para no cancelarse a si
 mismo. Un `request_float` requiere un enemigo aereo y quebrado/stuneado.
 
-El `push` no usa Mover: impone su propio arco balistico (ver *Acostado y ragdoll*). Al entrar cancela
-cualquier Mover activo del cuerpo, porque `_update_airborne` prioriza el Mover sobre el arco. Por eso
-el rebote lateral del jugador (ver [[Rebote en Enemigos]]) saca al enemigo del descenso a la par en el
-plunge de la [[Espada]]: el `push` corta ese Mover y el enemigo sale volando por el arco.
+El **push** es independiente de Mover: impone su propio arco balistico desde `EnemyBase.push()`,
+cortando cualquier Mover activo (porque `_update_airborne` prioriza el Mover sobre el arco). Por eso
+el rebote lateral del jugador saca al enemigo del descenso a la par en el plunge de la [[Espada]]:
+el `push` corta ese Mover y el enemigo sale volando por su propio arco (ver [[Push]] para detalle).
 
 ## Acostado y ragdoll de aterrizaje
 
@@ -158,6 +139,15 @@ plunge de la [[Espada]]: el `push` corta ese Mover y el enemigo sale volando por
 > La hoja de un arma orbita alrededor del jugador (ver [[Combate]]): a mitad de un swing esta a un costado del enemigo, o mas alla. Su posicion no sirve como origen del golpe.
 
 Tanto el retroceso como la inclinacion del stun leen esta direccion. *(2026-07-09)*
+
+### Excepcion: los golpes que viajan
+
+La regla de arriba resuelve el problema del **melee**, donde la hoja orbita. Un proyectil no orbita: viaja recto, y quien lo tiro puede estar en cualquier lado — mas todavia tras un homing, o tras un deflect, donde el "atacante" pasa a ser el player aunque el tiro venga de enfrente. Ahi la **trayectoria** es la direccion real del golpe.
+
+`EnemyBase.override_next_hit_direction(dir)` la fuerza para UN golpe: `_remember_hit_direction` la usa en vez del atacante y la consume, asi el override no sobrevive al resto de la pelea. Lo prende cada proyectil con `hit_direction_from_trajectory` (`@export` por escena, apagado por default — hoy solo la onda de corte de [[Espada]], en `visual/vfx_sword_slash.tscn`). `apply_spike_hit` hace lo mismo a mano para los hazards. *(2026-08-04)*
+
+> [!warning] No es solo pose
+> `_apply_stun_knockback` **mueve el cuerpo** con esta direccion, y corre dentro del mismo `receive_hit` que el daño. Por eso el override se pide ANTES del golpe: pedirlo despues llega tarde, con el retroceso ya escrito.
 
 ## Parry
 
@@ -239,19 +229,41 @@ apagarse del todo con `parryable = false` (no arma la hurtbox: el arma lo atravi
 ## Golpes al player
 
 Los ataques melee y proyectiles enemigos llevan su propio `StunSettings`. Si su poise **quiebra
-la reserva** del player, este entra en `PUSH`: se aleja del atacante, pierde el control y emite
-amarillo. Si no la quiebra, come el daño, tira el fogonazo blanco y sigue jugando. El impulso se
-configura por ataque con `player_stun_push_speed` y `player_stun_push_vertical_speed`. *(2026-07-13)*
+la reserva** del player, este entra en stun (modo `STILL` o `PUSH`), se aleja del atacante o pierde
+el control segun el modo, y emite amarillo. Si no la quiebra, come el daño, tira el fogonazo blanco
+y sigue jugando.
+
+El camino difiere por familia de ataque:
+
+- **Melee** (`MeleeAttack`, sobre `AttackGlue`): pega via `Hitbox`/`Hurtbox` como cualquier arma. El
+  stun sale del contrato generico `Player.on_hurtbox_hit` (modo `STILL`, ver mas abajo). El empujon
+  extra de un golpe puntual (el launcher del combo) es un `AttackMovementProfile.enemy_push` que se
+  cobra con `Player.push()` — el mismo contrato que ya usaba `EnemyBase.push()` del lado enemigo — y
+  exige `is_stunned() == true`: por eso el stun de `on_hurtbox_hit` tiene que correr primero (y
+  corre, porque `Hurtbox.receive_hit` aplica dano+stun ANTES de emitir `landed`, que es lo que arma
+  el push).
+- **Proyectiles/ranged** (`Projectile`): siguen llamando `player.receive_stun()` directo en modo
+  `PUSH` con `player_stun_push_speed`/`player_stun_push_vertical_speed` (exports del ataque), sin
+  pasar por `on_hurtbox_hit`.
+
+## Contrato `on_hurtbox_hit`: quien stunea al player
+
+> [!important] El stun NUNCA es automatico — lo decide el dueño golpeado
+> `Hurtbox.receive_hit` aplica el daño pero jamas aplica stun por su cuenta: se lo delega entero al
+> `owner_node` por duck-typing (`on_hurtbox_hit(from, damage, hit_direction, stun)`), igual que ya
+> hacia `EnemyBase.on_hurtbox_hit`. `Player.on_hurtbox_hit` llama `receive_stun(stun,
+> PlayerStun.Mode.STILL, hit_direction)`. Sin este metodo, un ataque que pega por `Hurtbox` (todo el
+> melee enemigo) hace daño pero no staggerea nunca, y como `Player.push()` exige `is_stunned()`, el
+> push tampoco sale.
 
 ## I-frames del dodge
 
 > [!important] El gate vive en `try_apply_stun`, no en el Hurtbox
 > El daño (HP) del player pasa por `Hurtbox.can_receive_hit()` — ahí `Player.can_receive_hit()`
-> bloquea via duck-typing. Pero el stun de melee/ranged enemigo **no pasa por el Hurtbox**:
-> `MeleeAttack._on_blade_landed` y `Projectile._on_body_entered` llaman directo a
-> `player.receive_stun()` / `try_apply_stun()`. Por eso los i-frames se cortan ahí, el embudo
-> real de TODO stun del player (tambien lo usa `SpikeWall`). Cortar solo en `can_receive_hit`
-> hubiera bloqueado el daño pero dejado pasar el stun. *(2026-07-13)*
+> bloquea via duck-typing. El stun de melee (via `on_hurtbox_hit`) y el de proyectil (via
+> `receive_stun()` directo) confluyen los dos en `try_apply_stun()`, el embudo real de TODO stun del
+> player (tambien lo usa `SpikeWall`). Por eso los i-frames se cortan ahí y no en `can_receive_hit`:
+> cortar solo ahí hubiera bloqueado el daño pero dejado pasar el stun. *(2026-07-13)*
 
 Durante el dodge (`PlayerDash.dodge()`, nunca en `force_dash`), `PlayerDash._iframe_timer` corre
 en paralelo al timer del dash y expone `is_invulnerable()`. Clampeado a la duracion del dash
@@ -291,9 +303,7 @@ Mientras `combat_state == STUNNED`, `EnemyBase` activa cuatro capas de feedback:
 
 El rebote ocupa solo el arranque del stun, no toda su duracion: termina de encogerse a los `stun_squash_in_time` segundos del golpe y ya recupero su tamaño a los `stun_squash_out_time`. El resto del stun el enemigo se queda grande. Los tiempos son **absolutos**, no fracciones: retunear la duracion del stun no deforma el gesto del impacto. Un stun mas corto que el gesto lo recorta. Corre en su propio tween, en paralelo con la inclinacion.
 
-El retroceso desplaza al enemigo alejandolo del atacante, reemplaza cualquier push previo y decae durante el stun.
-
-El squash y la inclinacion solo afectan al pivote `Visual`: la capsula de colision y la `Hurtbox` no cambian de tamaño.
+El retroceso desplaza al enemigo alejandolo del atacante, se decae durante el stun, y cualquier push nuevo introduce un arco balistico independiente en vez de acumularse sobre él. El squash solo afecta al pivote `Visual`: la capsula de colision y la `Hurtbox` no cambian de tamaño.
 
 El mesh del arma (`MeleeAttack/Weapon`) no se pinta con el estado del enemigo: queda fuera del pivote `Visual` a proposito para no mezclar el feedback de stun con posibles telegraphs/colores propios del ataque.
 
@@ -309,8 +319,15 @@ La duracion la define la fuente via `StunSettings`; el enemigo solo decide si en
 - Freezes del sweet spot del Mazo: largos a proposito (`Resource_macefreeze = 1.4`, `Resource_maceairfreeze = 1.2`) para mantener enemigos congelados hasta la ultima vuelta.
 - Parry correcto: `ParryTuning.stun_duration = 1.5` (compartido, `data/parry_tuning.tres`). No pasa por `StunSettings`; el parry mete poise por arma/ataque (`WeaponTuning.parry_poise_*`) y, si quiebra, entra por `apply_stun()` pintado cian. Ver sección Parry.
 
+## Meter Boost
+
+Parry y deflect alimentan el [[Meter Boost]] en el mismo escalon que un RT o un cargado
+(`boost_gain_parry` / `boost_gain_deflect`). El enganche es la senal `Hitbox.parried`, que solo
+escucha `WeaponBase` — o sea, solo cuenta cuando parria el Player. *(2026-08-11)*
+
 ## Relacionado
 
 - [[Estados de Combate Enemigo]]
 - [[Combate]]
 - [[Armored Enemy]]
+- [[Meter Boost]]

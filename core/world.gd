@@ -86,6 +86,7 @@ static func prototype_material_v3(color: Color) -> ShaderMaterial:
 	material.set_shader_parameter("light_dither_pixel_size", 1.0)
 	material.set_shader_parameter("rim_light_boost", 0.3)
 	material.set_shader_parameter("rim_light_power", 2.0)
+	material.set_shader_parameter("cloud_shadow_strength", 0.3)
 	return material
 
 ## Pinta TODAS las superficies de cada MeshInstance3D bajo `root` con `material`. OJO:

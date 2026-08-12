@@ -12,9 +12,9 @@ hito: H1
 
 # Player (Animacion)
 
-Animaciones reales del player sobre el maniqui UAL. Implementado en `player/player_animation_controller.gd` (`AnimationController`, hijo de `Player` en `player.tscn`, con el maniqui `UAL2_Standard` bajo `Visual/`): capa SOLO visual, mismo patron que `EnemyAnimationController` — traduce estados ya resueltos a clips, sin mover el `CharacterBody3D` ni abrir hitboxes. El swing procedural (quaternions en `Hand`/`Pivot`) sigue siendo el motor mecanico de hitboxes; el resguardo previo vive en `player_legacy/` (scripts y `player_legacy.tscn`, con todos los `class_name` renombrados para no chocar con `player/`).
+Animaciones reales del player sobre el maniqui UAL. Implementado en `player/player_animation_controller.gd` (`AnimationController`, hijo de `Player` en `player.tscn`, con el maniqui `UAL2_Standard` bajo `Visual/`): capa SOLO visual, mismo patron que `EnemyAnimationController` — traduce estados ya resueltos a clips, sin mover el `CharacterBody3D` ni decidir impactos. El hitbox de cada arma esta reparentado al hueso real (ver "Arma en mano" abajo): la animacion ya no es solo cosmetica, es lo que mueve el volumen que golpea. El resguardo previo vive en `player_legacy/` (scripts y `player_legacy.tscn`, con todos los `class_name` renombrados para no chocar con `player/`).
 
-Capas por prioridad en cada physics frame: golpe de arma (via `WeaponBase.visual_clip_started`) → wall slide → aire (ninja jump) → locomocion por velocidad. La capsula `Mesh` quedo `visible = false` (como en el enemigo): el feedback de stun/poise-chip/glow que pintaba la capsula quedo sin hogar visual — pendiente de re-ubicar (juice).
+Capas por prioridad en cada physics frame: golpe de arma (via `WeaponBase.visual_clip_started`) → slide (pared y suelo) → aire (ninja jump) → locomocion por velocidad. La capsula `Mesh` quedo `visible = false` (como en el enemigo): el feedback de stun/poise-chip/glow que pintaba la capsula quedo sin hogar visual — pendiente de re-ubicar (juice).
 
 Probe automatizado: `res://world/probe_animaciones_player.tscn` (mismo patron que `probe_animaciones_ia`: estados forzados a mano + tick manual del controlador + prints `PROBE animaciones_player=...`, termina en `=OK`). Cubre locomocion, salto/doble salto/aterrizaje, wall slide (rotacion del maniqui incluida), los tramos de Espada y Mazo con su speed_scale, el corte por `end_visual_clip`, el stun (suelo/aire, pose congelada, vuelta a idle) y las interrupciones por stun/dash (con regresion de que el aire recupera su loop tras un override).
 
@@ -36,7 +36,6 @@ Los clips salen del mismo maniqui UAL de 67 huesos que ya usa [[Animacion|el pil
 | `NinjaJump_Idle` | UAL2 | 2.00 s |
 | `NinjaJump_Land` | UAL2 | 1.267 s |
 | `Slide_Start` | UAL2 | 0.833 s |
-| `Slide` | UAL2 | 2.00 s |
 | `Slide_Exit` | UAL2 | 0.50 s |
 
 ## Locomoción (blend por velocidad)
@@ -65,11 +64,11 @@ Blend con la locomoción, no un one-shot aislado: sale del suelo, sostiene en el
 > [!note] Resuelto: el maniqui miraba 180° al reves
 > El esqueleto UAL (estilo Unreal) mira **+Z** y el forward del Player es **-Z**. Fix: el `UAL2_Standard` lleva 180° en Y **dentro** de `Visual` (en `player.tscn`, y lo mismo en `grounded_enemy.tscn` para el enemigo) — en el hijo y no en `Visual` porque el controlador rota/resetea `Visual` durante el wall slide. Consecuencia: el `look_at` de `_face_wall_normal` apunta al reves de lo que el maniqui encara (documentado en el codigo). El `UAL2_Ragdoll` NO se roto: su pose acostada esta aprobada jugando — si al transicionar se ve espejado, aplicarle el mismo giro. Pendiente de re-validar jugando.
 
-## Arma en mano (agregado post-plan, opción A)
+## Arma en mano: reparentada al hueso real
 
-El maniqui empuña una **copia visual** del arma: `PlayerAnimationController` crea en runtime un `BoneAttachment3D` sobre el hueso `hand_r` del esqueleto UAL y le cuelga duplicados de los meshes del arma (`BladeMesh` de la Espada; `HandleMesh`+`HeadMesh` del Mazo). Los meshes orbitales (los de `Hand/Pivot` que barren proceduralmente) quedan **invisibles pero con sus hitboxes intactos**: el daño no cambia. La copia comparte materiales por referencia, asi que el glow de carga se ve en la mano; y sigue la visibilidad del arma activa (slot X/Y).
+El maniqui empuña el arma **de verdad**, no una copia: `PlayerAnimationController` crea en runtime un `BoneAttachment3D` sobre el hueso `hand_r` del esqueleto UAL y **reparenta** (no duplica) los nodos del grupo `hand_attachment_payload` de cada arma — el mesh (`BladeMesh` de la Espada; `HandleMesh`+`HeadMesh` del Mazo) **y** su `BladeHitbox`, juntos. `Hand/Pivot` (el swing procedural) queda vacío como percha: sigue corriendo pero ya no mueve nada visible ni el hitbox, que ahora vive colgado del hueso y sigue la animación real. Lo que se ve es lo que golpea — sin desincronía entre el arma visible y el volumen que hace daño. Los materiales viajan con el nodo reparentado, así que el glow de carga se sigue viendo en la mano, y el payload sigue la visibilidad del arma activa (slot X/Y).
 
-Compromiso aceptado (H1): la hoja **visible** acompaña al clip, pero el volumen que **golpea** sigue el barrido procedural — no coinciden exactamente hasta que existan marcadores de impacto (H3). Knobs para acomodar el grip: `hand_bone_name`, `hand_attach_offset`, `hand_attach_rotation_degrees` (exports del controlador), pendientes de tunear mirando el juego.
+Mismo mecanismo en el enemigo (ver [[Animacion|el piloto de enemigos]]): `EnemyAnimationController` reparenta el `hand_attachment_payload` de cada `MeleeAttack` a su propio `BoneAttachment3D`. Knobs para acomodar el grip: `hand_bone_name`, `hand_attach_offset`, `hand_attach_rotation_degrees` (exports del controlador), pendientes de tunear mirando el juego.
 
 ## Stun (agregado post-plan)
 
@@ -80,15 +79,20 @@ No estaba en el plan original; espeja al [[Animacion|piloto de enemigos]]: al en
 | Stun en suelo | `Zombie_Scratch` (UAL2) | 0.00–0.40 s |
 | Stun en aire | `Hit_Knockback` (UAL2) | 0.15–0.25 s |
 
-## Slide (Wall Slide)
+## Slide (pared y suelo)
 
-[[Wall Slide y Wall Jump]]: el maniqui tiene que rotar según la dirección de la pared, no quedar fijo al forward del player.
+Una sola capa del controlador cubre los dos slides con los mismos tres clips. La unica diferencia es la orientacion del maniqui; la pared tiene prioridad si se dan las dos condiciones.
 
 | Momento | Clip |
 |---|---|
 | Entrada al slide | `Slide_Start` |
-| Sostenido deslizando | `Slide` |
+| Sostenido deslizando | `Sprint` |
 | Salida del slide | `Slide_Exit` |
+
+El loop es el **mismo `Sprint` del suelo**: contra la pared se lee como slide porque va acostado por `wall_slide_tilt_degrees`. Hubo un clip propio (`Wall_Run`, de Mixamo) y se descarto.
+
+- **Contra la pared** ([[Wall Slide y Wall Jump]]): el maniqui rota según la dirección de la pared, no queda fijo al forward del player. Se dispara por CONTACTO (`wall_slide.can_attach`), no por el slide: la pose avisa que engancharse esta disponible antes de apretar el boton.
+- **En el suelo** ([[Floor Slide]]): se dispara con `floor_slide.is_sliding` y el maniqui queda derecho, sin tilt ni `look_at`. Como el loop es `Sprint`, el tramo del medio se lee igual que correr: lo que distingue al slide de suelo son la entrada, la salida y la velocidad.
 
 ## Relacionado
 

@@ -13,11 +13,6 @@ hito: H1
 
 Traversal de columpio. Existe como stub `player/player_swing.gd`.
 
-## Referencia Unity
-
-- `PlayerSwing.cs`
-- `ChainSwingHandle.cs`
-
 ## Pendiente H1
 
 - Agarrar cadena.
