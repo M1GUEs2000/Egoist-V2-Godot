@@ -1,87 +1,73 @@
 class_name WorldScan extends Node3D
-## Visual de la onda del cambio de mundo: una cáscara esférica que nace en el trigger y crece,
-## con trama de polígonos y el filo encendido, en el color del mundo DESTINO (morado = muerto,
-## naranja = vivo). Al mismo tiempo una OmniLight viaja con el frente para que la onda ilumine
-## de verdad el entorno, no solo se dibuje encima.
+## Driver de la onda del cambio de mundo: publica en globals de shader dónde nació el frente y qué
+## radio tiene ahora mismo, para que visual/world_burn.gdshader queme la geometría a su paso.
 ##
-## Es solo la parte que se VE. Quién se voltea y cuándo lo decide WorldManager.scan_delay_for()
-## con los mismos números (data/world_scan_tuning.tres), así que la cáscara y la aparición de las
-## cosas van siempre juntas: lo que la onda toca, aparece.
+## No dibuja nada por sí mismo. Tuvo una cáscara esférica de trama de polígonos con filo fresnel
+## (world_scan.gdshader) y una OmniLight que viajaba con el frente; las dos se sacaron para que el
+## único efecto del switch sea el filo encendido del burn sobre la propia geometría. Ver el nodo
+## World Switch de la bóveda.
 ##
-## Se pone una sola vez por escena (un Node3D con este script). Se posiciona sola en cada switch.
+## Quién se voltea y cuándo lo decide WorldManager.scan_delay_for() con los mismos números
+## (data/world_scan_tuning.tres), así que el quemado y la aparición de las cosas van siempre
+## juntos: lo que la onda toca, aparece.
+##
+## Se pone una sola vez por escena (un Node3D con este script).
 
-const SHADER := preload("res://visual/world_scan.gdshader")
+## Radio en reposo, en metros. Con la onda apagada todo el mapa queda "adentro" del frente, así
+## que visual/world_burn.gdshader dibuja cada pieza según su afiliación y sin filo encendido.
+## Es un número absurdo a propósito: no hay escena que lo alcance.
+const SETTLED_RADIUS := 1.0e9
 
 var _tuning: WorldScanTuning
-var _material: ShaderMaterial
-var _mesh: MeshInstance3D
-var _light: OmniLight3D
 var _elapsed := 0.0
+## Velocidad del frente de ESTA onda (ver WorldManager.switch_world / scan_started); cada switch
+## puede traer la suya, ya no es siempre _tuning.speed.
+var _speed := 0.0
+## Alcance de ESTA onda, en metros (ver WorldManager.switch_world / scan_started); cada switch
+## puede traer el suyo, ya no es siempre _tuning.max_radius.
+var _max_radius := 0.0
 
 func _ready() -> void:
 	_tuning = WorldManager.tuning
-	_build()
-	_hide()
+	_settle()
 	WorldManager.scan_started.connect(_on_scan_started)
+	WorldManager.world_changed.connect(_on_world_changed)
+	_on_world_changed(WorldManager.current)
 
-func _build() -> void:
-	_material = ShaderMaterial.new()
-	_material.shader = SHADER
-
-	var sphere := SphereMesh.new()
-	# Radio 1: el radio real de la onda es la escala del nodo. Segmentos bajos a propósito —
-	# la silueta facetada es parte del look de scan.
-	sphere.radius = 1.0
-	sphere.height = 2.0
-	sphere.radial_segments = 32
-	sphere.rings = 16
-	_mesh = MeshInstance3D.new()
-	_mesh.mesh = sphere
-	_mesh.material_override = _material
-	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_mesh)
-
-	_light = OmniLight3D.new()
-	_light.shadow_enabled = false
-	add_child(_light)
-
-func _on_scan_started(world: World.Kind, origin: Vector3) -> void:
+## Los globals se setean desde acá y no desde WorldManager porque son parte del VISUAL de la onda:
+## una escena sin WorldScan los deja en su default (radio en reposo) y todo se dibuja por
+## afiliación, sin barrido, como antes.
+func _on_world_changed(world: World.Kind) -> void:
+	RenderingServer.global_shader_parameter_set(&"burn_world", int(world))
+	RenderingServer.global_shader_parameter_set(&"burn_color", World.world_emission(world))
 	if _tuning.speed <= 0.0:
-		return  # sin onda: el mundo cambió de golpe, no hay nada que dibujar
+		_set_burn_radius(SETTLED_RADIUS)  # sin onda el switch cae de golpe, no hay filo que mostrar
+
+func _set_burn_radius(radius: float) -> void:
+	RenderingServer.global_shader_parameter_set(&"burn_radius", radius)
+
+func _on_scan_started(_world: World.Kind, origin: Vector3, speed: float, max_radius: float) -> void:
+	if speed <= 0.0:
+		return  # sin onda: el mundo cambió de golpe, no hay nada que barrer
+	_speed = speed
+	_max_radius = max_radius
 	global_position = origin
-	var color := World.world_emission(world)
-	_material.set_shader_parameter("scan_color", color)
-	_material.set_shader_parameter("rim_power", _tuning.rim_power)
-	_material.set_shader_parameter("grid_density", _tuning.grid_density)
-	_material.set_shader_parameter("grid_width", _tuning.grid_width)
-	_material.set_shader_parameter("grid_mix", _tuning.grid_mix)
-	_light.light_color = color
+	RenderingServer.global_shader_parameter_set(&"burn_origin", origin)
+	_set_burn_radius(0.0)
 	_elapsed = 0.0
-	visible = true
 	set_process(true)
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	var travel := _tuning.max_radius / _tuning.speed  # cuánto tarda el frente en llegar al final
-	var radius := minf(_tuning.speed * _elapsed, _tuning.max_radius)
-	# Mientras viaja va a full; una vez que llegó al radio máximo se apaga en fade_out segundos.
-	var brightness := 1.0
+	var travel := _max_radius / _speed  # cuánto tarda el frente en llegar al final
+	# El quemado deja de barrer apenas el frente toca max_radius: de ahí en más lo que quede se
+	# voltea todo junto, igual que hace WorldManager.scan_delay_for con su propio clamp. Si esperara
+	# más, la geometría lejana seguiría mostrando el mundo viejo con la colisión ya cambiada.
 	if _elapsed > travel:
-		if _tuning.fade_out <= 0.0:
-			_hide()
-			return
-		brightness = 1.0 - (_elapsed - travel) / _tuning.fade_out
-		if brightness <= 0.0:
-			_hide()
-			return
-	# Escala la esfera, NO el nodo raíz: el alcance de la OmniLight también se escalaría con el
-	# transform y quedaría atado al radio dos veces.
-	_mesh.scale = Vector3.ONE * maxf(radius, 0.01)
-	_material.set_shader_parameter("energy", _tuning.energy * brightness)
-	_material.set_shader_parameter("alpha_scale", _tuning.alpha * brightness)
-	_light.light_energy = _tuning.light_energy * brightness
-	_light.omni_range = radius * _tuning.light_range_scale
+		_settle()
+		return
+	_set_burn_radius(minf(_speed * _elapsed, _max_radius))
 
-func _hide() -> void:
-	visible = false
+func _settle() -> void:
 	set_process(false)
+	_set_burn_radius(SETTLED_RADIUS)

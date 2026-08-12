@@ -4,9 +4,4 @@
 
 [resource]
 script = ExtResource("1_tuning")
-speed = 49.0
-max_radius = 59.0
-fade_out = 0.85
-energy = 2.3
-rim_power = 3.8
-grid_density = 30.0
+max_radius = 130.0
