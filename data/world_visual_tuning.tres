@@ -5,4 +5,14 @@
 [resource]
 script = ExtResource("1_tuning")
 dead_grass_primary = Color(1.4439225e-06, 0.6407163, 0.6337282, 1)
+living_grass_new_albedo1 = null
+living_grass_new_albedo2 = null
+living_grass_new_albedo3 = null
+living_grass_new_accent1 = null
+living_grass_new_accent2 = null
+dead_grass_new_albedo1 = null
+dead_grass_new_albedo2 = null
+dead_grass_new_albedo3 = null
+dead_grass_new_accent1 = null
+dead_grass_new_accent2 = null
 blend_curve = 1.35

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CloudTuning" format=3 uid="uid://cdm0ve2fnb24t"]
+
+[ext_resource type="Script" uid="uid://bg1aidctdwjod" path="res://data/cloud_tuning.gd" id="1_tuning"]
+[ext_resource type="Texture2D" path="res://visual/pixel_art/textures/cloud_noise.tres" id="2_noise"]
+
+[resource]
+script = ExtResource("1_tuning")
+noise = ExtResource("2_noise")
+scale = 270.5
+contrast = 5.899

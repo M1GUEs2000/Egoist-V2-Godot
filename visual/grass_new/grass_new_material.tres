@@ -1,0 +1,66 @@
+[gd_resource type="ShaderMaterial" format=4 uid="uid://dsutgj8vn1bwr"]
+
+[ext_resource type="Shader" uid="uid://ckcgxrx43whx4" path="res://visual/grass_new/grass_new.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://dh2wfqv8qieyj" path="res://visual/grass_new/textures/grassleaf.png" id="2_grassleaf"]
+[ext_resource type="Texture2D" uid="uid://br8j7bxco81sk" path="res://visual/grass_new/textures/accentleaf.png" id="3_accentleaf"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="4_albedo2_noise"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="5_albedo3_noise"]
+[ext_resource type="Texture2D" path="res://visual/grass_new/textures/wind_noise.tres" id="6_wind_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_grassleaf")
+shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo2_scale = 0.5670000269325
+shader_parameter/albedo2_threshold = 0.2030000096425
+shader_parameter/albedo2_noise = ExtResource("4_albedo2_noise")
+shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo3_scale = 0.0430000020425
+shader_parameter/albedo3_threshold = 0.400000019
+shader_parameter/albedo3_noise = ExtResource("5_albedo3_noise")
+shader_parameter/accent_frequency1 = 0.0029999999241
+shader_parameter/accent_texture1 = ExtResource("2_grassleaf")
+shader_parameter/accent_albedo1 = Color(0.5214814, 0.752047, 0.6325457, 1)
+shader_parameter/accent_height1 = 0.0
+shader_parameter/accent_scale1 = 0.230000010925
+shader_parameter/accent_probability2 = 0.01009999974447
+shader_parameter/accent_texture2 = ExtResource("3_accentleaf")
+shader_parameter/accent_albedo2 = Color(0.5435358, 0.7869661, 0.8845384, 1)
+shader_parameter/accent_height2 = 0.1530000072675
+shader_parameter/accent_scale2 = 1.0650000505875
+shader_parameter/framerate = 5.0
+shader_parameter/quantised = true
+shader_parameter/world_space_sway = true
+shader_parameter/debug_noise = false
+shader_parameter/world_sway_angle = 64.1670030479325
+shader_parameter/fake_perspective_scale = 0.3
+shader_parameter/wind_noise = ExtResource("6_wind_noise")
+shader_parameter/wind_noise_threshold = 0.03600004921000011
+shader_parameter/wind_noise_scale = 0.0710000033725
+shader_parameter/wind_noise_speed = 0.025
+shader_parameter/wind_noise_direction = Vector2(0, 1)
+shader_parameter/noise_diverge_angle = 10.0
+shader_parameter/view_space_sway = true
+shader_parameter/view_sway_speed = 0.1
+shader_parameter/view_sway_angle = 10.0
+shader_parameter/character_displacement = true
+shader_parameter/debug_displacement = false
+shader_parameter/player_displacement_angle_z = 60.0
+shader_parameter/player_displacement_angle_x = 62.7
+shader_parameter/radius_exponent = 0.9
+shader_parameter/character_positions = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dead_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
+shader_parameter/dead_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
+shader_parameter/dead_albedo3 = Color(0.0627451, 0.4392157, 0.4862745, 1)
+shader_parameter/dead_accent_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
+shader_parameter/dead_accent_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
+shader_parameter/cuts = 3
+shader_parameter/wrap = 0.0
+shader_parameter/steepness = 1.0
+shader_parameter/threshold_gradient_size = 0.2

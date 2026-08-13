@@ -1,0 +1,9 @@
+[gd_resource type="NoiseTexture2D" format=3 uid="uid://dt5fa6p7rlauf"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_albedo3"]
+seed = 1
+frequency = 0.0052
+
+[resource]
+noise = SubResource("FastNoiseLite_albedo3")
+seamless = true

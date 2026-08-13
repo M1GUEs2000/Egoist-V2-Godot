@@ -1,3 +1,5 @@
+#include "res://visual/pixel_art/shaders/clouds.gdshaderinc"
+
 // Modelo de luz del look 3D pixel art. Es UNO SOLO y lo comparten los dos shaders que lo
 // necesitan: `pixel_art/shaders/pixel_toon.gdshader` (piezas normales) y `world_burn.gdshader`
 // (geometria que se quema al paso del world switch).
@@ -29,17 +31,10 @@ uniform float rim_fresnel_smoothness : hint_range(0.0, 1.0, 0.05) = 0.2;
 // 0 = el fresnel se ve igual este el fragmento a la luz o en sombra; 1 = se apaga en sombra.
 uniform float rim_fresnel_mask_shadow : hint_range(0.0, 1.0, 0.05) = 1.0;
 
-// Sombra de nubes: mancha que viaja por el piso en espacio XZ global, tapando parcialmente la
-// direccional, sincronizada a ojo con las nubes de visual/sky/world_sky.gdshader (mismo viento,
-// misma escala de manchas grandes). Ruido de valor procedural, no textura -- mismo criterio que
-// world_burn.gdshader (regla de la boveda: sin textura en disco para placeholders hasta H3).
+// Sombra de nubes global compartida con el resto de la escena. La forma, el movimiento y la
+// proyeccion desde el sol salen de clouds.gdshaderinc y de data/cloud_tuning.tres.
 // Default en 0: no mueve el look ya tuneado hasta que se suba a mano donde se quiera el efecto.
 uniform float cloud_shadow_strength : hint_range(0.0, 1.0, 0.05) = 0.0;
-// Cuanto de la superficie tapan las nubes. Mas alto = manchas mas grandes y mas juntas.
-uniform float cloud_shadow_density : hint_range(0.0, 1.0, 0.05) = 0.55;
-// Tamaño de mancha en METROS DE MUNDO (inverso): 0.02 = una mancha cada ~50m.
-uniform vec2 cloud_shadow_tiling = vec2(0.02, 0.02);
-uniform vec2 cloud_shadow_wind = vec2(0.4, 0.25);
 
 varying vec3 v_world;
 
@@ -63,12 +58,10 @@ float pixel_toon_value_noise(vec2 p) {
 			mix(pixel_toon_hash(i + vec2(0.0, 1.0)), pixel_toon_hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// 1.0 = sol libre, (1.0 - cloud_shadow_strength) = tapado del todo por una nube.
+// 1.0 = sol libre; cloud_shadow_strength mezcla entre luz intacta y la sombra global.
 float pixel_toon_cloud_shadow(vec3 world_pos) {
-	vec2 uv = world_pos.xz * cloud_shadow_tiling + cloud_shadow_wind * TIME * 0.1;
-	float h = pixel_toon_value_noise(uv);
-	h = clamp((h - (1.0 - cloud_shadow_density)) / max(cloud_shadow_density, 0.0001), 0.0, 1.0);
-	return mix(1.0, 1.0 - cloud_shadow_strength, h);
+	float cloud = get_cloud_noise(world_pos);
+	return mix(1.0, cloud, cloud_shadow_strength);
 }
 
 // Umbral Bayer 4x4 para la posicion en pantalla de este fragmento. Escrito como cadena de

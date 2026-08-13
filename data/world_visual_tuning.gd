@@ -117,6 +117,34 @@ class_name WorldVisualTuning extends Resource
 ## Extremo B del degradado de parches del cesped en el mundo muerto.
 @export var dead_grass_secondary := Color(0.11372549, 0.25490198, 0.35686275)
 
+@export_group("Cesped nuevo vivo")
+## El cesped nuevo (visual/grass_new/) NO usa el par primary/secondary del viejo: pinta por RUIDO,
+## con tres colores base que se eligen por umbral (albedo1 de fondo, albedo2 y albedo3 en parches)
+## mas dos de acento para las briznas sueltas. Por eso son 5 y no 2, y por eso no se pueden
+## reusar los living_grass_* de arriba.
+## Color de fondo del cesped nuevo en el mundo vivo (el que se ve donde no cae ningun parche).
+@export var living_grass_new_albedo1 := Color(0.52156866, 0.7529412, 0.6313726)
+## Primer color de parche del cesped nuevo en el mundo vivo.
+@export var living_grass_new_albedo2 := Color(0.5176471, 0.7882353, 0.827451)
+## Segundo color de parche del cesped nuevo en el mundo vivo. Pisa al primero donde se solapan.
+@export var living_grass_new_albedo3 := Color(0.47058824, 0.7529412, 0.75686276)
+## Color de la brizna de acento 1 del cesped nuevo en el mundo vivo.
+@export var living_grass_new_accent1 := Color(0.5214814, 0.752047, 0.6325457)
+## Color de la brizna de acento 2 del cesped nuevo en el mundo vivo.
+@export var living_grass_new_accent2 := Color(0.5435358, 0.7869661, 0.8845384)
+
+@export_group("Cesped nuevo muerto")
+## Color de fondo del cesped nuevo en el mundo muerto.
+@export var dead_grass_new_albedo1 := Color(0.023529412, 0.6431373, 0.6117647)
+## Primer color de parche del cesped nuevo en el mundo muerto.
+@export var dead_grass_new_albedo2 := Color(0.11372549, 0.25490198, 0.35686275)
+## Segundo color de parche del cesped nuevo en el mundo muerto.
+@export var dead_grass_new_albedo3 := Color(0.0627451, 0.4392157, 0.4862745)
+## Color de la brizna de acento 1 del cesped nuevo en el mundo muerto.
+@export var dead_grass_new_accent1 := Color(0.023529412, 0.6431373, 0.6117647)
+## Color de la brizna de acento 2 del cesped nuevo en el mundo muerto.
+@export var dead_grass_new_accent2 := Color(0.11372549, 0.25490198, 0.35686275)
+
 @export_group("Transicion")
 ## Cuanto tarda el viraje cuando el switch cae DE GOLPE (sin onda: WorldManager.switch_world sin
 ## origen, o scan speed en 0). Con onda este numero no se usa: la transicion dura exactamente lo

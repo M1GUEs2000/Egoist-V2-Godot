@@ -4,9 +4,11 @@ render_mode blend_mix,depth_draw_opaque,cull_back,diffuse_burley,specular_schlic
 // Shader del terreno GENERADO por Terrain3D + el filo de fuego del world switch.
 //
 // Es una COPIA congelada del shader del addon: si se actualiza Terrain3D, esto no recibe sus
-// mejoras. Hay que regenerar el override y volver a aplicar DOS lineas — este #include y el
-// EMISSION del final de fragment(). Documentado en el nodo World Switch de la boveda.
+// mejoras. Hay que regenerar el override y volver a aplicar CUATRO lineas — los dos #include y
+// las lineas de EMISSION y ALBEDO del final de fragment(). Documentado en el nodo World Switch
+// de la boveda.
 #include "res://visual/terrain_world_burn.gdshaderinc"
+#include "res://visual/pixel_art/shaders/clouds.gdshaderinc"
 // ---------------------------------------------------------------- fin WORLD BURN
 
 
@@ -96,6 +98,9 @@ uniform float noise1_scale : hint_range(0.001, 1.) = 0.04; // Used for macro var
 uniform float noise1_angle : hint_range(0, 6.283) = 0.;
 uniform vec2 noise1_offset = vec2(0.5);
 uniform float noise2_scale : hint_range(0.001, 1.) = 0.076;	// Used for macro variation 2. Scaled up 10x
+
+// Intensidad de la sombra de nubes global sobre el albedo del terreno.
+uniform float terrain_cloud_shadow_strength : hint_range(0.0, 1.0, 0.05) = 0.0;
 
 // Varyings & Types
 
@@ -541,6 +546,9 @@ void fragment() {
 	ALBEDO = mat.albedo_height.rgb * color_map.rgb * macrov;
 	// WORLD BURN: filo encendido donde el fuego esta pasando ahora mismo.
 	EMISSION += terrain_burn_edge(v_vertex);
+	// CLOUD SHADOW: teñir ALBEDO también oscurece zonas sin sol directo y el ambiente; es una
+	// aproximación estilizada, distinta de restar solo la luz direccional como hace el greybox.
+	ALBEDO *= mix(1.0, get_cloud_noise(v_vertex), terrain_cloud_shadow_strength);
 	ROUGHNESS = roughness;
 	SPECULAR = 1. - mat.normal_rough.a;
 	// Repack final normal map value.
@@ -553,4 +561,3 @@ void fragment() {
 	AO_LIGHT_AFFECT = (1.0 - mat.albedo_height.a) * clamp(mat.normal_rough.y, 0., 1.);
 
 }
-

@@ -75,6 +75,15 @@ const BLEND_GLOBAL := &"world_blend"
 	set(value):
 		grass_materials = value
 		_refresh()
+## Material(es) del cesped NUEVO (visual/grass_new/). Van en una lista aparte de `grass_materials`
+## porque son otro shader con otros uniforms: el viejo pinta con dos colores (primary/secondary) y
+## el nuevo con cinco (albedo1/2/3 + dos de acento). Mismo contrato igual: la paleta se tunea aca
+## via el tuning, NUNCA a mano en grass_new_material.tres — lo que se ponga a mano ahi lo pisa
+## _push_palettes al abrir la escena.
+@export var grass_new_materials: Array[ShaderMaterial] = []:
+	set(value):
+		grass_new_materials = value
+		_refresh()
 
 @export_group("Editor")
 ## Solo en el editor: fuerza el punto del viraje para ver la paleta muerta sin correr el juego.
@@ -216,6 +225,31 @@ func _push_palettes() -> void:
 		grass_material.set_shader_parameter(&"living_grass_secondary", tuning.living_grass_secondary)
 		grass_material.set_shader_parameter(&"dead_grass_primary", tuning.dead_grass_primary)
 		grass_material.set_shader_parameter(&"dead_grass_secondary", tuning.dead_grass_secondary)
+	# El cesped nuevo: los nombres vivos son los del demo (albedo1/2/3, accent_albedo1/2) y los
+	# muertos son los que le agrego Egoist. Igual que el resto, se empujan una sola vez y despues
+	# la GPU mezcla sola -- pero contra el frente del world burn por posicion, no contra world_blend.
+	for grass_new_material in grass_new_materials:
+		if grass_new_material == null:
+			continue
+		_push_color(grass_new_material, &"albedo1", tuning.get(&"living_grass_new_albedo1"))
+		_push_color(grass_new_material, &"albedo2", tuning.get(&"living_grass_new_albedo2"))
+		_push_color(grass_new_material, &"albedo3", tuning.get(&"living_grass_new_albedo3"))
+		_push_color(grass_new_material, &"accent_albedo1", tuning.get(&"living_grass_new_accent1"))
+		_push_color(grass_new_material, &"accent_albedo2", tuning.get(&"living_grass_new_accent2"))
+		_push_color(grass_new_material, &"dead_albedo1", tuning.get(&"dead_grass_new_albedo1"))
+		_push_color(grass_new_material, &"dead_albedo2", tuning.get(&"dead_grass_new_albedo2"))
+		_push_color(grass_new_material, &"dead_albedo3", tuning.get(&"dead_grass_new_albedo3"))
+		_push_color(grass_new_material, &"dead_accent_albedo1", tuning.get(&"dead_grass_new_accent1"))
+		_push_color(grass_new_material, &"dead_accent_albedo2", tuning.get(&"dead_grass_new_accent2"))
+
+## Empuja un color a un uniform SOLO si existe de verdad. Un null aca no es inocuo:
+## set_shader_parameter(uniform, null) resetea el uniform al default declarado en el .gdshader, sin
+## error ni warning. Un world_visual_tuning.tres guardado ANTES de que el Resource ganara estas
+## propiedades las devuelve como null, y el cesped entero se pinta con los defaults del demo
+## (blanco puro) de un frame al otro. Preferimos dejar el material como estaba antes que borrarlo.
+func _push_color(material: ShaderMaterial, uniform: StringName, value: Variant) -> void:
+	if value is Color:
+		material.set_shader_parameter(uniform, value)
 
 ## Escribe el global (lo leen cielo y mar) y pinta lo que no es shader. Es el unico lugar que toca
 ## el Environment y la luz: todo lo demas de este script solo mueve el numero.
