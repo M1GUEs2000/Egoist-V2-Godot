@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://visual/grass_new/grass_new_accent_light_material.tres" id="1_material"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_grass"]
+size = Vector2(0.4, 0.7)
+center_offset = Vector3(0, 0.35, 0)
+
+[node name="GrassNewAccentLightCard" type="Node3D"]
+
+[node name="GrassLOD0" type="MeshInstance3D" parent="."]
+material_override = ExtResource("1_material")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_grass")

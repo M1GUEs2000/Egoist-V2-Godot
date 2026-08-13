@@ -78,6 +78,8 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 - [ ] Decidir si el meter button debe cobrar dos veces: sostenerlo moviendose paga el drenaje del sprint Y el costo del tap direccional, porque son el mismo boton. Salidas: descontarle al tap lo que ya cobro el sprint, cobrar solo el mayor de los dos, o dejarlo asi si al jugarlo se siente bien — [[Meter]] [[Sprint]] [[Taps Direccionales]]
 - [ ] Verificar headless los cambios de meter/sprint del 2026-07-28: se commitearon sin `--import` (no habia Godot en la maquina) — [[Meter]]
 - [f] Tunear valores finales de wall slide, wall impulse y sprint — [[Wall Slide y Wall Jump]] [[Sprint]]
+- [ ] Arreglar las pendientes al BAJAR: el player no se pega a la rampa cuesta abajo (rebota / flota / pierde control en vez de seguir el suelo). Revisar snap al piso, `floor_max_angle` y la velocidad vertical al descender — [[Movimiento Base]] [[Traversal]]
+- [ ] Ver por que los traversal blocks no iluminan al terreno ni al cesped: su luz/glow de proximidad no llega al Terrain3D ni al shader del cesped nuevo. Revisar si el cesped y el terreno responden a luces puntuales o si el toon shader las descarta — [[Bloques]] [[Cesped]] [[VFX]]
 - [x] Fundacion tecnica Godot: proyecto 4.7, autoloads, estructura feature-based, Health/Hurtbox/Hitbox, tuning — [[Arquitectura Godot]]
 - [x] Particulas greybox: polvo al correr, polvo wall-slide y dash brillante — [[Movimiento Base]]
 - [x] Precedencia rebote-vs-slam del Mazo — [[Rebote en Enemigos]] [[Mazo]]

@@ -23,14 +23,14 @@ uniform float albedo3_threshold : hint_range(0.0, 1.0, 0.001) = 0.661; // Thresh
 uniform sampler2D albedo3_noise; // Noise pattern for grass patch 3
 
 	group_uniforms colours_and_textures.accent1;
-uniform float accent_frequency1 : hint_range(0.0, 0.05, 0.0001) = 0.001; // Frequency of accent grass 1
+uniform float accent_frequency1 : hint_range(0.0, 1.0, 0.0001) = 0.001; // Frequency of accent grass 1
 uniform sampler2D accent_texture1 : source_color, filter_nearest; // Sprite for accent grass 1
 uniform vec4 accent_albedo1 : source_color = vec4(1.0f); // Colour for accent grass 1
 uniform float accent_height1 : hint_range(0.0, 1.0, 0.001) = 0.5; // Height for accent grass 1
 uniform float accent_scale1 : hint_range(0.0, 2.0, 0.001) = 1.0; // Scale (xy) for accent grass 1
 
 	group_uniforms colours_and_textures.accent2;
-uniform float accent_probability2 : hint_range(0.0, 0.05, 0.0001) = 0.1; // Frequency of accent grass 2
+uniform float accent_probability2 : hint_range(0.0, 1.0, 0.0001) = 0.1; // Frequency of accent grass 2
 uniform sampler2D accent_texture2 : source_color, filter_nearest; // Sprite for accent grass 2
 uniform vec4 accent_albedo2 : source_color = vec4(1.0f); // Colour for accent grass 2
 uniform float accent_height2 : hint_range(0.0, 1.0, 0.001) = 0.5; // Height for accent grass 2
@@ -101,10 +101,20 @@ uniform float burn_erosion_scale : hint_range(0.01, 1.0, 0.01) = 0.14;
 uniform float burn_heat : hint_range(0.0, 12.0, 0.1) = 4.0;
 
 group_uniforms lighting;
+// Terrain3D gira instancias alrededor de +Y, pero el QuadMesh mira por +Z. En sus cards
+// sustituimos la normal local por +Y para que el spin artistico no cambie la iluminacion.
+uniform bool terrain_instancer_normal = false;
 uniform int cuts : hint_range(1, 8) = 3; // Number of lighting cuts in toon shader
 uniform float wrap : hint_range(-2.0f, 2.0f) = 0.0f; // Bias lighting
 uniform float steepness : hint_range(1.0f, 8.0f) = 1.0f; // Steepness of lighting
 uniform float threshold_gradient_size = 0.2; // Hybrid toon shading control (set to 0 for standard toon shading)
+
+group_uniforms distance_fade;
+// Terrain3D descarta cada celda de instancias de golpe al llegar a LOD0 Range. Antes de ese
+// corte reducimos la densidad de forma estable por posicion: sin transparencia ni sorting.
+uniform bool distance_fade_enabled = false;
+uniform float distance_fade_start : hint_range(0.0, 4096.0, 1.0) = 96.0;
+uniform float distance_fade_end : hint_range(0.0, 4096.0, 1.0) = 124.0;
 
 varying float debug_wind_color;
 varying vec3 debug_interactive_color;
@@ -117,6 +127,7 @@ varying float id_seed2;
 varying vec3 model_origin;
 varying vec3 object_origin;
 varying vec3 world_pos;
+varying float distance_fade_visible;
 
 varying float player_displacement_fake_perspective;
 
@@ -183,10 +194,32 @@ mat4 view_space_rotate(float angle) {
 }
 
 void vertex() {
+	if (terrain_instancer_normal) {
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	}
 	instance_id = float(INSTANCE_ID);
-	// Generate random numbers for accent leaves based on instance ID
-	id_seed1 = random(instance_id);
-	id_seed2 = random(instance_id + PI);
+	// Origen del quad en espacio mundo. AGREGADO EN EGOIST: en el demo se calculaba mas abajo,
+	// pero aca las semillas de acento lo necesitan antes. Se puede subir sin riesgo porque no
+	// depende de VERTEX: es la columna de traslacion de MODEL_MATRIX.
+	object_origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	distance_fade_visible = 1.0;
+	if (distance_fade_enabled) {
+		float fade_span = max(distance_fade_end - distance_fade_start, 0.001);
+		float camera_distance = distance(object_origin, INV_VIEW_MATRIX[3].xyz);
+		float visibility = 1.0 - clamp((camera_distance - distance_fade_start) / fade_span, 0.0, 1.0);
+		float instance_threshold = location_seed(object_origin.xz + vec2(17.17, 43.43));
+		distance_fade_visible = step(instance_threshold, visibility);
+	}
+	// AGREGADO EN EGOIST: las semillas de acento se siembran por POSICION MUNDIAL y no por
+	// INSTANCE_ID como en el demo. El Instancer de Terrain3D reparte las instancias en un
+	// MultiMesh por celda de terreno y reinicia el indice en cada una: con INSTANCE_ID salian
+	// siempre los mismos IDs bajos, el mismo puñado de acentos se repetia celda a celda y, con
+	// pocas briznas por celda, random(id) casi nunca caia por debajo de accent_frequency1 (0.003)
+	// asi que no aparecia ninguno. Sembrando por posicion la variedad es la misma en el parche
+	// (grass_new_patch.gd) que en el cesped pintado con la brush, no se repite por celda, y es
+	// estable: repintar la misma zona da el mismo resultado en vez de barajar todo de nuevo.
+	id_seed1 = location_seed(object_origin.xz);
+	id_seed2 = location_seed(object_origin.xz + vec2(PI, PI));
 	//// Accent 1
 	if (id_seed1 < accent_frequency1) {
 		VERTEX.y += accent_height1;
@@ -199,8 +232,7 @@ void vertex() {
 	}
 	// Get vertex world position
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// Find origin of each quad of grass in world-space
-	object_origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	// (object_origin ya se calculo arriba, antes de las semillas de acento)
 
 	// Generate a random seed based on the objects world position
 	float seed = 10.0 * location_seed(object_origin.xy);
@@ -326,6 +358,10 @@ void vertex() {
 }
 
 void fragment() {
+	if (distance_fade_enabled && distance_fade_visible < 0.5) {
+		discard;
+	}
+
 	vec2 uv = UV;
 	// Scale UV.x around centre
 	uv.x -= 0.5;

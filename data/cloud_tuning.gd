@@ -25,3 +25,11 @@ class_name CloudTuning extends Resource
 @export_range(0.0, 45.0, 0.001) var diverge_angle := 20.0
 ## Luz minima bajo una nube. 0 = sombra negra, 1 = sin sombra (apaga el efecto).
 @export_range(0.0, 1.0, 0.001) var shadow_min := 0.2
+
+@export_group("Godrays")
+## Cuanto reduce una nube la energia volumetrica del sol. 0 = no afecta godrays; 1 = sigue por
+## completo la misma mascara que se proyecta sobre el suelo.
+@export_range(0.0, 1.0, 0.05) var godray_shadow_strength := 1.0
+## Cada cuantos segundos se consulta la nube sobre el jugador. No necesita correr cada frame:
+## la sombra se mueve despacio y la energia se interpola suavemente entre muestras.
+@export_range(0.05, 1.0, 0.05) var godray_sample_interval := 0.1

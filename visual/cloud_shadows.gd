@@ -27,15 +27,24 @@ signal tuning_applied()
 		_push_light_direction()
 
 var _last_light_direction := Vector3.ZERO
+var _noise_image: Image
+var _sample_origin: Node3D
+var _base_volumetric_energy := 1.0
+var _target_volumetric_energy := 1.0
+var _sample_time := 0.0
 
 func _ready() -> void:
 	if tuning == null:
 		tuning = load("res://data/cloud_tuning.tres") as CloudTuning
+	if sun != null:
+		_base_volumetric_energy = sun.light_volumetric_fog_energy
+		_target_volumetric_energy = _base_volumetric_energy
 	_apply_tuning()
 	_push_light_direction()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_push_light_direction()
+	_update_godrays(delta)
 
 ## Empuja los 9 knobs del .tres a las globales. Publico porque el editor puede querer forzarlo.
 func _apply_tuning() -> void:
@@ -62,3 +71,59 @@ func _push_light_direction() -> void:
 		return
 	_last_light_direction = direction
 	RenderingServer.global_shader_parameter_set(&"light_direction", direction)
+
+## Modula solo la energia volumetrica del sol: no agrega volumenes, luces ni shadow casters.
+## La mascara se consulta a baja frecuencia y se interpola para que el cambio no salte.
+func _update_godrays(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	if tuning == null or sun == null or not sun.is_inside_tree():
+		return
+	_sample_time -= delta
+	if _sample_time <= 0.0:
+		_sample_time = tuning.godray_sample_interval
+		_target_volumetric_energy = _sample_godray_energy()
+	var smoothing := 1.0 - exp(-delta / max(tuning.godray_sample_interval, 0.001))
+	sun.light_volumetric_fog_energy = lerpf(
+			sun.light_volumetric_fog_energy, _target_volumetric_energy, smoothing)
+
+func _sample_godray_energy() -> float:
+	if tuning.godray_shadow_strength <= 0.0:
+		return _base_volumetric_energy
+	if _noise_image == null or _noise_image.is_empty():
+		_noise_image = tuning.noise.get_image() if tuning.noise != null else null
+	if _noise_image == null or _noise_image.is_empty():
+		return _base_volumetric_energy
+	if not is_instance_valid(_sample_origin):
+		_sample_origin = get_tree().get_first_node_in_group(&"player") as Node3D
+	if _sample_origin == null:
+		return _base_volumetric_energy
+	var cloud_light := _cloud_light_at(_sample_origin.global_position)
+	var multiplier := lerpf(1.0, cloud_light, tuning.godray_shadow_strength)
+	return _base_volumetric_energy * multiplier
+
+## Replica en CPU get_cloud_noise() para una sola posicion. Dos muestras cada 0.1 s sustituyen
+## un FogVolume o un plano gigante dentro de los cuatro shadow maps del sol.
+func _cloud_light_at(world_position: Vector3) -> float:
+	if absf(_last_light_direction.y) < 0.001:
+		return 1.0
+	var hit_time := (tuning.world_y - world_position.y) / _last_light_direction.y
+	var hit_position := world_position + hit_time * _last_light_direction
+	var direction_a := tuning.direction.rotated(deg_to_rad(tuning.diverge_angle)).normalized()
+	var direction_b := tuning.direction.rotated(deg_to_rad(-tuning.diverge_angle)).normalized()
+	var elapsed := Time.get_ticks_msec() * 0.001
+	var hit_xz := Vector2(hit_position.x, hit_position.z)
+	var uv_a := hit_xz / tuning.scale + elapsed * tuning.speed * direction_a
+	var uv_b := hit_xz * (0.8 / tuning.scale)
+	uv_b += elapsed * tuning.speed * direction_b * (0.89 * PI / 3.0)
+	var cloud_sample := _sample_noise(uv_a) * _sample_noise(uv_b)
+	var light_value := clampf(cloud_sample + tuning.threshold, 0.0, 1.0)
+	light_value = (light_value - 0.5) * tuning.contrast + 0.5
+	return clampf(light_value + tuning.threshold, tuning.shadow_min, 1.0)
+
+func _sample_noise(uv: Vector2) -> float:
+	var width := _noise_image.get_width()
+	var height := _noise_image.get_height()
+	var x := posmod(int(floor(uv.x * width)), width)
+	var y := posmod(int(floor(uv.y * height)), height)
+	return _noise_image.get_pixel(x, y).r
