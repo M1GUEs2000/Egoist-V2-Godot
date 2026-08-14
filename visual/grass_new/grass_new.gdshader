@@ -488,5 +488,7 @@ void light() {
 	// Apply diffuse result to different styles.
 	vec3 diffuse = ALBEDO.rgb * LIGHT_COLOR / PI;
 	diffuse *= diffuse_stepped;
-	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, diffuse);
+	// Cada pasada de luz debe acumularse: con max(), una direccional ya encendida
+	// anulaba visualmente las Omni/Spot de los bloques de traversal.
+	DIFFUSE_LIGHT += diffuse;
 }
