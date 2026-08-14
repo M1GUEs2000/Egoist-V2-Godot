@@ -280,7 +280,11 @@ static func on_solid_floor(body: CharacterBody3D) -> bool:
 		var collider = collision.get_collider()
 		if collider != null and (collider.collision_layer & LAYER_WORLD) != 0:
 			return true
-	return false
+	# Lista vacía no es "no hay piso", es "no hay dato": bajando una rampa move_and_slide termina el
+	# frame despegado y no registra NINGUNA colisión — el piso lo vuelve a poner apply_floor_snap, que
+	# no deja entrada. Godot ya confirmó is_on_floor() arriba, y estar parado sobre un personaje SIEMPRE
+	# deja colisión (la gravedad lo apoya), así que sin colisiones el apoyo es suelo real.
+	return body.get_slide_collision_count() == 0
 
 ## Velocidad horizontal (m/s) con que dos humanoides apilados se despegan. Un cuerpo centrado justo
 ## sobre la cápsula de otro tiene contacto puramente vertical: la gravedad no lo desliza (no hay

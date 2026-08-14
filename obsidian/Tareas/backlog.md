@@ -20,7 +20,7 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 - [ ] Implementar el columpio de cadenas (PlayerSwing, batch 6) — [[Cadenas]]
 - [x] Implementar Visual de mundos (WorldVisual: 2 Environments + lerp) — [[Colores de mundo]] ✅ 2026-08-04
 - [x] Scan de cambio de mundo: tunear world_scan_tuning (velocidad, radio, brillo/trama, luz) y validar que la revelacion barrida no rompa el feel del switch — [[World Switch]] ✅ 2026-08-04
-- [ ] Crear prefabs/escenas: player, melee, ranged, armored, bloques y pickups — [[Enemigos]] [[Arquitectura Godot]]
+- [f] Crear prefabs/escenas: player, melee, ranged, armored, bloques y pickups — [[Enemigos]] [[Arquitectura Godot]]
 - [t] Greybox del primer tramo de Playa: `lvl_1_v_0_1.tscn` es la escena principal con ruta modular, Player, HUD y pickups de switch; falta integrar el roster H1 y validarlo jugando — [[Playa]]
 - [ ] Playtest externo con 2-3 personas — [[Playa]]
 - [ ] Ragdoll de aterrizaje: headless + tunear pose acostada, radio GroundSense, getup/spin/gravity — [[Stun]] [[Enemigos]]
@@ -69,16 +69,16 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 - [ ] Retirar el fallback FSM de GroundedEnemy (use_simple_fsm + _update_fsm / _process_*): LimboAI es el backend unico — [[IA]]
 - [f] Lock-on vertical: ultimos detalles de rango/angulo/reticle para enemigos aereos + indicador de aterrizaje del target cuando corresponda — [[Lock On]] [[Landing Indicator]]
 - [f] Bloques traversal: probar combinaciones, glow por proximidad e impulsos — [[Bloques]]
-- [ ] Arreglar el tap adelante y atras: debe dispararse solo con el input del tap, no cuando el joystick pasa por esa direccion al dar una vuelta — [[Input Feel]] [[Movimiento Base]]
-- [ ] Agrandar la hitbox del rebote en enemigos — [[Rebote en Enemigos]]
+- [f] Arreglar el tap adelante y atras: debe dispararse solo con el input del tap, no cuando el joystick pasa por esa direccion al dar una vuelta — [[Input Feel]] [[Movimiento Base]]
+- [f] Agrandar la hitbox del rebote en enemigos — [[Rebote en Enemigos]]
 - [t] Convertir el sprint en estado de velocidad: sostener el boton para mantenerlo y que consuma meter mientras dura, en vez de cargar y quedar activo gratis. HECHO (2026-07-28): ademas se descongelo el nivel en el aire, asi soltar apaga la carrera en pleno salto. Falta tunear jugando `sprint_meter_drain_per_second` (hoy 0.1 = 10% del meter por segundo) y sentir como quedaron las cadenas de paredes, que antes heredaban el nivel congelado del despegue — [[Sprint]] [[Meter]]
 - [t] Meter por arma: la ganancia por golpe/kill salio de `PlayerTuning` y vive en el `.tres` de cada arma. Espada y Mazo quedaron con los valores viejos, asi que falta separarlos de verdad — el Mazo pega mas lento, decidir si compensa con mas ganancia por golpe o si eso es su identidad — [[Meter]] [[Espada]] [[Mazo]]
 - [t] Cobrar el Y cargado terrestre (launcher) de Espada y Mazo: 1 barra, sin barra cae al tap. Falta jugar si el launcher sigue valiendo la pena a ese precio y si el Mazo deberia pagar distinto que la Espada — [[Meter]] [[Espada]] [[Mazo]]
 - [t] Preview de gasto del meter en el HUD: el tramo que un cargado va a consumir late sobre las barras, con el color del glow del arma. Falta jugar el ritmo del latido y los alphas; el rediseño visual del HUD lo puede reemplazar entero — [[Meter]] [[Combate]]
-- [ ] Decidir si el meter button debe cobrar dos veces: sostenerlo moviendose paga el drenaje del sprint Y el costo del tap direccional, porque son el mismo boton. Salidas: descontarle al tap lo que ya cobro el sprint, cobrar solo el mayor de los dos, o dejarlo asi si al jugarlo se siente bien — [[Meter]] [[Sprint]] [[Taps Direccionales]]
-- [ ] Verificar headless los cambios de meter/sprint del 2026-07-28: se commitearon sin `--import` (no habia Godot en la maquina) — [[Meter]]
+- [x] Decidir si el meter button debe cobrar dos veces: sostenerlo moviendose paga el drenaje del sprint Y el costo del tap direccional, porque son el mismo boton. Salidas: descontarle al tap lo que ya cobro el sprint, cobrar solo el mayor de los dos, o dejarlo asi si al jugarlo se siente bien — [[Meter]] [[Sprint]] [[Taps Direccionales]] ✅ 2026-08-14
+- [x] Verificar headless los cambios de meter/sprint del 2026-07-28: se commitearon sin `--import` (no habia Godot en la maquina) — [[Meter]] ✅ 2026-08-14
 - [f] Tunear valores finales de wall slide, wall impulse y sprint — [[Wall Slide y Wall Jump]] [[Sprint]]
-- [ ] Arreglar las pendientes al BAJAR: el player no se pega a la rampa cuesta abajo (rebota / flota / pierde control en vez de seguir el suelo). Revisar snap al piso, `floor_max_angle` y la velocidad vertical al descender — [[Movimiento Base]] [[Traversal]]
+- [/] Arreglar las pendientes al BAJAR: NO era el snap (0.6 alcanza) ni `floor_max_angle` (la rampa llega a 37°, tope 45°) ni el Terrain3D. Medido con sonda en `lvl1-003`: bajando, `move_and_slide` termina el frame despegado y no registra colision — el piso lo repone `apply_floor_snap`, que no deja entrada, asi que `World.on_solid_floor` veia la lista vacia y devolvia false ~la mitad de los frames mientras `is_on_floor()` decia true. Eso ponia `air_state` en AIRBORNE intermitente: pose aerea parpadeante, salto en pendiente sin poder cargarse (salia aereo al maximo) y step-up muerto. Quieto en la misma rampa nunca fallaba. Fix: lista vacia = suelo real. Falta aprobarlo jugando — [[Movimiento Base]] [[Traversal]]
 - [ ] Ver por que los traversal blocks no iluminan al terreno ni al cesped: su luz/glow de proximidad no llega al Terrain3D ni al shader del cesped nuevo. Revisar si el cesped y el terreno responden a luces puntuales o si el toon shader las descarta — [[Bloques]] [[Cesped]] [[VFX]]
 - [x] Fundacion tecnica Godot: proyecto 4.7, autoloads, estructura feature-based, Health/Hurtbox/Hitbox, tuning — [[Arquitectura Godot]]
 - [x] Particulas greybox: polvo al correr, polvo wall-slide y dash brillante — [[Movimiento Base]]
