@@ -60,7 +60,7 @@ que cobran fracciones sin abrir esa ventana usan `spend_bars`.
 | Funcion | Mecanica madre | Que hace |
 |---|---|---|
 | Sprint | Traversal | Sostenerlo moviendose sube el nivel de sprint (velocidad, salto, cadenas de pared). Drena meter mientras esta activo. Ver [[Sprint]] |
-| Taps direccionales reforzados | Combate | Sostenerlo al ejecutar un tap direccional paga media barra y saca la variante fuerte: mas vueltas, Movers propios, onda de corte, flash y la estela de la hoja en rojo (ver [[Trail]]). Ver [[Taps Direccionales]] |
+| Taps direccionales reforzados | Combate | Sostenerlo al ejecutar un tap direccional paga media barra y saca la variante fuerte: mas vueltas, Movers propios, onda de corte, flash, la estela de la hoja en rojo (ver [[Trail]]) y las siluetas del cuerpo (ver [[Afterimages]]). Ver [[Taps Direccionales]] |
 
 Lo que unifica las dos: apretarlo significa **"quemo recurso para ir mas fuerte"**, corras o pelees.
 Por eso el mismo boton sirve para traversal y para combate, y por eso el nombre viejo confundia — un

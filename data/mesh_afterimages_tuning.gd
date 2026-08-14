@@ -1,0 +1,51 @@
+class_name MeshAfterimagesTuning extends Resource
+## Todo lo tuneable de las siluetas que deja el Player al gastar meter (ver
+## visual/mesh_afterimages.gd). Agrupado por decision, no por tipo de dato.
+##
+## El sweet spot NO tiene su propio bloque de valores: son ESCALAS sobre los de abajo. Un segundo
+## juego de knobs se desincroniza al primer retuneo — mismo criterio que la variante RT de los taps,
+## que es un porcentaje y no otro perfil (ver la boveda, Armas > La variante RT es un porcentaje).
+
+@export_group("Color")
+## Color de la silueta. Arranca en el mismo magenta que `SwordTrailTuning.meter_tint`, el canal que
+## ya dice "este golpe costo barra" mientras el golpe sale: las siluetas y el arco de la hoja salen
+## del mismo gesto, asi que salen del mismo color y se leen como una sola cosa.
+@export var tint := Color(0.93333334, 0.0, 0.3529412)
+## Multiplicador general del color. Por encima de 1 entra al bloom del mundo (su umbral HDR es 1.0).
+@export_range(0.0, 8.0, 0.05) var brightness := 1.6
+## Cuanto MAS brilla el contorno que el cuerpo. Es el knob principal de "se ve la silueta".
+@export_range(0.0, 8.0, 0.05) var rim_boost := 1.4
+## Cuanto se cierra el contorno sobre la silueta. Mas alto = anillo mas fino y pegado al borde.
+@export_range(0.1, 8.0, 0.1) var fresnel_power := 2.0
+## Cuanto del CUERPO se ve, con el borde siempre a full. 0 = cascara hueca, 1 = silueta llena.
+## Por encima de ~0.4 deja de leer como fantasma y empieza a leer como una copia opaca del player.
+@export_range(0.0, 1.0, 0.01) var body_fill := 0.22
+
+@export_group("Ritmo")
+## Cuanto tiempo se siguen sacando poses desde que el gesto arranca. Un gesto que dura mas que esto
+## deja de dejar siluetas antes de terminar; uno mas corto las deja hasta el final.
+@export_range(0.0, 1.5, 0.01, "suffix:s") var active_time := 0.26
+## Cada cuanto se congela una pose. Es el knob de COSTO: cada snapshot hornea la malla desde la GPU
+## y eso puede frenar el RenderingServer un instante. Bajarlo mucho es lo unico caro que hay aca.
+@export_range(0.01, 0.4, 0.005, "suffix:s") var snapshot_interval := 0.05
+## Cuanto tarda una silueta en apagarse del todo. Mas largo = cola mas presente detras del jugador.
+@export_range(0.05, 2.0, 0.01, "suffix:s") var fade_time := 0.34
+## Techo duro de siluetas vivas a la vez. Al pasarse muere la mas vieja. Es el presupuesto, no el
+## look: con el ritmo de arriba nunca se toca, y existe para que un encadenado raro no lo reviente.
+@export_range(1, 64, 1) var max_ghosts := 16
+
+@export_group("Sweet spot")
+## El escalon extra cuando el cargado se solto dentro de la ventana perfecta (ver [[Sweet Spots]]).
+## Todo lo de este grupo son MULTIPLICADORES sobre los valores de arriba: 1.0 = igual que un gesto
+## pago normal.
+@export var sweet_spot_enabled := true
+## Cuanto mas brilla la silueta entera. Es lo primero que se toca si el escalon no se nota.
+@export_range(0.5, 6.0, 0.05) var sweet_spot_brightness_scale := 1.9
+## Cuanto mas brilla el CONTORNO por encima del cuerpo. Sube el borde sin encender la panza, que es
+## lo que mantiene la lectura de silueta en vez de mancha.
+@export_range(0.5, 6.0, 0.05) var sweet_spot_rim_scale := 1.6
+## Estira la ventana de snapshots: mas siluetas en la cola.
+@export_range(0.5, 3.0, 0.05) var sweet_spot_active_time_scale := 1.0
+## Achica el intervalo entre poses: siluetas mas juntas. OJO, es el multiplicador del COSTO — a 0.5
+## se hornea el doble de veces.
+@export_range(0.25, 1.0, 0.05) var sweet_spot_interval_scale := 1.0

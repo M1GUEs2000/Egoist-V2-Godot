@@ -94,7 +94,7 @@ dead              := Color(0.55, 0.15, 0.9)  # morado
 
 # Feature de traversal (independientes del mundo, siguen en core/world.gd)
 const COLOR_TRAVERSAL_LAUNCH  := Color(0.9, 0.1, 0.08)   # rojo
-const COLOR_TRAVERSAL_DASH    := Color(0.1, 0.85, 0.25)  # verde
+const COLOR_TRAVERSAL_DASH    := Color(0.757, 0.996, 0.102)  # lima neon #C1FE1A
 const COLOR_TRAVERSAL_METER   := Color(0.15, 0.85, 1.0)  # celeste
 const COLOR_TRAVERSAL_CURSE   := Color(1.0, 0.85, 0.1)   # amarillo
 
@@ -139,6 +139,20 @@ Filmic, fondo oscuro). Es el bloom que hace que TODA la emision alta se lea como
 carga de la espada, `HitSparks`, glow verde del wall slide, emision de los bloques y las
 particulas brillantes del dash. Las particulas del dash pintan su color desde
 `World.COLOR_TRAVERSAL_DASH` en codigo, nunca hardcodean el verde en el `.tscn`.
+
+> [!important] El verde de traversal paso de bosque a lima neon
+> `COLOR_TRAVERSAL_DASH` era `(0.1, 0.85, 0.25)`, un verde bosque que contra el cesped se perdia.
+> Hoy es **`#C1FE1A`**, lima neon. Es UNA constante y por eso el cambio arrastra a todo el
+> vocabulario de traversal de una: particulas del dash, bloque verde, burst del doble salto, los
+> iconos de dodge del HUD y las siluetas de [[Afterimages]].
+>
+> El **humo de correr quedo afuera** y a proposito: se tintaba de verde con el sprint y dejo de
+> hacerlo el mismo dia (ver [[Sprint]]). Decia lo mismo que las siluetas y lo decia peor; es polvo
+> del piso, no una feature de traversal.
+>
+> Que arrastre a todos es el punto: es lo que hace que el jugador lea "esto es traversal" sin
+> aprender un color por mecanica. Si alguna pieza tiene que salirse, se le da color propio en su
+> tuning — no se rompe la constante. *(2026-08-14)*
 
 `WorldVisual` es un sistema **distinto de este** y ya esta implementado (no se resolvio con dos
 Environments, sino con un solo `Environment` mas un global shader parameter). Vira cielo, mar,

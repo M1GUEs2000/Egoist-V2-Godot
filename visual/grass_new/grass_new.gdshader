@@ -108,6 +108,22 @@ uniform int cuts : hint_range(1, 8) = 3; // Number of lighting cuts in toon shad
 uniform float wrap : hint_range(-2.0f, 2.0f) = 0.0f; // Bias lighting
 uniform float steepness : hint_range(1.0f, 8.0f) = 1.0f; // Steepness of lighting
 uniform float threshold_gradient_size = 0.2; // Hybrid toon shading control (set to 0 for standard toon shading)
+uniform int light_dither_steps : hint_range(2, 16, 1) = 8;
+uniform float light_dither_pixel_size : hint_range(1.0, 4.0, 1.0) = 1.0;
+// AGREGADO EN EGOIST: cuanto ignoran las OMNI/SPOT el angulo de la brizna.
+//
+// `terrain_instancer_normal` clava la NORMAL en +Y para que el sol trate parejo a todo el campo,
+// pero eso convierte a cada puntual en un gate de ALTURA: N·L = altura_relativa / distancia. La
+// omni del traversal block nace a 1.58 m y alcanza 15 m, asi que al pasto de 8 m le llega con
+// N·L ~ 0.19 y, truncada a `light_dither_steps` escalones con floor, cae al escalon 0 o 1: el
+// bloque pinta el piso de su color y deja las briznas de encima planas. El suelo no tiene el
+// problema porque usa el lambert CONTINUO de Godot (terrain_burn_override no define light()).
+//
+// 0 = lambert crudo (el demo original). 1 = la luz solo depende de su alcance, que es como se
+// comporta el follaje: un quad sin volumen no tiene una cara fisica que enfrentar a la luz, y su
+// +Y es una ficcion para el sol, no una superficie. Mismo criterio que el rim de puntuales de
+// pixel_toon_light.gdshaderinc, que tambien esquiva N·L por la misma razon.
+uniform float point_light_wrap : hint_range(0.0, 1.0, 0.01) = 0.8;
 
 group_uniforms distance_fade;
 // Terrain3D descarta cada celda de instancias de golpe al llegar a LOD0 Range. Antes de ese
@@ -155,6 +171,24 @@ float grass_burn_value_noise(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(grass_burn_hash(i), grass_burn_hash(i + vec2(1.0, 0.0)), f.x),
 			mix(grass_burn_hash(i + vec2(0.0, 1.0)), grass_burn_hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Misma matriz Bayer 4x4 que usa el resto del pixel-art para las luces puntuales.
+float grass_light_bayer(vec2 fragcoord) {
+	vec2 cell = floor(fragcoord / light_dither_pixel_size);
+	float x = mod(cell.x, 4.0);
+	float y = mod(cell.y, 4.0);
+	float threshold;
+	if (y < 1.0) {
+		threshold = x < 1.0 ? 0.0 : (x < 2.0 ? 8.0 : (x < 3.0 ? 2.0 : 10.0));
+	} else if (y < 2.0) {
+		threshold = x < 1.0 ? 12.0 : (x < 2.0 ? 4.0 : (x < 3.0 ? 14.0 : 6.0));
+	} else if (y < 3.0) {
+		threshold = x < 1.0 ? 3.0 : (x < 2.0 ? 11.0 : (x < 3.0 ? 1.0 : 9.0));
+	} else {
+		threshold = x < 1.0 ? 15.0 : (x < 2.0 ? 7.0 : (x < 3.0 ? 13.0 : 5.0));
+	}
+	return (threshold + 0.5) / 16.0;
 }
 
 mat4 rotateAroundAxis(vec3 axis, float angle) {
@@ -485,10 +519,22 @@ void light() {
 			diffuse_stepped = original_stepped;
 		}
 	}
+	// El sol conserva el toon hibrido del demo. Las Omni/Spot usan el mismo Bayer del resto
+	// del juego: su radio sigue siendo suave, pero la cobertura cambia en pixeles discretos.
+	// El angulo contra la NORMAL pesa lo que diga `point_light_wrap` (ver el uniform): con la
+	// normal clavada en +Y, dejarlo mandar solo convertia cada puntual en un gate de altura.
+	if (!LIGHT_IS_DIRECTIONAL) {
+		float wrapped_ndotl = mix(max(NdotL, 0.0), NdotL * 0.5 + 0.5, point_light_wrap);
+		float direct_light = wrapped_ndotl * ATTENUATION;
+		float levels = float(light_dither_steps);
+		float quantized = floor(direct_light * levels);
+		float remainder = fract(direct_light * levels);
+		diffuse_stepped = (quantized + step(grass_light_bayer(FRAGCOORD.xy), remainder)) / levels;
+	}
 	// Apply diffuse result to different styles.
-	vec3 diffuse = ALBEDO.rgb * LIGHT_COLOR / PI;
+	// Las puntuales tiñen con su color puro: multiplicarlas por el albedo muerto (casi sin rojo)
+	// absorbia el fucsia antes de que el dithering pudiera verse.
+	vec3 diffuse = LIGHT_IS_DIRECTIONAL ? ALBEDO.rgb * LIGHT_COLOR / PI : LIGHT_COLOR;
 	diffuse *= diffuse_stepped;
-	// Cada pasada de luz debe acumularse: con max(), una direccional ya encendida
-	// anulaba visualmente las Omni/Spot de los bloques de traversal.
 	DIFFUSE_LIGHT += diffuse;
 }

@@ -53,7 +53,8 @@ en su tuning, asi que cambiar un efecto es cambiar un campo en el inspector.
 | [[Brazo]] | `ArmTuning.vfx_scene` | Aura permanente colgada de un `BoneAttachment3D`. Tambien es el impacto **si** no hay zarpazo. |
 | [[Brazo]] | `ArmTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`PlayerArm._spawn_impact_vfx`). El zarpazo en X, ver abajo. |
 | [[Enemigos]] | nodo `PushSmoke` en la escena | Mientras dura el push (ver [[Humo del Push]]). No sale por `VfxInjector` ni se declara en un tuning: esta cableado en `grounded_enemy.tscn`. |
-| Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Mientras corre por el suelo o se desliza en pared. Tampoco salen por `VfxInjector`: son emisores continuos cableados en `player.tscn`. |
+| Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Al deslizarse en pared, y al correr por el suelo — pero **continuo solo con sprint**: sin sprint es una ráfaga de arranque (`run_dust_burst_duration`, ver [[Sprint]]). Tampoco salen por `VfxInjector`: son emisores cableados en `player.tscn`, y su look vive entero ahí (nadie los tinta en runtime). |
+| Player ([[Afterimages]]) | nodo `Afterimages` + un `data/mesh_afterimages_*_tuning.tres` por fuente | Cinco fuentes: gesto de arma que gasta barra (magenta) + dash, doble salto, sprint y wall slide (lima de traversal). Tampoco sale por `VfxInjector`. |
 
 ## Reproductores
 
@@ -73,6 +74,7 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | `VfxTraversalBounce` | Estallido con fragmentos con volumen (`visual/vfx_traversal_bounce.tscn`): cada cono apunta a una profundidad distinta para leerse contra una pared. Lo usa el rebote de traversal (`PlayerTuning.traversal_bounce_vfx`). |
 | [[VfxSlashBurst]] | Burst radial corto que complementa al tajo del impacto. |
 | [[Trail]] | Estela de la hoja. **No** es one-shot ni sale por `VfxInjector`: genera su geometria en runtime y lo prenden las ventanas de dano del golpe. Su color dice si el golpe pago barra. |
+| [[Afterimages]] | Siluetas congeladas del maniqui. Tampoco sale por `VfxInjector`: hornea la pose del esqueleto (`bake_mesh_from_current_skeleton_pose`) y cuelga cada ghost del mundo. Unico efecto compartido por combate y traversal, con **un perfil por fuente**; el de combate ademas escala con el sweet spot. |
 | `SwordSlashWave` | Onda de corte de la [[Espada]] (`visual/vfx_sword_slash.tscn`): la media luna que sale del tap atras + X con RT. Tampoco sale por `VfxInjector` — **tiene hitbox propia**, ver abajo. |
 
 ## Aditivo o mezcla: lo decide el FONDO contra el que sale el efecto
@@ -532,6 +534,10 @@ carpeta:
 - Re-ubicar el feedback de stun y poise-chip: pintaba la capsula del player, que quedo invisible al
   entrar el maniqui UAL (ver [[Player]]).
 - Tunear la estela jugando (ver [[Trail]]).
+- Aprobar jugando las [[Afterimages]] en sus cinco fuentes: nunca se vieron en movimiento. En
+  combate, si tapan la lectura del propio golpe que las dispara (mismo riesgo que
+  `VfxSweetSpotActivate`); en traversal, si el sprint se pisa con su propia cinta y si el wall slide
+  apila siluetas encima de si mismas.
 - La onda de corte **desaparece de golpe** al vencer su `lifetime`: no tiene fade de salida.
 - Integrar `VfxSlashBurst` como complemento del impacto: ver [[VfxSlashBurst]] para el estado del nodo.
 - Decidir si la onda de corte necesita un fade-out visual antes de que `Projectile.queue_free()` la
@@ -540,6 +546,7 @@ carpeta:
 ## Relacionado
 
 - [[Trail]]
+- [[Afterimages]]
 - [[Humo del Push]]
 - [[Animacion]]
 - [[Combate]]

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Egoist v2"
-run/main_scene="uid://c5ygk7dktedj8"
+run/main_scene="uid://dtok68lbldq35"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 

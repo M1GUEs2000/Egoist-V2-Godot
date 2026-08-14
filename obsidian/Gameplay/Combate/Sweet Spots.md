@@ -58,6 +58,7 @@ El aura **promete** y el estallido **cumple**, y por eso comparten color:
 |---|---|---|
 | Aura de motas | mientras la ventana esta ABIERTA | motas en la hoja: el tell de "solta ahora" ([[VFX]] > reproductores) |
 | Estallido | al SOLTAR dentro de la ventana | `VfxSweetSpotActivate`, sale del centro del Player hacia afuera |
+| Siluetas mas brillantes | durante el gesto | [[Afterimages]]: cualquier gesto pago las deja, y el sweet spot las saca con mas brillo y mas contorno |
 
 > [!important] El estallido sale al soltar, no al conectar
 > Vive en `WeaponBase.arm_sweet_spot`, junto a la resolucion del flag. Lo que se premia es el timing

@@ -7,7 +7,7 @@
 script = ExtResource("1_tuning")
 proximity_radius = 15.0
 glow_min_energy = 0.05
-glow_max_energy = 2.0
+glow_max_energy = 3.0
 light_range = 15.0
 light_energy_max = 1.5
 down_light_range = 30.0

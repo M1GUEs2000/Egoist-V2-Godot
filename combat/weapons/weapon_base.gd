@@ -805,10 +805,22 @@ func _on_routine_begin() -> void:
 	_armed_player_pusher_window_id = -1
 	_swing_paid_meter = false
 
-## Marca un gesto legacy que ya gastó meter. Las AttackSequence lo hacen internamente; el Mazo
-## todavía tiene cargados fuera de ese runner y llama esto tras cobrar su barra.
+## Marca que el gesto en curso ya gastó meter. Es el punto ÚNICO por donde pasa esa declaración: lo
+## llama `AttackSequenceRunner.run_attack_sequence` cuando el gesto sale con RT (`with_meter`) o
+## cuando pagó barra (`paid_meter`), y también los cargados del Mazo que todavía viven fuera de ese
+## runner y lo llaman a mano tras cobrar.
+##
+## Por eso las siluetas se piden acá y no en `emit_trail()` ni en cada rutina de arma: engancharlas
+## al mismo flag que ya pinta la estela de rojo es lo que hace imposible que digan cosas distintas
+## sobre el mismo golpe. Cubre RT y cargados de las dos armas sin una línea por gesto — un gesto
+## nuevo que cueste barra las hereda solo.
+##
+## `sweet_spot` ya está resuelto en este punto: `arm_sweet_spot` corre ANTES de la rutina del
+## cargado (el arma necesita el flag para cobrar el meter con descuento).
 func mark_current_attack_paid_meter() -> void:
 	_swing_paid_meter = true
+	if _player != null and _player.afterimages != null:
+		_player.afterimages.activate(MeshAfterimages.Source.COMBAT, sweet_spot)
 
 ## Hook de los gestos direccionales que permiten cargar durante su animacion. El arma concreta
 ## devuelve true hasta que su movimiento actual termina; PlayerCombat retiene el hold mientras tanto.

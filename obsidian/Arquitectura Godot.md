@@ -43,6 +43,8 @@ enemies/    EnemyBase, GroundedEnemy, Perception, GroundLocomotion, attacks/ (Me
             ai_spec/  spec YAML del arbol: estados, blackboard, perfiles, hojas
 ui/         HUD, ActionLoadoutMenu
 visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, WorldScan (driver de world_burn.gdshader)
+            grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
+            plantado por el Instancer de Terrain3D): ver Cesped
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
 world/      test_scene, wall_slide_probe, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
             Mesh Libraries/   MeshLibrary de prototipado de los GridMap
@@ -115,7 +117,7 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | [[Historia]] | `Gameplay/Historia/` | Lore, mascaras, NPCs y final. |
 | [[Exploracion]] | `Gameplay/Exploracion/` | Runas, consumibles, secretos y rutas opcionales. |
 | [[Animacion]] | `Gameplay/Animacion/` | Pipeline UAL y piloto animado de enemigos H1; retarget/personaje final H3. Subnotas: [[Player]] (locomocion, ninja jump, slide), [[Animacion Espada]], [[Animacion Mazo]]. |
-| [[VFX]] | `Gameplay/VFX/` | Capa de efectos visuales: contrato `VfxInjector`, reproductores y bundles. Subnota: [[Trail]] (estela de la hoja). |
+| [[VFX]] | `Gameplay/VFX/` | Capa de efectos visuales: contrato `VfxInjector`, reproductores y bundles. Subnotas: [[Trail]] (estela de la hoja), [[Afterimages]] (siluetas al gastar barra). |
 
 ## Registro del roster de armas
 

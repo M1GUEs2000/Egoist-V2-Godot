@@ -22,12 +22,26 @@ hito: H1
 
 ## La lectura
 
-Magenta y morado **oscuros**, y la escena entera baja de brillo: el sol pierde dos tercios de su
-energia y se pone azul frio, lo que da la lectura de "noche" sin que el sol del cielo cambie de
-color. Aparecen las estrellas. El cielo cae casi a negro rojizo por abajo.
+Morados, y la escena entera baja de brillo: el sol pierde casi la mitad de su energia y se pone
+azul frio, lo que da la lectura de "noche" sin que el sol del cielo cambie de color. Aparecen las
+estrellas. El cielo cae casi a negro por abajo.
 
-**Contraste cruzado a proposito**: la luz ambiente es **roja** (`#5F121D`) y el sol es **azul**
-(`#8CA6F2`). Calido en el relleno, frio en la direccional.
+Todo el relleno es **frio**: cielo morado, ambiente y niebla azules. El unico calido en pantalla
+es lo que tiene que destacar.
+
+> [!important] El mundo muerto entero es frio para que los bloques se lean
+> La luz de una feature (`OmniLight3D` del [[Bloques|traversal block]]) **se suma** al color que ya
+> tiene el pixel, no lo reemplaza: en el cesped la puntual aporta su color puro sin pasar por el
+> albedo (ver [[Cesped]]). Dos consecuencias que atan esta paleta:
+>
+> - **Ningun elemento de fondo puede compartir familia de tono con un color de feature.** Un cielo
+>   magenta detras de un bloque fucsia deja el halo sin contra que destacarse.
+> - **Cuanto mas claro el albedo, menos se nota la luz encima.** Una luz de luminancia baja —el
+>   fucsia `#EE005A` esta en 0.22— no mueve un pixel que ya arranca claro. Sobre un morado oscuro,
+>   la misma luz salta.
+>
+> Si se agrega un color a este mundo, se elige contra los colores de [[Colores de mundo]], no solo
+> contra el resto de la atmosfera.
 
 `world_blend = 1.0`
 
@@ -38,9 +52,9 @@ Mismas cuatro zonas que el vivo. Recordar que **la camara isometrica mira hacia 
 
 | Zona | Propiedad | Hex | RGB (0-1) |
 |---|---|---|---|
-| Cenit (arriba de todo) | `dead_sky_top` | `#BA116D` | 0.729, 0.067, 0.427 |
-| Horizonte del cielo | `dead_sky_horizon` | `#622C63` | 0.384, 0.173, 0.388 |
-| Horizonte del suelo ← **se ve** | `dead_ground_horizon` | `#6F2949` | 0.436, 0.159, 0.288 |
+| Cenit (arriba de todo) | `dead_sky_top` | `#6A2D74` | 0.415, 0.178, 0.455 |
+| Horizonte del cielo | `dead_sky_horizon` | `#532454` | 0.327, 0.142, 0.330 |
+| Horizonte del suelo ← **se ve** | `dead_ground_horizon` | `#414168` | 0.255, 0.254, 0.409 |
 | Fondo del suelo ← **se ve** | `dead_ground_bottom` | `#160404` | 0.085, 0.016, 0.017 |
 | Nubes | `dead_cloud` | `#592E6B` | 0.35, 0.18, 0.42 |
 
@@ -70,13 +84,32 @@ advertencia en [[Viraje de Mundo]].
 
 ## Cesped
 
+El cesped **nuevo** (`visual/grass_new/`, el que cubre el terreno) lleva cinco colores: tres de
+mata y dos de acento. Todos morados salvo `accent2`, el unico calido de la paleta del piso.
+
+| Slot | Propiedad | Hex | RGB (0-1) |
+|---|---|---|---|
+| Mata A | `dead_grass_new_albedo1` | `#4D2F5A` | 0.304, 0.184, 0.354 |
+| Mata B | `dead_grass_new_albedo2` | `#AB71D2` | 0.671, 0.444, 0.825 |
+| Mata C | `dead_grass_new_albedo3` | `#7449A8` | 0.457, 0.287, 0.657 |
+| Acento oscuro | `dead_grass_new_accent1` | `#4E2F5A` | 0.306, 0.184, 0.353 |
+| Acento claro | `dead_grass_new_accent2` | `#E87077` | 0.911, 0.439, 0.467 |
+
+El cesped **viejo** (`visual/grass.gdshader`) sigue con sus dos extremos turquesa:
+
 | Extremo | Propiedad | Hex | RGB (0-1) |
 |---|---|---|---|
-| A | `dead_grass_primary` | `#06A49C` | 0.024, 0.643, 0.612 |
+| A | `dead_grass_primary` | `#00A3A2` | 0.000, 0.641, 0.634 |
 | B | `dead_grass_secondary` | `#1D415B` | 0.114, 0.255, 0.357 |
 
 El extremo A acompaña al turquesa del mar muerto; el B es un azul petroleo oscuro (que ademas
 coincide exactamente con el color `dead` de `WorldColorsTuning`).
+
+> [!note] `accent2` es el unico calido que queda en el piso
+> Cada card de acento del instancer pinta el 100% de sus briznas con su slot
+> (`accent_probability2 = 1.0` en `grass_new_accent_light_material.tres`), asi que ese salmon no
+> es una brizna suelta: es toda una card. Es el punto de la paleta del piso que mas compite con la
+> luz de un bloque encima — ver la advertencia de [[#La lectura]].
 
 Detalle tecnico del shader (forma, viento, billboard, interaccion con la luz) en [[Cesped]].
 
@@ -84,18 +117,18 @@ Detalle tecnico del shader (forma, viento, billboard, interaccion con la luz) en
 
 | Que | Propiedad | Hex | Valor |
 |---|---|---|---|
-| Luz ambiente | `dead_ambient` | `#5F121D` | 0.371, 0.070, 0.114 |
-| Niebla | `dead_fog` | `#512A32` | 0.318, 0.163, 0.197 |
-| Sol (direccional) | `dead_sun_color` | `#8CA6F2` | 0.55, 0.65, 0.95 |
-| Energia del sol | `dead_sun_energy` | — | **0.35** |
+| Luz ambiente | `dead_ambient` | `#213742` | 0.130, 0.216, 0.257 |
+| Niebla | `dead_fog` | `#2C384D` | 0.173, 0.219, 0.304 |
+| Sol (direccional) | `dead_sun_color` | `#B4C6F7` | 0.708, 0.778, 0.969 |
+| Energia del sol | `dead_sun_energy` | — | **0.6** |
 
 > [!important] La caida de energia es media lectura de "noche"
-> `dead_sun_energy = 0.35` contra `1.0` del vivo. El color azul solo no alcanza: sin la caida de
+> `dead_sun_energy = 0.6` contra `1.1` del vivo. El color azul solo no alcanza: sin la caida de
 > brillo la escena se lee "de dia con luz azul", no de noche. Si se toca uno de los dos hay que
 > mirar el otro.
 
 > [!note] La niebla es el fondo
-> `dead_fog` (`#512A32`) es el color que de verdad se lee como fondo de pantalla, por encima del
+> `dead_fog` (`#2C384D`) es el color que de verdad se lee como fondo de pantalla, por encima del
 > cielo. Primer knob a mover si el mundo muerto no se ve como deberia.
 
 ## Piezas identitarias
@@ -118,5 +151,6 @@ pero separada** de la atmosferica — ver [[Colores de mundo]].
 - [[Viraje de Mundo]]
 - [[Paleta Mundo Vivo]]
 - [[Cesped]]
+- [[Bloques]]
 - [[Colores de mundo]]
 - [[Direccion de Arte]]

@@ -108,9 +108,13 @@ Los markers se declaran como `NodePath` pero se resuelven UNA vez en `_ready` y 
 la referencia al nodo: despues del reparent el path relativo ya no resuelve, pero el nodo es el mismo
 objeto y sigue devolviendo la posicion correcta.
 
-El Mazo no tiene estela: `WeaponBase` busca el nodo `Trail` por nombre y es opcional. El segundo uso
-real de `RibbonTrail` es `SprintTrail`: usa dos markers laterales del Player para dibujar una cinta
-plana en su recorrido (ver [[Sprint]]), no el ancho de una hoja.
+El Mazo no tiene estela: `WeaponBase` busca el nodo `Trail` por nombre y es opcional.
+
+> [!note] `RibbonTrail` volvio a tener un solo consumidor
+> Su otro uso era `SprintTrail`, una cinta plana sobre dos markers laterales del Player. Se elimino
+> el 2026-08-14, reemplazado por las [[Afterimages]] (ver [[Sprint]]). La base generica se queda
+> igual: fue la **regla de 2** la que la justifico en su momento, y deshacer una abstraccion ya
+> escrita y funcionando no gana nada — el proximo efecto de cinta la vuelve a necesitar.
 
 ## Tuning
 

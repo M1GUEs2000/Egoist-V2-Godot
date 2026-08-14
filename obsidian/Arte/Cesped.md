@@ -17,6 +17,12 @@ hito: H1
 > viven en [[Paleta Mundo Vivo]] / [[Paleta Mundo Muerto]]; el mecanismo de viraje por mundo vive en
 > [[Viraje de Mundo]]. Esta nota es la unica fuente para la parte tecnica del shader/patch.
 
+> [!important] Hay DOS cespedes vivos en el proyecto
+> El que cubre el terreno hoy es el **nuevo** (`visual/grass_new/`, base Dylearn), plantado por el
+> Instancer de Terrain3D. El **viejo** (`visual/grass.gdshader` + `GrassPatch`) sigue en el repo y
+> en `lvl1-003`, y es el que describe el grueso de esta nota. Los dos leen `world_blend` y viran
+> por mundo, pero **no comparten shader ni modelo de luz**: ver [[#Cesped nuevo (grass_new)]].
+
 ## Que es
 
 Parche de cesped de ejemplo para H1 (greybox): quads billboard en `MultiMesh`, tecnica inspirada en
@@ -152,6 +158,36 @@ dos parches de ejemplo (`GrassPatchDemo`, `GrassPatchDemo2`), ambos retuneados a
 
 Comparten el mismo `grass_material.tres`, asi que cualquier knob de forma/viento/dither/cloud-shadow
 que se tune ahi afecta a los dos parches a la vez.
+
+## Cesped nuevo (grass_new)
+
+El que cubre el terreno. Vive en `visual/grass_new/`: `grass_new.gdshader` (base del demo de
+Dylearn, con el viraje de mundo y el modelo de luz portados en Egoist), cuatro `ShaderMaterial` y
+tres cards que el Instancer de Terrain3D planta como `MultiMesh` por celda. Sus colores salen de
+`WorldVisualTuning` (`*_grass_new_*`, cinco slots por mundo — ver [[Paleta Mundo Muerto]]) y los
+empuja `WorldVisual`.
+
+A diferencia del viejo, **no vira por tiempo sino por posicion**: cada brizna calcula su propio
+`local_world_blend` contra `burn_origin`/`burn_radius` con la misma erosion de ruido que el piso,
+asi que el frente del switch cruza el pasto y el suelo sin costura (ver [[Viraje de Mundo]]).
+
+### Luz
+
+No incluye `pixel_toon_light.gdshaderinc`: trae el toon hibrido del demo para el sol y su propio
+dithering Bayer para las puntuales. Tres cosas lo definen:
+
+- **`terrain_instancer_normal = true`** en los tres materiales del terreno: la `NORMAL` se clava en
+  **+Y mundo** para que el spin aleatorio del Instancer no cambie como cae la luz en cada brizna.
+- **`point_light_wrap`** (0-1, hoy `0.8`): cuanto ignoran las omni/spot esa normal. Con la normal
+  en +Y, `N·L` degenera en un gate de ALTURA —una luz baja o lejana le llega a la brizna con el
+  angulo casi rasante—, asi que el wrap mezcla hacia half-lambert: en 1.0 la brizna toma la luz
+  por alcance puro, como follaje sin volumen. En 0.0 vuelve al lambert crudo del demo.
+- **La puntual aporta su color PURO** (`DIFFUSE_LIGHT += LIGHT_COLOR * stepped`), sin pasar por el
+  albedo — multiplicarla por un albedo de mundo muerto se comia el color de la luz. Es la razon de
+  que la paleta del piso decida cuanto se lee un bloque encima (ver [[Paleta Mundo Muerto]]).
+
+`light_dither_steps` (8) cuantiza esa cobertura: lo que reciba menos de 1/8 de luz cae a cero.
+Subirlo recupera rango bajo a costa de despegarse del grano de dithering del resto de la escena.
 
 ## Estado
 

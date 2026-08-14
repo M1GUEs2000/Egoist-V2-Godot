@@ -176,6 +176,12 @@ func tick(delta: float) -> void:
 			+ _body.global_basis.inverse() * (_dash_dir * _body.tuning.dash_hit_forward_offset)
 	_body.velocity = _dash_dir * speed + _body.bump_velocity
 	_body.move_and_slide()
+	# Siluetas del dash. Va acá y no en _start_dash porque el pedido se re-extiende solo: así cubre
+	# igual un dodge corto que un force_dash largo, sin que la duración se tenga que declarar dos
+	# veces. Un force_dash pedido por un arma que costó barra NO se pinta de verde — la ventana de
+	# combate tiene prioridad y ya está abierta (ver MeshAfterimages._priority).
+	if _body.afterimages != null:
+		_body.afterimages.activate(MeshAfterimages.Source.DASH)
 	if _timer <= 0.0:
 		_end_dash(true)
 

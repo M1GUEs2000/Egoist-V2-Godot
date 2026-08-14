@@ -42,7 +42,13 @@ Cuando otro modulo toma el control del movimiento la inercia del input se resete
 
 ## Humo al correr
 
-El jugador deja humo 3D en el suelo por encima de `run_dust_min_speed` (`PlayerTuning`, grupo *Smoke FX*): emisor `RunSmoke` (`SmokeStylizedVFX`) a los pies, que `Player._set_run_smoke` prende/apaga cada frame segun `is_on_floor()` + velocidad horizontal. Se apaga en stun, launch y dash. Sus nubes quedan en coordenadas de mundo, asi el recorrido se lee como estela y no como humo pegado al cuerpo; el tinte progresa hacia el verde HDR con el nivel de sprint. Los enemigos de suelo conservan su polvo actual: `EnemyBase` lo maneja en `tick_base` con el export `run_dust_min_speed` (excepcion de tuning por escena de enemigos). *(2026-08-01)*
+El jugador deja humo 3D en el suelo por encima de `run_dust_min_speed` (`PlayerTuning`, grupo *Smoke FX*): emisor `RunSmoke` (`SmokeStylizedVFX`) a los pies, que `Player._update_run_smoke` decide cada frame segun `is_on_floor()` + velocidad horizontal. Se apaga en stun, launch y dash. Sus nubes quedan en coordenadas de mundo, asi el recorrido se lee como estela y no como humo pegado al cuerpo. Los enemigos de suelo conservan su polvo actual: `EnemyBase` lo maneja en `tick_base` con el export `run_dust_min_speed` (excepcion de tuning por escena de enemigos). *(2026-08-01)*
+
+> [!important] Sin sprint es una RAFAGA, no un continuo
+> Correr normal suelta humo al **arrancar** (`run_dust_burst_duration`, 0.35 s) y se corta; sostenido
+> solo sale con el sprint encendido. Antes salia todo el trayecto y ademas se tintaba de verde con el
+> nivel de sprint: eso lo convertia en "me estoy moviendo" —un estado, no un evento— y le sacaba la
+> exclusiva al sprint. Ver [[Sprint]] para la decision completa. *(2026-08-14)*
 
 ## Tuning
 

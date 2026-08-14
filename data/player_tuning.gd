@@ -484,27 +484,21 @@ class_name PlayerTuning extends Resource
 
 @export_group("Smoke FX")
 ## Velocidad horizontal mínima (m/s) a partir de la cual el jugador deja humo al correr.
-## Solo aplica en el suelo; el look vive en el emisor RunSmoke.
+## Solo aplica en el suelo; el look vive ENTERO en el emisor RunSmoke — nadie lo tinta en runtime.
 @export var run_dust_min_speed := 1.5
-## Color del humo de correr con el sprint a tope. Se mezcla desde el color normal del emisor
-## siguiendo la MISMA rampa gradual que la velocidad, así el verde entra a la par que acelerás.
-## Default: el verde de traversal del proyecto (World.COLOR_TRAVERSAL_DASH), el mismo del wall slide.
-@export var run_dust_sprint_color := World.COLOR_TRAVERSAL_DASH
-## Intensidad HDR del humo verde de sprint. El emisor es unshaded, así que el brillo no sale de
-## una emisión propia sino de empujar el color por encima de 1.0 para que lo agarre el glow del
-## WorldEnvironment (mismo truco que Wall Impulse). 1 = sin brillo extra, 3 = 200% más brillante.
-## Solo escala el RGB: el alpha queda intacto, así el dissolve del humo no se pierde.
-@export_range(1.0, 20.0, 0.25) var run_dust_sprint_emission_energy := 3.0
+## Cuánto dura la ráfaga de humo al ARRANCAR a correr sin sprint. Correr normal no deja humo todo el
+## trayecto: lo suelta al despegar y se corta, así el humo dice "arranqué" en vez de "me estoy
+## moviendo". 0 lo apaga del todo fuera del sprint.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var run_dust_burst_duration := 0.35
 
-# CINTA DE SPRINT: RibbonTrail muestrea dos markers laterales en mundo y deja una cinta continua.
-## Nivel de sprint (0-1) a partir del cual aparecen las estelas. Por debajo el emisor está apagado,
-## así trotar no las dispara: son la señal visual de que el sprint ya está cargado.
-@export_range(0.0, 1.0, 0.05) var sprint_trail_min_level := 0.35
-## Color de la cinta. Default: el mismo verde de traversal que el humo y el wall slide.
-@export var sprint_trail_color := World.COLOR_TRAVERSAL_DASH
-## Intensidad HDR de la cinta, con el mismo truco que el humo: el material es unshaded, así que el
-## brillo sale de empujar el RGB por encima de 1.0 para que lo levante el glow del WorldEnvironment.
-@export_range(1.0, 20.0, 0.25) var sprint_trail_emission_energy := 4.0
+# SILUETAS DEL SPRINT (ver visual/mesh_afterimages.gd). El resto de su look vive en su propio
+# .tres — acá solo queda CUÁNDO arrancan, que es lo único que depende del nivel de sprint.
+#
+# Heredó el umbral de la cinta del sprint, que ocupaba este mismo lugar y se eliminó el 2026-08-14
+# (las siluetas la reemplazan; ver Sprint y Afterimages en la bóveda).
+## Nivel de sprint (0-1) a partir del cual el Player deja siluetas. Por debajo no sale ninguna, así
+## trotar no las dispara: son la señal visual de que el sprint ya está cargado.
+@export_range(0.0, 1.0, 0.05) var sprint_afterimages_min_level := 0.35
 @export_group("Traversal burst FX")
 # ESTALLIDO RADIAL (visual/vfx_radial_burst.tscn): corona de puas alrededor de un centro vacio +
 # chispas disparadas en domo. Marca el ARRANQUE de una habilidad, no un impacto: por eso es radial

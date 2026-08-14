@@ -26,8 +26,12 @@ static var colors_tuning: WorldColorsTuning = preload("res://data/world_colors_t
 ## chocaría con el bloque de world switch al vivo (que ya usa el color del mundo destino).
 const COLOR_TRAVERSAL_LAUNCH := Color(0.9, 0.1, 0.08)
 const COLOR_TRAVERSAL_LAUNCH_EMISSION := Color(0.7, 0.05, 0.03)
-const COLOR_TRAVERSAL_DASH := Color(0.1, 0.85, 0.25)
-const COLOR_TRAVERSAL_DASH_EMISSION := Color(0.05, 0.65, 0.14)
+## Verde de TRAVERSAL. Lo hablan el dash, el bloque verde, el burst del doble salto, la estela y el
+## humo del sprint, los iconos de dodge del HUD y las siluetas de traversal (ver Afterimages).
+## Paso de un verde bosque (0.1, 0.85, 0.25) a lima neon #C1FE1A el 2026-08-14: el bosque se perdia
+## contra el cesped, y el lima es el unico verde que sobrevive sobre el.
+const COLOR_TRAVERSAL_DASH := Color(0.75686276, 0.99607843, 0.101960786)
+const COLOR_TRAVERSAL_DASH_EMISSION := Color(0.5764706, 0.75686276, 0.078431375)
 const COLOR_TRAVERSAL_METER := Color(0.15, 0.85, 1.0)
 const COLOR_TRAVERSAL_METER_EMISSION := Color(0.05, 0.55, 0.85)
 const COLOR_TRAVERSAL_CURSE := Color(1.0, 0.85, 0.1)

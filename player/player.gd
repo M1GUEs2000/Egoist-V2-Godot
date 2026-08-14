@@ -37,6 +37,10 @@ var _jump_apex_height := 0.0
 var _jump_horizontal_velocity := Vector3.ZERO
 var _jump_forward_scale := 1.0
 var _spawn_transform := Transform3D.IDENTITY
+## Humo de correr SIN sprint: hasta cuándo dura la ráfaga de arranque, y si el frame anterior ya
+## estaba corriendo (es lo que detecta el arranque). Ver _update_run_smoke.
+var _run_dust_burst_until := -INF
+var _was_running := false
 
 @onready var locomotion: PlayerLocomotion = $Locomotion
 @onready var sprint: PlayerSprint = $Sprint
@@ -54,6 +58,9 @@ var _spawn_transform := Transform3D.IDENTITY
 @onready var action_world_switch: ActionWorldSwitchModifier = $ActionWorldSwitchModifier
 @onready var lock_on: LockOn = $LockOn
 @onready var arm: PlayerArm = $Arm
+## Siluetas congeladas al gastar meter (ver visual/mesh_afterimages.gd). Opcional: sin el nodo en la
+## escena el juego corre igual, simplemente no deja estelas de pose.
+@onready var afterimages: MeshAfterimages = get_node_or_null("Afterimages") as MeshAfterimages
 ## Floater (primitiva vertical): politica de caida temporal. Se instancia por codigo en _ready, no
 ## es nodo de escena. Ver combat/floater.gd y obsidian/Plan Autoridad Vertical.
 var floater: Floater
@@ -64,7 +71,6 @@ var mover: Mover
 var pusher: PlayerPusher
 @onready var _run_smoke: SmokeStylizedVFX = get_node_or_null("RunSmoke") as SmokeStylizedVFX
 @onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
-@onready var _sprint_trail: SprintTrail = get_node_or_null("SprintTrail") as SprintTrail
 @onready var _mesh: MeshInstance3D = get_node_or_null("Mesh") as MeshInstance3D
 @onready var _player_glow_light: OmniLight3D = get_node_or_null("PlayerGlowLight") as OmniLight3D
 
@@ -124,6 +130,8 @@ func _ready() -> void:
 	dash.setup(self, locomotion, _cancel_controlled_movement)
 	combat.setup(self)
 	arm.setup(self)
+	if afterimages != null:
+		afterimages.setup(self)
 	stun.stunned_started.connect(_on_stunned_started)
 	stun.stunned_ended.connect(_on_stunned_ended)
 
@@ -419,10 +427,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		air_state = AirState.AIRBORNE
 
-	# Humo al correr: solo en el suelo y por encima del umbral de velocidad horizontal.
-	var planar_speed := Vector2(velocity.x, velocity.z).length()
-	_set_run_smoke(World.on_solid_floor(self) and planar_speed >= tuning.run_dust_min_speed)
-	_set_sprint_trail()
+	_update_run_smoke()
+	_set_traversal_afterimages()
 
 	_bleed_momentum(delta)
 
@@ -538,6 +544,10 @@ func _burst_double_jump() -> void:
 	# Acostado mirando arriba: el impulso del doble salto sale hacia arriba, contra el aire.
 	_spawn_traversal_burst(tuning.double_jump_burst_vfx, tuning.double_jump_burst_vfx_offset,
 			tuning.double_jump_burst_vfx_scale, Vector3.UP)
+	# Siluetas del impulso. Es la única fuente que se pide UNA vez y no por frame: el doble salto es
+	# un instante, no un estado, así que su ventana la define entera su `active_time`.
+	if afterimages != null:
+		afterimages.activate(MeshAfterimages.Source.DOUBLE_JUMP)
 	if not tuning.double_jump_burst_enabled:
 		return
 	World.spawn_trail_burst(self, Vector3(0.0, 0.1, 0.0),
@@ -1015,13 +1025,37 @@ func _bleed_scale() -> float:
 func _bleed_momentum_for_scale(delta: float, rate: float, surface_scale: float) -> void:
 	bump_velocity = bump_velocity.move_toward(Vector3.ZERO, rate * surface_scale * delta)
 
+## Cuándo hay humo de correr, y son DOS reglas distintas según el sprint:
+##
+##   sin sprint  una ráfaga al ARRANCAR (`run_dust_burst_duration`) y se corta
+##   con sprint  continuo, todo el tiempo que dure
+##
+## Correr normal soltando humo todo el trayecto convertía al humo en "me estoy moviendo", que es un
+## estado y no un evento — y encima le sacaba la exclusiva al sprint, que es el que de verdad tiene
+## algo que anunciar. Acotado al arranque, el humo dice "despegué" y el trayecto sostenido vuelve a
+## ser señal de sprint. *(2026-08-14)*
+##
+## El re-arranque sale solo: dejar de correr baja `_was_running`, así que volver a cruzar el umbral
+## abre una ráfaga nueva.
+func _update_run_smoke() -> void:
+	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	var running := World.on_solid_floor(self) and planar_speed >= tuning.run_dust_min_speed
+	if running and not _was_running:
+		_run_dust_burst_until = World.now() + tuning.run_dust_burst_duration
+	_was_running = running
+	if not running:
+		_set_run_smoke(false)
+		return
+	var sprinting := sprint_level() >= tuning.sprint_afterimages_min_level
+	_set_run_smoke(sprinting or World.now() < _run_dust_burst_until)
+
 func _set_run_smoke(active: bool) -> void:
 	if _run_smoke == null:
 		return
 	if active:
-		# Igual que PushSmoke: el look se aplica antes de reiniciar y las nubes se emiten en mundo.
-		# SmokeStylizedVFX duplica el material por instancia, asi otro player no recibe este tinte.
-		_run_smoke.tint_color = Color.WHITE.lerp(_run_smoke_sprint_color(), sprint_level())
+		# El look sale ENTERO del emisor: el humo ya no se tinta de verde con el sprint. Ese verde
+		# competía con las siluetas de [[Afterimages]], que dicen lo mismo y lo dicen mejor — el humo
+		# vuelve a ser polvo del piso y nada más. *(2026-08-14)*
 		if not _run_smoke.emitting:
 			_run_smoke.restart()
 			_run_smoke.emitting = true
@@ -1042,44 +1076,30 @@ func _stop_push_smoke() -> void:
 	if _push_smoke != null:
 		_push_smoke.emitting = false
 
-## Color del humo a sprint pleno, ya empujado a HDR. Multiplica solo el RGB: subir también el alpha
-## saturaría la transparencia y se perdería el dissolve del emisor.
-func _run_smoke_sprint_color() -> Color:
-	var c := tuning.run_dust_sprint_color
-	var boost := tuning.run_dust_sprint_emission_energy
-	return Color(c.r * boost, c.g * boost, c.b * boost, c.a)
-
 ## Corta los FX de movimiento de una. Lo usan los cortes tempranos del frame (stun, Mover total,
-## dash): ahí el player no se mueve por locomoción y el cálculo normal de la estela nunca llega a
-## correr, así que sin esto quedaría emitiendo colgada.
+## dash): ahí el player no se mueve por locomoción y el cálculo normal nunca llega a correr, así que
+## sin esto el humo quedaría emitiendo colgado.
+##
+## Las siluetas NO se cortan acá: no son un emisor con estado que haya que apagar, sino una ventana
+## que se extiende sola mientras alguien la pida. Dejar de pedirla ES apagarla, y la cola que ya
+## salió se desvanece por su propio fade — que es justo lo que se quiere al entrar en stun.
 func _stop_movement_fx() -> void:
 	_set_run_smoke(false)
-	if _sprint_trail != null:
-		_sprint_trail.stop()
 
-## Cinta del sprint: dos markers laterales del Player se muestrean en mundo y dibujan el recorrido
-## real como una tira continua. No pide suelo: también acompaña saltos y cadenas de paredes.
-func _set_sprint_trail() -> void:
-	if _sprint_trail == null:
+## Siluetas de los dos estados SOSTENIDOS de traversal (ver visual/mesh_afterimages.gd). Se piden
+## cada frame a propósito: `activate` extiende la ventana en vez de reiniciarla, así que pedirlas
+## mientras el estado dure es todo el control que hace falta — no hay un timer que mantener.
+##
+## El dash no está acá: su frame corta antes (ver _physics_process) y las pide PlayerDash.tick.
+func _set_traversal_afterimages() -> void:
+	if afterimages == null:
 		return
-	var level := sprint_level()
-	var active := level >= tuning.sprint_trail_min_level
-	if active:
-		# El color arranca en el umbral y sube hasta sprint pleno, así la cinta nace tenue.
-		var ramp := inverse_lerp(tuning.sprint_trail_min_level, 1.0, level)
-		_sprint_trail.set_tint(_sprint_trail_color(clampf(ramp, 0.0, 1.0)))
-		if not _sprint_trail.is_emitting():
-			_sprint_trail.emit()
-	elif _sprint_trail.is_emitting():
-		_sprint_trail.stop()
-
-## Color de la estela a una fracción dada, empujado a HDR igual que el polvo: el emisor es unshaded,
-## así que el brillo sale de pasar el RGB de 1.0 para que lo agarre el glow. Solo escala el RGB para
-## no romper el fade de alpha del color_ramp.
-func _sprint_trail_color(ramp: float) -> Color:
-	var c := tuning.sprint_trail_color
-	var boost := lerpf(1.0, tuning.sprint_trail_emission_energy, ramp)
-	return Color(c.r * boost, c.g * boost, c.b * boost, c.a)
+	# La pared gana si se dan las dos: el wall slide es el estado más específico, y su perfil está
+	# tuneado para un cuerpo que casi no cambia de pose.
+	if wall_slide.is_sliding:
+		afterimages.activate(MeshAfterimages.Source.WALL_SLIDE)
+	elif sprint_level() >= tuning.sprint_afterimages_min_level:
+		afterimages.activate(MeshAfterimages.Source.SPRINT)
 
 func _set_double_jump_available(available: bool) -> void:
 	if _can_double_jump == available:

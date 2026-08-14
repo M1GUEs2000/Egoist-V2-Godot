@@ -107,13 +107,42 @@ Los tres canales de wall slide reparten responsabilidades limpias (ver [[Wall Sl
 - `WALL_SLIDE_ACCEL` decide **que tan rapido** llega. No cambia el destino: acorta el tiempo, asi que el tramo a potencia plena empieza antes y el slide se siente mas agresivo.
 - `WALL_SLIDE_INITIAL` decide con cuanto se **arranca**.
 
-## Cinta de sprint
+## Feedback visual del sprint
 
-Con el nivel por encima de `sprint_trail_min_level`, `SprintTrail` dibuja una cinta procedural continua, no particulas. Muestrea los `Marker3D` inferior y superior del Player en espacio de mundo y conserva las muestras por `lifetime`, igual que la estela de la [[Espada]]. Por eso el recorrido real deja un velo vertical de cuerpo completo incluso al saltar o encadenar paredes, y no una nube de motas que se desplaza por velocidad propia. Al salir del sprint deja de muestrear, pero su cola se disuelve sola.
+Son dos cosas, y ninguna es ya una cinta:
 
-El color se empuja a HDR segun el nivel para que lo agarre el glow del `WorldEnvironment`. Knobs de activacion/look en `PlayerTuning` grupo *Smoke FX*: `sprint_trail_min_level`, `sprint_trail_color`, `sprint_trail_emission_energy`. Forma, vida y erosion viven en `SprintTrailTuning` (`data/sprint_trail_tuning.tres`).
+| Que | Cuando | Donde vive |
+|---|---|---|
+| Siluetas ([[Afterimages]]) | nivel >= `PlayerTuning.sprint_afterimages_min_level` | `data/mesh_afterimages_sprint_tuning.tres` |
+| Humo continuo (`RunSmoke`) | mismo umbral, y solo en el suelo sobre `run_dust_min_speed` | el emisor de `player.tscn` |
 
-`Player._stop_movement_fx()` corta polvo y estela de una. Lo usan los cortes tempranos del frame (stun, Mover total, dash): ahi el player no se mueve por locomocion y el calculo normal de la estela nunca llega a correr, asi que sin eso quedaria emitiendo colgada.
+> [!important] La cinta del sprint se elimino
+> `SprintTrail` (`visual/sprint_trail.gd` + `SprintTrailTuning`) dibujaba un velo vertical de cuerpo
+> completo con `RibbonTrail`, muestreando dos markers laterales del Player. Se borro entero el
+> 2026-08-14: las siluetas dicen lo mismo —el recorrido real del cuerpo— con la pose de verdad en
+> vez de una cinta, y las dos juntas ocupaban el mismo espacio en pantalla. *(git lo recuerda; ver
+> METODOLOGIA 3c.)*
+>
+> Lo unico que sobrevivio es su **umbral**, renombrado a `sprint_afterimages_min_level` con el
+> mismo default (0.35): sigue diciendo lo mismo —"estas corriendo en serio"— y ahora lo consumen las
+> siluetas. `RibbonTrail` se queda: lo usa la estela de la [[Espada]], que era su otro consumidor.
+
+### El humo ya no es del sprint solo, y ya no es verde
+
+Dos cambios del mismo dia, los dos para que el humo deje de competir con las siluetas:
+
+- **No se tinta mas.** Se mezclaba hacia el verde de traversal segun el nivel de sprint
+  (`run_dust_sprint_color` / `run_dust_sprint_emission_energy`, los dos eliminados). Ese verde decia
+  lo mismo que las siluetas y lo decia peor; el humo vuelve a ser polvo del piso.
+- **Correr sin sprint solo deja una rafaga al ARRANCAR** (`run_dust_burst_duration`, 0.35 s), no humo
+  todo el trayecto. Sostenido convertia al humo en "me estoy moviendo" —un estado, no un evento— y
+  encima le sacaba la exclusiva al sprint, que si tiene algo que anunciar. **Con sprint sigue siendo
+  continuo**, y esa es ahora la diferencia visible entre correr y correr en serio.
+
+`Player._stop_movement_fx()` corta el humo de una en los cortes tempranos del frame (stun, Mover
+total, dash), donde el calculo normal nunca llega a correr. Las siluetas NO se cortan ahi: no son un
+emisor con estado sino una ventana que se extiende sola mientras alguien la pida, asi que dejar de
+pedirla ES apagarla y la cola que ya salio se desvanece por su propio fade.
 
 ## Cambio de direccion — hecho
 
@@ -149,4 +178,5 @@ velocidad final y aceleracion de la rampa del wall slide. *(2026-07-27)*
 - [[Movimiento Base]]
 - [[Momentum y Bump]]
 - [[Meter]]
+- [[Afterimages]] — el feedback visual del sprint, tras eliminarse la cinta
 - [[Traversal]]

@@ -68,12 +68,26 @@ lo que da el escalonado tipo Wind Waker en vez de un degradado suave.
 Dos extremos de un degradado **por mata**, no de raiz a punta de una hoja: un ruido de mundo
 elige un punto entre A y B para cada parche.
 
+El cesped **nuevo** (`visual/grass_new/`, el que cubre el terreno) lleva cinco colores: tres de
+mata y dos de acento, todos en la familia verde-agua.
+
+| Slot | Propiedad | Hex | RGB (0-1) |
+|---|---|---|---|
+| Mata A | `living_grass_new_albedo1` | `#85C0A1` | 0.522, 0.753, 0.631 |
+| Mata B | `living_grass_new_albedo2` | `#84C9D3` | 0.518, 0.788, 0.827 |
+| Mata C | `living_grass_new_albedo3` | `#78C0C1` | 0.471, 0.753, 0.757 |
+| Acento oscuro | `living_grass_new_accent1` | `#85C0A1` | 0.521, 0.752, 0.633 |
+| Acento claro | `living_grass_new_accent2` | `#8BC9E2` | 0.544, 0.787, 0.885 |
+
+El cesped **viejo** (`visual/grass.gdshader`) usa dos extremos de un degradado **por mata**, no de
+raiz a punta de una hoja: un ruido de mundo elige un punto entre A y B para cada parche.
+
 | Extremo | Propiedad | Hex | RGB (0-1) |
 |---|---|---|---|
 | A | `living_grass_primary` | `#84C9D3` | 0.518, 0.788, 0.827 |
 | B | `living_grass_secondary` | `#569E71` | 0.337, 0.620, 0.443 |
 
-Detalle tecnico del shader (forma, viento, billboard, interaccion con la luz) en [[Cesped]].
+Detalle tecnico de los dos shaders (forma, viento, billboard, interaccion con la luz) en [[Cesped]].
 
 ## Luz
 
@@ -81,8 +95,8 @@ Detalle tecnico del shader (forma, viento, billboard, interaccion con la luz) en
 |---|---|---|---|
 | Luz ambiente | `living_ambient` | `#2B5B38` | 0.167, 0.356, 0.220 |
 | Niebla | `living_fog` | `#85B0B8` | 0.520, 0.689, 0.723 |
-| Sol (direccional) | `living_sun_color` | `#FFFFFF` | 1.0, 1.0, 1.0 |
-| Energia del sol | `living_sun_energy` | — | **1.0** |
+| Sol (direccional) | `living_sun_color` | `#FFFFCA` | 1.0, 1.0, 0.792 |
+| Energia del sol | `living_sun_energy` | — | **1.1** |
 
 > [!note] La niebla es el fondo
 > `living_fog` (`#85B0B8`) es el color que de verdad se lee como fondo de pantalla, por encima

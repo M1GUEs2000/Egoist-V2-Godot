@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MeshAfterimagesTuning" format=3 uid="uid://c1igp7h4kecsp"]
+
+[ext_resource type="Script" uid="uid://hltgx0d7qxy8" path="res://data/mesh_afterimages_tuning.gd" id="1_afterimages"]
+
+[resource]
+script = ExtResource("1_afterimages")
+brightness = 1.0
+rim_boost = 1.2
+snapshot_interval = 0.02
+sweet_spot_brightness_scale = 2.9
+sweet_spot_rim_scale = 3.1
+sweet_spot_active_time_scale = 1.2

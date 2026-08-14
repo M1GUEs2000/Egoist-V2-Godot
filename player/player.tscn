@@ -30,8 +30,12 @@
 [ext_resource type="Script" uid="uid://ld40uvfhry72" path="res://player/player_animation_controller.gd" id="27_anim_controller"]
 [ext_resource type="Script" uid="uid://byvqx8yq8irlk" path="res://player/player_sprint.gd" id="27_uw77l"]
 [ext_resource type="PackedScene" uid="uid://dii6xags02u6o" path="res://visual/vfx_stylized_smoke.tscn" id="28_smoke"]
-[ext_resource type="Script" uid="uid://cbrv3bqp552sn" path="res://visual/sprint_trail.gd" id="29_sprint_trail"]
-[ext_resource type="Resource" uid="uid://cgqsfse38tgb7" path="res://data/sprint_trail_tuning.tres" id="30_sprint_trail_tuning"]
+[ext_resource type="Script" path="res://visual/mesh_afterimages.gd" id="31_afterimages"]
+[ext_resource type="Resource" path="res://data/mesh_afterimages_tuning.tres" id="32_afterimages_tuning"]
+[ext_resource type="Resource" path="res://data/mesh_afterimages_dash_tuning.tres" id="33_afterimages_dash"]
+[ext_resource type="Resource" path="res://data/mesh_afterimages_double_jump_tuning.tres" id="34_afterimages_djump"]
+[ext_resource type="Resource" path="res://data/mesh_afterimages_sprint_tuning.tres" id="35_afterimages_sprint"]
+[ext_resource type="Resource" path="res://data/mesh_afterimages_wall_slide_tuning.tres" id="36_afterimages_wall"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -18061,17 +18065,13 @@ lifetime = 0.34
 randomness = 0.4
 process_material = SubResource("PPM_wall_slide_smoke")
 
-[node name="SprintTrailBottom" type="Marker3D" parent="." unique_id=1402134097]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0248834, 0.005325645)
-
-[node name="SprintTrailTop" type="Marker3D" parent="." unique_id=1402134098]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -0.18625858)
-
-[node name="SprintTrail" type="MeshInstance3D" parent="." unique_id=1402134099]
-script = ExtResource("29_sprint_trail")
-tuning = ExtResource("30_sprint_trail_tuning")
-base_marker = NodePath("../SprintTrailBottom")
-tip_marker = NodePath("../SprintTrailTop")
+[node name="Afterimages" type="Node3D" parent="." unique_id=1402134100]
+script = ExtResource("31_afterimages")
+combat_tuning = ExtResource("32_afterimages_tuning")
+dash_tuning = ExtResource("33_afterimages_dash")
+double_jump_tuning = ExtResource("34_afterimages_djump")
+sprint_tuning = ExtResource("35_afterimages_sprint")
+wall_slide_tuning = ExtResource("36_afterimages_wall")
 
 [node name="Dash" type="Node3D" parent="." unique_id=1956062227]
 script = ExtResource("3_dash")

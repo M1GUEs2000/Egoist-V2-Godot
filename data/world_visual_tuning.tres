@@ -4,9 +4,19 @@
 
 [resource]
 script = ExtResource("1_tuning")
+dead_sky_top = Color(0.41485217, 0.17791599, 0.4553064, 1)
+dead_sky_horizon = Color(0.32692385, 0.1417926, 0.33039612, 1)
+dead_ground_horizon = Color(0.25465935, 0.25395504, 0.40863192, 1)
+living_sun_color = Color(1, 1, 0.7921569, 1)
+living_sun_energy = 1.1
+dead_ambient = Color(0.13023508, 0.21569076, 0.25714278, 1)
+dead_fog = Color(0.17253268, 0.21948433, 0.30390465, 1)
+dead_sun_color = Color(0.7076604, 0.7779078, 0.96904725, 1)
+dead_sun_energy = 0.6
 dead_grass_primary = Color(1.4439225e-06, 0.6407163, 0.6337282, 1)
-dead_grass_new_albedo1 = Color(0.11372549, 0.25490198, 0.35686275, 1)
-dead_grass_new_albedo2 = Color(0.023529412, 0.6431373, 0.6117647, 1)
-dead_grass_new_accent1 = Color(0.11372549, 0.25490198, 0.35686275, 1)
+dead_grass_new_albedo1 = Color(0.30427235, 0.1839655, 0.35361296, 1)
+dead_grass_new_albedo2 = Color(0.67103416, 0.44394705, 0.82476485, 1)
+dead_grass_new_albedo3 = Color(0.45717752, 0.28749934, 0.65687484, 1)
+dead_grass_new_accent1 = Color(0.30588236, 0.18431373, 0.3529412, 1)
 dead_grass_new_accent2 = Color(0.9112246, 0.43923864, 0.4674157, 1)
 blend_curve = 1.35

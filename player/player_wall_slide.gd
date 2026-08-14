@@ -1,18 +1,6 @@
 class_name PlayerWallSlide extends Node
 ## Deslizamiento de pared por momentum: requiere input hacia la pared y contacto real.
 
-# Feedback visual: el personaje brilla verde mientras está pegado a la pared, y la INTENSIDAD sigue
-# en vivo qué fracción del MÁXIMO ACTUAL llevás a lo largo del muro (ver _max_along_wall_speed). No
-# hay una velocidad de referencia propia a tunear: la escala sale del mismo techo que el slide aplica,
-# así que se mueve sola con el tuning, con el sprint y con el Wall Impulse. Brillo pleno siempre
-# significa lo mismo — "estás en el tope de lo que el sistema te permite ahora".
-## Color del brillo mientras deslizás.
-@export var glow_color := Color(0.25, 1.0, 0.4)
-## Brillo al 0% del máximo actual (sin velocidad a lo largo del muro).
-@export var glow_energy_min := 0.15
-## Brillo al 100% del máximo actual.
-@export var glow_energy_max := 6.0
-
 var is_sliding := false
 var wall_normal := Vector3.ZERO
 ## True cuando se cumplen TODAS las condiciones del enganche menos apretar el botón: pared válida,
@@ -53,9 +41,6 @@ var _fall_hold_until := -999.0
 var _impulse_velocity := Vector3.ZERO
 var _impulse_surface: WallImpulseSurface
 var _impulse_tuning: WallImpulseTuning
-var _glow_meshes: Array[MeshInstance3D] = []
-var _glow_material: StandardMaterial3D
-var _glow_active := false
 var _smoke: SmokeStylizedVFX
 
 const ARROW_LENGTH := 2.0
@@ -65,26 +50,8 @@ var _arrow_material: StandardMaterial3D
 
 func setup(body: Player) -> void:
 	_body = body
-	_collect_glow_meshes(body.get_node_or_null("Visual"))
-	if _glow_meshes.is_empty():
-		# Fallback a la capsula placeholder por si se corre una escena sin el modelo.
-		var capsule := body.get_node_or_null("Mesh") as MeshInstance3D
-		if capsule != null:
-			_glow_meshes.append(capsule)
 	_smoke = body.get_node_or_null("WallSlideSmoke") as SmokeStylizedVFX
 	_build_arrow()
-
-## El brillo va sobre las mallas del MODELO (Visual/...), no sobre el nodo "Mesh": ese es la capsula
-## placeholder y quedo con visible = false cuando entro el personaje, asi que pintarlo no se veia.
-## El modelo es un arbol con Skeleton3D, de ahi la recoleccion recursiva.
-func _collect_glow_meshes(root: Node) -> void:
-	if root == null:
-		return
-	var mesh := root as MeshInstance3D
-	if mesh != null:
-		_glow_meshes.append(mesh)
-	for child in root.get_children():
-		_collect_glow_meshes(child)
 
 func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delta: float) -> Vector3:
 	if _body == null or not is_sliding:
@@ -296,10 +263,8 @@ func update_after_move(horizontal_velocity: Vector3, input_dir: Vector3) -> void
 	if not was_sliding:
 		_begin_slide(horizontal_velocity)
 		_restore_air_resources()
-		_set_glow(true)
 		_set_smoke(true)
 	_set_impulse_surface(_find_wall_impulse_surface())
-	_update_glow()
 	_update_arrow()
 
 ## Arma la rampa al enganchar. Un solo numero (`frac`, que tan rasante llegaste medido contra
@@ -503,7 +468,6 @@ func cancel() -> void:
 	_impulse_tuning = null
 	is_impulsing = false
 	_set_impulse_surface(null)
-	_set_glow(false)
 	_set_smoke(false)
 	_update_arrow()
 
@@ -512,43 +476,6 @@ func _carry_impulse_into_air() -> void:
 		return
 	# Igual que el wall jump: la velocidad del carril es del jugador, su techo acompaña al sprint.
 	_body.add_momentum(_impulse_velocity, true)
-
-## Se usa `material_overlay` y no `set_surface_override_material`: el override REEMPLAZA el material
-## del modelo y dejaria al personaje como una silueta verde plana. El overlay se dibuja ENCIMA, en
-## modo aditivo, asi el personaje se sigue viendo y el brillo se le suma.
-func _set_glow(active: bool) -> void:
-	if _glow_meshes.is_empty() or active == _glow_active:
-		return
-	_glow_active = active
-	if active and _glow_material == null:
-		_glow_material = StandardMaterial3D.new()
-		_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_glow_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	if active:
-		_update_glow_color(glow_energy_min)
-	for mesh in _glow_meshes:
-		mesh.material_overlay = _glow_material if active else null
-
-## La intensidad se empuja por el COLOR (rgb multiplicado), no por emission_energy: el overlay es
-## unshaded y aditivo, asi que lo que manda es el albedo. Pasado 1.0 el color entra en HDR y lo
-## levanta el glow del WorldEnvironment, que es de donde sale el bloom (ver Colores de mundo).
-func _update_glow_color(energy: float) -> void:
-	if _glow_material == null:
-		return
-	_glow_material.albedo_color = Color(
-			glow_color.r * energy, glow_color.g * energy, glow_color.b * energy, glow_color.a)
-
-## La intensidad se refresca por frame (aparte de prender/apagar el material, que es una sola vez):
-## el brillo tiene que seguir la velocidad a lo largo del muro mientras deslizás, no congelarse en
-## el valor que tenía al enganchar.
-func _update_glow() -> void:
-	if not _glow_active or _glow_material == null:
-		return
-	# Se usa EXACTAMENTE la misma fracción que la potencia del wall jump, no una escala aparte: así
-	# brillo pleno significa literalmente "el rebote sale al 100%", meseta incluida. El brillo deja
-	# de ser decorado y pasa a ser el indicador de cuándo saltar.
-	_update_glow_color(lerpf(glow_energy_min, glow_energy_max, _wall_jump_power_frac(wall_normal)))
 
 func _set_smoke(active: bool) -> void:
 	if _smoke == null:

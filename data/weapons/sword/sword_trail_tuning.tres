@@ -17,10 +17,10 @@ colors = PackedColorArray(1, 1, 1, 1, 0.72, 0.72, 0.72, 0.9, 0, 0, 0, 0)
 
 [resource]
 script = ExtResource("1_trail")
-meter_tint = Color(0.93333334, 0, 0.3529412, 1)
+meter_tint = Color(0.9999998, 0.061404385, 0.40443, 1)
 gradient = SubResource("Gradient_732ba")
-tint = Color(0.75686276, 0.99607843, 0.101960786, 1)
-brightness = 2.0
+tint = Color(0.7059698, 0.8346588, 0.8122994, 1)
+brightness = 1.0
 lifetime = 0.2
 min_sample_distance = 0.05
 erosion_noise = SubResource("NoiseTexture2D_erosion")

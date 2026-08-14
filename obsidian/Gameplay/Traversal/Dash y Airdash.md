@@ -36,4 +36,5 @@ El cambio de mundo vive en [[World Switch]], no en dash por defecto.
 - [[Movimiento Base]]
 - [[World Switch]]
 - [[Combate]]
+- [[Afterimages]] — siluetas del dash; un `force_dash` que costo barra sale con el color de combate
 - [[Traversal]]
