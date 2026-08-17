@@ -147,6 +147,11 @@ var _maintain_frozen := false
 ## que todavia no completo un paso — mientras se acumula, la pose se queda quieta: eso ES el snap.
 var _manual_stepping := false
 var _animation_step_carry := 0.0
+## Emisores de humo del player (RunSmoke, PushSmoke, WallSlideSmoke, StepSmoke, LandSmoke). Comparten
+## el reloj del maniqui, ver _sync_smoke_stop_motion. `_applied_smoke_fps` arranca en -1 (ningun fps
+## valido) para que la primera pasada siempre escriba, incluso con el stop-motion apagado.
+var _smoke_emitters: Array[SmokeStylizedVFX] = []
+var _applied_smoke_fps := -1.0
 ## AttackClip del ultimo golpe recibido: de el sale el segundo exacto que se congela.
 var _last_attack_clip: AttackClip
 
@@ -168,6 +173,7 @@ func _ready() -> void:
 	_import_ual1_animations()
 	_import_custom_animations()
 	_connect_weapons()
+	_collect_smoke_emitters()
 	# Un arma equipada después (menú de loadout) también tiene que avisar sus clips.
 	var combat := _player.get_node_or_null("Combat") as PlayerCombat
 	if combat != null and not combat.slots_changed.is_connected(_on_slots_changed):
@@ -239,6 +245,8 @@ func _process(delta: float) -> void:
 	if _animation_player == null:
 		return
 	var fps := 0.0 if _player == null or _player.tuning == null else _player.tuning.animation_fps
+	# Antes del corte por fps <= 0: apagar el stop-motion tiene que devolver el humo a suave tambien.
+	_sync_smoke_stop_motion(fps)
 	if fps <= 0.0:
 		_set_manual_stepping(false)
 		return
@@ -256,6 +264,32 @@ func _process(delta: float) -> void:
 		# advance() aplica speed_scale y la velocidad custom del play(), así que el escalado de los
 		# AttackClip y los freezes siguen valiendo exactamente igual que con el avance automático.
 		_animation_player.advance(step)
+
+func _collect_smoke_emitters() -> void:
+	_smoke_emitters.clear()
+	for child in _player.get_children():
+		var smoke := child as SmokeStylizedVFX
+		if smoke != null:
+			_smoke_emitters.append(smoke)
+
+## El humo del player corre al MISMO reloj que el maniqui: un solo `animation_fps` manda sobre los
+## dos. Cableados por separado, tunear el stop-motion dejaba medio personaje saltando de pose en pose
+## y su propio polvo deslizandose suave debajo.
+##
+## No hay muestreo manual como en el AnimationPlayer: `GPUParticles3D` ya trae el mecanismo entero.
+## `fixed_fps` es el paso de simulacion e `interpolate` es justo el suavizado ENTRE pasos, asi que sin
+## apagarlo bajar los fps no se nota — el motor devuelve el movimiento suave interpolando. El shader
+## de la nube no usa TIME (posicion, escala y dissolve salen todos de la vida de la particula), asi
+## que cuantizar la simulacion cuantiza el efecto entero.
+func _sync_smoke_stop_motion(fps: float) -> void:
+	if is_equal_approx(fps, _applied_smoke_fps):
+		return
+	_applied_smoke_fps = fps
+	var enabled := fps > 0.0
+	for smoke in _smoke_emitters:
+		# fps 0 = stop-motion apagado: paso libre por frame de render y suavizado de vuelta.
+		smoke.fixed_fps = int(roundf(fps)) if enabled else 0
+		smoke.interpolate = not enabled
 
 ## Cambiar el knob en caliente prende y apaga el modo manual sin reiniciar la escena.
 func _set_manual_stepping(enabled: bool) -> void:

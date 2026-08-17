@@ -92,6 +92,18 @@ static func prototype_material_v3(color: Color) -> ShaderMaterial:
 	material.set_shader_parameter("toon_steps", 4)
 	material.set_shader_parameter("light_dither_steps", 8)
 	material.set_shader_parameter("light_dither_pixel_size", 1.0)
+	# Trama de la luz: mismos valores que el grupo "Luz pixel art" de GridMapWorldBurn. Si se tunean
+	# alla hay que tunearlos aca, o una pieza suelta y el tile del GridMap a su lado ditherean
+	# distinto en el mismo frame — exactamente el problema que motivo el include compartido.
+	material.set_shader_parameter("light_dither_pattern", 0)
+	material.set_shader_parameter("toon_dither_width", 0.5)
+	# Halftone apagado, igual que el default del shader: se enciende desde el GridMap para probarlo
+	# y, si convence, se sube aca al mismo valor para que las piezas sueltas no queden atras.
+	material.set_shader_parameter("pattern_blend", 0.0)
+	material.set_shader_parameter("pattern_tiling", 32.0)
+	material.set_shader_parameter("pattern_amount", 0.5)
+	material.set_shader_parameter("pattern_smoothness", 0.5)
+	material.set_shader_parameter("pattern_uv_mode", 1)
 	material.set_shader_parameter("rim_light_boost", 0.3)
 	material.set_shader_parameter("rim_light_power", 2.0)
 	material.set_shader_parameter("cloud_shadow_strength", 0.3)

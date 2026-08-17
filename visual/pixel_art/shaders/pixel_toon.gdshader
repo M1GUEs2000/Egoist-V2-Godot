@@ -20,6 +20,7 @@ uniform float emission_energy : hint_range(0.0, 4.0, 0.01) = 0.0;
 
 void vertex() {
 	v_world = pixel_toon_world(VERTEX, MODEL_MATRIX);
+	v_node_position = pixel_toon_node_position(NODE_POSITION_VIEW, PROJECTION_MATRIX);
 }
 
 void fragment() {

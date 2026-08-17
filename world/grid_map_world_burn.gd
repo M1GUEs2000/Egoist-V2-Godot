@@ -67,6 +67,36 @@ const BOTH := 2
 @export_range(2, 16, 1) var light_dither_steps := 8
 ## Tamaño de la celda de dither en píxeles del SubViewport de pixel art. Subirlo engorda la trama.
 @export_range(1.0, 4.0, 1.0) var light_dither_pixel_size := 1.0
+## ESTILO de la trama, compartido por la direccional y las puntuales. Bayer 4x4 es la trama
+## ordenada fina del pixel art clásico; Bayer 2x2 es la misma idea con el cuádruple de grano y se
+## lee como damero; Ruido rompe la regularidad y da grano sucio, sin patrón reconocible.
+@export_enum("Bayer 4x4", "Bayer 2x2", "Ruido") var light_dither_pattern := 0
+## POTENCIA del dither en la luz del SOL, medida en anchos de banda toon. 0 = frontera limpia entre
+## bandas (cómo se veía antes de que existiera este knob); 1 = la trama ocupa la banda entera y el
+## degradado se disuelve del todo en píxeles. La franja tramada crece centrada en el umbral, así
+## que subirlo no mueve dónde cae el escalón, solo cuánto lo desdibuja.
+##
+## OJO con las sombras PROYECTADAS: el dither rompe un degradado, no lo inventa. Si el borde de la
+## sombra del sol llega duro no hay nada que tramar — para que agarre trama hay que darle blur al
+## DirectionalLight3D de la escena (shadow_blur / light_angular_distance), que es tuning de escena
+## y no vive acá.
+@export_range(0.0, 1.0, 0.05) var toon_dither_width := 0.5
+
+@export_group("Halftone")
+## POTENCIA del halftone (port del bloque Pattern del Ultimate Toon). 0 = apagado, y así arranca.
+## Es una filosofía distinta del dither de arriba y conviven: `toon_dither_width` rompe SOLO la
+## frontera entre bandas, mientras que esto trama la superficie entera según cuánta luz recibe,
+## haya o no gradiente. Subirlo lleva el look hacia cómic/grabado.
+@export_range(0.0, 1.0, 0.05) var pattern_blend := 0.0
+## Repeticiones de la trama a lo ancho. Corregido por aspect ratio para que el punto salga cuadrado.
+@export_range(1.0, 256.0, 1.0) var pattern_tiling := 32.0
+## Corre el punto medio de la trama: subirlo aclara y deja menos superficie tramada.
+@export_range(0.0, 1.0, 0.05) var pattern_amount := 0.5
+## Dureza del punto. Bajo = punto duro de 1 bit (más pixel art); alto = punto con degradado.
+@export_range(0.0, 1.0, 0.05) var pattern_smoothness := 0.5
+## Espacio donde vive la trama. En un GridMap usar **Screen**: sus tiles se combinan por octante,
+## así que "Local Screen" ancla al centro del octante y la trama salta de a bloques.
+@export_enum("UV", "Screen", "Local Screen") var pattern_uv_mode := 1
 ## Rim interno por luz puntual, relativo a la luz que ya recibe el fragmento. MUY por debajo del
 ## default del shader (5.0 = 600%, ilegible): con el piso entero encendido eso se quema solo.
 @export_range(0.0, 6.0, 0.1) var rim_light_boost := 0.3
@@ -323,6 +353,13 @@ func _burn_material(source: Material, affiliation: int) -> ShaderMaterial:
 	material.set_shader_parameter(&"toon_steps", toon_steps)
 	material.set_shader_parameter(&"light_dither_steps", light_dither_steps)
 	material.set_shader_parameter(&"light_dither_pixel_size", light_dither_pixel_size)
+	material.set_shader_parameter(&"light_dither_pattern", light_dither_pattern)
+	material.set_shader_parameter(&"toon_dither_width", toon_dither_width)
+	material.set_shader_parameter(&"pattern_blend", pattern_blend)
+	material.set_shader_parameter(&"pattern_tiling", pattern_tiling)
+	material.set_shader_parameter(&"pattern_amount", pattern_amount)
+	material.set_shader_parameter(&"pattern_smoothness", pattern_smoothness)
+	material.set_shader_parameter(&"pattern_uv_mode", pattern_uv_mode)
 	material.set_shader_parameter(&"rim_light_boost", rim_light_boost)
 	material.set_shader_parameter(&"rim_light_power", rim_light_power)
 	material.set_shader_parameter(&"cloud_shadow_strength", cloud_shadow_strength)

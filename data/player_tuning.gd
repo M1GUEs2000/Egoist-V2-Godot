@@ -558,7 +558,9 @@ class_name PlayerTuning extends Resource
 @export var air_charge_floater: FloaterSettings
 
 @export_group("Animacion")
-## Cuadros por segundo a los que se MUESTREA el maniqui del player (stop-motion). El juego sigue
+## Cuadros por segundo a los que se MUESTREA el maniqui del player (stop-motion) y, con el, sus
+## emisores de humo (RunSmoke, PushSmoke, WallSlideSmoke, StepSmoke, LandSmoke): un solo reloj para
+## todo el personaje, ver PlayerAnimationController._sync_smoke_stop_motion. El juego sigue
 ## corriendo a su framerate: lo unico que cambia es cada cuanto se recalcula la pose del esqueleto,
 ## asi que la animacion salta de pose en pose en vez de interpolar suave (el look escalonado de
 ## Direccion de Arte). No altera la duracion de ningun clip ni la ventana de dano de un golpe: el

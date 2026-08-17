@@ -152,6 +152,7 @@ void vertex() {
 
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world = world_pos;
+	v_node_position = pixel_toon_node_position(NODE_POSITION_VIEW, PROJECTION_MATRIX);
 	v_id = INSTANCE_ID;
 
 	// 0 en la base de la brizna, 1 en la punta: el viento y el push del jugador solo mueven la

@@ -93,6 +93,7 @@ float burn_noise(vec2 p) {
 
 void vertex() {
 	v_world = pixel_toon_world(VERTEX, MODEL_MATRIX);
+	v_node_position = pixel_toon_node_position(NODE_POSITION_VIEW, PROJECTION_MATRIX);
 	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
