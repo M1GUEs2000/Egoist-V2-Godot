@@ -195,6 +195,20 @@ func registers_combo_hit() -> bool:
 
 # ---- Combo aéreo (la coreografía la define cada arma) ----
 
+## Tope de golpes de la cadena si se ataca pegado a la PARED; 0 = sin tope (todo lo demás).
+##
+## La regla es del wall slide y no del arma, por eso el número vive en `PlayerTuning`: cualquier
+## combo aéreo lanzado desde el muro se corta ahí. La condición es la MISMA que enciende la pose
+## contra la pared (`can_attach`, no `is_sliding`), así lo que el maniquí muestra y lo que el combo
+## deja hacer no se contradicen — ver [[Wall Slide y Wall Jump]].
+##
+## Se lee al ARRANCAR la cadena: llegar a una pared a mitad de un combo aéreo no lo recorta, y
+## despegarse tampoco lo alarga. En tierra siempre da 0 (`can_attach` exige estar en el aire).
+func wall_slide_chain_cap() -> int:
+	if _player == null or not _player.wall_slide.can_attach:
+		return 0
+	return _player.tuning.wall_slide_attack_max_steps
+
 ## Cuántos golpes tiene el combo aéreo de esta arma (0 = no tiene). El último es el finisher.
 func air_steps() -> int:
 	return 0

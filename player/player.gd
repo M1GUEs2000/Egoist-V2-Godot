@@ -31,6 +31,9 @@ var _jump_direction := Vector3.ZERO
 var _jump_hold_time := 0.0
 var _jump_charge_active := false
 var _jump_charge_started_at := -999.0
+## Coyote: hasta cuándo un salto pedido en el aire sigue contando como salto de PISO. Solo se abre
+## al caerse de un borde y se cierra al gastarla (ver _arm_coyote_window / _can_ground_jump).
+var _coyote_until := -INF
 var _jump_elapsed := 0.0
 var _jump_gravity := 0.0
 var _jump_apex_height := 0.0
@@ -41,6 +44,9 @@ var _spawn_transform := Transform3D.IDENTITY
 ## estaba corriendo (es lo que detecta el arranque). Ver _update_run_smoke.
 var _run_dust_burst_until := -INF
 var _was_running := false
+## Metros corridos desde la última pisada. Las pisadas se miden en distancia, no en tiempo: así la
+## cadencia acelera sola con la velocidad en vez de desincronizarse del cuerpo. Ver _update_step_smoke.
+var _step_smoke_distance := 0.0
 
 @onready var locomotion: PlayerLocomotion = $Locomotion
 @onready var sprint: PlayerSprint = $Sprint
@@ -71,6 +77,10 @@ var mover: Mover
 var pusher: PlayerPusher
 @onready var _run_smoke: SmokeStylizedVFX = get_node_or_null("RunSmoke") as SmokeStylizedVFX
 @onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
+## Puffs one-shot de traversal: la pisada al correr y el polvo del aterrizaje. Opcionales igual que
+## el resto de los emisores: sin el nodo en la escena el juego corre sin ellos.
+@onready var _step_smoke: SmokeStylizedVFX = get_node_or_null("StepSmoke") as SmokeStylizedVFX
+@onready var _land_smoke: SmokeStylizedVFX = get_node_or_null("LandSmoke") as SmokeStylizedVFX
 @onready var _mesh: MeshInstance3D = get_node_or_null("Mesh") as MeshInstance3D
 @onready var _player_glow_light: OmniLight3D = get_node_or_null("PlayerGlowLight") as OmniLight3D
 
@@ -415,8 +425,18 @@ func _physics_process(delta: float) -> void:
 	mover.finish_partial_vertical(before_move)
 	wall_slide.update_after_move(horizontal + bump_velocity, input_dir)
 	floor_slide.update_after_move(horizontal + bump_velocity, input_dir)
+	# El bloque se conoce por la colisión de este move. En pared es el único apoyo que recarga los
+	# recursos aéreos; un wall slide común conserva lo que le quedaba al jugador.
+	if sprint.update_after_move() and wall_slide.is_sliding:
+		wall_slide.apply_sprint_boost_entry(horizontal + bump_velocity)
+		restore_double_jump()
+		restore_airdash()
 
 	if World.on_solid_floor(self):
+		# El polvo se pide ANTES de pisar vertical_velocity: es lo único que todavía sabe con cuánta
+		# fuerza venía cayendo, y esa fuerza es la que decide si el aterrizaje se anuncia o no.
+		if air_state == AirState.AIRBORNE:
+			_burst_land_smoke(-vertical_velocity)
 		vertical_velocity = -1.0
 		air_state = AirState.GROUNDED
 		dash.restore_airdash()
@@ -425,9 +445,10 @@ func _physics_process(delta: float) -> void:
 		wall_slide.cancel()
 		_cancel_jump_impulse()  # corta también el arco del bloque: aterrizar lo termina
 	else:
+		_arm_coyote_window()  # antes de pisar air_state: necesita saber si venía del suelo
 		air_state = AirState.AIRBORNE
 
-	_update_run_smoke()
+	_update_run_smoke(delta)
 	_set_traversal_afterimages()
 
 	_bleed_momentum(delta)
@@ -460,13 +481,30 @@ func _try_step_up(planar_velocity: Vector3, delta: float) -> bool:
 	global_transform = raised_transform
 	return true
 
+## Abre la ventana de coyote, y SOLO si el suelo se perdió cayéndose. Irse del piso saltando,
+## rebotando o lanzado por un bloque ya gastó un impulso propio: dar gracia ahí regalaría un salto
+## de piso extra en pleno aire. Se llama en la transición GROUNDED -> AIRBORNE.
+func _arm_coyote_window() -> void:
+	if air_state != AirState.GROUNDED:
+		return  # ya venía en el aire: la ventana se abre una sola vez, al despegarse
+	if _jump_control != JumpControl.NONE or vertical_velocity > 0.0:
+		return  # subiendo por un impulso propio, no cayéndose de un borde
+	if World.now() < _launch_until:
+		return  # el arco del bloque es dueño de la vertical
+	_coyote_until = World.now() + tuning.jump_coyote_time
+
+## Un salto pedido AHORA cuenta como salto de piso: hay suelo real o la ventana de coyote sigue
+## abierta. Es el único criterio de "estoy en el piso" del salto; no consultar on_solid_floor suelto.
+func _can_ground_jump() -> bool:
+	return World.on_solid_floor(self) or World.now() < _coyote_until
+
 ## El salto se carga al presionar y se ejecuta al soltar. Asi el hold elige la altura ANTES
 ## del despegue: cada salto completo usa una sola velocidad inicial y una sola gravedad.
 func _begin_jump_charge() -> void:
-	# El salto aéreo es un tap inmediato y siempre usa el arco máximo. Solo el suelo deja
-	# cargar, porque ahí el jugador puede elegir la altura sin retrasar una corrección aérea.
-	if not World.on_solid_floor(self):
-		_on_jump(1.0)
+	# El salto aéreo es un tap inmediato y siempre usa el arco máximo. Solo el suelo (o el coyote)
+	# deja cargar, porque ahí el jugador puede elegir la altura sin retrasar una corrección aérea.
+	if not _can_ground_jump():
+		_on_jump(1.0, false)
 		return
 	if _jump_charge_active:
 		return
@@ -478,22 +516,28 @@ func _release_jump_charge() -> void:
 		return
 	var held_seconds := maxf(0.0, World.now() - _jump_charge_started_at)
 	_cancel_jump_charge()
-	if not World.on_solid_floor(self):
-		_on_jump(1.0)
-		return
+	# El press ya decidió que este salto es de piso (la carga solo se activa con suelo o coyote): si
+	# el borde se perdió mientras cargaba, despega igual con la altura acumulada en vez de gastar el
+	# doble salto. Pero esa decisión CADUCA — sostener el botón toda una caída no puede rendir un
+	# salto de piso gratis. Vale mientras la carga siga fresca: lo que tarda el hold en madurar, más
+	# la gracia del coyote. Pasado eso, el release entra por la cadena normal como cualquier salto aéreo.
+	var charge_grace := tuning.jump_hold_time + tuning.jump_coyote_time
 	var hold_ratio := 1.0 if tuning.jump_hold_time <= 0.0 else clampf(
 			held_seconds / tuning.jump_hold_time, 0.0, 1.0)
-	_on_jump(hold_ratio)
+	_on_jump(hold_ratio, held_seconds <= charge_grace)
 
 func _cancel_jump_charge() -> void:
 	_jump_charge_active = false
 	_jump_charge_started_at = -999.0
 
-func _on_jump(hold_ratio: float) -> void:
+## `from_ground` lo trae el release de una carga que arrancó en piso: ese salto ya se decidió en el
+## press y no vuelve a preguntar por el suelo. El coyote entra recién antes del doble salto, para no
+## robarle el turno al wall jump ni al rebote, que hoy ganan cuando no hay piso.
+func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 	_dodge_queued = false  # saltar descarta un dodge bufferizado pendiente
 	pusher.cancel()
 	# (swing release / begin — batch 6)
-	if World.on_solid_floor(self):
+	if from_ground or World.on_solid_floor(self):
 		# Saltar desde un floor slide conserva jump_momentum_keep del slide como momentum aereo.
 		if floor_slide.is_sliding:
 			floor_slide.launch_into_jump()
@@ -510,6 +554,11 @@ func _on_jump(hold_ratio: float) -> void:
 		mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
 		floater.cancel_float()  # el rebote impone su propia vertical: el hang la re-pisaria a 0
 		air_state = AirState.AIRBORNE
+	elif World.now() < _coyote_until:
+		# Caerse de un borde NO gasta el doble salto: dentro de la ventana el salto sigue siendo el
+		# de piso, con su alcance mínimo y todo. _start_jump_impulse cierra la ventana al despegar.
+		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
+		air_state = AirState.AIRBORNE
 	elif _can_double_jump and not mover.blocks_jump():
 		_set_double_jump_available(false)
 		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, false)
@@ -524,6 +573,7 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: boo
 	# al saltar. Vale para el salto de piso y el doble salto (ambos entran por aca).
 	floater.cancel_float()
 	_cancel_launch_arc()  # saltar es una salida del arco: le devuelve la vertical al player
+	_coyote_until = -INF  # todo salto propulsado gasta la gracia: nunca rinde dos veces
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_jump_forward_scale = _ground_jump_forward_scale() if from_ground else 1.0
 	_jump_control = JumpControl.LOCKED
@@ -579,6 +629,19 @@ func spawn_traversal_bounce_vfx(at: Vector3, aim: Vector3) -> void:
 	var host := get_parent()
 	VfxInjector.spawn_impact(tuning.traversal_bounce_vfx, host if host != null else self,
 			at, tuning.traversal_bounce_vfx_scale, false, Color.WHITE, Color.WHITE, 1.0, aim)
+
+## Aros expansivos del bloque de sprint: la misma escena visual del sweet spot, recoloreada por
+## reemplazo al lima de traversal. Nacen en el centro del Player pero cuelgan del mundo para que
+## éste salga del aro al recibir el impulso.
+func spawn_sprint_block_vfx(_at: Vector3, _aim: Vector3) -> void:
+	if tuning.sprint_block_vfx == null:
+		return
+	var host := get_parent()
+	VfxInjector.spawn_impact_recolored(tuning.sprint_block_vfx, host if host != null else self,
+			global_position + tuning.sprint_block_vfx_offset,
+			tuning.sprint_block_vfx_scale,
+			World.COLOR_TRAVERSAL_DASH, World.COLOR_TRAVERSAL_DASH,
+			tuning.sprint_block_vfx_brightness)
 
 func _jump_direction_from_input() -> Vector3:
 	var input := locomotion.read_move_input()
@@ -653,6 +716,9 @@ func _active_gravity() -> float:
 ## acordarse de cancelar el arco en cada uno de esos puntos por separado.
 func _cancel_jump_impulse() -> void:
 	_cancel_launch_arc()
+	# Aterrizar, el wall jump, el rebote y el stun entran por acá: todos cierran la gracia. Sin esto
+	# un aterrizaje corto dejaría viva la ventana abierta al caerse del borde anterior.
+	_coyote_until = -INF
 	_jump_control = JumpControl.NONE
 	_jump_direction = Vector3.ZERO
 	_jump_elapsed = 0.0
@@ -681,6 +747,13 @@ func restore_double_jump() -> void:
 
 func has_double_jump() -> bool:
 	return _can_double_jump
+
+## Corta el arco del salto (normal o doble) desde afuera. Lo pide el dodge: el dash elige rumbo
+## propio, y si la parabola le sobrevive el jugador vuelve a la direccion con la que despego —
+## mientras sigue LOCKED porque el horizontal se lo pisa _jump_horizontal_velocity, y ya
+## RELEASED porque esa misma velocidad es la air_idle_velocity a la que tiende sin input.
+func cancel_jump_arc() -> void:
+	_cancel_jump_impulse()
 
 func restore_airdash() -> void:
 	dash.restore_airdash()
@@ -797,7 +870,13 @@ func request_mover(settings: MoverSettings) -> void:
 	if settings == null:
 		return
 	_dodge_queued = false
-	if settings.mode == MoverSettings.Mode.TOTAL:
+	# Los slides los corta el Mover que TOMA el cuerpo (mode TOTAL ejecuta su propio move_and_slide,
+	# ver Mover.tick). Un `only_floater` no mueve nada —solo pide hang— y ademas IGNORA `mode`, asi
+	# que ahi el modo es un valor que nadie eligio: vale el default TOTAL. Sin este guard, un golpe
+	# aereo cuyo unico efecto es colgar cancelaba el wall slide en silencio, y que lo hiciera o no
+	# dependia de si su .tres arrastraba un `mode = 1` de cuando tenia recorrido real (el paso 2 del
+	# combo aereo de la Espada lo cortaba; el paso 1, identico en efecto, no).
+	if settings.mode == MoverSettings.Mode.TOTAL and not settings.only_floater:
 		wall_slide.cancel()
 		floor_slide.cancel()
 		enemy_bounce.cancel()
@@ -1037,17 +1116,44 @@ func _bleed_momentum_for_scale(delta: float, rate: float, surface_scale: float) 
 ##
 ## El re-arranque sale solo: dejar de correr baja `_was_running`, así que volver a cruzar el umbral
 ## abre una ráfaga nueva.
-func _update_run_smoke() -> void:
+func _update_run_smoke(delta: float) -> void:
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
 	var running := World.on_solid_floor(self) and planar_speed >= tuning.run_dust_min_speed
 	if running and not _was_running:
 		_run_dust_burst_until = World.now() + tuning.run_dust_burst_duration
 	_was_running = running
+	_update_step_smoke(delta, running, planar_speed)
 	if not running:
 		_set_run_smoke(false)
 		return
 	var sprinting := sprint_level() >= tuning.sprint_afterimages_min_level
 	_set_run_smoke(sprinting or World.now() < _run_dust_burst_until)
+
+## Pisadas: un puff chico y corto cada `run_step_smoke_distance` metros de avance. Es una capa
+## APARTE de RunSmoke — la ráfaga de arranque dice "arranqué" y el sprint dice "voy lanzado";
+## esto dice "estoy pisando", y por eso es el humo más chico de los tres.
+##
+## El acumulador se resetea al dejar de correr para que volver a arrancar no suelte una pisada en el
+## primer frame: ese momento ya lo cubre la ráfaga de RunSmoke.
+func _update_step_smoke(delta: float, running: bool, planar_speed: float) -> void:
+	if _step_smoke == null or tuning.run_step_smoke_distance <= 0.0:
+		return
+	if not running:
+		_step_smoke_distance = 0.0
+		return
+	_step_smoke_distance += planar_speed * delta
+	if _step_smoke_distance < tuning.run_step_smoke_distance:
+		return
+	_step_smoke_distance = 0.0
+	_step_smoke.play()
+
+## Polvo del aterrizaje: el remate del arco aéreo, lo que le da peso al salto. Solo sale si la caída
+## traía fuerza de verdad — bajar un bordillo o un escalón no es un impacto y anunciarlo convertiría
+## el efecto en ruido de fondo.
+func _burst_land_smoke(fall_speed: float) -> void:
+	if _land_smoke == null or fall_speed < tuning.land_smoke_min_fall_speed:
+		return
+	_land_smoke.play()
 
 func _set_run_smoke(active: bool) -> void:
 	if _run_smoke == null:
@@ -1085,6 +1191,9 @@ func _stop_push_smoke() -> void:
 ## salió se desvanece por su propio fade — que es justo lo que se quiere al entrar en stun.
 func _stop_movement_fx() -> void:
 	_set_run_smoke(false)
+	# Las pisadas ya emitidas se apagan solas (son one-shot), pero el contador sí se reinicia: salir
+	# de un dash o de un stun no puede soltar una pisada en el primer frame de vuelta.
+	_step_smoke_distance = 0.0
 
 ## Siluetas de los dos estados SOSTENIDOS de traversal (ver visual/mesh_afterimages.gd). Se piden
 ## cada frame a propósito: `activate` extiende la ventana en vez de reiniciarla, así que pedirlas
@@ -1097,9 +1206,14 @@ func _set_traversal_afterimages() -> void:
 	# La pared gana si se dan las dos: el wall slide es el estado más específico, y su perfil está
 	# tuneado para un cuerpo que casi no cambia de pose.
 	if wall_slide.is_sliding:
-		afterimages.activate(MeshAfterimages.Source.WALL_SLIDE)
+		# La pared por sí sola ya no deja siluetas: son la firma visual del boost obtenido del bloque.
+		if sprint.is_block_boost_active():
+			afterimages.activate(MeshAfterimages.Source.WALL_SLIDE, false,
+					sprint.block_boost_remaining_ratio())
 	elif sprint_level() >= tuning.sprint_afterimages_min_level:
-		afterimages.activate(MeshAfterimages.Source.SPRINT)
+		var boost_brightness := sprint.block_boost_remaining_ratio() \
+				if sprint.is_block_boost_active() else 1.0
+		afterimages.activate(MeshAfterimages.Source.SPRINT, false, boost_brightness)
 
 func _set_double_jump_available(available: bool) -> void:
 	if _can_double_jump == available:

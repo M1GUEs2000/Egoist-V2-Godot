@@ -266,6 +266,7 @@ max_health = 1000.0
 
 [node name="WorldMembership" type="Node" parent="." unique_id=345613920]
 script = ExtResource("4_membership")
+other_world_echo_particle_amount = 10
 
 [node name="Hurtbox" type="Area3D" parent="." unique_id=606287432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47444272, 0)

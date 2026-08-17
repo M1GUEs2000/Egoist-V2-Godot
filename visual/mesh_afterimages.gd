@@ -63,6 +63,13 @@ var _active_until := -INF
 var _next_snapshot_at := -INF
 ## El gesto que abrio la ventana acerto el sweet spot. Solo lo usa COMBAT.
 var _sweet_spot := false
+## Intensidad de la fuente en el instante actual. El bloque de sprint la alimenta con su tiempo
+## restante para que la cola completa pierda energia, no cada ghost segun su edad independiente.
+var _source_brightness_scale := 1.0
+## Cuantas poses van horneadas en esta ventana. Es lo que corre el gradiente: el color de una
+## silueta sale de su INDICE y no de su edad, asi que la cola queda en bandas parejas y cada silueta
+## conserva su color hasta apagarse.
+var _snapshot_index := 0
 
 func _ready() -> void:
 	set_process(false)
@@ -84,7 +91,7 @@ func setup(player: Node3D) -> void:
 ## CUAL GANA cuando dos fuentes se pisan: la de mas prioridad, y el combate le gana a todo. Dashear
 ## a mitad de un cargado no puede cambiarle el color al gesto que costo barra — eso convertiria el
 ## magenta en una señal poco confiable. Entre fuentes de traversal gana la ultima que pide.
-func activate(source: Source, sweet_spot := false) -> void:
+func activate(source: Source, sweet_spot := false, source_brightness_scale := 1.0) -> void:
 	if _skinned.is_empty():
 		return
 	var profile := _tuning_for(source)
@@ -98,7 +105,12 @@ func activate(source: Source, sweet_spot := false) -> void:
 	_sweet_spot = (sweet_spot and profile.sweet_spot_enabled) or (same_window and _sweet_spot)
 	_source = source
 	_profile = profile
+	_source_brightness_scale = clampf(source_brightness_scale, 0.0, 1.0)
 	_active_until = now + profile.active_time * _time_scale()
+	# Una fuente nueva arranca el gradiente desde `tint`; una que se extiende (el sprint pidiendo cada
+	# frame) sigue la banda donde iba, que es lo que la mantiene continua mientras corras.
+	if not same_window:
+		_snapshot_index = 0
 	if was_active:
 		return
 	# Primera pose en el acto: esperar el intervalo dejaba el arranque sin silueta, que es justo el
@@ -126,21 +138,33 @@ func _process(_delta: float) -> void:
 # ---- Snapshot ----
 
 func _snapshot() -> void:
+	var tint := _ghost_tint()
 	for source in _skinned:
 		if not is_instance_valid(source) or not source.is_visible_in_tree():
 			continue
 		var baked := source.bake_mesh_from_current_skeleton_pose()
 		if baked == null:
 			continue
-		_spawn_ghost(baked, source.global_transform)
+		_spawn_ghost(baked, source.global_transform, tint)
+	# Una pose = un paso del gradiente, aunque el personaje llegue partido en varios meshes: los
+	# pedazos de la misma silueta tienen que salir del mismo color.
+	_snapshot_index += 1
 
-func _spawn_ghost(baked: ArrayMesh, source_transform: Transform3D) -> void:
+## El color de esta silueta segun su lugar en la tanda. `pingpong` da la ida Y la vuelta: con
+## `gradient_span` 3 son tres siluetas hasta `gradient_tint` y otras tres de regreso a `tint`.
+func _ghost_tint() -> Color:
+	if not _profile.gradient_enabled:
+		return _profile.tint
+	var span := float(maxi(1, _profile.gradient_span))
+	return _profile.tint.lerp(_profile.gradient_tint, pingpong(float(_snapshot_index) / span, 1.0))
+
+func _spawn_ghost(baked: ArrayMesh, source_transform: Transform3D, tint: Color) -> void:
 	var ghost := MeshInstance3D.new()
 	ghost.name = "Afterimage"
 	ghost.mesh = baked
 	# Sin sombras: son luz, no cuerpos. Una silueta que proyecta sombra delata que es geometria.
 	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ghost.material_override = _make_material()
+	ghost.material_override = _make_material(tint)
 	# Al MUNDO, no al Player, y ese es el efecto entero: el jugador se va y la silueta se queda. Es
 	# el mismo criterio del estallido del parry y del sweet spot. Colgada del Player viajaria con el
 	# cuerpo y no se leeria ningun desplazamiento — o sea, no habria afterimage.
@@ -151,24 +175,38 @@ func _spawn_ghost(baked: ArrayMesh, source_transform: Transform3D) -> void:
 	_register_ghost(ghost)
 	_fade_out(ghost)
 
-func _make_material() -> ShaderMaterial:
-	# Uno por ghost: comparten shader pero no `alpha`, porque cada silueta arranca su fade en un
-	# momento distinto. Un material compartido las apagaria a todas juntas.
+func _make_material(tint: Color) -> ShaderMaterial:
+	# Uno por ghost: comparten shader pero no `alpha` ni `tint`, porque cada silueta arranca su fade
+	# en un momento distinto y lleva su propio paso del gradiente. Un material compartido las apagaria
+	# a todas juntas y las pintaria a todas igual.
 	var material := ShaderMaterial.new()
 	material.shader = GHOST_SHADER
-	material.set_shader_parameter(&"tint", _profile.tint)
+	material.set_shader_parameter(&"tint", tint)
 	material.set_shader_parameter(&"alpha", 1.0)
 	material.set_shader_parameter(&"fresnel_power", _profile.fresnel_power)
 	material.set_shader_parameter(&"body_fill", _profile.body_fill)
-	material.set_shader_parameter(&"brightness", _profile.brightness * _brightness_scale())
+	var source_scale := lerpf(_profile.brightness_end_scale, 1.0,
+			_source_brightness_scale) if _profile.brightness_follows_source else 1.0
+	material.set_shader_parameter(&"brightness",
+			_profile.brightness * _brightness_scale() * source_scale)
 	material.set_shader_parameter(&"rim_boost", _profile.rim_boost * _rim_scale())
 	return material
 
+## El color queda fijado al nacer para conservar las bandas del recorrido. El alpha siempre cae;
+## los perfiles de traversal además pueden drenar brightness para nacer con bloom y perder energía
+## sin cambiar de tono.
 func _fade_out(ghost: MeshInstance3D) -> void:
 	var material := ghost.material_override as ShaderMaterial
+	var start_brightness := float(material.get_shader_parameter(&"brightness"))
+	var fade_brightness := _profile.brightness_fade_enabled
+	var end_brightness := start_brightness * _profile.brightness_end_scale
+	var fade_time := maxf(0.01, _profile.fade_time)
 	var tween := ghost.create_tween()
 	tween.tween_method(func(value: float) -> void:
-		material.set_shader_parameter(&"alpha", value), 1.0, 0.0, maxf(0.01, _profile.fade_time))
+		material.set_shader_parameter(&"alpha", value)
+		if fade_brightness:
+			material.set_shader_parameter(&"brightness",
+					lerpf(end_brightness, start_brightness, value)), 1.0, 0.0, fade_time)
 	tween.finished.connect(_release_ghost.bind(ghost))
 
 ## Techo de siluetas vivas. Es presupuesto, no look: con el ritmo del tuning nunca se toca, y existe

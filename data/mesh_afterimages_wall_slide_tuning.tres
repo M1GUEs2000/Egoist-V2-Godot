@@ -1,15 +1,16 @@
-[gd_resource type="Resource" script_class="MeshAfterimagesTuning" format=3]
+[gd_resource type="Resource" script_class="MeshAfterimagesTuning" format=3 uid="uid://c8gig1sgt3mvp"]
 
 [ext_resource type="Script" uid="uid://hltgx0d7qxy8" path="res://data/mesh_afterimages_tuning.gd" id="1_afterimages"]
 
 [resource]
 script = ExtResource("1_afterimages")
 tint = Color(0.75686276, 0.99607843, 0.101960786, 1)
-brightness = 1.5
-rim_boost = 1.4
+brightness = 4.05
+brightness_follows_source = true
+brightness_end_scale = 0.2
+rim_boost = 1.6
 body_fill = 0.16
 active_time = 0.12
-snapshot_interval = 0.11
-fade_time = 0.32
-max_ghosts = 8
+snapshot_interval = 0.06999999999999999
+fade_time = 0.7000000000000001
 sweet_spot_enabled = false

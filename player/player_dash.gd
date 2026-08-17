@@ -128,8 +128,16 @@ func dodge() -> void:
 		_dash_dir = _loco.movement_direction(input, camera_dir).normalized()
 	else:
 		_dash_dir = _body.forward()
-	# Dodge: choca con enemigos y objetos (pass_through_enemies = false).
-	_start_dash(_dash_dir, _body.tuning.dash_distance, _body.tuning.dash_duration, true, false,
+	# El dash es dueño del rumbo mientras dura, asi que tambien se queda con el rumbo de salida:
+	# cortar la parabola del salto (normal o doble) evita que al terminar el dodge el jugador sea
+	# devuelto a la direccion con la que despego. force_dash ya lo hace via _cancel_controlled_movement.
+	_body.cancel_jump_arc()
+	# Dodge: choca con enemigos y objetos (pass_through_enemies = false). La distancia captura el
+	# nivel de sprint al ARRANCAR: aunque el boost venza durante estos pocos frames, el dash conserva
+	# el alcance que ya cobro. Los force_dash de armas y bloques mantienen su distancia declarada.
+	var dash_distance := _body.tuning.dash_distance \
+			* _body.sprint_scale(PlayerSprint.DASH_DISTANCE)
+	_start_dash(_dash_dir, dash_distance, _body.tuning.dash_duration, true, false,
 			had_bar and _body.tuning.dash_deals_damage, false, false)
 	# Clampeado a _active_duration: el timer de tick() solo corre mientras is_dashing, así que
 	# un i-frame más largo que el dash nunca se apagaría solo.

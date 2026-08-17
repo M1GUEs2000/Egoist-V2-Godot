@@ -89,6 +89,17 @@ func _on_area_entered(area: Area3D) -> void:
 		return
 	if source != null and hurtbox.owner_node == source:
 		return
+	# Un hurtbox que no puede recibir el golpe NO es un impacto: no se anota en el dedup, no emite
+	# `landed` y por lo tanto no dibuja VFX, no sacude la camara ni alimenta combo/meter/push.
+	#
+	# El caso que lo destapo es el enemigo del OTRO mundo: sigue visible como cascara pero es
+	# intangible, y `receive_hit` ya le negaba el daño... pero `landed` salia igual y el arma le
+	# pintaba el tajo encima. La puerta no es `area_entered` —ahi el motor respeta el
+	# `monitorable = false` que le pone EnemyBase—, sino el shape query de
+	# `_check_already_overlapping`, que solo mira `collision_layer`. Mismo agujero para un cuerpo
+	# ya muerto, que apaga su hurtbox por la misma via.
+	if not hurtbox.can_receive_hit():
+		return
 	var direction := (hurtbox.global_position - global_position).normalized()
 	var target := hurtbox.owner_node
 	var attacker_enemy := source as EnemyBase

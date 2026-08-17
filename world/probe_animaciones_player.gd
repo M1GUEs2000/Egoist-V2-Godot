@@ -6,6 +6,11 @@ extends Node3D
 ## Mismo patron que probe_animaciones_ia: el probe decide cada fase de forma determinista
 ## (apaga el physics del Player y fuerza velocity/air_state/wall_slide a mano) y tickea el
 ## controlador directo antes de cada assert, asi ningun assert depende del orden de frames.
+##
+## Consecuencia de apagar el physics: `is_on_floor()` queda en false para siempre (no vuelve a correr
+## move_and_slide y el piso del escenario no tiene colision), asi que TODO golpe sale por el blend de
+## tren superior. Los asserts de clip de arma esperan el compuesto, no el nombre crudo — ver
+## _attack_clip_name.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 
@@ -185,24 +190,35 @@ func _run_jump() -> void:
 	await _hold(0.4)
 	_sections_done += 1
 
-# ---- Wall slide: Start -> Loop -> Exit (y desprenderse en el aire NO deja pose pegada) ----
+# ---- Wall slide: Start -> Loop (+ golpe solo torso) -> Exit; desprenderse NO deja pose pegada ----
 
 func _run_wall_slide() -> void:
 	_player.air_state = Player.AirState.AIRBORNE
 	_player.vertical_velocity = -1.0
-	_player.wall_slide.is_sliding = true
-	_player.wall_slide.wall_normal = Vector3(1.0, 0.0, 0.0)
-	_tick_controller()
+	_attach_wall(Vector3(1.0, 0.0, 0.0))
+	_tick_controller(1.0)
 	assert(_animation_player.current_animation == _clip(&"slide_start_animation"))
 	assert(absf(_visual.rotation.y) > 0.1)  # el maniqui roto hacia la pared, no al forward
 	print("PROBE animaciones_player=slide_entrada_rotado")
 	await _hold(_length(_clip(&"slide_start_animation")) + 0.1)
-	_tick_controller()
+	_tick_controller(1.0)
 	assert(_animation_player.current_animation == _clip(&"slide_loop_animation"))
 	print("PROBE animaciones_player=slide_loop")
 
+	# Golpe DESLIZANDO: sale la variante compuesta (torso atacando, piernas en el loop del slide) y el
+	# maniqui NO se endereza — sigue acostado contra el muro mientras dura el golpe.
+	_sword.play_visual_clip(Sword.ANIM_REGULAR_A, 0.0, -1.0, 0.4)
+	_tick_controller(1.0)
+	assert(_animation_player.current_animation == _wall_upper_clip(Sword.ANIM_REGULAR_A))
+	assert(absf(_visual.rotation.y) > 0.1)
+	print("PROBE animaciones_player=slide_golpe_solo_torso")
+	_sword.cancel_routines()
+	await _wait_override_release()
+	# Soltado el golpe, la capa del slide recupera el frame (nada de pose congelada en la pared).
+	assert(_animation_player.current_animation == _clip(&"slide_loop_animation"))
+
 	# Aterrizar deslizando: sale por Slide_Exit y la rotacion del maniqui vuelve a cero.
-	_player.wall_slide.is_sliding = false
+	_detach_wall()
 	_ground(Vector3.ZERO)
 	_tick_controller()
 	assert(_animation_player.current_animation == _clip(&"slide_exit_animation"))
@@ -215,12 +231,12 @@ func _run_wall_slide() -> void:
 	# Desprenderse en el aire: nada de Slide_Exit ni pose pegada, cae directo al loop de aire.
 	_player.air_state = Player.AirState.AIRBORNE
 	_player.vertical_velocity = -1.0
-	_player.wall_slide.is_sliding = true
-	_tick_controller()
+	_attach_wall(Vector3(1.0, 0.0, 0.0))
+	_tick_controller(1.0)
 	await _hold(_length(_clip(&"slide_start_animation")) + 0.1)
-	_tick_controller()
+	_tick_controller(1.0)
 	assert(_animation_player.current_animation == _clip(&"slide_loop_animation"))
-	_player.wall_slide.is_sliding = false
+	_detach_wall()
 	_player.vertical_velocity = -3.0
 	_tick_controller()
 	_tick_controller()  # 1er tick sale del slide; 2do re-entra a la capa de aire
@@ -235,7 +251,7 @@ func _run_sword() -> void:
 	# Ruta real completa: tap() -> run_attack_sequence -> _begin_sequence_step -> visual_clip_started.
 	_sword.tap(World.Slot.X)
 	_tick_controller()
-	assert(_animation_player.current_animation == Sword.ANIM_REGULAR_A)
+	assert(_animation_player.current_animation == _attack_clip_name(Sword.ANIM_REGULAR_A))
 	_assert_speed(_length(Sword.ANIM_REGULAR_A), _sword.tuning.swing_time)
 	print("PROBE animaciones_player=espada_tap_regular_a")
 	_sword.cancel_routines()
@@ -268,7 +284,7 @@ func _run_sword() -> void:
 	# X cargado: Sword_Dash completo escalado a la duracion del dash.
 	_sword.play_visual_clip(Sword.ANIM_DASH, 0.0, -1.0, 0.5)
 	_tick_controller()
-	assert(_animation_player.current_animation == Sword.ANIM_DASH)
+	assert(_animation_player.current_animation == _attack_clip_name(Sword.ANIM_DASH))
 	_assert_speed(_length(Sword.ANIM_DASH), 0.5)
 	print("PROBE animaciones_player=espada_x_cargado_dash")
 	await _hold(0.6)
@@ -281,7 +297,7 @@ func _run_sword() -> void:
 	var launcher_seconds := _step_seconds(launcher_sequence, launcher, _sword)
 	_sword.play_attack_clip(launcher, launcher_seconds)
 	_tick_controller()
-	assert(_animation_player.current_animation == launcher.clip)
+	assert(_animation_player.current_animation == _attack_clip_name(launcher.clip))
 	assert(_animation_player.current_animation_position >= launcher.start_time - 0.02)
 	_assert_speed(_clip_span(launcher), launcher_seconds)
 	print("PROBE animaciones_player=espada_y_cargado_launcher")
@@ -304,7 +320,7 @@ func _run_mace() -> void:
 	var step_1_seconds := _step_seconds(ground, step_1, _mace)
 	_mace.play_attack_clip(step_1, step_1_seconds)
 	_tick_controller()
-	assert(_animation_player.current_animation == step_1.clip)
+	assert(_animation_player.current_animation == _attack_clip_name(step_1.clip))
 	assert(_animation_player.current_animation_position <= step_1.end_time)
 	_assert_speed(_clip_span(step_1), step_1_seconds)
 	print("PROBE animaciones_player=mazo_paso_1")
@@ -344,7 +360,7 @@ func _run_mace() -> void:
 	var launcher := t.ground_y_sequence.steps[0].clip
 	_mace.play_attack_clip(launcher, 2.0)
 	_tick_controller()
-	assert(_animation_player.current_animation == launcher.clip)
+	assert(_animation_player.current_animation == _attack_clip_name(launcher.clip))
 	await _hold(0.3)
 	_mace.end_visual_clip()
 	_tick_controller()
@@ -361,7 +377,7 @@ func _run_interruptions() -> void:
 	# la pose queda congelada mientras dure el stun (mismo patron que el enemigo).
 	_sword.play_visual_clip(Sword.ANIM_DASH, 0.0, -1.0, 2.0)
 	_tick_controller()
-	assert(_animation_player.current_animation == Sword.ANIM_DASH)
+	assert(_animation_player.current_animation == _attack_clip_name(Sword.ANIM_DASH))
 	_player.stun.apply(1.0)
 	_tick_controller()
 	assert(is_equal_approx(_animation_player.speed_scale, 1.0))
@@ -399,7 +415,7 @@ func _run_interruptions() -> void:
 
 	_sword.play_visual_clip(Sword.ANIM_DASH, 0.0, -1.0, 2.0)
 	_tick_controller()
-	assert(_animation_player.current_animation == Sword.ANIM_DASH)
+	assert(_animation_player.current_animation == _attack_clip_name(Sword.ANIM_DASH))
 	_player.dash.is_dashing = true
 	_tick_controller()
 	assert(is_equal_approx(_animation_player.speed_scale, 1.0))
@@ -415,7 +431,7 @@ func _run_interruptions() -> void:
 	_tick_controller()
 	_sword.play_visual_clip(Sword.ANIM_DASH, 0.0, -1.0, 0.4)
 	_tick_controller()
-	assert(_animation_player.current_animation == Sword.ANIM_DASH)
+	assert(_animation_player.current_animation == _attack_clip_name(Sword.ANIM_DASH))
 	await _wait_override_release()
 	_tick_controller()
 	assert(_animation_player.current_animation == _clip(&"jump_loop_animation"))
@@ -423,7 +439,33 @@ func _run_interruptions() -> void:
 	_settle_on_ground()
 	_sections_done += 1
 
-# ---- Helpers ----
+# ---- Helpers (estado forzado del Player + lecturas del maniqui) ----
+
+## Contacto real con una pared. La capa visual se dispara por CONTACTO (`can_attach`/`contact_normal`,
+## la pose avisa que el enganche esta disponible antes de apretar el boton), no por `is_sliding`:
+## forzar solo el slide dejaba al probe pidiendole a la capa 2 un frame que nunca iba a tomar.
+func _attach_wall(normal: Vector3) -> void:
+	_player.wall_slide.is_sliding = true
+	_player.wall_slide.can_attach = true
+	_player.wall_slide.wall_normal = normal
+	_player.wall_slide.contact_normal = normal
+
+func _detach_wall() -> void:
+	_player.wall_slide.is_sliding = false
+	_player.wall_slide.can_attach = false
+	_player.wall_slide.contact_normal = Vector3.ZERO
+
+## Nombre del compuesto "solo torso" contra la pared que arma el controlador en runtime.
+func _wall_upper_clip(clip: StringName) -> StringName:
+	return StringName(String(clip) + "_WallUpper")
+
+## Clip que el controlador reproduce REALMENTE para un golpe. El probe apaga el physics del Player,
+## asi que `is_on_floor()` nunca vuelve a ser true (el piso del escenario no tiene colision y
+## move_and_slide no corre): todo golpe sale por el blend de tren superior, con el loop de salto
+## abajo. Comparar contra el nombre crudo del clip dejaba estos asserts fallando desde que existe
+## `air_upper_body_blend`.
+func _attack_clip_name(clip: StringName) -> StringName:
+	return StringName(String(clip) + "_AirUpper")
 
 ## Estado de suelo limpio: sin slide, sin caida, con la velocidad pedida.
 func _ground(velocity: Vector3) -> void:
@@ -482,8 +524,11 @@ func _step_seconds(sequence: AttackSequence, clip: AttackClip, weapon: WeaponBas
 func _clip(property: StringName) -> StringName:
 	return StringName(_controller.get(property))
 
-func _tick_controller() -> void:
-	_controller.call("_physics_process", 0.0)
+## El delta solo lo usa la orientacion contra la pared (se interpola por
+## wall_slide_orientation_blend_time). Por eso el default es 0.0 —ningun otro assert depende del
+## tiempo— y la seccion del wall slide tickea con un delta grande para completar el giro de una.
+func _tick_controller(delta := 0.0) -> void:
+	_controller.call("_physics_process", delta)
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root == null:

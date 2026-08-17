@@ -11,6 +11,7 @@ shader_type spatial;
 render_mode cull_back, specular_disabled;
 
 #include "res://visual/pixel_art/shaders/pixel_toon_light.gdshaderinc"
+#include "res://visual/camera_occlusion.gdshaderinc"
 
 uniform vec4 albedo_color : source_color = vec4(0.72, 0.72, 0.72, 1.0);
 uniform sampler2D albedo_texture : source_color, filter_nearest_mipmap, repeat_enable;
@@ -22,6 +23,12 @@ void vertex() {
 }
 
 void fragment() {
+	// Antes que nada: si esta pieza tapa al jugador, este pixel no existe (ver camera_occlusion).
+	if (camera_occlusion_cut(v_world, CAMERA_POSITION_WORLD,
+			pixel_toon_bayer(FRAGCOORD.xy, light_dither_pixel_size))) {
+		discard;
+	}
+
 	ALBEDO = albedo_color.rgb * texture(albedo_texture, UV).rgb;
 	EMISSION = emission_color.rgb * emission_energy;
 	ROUGHNESS = 1.0;

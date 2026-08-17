@@ -20,14 +20,14 @@ metadata/_custom_type_script = "uid://b0xd72invappo"
 script = ExtResource("4_tvo07")
 direction = 1
 distance = 5.0
-speed = 20.0
+speed = 25.0
 acceleration = 25.0
 stop_on = 15
 
 [sub_resource type="Resource" id="Resource_e1n1k"]
 script = ExtResource("4_tvo07")
 direction = 1
-distance = 3.0
+distance = 5.0
 speed = 25.0
 acceleration = 25.0
 stop_on = 15

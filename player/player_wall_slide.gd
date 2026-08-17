@@ -262,7 +262,6 @@ func update_after_move(horizontal_velocity: Vector3, input_dir: Vector3) -> void
 	_grace_until = World.now() + _body.tuning.wall_slide_release_grace
 	if not was_sliding:
 		_begin_slide(horizontal_velocity)
-		_restore_air_resources()
 		_set_smoke(true)
 	_set_impulse_surface(_find_wall_impulse_surface())
 	_update_arrow()
@@ -301,15 +300,17 @@ func _begin_slide(horizontal_velocity: Vector3) -> void:
 	# acelerar, que no es lo que nadie espera al mover esos knobs. Se aplana a "no acelera".
 	_slide_final_speed = maxf(_slide_final_speed, _slide_speed)
 
-## Engancharse a una pared RECARGA doble salto y airdash, igual que tocar suelo. La pared es un
-## apoyo: si la cadena entre muros dependiera de llegar con los recursos aereos intactos, encadenar
-## castigaria por haberlos usado para LLEGAR ahi. Se hace solo en el frame del enganche (no por
-## frame) y el enganche ya cuesta el pedido con el boton, asi que no es gratis: para recargar hay
-## que ejecutar el slide, no rozar el muro. El wall jump sigue sin consumir ni recargar nada — la
-## recarga es del enganche, no del rebote.
-func _restore_air_resources() -> void:
-	_body.restore_double_jump()
-	_body.restore_airdash()
+## Reproduce la entrada que habría tenido el slide si el sprint ya estuviera activo antes de tocar
+## el muro. El bloque se detecta después de move_and_slide, así que primero recupera el boost
+## horizontal de llegada y recién después vuelve a sembrar la rampa; _begin_slide aplica sobre esa
+## llegada todos los canales WALL_SLIDE_* ahora que PlayerSprint ya está a nivel pleno.
+func apply_sprint_boost_entry(horizontal_velocity: Vector3) -> void:
+	if _body == null or not is_sliding:
+		return
+	var boosted_entry := horizontal_velocity
+	boosted_entry.y = 0.0
+	boosted_entry *= _body.sprint_scale(PlayerSprint.MOVE_SPEED)
+	_begin_slide(boosted_entry)
 
 ## Toque del botón de wall slide. Solo ARMA el pedido: el enganche real lo resuelve
 ## update_after_move cuando además haya pared y empuje contra ella.

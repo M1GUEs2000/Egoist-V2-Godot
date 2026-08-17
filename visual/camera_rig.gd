@@ -37,8 +37,16 @@ class_name CameraRig extends Node3D
 
 @onready var _camera: Camera3D = $Camera3D
 
+enum SprintFovPhase { NONE, RESET, OPEN }
+
 var _snapped := false
 var _base_fov := 0.0
+## Multiplicador visual suavizado. El sprint de gameplay sigue respondiendo inmediatamente.
+var _sprint_fov_scale := 1.0
+var _sprint_fov_phase := SprintFovPhase.NONE
+var _sprint_fov_phase_elapsed := 0.0
+var _sprint_fov_phase_from := 1.0
+var _sprint_fov_signal_connected := false
 var _yaw_offset := 0.0
 var _yaw_step_input_held := false
 var _vertical_anchor := 0.0
@@ -87,7 +95,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_apply_orthographic_size()
 	var player := target as Player
-	_update_sprint_fov(player)
+	_connect_sprint_fov_signal(player)
+	_update_sprint_fov(delta, player)
 	_update_manual_height(delta, player)
 	var enemy: EnemyBase = null
 	if player != null and player.lock_on.is_locked:
@@ -99,9 +108,65 @@ func _physics_process(delta: float) -> void:
 	_update_shake(delta)
 
 ## El FOV es feedback visual del nivel de sprint, no una propiedad permanente del CameraTuning ni
-## de la escena. Se escala desde el valor con el que la Camera3D fue creada para no acumular cambios.
-func _update_sprint_fov(player: Player) -> void:
-	_camera.fov = _base_fov * (player.sprint_scale(PlayerSprint.CAMERA_FOV) if player != null else 1.0)
+## de la escena. Entrada y salida tienen tiempos propios; un bloque nuevo durante una cadena abre
+## un pulso RESET -> OPEN para que cada impacto vuelva a leerse aunque el sprint ya estuviera pleno.
+func _update_sprint_fov(delta: float, player: Player) -> void:
+	var block_boost_active := player != null and player.sprint != null \
+			and player.sprint.is_block_boost_active()
+	var target_scale := player.sprint_scale(PlayerSprint.CAMERA_FOV) if player != null else 1.0
+	var full_bonus := player.tuning.sprint_fov_bonus * 0.01 if player != null else 0.0
+	# El impacto abre/cierra rapido, pero luego la energia visual vuelve LINEALMENTE a neutral con el
+	# mismo reloj que gobierna el boost y las afterimages. Mantener contacto deja el ratio en 1;
+	# encadenar otro bloque lo reinicia sin introducir un segundo timer que pueda desincronizarse.
+	if block_boost_active:
+		target_scale = lerpf(1.0, 1.0 + full_bonus,
+				player.sprint.block_boost_remaining_ratio())
+	if _sprint_fov_phase != SprintFovPhase.NONE and not is_equal_approx(target_scale, 1.0):
+		_tick_sprint_fov_pulse(delta, target_scale)
+		_camera.fov = _base_fov * _sprint_fov_scale
+		return
+	_sprint_fov_phase = SprintFovPhase.NONE
+	if block_boost_active:
+		_sprint_fov_scale = target_scale
+		_camera.fov = _base_fov * _sprint_fov_scale
+		return
+	var duration := maxf(0.01, tuning.sprint_fov_impact_seconds \
+			if not is_equal_approx(target_scale, 1.0) else tuning.sprint_fov_release_seconds)
+	var scale_speed := absf(full_bonus) / duration
+	_sprint_fov_scale = target_scale if is_zero_approx(scale_speed) else move_toward(
+			_sprint_fov_scale, target_scale, scale_speed * delta)
+	_camera.fov = _base_fov * _sprint_fov_scale
+
+func _on_block_boost_activated() -> void:
+	_sprint_fov_phase_elapsed = 0.0
+	_sprint_fov_phase_from = _sprint_fov_scale
+	_sprint_fov_phase = SprintFovPhase.RESET \
+			if absf(_sprint_fov_scale - 1.0) > 0.001 else SprintFovPhase.OPEN
+
+func _connect_sprint_fov_signal(player: Player) -> void:
+	if _sprint_fov_signal_connected or player == null or player.sprint == null:
+		return
+	player.sprint.block_boost_activated.connect(_on_block_boost_activated)
+	_sprint_fov_signal_connected = true
+
+func _tick_sprint_fov_pulse(delta: float, target_scale: float) -> void:
+	_sprint_fov_phase_elapsed += delta
+	if _sprint_fov_phase == SprintFovPhase.RESET:
+		var reset_duration := maxf(0.01, tuning.sprint_fov_retrigger_reset_seconds)
+		var reset_t := clampf(_sprint_fov_phase_elapsed / reset_duration, 0.0, 1.0)
+		var smooth_reset := reset_t * reset_t * (3.0 - 2.0 * reset_t)
+		_sprint_fov_scale = lerpf(_sprint_fov_phase_from, 1.0, smooth_reset)
+		if reset_t >= 1.0:
+			_sprint_fov_phase = SprintFovPhase.OPEN
+			_sprint_fov_phase_elapsed = 0.0
+			_sprint_fov_phase_from = 1.0
+		return
+	var open_duration := maxf(0.01, tuning.sprint_fov_impact_seconds)
+	var open_t := clampf(_sprint_fov_phase_elapsed / open_duration, 0.0, 1.0)
+	var snappy_open := 1.0 - pow(1.0 - open_t, 3.0)
+	_sprint_fov_scale = lerpf(1.0, target_scale, snappy_open)
+	if open_t >= 1.0:
+		_sprint_fov_phase = SprintFovPhase.NONE
 
 ## En ortogonal, mover la camara no cambia el tamano en pantalla: el zoom lo controla `size`.
 ## Se actualiza en fisica para que editar el Resource durante play cambie el encuadre al instante.

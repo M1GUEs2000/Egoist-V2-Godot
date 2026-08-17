@@ -211,8 +211,12 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 ## `paid_meter` existe porque `with_meter` NO alcanza para saber si el gesto costo: en un cargado
 ## ese eje significa "solto en sweet spot", y el cargado paga su barra en las dos ramas. Los taps no
 ## lo pasan porque ahi si coinciden — `with_meter` ES el RT que ya se cobro.
+##
+## `max_chain_steps` (0 = sin tope) corta la cadena tras ese numero de golpes. Es del CONTEXTO en que
+## se ataca, no de la secuencia: la misma AttackSequence sale entera en el aire y recortada pegado a
+## la pared (ver PlayerTuning.wall_slide_attack_max_steps). Por eso no vive en el Resource.
 func run_attack_sequence(kind: StringName, sequence: AttackSequence,
-		with_meter := false, paid_meter := false) -> void:
+		with_meter := false, paid_meter := false, max_chain_steps := 0) -> void:
 	if sequence == null or sequence.steps.is_empty() or _attacker == null:
 		return
 	# Recovery post-cadena: completarla deja esta ventana muerta. Cortarla a mitad no la cobra.
@@ -275,6 +279,15 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		var step_end := World.now()
 
 		if finisher:
+			_combo_recovery_until = World.now() \
+					+ sequence.recovery_seconds(_weapon.combo_recovery())
+			break
+
+		# Tope por contexto (pegado a la pared): la cadena termina acá aunque queden pasos. El paso
+		# NO se marca como finisher — la coreografia de cierre (el spike al suelo del aereo) es del
+		# ultimo golpe declarado y no se hereda al golpe 2. Si cobra el recovery: la cadena se
+		# completo hasta donde este contexto la deja llegar, y sin el, tapear repite 1-2 sin costo.
+		if max_chain_steps > 0 and chain_step >= max_chain_steps:
 			_combo_recovery_until = World.now() \
 					+ sequence.recovery_seconds(_weapon.combo_recovery())
 			break

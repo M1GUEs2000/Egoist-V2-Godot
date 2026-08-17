@@ -60,6 +60,12 @@ signal finished
 	set(v):
 		brightness = v
 		_apply_look()
+## false conserva la paleta autorada y la multiplica (armas); true sustituye la paleta completa
+## manteniendo formas, curvas y timing (variante traversal del bloque de sprint).
+@export var replace_colors := false:
+	set(v):
+		replace_colors = v
+		_apply_look()
 
 ## Boton de tuning en editor, mismo patron que VfxMaceImpact/VfxRadialBurst.
 @warning_ignore("unused_private_class_variable")
@@ -129,8 +135,10 @@ func _apply_look() -> void:
 	_grab_materials()
 	for index in _layers.size():
 		var mat := _layers[index]
-		mat.set_shader_parameter(&"tint", _base_tints[index] * tint_color)
-		mat.set_shader_parameter(&"core_color", _base_cores[index] * core_tint)
+		mat.set_shader_parameter(&"tint", tint_color if replace_colors \
+				else _base_tints[index] * tint_color)
+		mat.set_shader_parameter(&"core_color", core_tint if replace_colors \
+				else _base_cores[index] * core_tint)
 		mat.set_shader_parameter(&"brightness", brightness)
 
 ## Lee un color del material tolerando que el parametro no este seteado todavia (devuelve blanco, que

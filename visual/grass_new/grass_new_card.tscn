@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cq3n8vkr2gyx1"]
 
-[ext_resource type="Material" path="res://visual/grass_new/grass_new_terrain_base_material.tres" id="1_grassnew"]
+[ext_resource type="Material" uid="uid://dh1f1twjq8q0c" path="res://visual/grass_new/grass_new_terrain_base_material.tres" id="1_grassnew"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_grassnew"]
 size = Vector2(0.4, 0.7)

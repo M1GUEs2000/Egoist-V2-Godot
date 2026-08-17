@@ -30,6 +30,18 @@ class_name PlayerTuning extends Resource
 # los valores de abajo. Todo lo demas de este Resource sigue siendo el BASE — con el sprint en 0 el
 # movimiento es identico al de siempre. Cada bono es un PORCENTAJE aplicado a sprint pleno: 40 = a
 # nivel 1 ese canal vale 1.4x, a nivel 0.5 vale 1.2x. En 0 el canal no participa del sprint.
+## Interruptor temporal del sprint manual. false desvincula `meter_button` sin borrar el modulo,
+## sus canales ni su tuning; los bloques `sprint_boost` pueden seguir activandolo.
+@export var sprint_input_enabled := false
+## Segundos que el boost permanece después de dejar de tocar una celda `sprint_boost`. Mientras
+## exista contacto caminando o en wall slide, la ventana se sostiene y todavía no empieza a vencer.
+@export_range(0.0, 10.0, 0.05) var sprint_block_boost_duration := 1.0
+## Descarga visual one-shot al cobrar el bloque. Reusa el contrato de VfxInjector.
+@export var sprint_block_vfx: PackedScene
+## Centro del cuerpo: los aros quedan atrás en el mundo mientras el Player sale disparado.
+@export var sprint_block_vfx_offset := Vector3(0.0, 0.9, 0.0)
+@export_range(0.1, 5.0, 0.05) var sprint_block_vfx_scale := 1.0
+@export_range(1.0, 60.0, 0.1) var sprint_block_vfx_brightness := 45.82
 ## Segundos de boton sostenido para pasar de sprint 0 a pleno. Mas bajo = arranca lanzado enseguida.
 @export var sprint_charge_seconds := 1.2
 ## Segundos en volver de sprint pleno a 0 al soltar el boton. Corre igual en tierra que en el aire:
@@ -45,6 +57,9 @@ class_name PlayerTuning extends Resource
 @export var sprint_requires_move_input := true
 ## Bono % a la velocidad horizontal en tierra (move_speed). Es el canal que mas se siente.
 @export_range(0.0, 300.0, 1.0) var sprint_move_speed_bonus := 40.0
+## Bono % a la distancia del dash iniciado mientras el sprint esta activo. Conserva la duracion
+## base del dash, asi que aumentar distancia tambien hace mas fuerte su desplazamiento.
+@export_range(0.0, 300.0, 1.0) var sprint_dash_distance_bonus := 25.0
 ## Bono % a la ALTURA de cuspide del salto y del doble salto (min y max por igual).
 @export_range(0.0, 300.0, 1.0) var sprint_jump_height_bonus := 20.0
 ## Bono % al AVANCE horizontal del salto, aparte de la altura. Alarga el arco sin subirlo mas.
@@ -70,9 +85,9 @@ class_name PlayerTuning extends Resource
 ## techo, asi que si este bono queda por debajo de los de wall jump / impulse, el recorte se los
 ## come y el sprint no se nota en las cadenas largas. Regla: dejarlo >= al mayor de esos dos.
 @export_range(0.0, 300.0, 1.0) var sprint_momentum_max_bonus := 40.0
-## Bono % al FOV base de la camara. Se interpola con el nivel del sprint: 10 = 60 grados pasa a
-## 66 con sprint pleno. El CameraRig conserva su FOV base y solo aplica este multiplicador visual.
-@export_range(0.0, 100.0, 1.0) var sprint_fov_bonus := 10.0
+## Cambio % al FOV base de la camara. Se interpola con el nivel del sprint: 10 convierte 60 grados
+## en 66 y -10 en 54. El limite negativo evita llegar a un FOV nulo.
+@export_range(-90.0, 100.0, 1.0) var sprint_fov_bonus := 10.0
 
 @export_group("Jump")
 ## Altura de cuspide con un toque corto, en metros. Un tap suelta una parabola baja.
@@ -87,6 +102,10 @@ class_name PlayerTuning extends Resource
 @export var jump_duration := 0.85
 ## Segundos de hold para pasar de altura minima a maxima. El salto despega al soltar el boton.
 @export var jump_hold_time := 0.25
+## Ventana de gracia (coyote) tras caerse de un borde en la que saltar sigue contando como salto de
+## piso, en segundos. Protege el doble salto: dentro de la ventana el salto no lo consume. Solo se
+## abre al caerse; irse del suelo saltando o impulsado no la arma. 0 = sin gracia.
+@export var jump_coyote_time := 0.12
 ## Porcentaje del arco en que se libera el control aereo. 0 = inmediatamente; 50 = cuspide; 100 = al aterrizar.
 @export_range(0.0, 100.0, 1.0) var jump_control_release_percent := 45.0
 ## Cuanto se frena el avance horizontal en la cuspide. 0 = sin freno; mas alto = mas tiempo de reaccion; 1 = se detiene.
@@ -221,6 +240,11 @@ class_name PlayerTuning extends Resource
 ## DEBUG: muestra una flecha de ~2 m mientras deslizás, apuntando al ángulo al que te va a lanzar el
 ## wall jump ahora mismo (ayuda visual para tunear). Apagar para jugar limpio.
 @export var wall_slide_show_jump_arrow := true
+## Cuántos golpes del combo AÉREO se pueden encadenar pegado a la pared (0 = sin tope, la cadena
+## entera). Atacar desde el muro es un recurso de tránsito, no el lugar donde se cierra un combo: con
+## el tope en 2 salen los dos primeros golpes y la cadena corta ahí, sin llegar al finisher que
+## spikea o empuja. Vive acá y no en el arma porque es una regla del wall slide: vale para cualquiera.
+@export_range(0, 8, 1) var wall_slide_attack_max_steps := 2
 
 @export_group("Enemy bounce")
 ## Impulso vertical del rebote sobre enemigos (m/s). Encadenar enemigos no aumenta esta altura.
@@ -490,6 +514,13 @@ class_name PlayerTuning extends Resource
 ## trayecto: lo suelta al despegar y se corta, así el humo dice "arranqué" en vez de "me estoy
 ## moviendo". 0 lo apaga del todo fuera del sprint.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var run_dust_burst_duration := 0.35
+## Metros de avance entre pisadas: cada vez que el jugador recorre esta distancia en el suelo suelta
+## el puff chico del emisor StepSmoke. Se mide en DISTANCIA y no en tiempo para que la cadencia
+## acelere sola con la velocidad (sprint incluido) en vez de desincronizarse. 0 apaga las pisadas.
+@export_range(0.0, 8.0, 0.1, "suffix:m") var run_step_smoke_distance := 2.0
+## Velocidad de CAÍDA mínima (m/s) para que el aterrizaje levante polvo (emisor LandSmoke). Por
+## debajo no sale nada: bajar un bordillo o un escalón no es un impacto y no debería anunciarse.
+@export_range(0.0, 40.0, 0.5, "suffix:m/s") var land_smoke_min_fall_speed := 8.0
 
 # SILUETAS DEL SPRINT (ver visual/mesh_afterimages.gd). El resto de su look vive en su propio
 # .tres — acá solo queda CUÁNDO arrancan, que es lo único que depende del nivel de sprint.
@@ -525,6 +556,15 @@ class_name PlayerTuning extends Resource
 ## ventana. El desgaste queda como idea futura del Floater. duration 0 = cargar en aire no sostiene;
 ## fall_scale 0 = hold total, 0.15 = deriva lenta (como el air stall). Ver combat/floater.gd.
 @export var air_charge_floater: FloaterSettings
+
+@export_group("Animacion")
+## Cuadros por segundo a los que se MUESTREA el maniqui del player (stop-motion). El juego sigue
+## corriendo a su framerate: lo unico que cambia es cada cuanto se recalcula la pose del esqueleto,
+## asi que la animacion salta de pose en pose en vez de interpolar suave (el look escalonado de
+## Direccion de Arte). No altera la duracion de ningun clip ni la ventana de dano de un golpe: el
+## arma sigue midiendo su tiempo aparte. 12 = cine de animacion, 24 = apenas perceptible,
+## 0 = apagado (interpolacion suave frame a frame, comportamiento historico).
+@export_range(0.0, 60.0, 1.0) var animation_fps := 0.0
 
 @export_group("Mover maintain_animation")
 ## Segundos que se mantiene visible la animacion del ataque despues de terminar un Mover con

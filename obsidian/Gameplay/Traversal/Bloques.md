@@ -18,6 +18,17 @@ Objetos golpeables de traversal.
 | Traversal block | `TraversalBlock` | Bloque componible: launch/bump, dash, meter, maldicion y/o world switch por exports. |
 | Breakable wall | `BreakOnDeath` + `Health` | Desaparece al romperse. |
 | Spike wall | `SpikeWall` | Stun PUSH + rebote, restaura doble salto y airdash. Existe en los dos mundos. |
+| Sprint boost | item GridMap `sprint_boost` + `PlayerSprint` | Da sprint pleno gratuito durante 1 s al tocarlo caminando o en wall slide; no se activa en aire libre. |
+
+## Sprint boost
+
+Celda cubica de 2 m, color celeste de meter (`World.COLOR_TRAVERSAL_METER`), disponible en
+`prototipadoV5.meshlib`, `prototipadov2.meshlib` y en la libreria chica
+`sprint_boost.meshlib`. `PlayerSprint` la reconoce por el nombre del item en la colision real del
+`GridMap`, por lo que la misma pieza funciona horizontal o rotada como muro sin `Area3D` por celda.
+
+El nivel actual contiene `SprintBoostTest`, un GridMap de una celda cerca del spawn para probarlo.
+Duracion en `PlayerTuning.sprint_block_boost_duration` (1 s). Ver [[Sprint#Bloque sprint boost]].
 
 ## Traversal block
 

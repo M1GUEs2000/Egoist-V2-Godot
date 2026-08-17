@@ -14,8 +14,13 @@ hito: H1
 
 Modulo componible `PlayerSprint` (nodo hijo `Sprint` del player). Tuning en `PlayerTuning` grupo `Sprint`.
 
-> [!important] El sprint es una funcion del meter button, no un boton propio
-> Se activa con `meter_button` (RT), el mismo boton que refuerza los taps direccionales de arma.
+> [!warning] Input manual desactivado temporalmente
+> `PlayerTuning.sprint_input_enabled = false` desvincula el sprint de `meter_button` sin borrar el
+> modulo, sus canales ni sus `.tres`. El boton conserva sus funciones de combate. Para devolver el
+> sprint manual basta prender ese knob.
+>
+> Cuando vuelva, sigue siendo una funcion del meter button, no un boton propio: se activa con
+> `meter_button` (RT), el mismo boton que refuerza los taps direccionales de arma.
 > No es "el boton de correr": es el boton de **gastar meter**, y correr es una de sus dos funciones
 > (la otra es de combate, ver [[Meter]] > El meter button). Sostenerlo moviendose paga las dos cosas
 > a la vez. *(2026-07-28: el input action se llamaba `sprint`)*
@@ -33,6 +38,19 @@ wall slide y stuns conservan su velocidad propia.
 - `sprint_requires_move_input`: si `true`, frenar en seco corta la carga aunque se sostenga el boton.
 - El stun lo tira a **cero de golpe** (`cancel()`): comerse un golpe apaga la carrera.
 - **Cuesta meter mientras esta encendido** (nivel > 0), no solo mientras se carga: el tramo de decay todavia da bono, asi que todavia paga.
+
+## Bloque sprint boost
+
+El item `sprint_boost` de las MeshLibraries activa el mismo `PlayerSprint` a nivel pleno durante
+`sprint_block_boost_duration` (1 s). No copia velocidades: todos los canales de esta nota siguen
+siendo la unica fuente del efecto.
+
+- Se activa una vez por contacto al caminar sobre la celda o tocarla durante [[Wall Slide y Wall Jump]].
+- Atravesarla en salto o caida libre no activa nada; si se entra en wall slide contra ella, si.
+- La ventana del bloque es gratuita: no drena meter y al vencer cae a 0 sin pasar por el decay cobrado.
+- Salir y volver a tocar la misma celda permite reactivarla.
+- La reconoce por nombre `PlayerSprint.update_after_move()` leyendo las colisiones del `GridMap`.
+- Color: `World.COLOR_TRAVERSAL_METER`; el generador es `tools/add_sprint_boost_tile.gd`.
 
 ## Regla 1 — Sostener el boton es lo unico que lo mantiene
 

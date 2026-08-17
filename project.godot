@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Egoist v2"
-run/main_scene="uid://dtok68lbldq35"
+run/main_scene="uid://v8rs8ylkroqp"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -245,4 +245,28 @@ cloud_shadow_min={
 light_direction={
 "type": "vec3",
 "value": Vector3(0, -1, 0)
+}
+occlusion_camera={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+occlusion_target={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+occlusion_radius={
+"type": "float",
+"value": 2.0
+}
+occlusion_softness={
+"type": "float",
+"value": 0.45
+}
+occlusion_taper={
+"type": "float",
+"value": 2.0
+}
+occlusion_strength={
+"type": "float",
+"value": 0.0
 }

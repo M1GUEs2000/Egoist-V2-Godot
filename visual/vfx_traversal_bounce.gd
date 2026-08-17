@@ -15,6 +15,8 @@ signal finished
 @export var streak_max_length := 1.15
 ## Brillo HDR del blanco; el WorldEnvironment se encarga del bloom.
 @export_range(1.0, 12.0, 0.1) var brightness := 4.5
+## Blanco conserva el impacto común; VfxInjector lo reemplaza para variantes como sprint_boost.
+@export var tint_color := Color.WHITE
 
 @onready var _core: MeshInstance3D = $Core
 @onready var _sparks: GPUParticles3D = $Sparks
@@ -41,6 +43,7 @@ func play() -> void:
 	if _tween != null:
 		_tween.kill()
 	_build_streaks()
+	_apply_tint()
 	_core.visible = true
 	_core.scale = Vector3.ONE * 0.12
 	if _sparks != null:
@@ -61,9 +64,9 @@ func _build_streaks() -> void:
 	_streak_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_streak_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_streak_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_streak_material.albedo_color = Color.WHITE
+	_streak_material.albedo_color = tint_color
 	_streak_material.emission_enabled = true
-	_streak_material.emission = Color.WHITE
+	_streak_material.emission = tint_color
 	_streak_material.emission_energy_multiplier = brightness
 	_streak_material.disable_receive_shadows = true
 	for index in streak_count:
@@ -88,6 +91,23 @@ func _build_streaks() -> void:
 		pivot.add_child(cone)
 		_streaks.append(pivot)
 
+func _apply_tint() -> void:
+	if _streak_material != null:
+		_streak_material.emission = tint_color
+	if _core_material != null:
+		_core_material.emission_enabled = true
+		_core_material.emission = tint_color
+	if _sparks != null:
+		var quad := _sparks.draw_pass_1 as QuadMesh
+		var spark_material: StandardMaterial3D
+		if quad != null:
+			spark_material = quad.material as StandardMaterial3D
+		if spark_material != null:
+			spark_material.albedo_color = tint_color
+			spark_material.emission_enabled = true
+			spark_material.emission = tint_color
+			spark_material.emission_energy_multiplier = brightness
+
 func _apply_progress(progress: float) -> void:
 	var expand := lerpf(0.08, 1.0, sin(progress * PI * 0.5))
 	for streak in _streaks:
@@ -96,10 +116,10 @@ func _apply_progress(progress: float) -> void:
 		_core.scale = Vector3.ONE * lerpf(0.12, 0.62, sin(progress * PI))
 	var alpha := pow(1.0 - progress, 1.8)
 	if _streak_material != null:
-		_streak_material.albedo_color = Color(1.0, 1.0, 1.0, alpha)
+		_streak_material.albedo_color = Color(tint_color, alpha)
 		_streak_material.emission_energy_multiplier = brightness * alpha
 	if _core_material != null:
-		_core_material.albedo_color = Color(1.0, 1.0, 1.0, alpha)
+		_core_material.albedo_color = Color(tint_color, alpha)
 		_core_material.emission_energy_multiplier = brightness * alpha
 
 func _finish() -> void:

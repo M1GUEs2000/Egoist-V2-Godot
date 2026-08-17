@@ -14,6 +14,7 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 
 ## Tareas
 
+- [t] Atacar desde la pared: golpe solo de torso sobre el loop del wall slide (el maniqui no se despega del muro) y tope de los dos primeros golpes del combo aereo — [[Wall Slide y Wall Jump]] [[Player]]
 - [ ] Definir que pasa tras la muerte del player (hoy solo estado global) — [[Combate]]
 - [ ] Rediseñar el HUD de combate: armas, meter, combo y cooldowns — [[Combate]]
 - [x] Decidir el knockback de golpes normales — [[Combate]] ✅ 2026-08-04
@@ -37,7 +38,7 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 - [x] Stun universal + spike wall: probar en player y enemigos — [[Stun]] [[Combate]] ✅ 2026-08-04
 - [t] Enemigo de world switch: probar latido, fogonazo de muerte y su costo (vida/stun) jugando — [[Afiliacion de Mundo]] [[World Switch]]
 - [t] Combo entre dos armas: verificar sin daño fantasma por cancel_routines — [[Combate]]
-- [ ] Corregir la propiedad de las señales de Mover: al iniciar un recorrido nuevo, `mover_cancelled(SUPERSEDED)` del recorrido reemplazado no debe quemar los slots diferidos ni cerrar el bookkeeping del `AttackMovementProfile` nuevo — [[Mover y Floater]] [[Espada]] [[Combate]]
+- [x] Corregir la propiedad de las señales de Mover: al iniciar un recorrido nuevo, `mover_cancelled(SUPERSEDED)` del recorrido reemplazado no debe quemar los slots diferidos ni cerrar el bookkeeping del `AttackMovementProfile` nuevo — [[Mover y Floater]] [[Espada]] [[Combate]] ✅ 2026-08-14
 - [x] Hacer que `PlayerCombat.cancel_input()` descarte el press/cargado sin ejecutarlo al recibir stun o volver al spawn; hoy delega en `InputBuffer.release()` y puede disparar el hold cancelado — [[Input Feel]] [[Stun]] [[Combate]] ✅ 2026-08-04
 - [x] Impedir que se empiece a cargar otro ataque mientras sigue ejecutándose un cargado; además, proteger el cierre tardío de la Y cargada aérea para que una rutina anterior no apague el estado de otra — [[Input Feel]] [[Espada]] [[Combate]] ✅ 2026-08-04
 - [t] Occlusion fade de camara: tunear feel/valores — [[Occlusion Fade de Camara]]
@@ -69,7 +70,7 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 - [ ] Retirar el fallback FSM de GroundedEnemy (use_simple_fsm + _update_fsm / _process_*): LimboAI es el backend unico — [[IA]]
 - [f] Lock-on vertical: ultimos detalles de rango/angulo/reticle para enemigos aereos + indicador de aterrizaje del target cuando corresponda — [[Lock On]] [[Landing Indicator]]
 - [f] Bloques traversal: probar combinaciones, glow por proximidad e impulsos — [[Bloques]]
-- [f] Arreglar el tap adelante y atras: debe dispararse solo con el input del tap, no cuando el joystick pasa por esa direccion al dar una vuelta — [[Input Feel]] [[Movimiento Base]]
+- [x] Arreglar el tap adelante y atras: debe dispararse solo con el input del tap, no cuando el joystick pasa por esa direccion al dar una vuelta — [[Input Feel]] [[Movimiento Base]] ✅ 2026-08-14
 - [f] Agrandar la hitbox del rebote en enemigos — [[Rebote en Enemigos]]
 - [t] Convertir el sprint en estado de velocidad: sostener el boton para mantenerlo y que consuma meter mientras dura, en vez de cargar y quedar activo gratis. HECHO (2026-07-28): ademas se descongelo el nivel en el aire, asi soltar apaga la carrera en pleno salto. Falta tunear jugando `sprint_meter_drain_per_second` (hoy 0.1 = 10% del meter por segundo) y sentir como quedaron las cadenas de paredes, que antes heredaban el nivel congelado del despegue — [[Sprint]] [[Meter]]
 - [t] Meter por arma: la ganancia por golpe/kill salio de `PlayerTuning` y vive en el `.tres` de cada arma. Espada y Mazo quedaron con los valores viejos, asi que falta separarlos de verdad — el Mazo pega mas lento, decidir si compensa con mas ganancia por golpe o si eso es su identidad — [[Meter]] [[Espada]] [[Mazo]]
@@ -79,7 +80,7 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 - [x] Verificar headless los cambios de meter/sprint del 2026-07-28: se commitearon sin `--import` (no habia Godot en la maquina) — [[Meter]] ✅ 2026-08-14
 - [f] Tunear valores finales de wall slide, wall impulse y sprint — [[Wall Slide y Wall Jump]] [[Sprint]]
 - [x] Arreglar las pendientes al BAJAR: NO era el snap (0.6 alcanza) ni `floor_max_angle` (las rampas llegan a 43.6°, tope 45°) ni el Terrain3D. Medido con sonda en `lvl1-003`: bajando, `move_and_slide` termina el frame despegado y no registra colision — el piso lo repone `apply_floor_snap`, que no deja entrada, asi que `World.on_solid_floor` veia la lista vacia y devolvia false ~la mitad de los frames mientras `is_on_floor()` decia true. Eso ponia `air_state` en AIRBORNE intermitente: pose aerea parpadeante, salto en pendiente sin poder cargarse (salia aereo al maximo) y step-up muerto. Quieto en la misma rampa nunca fallaba. Fix: lista vacia = suelo real. Aprobado jugando; los enemigos heredan el arreglo via `GroundLocomotion` — [[Movimiento Base]] [[Traversal]] ✅ 2026-08-14
-- [ ] Ver por que los traversal blocks no iluminan al terreno ni al cesped: su luz/glow de proximidad no llega al Terrain3D ni al shader del cesped nuevo. Revisar si el cesped y el terreno responden a luces puntuales o si el toon shader las descarta — [[Bloques]] [[Cesped]] [[VFX]]
+- [x] Ver por que los traversal blocks no iluminan al terreno ni al cesped: su luz/glow de proximidad no llega al Terrain3D ni al shader del cesped nuevo. Revisar si el cesped y el terreno responden a luces puntuales o si el toon shader las descarta — [[Bloques]] [[Cesped]] [[VFX]] ✅ 2026-08-14
 - [x] Fundacion tecnica Godot: proyecto 4.7, autoloads, estructura feature-based, Health/Hurtbox/Hitbox, tuning — [[Arquitectura Godot]]
 - [x] Particulas greybox: polvo al correr, polvo wall-slide y dash brillante — [[Movimiento Base]]
 - [x] Precedencia rebote-vs-slam del Mazo — [[Rebote en Enemigos]] [[Mazo]]

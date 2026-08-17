@@ -11,8 +11,28 @@ class_name MeshAfterimagesTuning extends Resource
 ## ya dice "este golpe costo barra" mientras el golpe sale: las siluetas y el arco de la hoja salen
 ## del mismo gesto, asi que salen del mismo color y se leen como una sola cosa.
 @export var tint := Color(0.93333334, 0.0, 0.3529412)
+## La cola sale en BANDAS de dos colores en vez de un color plano. Cada silueta nace con un color
+## fijo que sale de su lugar en la tanda —no de su edad— asi que el gradiente se lee a lo largo del
+## recorrido y cada silueta conserva el suyo hasta apagarse. Apagado por default: un perfil que no
+## lo pida se ve exactamente igual que antes.
+@export var gradient_enabled := false
+## El segundo color de la banda. Es una COPIA del valor, no una lectura de su fuente: un perfil que
+## leyera la constante no se podria sacar de la familia despues (misma regla que `tint`, ver la
+## boveda, Afterimages > Dos colores).
+@export var gradient_tint := Color(0.101960786, 0.8509804, 1.0)
+## Cuantas siluetas tarda el color en ir de `tint` a `gradient_tint`. Va y VUELVE: con 3 son tres
+## siluetas para llegar y otras tres para volver, o sea bandas de seis. Es un largo en SILUETAS, no
+## en tiempo — bajar `snapshot_interval` hace las bandas mas finas sin tocar esto.
+@export_range(1, 16, 1, "suffix:siluetas") var gradient_span := 3
 ## Multiplicador general del color. Por encima de 1 entra al bloom del mundo (su umbral HDR es 1.0).
 @export_range(0.0, 8.0, 0.05) var brightness := 1.6
+## Hace que las siluetas nuevas nazcan segun la energia restante enviada por su fuente. En el
+## bloque de sprint es 1 al tocarlo y baja durante `sprint_block_boost_duration`.
+@export var brightness_follows_source := false
+## Hace que cada silueta nazca con `brightness` y pierda energía durante su propio fade.
+@export var brightness_fade_enabled := false
+## Brillo final como fraccion del inicial, tanto para el drenaje de fuente como para el fade local.
+@export_range(0.0, 1.0, 0.05) var brightness_end_scale := 0.25
 ## Cuanto MAS brilla el contorno que el cuerpo. Es el knob principal de "se ve la silueta".
 @export_range(0.0, 8.0, 0.05) var rim_boost := 1.4
 ## Cuanto se cierra el contorno sobre la silueta. Mas alto = anillo mas fino y pegado al borde.

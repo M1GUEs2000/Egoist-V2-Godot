@@ -20,6 +20,19 @@ class_name VfxInjector
 static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale := 1.0,
 		tint := false, primary := Color.WHITE, secondary := Color.WHITE, emission := 1.0,
 		aim := Vector3.ZERO, duration_scale := 1.0, length_scale := 1.0) -> void:
+	_spawn_impact_internal(scene, parent, at, scale, tint, primary, secondary, emission,
+			aim, duration_scale, length_scale, false)
+
+## Variante para reutilizar la FORMA de un efecto autorado reemplazando por completo su paleta.
+## El spawn normal conserva su firma y su multiplicación de color para no alterar armas existentes.
+static func spawn_impact_recolored(scene: PackedScene, parent: Node, at: Vector3, scale: float,
+		primary: Color, secondary: Color, emission: float) -> void:
+	_spawn_impact_internal(scene, parent, at, scale, true, primary, secondary, emission,
+			Vector3.ZERO, 1.0, 1.0, true)
+
+static func _spawn_impact_internal(scene: PackedScene, parent: Node, at: Vector3, scale: float,
+		tint: bool, primary: Color, secondary: Color, emission: float, aim: Vector3,
+		duration_scale: float, length_scale: float, replace_colors: bool) -> void:
 	if scene == null or parent == null:
 		return
 	var vfx := scene.instantiate()
@@ -30,7 +43,11 @@ static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale :=
 		_aim_at(n, at, aim)
 		# La escala va DESPUES del look_at: look_at reconstruye la basis ortonormal y se la comeria.
 		n.scale = Vector3.ONE * scale
+	if replace_colors and "replace_colors" in vfx:
+		vfx.set("replace_colors", true)
 	apply_look(vfx, tint, primary, secondary, emission)
+	if replace_colors and "core_tint" in vfx:
+		vfx.set("core_tint", secondary)
 	if duration_scale != 1.0 and "duration" in vfx:
 		vfx.set("duration", float(vfx.get("duration")) * duration_scale)
 	# `slash_width` es el eje del LARGO del tajo, no su grosor: en el shader la Y del nodo escala

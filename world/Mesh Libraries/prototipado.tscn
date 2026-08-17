@@ -624,6 +624,20 @@ uv1_triplanar = true
 albedo_texture = ExtResource("86_h4v6v")
 uv1_triplanar = true
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sprint_boost"]
+albedo_color = Color(0.75686276, 0.99607843, 0.101960786, 1)
+roughness = 0.35
+emission_enabled = true
+emission = Color(0.5764706, 0.75686276, 0.078431375, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost"]
+material = SubResource("StandardMaterial3D_sprint_boost")
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost"]
+size = Vector3(2, 2, 2)
+
 [node name="Prototipado" type="Node3D" unique_id=1476556943]
 
 [node name="bridge2" parent="." unique_id=655100524 instance=ExtResource("1_4udpb")]
@@ -1326,3 +1340,13 @@ surface_material_override/0 = ExtResource("88_5p2ws")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="wall door_dead/Wall door_dead/StaticBody3D" unique_id=814586678]
 shape = SubResource("ConcavePolygonShape3D_b67qe")
+
+[node name="sprint_boost" type="Node3D" parent="." unique_id=1653361329]
+
+[node name="SprintBoost" type="MeshInstance3D" parent="sprint_boost" unique_id=1225921880]
+mesh = SubResource("BoxMesh_sprint_boost")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost/SprintBoost" unique_id=354732556]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost/SprintBoost/StaticBody3D" unique_id=1642516478]
+shape = SubResource("BoxShape3D_sprint_boost")

@@ -22,6 +22,10 @@ const LAUNCH_RISE_TIME := 0.15
 ## reusa un color de mundo, o choca con el bloque de world switch que apunta a ese mundo.
 ## Tuneable en el inspector: data/world_colors_tuning.tres (WorldColorsTuning).
 static var colors_tuning: WorldColorsTuning = preload("res://data/world_colors_tuning.tres")
+## Colores de PRESENTACION que no salen de la afiliacion de mundo ni de un arma (hoy: el azul del
+## meter en el HUD). Mismo patron que colors_tuning, otro recurso porque WorldColorsTuning es solo
+## vivo/muerto. Tuneable en el inspector: data/visual_tuning.tres (VisualTuning).
+static var visual_tuning: VisualTuning = preload("res://data/visual_tuning.tres")
 ## Launch/bump tiene color PROPIO (rojo), NO el del mundo vivo. Si usara COLOR_LIVING
 ## chocaría con el bloque de world switch al vivo (que ya usa el color del mundo destino).
 const COLOR_TRAVERSAL_LAUNCH := Color(0.9, 0.1, 0.08)

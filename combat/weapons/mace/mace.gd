@@ -103,7 +103,9 @@ func _tap_combo() -> void:
 	if is_attack_input_locked():
 		return
 	reset_hit_profile()
-	run_attack_sequence(kind, _t().air_combo if airborne else _t().ground_combo)
+	# El tope solo existe pegado a la pared (0 en todo lo demás): ver wall_slide_chain_cap.
+	run_attack_sequence(kind, _t().air_combo if airborne else _t().ground_combo, false, false,
+			wall_slide_chain_cap())
 
 # ---- Personalidad X: cargado (vueltas, 3 niveles) ----
 

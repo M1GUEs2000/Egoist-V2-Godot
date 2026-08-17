@@ -83,6 +83,30 @@ Trepar esta acotado **por construccion**: se sube acelerando hasta `final_speed`
 - Durante `wall_slide_wall_jump_lock_time` el rebote manda: input de movimiento y re-agarre quedan bloqueados; el lock se corta al tocar suelo.
 - **Flecha de debug** (`wall_slide_show_jump_arrow`): mientras se desliza, una flecha de ~2 m apunta al angulo real de lanzamiento segun la velocidad del momento.
 
+## Atacar desde la pared
+
+Se puede golpear deslizando, pero la pared **no es donde se cierra un combo**:
+
+- **Solo los dos primeros golpes del combo aéreo** (`wall_slide_attack_max_steps`, en `PlayerTuning`).
+  La cadena corta ahí y no llega a su finisher — nada de spikear al suelo ni empujar desde el muro.
+  El corte cobra el recovery del combo, así que tampoco se puede repetir 1-2 a repetición.
+- El tope se lee **al arrancar** la cadena: llegar a una pared a mitad de un combo aéreo no lo
+  recorta, y despegarse no lo alarga. En tierra no existe.
+- La regla es del wall slide, no del arma: vale para cualquier arma con combo aéreo (Espada y Mazo).
+  El motor la recibe como `max_chain_steps` de `run_attack_sequence` — es contexto, no dato de la
+  `AttackSequence`, que sale entera en el aire libre.
+- **Visualmente el golpe solo mueve el torso**: las piernas siguen el loop del slide y el maniquí
+  no se despega del muro mientras pega (ver [[Player]] > Golpes por mitades de cuerpo).
+
+La condición de las dos cosas es el **contacto** (`can_attach`), la misma que enciende la pose contra
+la pared: lo que el maniquí muestra y lo que el combo deja hacer no se contradicen. *(2026-08-16)*
+
+> [!note] El golpe ya no tira el slide
+> El segundo golpe del combo aéreo cortaba el wall slide: su paso pide un `MoverSettings` de **solo
+> hang** (`only_floater`), y `Player.request_mover` cancelaba los slides leyendo un `mode` que un
+> `only_floater` ignora — quedaba en su default `TOTAL`. El paso 1 se salvaba solo porque su `.tres`
+> arrastra un `mode = 1` viejo. Ver [[Mover y Floater]] > Reglas de autoridad. *(2026-08-16)*
+
 ## Feedback visual
 
 - Humo mientras se desliza: emisor `WallSlideSmoke` (`SmokeStylizedVFX`) hijo del player, que `PlayerWallSlide` prende/apaga al entrar y salir del slide. Sus nubes usan coordenadas de mundo, por lo que terminan de disolverse en la pared cuando el player se despega.

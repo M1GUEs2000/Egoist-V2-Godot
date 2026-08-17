@@ -21,6 +21,7 @@ enum FinishReason {
 	FLOOR,     # toco piso (stop_on FLOOR)
 	WALL,      # choco pared (stop_on WALL)
 	HIT,       # el duenio recibio un golpe (stop_on HIT)
+	BLOCKED,   # la geometria le corto el paso y el recorrido dejo de avanzar (ver _tick_blocked)
 }
 
 ## Por que se aborto el recorrido antes de completarse.
@@ -31,6 +32,14 @@ enum CancelReason {
 	ATTACK_RULE, # una regla del ataque lo corto
 }
 
+## Fraccion del avance INTENTADO en el frame por debajo de la cual se considera que el recorrido no
+## avanza. No es cero puro: un roce contra geometria deja un desplazamiento minusculo que igual es
+## estar trabado.
+const BLOCKED_PROGRESS_RATIO := 0.1
+## Frames consecutivos sin avance que hacen falta para cortar. Mas de uno para no matar un recorrido
+## por un solo frame de contacto (un borde, un escalon) del que el cuerpo sale enseguida.
+const BLOCKED_FRAMES := 3
+
 var _body: CharacterBody3D  # Player o EnemyBase.
 var _floater: Floater       # Floater del mismo cuerpo, para el hang al terminar.
 var _hurtbox: Hurtbox       # La fuente comun de impactos recibidos por el duenio.
@@ -40,6 +49,8 @@ var _dir := Vector3.UP
 var _speed := 0.0
 var _traveled := 0.0
 var _partial_will_reach := false
+var _frame_intent := 0.0    # metros que este frame pretendia avanzar (para detectar el bloqueo)
+var _blocked_frames := 0
 
 func setup(body: CharacterBody3D, floater: Floater) -> void:
 	_body = body
@@ -77,6 +88,8 @@ func start_mover(settings: MoverSettings) -> void:
 		_dir = settings.direction_vector(Vector3.ZERO)
 	_speed = settings.speed
 	_traveled = 0.0
+	_frame_intent = 0.0
+	_blocked_frames = 0
 	_active = true
 	# La ventana se abre con el RECORRIDO, no con el clip: el clip del golpe suele terminar mucho
 	# antes (el plunge son 0.3 s de tramo sobre ~2 s de caida) y es justo ese hueco el que hay que
@@ -137,7 +150,8 @@ func tick(delta: float) -> void:
 	var before := _body.global_position
 	_body.velocity = _dir * frame_speed
 	_body.move_and_slide()
-	_traveled += maxf(0.0, (_body.global_position - before).dot(_dir))
+	var progress := maxf(0.0, (_body.global_position - before).dot(_dir))
+	_traveled += progress
 	if _partial_will_reach or _traveled >= _settings.distance:
 		_finish(FinishReason.DISTANCE)
 		return
@@ -146,6 +160,8 @@ func tick(delta: float) -> void:
 		return
 	if (_settings.stop_on & MoverSettings.STOP_ON_WALL) and _body.is_on_wall():
 		_finish(FinishReason.WALL)
+		return
+	_tick_blocked(progress)
 
 ## Paso parcial para el Player: el Mover decide solo Y y el cuerpo conserva su propio
 ## move_and_slide, contactos y velocidad horizontal. Se usa para plunge/hop, nunca para trayectorias
@@ -159,7 +175,8 @@ func apply_partial_vertical(delta: float, current_vertical_velocity: float) -> f
 func finish_partial_vertical(before: Vector3) -> void:
 	if not is_partial() or _body == null:
 		return
-	_traveled += maxf(0.0, (_body.global_position - before).dot(_dir))
+	var progress := maxf(0.0, (_body.global_position - before).dot(_dir))
+	_traveled += progress
 	if _partial_will_reach or _traveled >= _settings.distance:
 		_finish(FinishReason.DISTANCE)
 		return
@@ -168,6 +185,27 @@ func finish_partial_vertical(before: Vector3) -> void:
 		return
 	if (_settings.stop_on & MoverSettings.STOP_ON_WALL) and _body.is_on_wall():
 		_finish(FinishReason.WALL)
+		return
+	_tick_blocked(progress)
+
+## Corta el recorrido cuando la geometria le tapa el paso. `distance` es el unico tope de un perfil
+## que solo declara STOP_ON_DISTANCE, y mide metros RECORRIDOS: contra un techo el cuerpo no avanza,
+## la cuenta no sube nunca y el recorrido no termina jamas. En el Player eso congela el frame entero
+## (un Mover TOTAL hace `return` en _physics_process), que es como se veia el bug: un launcher contra
+## un techo dejaba al player pasmado hasta que otra autoridad lo rescataba. El techo no es un caso
+## aparte de pared o piso: cualquier obstaculo que anule el avance cierra el recorrido igual.
+func _tick_blocked(progress: float) -> void:
+	if progress >= _frame_intent * BLOCKED_PROGRESS_RATIO:
+		_blocked_frames = 0
+		return
+	_blocked_frames += 1
+	if _blocked_frames < BLOCKED_FRAMES:
+		return
+	# Solo en TOTAL, que es donde el Mover es dueno de `velocity`: en PARTIAL la horizontal es del
+	# Player y pisarla le robaria el frame.
+	if is_total():
+		_body.velocity = Vector3.ZERO
+	_finish(FinishReason.BLOCKED)
 
 func _prepare_step(delta: float) -> float:
 	_speed += _settings.acceleration * delta
@@ -178,6 +216,7 @@ func _prepare_step(delta: float) -> float:
 	_partial_will_reach = frame_speed * delta >= remaining
 	if _partial_will_reach:
 		frame_speed = remaining / delta
+	_frame_intent = frame_speed * delta
 	return frame_speed
 
 func _finish(reason: int) -> void:

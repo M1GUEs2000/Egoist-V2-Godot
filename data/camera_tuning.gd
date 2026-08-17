@@ -11,6 +11,15 @@ class_name CameraTuning extends Resource
 @export_range(1.0, 60.0, 0.5) var distance := 18.0
 ## Suavizado del follow (posicion). Mas alto = alcanza al target mas rapido.
 @export_range(0.1, 20.0, 0.1) var damping := 5.0
+
+@export_group("Sprint FOV")
+## Apertura al cobrar sprint: más seca que la transición anterior de 0.3 s, pero no instantánea.
+@export_range(0.01, 2.0, 0.01) var sprint_fov_impact_seconds := 0.16
+## Regreso normal cuando termina el boost.
+@export_range(0.01, 2.0, 0.01) var sprint_fov_release_seconds := 0.22
+## Al encadenar otro bloque, cierre rápido a FOV base antes de volver a abrir.
+@export_range(0.01, 0.5, 0.01) var sprint_fov_retrigger_reset_seconds := 0.07
+
 @export_group("Proyeccion ortogonal")
 ## Tamano vertical del encuadre ortogonal. 0 = conservar el `size` de la Camera3D de la escena.
 ## Menor = mas cerca; mayor = mas lejos.

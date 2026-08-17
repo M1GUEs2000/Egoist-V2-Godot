@@ -212,7 +212,12 @@ func _pulse_visible_time_left() -> float:
 func _setup_shell() -> void:
 	if _target == null:
 		return
-	for node in _target.find_children("*", "MeshInstance3D", true):
+	# `owned = false` (el cuarto parametro) a proposito: el arma del atacante NO cuelga de donde la
+	# dejo su escena — el controller de animacion la reparenta al hueso de la mano para que lo que
+	# se ve sea lo que golpea, y un `reparent` deja al mesh sin `owner`. Con el default (`owned =
+	# true`) la hoja quedaba fuera de esta foto: el cuerpo se vaciaba en cascara y el arma seguia
+	# solida al lado, que es justo lo que la lectura del otro mundo no puede permitirse.
+	for node in _target.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue

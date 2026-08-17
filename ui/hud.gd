@@ -28,10 +28,6 @@ const ARM_TAP_ICON_SIZE := Vector2(16.0, 16.0)
 const DASH_CHARGE_SPENT_COLOR := Color(0.32, 0.34, 0.36, 0.35)
 const DASH_CHARGE_ICON_SIZE := Vector2(16.0, 16.0)
 
-## Color del relleno de las barras del meter. Vive acá como los demás colores del HUD: es identidad
-## visual de la UI, no un tunable de gameplay.
-const METER_FILL_COLOR := Color("1ad9ff")
-
 ## Preview del cargado: las barras que el ataque en curso va a consumir laten sobre el meter. El
 ## color lo trae el arma (WeaponBase.charge_glow_color), así el meter late del mismo tono que la
 ## hoja; acá solo viven el ritmo y el rango de alpha del latido.
@@ -153,9 +149,9 @@ func _rebuild_meter(max_bars: int) -> void:
 	_meter_spend_overlays.clear()
 
 	# Un solo StyleBox compartido por todos los segmentos: nadie lo muta, el latido del gasto vive
-	# en los ColorRect de arriba.
+	# en los ColorRect de arriba. El color sale del tuning, igual que los del dash (World).
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = METER_FILL_COLOR
+	fill.bg_color = World.visual_tuning.meter
 
 	for index in range(max_bars):
 		var segment := ProgressBar.new()

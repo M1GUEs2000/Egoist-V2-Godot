@@ -72,6 +72,12 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 ## esta lista.
 @export var air_lower_body_bones: PackedStringArray = ["thigh_l", "thigh_r", "calf_l", "calf_r",
 		"foot_l", "foot_r", "ball_l", "ball_r", "ball_leaf_l", "ball_leaf_r"]
+## Golpes de arma CONTRA LA PARED: lo mismo que air_upper_body_blend pero con el loop del slide
+## abajo, así el cuerpo sigue pegado al muro (acostado por wall_slide_tilt_degrees y encarando su
+## rumbo) mientras el torso ejecuta el golpe. Tiene prioridad sobre el blend aéreo: deslizar la
+## pared ya es estar en el aire, y la pose que se ve antes del golpe es la del slide. Usa la misma
+## lista de huesos (air_lower_body_bones): el corte de cintura es el mismo, cambia el clip de abajo.
+@export var wall_slide_upper_body_blend := true
 ## Cargando cualquier ataque EN TIERRA (quieto o caminando): mezcla por mitades de cuerpo igual
 ## que air_upper_body_blend, pero al revés en duración. La locomoción (Idle/Walk) sigue en loop
 ## normal para el grupo de abajo; torso/brazos quedan congelados en la pose de
@@ -136,6 +142,11 @@ var _hand_payloads: Dictionary[WeaponBase, Node3D] = {}
 ## terminar el clip del golpe el esqueleto queda congelado en su ultimo frame visible.
 var _maintain_hold := false
 var _maintain_frozen := false
+## Stop-motion (PlayerTuning.animation_fps): con el muestreo manual encendido el AnimationPlayer deja
+## de avanzar solo y este nodo le da pasos fijos. `_animation_step_carry` es el resto de tiempo real
+## que todavia no completo un paso — mientras se acumula, la pose se queda quieta: eso ES el snap.
+var _manual_stepping := false
+var _animation_step_carry := 0.0
 ## AttackClip del ultimo golpe recibido: de el sale el segundo exacto que se congela.
 var _last_attack_clip: AttackClip
 
@@ -144,12 +155,14 @@ func _ready() -> void:
 	if _player == null:
 		push_warning("PlayerAnimationController necesita ser hijo de Player.")
 		set_physics_process(false)
+		set_process(false)
 		return
 	_visual = _player.get_node_or_null("Visual") as Node3D
 	_animation_player = _find_animation_player(_visual)
 	if _animation_player == null:
 		push_warning("No se encontró AnimationPlayer bajo Visual; el player queda sin animación.")
 		set_physics_process(false)
+		set_process(false)
 		return
 	_setup_attack_clip_player()
 	_import_ual1_animations()
@@ -202,6 +215,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_stop_stun_visual()
 	if _override_active:
+		_hold_wall_slide_orientation(_delta)
 		return
 	# Mover con maintain_animation: el clip del golpe ya terminó pero el recorrido sigue. El
 	# esqueleto queda congelado en el último frame visible del golpe hasta que el Mover cierre
@@ -216,6 +230,41 @@ func _physics_process(_delta: float) -> void:
 	if _update_air_visual():
 		return
 	_update_locomotion_animation()
+
+# ---- Stop-motion: muestreo a paso fijo ----
+
+## Va en _process y no en _physics_process porque es puro ritmo visual: el snap se cuenta contra el
+## reloj de render, igual que lo ve el ojo, y no contra el tick de física.
+func _process(delta: float) -> void:
+	if _animation_player == null:
+		return
+	var fps := 0.0 if _player == null or _player.tuning == null else _player.tuning.animation_fps
+	if fps <= 0.0:
+		_set_manual_stepping(false)
+		return
+	_set_manual_stepping(true)
+	# `is_playing()` da false con el player pausado: AttackClipPlayer._finish y las poses congeladas
+	# usan pause(), y advance() lo ignoraría y las descongelaría por la espalda. Con speed_scale 0
+	# (el otro congelador) sigue "playing", pero avanza 0 y la pose queda quieta igual.
+	if not _animation_player.is_playing():
+		return
+	var step := 1.0 / fps
+	_animation_step_carry += delta
+	# while y no if: con fps altos (o un frame largo) puede tocar más de un paso en el mismo frame.
+	while _animation_step_carry >= step:
+		_animation_step_carry -= step
+		# advance() aplica speed_scale y la velocidad custom del play(), así que el escalado de los
+		# AttackClip y los freezes siguen valiendo exactamente igual que con el avance automático.
+		_animation_player.advance(step)
+
+## Cambiar el knob en caliente prende y apaga el modo manual sin reiniciar la escena.
+func _set_manual_stepping(enabled: bool) -> void:
+	if enabled == _manual_stepping:
+		return
+	_manual_stepping = enabled
+	_animation_step_carry = 0.0
+	_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL \
+			if enabled else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 
 # ---- Capa 1: golpes de arma ----
 
@@ -234,21 +283,51 @@ func _on_weapon_clip_started(attack_clip: AttackClip) -> void:
 	# sale temprano y nunca la restaura (el maniquí sigue atacando stuneado).
 	if _player.is_stunned():
 		return
-	_stop_slide_rotation()
-	# En el aire: versión compuesta del clip (piernas en pose de salto, torso atacando).
-	# Mismos tiempos/longitud que el original, así el tramo y el escalado no cambian.
-	# OJO: se chequea contacto físico real (is_on_floor), no is_airborne(). Player.request_mover
+	# Contra la pared la rotación del maniquí NO se suelta: el golpe sale desde el slide, así que el
+	# cuerpo tiene que seguir acostado contra el muro (la mantiene _hold_wall_slide_orientation
+	# mientras el override manda, porque la capa 2 no corre durante el golpe).
+	if not _is_on_wall_visual():
+		_stop_slide_rotation()
+	# Versión compuesta del clip: mismos tiempos/longitud que el original, así el tramo y el escalado
+	# no cambian; solo se reemplaza el tren inferior por el del estado que se está sosteniendo.
+	# OJO en el aire: se chequea contacto físico real (is_on_floor), no is_airborne(). Player.request_mover
 	# marca air_state = AIRBORNE para CUALQUIER Mover pedido por un golpe, incluido un empujón
 	# chiquito de un combo terrestre que nunca despega — is_airborne() da true ese mismo frame
 	# aunque el Y no se mueva, y el golpe entero queda con las piernas en pose de salto.
-	if air_upper_body_blend and not _player.is_on_floor():
-		var composite := _air_composite_for(attack_clip.clip)
-		if composite != attack_clip.clip:
-			attack_clip = attack_clip.duplicate() as AttackClip
-			attack_clip.clip = composite
+	if wall_slide_upper_body_blend and _is_on_wall_visual():
+		attack_clip = _with_composite_clip(attack_clip,
+				_lower_body_composite_for(attack_clip.clip, slide_loop_animation, "_WallUpper"))
+	elif air_upper_body_blend and not _player.is_on_floor():
+		attack_clip = _with_composite_clip(attack_clip,
+				_lower_body_composite_for(attack_clip.clip, jump_loop_animation, "_AirUpper"))
 	_override_active = true
 	_last_attack_clip = attack_clip
 	_attack_clip_player.play_attack_clip(attack_clip)
+
+## True cuando la capa 2 es dueña de la pose Y es contra una pared (no el slide de suelo). Es la
+## condición del blend y de la orientación durante el golpe.
+##
+## Pide `_slide_active` además del contacto para que el reseteo de la rotación siga siendo
+## responsabilidad de la capa 2: si el maniquí se acostara contra un muro que la capa 2 nunca llegó a
+## tomar, al soltarse el golpe nadie lo enderezaría y quedaría torcido en pleno aire.
+func _is_on_wall_visual() -> bool:
+	return _slide_active and _player.wall_slide.can_attach
+
+## Duplica el AttackClip para cambiarle SOLO el nombre del clip por su variante compuesta. El
+## Resource que llega es del arma (vive en un .tres), así que no se escribe.
+func _with_composite_clip(attack_clip: AttackClip, composite: StringName) -> AttackClip:
+	if composite == attack_clip.clip:
+		return attack_clip
+	var copy := attack_clip.duplicate() as AttackClip
+	copy.clip = composite
+	return copy
+
+## Mientras el golpe manda, la capa 2 no corre: sin esto el maniquí conservaría la rotación del frame
+## en que empezó el golpe y se despegaría del muro apenas cambiara el rumbo del slide.
+func _hold_wall_slide_orientation(delta: float) -> void:
+	if not wall_slide_upper_body_blend or not _is_on_wall_visual():
+		return
+	_face_wall_normal(_player.wall_slide.contact_normal, delta)
 
 func _release_override() -> void:
 	if not _override_active:
@@ -670,29 +749,31 @@ func _import_custom_animations() -> void:
 				library.add_animation(animation_name, source_animation.duplicate(true))
 		source_root.free()
 
-## Devuelve (creándola la primera vez) la versión aérea del clip de ataque: los tracks de
-## los huesos de air_lower_body_bones se reemplazan por los del loop de salto, así las
-## piernas sostienen la pose de aire mientras el torso ejecuta el golpe. El compuesto
-## conserva la longitud del clip original (los tramos start/end siguen valiendo tal cual);
-## si el loop de salto es más corto, sus piernas sostienen la última pose (es un loop:
-## empieza y termina casi igual). Se cachea en la librería con sufijo propio.
-func _air_composite_for(clip: StringName) -> StringName:
-	var composite_name := StringName(String(clip) + "_AirUpper")
+## Devuelve (creándola la primera vez) la versión "solo torso" del clip de ataque: los tracks de los
+## huesos de air_lower_body_bones se reemplazan por los de `lower_body_clip`, así el tren inferior
+## sostiene el estado en curso (el loop de salto en el aire, el del slide contra la pared) mientras
+## el torso ejecuta el golpe. El compuesto conserva la longitud del clip original (los tramos
+## start/end siguen valiendo tal cual); si el clip de abajo es más corto, sus piernas sostienen la
+## última pose (son loops: empiezan y terminan casi igual). Se cachea en la librería con `suffix`,
+## que es lo único que distingue la variante aérea de la de pared.
+func _lower_body_composite_for(clip: StringName, lower_body_clip: StringName,
+		suffix: String) -> StringName:
+	var composite_name := StringName(String(clip) + suffix)
 	if _has_animation(composite_name):
 		return composite_name
-	if not _has_animation(clip) or not _has_animation(jump_loop_animation):
+	if not _has_animation(clip) or not _has_animation(lower_body_clip):
 		return clip
 	var library := _animation_player.get_animation_library(&"")
 	if library == null:
 		return clip
 	var composite := _animation_player.get_animation(clip).duplicate(true) as Animation
-	var jump_clip := _animation_player.get_animation(jump_loop_animation)
+	var base_clip := _animation_player.get_animation(lower_body_clip)
 	for i in range(composite.get_track_count() - 1, -1, -1):
 		if _is_lower_body_track(composite.track_get_path(i)):
 			composite.remove_track(i)
-	for i in jump_clip.get_track_count():
-		if _is_lower_body_track(jump_clip.track_get_path(i)):
-			_copy_track(jump_clip, i, composite)
+	for i in base_clip.get_track_count():
+		if _is_lower_body_track(base_clip.track_get_path(i)):
+			_copy_track(base_clip, i, composite)
 	library.add_animation(composite_name, composite)
 	return composite_name
 
@@ -713,7 +794,7 @@ func _copy_track(source: Animation, index: int, target: Animation) -> void:
 ## Cachea (por clip base) el compuesto de "cargando en tierra": el grupo de abajo
 ## (ground_charge_lower_body_bones) sigue `base_animation` (Idle o Walk) en loop normal; torso y
 ## brazos quedan congelados en la pose de ground_charge_pose_animation a ground_charge_pose_time.
-## Mismo mecanismo que _air_composite_for (clip compuesto en runtime, sin AnimationTree), pero
+## Mismo mecanismo que _lower_body_composite_for (clip compuesto en runtime, sin AnimationTree), pero
 ## al revés en duración: acá el grupo de abajo lleva el clip largo/loop y el de arriba la pose fija.
 func _locomotion_charge_composite(base_animation: StringName) -> StringName:
 	var composite_name := StringName(String(base_animation) + "_ChargeUpper")

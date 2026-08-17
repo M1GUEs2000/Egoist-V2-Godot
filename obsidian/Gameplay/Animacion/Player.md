@@ -6,7 +6,7 @@ tags:
   - animacion
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -63,6 +63,31 @@ Blend con la locomoción, no un one-shot aislado: sale del suelo, sostiene en el
 
 > [!note] Resuelto: el maniqui miraba 180° al reves
 > El esqueleto UAL (estilo Unreal) mira **+Z** y el forward del Player es **-Z**. Fix: el `UAL2_Standard` lleva 180° en Y **dentro** de `Visual` (en `player.tscn`, y lo mismo en `grounded_enemy.tscn` para el enemigo) — en el hijo y no en `Visual` porque el controlador rota/resetea `Visual` durante el wall slide. Consecuencia: el `look_at` de `_face_wall_normal` apunta al reves de lo que el maniqui encara (documentado en el codigo). El `UAL2_Ragdoll` NO se roto: su pose acostada esta aprobada jugando — si al transicionar se ve espejado, aplicarle el mismo giro. Pendiente de re-validar jugando.
+
+## Golpes por mitades de cuerpo (aire y pared)
+
+Un golpe de arma no reemplaza el cuerpo entero cuando el personaje está sosteniendo otro estado: el
+controlador arma en runtime una variante del clip de ataque donde **el tren inferior sigue el loop
+del estado y solo torso/brazos ejecutan el golpe**. Es un clip compuesto que se cachea en la
+librería (`_lower_body_composite_for`), no un `AnimationTree` con máscara: conserva la longitud del
+clip original, así el tramo y el escalado del `AttackClip` valen igual que siempre.
+
+| Estado al golpear | Abajo sigue | Sufijo del compuesto | Knob |
+|---|---|---|---|
+| En el aire | `NinjaJump_Idle` | `_AirUpper` | `air_upper_body_blend` |
+| Contra la pared | el loop del slide (`Sprint`) | `_WallUpper` | `wall_slide_upper_body_blend` |
+| Cargando en tierra | Idle/Walk (es al revés: abajo el loop, arriba la pose fija) | `_ChargeUpper` | `ground_charge_blend` |
+
+El corte de cintura es el mismo en aire y pared (`air_lower_body_bones`): root y pelvis quedan del
+lado del golpe para que torso, brazo y espada mantengan su orientación.
+
+**La pared le gana al aire**: deslizar ya es estar en el aire, y la pose que se ve antes del golpe es
+la del slide. Además, mientras el golpe manda, el maniquí **no se endereza** — la capa del slide no
+corre durante el override, así que la orientación contra el muro se sostiene aparte
+(`_hold_wall_slide_orientation`). Sin eso el personaje se despegaba visualmente de la pared al pegar.
+
+La condición es la misma que enciende la pose contra la pared (contacto, no slide), y es la misma que
+recorta el combo aéreo desde el muro — ver [[Wall Slide y Wall Jump]].
 
 ## Arma en mano: reparentada al hueso real
 

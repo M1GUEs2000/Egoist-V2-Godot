@@ -24,6 +24,7 @@ render_mode specular_disabled;
 // Todo lo propio de este shader está en el bloque BURN y en `fragment()`.
 
 #include "res://visual/pixel_art/shaders/pixel_toon_light.gdshaderinc"
+#include "res://visual/camera_occlusion.gdshaderinc"
 
 group_uniforms Shader.Albedo;
 uniform vec4 albedo_color : source_color  = vec4(1.0);
@@ -96,6 +97,13 @@ void vertex() {
 }
 
 void fragment() {
+	// --- OCLUSION: el tile que tapa al jugador se recorta por pixel, no por objeto. Un GridMap no
+	// tiene MeshInstance3D que desvanecer, asi que esta es la unica via que le sirve ---
+	if (camera_occlusion_cut(v_world, CAMERA_POSITION_WORLD,
+			pixel_toon_bayer(FRAGCOORD.xy, light_dither_pixel_size))) {
+		discard;
+	}
+
 	// --- BURN: decide si este pixel existe todavía, antes de gastar en sombreado ---
 	// `inside` = el frente ya pasó por acá, o sea que este punto ya es del mundo nuevo.
 	// Una pieza se dibuja donde su mundo manda: la del mundo destino adentro del frente, la del
