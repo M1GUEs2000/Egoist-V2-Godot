@@ -176,6 +176,7 @@ func tick(delta: float) -> void:
 			+ _body.global_basis.inverse() * (_dash_dir * _body.tuning.dash_hit_forward_offset)
 	_body.velocity = _dash_dir * speed + _body.bump_velocity
 	_body.move_and_slide()
+	_activate_overlapping_traversal_blocks()
 	# Siluetas del dash. Va acá y no en _start_dash porque el pedido se re-extiende solo: así cubre
 	# igual un dodge corto que un force_dash largo, sin que la duración se tenga que declarar dos
 	# veces. Un force_dash pedido por un arma que costó barra NO se pinta de verde — la ventana de
@@ -257,6 +258,28 @@ func _burst_exit_bop() -> void:
 func _set_particles(active: bool) -> void:
 	if _particles != null and _particles.emitting != active:
 		_particles.emitting = active
+
+## El dash activa bloques de traversal aunque no haya gastado barra. No usa el DashHitbox para
+## esto: abrirlo durante cada dodge haria que tambien "pegue" enemigos con dano cero, disparando
+## sus reacciones de impacto. La consulta conserva el volumen real del hitbox y solo entrega la
+## activacion a los TraversalBlock que toca el dash.
+func _activate_overlapping_traversal_blocks() -> void:
+	var shape := _hitbox_shape.shape
+	if shape == null:
+		return
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = _hitbox_shape.global_transform
+	query.collision_mask = World.LAYER_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result in get_world_3d().direct_space_state.intersect_shape(query):
+		var hurtbox := result.get("collider") as Hurtbox
+		if hurtbox == null:
+			continue
+		var block := hurtbox.owner_node as TraversalBlock
+		if block != null:
+			block.activate(_body, true)
 
 func _boost_bump_momentum() -> void:
 	var horizontal := Vector3(_body.bump_velocity.x, 0.0, _body.bump_velocity.z)

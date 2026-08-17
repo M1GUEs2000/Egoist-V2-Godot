@@ -134,6 +134,8 @@ const CORE_GLOW_OVERHANG := 0.12
 ## diagonal en vez de cortarse limpio.
 const GLITCH_SHADER := preload("res://visual/traversal_glitch.gdshader")
 const GLITCH_MESH_RINGS := 48
+const IMPACT_SLASH_VFX := preload("res://visual/vfx_sword_impact.tscn")
+const IMPACT_SWEETSPOT_VFX := preload("res://visual/vfx_sweetspot_activate.tscn")
 
 var _last_hit_time := -999.0
 ## Mezcla StandardMaterial3D (gajos normales) y ShaderMaterial (el gajo de world switch). El color y
@@ -192,7 +194,6 @@ func _ready() -> void:
 		return
 	_configure_health()
 	_hurtbox.hit.connect(_on_hit)
-	_health.died.connect(_on_died)
 	WorldManager.world_changed.connect(_on_world_changed)
 	_read_core_shape()
 	_collect_own_colliders()
@@ -279,16 +280,15 @@ func _configure_health() -> void:
 		_break_on_death.free_owner = false
 
 func _on_hit(from: Node, _damage: float) -> void:
-	_burst_impact()  # estallido de color en cada golpe, aunque este sea el golpe que lo rompe
-	activate(from)
+	activate(from, true)
 
 ## Dispara todas las features activas del bloque sobre quien lo activa, sea jugador o enemigo.
 ## Mismo efecto por golpe de arma (`_hurtbox.hit` -> `_on_hit`, `from` = el atacante, ver
 ## Hitbox.source) o por el Brazo, que teletransporta al jugador encima del bloque de dash marcado
 ## y activa directo, sin pegarle (ver PlayerArm).
-func activate(from: Node) -> void:
+func activate(from: Node, show_hit_feedback := false) -> bool:
 	if World.now() - _last_hit_time < hit_cooldown:
-		return
+		return false
 	_last_hit_time = World.now()
 	if enable_world_switch:
 		# La onda del scan nace en el bloque activado, con SU velocidad y alcance.
@@ -298,6 +298,42 @@ func activate(from: Node) -> void:
 		_apply_to_player(activator as Player)
 	elif activator is EnemyBase:
 		_apply_to_enemy(activator as EnemyBase)
+	if show_hit_feedback:
+		_spawn_hit_vfx(from)
+	return true
+
+## Color representativo del bloque para feedback que ocurre fuera de su escena (ej. el dash del
+## Player). Un bloque mixto promedia sus features, igual que la OmniLight que ilumina el entorno.
+func activation_color() -> Color:
+	return _average_feature_color(_feature_colors())
+
+## Variante de emision del color de activacion: es el segundo tono de los VFX y mantiene legible
+## un bloque de world switch, cuyos colores dependen del mundo destino.
+func activation_emission() -> Color:
+	return _average_feature_color(_feature_emissions())
+
+## Punto visual del impacto: el nucleo encendido, no el origen al pie del rombo.
+func activation_point() -> Vector3:
+	return global_position + _body_center
+
+## Feedback comun de CUALQUIER golpe: suma el corte de
+## Espada mas el aro de sweet spot. Ambos reutilizan escenas existentes y toman la paleta de las
+## features activas, incluida la mezcla de un bloque compuesto.
+func _spawn_hit_vfx(from: Node) -> void:
+	var host := get_parent()
+	if host == null:
+		host = self
+	var aim := Vector3.ZERO
+	var attacker := from as Node3D
+	if attacker != null:
+		aim = (activation_point() - attacker.global_position).normalized()
+	var color := activation_color()
+	var emission := activation_emission()
+	VfxInjector.spawn_impact(IMPACT_SLASH_VFX, host, activation_point(),
+			tuning.impact_slash_scale, true, color, emission, 1.0, aim)
+	VfxInjector.spawn_impact_recolored(IMPACT_SWEETSPOT_VFX, host, activation_point(),
+			tuning.impact_sweetspot_scale, color, emission,
+			tuning.impact_sweetspot_brightness)
 
 func _apply_to_player(player: Player) -> void:
 	if enable_launch:
@@ -306,6 +342,8 @@ func _apply_to_player(player: Player) -> void:
 		_apply_dash(player)
 	if enable_meter and player.meter != null:
 		player.meter.gain_bars(meter_bars)
+	if enable_action_curse:
+		player.activate_action_world_switch()
 
 ## El enemigo no tiene dash ni meter: launch usa su propio `launch()` (mismo arco altura/duracion
 ## que ya definen los exports del bloque) y dash se traduce al equivalente que sí tiene, `push()`
@@ -315,13 +353,6 @@ func _apply_to_enemy(enemy: EnemyBase) -> void:
 		enemy.launch(launch_apex_height, launch_duration)
 	if enable_dash:
 		_apply_dash_enemy(enemy)
-
-func _on_died() -> void:
-	if not enable_action_curse:
-		return
-	var player := get_tree().get_first_node_in_group("player") as Player
-	if player != null:
-		player.activate_action_world_switch()
 
 func _on_world_changed(_world: World.Kind) -> void:
 	_repaint_segments()
@@ -401,34 +432,6 @@ func _apply_dash(player: Player) -> void:
 ## Mismo rumbo que _apply_dash, pero traducido al push del enemigo (no tiene dash).
 func _apply_dash_enemy(enemy: EnemyBase) -> void:
 	enemy.push(-global_transform.basis.z, null)
-
-## Estallido de motas al recibir un golpe: una explosion one-shot por feature, cada una del
-## color puro de esa feature (mismo criterio que el derrame hacia abajo).
-func _burst_impact() -> void:
-	if not tuning.burst_enabled or tuning.burst_amount <= 0:
-		return
-	var colors := _feature_colors()
-	var emissions := _feature_emissions()
-	for i in range(mini(colors.size(), emissions.size())):
-		_spawn_burst(colors[i], emissions[i])
-
-## Un estallido de la SUPERFICIE del bloque (cada mota nace en la cascara de la esfera y sale
-## recta hacia afuera desde ahi, no desde el centro), colgado del PADRE (no de self): si el
-## golpe rompe el bloque (BreakOnDeath), la explosion sobrevive hasta apagarse. El radio sigue
-## la escala real del bloque (varias instancias de la escena estan escaladas 2x-5x) para que el
-## estallido calce con el cuerpo visible.
-func _spawn_burst(color: Color, emission: Color) -> void:
-	var host := get_parent()
-	if host == null:
-		host = self
-	var block_scale := global_transform.basis.get_scale()
-	# El radio sale del nucleo medido (ver _read_core_shape) y no de un 0.55 fijo heredado de
-	# cuando el cuerpo era una capsula: las motas tienen que nacer en la panza del rombo, que es
-	# de donde sale el color, no adentro de el.
-	var burst_radius := _body_radius * (block_scale.x + block_scale.y + block_scale.z) / 3.0
-	World.spawn_color_burst(host, global_position + _body_center, color, emission,
-			tuning.burst_amount, tuning.burst_speed, tuning.burst_gravity,
-			tuning.burst_lifetime, tuning.burst_size, burst_radius)
 
 func _rebuild_glow_segments() -> void:
 	for child in _glow_segments.get_children():
@@ -1089,3 +1092,11 @@ func _feature_emissions() -> Array[Color]:
 	if enable_world_switch:
 		colors.append(World.world_emission(World.opposite_world(WorldManager.current)))
 	return colors
+
+func _average_feature_color(colors: Array[Color]) -> Color:
+	if colors.is_empty():
+		return Color.WHITE
+	var blended := Color(0.0, 0.0, 0.0)
+	for color in colors:
+		blended += color
+	return blended / float(colors.size())

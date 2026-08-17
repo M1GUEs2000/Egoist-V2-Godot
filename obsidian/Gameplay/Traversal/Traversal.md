@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -22,7 +22,7 @@ Esta nota es el indice del sistema. El detalle vive en una subnota por modulo o 
 |---|---|---|---|
 | Movimiento base | `Player`, `PlayerLocomotion` | E3 | [[Movimiento Base]] |
 | Sprint | `PlayerSprint` | E2 | [[Sprint]] |
-| Dash / airdash | `PlayerDash` | E4 | [[Dash y Airdash]] |
+| Dash / airdash | `PlayerDash` | E3 | [[Dash y Airdash]] |
 | Launcher / aire | `PlayerLauncher` | E2 | [[Launcher y Aire]] |
 | Momentum por bump | `Player.bump()`, `Player.clamp_max_speed()` | E2 | [[Momentum y Bump]] |
 | Wall slide / wall jump | `PlayerWallSlide`, `WallImpulseSurface` | E2 | [[Wall Slide y Wall Jump]] |
@@ -49,6 +49,7 @@ Esta nota es el indice del sistema. El detalle vive en una subnota por modulo o 
 - El feel de traversal se valida jugando; headless solo confirma que no este roto.
 - Los valores de movimiento viven en tuning (`PlayerTuning` o exports del nodo cuando corresponda), no como constantes nuevas de paso.
 - H1 prioriza lectura mecanica y greybox: nada de arte final antes de H3.
+- **Contrato dash + bloques:** el volumen de cualquier dash (dodge terrestre, airdash o `force_dash`) activa los `TraversalBlock` que atraviesa, igual que un golpe de arma. La activacion respeta `hit_cooldown`; no abre el `DashHitbox`, por lo que un dodge sin barra no genera un impacto de dano contra enemigos.
 
 ## Pendiente H1
 

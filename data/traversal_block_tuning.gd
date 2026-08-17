@@ -111,19 +111,14 @@ class_name TraversalBlockTuning extends Resource
 ## Frecuencia del ruido procedural. Bajo = manchones grandes; alto = grano fino.
 @export_range(0.001, 0.2, 0.001) var tether_noise_frequency := 0.02
 
-@export_group("Explosion al golpe")
-## Estallido de motas del color del bloque cada vez que lo golpean. Una explosion por feature.
-@export var burst_enabled := true
-## Cantidad de motas por feature en cada golpe.
-@export_range(0, 128, 1) var burst_amount := 24
-## Velocidad de salida de las motas en m/s. Mas alto = explosion mas amplia.
-@export var burst_speed := 7.0
-## Gravedad que tira las motas al piso despues de estallar (m/s^2 del emisor, no la del mundo).
-@export var burst_gravity := 9.0
-## Cuanto vive cada mota del estallido, en segundos.
-@export_range(0.1, 3.0, 0.1) var burst_lifetime := 0.6
-## Lado de cada mota del estallido en metros.
-@export_range(0.01, 0.5, 0.01) var burst_size := 0.12
+@export_group("VFX de impacto")
+## Escala del tajo de espada que confirma cualquier golpe al bloque.
+@export_range(0.1, 5.0, 0.05) var impact_slash_scale := 1.6
+## Escala del aro de sweet spot que acompana el impacto. Mayor que el bloque de sprint para leerlo
+## alrededor del rombo de traversal.
+@export_range(0.1, 5.0, 0.05) var impact_sweetspot_scale := 1.8
+## Brillo del aro: usa el mismo rango que el VFX del bloque de sprint.
+@export_range(1.0, 60.0, 0.1) var impact_sweetspot_brightness := 45.82
 
 @export_group("Glitch (gajo de world switch)")
 # El gajo de la feature world switch no se pinta con un StandardMaterial3D como los demas: usa
