@@ -6,18 +6,13 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
 # Wall Slide y Wall Jump
 
 Movimiento de pared implementado como modulo componible `PlayerWallSlide` (nodo hijo `WallSlide` del player). `Player` orquesta; la decision fina vive en el modulo. Tuning en `PlayerTuning` grupo `Wall slide`.
-
-> [!important] Reescrito el 2026-07-27
-> El modelo viejo (momentum de entrada que decae linealmente + multiplicadores de rebote) se
-> reemplazo por una **rampa de aceleracion con rangos absolutos**. El motivo esta en
-> [[#Por que se reescribio]]. Los knobs viejos ya no existen.
 
 ## El modelo: rampa en dos fases
 
@@ -31,35 +26,32 @@ Los dos extremos salen de **rangos**, y el punto dentro del rango lo elige un so
 | **2 — Caida** | Arranca la gravedad. El slide aguanta al 100% y despues se drena. | `wall_slide_fall_hold_time`, `wall_slide_fall_lateral_halflife`, `wall_slide_gravity_scale`, `wall_slide_max_fall_speed` |
 
 - **La duracion del slide la decide `wall_slide_acceleration`**: el tramo tarda `(final − inicial) / aceleracion` segundos. Es el knob para alargar o acortar el deslice.
+- La fase 2 se abre al llegar al techo **o al frenar** (ver [[#Rumbo, inclinacion y freno]]).
 - El drenaje de la fase 2 es **exponencial por vida media**: cada `wall_slide_fall_lateral_halflife` segundos queda la mitad. Nunca corta seco y es independiente del framerate.
 - `wall_slide_fall_hold_time` es la ventana en que el rebote todavia sale **pleno** tras terminar la rampa. Subirlo perdona la ejecucion, bajarlo la exige.
 - La caida por gravedad se acumula en una variable **aparte** de la velocidad del slide. Van separadas para que la gravedad no contamine lo que mide la potencia del rebote ni el brillo.
 
-## Rumbo: lateral, trepada y todo lo intermedio
+## Rumbo, inclinacion y freno
 
-El rumbo del slide es un vector **sobre el plano de la pared**, no solo horizontal. Deslizar de lado y trepar son el mismo rumbo apuntando distinto — no hay modo trepada ni caso especial.
+**El slide no trepa.** El rumbo es siempre horizontal sobre la pared (`_wall_tangent_vector` descarta todo lo que empuja contra el muro), y la unica fuente de subida del sistema es el angulo de arranque.
 
-Lo gobierna una sola regla (`_wall_plane_vector`):
+- **Inclinacion:** al enganchar, el rumbo sale levantado `wall_slide_start_angle` grados sobre la horizontal — cada enganche lleva un poco para arriba y el arco se da vuelta solo cuando la rampa termina y el drenaje apaga la subida. Corriendo el angulo es otro (`sprint_wall_slide_start_angle`), interpolado contra el nivel de sprint, asi que enganchar a medio sprint da un arranque intermedio como el resto de los canales.
+- **Se fija en el enganche y el stick no la toca.** Ni la levanta ni la aplana: el giro trabaja solo sobre la parte horizontal del rumbo y la inclinacion se reconstruye igual al final.
+- **El input no acelera**, solo elige el lado (`wall_slide_steer_control`) y frena. La rapidez la manda la rampa entera; esa separacion es lo que mantiene la salida del slide anclada a un techo conocido.
 
-> lo que va **de costado** se conserva de costado; lo que empuja **contra el muro** se dobla hacia **arriba**, recortado por `wall_slide_climb_ratio`.
+**El freno** es lo unico que el stick le puede quitar a la rampa: pedir para atras come rapidez a `wall_slide_brake_back` m/s² y **abre la fase de caida** aunque la rampa no haya llegado al techo. Sin eso la fase 1 seguiria sosteniendo al jugador en el aire y frenar dejaria flotando pegado al muro.
 
-Se aplica en los dos lugares donde entra direccion:
+- Se mide **contra el rumbo**, no contra la normal de la pared. El input llega en coordenadas de camara, asi que medirlo contra el muro hace que cada pared de una cadena interprete la misma direccion del stick distinto.
+- Solo cuenta dentro de un cono de `wall_slide_brake_angle` (45°) desde atras puro, reescalado de 0 en el borde a pleno justo para atras. El cono es necesario porque el encuadre del slide corre el yaw hacia el lado que se va dejando (ver [[Camara]]), de modo que "arriba" en el stick siempre arrastra algo de componente hacia atras.
+- Adelante, arriba y abajo no hacen nada.
 
-- **Al enganchar**, sobre la velocidad de llegada: llegar rasante desliza de lado, llegar de frente sube, llegar en diagonal sube en diagonal.
-- **Mientras se desliza**, sobre el input: empujar contra la pared dirige hacia arriba, con la autoridad de `wall_slide_steer_control`. Se puede arrancar de lado y curvar a trepada, o al reves.
-
-**El input solo redirige, nunca acelera.** La rapidez la manda la rampa entera; el stick solo decide hacia donde. Esa separacion es lo que mantiene la salida del slide anclada a un techo conocido.
-
-`wall_slide_max_climb_angle` (45°) es un **tope duro**: por mas de frente que se entre, la trepada nunca sube mas empinado. Sin el, entrar perpendicular daba un rumbo casi vertical y se trepaba la pared como una escalera. Entrar perpendicular puro no deja lateral contra el cual medir el angulo, asi que se presta el lateral justo para quedar exacto en el tope: sale una diagonal, con el lado tomado del rumbo previo (determinista).
-
-Trepar esta acotado **por construccion**: se sube acelerando hasta `final_speed` y ahi el mismo drenaje de la fase 2 apaga la subida. No hizo falta un tope de altura aparte.
+*(2026-08-17)*
 
 ## Enganche y despegue
 
-- Engancharse requiere estar en el aire + empuje real contra la pared (`wall_slide_min_push_speed`). No exige apretar hacia el muro. La pared se detecta con las colisiones de `CharacterBody3D` tras `move_and_slide`, filtrando `World.LAYER_WORLD`.
-- **Assist:** una vez enganchado, el slide se mantiene con input neutro; solo se corta si el stick apunta claramente **hacia afuera** (`wall_slide_input_dot`). Hay ventana de gracia coyote (`wall_slide_release_grace`) al perder contacto, asi el estado no titila en esquinas.
-- **Cooldown de re-enganche** (`wall_slide_reattach_cooldown`, 0.35 s): tras despegarse **a proposito**, no se puede volver a engancharse durante esa ventana. Sin el, soltar y re-pegar es un **reset gratis**: reinicia la rampa, cancela el drenaje y devuelve potencia plena, asi que aleteando el stick uno se queda en la pared para siempre. Solo aplica al despegue voluntario — perder contacto por geometria sigue pudiendo reenganchar en el acto, que es lo que hace fluido el encadenado en esquinas. Reusa el mismo `_ignore_until` que el wall jump y toma el maximo, asi los dos bloqueos no se pisan.
-- **Engancharse recarga doble salto y airdash**, igual que tocar suelo (`_restore_air_resources`, en el frame del enganche). La pared es un apoyo: si la cadena entre muros exigiera llegar con los recursos aereos intactos, encadenar castigaria por haberlos gastado para LLEGAR ahi. No es gratis — el enganche cuesta el pedido con el boton, asi que hay que ejecutar el slide, no rozar el muro. La recarga es del **enganche**, no del rebote: el wall jump sigue sin consumir ni recargar nada. *(2026-08-10)*
+- Engancharse requiere estar en el aire + empuje real contra la pared (`wall_slide_min_push_speed`) + pedirlo con el boton (`wall_slide_request_buffer` deja pedirlo un instante antes de llegar). La pared se detecta con las colisiones de `CharacterBody3D` tras `move_and_slide`, filtrando `World.LAYER_WORLD`.
+- **El stick nunca suelta del muro.** El slide termina por wall jump, dash, tocar suelo, perder contacto o drenarse. Hay ventana de gracia coyote (`wall_slide_release_grace`) al perder contacto, asi el estado no titila en esquinas.
+- **Engancharse recarga doble salto y airdash**, igual que tocar suelo (`_restore_air_resources`, en el frame del enganche). La pared es un apoyo: si la cadena entre muros exigiera llegar con los recursos aereos intactos, encadenar castigaria por haberlos gastado para LLEGAR ahi. No es gratis — el enganche cuesta el pedido con el boton, asi que hay que ejecutar el slide, no rozar el muro. La recarga es del **enganche**, no del rebote: el wall jump sigue sin consumir ni recargar nada.
 - Mientras se desliza se aplica presion constante contra la pared (`wall_slide_press_speed`) que sostiene el contacto fisico.
 - Se cancela al tocar suelo, dashear, ser lanzado, recibir bump o entrar en stun.
 - API: `apply_slide_velocity`, `update_after_move`, `try_wall_jump`, `cancel`, `blocks_move_input`.
@@ -76,8 +68,8 @@ Trepar esta acotado **por construccion**: se sube acelerando hasta `final_speed`
 | Vertical | `lerp(wall_jump_v_min, wall_jump_v_max, frac)` |
 | Angulo | `lerp(90°, wall_slide_wall_jump_min_angle, frac)` |
 
-- La fraccion mide **la velocidad del sistema que este mandando**, no la del cuerpo: `_slide_speed` (la rampa) en una pared normal, la del riel en un Wall Impulse, y la velocidad real sobre el plano solo en el re-agarre, cuando el slide ya se corto y no hay rampa que leer. Cuenta igual deslizar de costado que trepar, y **deja afuera la caida por gravedad**: si la caida contara, colgarse de la pared valdria mas que deslizarla bien — el incentivo al reves.
-- **Satura en `wall_slide_wall_jump_full_power_percent`** (80%) del techo del slide. Eso crea una **meseta** arriba en vez de un pico exacto: todo el tramo final de la rampa, mas la ventana de hold, entrega el 100%. No hay que clavar un frame.
+- La fraccion mide **la velocidad del sistema que este mandando**, no la del cuerpo: `_slide_speed` (la rampa) en una pared normal, la del riel en un Wall Impulse, y la velocidad real sobre el plano solo en el re-agarre, cuando el slide ya se corto y no hay rampa que leer. **Deja afuera la caida por gravedad**: si la caida contara, colgarse de la pared valdria mas que deslizarla bien — el incentivo al reves.
+- **Satura en `wall_slide_wall_jump_full_power_percent`** del techo del slide. Eso crea una **meseta** arriba en vez de un pico exacto: todo el tramo final de la rampa, mas la ventana de hold, entrega el 100%. No hay que clavar un frame.
 - El **angulo** se mide desde la cara de la pared: a rebote pleno se sale al `min_angle` (rasante, nunca menos, para no rozar el muro); sin velocidad lateral se sale perpendicular (90°, recto para atras). Tener H y V por separado ya define la inclinacion vertical; el `min_angle` solo reparte la salida **horizontal** entre alejarse del muro y seguir de largo.
 - El calculo vive en `_wall_jump_velocity`, que comparten el salto real y la flecha de debug, asi nunca difieren.
 - Durante `wall_slide_wall_jump_lock_time` el rebote manda: input de movimiento y re-agarre quedan bloqueados; el lock se corta al tocar suelo.
@@ -95,17 +87,13 @@ Se puede golpear deslizando, pero la pared **no es donde se cierra un combo**:
 - La regla es del wall slide, no del arma: vale para cualquier arma con combo aéreo (Espada y Mazo).
   El motor la recibe como `max_chain_steps` de `run_attack_sequence` — es contexto, no dato de la
   `AttackSequence`, que sale entera en el aire libre.
+- El golpe no corta el slide: los `MoverSettings` de solo hang no tienen autoridad para cancelarlo
+  (ver [[Mover y Floater]] > Reglas de autoridad).
 - **Visualmente el golpe solo mueve el torso**: las piernas siguen el loop del slide y el maniquí
   no se despega del muro mientras pega (ver [[Player]] > Golpes por mitades de cuerpo).
 
 La condición de las dos cosas es el **contacto** (`can_attach`), la misma que enciende la pose contra
 la pared: lo que el maniquí muestra y lo que el combo deja hacer no se contradicen. *(2026-08-16)*
-
-> [!note] El golpe ya no tira el slide
-> El segundo golpe del combo aéreo cortaba el wall slide: su paso pide un `MoverSettings` de **solo
-> hang** (`only_floater`), y `Player.request_mover` cancelaba los slides leyendo un `mode` que un
-> `only_floater` ignora — quedaba en su default `TOTAL`. El paso 1 se salvaba solo porque su `.tres`
-> arrastra un `mode = 1` viejo. Ver [[Mover y Floater]] > Reglas de autoridad. *(2026-08-16)*
 
 ## Feedback visual
 
@@ -116,7 +104,7 @@ la pared: lo que el maniquí muestra y lo que el combo deja hacer no se contradi
 
 Un `StaticBody3D` con hijo `WallImpulseSurface` y su `WallImpulseTuning` convierte el wall slide en un carril. Captura el primer input horizontal tangencial para escoger el **sentido**, ignora el stick posterior, anula la caida y arranca con `initial_speed`; despues acelera con `acceleration` hasta `max_speed`. En una curva, el vector se recalcula como la tangente de la normal actual conservando el sentido inicial, asi no pierde velocidad al pasar de tramo curvo a recto dentro del mismo mesh. `angle_degrees` inclina el carril respecto a esa tangente: `0` horizontal, negativo baja y positivo sube.
 
-**El carril es exclusivo**: mientras esta activo manda entero y la rampa del slide no interviene. Antes se mezclaban por suma y el carril competia contra el drenaje del slide en vez de reemplazarlo. Su velocidad puede superar el techo normal del wall slide; al perder contacto se entrega como momentum aereo y vuelve a respetar `momentum_max_speed`.
+**El carril es exclusivo**: mientras esta activo manda entero y la rampa del slide no interviene. Su velocidad puede superar el techo normal del wall slide; al perder contacto se entrega como momentum aereo y vuelve a respetar `momentum_max_speed`.
 
 ### Wall jump desde el carril
 
@@ -126,27 +114,23 @@ El rebote tiene la **misma forma** que el normal (rangos min/max interpolados po
 - El **angulo** lo sigue mandando el player (`wall_slide_wall_jump_min_angle`): es forma de movimiento del personaje, no propiedad de la superficie.
 - El sprint escala estos rangos por los mismos canales `WALL_JUMP_H` / `WALL_JUMP_V` que el rebote normal.
 
-*(2026-07-27)*
+**Particulas:** `WallImpulseSurface` inyecta una senal verde aditiva permanente: crea un emisor por cada `MeshInstance3D` de la pared y lo dimensiona con el AABB real, asi las motas caen de toda la geometria desde el inicio. Una segunda rafaga movil y una `OmniLight3D` verde siguen el punto de contacto. Sus knobs viven en el mismo `.tres` de la pared.
 
-**Particulas:** `WallImpulseSurface` inyecta una senal verde aditiva permanente: crea un emisor por cada `MeshInstance3D` de la pared y lo dimensiona con el AABB real, asi las motas caen de toda la geometria desde el inicio. Una segunda rafaga movil y una `OmniLight3D` verde siguen el punto de contacto. Sus knobs viven en el mismo `.tres` de la pared. *(2026-07-19)*
+## Por que rangos absolutos
 
-## Por que se reescribio
+La rapidez del slide **no se le suma a la que traias**: se entre con 5 o con 40, la rampa termina en el mismo techo y el rebote sale del mismo rango fijo. Lo que traias define el rumbo y donde caes dentro de los dos rangos, nada mas.
 
-El modelo viejo sembraba el momentum de entrada y lo decaia linealmente, y el rebote se calculaba con multiplicadores (`h_boost`, `v_boost`) sobre pisos y topes. Eso hacia que **la salida del slide dependiera de con cuanta velocidad se habia entrado**, asi que cada rebote se alimentaba del anterior y la cadena entre paredes espiralaba: con `h_boost` en 1.1 y el techo de momentum ampliado por el sprint, encadenar aceleraba sin converger.
+Eso es lo que hace que **la cadena entre paredes converja a un punto fijo en vez de escalar**. Sembrar el momentum de entrada y rebotar con multiplicadores sobre pisos y topes hace lo contrario: cada rebote se alimenta del anterior y la cadena espirala.
 
-Los rangos absolutos matan el bucle **por construccion**: se entre con 5 o con 40, la rampa termina en el mismo techo y el rebote sale del mismo rango fijo. La cadena converge a un punto fijo en vez de escalar.
-
-Efecto lateral: el sistema paso de ~14 knobs a ~20, pero todos en **m/s, m/s² o grados** — magnitudes con significado directo — en vez de multiplicadores abstractos cuya banda util habia que deducir.
+El costo es tener ~20 knobs en vez de ~14, pero todos en **m/s, m/s² o grados** — magnitudes con significado directo — en vez de multiplicadores abstractos cuya banda util hay que deducir.
 
 ## Verificacion
 
-Chequeos de regresion headless: `world/wall_slide_probe.tscn` (cae pegado a una pared con input sostenido y cuenta transiciones del estado de slide) y `world/wall_impulse_probe.tscn` (captura el primer input tangencial y verifica que no cambie al alterar el stick).
+Chequeos de regresion: `world/wall_slide_probe.tscn` (cae pegado a una pared pidiendo el enganche y cuenta transiciones del estado de slide; sin flicker deben ser ~2) y `world/wall_impulse_probe.tscn` (captura el primer input tangencial y verifica que no cambie al alterar el stick).
 
-Estado **E2** *(2026-08-10)*: la recarga de doble salto y airdash al enganchar es nueva y todavia no se probo jugando — regresion E3 → E2 hasta que Tutupa la apruebe.
+Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`.
 
-Historico — la reescritura fue **aprobada jugando** — rampa, trepada con tope de angulo, rebote por rangos y cooldown de re-enganche. Lo que queda es iterar valores como ajuste fino, no buscar la direccion del feel. El sistema paso por la regresion E3 → E2 al reescribirse y volvio a E3 en la misma sesion. *(2026-07-27)*
-
-Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`, que es la **escena principal** del proyecto. Sus rangos de wall jump por pared (2026-07-27) tambien se probaron jugando.
+Estado **E3** *(2026-08-17)*: rampa, rangos absolutos, angulo de arranque, freno hacia atras y rebote por rangos aprobados jugando. Lo que queda es iterar valores como ajuste fino, no buscar la direccion del feel.
 
 ## Relacionado
 

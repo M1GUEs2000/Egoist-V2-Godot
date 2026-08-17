@@ -125,6 +125,11 @@ Los tres canales de wall slide reparten responsabilidades limpias (ver [[Wall Sl
 - `WALL_SLIDE_ACCEL` decide **que tan rapido** llega. No cambia el destino: acorta el tiempo, asi que el tramo a potencia plena empieza antes y el slide se siente mas agresivo.
 - `WALL_SLIDE_INITIAL` decide con cuanto se **arranca**.
 
+Aparte de los canales, el **angulo de arranque** del slide tiene su propio valor corriendo:
+`sprint_wall_slide_start_angle` reemplaza a `wall_slide_start_angle` interpolado contra el nivel. No
+pasa por `scale()` ni es un bono %: va en grados absolutos, porque un porcentaje sobre un angulo no
+dice nada y corriendo lo natural es salir **mas plano**, no mas empinado. *(2026-08-17)*
+
 ## Feedback visual del sprint
 
 Son dos cosas, y ninguna es ya una cinta:
