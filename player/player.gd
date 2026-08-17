@@ -423,7 +423,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	floor_snap_length = base_snap_length
 	mover.finish_partial_vertical(before_move)
-	wall_slide.update_after_move(horizontal + bump_velocity, input_dir)
+	wall_slide.update_after_move(horizontal + bump_velocity)
 	floor_slide.update_after_move(horizontal + bump_velocity, input_dir)
 	# El bloque se conoce por la colisión de este move. En pared es el único apoyo que recarga los
 	# recursos aéreos; un wall slide común conserva lo que le quedaba al jugador.

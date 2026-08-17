@@ -75,6 +75,10 @@ class_name PlayerTuning extends Resource
 ## velocidad final), cambia QUE TAN RAPIDO llegás: con sprint la rampa se recorre en menos tiempo,
 ## así que el tramo a potencia plena empieza antes y el slide se siente mas agresivo.
 @export_range(0.0, 300.0, 1.0) var sprint_wall_slide_acceleration_bonus := 50.0
+## Angulo de arranque del wall slide CORRIENDO, en grados: reemplaza a `wall_slide_start_angle` y se
+## interpola contra el nivel de sprint. Va absoluto y no como bono % porque un porcentaje sobre un
+## angulo no dice nada, y aca lo normal es que corriendo salgas MAS PLANO, no mas empinado.
+@export_range(0.0, 89.0, 1.0) var sprint_wall_slide_start_angle := 10.0
 ## Bono % a la salida HORIZONTAL del wall jump (escala su min y su max a la vez): que tan lejos te tira.
 @export_range(0.0, 300.0, 1.0) var sprint_wall_jump_h_bonus := 30.0
 ## Bono % a la salida VERTICAL del wall jump (escala su min y su max a la vez): que tan alto te tira.
@@ -139,40 +143,46 @@ class_name PlayerTuning extends Resource
 ## Velocidad de presion contra la pared mientras se eslidea: mantiene el contacto fisico
 ## (sin esto el estado titila frame a frame).
 @export var wall_slide_press_speed := 2.5
-## Qué tan alineado debe estar el input con la pared para engancharse/mantenerse (0-1;
-## 1 = exactamente de frente, más bajo = más permisivo). Ahora solo mide cuándo el jugador
-## apunta EN CONTRA de la pared para soltarse; input neutro mantiene el slide.
-@export_range(0.0, 1.0) var wall_slide_input_dot := 0.35
 ## Ventana de gracia (coyote) tras perder contacto con la pared antes de cortar el slide,
 ## en segundos. Evita que el estado titile en esquinas o micro-separaciones del muro.
 @export var wall_slide_release_grace := 0.12
-## Cooldown para volver a engancharse tras despegarse A PROPÓSITO (stick hacia afuera), en segundos.
-## Sin esto, soltar y re-pegar es un RESET GRATIS del slide: vuelve a arrancar la rampa, cancela el
-## drenaje y devuelve potencia plena de rebote, así que aleteando el stick te quedás en la pared para
-## siempre. Solo aplica al despegue voluntario: perder contacto por geometría (esquinas) sigue
-## pudiendo re-enganchar de inmediato, que es lo que hace fluido el encadenado.
-@export var wall_slide_reattach_cooldown := 0.35
 ## Velocidad máxima de caída deslizando, una vez que la rampa terminó y empezó la caída (m/s).
 @export var wall_slide_max_fall_speed := 3.4
 ## Fracción de la gravedad aplicada durante la CAÍDA del slide (0 = no cae, 1 = gravedad completa).
 ## Solo actúa después de que la rampa llegó a su velocidad final: mientras acelerás, la pared te
 ## sostiene y no caés nada.
 @export_range(0.0, 1.0) var wall_slide_gravity_scale := 0.35
-## TREPADO: cuánto del empuje CONTRA la pared se dobla hacia arriba. Es lo que decide si el slide
-## puede subir. 0 = solo deslizás de lado (aplastarte contra el muro no hace nada, comportamiento
-## viejo); 1 = trepás tan rápido como deslizás. Vale tanto para la velocidad con la que LLEGÁS
-## (entrar de frente lanzado = subís) como para el input en vivo (empujar al muro = seguís subiendo).
-## Bajarlo hace que trepar sea más caro que deslizar de lado sin desactivarlo del todo.
-@export_range(0.0, 1.0, 0.05) var wall_slide_climb_ratio := 1.0
-## Ángulo MÁXIMO de trepado sobre la horizontal, en grados. Es un tope duro del rumbo: por más de
-## frente que entres o más apretado que empujes el stick contra el muro, el slide nunca sube más
-## empinado que esto. 0 = no trepás nunca (puro lateral); 45 = el rumbo más vertical es una diagonal
-## a media altura; 90 = sin tope (trepás vertical puro, que se siente absurdo).
-@export_range(0.0, 89.0, 1.0) var wall_slide_max_climb_angle := 45.0
 ## Autoridad del input vivo para REDIRIGIR el rumbo a lo largo de la pared (0-1). Ojo: el input ya
 ## no cambia la RAPIDEZ (esa la manda la rampa entera), solo hacia qué lado deslizás. 0 = el rumbo
 ## de entrada es inamovible; 1 = girás en ~1.4 s de un extremo al otro de la pared.
 @export_range(0.0, 1.0) var wall_slide_steer_control := 1.0
+
+# ────────────────────────────────────────────────────────────────────────────────────────────────
+# EL FRENO. El rumbo del slide es SIEMPRE horizontal: el wall slide no sube nunca. Lo que antes era
+# trepada ahora es freno, y lo único que frena es pedir PARA ATRÁS, o sea en contra de hacia dónde
+# venís deslizando: eso le come rapidez a la rampa y abre la caída, así que apretar te hace ir más
+# lento y bajar antes. Adelante, arriba y abajo no hacen nada.
+# ────────────────────────────────────────────────────────────────────────────────────────────────
+## Freno (m/s²) con el stick en contra de tu rumbo. Proporcional a cuánto apuntes para atrás, así que
+## en diagonal frena a medias. Compararlo contra wall_slide_acceleration da la idea directa: más alto
+## que la aceleración de la rampa = frenás más rápido de lo que acelerás.
+@export var wall_slide_brake_back := 25.0
+## Medio ángulo del cono de frenado, en grados desde "atrás puro". Fuera del cono el stick no frena
+## nada, y dentro se reescala de 0 en el borde a pleno justo para atrás.
+##
+## No es un lujo: la cámara del wall slide no mira perpendicular al muro sino corrida
+## `wall_slide_yaw_offset` grados hacia el lado que vas dejando atrás, así que "arriba" en el stick
+## siempre arrastra algo de componente hacia atrás. Este cono es lo que impide que ese resto cuente
+## como freno. Si lo subís cerca de 90 vuelve a aparecer; bajarlo exige apuntar más exacto.
+@export_range(1.0, 179.0, 1.0) var wall_slide_brake_angle := 45.0
+## Ángulo sobre la horizontal, en grados, con el que ARRANCA el rumbo del slide: cada enganche te
+## lleva un poquito para arriba y el arco se da vuelta solo cuando la rampa termina y el drenaje
+## apaga la subida. 0 = el deslice sale plano.
+##
+## Es la ÚNICA fuente de subida del wall slide y se fija en el enganche: el stick no puede
+## aumentarla ni inclinar el rumbo hacia arriba en vivo (eso era la trepada vieja, que se sacó).
+## Subirlo mucho devuelve la sensación de escalera que el sistema evita a propósito.
+@export_range(0.0, 89.0, 1.0) var wall_slide_start_angle := 30.0
 
 # ────────────────────────────────────────────────────────────────────────────────────────────────
 # LA RAMPA. El slide es un solo tramo de aceleración: al enganchar arrancás en una velocidad INICIAL

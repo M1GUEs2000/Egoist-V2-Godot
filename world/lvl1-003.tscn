@@ -292,7 +292,7 @@ script = ExtResource("3_438r8")
 fade_alpha = 0.256
 
 [node name="Player" parent="." unique_id=1407604159 instance=ExtResource("4_ixp3y")]
-transform = Transform3D(-0.9927751, 0, -0.11977832, 0, 1, 0, 0.11977832, 0, -0.9927751, 448.13165, 120.79326, 372.20496)
+transform = Transform3D(-0.9927751, 0, -0.11977832, 0, 1, 0, 0.11977832, 0, -0.9927751, 179.6676, 48.59809, 209.56953)
 collision_layer = 2
 collision_mask = 5
 
@@ -477,7 +477,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93.84348, 41.428608, 326.8722
 enable_world_switch = true
 
 [node name="Water" type="MeshInstance3D" parent="." unique_id=499469228]
-transform = Transform3D(30, 0, 0, 0, 1, 0, 0, 0, 30, 297.7749, -1.6241531, 115.37642)
+transform = Transform3D(30, 0, 0, 0, 1, 0, 0, 0, 30, 297.7749, 7.9208755, 115.37642)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_3cqmu")
 surface_material_override/0 = ExtResource("22_8c15k")

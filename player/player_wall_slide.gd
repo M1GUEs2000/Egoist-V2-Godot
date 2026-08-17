@@ -59,11 +59,6 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 	if World.now() < _ignore_until or _body.is_on_floor():
 		cancel()
 		return horizontal_velocity
-	# Assist: el slide ya no exige apretar HACIA la pared; solo se corta si el jugador
-	# dirige el stick EN CONTRA (se despega a propósito). Input neutro mantiene el deslice.
-	if not is_impulsing and _presses_away_from_wall(input_dir, wall_normal):
-		_release_by_input()
-		return horizontal_velocity
 
 	var t := _body.tuning
 	_update_wall_impulse(input_dir, wall_normal, delta)
@@ -76,12 +71,13 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 		return impulse_horizontal - wall_normal * t.wall_slide_press_speed
 
 	_tick_ramp(delta)
+	_tick_input_brake(input_dir, delta)
 	_tick_fall(delta)
 	_steer_direction(input_dir, delta)
-	# El slide corre sobre el plano de la pared, así que su rumbo puede tener componente vertical
-	# (trepar). La vertical se entrega al motor por separado, más la caída acumulada; acá vuelve solo
-	# la parte horizontal, más la presión contra la pared — sin ella el movimiento queda paralelo al
-	# muro, se pierde el contacto (is_on_wall) y el estado titila frame a frame.
+	# El rumbo sale inclinado hacia arriba (wall_slide_start_angle), así que tiene componente vertical:
+	# se entrega al motor por separado, más la caída acumulada. Acá vuelve solo la parte horizontal,
+	# más la presión contra la pared — sin ella el movimiento queda paralelo al muro, se pierde el
+	# contacto (is_on_wall) y el estado titila frame a frame.
 	_body.vertical_velocity = _slide_direction.y * _slide_speed + _fall_velocity
 	var horizontal := _slide_direction * _slide_speed
 	horizontal.y = 0.0
@@ -119,33 +115,79 @@ func _tick_fall(delta: float) -> void:
 	# exponencial, nunca corta seco — sigue habiendo algo de slide aunque cuelgues mucho.
 	_slide_speed *= pow(0.5, delta / maxf(0.01, t.wall_slide_fall_lateral_halflife))
 
-## El input solo REDIRIGE el rumbo sobre el plano de la pared, con la autoridad de
-## `wall_slide_steer_control`; la rapidez es intocable (la manda la rampa). Ese es el punto del
-## rediseño: la salida del slide queda anclada a un techo conocido y encadenar converge.
+## EL FRENO. Frena lo que apunta EN CONTRA DE TU RUMBO, y solo eso: pedir para atrás le come rapidez
+## a la rampa y, como frenar abre la caída, te hace bajar antes. Adelante, arriba y abajo no frenan.
 ##
-## Como el input pasa por _wall_plane_vector, empujar CONTRA el muro dirige hacia arriba: podés
-## arrancar deslizando de lado y curvar a trepada, o al revés, sin botón aparte.
+## Se mide contra `_slide_direction`, NO contra la normal de la pared. Medirlo contra la pared parece
+## lo mismo mientras deslizás un solo muro, pero el input viene en coordenadas de cámara: al saltar
+## al muro de enfrente, sostener "arriba" —que apuntaba al muro que dejaste— queda alineado con la
+## normal del muro nuevo y frenaba a fondo sin que el jugador pidiera nada. Contra el rumbo, cada
+## dirección del stick significa lo mismo en todas las paredes de la cadena.
+##
+## Frenar CIERRA la rampa (marca `_falling`) aunque no haya llegado al techo. Si no lo hiciera, la
+## fase 1 te seguiría sosteniendo en el aire y frenar te dejaría flotando pegado al muro en vez de
+## caer — justo lo contrario de lo que el freno promete.
+func _tick_input_brake(input_dir: Vector3, delta: float) -> void:
+	var flat := input_dir
+	flat.y = 0.0
+	if flat.length_squared() < 0.0001:
+		return
+	var lateral := _slide_direction
+	lateral.y = 0.0
+	if lateral.length_squared() < 0.0001:
+		return
+	# +1 = stick justo en contra del rumbo; 0 = perpendicular (hacia el muro o afuera); -1 = adelante.
+	var against := -flat.normalized().dot(lateral.normalized())
+	var t := _body.tuning
+	# Solo frena lo que cae DENTRO del cono de atrás, y reescalado para que el borde del cono valga 0
+	# y atrás puro valga 1. El cono no es cosmético: la cámara del slide no mira perpendicular al muro
+	# sino corrida `wall_slide_yaw_offset` hacia el lado que vas dejando (ver CameraRig), así que
+	# "arriba" en el stick SIEMPRE trae algo de componente hacia atrás. Sin el cono ese resto frena, y
+	# sostener arriba entre muro y muro se sentía como un freno que el jugador nunca pidió.
+	var edge := cos(deg_to_rad(clampf(t.wall_slide_brake_angle, 1.0, 179.0)))
+	if against <= edge:
+		return
+	var authority := (against - edge) / maxf(0.001, 1.0 - edge)
+	_slide_speed = maxf(0.0, _slide_speed - t.wall_slide_brake_back * authority * delta)
+	if not _falling:
+		_falling = true
+		_fall_hold_until = World.now() + t.wall_slide_fall_hold_time
+
+## El input solo REDIRIGE el rumbo a lo largo de la pared, con la autoridad de
+## `wall_slide_steer_control`; la rapidez la manda la rampa (y se la come el freno). Ese es el punto
+## del rediseño: la salida del slide queda anclada a un techo conocido y encadenar converge.
+##
+## Solo elige el LADO: la componente del stick que no va a lo largo del muro se ignora acá porque ya
+## la consumió _tick_input_brake. El giro trabaja SOLO sobre la parte horizontal del rumbo y la
+## inclinación se reconstruye igual al final — el stick nunca toca la altura. Esa separación hace que
+## `wall_slide_start_angle` sea la única fuente de subida — sin ella, girar hacia un objetivo
+## horizontal iría aplanando la subida sola, y hacia dónde deslizás terminaría decidiendo cuánto
+## subís.
 func _steer_direction(input_dir: Vector3, delta: float) -> void:
 	if _slide_direction.length_squared() < 0.0001:
 		return
 	_reproject_direction()
-	var steer := _wall_plane_vector(input_dir, wall_normal)
+	var steer := _wall_tangent_vector(input_dir, wall_normal)
 	if steer.length_squared() < 0.0001:
 		return
-	_slide_direction = _slide_direction.move_toward(
-			steer.normalized(), _body.tuning.wall_slide_steer_control * delta)
-	if _slide_direction.length_squared() > 0.0001:
-		_slide_direction = _slide_direction.normalized()
-
-## Reproyecta el rumbo sobre el plano de la pared ACTUAL conservando su forma (cuánto va de lado y
-## cuánto hacia arriba). Hace falta en paredes curvas: conservar el vector mundial original iría
-## metiendo velocidad CONTRA el muro y el deslice se frenaría solo, sin que ningún input lo pida.
-func _reproject_direction() -> void:
 	var climb := _slide_direction.y
 	var lateral := _slide_direction
 	lateral.y = 0.0
-	var lateral_speed := lateral.length()
-	if lateral_speed < 0.0001:
+	if lateral.length_squared() < 0.0001:
+		return
+	lateral = lateral.normalized().move_toward(
+			steer.normalized(), _body.tuning.wall_slide_steer_control * delta)
+	if lateral.length_squared() < 0.0001:
+		return
+	_slide_direction = _rebuild_direction(lateral.normalized(), climb)
+
+## Reproyecta el rumbo sobre la pared ACTUAL conservando su forma (el lado hacia el que va y cuánto
+## sube). Hace falta en paredes curvas: conservar el vector mundial original iría metiendo velocidad
+## CONTRA el muro y el deslice se frenaría solo, sin que ningún input lo pida.
+func _reproject_direction() -> void:
+	var lateral := _slide_direction
+	lateral.y = 0.0
+	if lateral.length_squared() < 0.0001:
 		return
 	var tangent := Vector3.UP.cross(wall_normal)
 	tangent.y = 0.0
@@ -154,63 +196,30 @@ func _reproject_direction() -> void:
 	tangent = tangent.normalized()
 	if tangent.dot(lateral) < 0.0:
 		tangent = -tangent
-	_slide_direction = (tangent * lateral_speed + Vector3.UP * climb).normalized()
+	_slide_direction = _rebuild_direction(tangent, _slide_direction.y)
 
-## LA REGLA DEL TREPADO. Convierte un vector del mundo (la velocidad con la que llegás, o el input)
-## en un rumbo sobre el PLANO DE LA PARED: la parte tangencial se conserva tal cual, y la parte que
-## empuja CONTRA el muro —que antes no hacía más que sostener el contacto— se dobla hacia ARRIBA,
-## recortada por `wall_slide_climb_ratio`.
+## Rearma el rumbo unitario a partir de un lado horizontal y la altura que tenía: `climb` sobrevive
+## intacto a cualquier giro, así la inclinación del enganche es lo único que decide cuánto subís.
+func _rebuild_direction(lateral: Vector3, climb: float) -> Vector3:
+	var flat := sqrt(maxf(0.0, 1.0 - climb * climb))
+	return (lateral * flat + Vector3.UP * climb).normalized()
+
+## Proyecta un vector del mundo (la velocidad con la que llegás, o el input) sobre la pared: queda
+## SOLO lo que va a lo largo del muro. Lo que empuja contra la pared no aporta rumbo — antes se
+## doblaba hacia arriba y era la trepada; ahora lo consume el freno (_tick_input_brake).
 ##
-## De ahí sale todo el comportamiento sin casos especiales: llegar rasante desliza de lado, llegar
-## de frente trepa, llegar en diagonal sube en diagonal. Y lo mismo con el stick mientras deslizás.
-##
-## El rumbo resultante se INCLINA hacia abajo hasta respetar `wall_slide_max_climb_angle`. Es un tope
-## duro: por más de frente que entres, la trepada nunca pasa de ese ángulo. Sin él, entrar
-## perpendicular daba un rumbo casi vertical y se trepaba la pared como una escalera.
-func _wall_plane_vector(v: Vector3, normal: Vector3) -> Vector3:
-	var t := _body.tuning
+## Que el resultado sea siempre horizontal es lo que garantiza que el stick NO PUEDA SUBIRTE: la
+## única inclinación del sistema la pone `wall_slide_start_angle` al enganchar.
+func _wall_tangent_vector(v: Vector3, normal: Vector3) -> Vector3:
 	var flat := v
 	flat.y = 0.0
-	# Solo cuenta el empuje HACIA la pared: tirar para afuera no debería hundirte, y ese caso ya lo
-	# maneja _presses_away_from_wall soltándote del muro.
-	var into := maxf(0.0, flat.dot(-normal))
-	var lateral := flat.slide(normal)
-	lateral.y = 0.0
-	var climb := into * t.wall_slide_climb_ratio
-	if climb <= 0.0:
-		return lateral
-	# tan(ángulo) = cuánta subida se banca por unidad de avance lateral. Con 45° la subida no puede
-	# superar al lateral; con 0° no hay trepada.
-	var max_ratio := tan(deg_to_rad(clampf(t.wall_slide_max_climb_angle, 0.0, 89.0)))
-	if max_ratio <= 0.0:
-		return lateral
-	var lateral_speed := lateral.length()
-	if lateral_speed < 0.001:
-		# Entrada perpendicular pura: no hay lateral contra el cual medir el ángulo, así que en vez
-		# de dejarlo vertical (que es justo lo que el tope existe para evitar) se le presta el lateral
-		# justo para quedar EXACTO en el ángulo máximo. Sale una diagonal, no una escalera.
-		var tangent := _climb_fallback_tangent(normal)
-		if tangent.length_squared() < 0.0001:
-			return lateral + Vector3.UP * climb
-		return tangent * (climb / max_ratio) + Vector3.UP * climb
-	return lateral + Vector3.UP * minf(climb, lateral_speed * max_ratio)
+	var along := flat.slide(normal)
+	along.y = 0.0
+	return along
 
-## Lado hacia el que derrapa una entrada perpendicular pura. Sigue el rumbo que ya se venía llevando
-## si hay uno; si no (enganche recién hecho), toma la tangente cruda del muro. Es determinista: la
-## misma pared y el mismo rumbo dan siempre el mismo lado.
-func _climb_fallback_tangent(normal: Vector3) -> Vector3:
-	var tangent := Vector3.UP.cross(normal)
-	tangent.y = 0.0
-	if tangent.length_squared() < 0.0001:
-		return Vector3.ZERO
-	tangent = tangent.normalized()
-	var current := _slide_direction
-	current.y = 0.0
-	if current.length_squared() > 0.0001 and tangent.dot(current) < 0.0:
-		tangent = -tangent
-	return tangent
-
-func update_after_move(horizontal_velocity: Vector3, input_dir: Vector3) -> void:
+## Ya no recibe el input: la única decisión que lo miraba era soltarse del muro con el stick, y esa
+## se fue. Lo que el stick todavía hace (elegir el lado, frenar) pasa por apply_slide_velocity.
+func update_after_move(horizontal_velocity: Vector3) -> void:
 	if _body == null:
 		return
 	# El contacto se recalcula entero cada frame: cada return de acá abajo significa "no hay pared
@@ -234,11 +243,6 @@ func update_after_move(horizontal_velocity: Vector3, input_dir: Vector3) -> void
 			return
 		_carry_impulse_into_air()
 		cancel()
-		return
-
-	# Solo corta si el jugador se dirige EN CONTRA de la pared (ver apply_slide_velocity).
-	if not is_impulsing and _presses_away_from_wall(input_dir, normal):
-		_release_by_input()
 		return
 
 	var push_speed := horizontal_velocity.dot(-normal)
@@ -273,10 +277,10 @@ func update_after_move(horizontal_velocity: Vector3, input_dir: Vector3) -> void
 ## Lo que traias no se tira: define el rumbo y donde caes dentro de los dos rangos.
 func _begin_slide(horizontal_velocity: Vector3) -> void:
 	var t := _body.tuning
-	# La velocidad de llegada pasa por la regla del trepado: lo que va de costado desliza de costado
-	# y lo que va CONTRA la pared se dobla hacia arriba. Por eso llegar de frente lanzado ya no es un
-	# caso muerto (antes no habia tangente y te quedabas cayendo pegado): ahora te sube.
-	var entry := _wall_plane_vector(horizontal_velocity, wall_normal)
+	# De la velocidad de llegada solo cuenta lo que va A LO LARGO del muro: llegar rasante desliza,
+	# llegar de frente perpendicular no siembra rumbo y cae directo a la fase 2. Lo que empujaba
+	# contra la pared ya no sube — el slide no trepa.
+	var entry := _wall_tangent_vector(horizontal_velocity, wall_normal)
 	var entry_speed := entry.length()
 	_falling = false
 	_fall_hold_until = -999.0
@@ -291,7 +295,16 @@ func _begin_slide(horizontal_velocity: Vector3) -> void:
 		_fall_hold_until = World.now() + t.wall_slide_fall_hold_time
 		return
 	var frac := clampf(entry_speed / maxf(0.001, t.move_speed), 0.0, 1.0)
-	_slide_direction = entry / entry_speed
+	# El rumbo sale inclinado hacia arriba `wall_slide_start_angle`: es el "poquito para arriba" de
+	# cada enganche, y la ÚNICA subida del sistema. Se fija acá y no se toca más — el stick puede
+	# cambiar el lado, nunca la altura.
+	# Corriendo el angulo es OTRO (sprint_wall_slide_start_angle) y se interpola contra el nivel en vez
+	# de cambiar de golpe, asi enganchar a medio sprint da un arranque intermedio como el resto de los
+	# canales. El stick sigue sin poder tocarlo: solo elige el lado, y hacia atras frena.
+	var start_angle := lerpf(
+			t.wall_slide_start_angle, t.sprint_wall_slide_start_angle, _body.sprint_level())
+	var angle := deg_to_rad(clampf(start_angle, 0.0, 89.0))
+	_slide_direction = (entry / entry_speed) * cos(angle) + Vector3.UP * sin(angle)
 	_slide_speed = lerpf(t.wall_slide_initial_speed_min, t.wall_slide_initial_speed_max, frac) \
 			* _body.sprint_scale(PlayerSprint.WALL_SLIDE_INITIAL)
 	_slide_final_speed = lerpf(t.wall_slide_final_speed_min, t.wall_slide_final_speed_max, frac) \
@@ -441,17 +454,6 @@ func _along_wall_velocity(normal: Vector3) -> Vector3:
 ## bloqueado un instante para que aplastar hacia el muro no cancele el empuje.
 func blocks_move_input() -> bool:
 	return _body != null and World.now() < _move_lock_until and not _body.is_on_floor()
-
-## Despegue VOLUNTARIO (stick hacia afuera): corta el slide y bloquea el re-enganche por
-## `wall_slide_reattach_cooldown`. Va aparte de cancel() a propósito — cancel() también corre al
-## tocar suelo y al perder contacto por geometría, y ahí un bloqueo estorbaría: en una esquina hay
-## que poder reenganchar en el acto.
-##
-## Reusa el mismo `_ignore_until` que el wall jump, así los dos bloqueos son el mismo mecanismo y no
-## se pisan: si ya había un bloqueo más largo corriendo, se respeta.
-func _release_by_input() -> void:
-	_ignore_until = maxf(_ignore_until, World.now() + _body.tuning.wall_slide_reattach_cooldown)
-	cancel()
 
 func cancel() -> void:
 	is_sliding = false
@@ -642,11 +644,3 @@ func _update_wall_impulse(input_dir: Vector3, normal: Vector3, delta: float) -> 
 	# de una pared curva o larga.
 	if _impulse_surface != null:
 		_impulse_surface.set_impulse_active(true, _body.global_position, normal)
-
-## True solo si el jugador dirige el stick claramente HACIA AFUERA de la pared (alineado con
-## la normal). Input neutro devuelve false → el slide se mantiene sin apretar (assist).
-func _presses_away_from_wall(input_dir: Vector3, normal: Vector3) -> bool:
-	input_dir.y = 0.0
-	if input_dir.length_squared() < 0.0001:
-		return false
-	return input_dir.normalized().dot(normal) >= _body.tuning.wall_slide_input_dot
