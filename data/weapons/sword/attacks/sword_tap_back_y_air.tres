@@ -18,7 +18,7 @@ hitbox_open = 0.1
 
 [sub_resource type="Resource" id="Resource_ckfy8"]
 script = ExtResource("4_ukrft")
-angle_degrees = 65.84700000000001
+angle_degrees = 65.0
 initial_speed = 18.0
 acceleration = -25.0
 metadata/_custom_type_script = "uid://cprdodv3kypq1"

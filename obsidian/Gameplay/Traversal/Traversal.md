@@ -21,6 +21,7 @@ Esta nota es el indice del sistema. El detalle vive en una subnota por modulo o 
 | Pieza | Modulos | Estado | Nota |
 |---|---|---|---|
 | Movimiento base | `Player`, `PlayerLocomotion` | E3 | [[Movimiento Base]] |
+| Valores para niveles | Distancias de salto, dash y pared | — | [[Valores Traversal]] |
 | Sprint | `PlayerSprint` | E2 | [[Sprint]] |
 | Dash / airdash | `PlayerDash` | E3 | [[Dash y Airdash]] |
 | Launcher / aire | `PlayerLauncher` | E2 | [[Launcher y Aire]] |
