@@ -42,7 +42,7 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   que el no eligio, la camara se planta detras de esa direccion para que vea hacia donde va antes
   de llegar. Solo mueve el yaw — la posicion la interpola el follow con su damping — asi que
   acompana el viaje en vez de cortar de un encuadre a otro. Lo usan el [[Bloques|bloque de
-  traversal]] al activar launch/dash y la **esquina del Brazo** (`ArmCurveBar`, ver
+  traversal]] al activar launch/dash y la **esquina del Brazo** (`ArmCurvePrism`, ver
   [[brazo-interactuables|Interactuables del Brazo]]) al enganchar: el codo dobla demasiado rapido
   como para descubrir la salida al terminarlo.
 - **Encuadre de wall slide**: mientras el jugador esta pegado a una pared (ver

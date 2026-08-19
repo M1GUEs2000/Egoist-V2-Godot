@@ -10,7 +10,7 @@ class_name PlayerArmGrab extends Node
 ## Dos formas, un solo motor:
 ## - HANG: quieto en un punto (ArmGrabPoint, el cilindro de pared).
 ## - ORBIT: girando alrededor del eje de un tubo. Con presupuesto de angulo infinito son las vueltas
-##   de gimnasta (ArmSpinBar); con presupuesto fijo es la curva que te escupe sola (ArmCurveBar).
+##   de gimnasta (ArmSpinBar); con presupuesto fijo es la curva que te escupe sola (ArmCurvePrism).
 ##
 ## Salidas: saltar (HANG y el spin) o automatica al terminar el angulo (la curva). Saltar desde un
 ## agarre rinde el salto de piso completo (ver Player.jump_from_support), pero conserva los recursos
@@ -163,7 +163,7 @@ func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
 ## de llamar a orbit(), para saber cuanto le falta girar hasta su direccion de salida
-## (ver ArmCurveBar): las dos cuentas tienen que salir de la MISMA base o no coinciden.
+## (ver ArmCurvePrism): las dos cuentas tienen que salir de la MISMA base o no coinciden.
 static func plane_basis(axis: Vector3, center: Vector3, from: Vector3) -> Array[Vector3]:
 	var normalized_axis := axis.normalized()
 	var radial := from - center

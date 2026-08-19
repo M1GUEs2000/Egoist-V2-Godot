@@ -46,7 +46,7 @@
 [ext_resource type="PackedScene" path="res://world/interactables/arm_interactable.tscn" id="43_b5mxg"]
 [ext_resource type="PackedScene" uid="uid://bg4qy1f7lee1q" path="res://world/interactables/arm_grab_point.tscn" id="44_eycmg"]
 [ext_resource type="PackedScene" uid="uid://b40ko6iwqdse5" path="res://world/interactables/arm_spin_bar.tscn" id="45_4ggny"]
-[ext_resource type="PackedScene" uid="uid://v3e34lranix8" path="res://world/interactables/arm_curve_bar.tscn" id="46_k7xx1"]
+[ext_resource type="PackedScene" uid="uid://v3e34lranix8" path="res://world/interactables/arm_curve_prism.tscn" id="46_k7xx1"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k7xx1"]
 cull_mode = 2
@@ -1216,6 +1216,7 @@ fade_alpha = 0.256
 transform = Transform3D(0.7998793, 0, 0.60011864, 0, 1, 0, -0.60011864, 0, 0.7998793, 18.29329, 125.16933, 23.881554)
 collision_layer = 2
 collision_mask = 5
+slide_on_ceiling = false
 
 [node name="PixelArtViewport" type="SubViewport" parent="." unique_id=732057469]
 handle_input_locally = false
@@ -1269,7 +1270,6 @@ script = ExtResource("17_5vagi")
 
 [node name="PixelArtCanvas" type="CanvasLayer" parent="." unique_id=528100814]
 layer = -1
-visible = false
 
 [node name="WorldTexture" type="TextureRect" parent="PixelArtCanvas" unique_id=337356318]
 texture_filter = 1
@@ -2255,17 +2255,17 @@ interaction_radius = 4.0
 [node name="ArmSpinBar" parent="." unique_id=1573834109 instance=ExtResource("45_4ggny")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.379999, 128.17, -21.86)
 
-[node name="ArmCurveBar" parent="." unique_id=1245813916 instance=ExtResource("46_k7xx1")]
+[node name="ArmCurvePrism" parent="." unique_id=1245813916 instance=ExtResource("46_k7xx1")]
 transform = Transform3D(1, 0, 0, 0, -1, -8.742278e-08, 0, 8.742278e-08, -1, 34, 128.17, -24)
 exit_speed_min = 20.0
 exit_speed_max = 30.0
 
-[node name="ArmCurveBar3" parent="." unique_id=1386659147 instance=ExtResource("46_k7xx1")]
+[node name="ArmCurvePrism3" parent="." unique_id=1386659147 instance=ExtResource("46_k7xx1")]
 transform = Transform3D(1.9106855e-15, -1, -1.3113416e-07, 4.371139e-08, 1.3113416e-07, -1, 1, -3.821371e-15, 4.371139e-08, -86.98031, 109.01873, 179.22264)
 exit_speed_min = 20.0
 exit_speed_max = 30.0
 
-[node name="ArmCurveBar2" parent="." unique_id=407278366 instance=ExtResource("46_k7xx1")]
+[node name="ArmCurvePrism2" parent="." unique_id=407278366 instance=ExtResource("46_k7xx1")]
 transform = Transform3D(4.371139e-08, -1.0000001, 0, 1, 4.371139e-08, 4.2110844e-15, -3.5527137e-15, 0, 1.0000001, 48.956955, 128.17, 5.8724318)
 exit_speed_min = 20.0
 exit_speed_max = 30.0

@@ -29,7 +29,7 @@ Dos anillos del mismo radio dibujan el area en el viewport y en el juego: uno ac
 El objeto se enciende con la cercania del jugador dentro del area y se apaga del todo mientras corre su `interaction_cooldown`, mismo lenguaje visual que el [[Bloques|bloque de traversal]] en su `hit_cooldown`.
 
 > [!warning] La esquina es la excepcion
-> `ArmCurveBar` **no usa el area redonda**: su alcance son sus cajas de entrada, y no dibuja anillos. Una esquina no se dobla desde cualquier lado — hay que llegar por uno de sus dos tramos, y una esfera no sabe expresar eso. En ese nodo `interaction_radius` queda solo como la distancia a la que el cuerpo se enciende. El cooldown funciona igual que en todos.
+> `ArmCurvePrism` **no usa el area redonda**: su alcance son sus cajas de entrada, y no dibuja anillos. Una esquina no se dobla desde cualquier lado — hay que llegar por uno de sus dos tramos, y una esfera no sabe expresar eso. En ese nodo `interaction_radius` queda solo como la distancia a la que el cuerpo se enciende. El cooldown funciona igual que en todos.
 
 ## Prioridad del tap
 
@@ -50,7 +50,7 @@ El marcador es el mismo punto morado (`ArmMarker`) de los otros dos usos. Al usa
 | `ArmInteractable` | Base generica. Sola en escena es el bloque de prueba: solo el fogonazo. | libre |
 | `ArmGrabPoint` | Cilindro de pared del que te colgas quieto. | 1 m |
 | `ArmSpinBar` | Tubo de puntas **negras**: vueltas de gimnasta. | 4 m |
-| `ArmCurveBar` | Tubo de puntas **blancas**: esquina con trayectoria fija. | sus cajas de entrada, no el radio |
+| `ArmCurvePrism` | **Prisma**: esquina con trayectoria fija. | sus cajas de entrada, no el radio |
 
 Pendiente de especificar: el **interruptor** de 20 metros (abre puertas y mecanismos) es un consumidor de `interacted`, no un nodo nuevo. Y falta una quinta idea sin definir.
 
@@ -61,7 +61,7 @@ Pendiente de especificar: el **interruptor** de 20 metros (abre puertas y mecani
 Dos formas con un solo motor:
 
 - **Cuelgue** — quieto en un punto.
-- **Orbita** — girando alrededor del eje de un tubo. Con presupuesto de angulo infinito y arranque donde estas parado son las vueltas; con presupuesto y punto de entrada fijos es la esquina.
+- **Orbita** — girando alrededor del eje de un tubo o un prisma. Con presupuesto de angulo infinito y arranque donde estas parado son las vueltas; con presupuesto y punto de entrada fijos es la esquina.
 
 **Ninguna salida cuesta recursos aereos**: soltarse devuelve doble salto y airdash. Estar agarrado cuenta como tener apoyo.
 
@@ -69,9 +69,9 @@ Dos formas con un solo motor:
 |---|---|---|
 | `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. |
 | `ArmSpinBar` | Salto | Girando: la tangente como momentum horizontal mas el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
-| `ArmCurveBar` | Sale solo | La tangente al terminar el codo, o sea su direccion de salida. |
+| `ArmCurvePrism` | Sale solo | La tangente al terminar el codo, o sea su direccion de salida. |
 
-**El dash esta prohibido girando** (spin y curva): el tubo es dueño del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera de los tres.
+**El dash esta prohibido girando** (spin y curva): la pieza es dueña del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera de los tres.
 
 ## Agarre de pared — `ArmGrabPoint`
 
@@ -85,15 +85,15 @@ El cuelgue no vence solo salvo que `max_hang_duration` lo diga. La direccion del
 | `snap_duration` | 0.12 | viaje hasta quedar colgado (tiempo, no velocidad) |
 | `max_hang_duration` | 0 | 0 = indefinido |
 
-## Tubos — `ArmSpinBar` y `ArmCurveBar`
+## Los que se agarran del largo — `ArmSpinBar` y `ArmCurvePrism`
 
-De un tubo te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo del tubo es su **eje X local** (`bar_length` define hasta donde se puede agarrar, independiente del mesh) y giras a `orbit_radius` metros de el.
+De estos dos te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo de la pieza es su **eje X local** (`bar_length` define hasta donde se puede agarrar, independiente del mesh) y giras a `orbit_radius` metros de el.
 
 Las dos velocidades salen de **lo rapido que llegas**, interpolando entre `entry_speed_min` y `entry_speed_max`: llegar caminando da los minimos, llegar lanzado los maximos. La velocidad con la que sales despedido es `exit_speed_min`/`exit_speed_max`.
 
-Se diferencian a ojo por el color de las puntas.
+Se diferencian a ojo por la **forma**: el de las vueltas es un tubo redondo de puntas negras, la esquina es un **prisma**. Antes se distinguian solo por el color de las puntas, que obligaba a acercarse para leerlo.
 
-### Puntas negras — vueltas
+### El tubo de puntas negras — vueltas
 
 El giro **pierde intensidad**: arranca a la velocidad que le dio tu llegada (`spin_speed_min`/`spin_speed_max`, grados por segundo) y decae por vida media hasta apagarse. Ahi el jugador **queda colgado** del punto mas bajo del tubo, todavia agarrado.
 
@@ -105,13 +105,13 @@ El giro **pierde intensidad**: arranca a la velocidad que le dio tu llegada (`sp
 
 El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`). Sin animacion todavia.
 
-### Puntas blancas — esquina
+### El prisma — esquina
 
 No es un agarre libre: es un **codo con trayectoria fija**, para doblar de un tramo al siguiente. Sirve para esquinas concretas — de subir a avanzar recto, de avanzar a bajar — y no para cualquier lado.
 
-**La curva es fija, pero empieza donde entras.** El tubo declara el recorrido y la salida, no desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el principio. Lo que nunca se negocia es **donde te suelta** — entres donde entres, la esquina termina en su salida. Tu llegada decide dos cosas: por cual de las dos puntas lo recorres, y cuanto del codo te queda por delante.
+**La curva es fija, pero empieza donde entras.** El prisma declara el recorrido y la salida, no desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el principio. Lo que nunca se negocia es **donde te suelta** — entres donde entres, la esquina termina en su salida. Tu llegada decide dos cosas: por cual de las dos puntas lo recorres, y cuanto del codo te queda por delante.
 
-Solo hay viaje de entrada (`entry_snap_duration` largo) cuando enganchas **antes** del codo, porque ahi no hay tramo que continuar y el tubo te lleva a su punta. Enganchado sobre el arco, ese tiempo es apenas el ajuste al radio de la orbita.
+Solo hay viaje de entrada (`entry_snap_duration` largo) cuando enganchas **antes** del codo, porque ahi no hay tramo que continuar y el prisma te lleva a su punta. Enganchado sobre el arco, ese tiempo es apenas el ajuste al radio de la orbita.
 
 Al enganchar, la camara se planta **detras de la direccion de salida** (`CameraRig.snap_behind`, el mismo gesto del [[Bloques|bloque de traversal]] al mandarte). Como solo mueve el yaw, el rig viaja hacia ese encuadre mientras el codo te dobla: llegas al final ya mirando hacia donde te escupe. Un codo de 90 grados a `curve_speed_degrees` alto dura menos de dos decimas — descubrir la salida al terminarlo llega tarde para encadenar. Ver [[Camara]].
 
@@ -119,7 +119,7 @@ La orientacion se lee asi:
 
 | Pieza | De donde sale |
 |---|---|
-| Plano de la curva | perpendicular al largo del tubo (su eje X local) |
+| Plano de la curva | perpendicular al largo del prisma (su eje X local) |
 | **Salida** | la cara **-Z local** del nodo |
 | **Entrada** | esa direccion rotada `sweep_degrees` hacia atras — con los 90 de default, entras perpendicular a como salis |
 

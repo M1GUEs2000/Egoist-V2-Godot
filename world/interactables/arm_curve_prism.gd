@@ -1,16 +1,16 @@
 @tool
-class_name ArmCurveBar extends ArmBar
-## Tubo de PUNTAS BLANCAS: la ESQUINA. No es un agarre libre: es un codo con una trayectoria fija,
-## para doblar de un tramo al siguiente. Te agarras del largo con el Brazo, el tubo te dobla y te
+class_name ArmCurvePrism extends ArmBar
+## PRISMA de PUNTAS BLANCAS: la ESQUINA. No es un agarre libre: es un codo con una trayectoria fija,
+## para doblar de un tramo al siguiente. Te agarras del largo con el Brazo, el prisma te dobla y te
 ## escupe. No se salta ni se dashea para salir.
 ##
-## LA CURVA ES FIJA, PERO EMPIEZA DONDE VOS ENTRAS. El tubo declara el recorrido y la salida, no
+## LA CURVA ES FIJA, PERO EMPIEZA DONDE VOS ENTRAS. El prisma declara el recorrido y la salida, no
 ## desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el
 ## principio (ver `interact`). Lo unico que no se negocia es donde te suelta. Por eso sirve para
 ## esquinas — una que va de subir a avanzar recto, o de avanzar a bajar — y no para cualquier lado.
 ## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
-## ESTE TUBO NO USA EL AREA REDONDA. Es la excepcion de los interactuables: el resto se alcanza
+## ESTE PRISMA NO USA EL AREA REDONDA. Es la excepcion de los interactuables: el resto se alcanza
 ## desde cualquier lado dentro de su `interaction_radius`, pero una esquina no se dobla desde
 ## cualquier lado — hay que llegar por uno de sus dos tramos. Asi que el alcance son las CAJAS DE
 ## ENTRADA (`EntryBack` y `EntryFront` en la escena), y el area redonda no se dibuja ni decide nada
@@ -25,7 +25,7 @@ class_name ArmCurveBar extends ArmBar
 ## Es la forma de cubrir un tramo largo o en L sin estirar una sola caja gigante.
 ##
 ## Como se lee la orientacion:
-## - El largo del tubo es su eje **X local** (heredado de ArmBar): la curva vive en el plano
+## - El largo del prisma es su eje **X local** (heredado de ArmBar): la curva vive en el plano
 ##   perpendicular a el.
 ## - La **salida** es su cara **-Z local**, igual que la flecha del bloque de dash y Player.forward.
 ## - La **entrada** es esa misma direccion rotada `sweep_degrees` hacia atras. Con los 90 de default,
@@ -56,7 +56,7 @@ class_name ArmCurveBar extends ArmBar
 @export var curve_speed_degrees := 360.0
 ## Segundos del viaje desde donde estabas hasta el arranque del giro, para que enganchar no
 ## teletransporte. Normalmente es un ajuste corto (de tu cuerpo al radio de la orbita, en el mismo
-## angulo en el que estas); solo es un viaje largo cuando enganchas ANTES del codo y el tubo tiene
+## angulo en el que estas); solo es un viaje largo cuando enganchas ANTES del codo y el prisma tiene
 ## que llevarte a su punta.
 @export var entry_snap_duration := 0.12
 
@@ -74,7 +74,7 @@ class_name ArmCurveBar extends ArmBar
 		entry_area_front = value
 		_queue_arrow_rebuild()
 ## Color de la caja de atras y de la flecha de su misma punta. Los dos comparten color a proposito:
-## es como se sabe, mirando el tubo, por donde se entra y por donde se sale.
+## es como se sabe, mirando el prisma, por donde se entra y por donde se sale.
 @export var entry_color_back := Color(0.25, 1.0, 0.45):
 	set(value):
 		entry_color_back = value
@@ -172,11 +172,11 @@ func _apply_entry_boxes_rebuild() -> void:
 	_entry_boxes_dirty = false
 	_rebuild_entry_boxes()
 
-## La UNICA direccion en la que este tubo dispara: su -Z local.
+## La UNICA direccion en la que este prisma dispara: su -Z local.
 func exit_direction() -> Vector3:
 	return -global_basis.z.normalized()
 
-## Direccion del radio (desde el eje del tubo hacia el jugador) en la SALIDA del codo. El radio es
+## Direccion del radio (desde el eje del prisma hacia el jugador) en la SALIDA del codo. El radio es
 ## siempre perpendicular a la tangente, asi que sale de la direccion de salida y del eje.
 func exit_radial() -> Vector3:
 	var radial := exit_direction().cross(axis())
@@ -225,7 +225,7 @@ func interact(by: Node) -> bool:
 	if player == null:
 		return true
 	if entry_radial() == Vector3.ZERO:
-		return true  # el tubo esta orientado de forma degenerada: no hay codo que recorrer
+		return true  # el prisma esta orientado de forma degenerada: no hay codo que recorrer
 	var center := grab_center(player.global_position)
 	var side := _entry_side(center, player.global_position)
 	var sweep := deg_to_rad(maxf(1.0, sweep_degrees))
@@ -236,7 +236,7 @@ func interact(by: Node) -> bool:
 	var start_radial := Vector3.ZERO
 	var remaining := _angle_to_exit(center, player.global_position, target, side)
 	if remaining > sweep:
-		# Todavia no llegaste al codo: no hay tramo que continuar, asi que el tubo te lleva a su
+		# Todavia no llegaste al codo: no hay tramo que continuar, asi que el prisma te lleva a su
 		# punta y lo recorre entero. Es el unico caso que sigue teniendo viaje de entrada.
 		start_radial = entry_radial() if side > 0.0 else exit_radial()
 		remaining = sweep
@@ -249,7 +249,7 @@ func interact(by: Node) -> bool:
 
 ## Planta la camara detras de la direccion en la que el codo va a escupir al jugador, apenas
 ## engancha. Es el mismo verbo que usa el bloque de traversal al mandarte (ver CameraRig.snap_behind
-## y TraversalBlock): en un tubo que dobla, ver la salida ANTES de llegar es la diferencia entre
+## y TraversalBlock): en un prisma que dobla, ver la salida ANTES de llegar es la diferencia entre
 ## encadenar el siguiente tramo y comerse la pared.
 ##
 ## `snap_behind` solo mueve el yaw — la posicion la interpola el rig con su damping de siempre — asi
@@ -267,7 +267,7 @@ func _snap_camera_behind(direction: Vector3) -> void:
 ## del giro lo pone `side`.
 ##
 ## Sale de la MISMA base que despues arma `orbit()` — por eso `plane_basis` es static. Si las dos
-## cuentas no partieran de la misma base, el presupuesto no coincidiria con el recorrido y el tubo
+## cuentas no partieran de la misma base, el presupuesto no coincidiria con el recorrido y el prisma
 ## soltaria antes o despues de su salida.
 func _angle_to_exit(center: Vector3, from: Vector3, target: Vector3, side: float) -> float:
 	var plane := PlayerArmGrab.plane_basis(axis(), center, from)
@@ -390,7 +390,7 @@ func _rebuild_exit_arrow() -> void:
 	_arrow = Node3D.new()
 	add_child(_arrow)
 	# Los puntos se hornean en espacio GLOBAL (el arco no es una forma local: depende del eje y de
-	# la rotacion), asi que el contenedor no vuelve a heredar la transform del tubo.
+	# la rotacion), asi que el contenedor no vuelve a heredar la transform del prisma.
 	_arrow.top_level = true
 
 	var arc_material := _preview_material(Color(1.0, 1.0, 1.0), 0.55)

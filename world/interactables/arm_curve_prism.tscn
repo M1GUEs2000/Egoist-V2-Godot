@@ -1,11 +1,8 @@
 [gd_scene format=3 uid="uid://v3e34lranix8"]
 
-[ext_resource type="Script" uid="uid://boxdxn5fpl10w" path="res://world/interactables/arm_curve_bar.gd" id="1_curve"]
+[ext_resource type="Script" uid="uid://boxdxn5fpl10w" path="res://world/interactables/arm_curve_prism.gd" id="1_curve"]
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_bar"]
-top_radius = 0.14
-bottom_radius = 0.14
-height = 7.9694824
+[sub_resource type="PrismMesh" id="PrismMesh_k7xx1"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xibga"]
 albedo_color = Color(0.3733333, 0, 0.14117646, 1)
@@ -28,15 +25,15 @@ emission_energy_multiplier = 0.4
 size = Vector3(8, 2.9909668, 3.3251038)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_entry_back_2"]
-size = Vector3(8, 2.5, 2.7368164)
+size = Vector3(8, 3.6346436, 2.7368164)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_entry_front"]
 size = Vector3(8, 3.2667923, 2.8915138)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_entry_front_2"]
-size = Vector3(8, 2.7211914, 2.5)
+size = Vector3(8, 2.7211914, 3.5390625)
 
-[node name="ArmCurveBar" type="Node3D" unique_id=1386659147]
+[node name="ArmCurvePrism" type="Node3D" unique_id=1386659147]
 script = ExtResource("1_curve")
 curve_speed_degrees = 540.0
 show_entry_boxes_in_game = true
@@ -47,8 +44,8 @@ exit_speed_max = 25.0
 interaction_radius = 4.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=132643744]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.03527832, 0, 0)
-mesh = SubResource("CylinderMesh_bar")
+transform = Transform3D(1.9106853e-15, -4.3711385e-08, -7.895, -0.7071067, -0.7071068, 2.440235e-07, -0.7071068, 0.7071067, -2.4402354e-07, 0.042547226, -0.12420988, 0.12015289)
+mesh = SubResource("PrismMesh_k7xx1")
 surface_material_override/0 = SubResource("StandardMaterial3D_xibga")
 
 [node name="CapLeft" type="MeshInstance3D" parent="." unique_id=2130779904]
@@ -69,16 +66,16 @@ transform = Transform3D(1, 0, 0, 0, 0.7071067, -0.70710677, 0, 0.70710677, 0.707
 shape = SubResource("BoxShape3D_entry_back")
 
 [node name="Shape2" type="CollisionShape3D" parent="EntryBack" unique_id=411437991]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0986124, -0.1184082)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6659342, -0.1184082)
 shape = SubResource("BoxShape3D_entry_back_2")
 
 [node name="EntryFront" type="Area3D" parent="." unique_id=771932520]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -1.4)
 
 [node name="Shape" type="CollisionShape3D" parent="EntryFront" unique_id=656538087]
-transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.7071068, 0, -0.7071068, 0.70710677, 0, 0.42417622, 0.4047029)
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.7071068, 0, -0.7071068, 0.70710677, 0, 0.27737522, 0.21154332)
 shape = SubResource("BoxShape3D_entry_front")
 
 [node name="Shape2" type="CollisionShape3D" parent="EntryFront" unique_id=1616094405]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1105957, -1.2559234)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1105957, -1.7754546)
 shape = SubResource("BoxShape3D_entry_front_2")
