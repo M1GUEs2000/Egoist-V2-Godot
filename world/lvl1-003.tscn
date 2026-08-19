@@ -2266,7 +2266,7 @@ exit_speed_min = 20.0
 exit_speed_max = 30.0
 
 [node name="ArmCurveBar2" parent="." unique_id=407278366 instance=ExtResource("46_k7xx1")]
-transform = Transform3D(4.371139e-08, -1.0000001, 0, 1, 4.371139e-08, 4.2110844e-15, -3.5527137e-15, 0, 1.0000001, 48.956955, 128.17, 6.05481)
+transform = Transform3D(4.371139e-08, -1.0000001, 0, 1, 4.371139e-08, 4.2110844e-15, -3.5527137e-15, 0, 1.0000001, 48.956955, 128.17, 5.8724318)
 exit_speed_min = 20.0
 exit_speed_max = 30.0
 

@@ -38,6 +38,13 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   esta tarea). "La posicion central varia por area" queda pendiente — falta un mecanismo
   (marcador de zona que le escriba `center_yaw` a `CameraRig` al entrar el jugador). Ver
   Pendiente mas abajo.
+- **Detras de donde te mandan** (`snap_behind`): cuando algo lanza al jugador en una direccion
+  que el no eligio, la camara se planta detras de esa direccion para que vea hacia donde va antes
+  de llegar. Solo mueve el yaw — la posicion la interpola el follow con su damping — asi que
+  acompana el viaje en vez de cortar de un encuadre a otro. Lo usan el [[Bloques|bloque de
+  traversal]] al activar launch/dash y la **esquina del Brazo** (`ArmCurveBar`, ver
+  [[brazo-interactuables|Interactuables del Brazo]]) al enganchar: el codo dobla demasiado rapido
+  como para descubrir la salida al terminarlo.
 - **Encuadre de wall slide**: mientras el jugador esta pegado a una pared (ver
   [[Wall Slide y Wall Jump]]) el stick deja de rotar la camara y el yaw se calcula desde la
   normal del muro, corrido `wall_slide_yaw_offset` grados hacia el lado que el jugador va

@@ -1,18 +1,28 @@
 @tool
 class_name ArmCurveBar extends ArmBar
 ## Tubo de PUNTAS BLANCAS: la ESQUINA. No es un agarre libre: es un codo con una trayectoria fija,
-## para doblar de un tramo al siguiente. Te agarras del largo con el Brazo, el tubo te lleva a la
-## entrada del codo, te dobla y te escupe. No se salta ni se dashea para salir.
+## para doblar de un tramo al siguiente. Te agarras del largo con el Brazo, el tubo te dobla y te
+## escupe. No se salta ni se dashea para salir.
 ##
-## El recorrido es SIEMPRE EL MISMO: el tubo declara su curva y vos la recorres entera. Por eso sirve
-## para esquinas — una que va de subir a avanzar recto, o de avanzar a bajar — y no para cualquier
-## lado. Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
+## LA CURVA ES FIJA, PERO EMPIEZA DONDE VOS ENTRAS. El tubo declara el recorrido y la salida, no
+## desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el
+## principio (ver `interact`). Lo unico que no se negocia es donde te suelta. Por eso sirve para
+## esquinas — una que va de subir a avanzar recto, o de avanzar a bajar — y no para cualquier lado.
+## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
-## La esquina es de DOBLE MANO: se recorre en los dos sentidos. Por cual de las dos puntas entras lo
-## deciden las DOS CAJAS DE ENTRADA (`EntryBack` y `EntryFront` en la escena), que se mueven y se
-## escalan a mano en el editor. Cada caja esta pintada del color de la flecha de SU punta: si el
-## jugador esta parado en la caja verde, entra por la punta verde y sale por la flecha opuesta.
-## Fuera de las dos cajas (o dentro de las dos) manda la punta mas cercana, como fallback.
+## ESTE TUBO NO USA EL AREA REDONDA. Es la excepcion de los interactuables: el resto se alcanza
+## desde cualquier lado dentro de su `interaction_radius`, pero una esquina no se dobla desde
+## cualquier lado — hay que llegar por uno de sus dos tramos. Asi que el alcance son las CAJAS DE
+## ENTRADA (`EntryBack` y `EntryFront` en la escena), y el area redonda no se dibuja ni decide nada
+## (ver `can_interact` y `_rebuild_area_ring`). `interaction_radius` queda solo como la distancia con
+## la que el cuerpo se enciende al acercarse.
+##
+## La esquina es de DOBLE MANO: se recorre en los dos sentidos, y la caja en la que estas parado es
+## la que decide por cual de las dos puntas entras. Cada caja esta pintada del color de la flecha de
+## SU punta: parado en la caja verde entras por la punta verde y salis por la flecha opuesta.
+##
+## Cada lado admite VARIAS cajas: todo `CollisionShape3D` colgado de esa `Area3D` cuenta, y se pinta.
+## Es la forma de cubrir un tramo largo o en L sin estirar una sola caja gigante.
 ##
 ## Como se lee la orientacion:
 ## - El largo del tubo es su eje **X local** (heredado de ArmBar): la curva vive en el plano
@@ -44,8 +54,10 @@ class_name ArmCurveBar extends ArmBar
 		_queue_arrow_rebuild()
 ## Grados por segundo del recorrido. Con 90 grados de barrido, 360 lo hace en un cuarto de segundo.
 @export var curve_speed_degrees := 360.0
-## Segundos del viaje desde donde estabas hasta la entrada del codo. Es lo que hace que la
-## trayectoria sea siempre la misma sin teletransportar.
+## Segundos del viaje desde donde estabas hasta el arranque del giro, para que enganchar no
+## teletransporte. Normalmente es un ajuste corto (de tu cuerpo al radio de la orbita, en el mismo
+## angulo en el que estas); solo es un viaje largo cuando enganchas ANTES del codo y el tubo tiene
+## que llevarte a su punta.
 @export var entry_snap_duration := 0.12
 
 @export_group("Cajas de entrada")
@@ -72,10 +84,17 @@ class_name ArmCurveBar extends ArmBar
 	set(value):
 		entry_color_front = value
 		_queue_arrow_rebuild()
-## Opacidad con la que se pintan las cajas en el viewport del editor. En el juego no se ven.
+## Opacidad con la que se pintan las cajas. En el editor siempre se ven; en el juego dependen de
+## `show_entry_boxes_in_game`.
 @export_range(0.0, 1.0, 0.01) var entry_box_alpha := 0.18:
 	set(value):
 		entry_box_alpha = value
+		_queue_arrow_rebuild()
+## Mostrar las cajas TAMBIEN jugando. Es una ayuda para tunearlas viendo desde donde agarra de
+## verdad, no algo que el jugador deba ver: se apaga antes de dar la esquina por terminada.
+@export var show_entry_boxes_in_game := false:
+	set(value):
+		show_entry_boxes_in_game = value
 		_queue_arrow_rebuild()
 
 @export_group("Preview de la curva")
@@ -105,6 +124,21 @@ func _ready() -> void:
 	_rebuild_exit_arrow()
 	_rebuild_entry_boxes()
 	set_notify_transform(true)  # rotar el nodo en el editor tiene que redibujar la curva
+	if not Engine.is_editor_hint():
+		_arm_entry_area(entry_box(entry_area_back))
+		_arm_entry_area(entry_box(entry_area_front))
+
+## Deja una caja de entrada lista para detectar al jugador POR VOLUMEN. Las capas se escriben por
+## codigo desde `World.LAYER_*`, como en todo el proyecto, no a mano en el editor.
+##
+## `monitorable` queda apagado: nadie tiene que detectar a la caja, es ella la que detecta.
+func _arm_entry_area(area: Area3D) -> void:
+	if area == null:
+		return
+	area.collision_layer = 0
+	area.collision_mask = World.LAYER_PLAYER
+	area.monitoring = true
+	area.monitorable = false
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and is_node_ready():
@@ -164,6 +198,26 @@ func back_direction() -> Vector3:
 		return Vector3.ZERO
 	return -axis().cross(radial).normalized()
 
+## El alcance de la esquina son SUS CAJAS, no la esfera de `interaction_radius`: el brazo la agarra
+## estando parado adentro de una y no la agarra desde ningun otro lado, por cerca que estes. Es lo
+## que la separa del resto de los interactuables, donde el area redonda es la regla.
+##
+## El cooldown se respeta igual que en la base — lo unico que cambia es la forma del alcance.
+func can_interact(_from: Vector3) -> bool:
+	if World.now() < _cooldown_until:
+		return false
+	var player := _player_body()
+	if _touches_area(entry_box(entry_area_back), player):
+		return true
+	return bidirectional and _touches_area(entry_box(entry_area_front), player)
+
+## Los anillos del area redonda no se dibujan: aca el area no decide nada, y dibujar un alcance que
+## no existe es peor que no dibujar ninguno. El alcance real se ve en las cajas de entrada.
+func _rebuild_area_ring() -> void:
+	for ring in _rings:
+		ring.queue_free()
+	_rings.clear()
+
 func interact(by: Node) -> bool:
 	if not super.interact(by):
 		return false
@@ -174,12 +228,53 @@ func interact(by: Node) -> bool:
 		return true  # el tubo esta orientado de forma degenerada: no hay codo que recorrer
 	var center := grab_center(player.global_position)
 	var side := _entry_side(center, player.global_position)
-	var radial := entry_radial() if side > 0.0 else exit_radial()
+	var sweep := deg_to_rad(maxf(1.0, sweep_degrees))
+	var target := exit_radial() if side > 0.0 else entry_radial()
+	# El giro arranca DONDE ESTAS, no en la punta del codo: el presupuesto es lo que te falta hasta
+	# la salida. Enganchar tarde te hace el tramo corto, no el recorrido entero desde el principio.
+	# `start_radial` vacio es justamente eso — orbit() arma el plano desde el cuerpo del jugador.
+	var start_radial := Vector3.ZERO
+	var remaining := _angle_to_exit(center, player.global_position, target, side)
+	if remaining > sweep:
+		# Todavia no llegaste al codo: no hay tramo que continuar, asi que el tubo te lleva a su
+		# punta y lo recorre entero. Es el unico caso que sigue teniendo viaje de entrada.
+		start_radial = entry_radial() if side > 0.0 else exit_radial()
+		remaining = sweep
 	var ratio := entry_ratio(player.velocity.length())
 	player.arm_grab.orbit(self, axis(), center, orbit_radius,
-			deg_to_rad(maxf(1.0, curve_speed_degrees)) * side, deg_to_rad(maxf(1.0, sweep_degrees)),
-			exit_speed_for(ratio), PlayerArmGrab.Exit.AUTO, radial, entry_snap_duration)
+			deg_to_rad(maxf(1.0, curve_speed_degrees)) * side, remaining,
+			exit_speed_for(ratio), PlayerArmGrab.Exit.AUTO, start_radial, entry_snap_duration)
+	_snap_camera_behind(exit_direction() if side > 0.0 else back_direction())
 	return true
+
+## Planta la camara detras de la direccion en la que el codo va a escupir al jugador, apenas
+## engancha. Es el mismo verbo que usa el bloque de traversal al mandarte (ver CameraRig.snap_behind
+## y TraversalBlock): en un tubo que dobla, ver la salida ANTES de llegar es la diferencia entre
+## encadenar el siguiente tramo y comerse la pared.
+##
+## `snap_behind` solo mueve el yaw — la posicion la interpola el rig con su damping de siempre — asi
+## que la camara ACOMPAÑA el recorrido del codo en vez de saltar de un encuadre al otro. Por eso se
+## dispara al enganchar y no al soltar: el viaje de la camara y el del jugador duran lo mismo.
+func _snap_camera_behind(direction: Vector3) -> void:
+	if direction == Vector3.ZERO:
+		return
+	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if camera_rig != null:
+		camera_rig.snap_behind(direction)
+
+## Cuantos radianes le faltan al jugador, desde donde esta parado, hasta el radial de SALIDA de su
+## lado, medidos en el sentido en el que va a girar. Siempre positivo: es un presupuesto, y el signo
+## del giro lo pone `side`.
+##
+## Sale de la MISMA base que despues arma `orbit()` — por eso `plane_basis` es static. Si las dos
+## cuentas no partieran de la misma base, el presupuesto no coincidiria con el recorrido y el tubo
+## soltaria antes o despues de su salida.
+func _angle_to_exit(center: Vector3, from: Vector3, target: Vector3, side: float) -> float:
+	var plane := PlayerArmGrab.plane_basis(axis(), center, from)
+	var angle := atan2(target.dot(plane[1]), target.dot(plane[0]))
+	if side > 0.0:
+		return angle if angle >= 0.0 else angle + TAU
+	return -angle if angle <= 0.0 else TAU - angle
 
 ## Por cual de las dos puntas del codo entra el jugador: +1 por la de atras (sale por -Z, el sentido
 ## que dibuja la flecha de adelante), -1 por la de adelante (recorre el codo al reves y sale por la
@@ -191,8 +286,9 @@ func interact(by: Node) -> bool:
 func _entry_side(center: Vector3, from: Vector3) -> float:
 	if not bidirectional:
 		return 1.0
-	var in_back := _point_inside_area(entry_box(entry_area_back), from)
-	var in_front := _point_inside_area(entry_box(entry_area_front), from)
+	var player := _player_body()
+	var in_back := _touches_area(entry_box(entry_area_back), player)
+	var in_front := _touches_area(entry_box(entry_area_front), player)
 	if in_back != in_front:
 		return 1.0 if in_back else -1.0
 	var back := center + entry_radial() * orbit_radius
@@ -207,30 +303,25 @@ func entry_box(path: NodePath) -> Area3D:
 		return null
 	return get_node_or_null(path) as Area3D
 
-## True si el punto cae adentro de alguna forma de la caja. Es geometria pura, no fisica: el tap del
-## brazo se resuelve en el frame en que se aprieta, y el resto de ArmInteractable tampoco usa areas
-## de fisica para decidir nada (ver `can_interact`). Soporta caja y esfera, que es lo que se usa.
-func _point_inside_area(area: Area3D, point: Vector3) -> bool:
-	if area == null:
+## True si el CUERPO del jugador toca la caja. Es solape real de volumenes — la capsula del jugador
+## contra las formas del area — asi que **rozarla ya cuenta**: no hace falta meterla entera ni
+## acertarle con el origen. Una caja a la altura del pecho agarra al que pasa caminando por debajo.
+##
+## Por eso las cajas son `Area3D` de verdad y no geometria a mano: el solape capsula-contra-caja
+## rotada lo resuelve la fisica, y a cambio hay que aceptar que el estado es el del ultimo paso de
+## fisica (un frame de desfase como mucho, invisible para un tap).
+func _touches_area(area: Area3D, player: Node3D) -> bool:
+	if area == null or player == null:
 		return false
-	for child in area.get_children():
-		var collision := child as CollisionShape3D
-		if collision == null or collision.disabled or collision.shape == null:
-			continue
-		var local := collision.global_transform.affine_inverse() * point
-		var box := collision.shape as BoxShape3D
-		if box != null:
-			var half := box.size * 0.5
-			if absf(local.x) <= half.x and absf(local.y) <= half.y and absf(local.z) <= half.z:
-				return true
-			continue
-		var sphere := collision.shape as SphereShape3D
-		if sphere != null and local.length() <= sphere.radius:
-			return true
-	return false
+	return area.overlaps_body(player)
 
-## Pinta cada caja de entrada de su color, solo en el viewport del editor: es una ayuda para ubicar
-## las cajas a ojo, no algo que el jugador tenga que ver.
+## El cuerpo del jugador, para preguntarle a las cajas si lo tocan. Sale del grupo, igual que hace
+## `ArmInteractable._update_glow` — `can_interact` recibe una posicion, no el nodo.
+func _player_body() -> Node3D:
+	return get_tree().get_first_node_in_group("player") as Node3D
+
+## Pinta cada caja de entrada de su color. En el editor siempre; jugando, solo con
+## `show_entry_boxes_in_game` — es una ayuda para tunearlas, no algo que el jugador deba ver.
 ##
 ## El mesh cuelga del PROPIO CollisionShape3D, no del Area3D: asi moverlo, rotarlo o escalarlo lo
 ## arrastra solo, sin reconstruir nada ni tener que escuchar transforms. Lo unico que queda por
@@ -239,33 +330,39 @@ func _rebuild_entry_boxes() -> void:
 	_paint_entry_box(entry_box(entry_area_back), entry_color_back, false)
 	_paint_entry_box(entry_box(entry_area_front), entry_color_front, not bidirectional)
 
+## Pinta TODAS las formas del lado, no solo la primera: el test de entrada tambien las mira a todas,
+## asi que una que no se pintara seria una caja invisible que igual te agarra.
 func _paint_entry_box(area: Area3D, color: Color, hidden: bool) -> void:
 	if area == null:
 		return
-	var collision := _first_collision_shape(area)
-	if collision == null:
-		return
-	var previous := collision.get_node_or_null(NodePath(ENTRY_BOX_PREVIEW_NAME))
-	if previous != null:
-		previous.free()
-	if hidden or not Engine.is_editor_hint():
-		return
-	# Arrastrar un handle de tamano en el editor cambia el Shape3D, no el nodo: sin esto el mesh se
-	# queda con la forma vieja hasta reabrir la escena.
-	if not collision.shape.changed.is_connected(_queue_entry_boxes_rebuild):
-		collision.shape.changed.connect(_queue_entry_boxes_rebuild)
-	var mesh := _mesh_for_shape(collision.shape)
-	if mesh == null:
-		return
-	var preview := MeshInstance3D.new()
-	preview.name = ENTRY_BOX_PREVIEW_NAME
-	preview.mesh = mesh
-	preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	preview.set_surface_override_material(0, _preview_material(color, entry_box_alpha))
-	collision.add_child(preview)
+	var material := _preview_material(color, entry_box_alpha)
+	for child in area.get_children():
+		var collision := child as CollisionShape3D
+		if collision == null:
+			continue
+		var previous := collision.get_node_or_null(NodePath(ENTRY_BOX_PREVIEW_NAME))
+		if previous != null:
+			previous.free()
+		if hidden or collision.disabled or collision.shape == null:
+			continue
+		if not Engine.is_editor_hint() and not show_entry_boxes_in_game:
+			continue
+		# Arrastrar un handle de tamano en el editor cambia el Shape3D, no el nodo: sin esto el mesh
+		# se queda con la forma vieja hasta reabrir la escena.
+		if not collision.shape.changed.is_connected(_queue_entry_boxes_rebuild):
+			collision.shape.changed.connect(_queue_entry_boxes_rebuild)
+		var mesh := _mesh_for_shape(collision.shape)
+		if mesh == null:
+			continue
+		var preview := MeshInstance3D.new()
+		preview.name = ENTRY_BOX_PREVIEW_NAME
+		preview.mesh = mesh
+		preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		preview.set_surface_override_material(0, material)
+		collision.add_child(preview)
 
-## El mesh que calca la forma del shape. Caja y esfera, las mismas dos que entiende
-## `_point_inside_area`: pintar una forma que despues no se sabe detectar seria peor que no pintarla.
+## El mesh que calca la forma del shape. Detectar las detecta la fisica (cualquier forma sirve); esto
+## es solo el pintado, y cubre caja y esfera. Una capsula funcionaria pero se veria invisible.
 func _mesh_for_shape(shape: Shape3D) -> Mesh:
 	var box := shape as BoxShape3D
 	if box != null:
@@ -278,13 +375,6 @@ func _mesh_for_shape(shape: Shape3D) -> Mesh:
 		sphere_mesh.radius = sphere.radius
 		sphere_mesh.height = sphere.radius * 2.0
 		return sphere_mesh
-	return null
-
-func _first_collision_shape(area: Area3D) -> CollisionShape3D:
-	for child in area.get_children():
-		var collision := child as CollisionShape3D
-		if collision != null and collision.shape != null:
-			return collision
 	return null
 
 ## Trayectoria exacta del jugador dibujada en el viewport (y en el juego): el arco blanco del codo y,

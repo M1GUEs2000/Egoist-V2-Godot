@@ -28,6 +28,9 @@ Dos anillos del mismo radio dibujan el area en el viewport y en el juego: uno ac
 
 El objeto se enciende con la cercania del jugador dentro del area y se apaga del todo mientras corre su `interaction_cooldown`, mismo lenguaje visual que el [[Bloques|bloque de traversal]] en su `hit_cooldown`.
 
+> [!warning] La esquina es la excepcion
+> `ArmCurveBar` **no usa el area redonda**: su alcance son sus cajas de entrada, y no dibuja anillos. Una esquina no se dobla desde cualquier lado — hay que llegar por uno de sus dos tramos, y una esfera no sabe expresar eso. En ese nodo `interaction_radius` queda solo como la distancia a la que el cuerpo se enciende. El cooldown funciona igual que en todos.
+
 ## Prioridad del tap
 
 El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
@@ -47,7 +50,7 @@ El marcador es el mismo punto morado (`ArmMarker`) de los otros dos usos. Al usa
 | `ArmInteractable` | Base generica. Sola en escena es el bloque de prueba: solo el fogonazo. | libre |
 | `ArmGrabPoint` | Cilindro de pared del que te colgas quieto. | 1 m |
 | `ArmSpinBar` | Tubo de puntas **negras**: vueltas de gimnasta. | 4 m |
-| `ArmCurveBar` | Tubo de puntas **blancas**: esquina con trayectoria fija. | 4 m |
+| `ArmCurveBar` | Tubo de puntas **blancas**: esquina con trayectoria fija. | sus cajas de entrada, no el radio |
 
 Pendiente de especificar: el **interruptor** de 20 metros (abre puertas y mecanismos) es un consumidor de `interacted`, no un nodo nuevo. Y falta una quinta idea sin definir.
 
@@ -106,7 +109,13 @@ El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`sp
 
 No es un agarre libre: es un **codo con trayectoria fija**, para doblar de un tramo al siguiente. Sirve para esquinas concretas — de subir a avanzar recto, de avanzar a bajar — y no para cualquier lado.
 
-**El recorrido no lo elegis vos: es el que declara el tubo.** Lo unico que decide tu llegada es por cual de las dos puntas del codo lo recorres. El tubo te lleva primero a esa entrada (`entry_snap_duration`), recien ahi arranca el giro, y te suelta al terminarlo. La orientacion se lee asi:
+**La curva es fija, pero empieza donde entras.** El tubo declara el recorrido y la salida, no desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el principio. Lo que nunca se negocia es **donde te suelta** — entres donde entres, la esquina termina en su salida. Tu llegada decide dos cosas: por cual de las dos puntas lo recorres, y cuanto del codo te queda por delante.
+
+Solo hay viaje de entrada (`entry_snap_duration` largo) cuando enganchas **antes** del codo, porque ahi no hay tramo que continuar y el tubo te lleva a su punta. Enganchado sobre el arco, ese tiempo es apenas el ajuste al radio de la orbita.
+
+Al enganchar, la camara se planta **detras de la direccion de salida** (`CameraRig.snap_behind`, el mismo gesto del [[Bloques|bloque de traversal]] al mandarte). Como solo mueve el yaw, el rig viaja hacia ese encuadre mientras el codo te dobla: llegas al final ya mirando hacia donde te escupe. Un codo de 90 grados a `curve_speed_degrees` alto dura menos de dos decimas — descubrir la salida al terminarlo llega tarde para encadenar. Ver [[Camara]].
+
+La orientacion se lee asi:
 
 | Pieza | De donde sale |
 |---|---|
@@ -116,7 +125,9 @@ No es un agarre libre: es un **codo con trayectoria fija**, para doblar de un tr
 
 `sweep_degrees` mueve la ENTRADA, nunca la salida. El ritmo es `curve_speed_degrees` (grados por segundo).
 
-La esquina es de **doble mano**: se recorre en los dos sentidos, y por cual de las dos puntas entras lo deciden **dos cajas de entrada** — los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven y se escalan a mano en el editor. Antes lo decidia la punta del codo mas cercana; ahora eso es solo el **fallback**, para el tap dado fuera de las dos cajas (o dentro de las dos). Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
+La esquina es de **doble mano**: se recorre en los dos sentidos, y las **cajas de entrada** son a la vez su alcance y el lado por el que entras. Son los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven, se rotan y se escalan a mano en el editor. Estar parado en una es lo unico que habilita el tap; si estas en las dos, decide la punta mas cercana. Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
+
+**Cada lado admite varias cajas**: todo `CollisionShape3D` colgado de esa `Area3D` cuenta y se pinta, asi que un tramo largo o en L se cubre con dos o tres cajas en vez de estirar una sola. Las que trae la escena son dos por lado.
 
 Cada caja se pinta, **solo en el viewport del editor**, del **mismo color que la flecha de su propia punta** (`entry_color_back` / `entry_color_front`): parado en la caja verde entras por la punta verde y salis por la flecha del otro color. Es la forma de armar la esquina sin confundir los lados.
 

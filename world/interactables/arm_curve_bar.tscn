@@ -25,14 +25,21 @@ emission = Color(0.6, 0.6, 0.6, 1)
 emission_energy_multiplier = 0.4
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_entry_back"]
-size = Vector3(8, 2.9909668, 4.267395)
+size = Vector3(8, 2.9909668, 3.3251038)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_entry_back_2"]
+size = Vector3(8, 2.5, 2.7368164)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_entry_front"]
-size = Vector3(8, 3.7842102, 2.8915138)
+size = Vector3(8, 3.2667923, 2.8915138)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_entry_front_2"]
+size = Vector3(8, 2.7211914, 2.5)
 
 [node name="ArmCurveBar" type="Node3D" unique_id=1386659147]
 script = ExtResource("1_curve")
 curve_speed_degrees = 540.0
+show_entry_boxes_in_game = true
 bar_length = 8.0
 orbit_radius = 1.5
 exit_speed_min = 15.0
@@ -56,18 +63,22 @@ surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
 [node name="EntryBack" type="Area3D" parent="." unique_id=1392130247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 1.5)
-monitoring = false
-monitorable = false
 
 [node name="Shape" type="CollisionShape3D" parent="EntryBack" unique_id=375883337]
-transform = Transform3D(1, 0, 0, 0, 0.7071067, -0.70710677, 0, 0.70710677, 0.7071067, 0, -0.40328622, 0.019312382)
+transform = Transform3D(1, 0, 0, 0, 0.7071067, -0.70710677, 0, 0.70710677, 0.7071067, 0, -0.13593292, -0.21468008)
 shape = SubResource("BoxShape3D_entry_back")
+
+[node name="Shape2" type="CollisionShape3D" parent="EntryBack" unique_id=411437991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0986124, -0.1184082)
+shape = SubResource("BoxShape3D_entry_back_2")
 
 [node name="EntryFront" type="Area3D" parent="." unique_id=771932520]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -1.4)
-monitoring = false
-monitorable = false
 
 [node name="Shape" type="CollisionShape3D" parent="EntryFront" unique_id=656538087]
-transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.7071068, 0, -0.7071068, 0.70710677, 0, 0.41726398, 0.23048484)
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.7071068, 0, -0.7071068, 0.70710677, 0, 0.42417622, 0.4047029)
 shape = SubResource("BoxShape3D_entry_front")
+
+[node name="Shape2" type="CollisionShape3D" parent="EntryFront" unique_id=1616094405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1105957, -1.2559234)
+shape = SubResource("BoxShape3D_entry_front_2")
