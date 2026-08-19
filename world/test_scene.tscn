@@ -557,19 +557,19 @@ hits_to_break = 50
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.3709154, -2)
 enable_dash = true
 dash_distance = 12.0
-dash_duration = 0.25
+dash_speed = 48.0
 
 [node name="DashBlock2" parent="." unique_id=498298490 instance=ExtResource("6_traversal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0276384, 2.3709154, -19.603352)
 enable_dash = true
 dash_distance = 12.0
-dash_duration = 0.35
+dash_speed = 34.285714
 
 [node name="DashBlock3" parent="." unique_id=852194663 instance=ExtResource("6_traversal")]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 8.144184, 2.3709154, 0.86422443)
 enable_dash = true
 dash_distance = 12.0
-dash_duration = 0.35
+dash_speed = 34.285714
 
 [node name="BreakableWall" parent="." unique_id=931707207 instance=ExtResource("10_breakable_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.5)

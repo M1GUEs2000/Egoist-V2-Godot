@@ -75,6 +75,9 @@ var floater: Floater
 var mover: Mover
 ## Pusher balistico de ataques: reemplaza temporalmente al Mover lineal cuando el perfil lo pide.
 var pusher: PlayerPusher
+## Agarre del Brazo a un punto del mundo (ver ArmGrabPoint). Se instancia por codigo en _ready,
+## igual que Floater/Mover/Pusher.
+var arm_grab: PlayerArmGrab
 @onready var _run_smoke: SmokeStylizedVFX = get_node_or_null("RunSmoke") as SmokeStylizedVFX
 @onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
 ## Puffs one-shot de traversal: la pisada al correr y el polvo del aterrizaje. Opcionales igual que
@@ -137,6 +140,10 @@ func _ready() -> void:
 	pusher.setup(self)
 	pusher.pusher_started.connect(_start_push_smoke)
 	pusher.pusher_ended.connect(_stop_push_smoke)
+	arm_grab = PlayerArmGrab.new()
+	arm_grab.name = "ArmGrab"
+	add_child(arm_grab)
+	arm_grab.setup(self)
 	dash.setup(self, locomotion, _cancel_controlled_movement)
 	combat.setup(self)
 	arm.setup(self)
@@ -196,6 +203,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_stunned():
 		return
 	if event.is_action_pressed("jump"):
+		# Colgado del Brazo, saltar es la unica salida y no entra en la cadena aerea: el agarre es
+		# un apoyo, asi que rinde el salto de PISO completo (ver jump_from_support) sin gastar el
+		# doble salto. Solo si no habia agarre sigue el camino normal.
+		if arm_grab.release_into_jump():
+			return
 		_begin_jump_charge()
 	elif event.is_action_released("jump"):
 		_release_jump_charge()
@@ -226,6 +238,7 @@ func return_to_spawn() -> void:
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 	pusher.cancel()
 	floater.cancel_float()
+	arm_grab.release()
 	_cancel_jump_impulse()
 	_cancel_launch_arc()
 	locomotion.cancel_lunge()
@@ -342,6 +355,16 @@ func _physics_process(delta: float) -> void:
 	if is_stunned():
 		_stop_movement_fx()
 		_tick_stunned(delta)
+		return
+	# Colgado de un punto del Brazo: autoridad total sobre el cuerpo, igual que el Pusher. Se corta
+	# antes de locomocion, gravedad y momentum — el agarre los suspende en vez de pelearlos.
+	if arm_grab.is_grabbing():
+		_stop_movement_fx()
+		wall_slide.cancel()
+		floor_slide.cancel()
+		enemy_bounce.cancel()
+		arm_grab.tick(delta)
+		air_state = AirState.AIRBORNE
 		return
 	if pusher.is_pushing():
 		_stop_movement_fx()
@@ -565,6 +588,17 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		air_state = AirState.AIRBORNE
 		_burst_double_jump()
 
+## Salto de APOYO: el salto de piso completo, pedido desde un estado que sostenia al jugador en el
+## aire (hoy el agarre del Brazo, ver PlayerArmGrab). No entra en la cadena de _on_jump — o sea que
+## no consume el doble salto ni depende del coyote: mientras estabas agarrado tenias piso, y al
+## soltarte el impulso sale como si despegaras de el. `hold_ratio` 1.0 = potencia maxima.
+func jump_from_support(hold_ratio := 1.0) -> void:
+	_dodge_queued = false
+	pusher.cancel()
+	_cancel_jump_charge()
+	_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
+	air_state = AirState.AIRBORNE
+
 ## Salto base y doble salto comparten una parabola dirigida definida por altura, distancia y
 ## duracion. La fuerza vertical y la gravedad se calculan: no son knobs de tuning.
 func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: bool) -> void:
@@ -728,6 +762,10 @@ func _cancel_jump_impulse() -> void:
 	_jump_forward_scale = 1.0
 
 func _on_dodge() -> void:
+	# Colgado, el dash es la otra salida (y tampoco cuesta airdash). Girando en un tubo NO hay dash:
+	# el tubo es dueño del recorrido hasta que termina, asi que el dodge se descarta entero.
+	if arm_grab.is_grabbing() and not arm_grab.release_into_dash():
+		return
 	_cancel_jump_charge()
 	# Golpe casi completo (pasado el umbral): no lo cortamos, se buferea y sale al terminar.
 	# Golpe temprano o sin golpe: dashea ya (cancela el ataque).
@@ -1326,6 +1364,7 @@ func _clear_combat_flash() -> void:
 			mesh.material_overlay = null
 
 func _on_stunned_started(_duration: float, _mode: PlayerStun.Mode) -> void:
+	arm_grab.release()  # un golpe te baja del punto: el stun manda sobre el agarre
 	if _mesh == null:
 		return
 	if _combat_flash_tween != null and _combat_flash_tween.is_valid():

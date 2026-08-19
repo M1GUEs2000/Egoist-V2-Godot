@@ -74,7 +74,9 @@ class_name TraversalBlock extends Node3D
 		dash_distance = value
 		if Engine.is_editor_hint() and is_node_ready():
 			_refresh_editor_previews()
-@export var dash_duration := 0.12
+## Velocidad del dash forzado, en m/s. Reemplaza a `dash_duration`: antes la duracion medía la
+## velocidad de forma indirecta (velocidad = distancia / duracion); ahora se tunea directo.
+@export var dash_speed := 33.0
 ## Empujon horizontal extra al salir, en la proyeccion de la flecha. 0 = sin empujon.
 @export var dash_bop_forward_speed := 4.0:
 	set(value):
@@ -423,6 +425,7 @@ func _launch_exceeds_momentum_cap() -> bool:
 ## importar por donde llego el jugador: rotarlo en el editor cambia el rumbo, incluida Y.
 func _apply_dash(player: Player) -> void:
 	var dash_dir := -global_transform.basis.z
+	var dash_duration := dash_distance / maxf(0.001, dash_speed)
 	player.force_dash(dash_dir, dash_distance, dash_duration,
 			boost_existing_bump_momentum, dash_deals_damage)
 	# El dash conserva la inclinacion; el bop se aplica solo cuando termina.

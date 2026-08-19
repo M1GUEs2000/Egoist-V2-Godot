@@ -1,0 +1,145 @@
+---
+title: Interactuables del Brazo
+aliases:
+  - brazo-interactuables
+  - Interactuables del Brazo
+tags:
+  - egoist
+  - gameplay
+  - brazo
+  - traversal
+  - sistema
+status: active
+system_status: E1
+hito: H2
+---
+
+# Interactuables del Brazo
+
+Objetos del mundo que responden al tap del [[Brazo]]. No son [[Bloques|bloques de traversal]]: no se golpean, no se rompen y no viven en `world/blocks/`. Cada uno declara **su propia area** y adentro de ella el brazo lo marca y lo usa.
+
+Todos son **fucsia** (`World.COLOR_ARM_INTERACT`), el color que en el juego significa "esto responde al brazo".
+
+## El area manda
+
+El area es la regla del OBJETO, no del brazo: cada instancia declara `interaction_radius` (metros, esfera alrededor de su origen) y el brazo lo alcanza desde cualquier lado dentro de ella. No hay filtro de cono de mira ni de linea de vision — un interruptor que pide 20 metros se usa desde 20 metros, mires donde mires.
+
+Dos anillos del mismo radio dibujan el area en el viewport y en el juego: uno acostado sobre el piso (alcance horizontal) y otro parado (cuanto sube y cuanto baja). Se reconstruyen al mover el radio en el editor.
+
+El objeto se enciende con la cercania del jugador dentro del area y se apaga del todo mientras corre su `interaction_cooldown`, mismo lenguaje visual que el [[Bloques|bloque de traversal]] en su `hit_cooldown`.
+
+## Prioridad del tap
+
+El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
+
+1. **Enemigo** en el cono de combate.
+2. **Interactuable** cuya area contiene al jugador — el mas cercano; uno en cooldown no cuenta ni se marca.
+3. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
+
+El marcador es el mismo punto morado (`ArmMarker`) de los otros dos usos. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
+
+## Contrato
+
+`ArmInteractable` (`world/interactables/arm_interactable.gd`) es la base: area, marcado, fucsia, cooldown y fogonazo. **Que hace la interaccion no lo decide el nodo**: emite `interacted(by)` y lo escucha quien tenga que abrirse o moverse. Los que sujetan al jugador extienden `interact()` y le hablan a `PlayerArmGrab`.
+
+| Nodo | Que es | Rango tipico |
+|---|---|---|
+| `ArmInteractable` | Base generica. Sola en escena es el bloque de prueba: solo el fogonazo. | libre |
+| `ArmGrabPoint` | Cilindro de pared del que te colgas quieto. | 1 m |
+| `ArmSpinBar` | Tubo de puntas **negras**: vueltas de gimnasta. | 4 m |
+| `ArmCurveBar` | Tubo de puntas **blancas**: esquina con trayectoria fija. | 4 m |
+
+Pendiente de especificar: el **interruptor** de 20 metros (abre puertas y mecanismos) es un consumidor de `interacted`, no un nodo nuevo. Y falta una quinta idea sin definir.
+
+## Estar agarrado
+
+`PlayerArmGrab` (`player/player_arm_grab.gd`, instanciado por codigo en `Player._ready` como Floater/Mover/Pusher) es el estado del jugador sujeto por un interactuable. Mientras dura es **autoridad total sobre el cuerpo**, igual que el Pusher: `Player._physics_process` corta antes de locomocion, gravedad, wall slide y [[Momentum y Bump|momentum]]. Mueve `global_position` a mano, sin `move_and_slide`, asi que **el recorrido tiene que estar libre** — igual que el de un Mover.
+
+Dos formas con un solo motor:
+
+- **Cuelgue** — quieto en un punto.
+- **Orbita** — girando alrededor del eje de un tubo. Con presupuesto de angulo infinito y arranque donde estas parado son las vueltas; con presupuesto y punto de entrada fijos es la esquina.
+
+**Ninguna salida cuesta recursos aereos**: soltarse devuelve doble salto y airdash. Estar agarrado cuenta como tener apoyo.
+
+| Objeto | Sale con | Que impulso da |
+|---|---|---|
+| `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. |
+| `ArmSpinBar` | Salto | Girando: la tangente como momentum horizontal mas el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
+| `ArmCurveBar` | Sale solo | La tangente al terminar el codo, o sea su direccion de salida. |
+
+**El dash esta prohibido girando** (spin y curva): el tubo es dueño del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera de los tres.
+
+## Agarre de pared — `ArmGrabPoint`
+
+Cilindro que sale de la pared. Te agarras de la **base** — la punta libre, marcada por el nodo hijo `GrabPoint`, que se mueve a ojo en el editor. Rango corto: hay que pasarle al lado. Sirve para cortar una caida o un [[Wall Slide y Wall Jump|wall slide]] y quedarse quieto leyendo la ruta.
+
+El cuelgue no vence solo salvo que `max_hang_duration` lo diga. La direccion del rebote de salida es la cara **-Z local** del nodo (la misma convencion que la flecha del bloque de dash y `Player.forward`): rotarlo en el editor rota el rebote.
+
+| Knob | Default | Que es |
+|---|---|---|
+| `hang_offset` | (0, -1.1, 0) | donde queda el cuerpo respecto del punto: el "cuelga de las manos" |
+| `snap_duration` | 0.12 | viaje hasta quedar colgado (tiempo, no velocidad) |
+| `max_hang_duration` | 0 | 0 = indefinido |
+
+## Tubos — `ArmSpinBar` y `ArmCurveBar`
+
+De un tubo te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo del tubo es su **eje X local** (`bar_length` define hasta donde se puede agarrar, independiente del mesh) y giras a `orbit_radius` metros de el.
+
+Las dos velocidades salen de **lo rapido que llegas**, interpolando entre `entry_speed_min` y `entry_speed_max`: llegar caminando da los minimos, llegar lanzado los maximos. La velocidad con la que sales despedido es `exit_speed_min`/`exit_speed_max`.
+
+Se diferencian a ojo por el color de las puntas.
+
+### Puntas negras — vueltas
+
+El giro **pierde intensidad**: arranca a la velocidad que le dio tu llegada (`spin_speed_min`/`spin_speed_max`, grados por segundo) y decae por vida media hasta apagarse. Ahi el jugador **queda colgado** del punto mas bajo del tubo, todavia agarrado.
+
+- `min_spins` (2) son **vueltas garantizadas**: mientras queden, el giro no baja de `spin_speed_min`, asi que llegar lento igual rinde esas vueltas.
+- `spin_slowdown_halflife` son los segundos en perder la mitad de la velocidad.
+- Cumplido el minimo, por debajo de `settle_speed_degrees` el giro se apaga y pasa a cuelgue.
+
+**Saltar a tiempo importa**: girando, el salto conserva la tangente como momentum horizontal; ya colgado, es el salto de piso completo y sin momentum. Dejar que se apague cuesta el impulso.
+
+El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`). Sin animacion todavia.
+
+### Puntas blancas — esquina
+
+No es un agarre libre: es un **codo con trayectoria fija**, para doblar de un tramo al siguiente. Sirve para esquinas concretas — de subir a avanzar recto, de avanzar a bajar — y no para cualquier lado.
+
+**El recorrido no lo elegis vos: es el que declara el tubo.** Lo unico que decide tu llegada es por cual de las dos puntas del codo lo recorres. El tubo te lleva primero a esa entrada (`entry_snap_duration`), recien ahi arranca el giro, y te suelta al terminarlo. La orientacion se lee asi:
+
+| Pieza | De donde sale |
+|---|---|
+| Plano de la curva | perpendicular al largo del tubo (su eje X local) |
+| **Salida** | la cara **-Z local** del nodo |
+| **Entrada** | esa direccion rotada `sweep_degrees` hacia atras — con los 90 de default, entras perpendicular a como salis |
+
+`sweep_degrees` mueve la ENTRADA, nunca la salida. El ritmo es `curve_speed_degrees` (grados por segundo).
+
+La esquina es de **doble mano**: se recorre en los dos sentidos, y por cual de las dos puntas entras lo deciden **dos cajas de entrada** — los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven y se escalan a mano en el editor. Antes lo decidia la punta del codo mas cercana; ahora eso es solo el **fallback**, para el tap dado fuera de las dos cajas (o dentro de las dos). Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
+
+Cada caja se pinta, **solo en el viewport del editor**, del **mismo color que la flecha de su propia punta** (`entry_color_back` / `entry_color_front`): parado en la caja verde entras por la punta verde y salis por la flecha del otro color. Es la forma de armar la esquina sin confundir los lados.
+
+El preview dibuja la **trayectoria exacta**: el arco del codo en blanco y, en cada punta, su tramo recto de salida con la punta de flecha ya coloreada. Se rota el nodo hasta que esa curva sea la esquina que pide el nivel, sin tener que probarla jugando.
+
+*(implementado, pendiente de probar jugando)*
+
+## La camara los muestra sola
+
+Durante un [[Wall Slide y Wall Jump|wall slide]], la camara hace un recorrido hacia el agarre que
+tenes por delante en esa misma pared: arranca detras tuyo y termina detras del objeto, con los dos
+en cuadro. No hay que autorizar nada por nivel ni programar angulos muro por muro — el candidato
+sale de la normal de la pared y de tu velocidad, asi que **colgar el objeto de la pared es todo el
+trabajo**. Los knobs son el bloque `wall_focus_*` del `CameraTuning`; ver [[Camara]].
+
+Para que se dispare, el interactuable tiene que estar **montado sobre la pared** por la que
+deslizas (dentro de `wall_focus_plane_margin`). Uno suelto en el aire cerca del muro no cuenta.
+
+## Relacionado
+
+- [[Camara]]
+- [[Brazo]]
+- [[brazo-traversal|Brazo Traversal]]
+- [[Bloques]]
+- [[Wall Slide y Wall Jump]]
+- [[Traversal]]

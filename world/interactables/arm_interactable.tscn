@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/interactables/arm_interactable.gd" id="1_arm"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm"]
+size = Vector3(1.5, 1.5, 1.5)
+
+[node name="ArmInteractable" type="Node3D"]
+script = ExtResource("1_arm")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("BoxMesh_arm")

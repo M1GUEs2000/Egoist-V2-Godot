@@ -10,7 +10,10 @@ class_name PlayerArm extends Node
 ##   La reserva se regenera ENTERA de una sola vez, `cooldown_duration` segundos despues de gastar
 ##   la ultima carga (ver _refresh_regen). No pega mas rapido que `tuning.tap_cadence`: mashear no
 ##   acelera, encola los taps de mas en vez de perderlos (hasta agotar max_taps).
-## - Traversal: si no hay enemigo en el cono de combate, marca el bloque de dash (verde) más
+## - Interaccion: si no hay enemigo pero el jugador esta dentro del AREA de un objeto interactuable
+##   (fucsia, `ArmInteractable`), lo marca y el tap lo usa desde donde este parado — el brazo va y
+##   vuelve, no hay viaje ni cargas gastadas. El cooldown lo pone el objeto, no el brazo.
+## - Traversal: si no hay enemigo ni objeto en area, marca el bloque de dash (verde) más
 ##   cercano en su propio cono/rango (`tuning.traversal_lock_*`) y, al tap, teletransporta al
 ##   jugador encima y lo activa (mismo efecto que golpearlo). No gasta tap ni entra en el
 ##   cooldown de combate, pero tiene su propio cooldown corto (`traversal_cooldown_duration`).
@@ -60,6 +63,11 @@ func _process(_delta: float) -> void:
 	if target != null:
 		_marker.visible = true
 		_marker.global_position = _player.lock_on.head_position(target)
+		return
+	var interactable := _nearest_interactable()
+	if interactable != null:
+		_marker.visible = true
+		_marker.global_position = interactable.marker_position()
 		return
 	var block := _nearest_dash_block()
 	_marker.visible = block != null
@@ -175,10 +183,14 @@ func _try_tap() -> void:
 			_pending_tap = true
 			_pending_tap_expires_at = World.now() + tuning.tap_buffer_duration
 		return
+	var interactable := _nearest_interactable()
+	if interactable != null:
+		_use_interactable(interactable)
+		return
 	var block := _nearest_dash_block()
 	if block != null:
 		_teleport_and_activate(block)
-	# sin enemigo ni bloque marcado: apreton gratis, no gasta carga
+	# sin enemigo, objeto ni bloque marcado: apreton gratis, no gasta carga
 
 func _fire_tap(target: EnemyBase) -> void:
 	_next_tap_ready_at = World.now() + tuning.tap_cadence
@@ -241,6 +253,32 @@ func _teleport_and_activate(block: TraversalBlock) -> void:
 	await get_tree().create_timer(maxf(0.01, tuning.teleport_duration)).timeout
 	if is_instance_valid(block):  # el bloque puede morir durante el viaje
 		block.activate(_player)
+
+## Objeto interactuable (fucsia) mas cercano cuya AREA contiene al jugador (ver ArmInteractable).
+## No filtra por cono de mira a proposito: el area es la regla del objeto — si declara 20 metros,
+## se alcanza desde cualquier lado. Un objeto en cooldown no cuenta, asi que el marcador tampoco
+## lo señala mientras no responde.
+func _nearest_interactable() -> ArmInteractable:
+	var from := _player.global_position
+	var best: ArmInteractable = null
+	var best_dist := INF
+	for node in get_tree().get_nodes_in_group("arm_interactable"):
+		var interactable := node as ArmInteractable
+		if interactable == null or not interactable.can_interact(from):
+			continue
+		var dist := interactable.global_position.distance_to(from)
+		if dist < best_dist:
+			best_dist = dist
+			best = interactable
+	return best
+
+## Usa el brazo sobre el objeto marcado, sin moverse ni gastar cargas de combate: el puño va y
+## vuelve solo. El limite de repeticion es el `interaction_cooldown` del objeto, no un cooldown del
+## brazo — cada objeto decide cada cuanto se lo puede volver a usar.
+func _use_interactable(interactable: ArmInteractable) -> void:
+	if not interactable.interact(_player):
+		return  # en cooldown: el apreton no hace nada
+	_spawn_hit_vfx_at(interactable, interactable.activation_point())
 
 ## Bloque de dash (verde) más cercano dentro del cono/rango propio del brazo para traversal
 ## (`tuning.traversal_lock_*`, separado del rango de combate para no atarlos entre sí).
@@ -325,12 +363,17 @@ func _resolve_mover(settings: MoverSettings) -> MoverSettings:
 ## visibles, igual que el tajo de la Espada. Sin el, cae al VFX del aura pegado al mundo.
 func _spawn_impact_vfx(hurtbox: Hurtbox) -> void:
 	var at := hurtbox.global_position if hurtbox != null else _hitbox.global_position
+	_spawn_hit_vfx_at((hurtbox.owner_node if hurtbox != null else null) as Node3D, at)
+
+## El zarpazo del Brazo en un punto concreto, colgado de `host` si hay uno (asi acompaña al cuerpo
+## si el golpe lo mueve). Lo comparten el golpe a un enemigo y el uso sobre un ArmInteractable: los
+## dos tienen que verse como "el brazo llego hasta ahi".
+func _spawn_hit_vfx_at(host: Node3D, at: Vector3) -> void:
 	if tuning.hit_vfx_scene == null:
 		VfxInjector.spawn_impact(tuning.vfx_scene, _player.get_parent(), at, tuning.vfx_impact_scale,
 				tuning.vfx_tint, tuning.vfx_primary_color, tuning.vfx_secondary_color,
 				tuning.vfx_emission)
 		return
-	var host := (hurtbox.owner_node if hurtbox != null else null) as Node3D
 	var parent: Node = host if host != null else _player.get_parent()
 	var bounds := VfxInjector.visible_bounds(host, at)
 	var contact := VfxInjector.clamp_to_bounds(at, bounds)

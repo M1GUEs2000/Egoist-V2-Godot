@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://v3e34lranix8"]
+
+[ext_resource type="Script" uid="uid://boxdxn5fpl10w" path="res://world/interactables/arm_curve_bar.gd" id="1_curve"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_bar"]
+top_radius = 0.14
+bottom_radius = 0.14
+height = 7.9694824
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xibga"]
+albedo_color = Color(0.3733333, 0, 0.14117646, 1)
+emission_enabled = true
+emission = Color(0.7411765, 0, 0.2784314, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cap"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.36
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_white"]
+albedo_color = Color(0.95, 0.95, 0.93, 1)
+emission_enabled = true
+emission = Color(0.6, 0.6, 0.6, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_entry_back"]
+size = Vector3(8, 2.9909668, 4.267395)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_entry_front"]
+size = Vector3(8, 3.7842102, 2.8915138)
+
+[node name="ArmCurveBar" type="Node3D" unique_id=1386659147]
+script = ExtResource("1_curve")
+curve_speed_degrees = 540.0
+bar_length = 8.0
+orbit_radius = 1.5
+exit_speed_min = 15.0
+exit_speed_max = 25.0
+interaction_radius = 4.0
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=132643744]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.03527832, 0, 0)
+mesh = SubResource("CylinderMesh_bar")
+surface_material_override/0 = SubResource("StandardMaterial3D_xibga")
+
+[node name="CapLeft" type="MeshInstance3D" parent="." unique_id=2130779904]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -3.930758, 0, 0)
+mesh = SubResource("CylinderMesh_cap")
+surface_material_override/0 = SubResource("StandardMaterial3D_white")
+
+[node name="CapRight" type="MeshInstance3D" parent="." unique_id=2102918058]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 4.038371, 0, 0)
+mesh = SubResource("CylinderMesh_cap")
+surface_material_override/0 = SubResource("StandardMaterial3D_white")
+
+[node name="EntryBack" type="Area3D" parent="." unique_id=1392130247]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 1.5)
+monitoring = false
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="EntryBack" unique_id=375883337]
+transform = Transform3D(1, 0, 0, 0, 0.7071067, -0.70710677, 0, 0.70710677, 0.7071067, 0, -0.40328622, 0.019312382)
+shape = SubResource("BoxShape3D_entry_back")
+
+[node name="EntryFront" type="Area3D" parent="." unique_id=771932520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -1.4)
+monitoring = false
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="EntryFront" unique_id=656538087]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.7071068, 0, -0.7071068, 0.70710677, 0, 0.41726398, 0.23048484)
+shape = SubResource("BoxShape3D_entry_front")

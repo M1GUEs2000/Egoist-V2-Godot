@@ -27,6 +27,20 @@ class_name CameraRig extends Node3D
 ## jugador sale de cuadro en vertical en vez de que la cámara lo persiga sin fin. `CameraVerticalZone`
 ## puede apilar un tope distinto por área (`push_vertical_limit`/`pop_vertical_limit`).
 ##
+## Foco en agarres: mientras estas en wall slide, la camara hace un RECORRIDO COMPLETO hacia el
+## ArmInteractable que tenes por delante en esa misma pared. Arranca detras tuyo, mirando a lo largo
+## del carril, y termina PLANTADA SOBRE LOS DOS: perpendicular a la pared y centrada entre vos y el
+## agarre. Visto desde arriba es una traslacion a lo largo del muro mientras la camara rota hasta
+## quedar de frente — el pitch no se toca en ningun momento.
+##
+## Tres cosas movidas por una sola proximidad: el punto de mira (que se va al medio entre ambos), el
+## yaw (que rota hasta `wall_focus_yaw_offset`, 0 = perpendicular, ver `_update_wall_yaw`) y la
+## distancia (la que haga falta para que los dos entren, ver `_focus_fit_distance`). Esa proximidad
+## se mide contra la distancia que habia AL ENGANCHAR — no contra un rango fijo del tuning — asi el
+## recorrido se hace entero venga el agarre de lejos o de cerca, y se completa con un
+## `wall_focus_settle_fraction` de camino todavia por delante, para que el encuadre de llegada dure
+## un tramo y no un frame. Ver `_pick_wall_focus`.
+##
 ## Shake: `add_trauma(strength)` acumula trauma (0-1) que decae solo; el temblor se aplica a la
 ## POSICIÓN LOCAL de la Camera3D hija, nunca al rig — `_move_to` lerpea la posición del rig, así que
 ## un offset ahí se realimentaría en el damping (desviaría la cámara en vez de sacudirla) y el
@@ -38,6 +52,8 @@ class_name CameraRig extends Node3D
 @onready var _camera: Camera3D = $Camera3D
 
 enum SprintFovPhase { NONE, RESET, OPEN }
+
+enum WhipPhase { NONE, OUT, RETURN }
 
 var _snapped := false
 var _base_fov := 0.0
@@ -58,6 +74,54 @@ var _manual_height_idle_time := 0.0
 var _wall_side := 0.0
 ## Cuán vertical es el movimiento sobre la pared (0 = lateral, 1 = caída seca → encuadre 2D).
 var _wall_vertical_blend := 0.0
+## Agarre que la cámara está mostrando durante el wall slide (null = solo el jugador).
+var _wall_focus_target: ArmInteractable = null
+## Último punto mirado del agarre. Se conserva al perder el target para que el foco se retire desde
+## donde estaba en vez de saltar al centro. El bool lo acompaña porque Vector3.ZERO es una posición
+## válida (el origen del mundo), no un "todavía nada".
+var _wall_focus_point := Vector3.ZERO
+var _wall_focus_point_set := false
+## Cuan ACTIVO está el foco (0-1). Es solo la transición de entrada/salida; cuánto se corre el
+## encuadre lo decide el peso, que se multiplica por esto.
+var _wall_focus_blend := 0.0
+## Qué tanto del recorrido llevás hecho (0 = recién enganchado, 1 = encima del agarre). Es lo que
+## mueve las cuatro piezas del foco.
+var _wall_focus_proximity := 0.0
+## Corrimiento actual del latigazo, en metros de mundo. Se SUMA a la posición del follow; nunca se
+## mezcla con ella. Ver `_tick_whip`.
+var _whip_offset := Vector3.ZERO
+## En qué mitad del gesto está. La ida y el regreso son fases separadas porque tienen tiempos
+## distintos — esa asimetría ES el latigazo.
+var _whip_phase := WhipPhase.NONE
+var _whip_direction := Vector3.ZERO
+var _whip_reach := 0.0
+var _whip_elapsed := 0.0
+## Posición que dicta el follow, sin el latigazo encima. Existe separada de `global_position` porque
+## el latigazo es aditivo: si se sumara al estado que el lerp realimenta, el damping se lo comería y
+## en vez de sacudir la cámara la desviaría (el mismo motivo por el que el shake va en la Camera3D).
+var _follow_position := Vector3.ZERO
+## Hacia dónde viene yendo la CÁMARA, suavizado. Es la dirección del latigazo: durante el wall slide
+## la cámara se traslada a lo largo del muro siguiendo el recorrido, y esa traslación es la que tiene
+## inercia cuando frenás. Suavizado y no el paso del último frame, para que un frame raro (el propio
+## agarre pega al jugador al punto y salta el encuadre) no le dé vuelta el rumbo.
+var _follow_heading := Vector3.ZERO
+## Velocidad del jugador en los dos últimos frames. Hace falta porque el agarre pone `velocity` en
+## CERO antes de emitir `grabbed`, así que en el handler ya no queda rastro de con cuánto ni hacia
+## dónde llegaste; y son dos porque según el orden del árbol el rig puede haber corrido antes o
+## después del player en el frame del agarre.
+var _player_velocity_last := Vector3.ZERO
+var _player_velocity_prev := Vector3.ZERO
+var _arm_grab_connected := false
+## Distancia que había entre el jugador y el agarre en el frame en que se enganchó. Es la referencia
+## contra la que se mide el avance: por eso el recorrido se completa siempre, aparezca el objeto
+## lejos o cerca, en vez de escalarse contra un rango fijo del tuning.
+var _wall_focus_travel_distance := 0.0
+## Los dos puntos que el encuadre tiene que contener, con la corrección del tope vertical YA aplicada.
+## Los usa `_focus_fit_distance`: medir contra las posiciones reales lo haría pelearse con
+## `vertical_follow_limit` — el tope deja salir al jugador de cuadro a propósito, y el fit lo estaría
+## metiendo de vuelta alejando la cámara.
+var _wall_focus_framed_player := Vector3.ZERO
+var _wall_focus_framed_grab := Vector3.ZERO
 ## Sacudida pendiente (0-1). Lo suman las fuentes con `add_trauma`, decae solo en `_update_shake`.
 var _trauma := 0.0
 var _shake_time := 0.0
@@ -71,8 +135,20 @@ const SHAKE_NOISE_AXIS_OFFSET := 137.0
 ## cero solo: sin este piso la cámara queda temblando sub-milímetro para siempre.
 const SHAKE_CUTOFF := 0.002
 
+## Rapidez mínima (m/s) sobre la pared para que haya un "hacia dónde vas" con el que elegir agarre.
+## Por debajo se sostiene el que ya estaba: recién enganchado no hay rumbo del que deducirlo.
+const WALL_FOCUS_MIN_SPEED := 1.0
+
+## Cuánto más largo es el rango para SOSTENER un agarre que para elegirlo. Sin esta histéresis el
+## encuadre parpadea cuando la distancia oscila sobre el límite.
+const WALL_FOCUS_KEEP_SCALE := 1.35
+
 ## Rapidez mínima a lo largo del muro para (re)definir el lado del encuadre de wall slide.
 const WALL_SIDE_MIN_SPEED := 0.5
+
+## Con qué rapidez `_follow_heading` sigue al rumbo real de la cámara. Bajo a propósito: el rumbo
+## tiene que sobrevivir al frame del agarre, que salta el encuadre y daría una dirección espuria.
+const FOLLOW_HEADING_SMOOTHING := 6.0
 
 func _ready() -> void:
 	add_to_group("camera_rig")  # CameraVerticalZone y request_shake me encuentran por grupo
@@ -95,6 +171,11 @@ func _physics_process(delta: float) -> void:
 		return
 	_apply_orthographic_size()
 	var player := target as Player
+	if player != null:
+		_player_velocity_prev = _player_velocity_last
+		_player_velocity_last = player.velocity
+		_connect_arm_grab_signal(player)
+	_tick_whip(delta)
 	_connect_sprint_fov_signal(player)
 	_update_sprint_fov(delta, player)
 	_update_manual_height(delta, player)
@@ -143,6 +224,15 @@ func _on_block_boost_activated() -> void:
 	_sprint_fov_phase = SprintFovPhase.RESET \
 			if absf(_sprint_fov_scale - 1.0) > 0.001 else SprintFovPhase.OPEN
 
+## El agarre avisa por señal en vez de que el rig lo pollee: el latigazo es un EVENTO puntual, no un
+## estado. Conexión perezosa igual que la del sprint, porque `arm_grab` lo crea el Player en su
+## `_ready` y puede no existir todavía cuando el rig arranca.
+func _connect_arm_grab_signal(player: Player) -> void:
+	if _arm_grab_connected or player.arm_grab == null:
+		return
+	player.arm_grab.grabbed.connect(_on_arm_grabbed)
+	_arm_grab_connected = true
+
 func _connect_sprint_fov_signal(player: Player) -> void:
 	if _sprint_fov_signal_connected or player == null or player.sprint == null:
 		return
@@ -175,14 +265,29 @@ func _apply_orthographic_size() -> void:
 		_camera.size = tuning.orthographic_size
 
 func _update_free(delta: float, player: Player) -> void:
+	var follow_point := target.global_position
+	follow_point.y = _clamp_vertical(follow_point.y, delta)
+	# El foco se resuelve PRIMERO: el ángulo del encuadre de pared se cierra según la proximidad al
+	# agarre, así que `_update_wall_yaw` necesita el valor de este frame, no el del anterior.
+	follow_point = _apply_wall_focus(delta, player, follow_point)
 	if not _update_wall_yaw(delta, player):
 		_update_yaw_offset(delta)
 	var yaw := tuning.center_yaw + _yaw_offset
-	var offset := Basis(Vector3.UP, deg_to_rad(yaw)) \
-			* (Basis(Vector3.RIGHT, deg_to_rad(-tuning.pitch)) * Vector3(0.0, 0.0, tuning.distance))
-	var follow_point := target.global_position
-	follow_point.y = _clamp_vertical(follow_point.y, delta)
-	_move_to(follow_point + offset + Vector3.UP * _manual_height_offset, follow_point, delta)
+	var focus_amount := _wall_focus_proximity * _wall_focus_blend
+	var distance := lerpf(tuning.distance, tuning.wall_focus_distance, focus_amount)
+	# Solo la DIRECCIÓN del orbital: la distancia se decide abajo, después de saber si hace falta
+	# alejarse para que entren los dos.
+	var orbit := Basis(Vector3.RIGHT, deg_to_rad(-tuning.pitch)) * Vector3.BACK
+	var direction := (Basis(Vector3.UP, deg_to_rad(yaw)) * orbit).normalized()
+	# `wall_focus_distance` es un PISO, no la distancia final: si a esa distancia el jugador y el agarre
+	# no entran los dos, la cámara se aleja lo necesario. Sin esto el encuadre "muestra a los dos" solo
+	# vale mientras estén cerca, y en un tramo largo uno se va de pantalla.
+	if _wall_focus_blend > 0.001 and _wall_focus_point_set:
+		distance = maxf(distance, _focus_fit_distance(follow_point, direction, focus_amount))
+	# La cámara no se corre a lo largo del muro por su cuenta: se traslada porque el PUNTO DE MIRA se
+	# fue hacia el medio entre vos y el agarre, y el rig se planta a distancia fija de ese punto.
+	var camera_point := follow_point + direction * distance + Vector3.UP * _manual_height_offset
+	_move_to(camera_point, follow_point, delta)
 
 ## Encuadra jugador + target: mantiene el yaw libre actual (no orbita a la espalda del jugador)
 ## y hace zoom in/out según la separación jugador-target, orbitando el punto de mira entre ambos
@@ -200,6 +305,168 @@ func _update_locked(delta: float, enemy: EnemyBase) -> void:
 	# fuera del tope con el ancla ya congelada (la cámara no volvía a bajar nunca).
 	focus.y += _clamp_vertical(target.global_position.y, delta) - target.global_position.y
 	_move_to(focus + offset + Vector3.UP * _manual_height_offset, focus, delta)
+
+## Corre el punto de mira hacia el agarre que tenés por delante en la pared, para que lo veas venir.
+## Esta función resuelve la PROXIMIDAD del recorrido y el punto de mira; el yaw y la distancia la
+## consumen después (`_update_wall_yaw` y `_update_free`), en ese orden.
+##
+## El corrimiento crece con la proximidad, de `wall_focus_weight_far` a `wall_focus_weight_near`.
+## Con `_near` en 0.5 el punto de mira termina en el MEDIO entre vos y el agarre: es lo que planta la
+## cámara sobre los dos al final del recorrido, y lo que hace que se traslade a lo largo del muro
+## (el rig se para a distancia fija de ese punto, así que moverlo mueve la cámara).
+func _apply_wall_focus(delta: float, player: Player, follow_point: Vector3) -> Vector3:
+	if tuning == null or not tuning.wall_focus_enabled:
+		return follow_point
+	var on_wall := player != null and tuning.wall_slide_frame_enabled and player.wall_slide.is_sliding
+	var previous := _wall_focus_target
+	_wall_focus_target = _pick_wall_focus(player) if on_wall else null
+	if _wall_focus_target != null:
+		_wall_focus_point = _wall_focus_target.marker_position()
+		_wall_focus_point_set = true
+		# Al enganchar un agarre NUEVO se congela lo que te separa de él: esa es la vara contra la que se
+		# mide el avance, y es lo que hace que el recorrido salga entero sin importar si lo enganchaste
+		# de lejos o de cerca. El piso evita que uno a quemarropa haga el barrido en dos frames.
+		if previous != _wall_focus_target:
+			_wall_focus_travel_distance = maxf(
+				target.global_position.distance_to(_wall_focus_point),
+				tuning.wall_focus_travel_min_distance)
+			# Y el avance vuelve a cero: en una pared con dos agarres el foco encadena de uno al otro sin
+			# que el blend llegue a apagarse, y sin este reset el segundo heredaría la proximidad del
+			# primero y saldría con el recorrido ya terminado.
+			_wall_focus_proximity = 0.0
+		# El avance nunca retrocede: si te frenás o rebotás a mitad de camino el encuadre se queda donde
+		# llegó en vez de desandar el barrido, que se lee como que la cámara duda.
+		_wall_focus_proximity = maxf(_wall_focus_proximity, _focus_proximity(target.global_position))
+	# El blend es solo la transición: al perder el agarre baja a 0 y el foco se retira suave, pero la
+	# proximidad se conserva para que no dé un tirón de distancia en el camino de vuelta.
+	_wall_focus_blend = move_toward(_wall_focus_blend, 1.0 if _wall_focus_target != null else 0.0,
+			tuning.wall_focus_blend_speed * delta)
+	if _wall_focus_blend <= 0.001:
+		_wall_focus_proximity = 0.0  # foco apagado: el próximo agarre arranca su recorrido de cero
+		return follow_point
+	if not _wall_focus_point_set:
+		return follow_point
+	var weight := lerpf(tuning.wall_focus_weight_far, tuning.wall_focus_weight_near,
+			_wall_focus_proximity) * _wall_focus_blend
+	# Misma cuenta vertical que el lock-on: el ancla mide SIEMPRE la altura del jugador, y el foco se
+	# corre después. Anclarlo al punto mezclado dejaría la cámara arriba con un agarre alto y, al
+	# soltar la pared, el jugador quedaría fuera del tope con el ancla ya congelada.
+	var toward := _wall_focus_point
+	toward.y += follow_point.y - target.global_position.y
+	_wall_focus_framed_player = Vector3(target.global_position.x, follow_point.y,
+			target.global_position.z)
+	_wall_focus_framed_grab = toward
+	# Sin tope en metros: con `wall_focus_weight_near` en 0.5 el punto de mira converge al MEDIO entre
+	# los dos, así que no hay hacia dónde descentrarse, y lo que garantiza que entren los dos es la
+	# distancia calculada en `_focus_fit_distance`, no un recorte del corrimiento.
+	return follow_point.lerp(toward, weight)
+
+## Cuánto del camino al agarre ya recorriste, de 0 (recién enganchado) a 1 (encima).
+##
+## Se mide contra `_wall_focus_travel_distance` — lo que te separaba del objeto cuando lo enganchó —
+## y NO contra `wall_focus_range`. Esa es la diferencia que hace que el recorrido se vea siempre
+## entero: contra un rango fijo, un agarre que aparecía a mitad de rango arrancaba con la proximidad
+## ya en 0.6 y el gesto se veía empezado por la mitad. Con smoothstep para que arranque y termine
+## suave en vez de a velocidad constante, que se lee como un tirón.
+func _focus_proximity(from: Vector3) -> float:
+	if _wall_focus_travel_distance <= 0.0:
+		return 1.0
+	var t := clampf(1.0 - from.distance_to(_wall_focus_point) / _wall_focus_travel_distance, 0.0, 1.0)
+	# El recorrido termina ANTES de que llegues: el encuadre de llegada tiene que durar un tramo, no
+	# un frame. Con `wall_focus_settle_fraction` en 0.3 el giro se completa cuando te queda un 30% de
+	# camino, y ese último tramo lo hacés con la cámara ya plantada sobre vos y el agarre.
+	var travel := 1.0 - tuning.wall_focus_settle_fraction
+	t = 1.0 if travel <= 0.0 else clampf(t / travel, 0.0, 1.0)
+	# Smoothstep para que el giro arranque y termine suave en vez de a velocidad constante, que se lee
+	# como un tirón al enganchar.
+	return t * t * (3.0 - 2.0 * t)
+
+## Distancia mínima a la que tiene que estar la cámara para que el jugador Y el agarre entren los dos
+## en cuadro. Proyecta a cada uno sobre los ejes de pantalla y despeja la distancia que hace caer al
+## más exigente justo adentro, con `wall_focus_fit_margin` de aire.
+##
+## Solo aplica en perspectiva: en ortogonal el encuadre lo decide `size` y alejar la cámara no achica
+## nada, así que devolver 0 deja intacto el comportamiento de las escenas ortogonales.
+func _focus_fit_distance(focus: Vector3, direction: Vector3, amount: float) -> float:
+	if _camera.projection != Camera3D.PROJECTION_PERSPECTIVE or amount <= 0.0:
+		return 0.0
+	var forward := -direction
+	var right := forward.cross(Vector3.UP)
+	if right.length_squared() < 0.0001:
+		return 0.0
+	right = right.normalized()
+	var up := right.cross(forward).normalized()
+	var half_v := tan(deg_to_rad(_camera.fov * 0.5))
+	if half_v <= 0.0:
+		return 0.0
+	var aspect := 1.0
+	var viewport := _camera.get_viewport()
+	if viewport != null:
+		var rect := viewport.get_visible_rect().size
+		if rect.y > 0.0:
+			aspect = rect.x / rect.y
+	var half_h := half_v * aspect
+	var needed := 0.0
+	for point: Vector3 in [_wall_focus_framed_player, _wall_focus_framed_grab]:
+		var offset := point - focus
+		# Profundidad respecto del plano de la cámara: lo que queda por delante del punto de mira ya
+		# está más cerca de ella y exige menos distancia, y restar `depth` es lo que lo contempla.
+		var depth := offset.dot(forward)
+		needed = maxf(needed, absf(offset.dot(right)) * tuning.wall_focus_fit_margin / half_h - depth)
+		needed = maxf(needed, absf(offset.dot(up)) * tuning.wall_focus_fit_margin / half_v - depth)
+	# Se pide entera solo con el foco a pleno: a media transición el encuadre todavía es el de pared, y
+	# meterle la distancia completa daría un tirón hacia atrás justo al enganchar.
+	return needed * amount
+
+## El agarre que la cámara va a mostrar: de los ArmInteractable de ESTA pared, el más cercano de los
+## que están hacia donde vas. Nada se autoriza por nivel — el candidato sale de la normal del muro y
+## de tu velocidad, así que poner el objeto en la pared es todo el trabajo de diseño.
+func _pick_wall_focus(player: Player) -> ArmInteractable:
+	if player == null or tuning.wall_focus_range <= 0.0:
+		return null
+	var normal := player.wall_slide.wall_normal
+	if normal.length_squared() < 0.0001:
+		return null
+	# "Hacia dónde vas" es la velocidad proyectada sobre el plano de la pared, no la horizontal: en
+	# una caída seca el rumbo es hacia abajo, y un agarre debajo tuyo es justo el que querés ver.
+	var heading := player.velocity.slide(normal)
+	if heading.length_squared() < WALL_FOCUS_MIN_SPEED * WALL_FOCUS_MIN_SPEED:
+		return _wall_focus_target if _keeps_wall_focus(_wall_focus_target, player, normal) else null
+	heading = heading.normalized()
+	var from := player.global_position
+	var best: ArmInteractable = null
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group("arm_interactable"):
+		var candidate := node as ArmInteractable
+		if candidate == null:
+			continue
+		var to := candidate.global_position - from
+		var distance := to.length()
+		if distance > tuning.wall_focus_range or distance < 0.001:
+			continue
+		if absf(to.dot(normal)) > tuning.wall_focus_plane_margin:
+			continue  # está cerca en línea recta, pero no es de esta pared
+		if to.dot(heading) < -tuning.wall_focus_back_tolerance:
+			continue  # quedó claramente atrás: mostrarlo sería mirar para el otro lado
+		if distance < best_distance:
+			best_distance = distance
+			best = candidate
+	if best != null:
+		return best
+	# Nada nuevo adelante: el que estaba se sostiene hasta quedar claramente lejos. Si no, el foco se
+	# apagaría en el frame en que le pasás por al lado, justo cuando lo vas a agarrar.
+	return _wall_focus_target if _keeps_wall_focus(_wall_focus_target, player, normal) else null
+
+## Si un agarre ya elegido sigue mereciendo el cuadro. Sostenerlo cuesta menos que elegirlo (rango
+## ampliado por `WALL_FOCUS_KEEP_SCALE`) y no se le exige estar por delante: pasártelo no es motivo
+## para soltarlo de golpe.
+func _keeps_wall_focus(candidate: ArmInteractable, player: Player, normal: Vector3) -> bool:
+	if candidate == null or not is_instance_valid(candidate) or not candidate.is_inside_tree():
+		return false
+	var to := candidate.global_position - player.global_position
+	if to.length() > tuning.wall_focus_range * WALL_FOCUS_KEEP_SCALE:
+		return false
+	return absf(to.dot(normal)) <= tuning.wall_focus_plane_margin
 
 ## Desplaza solo la posición de la cámara: el punto de mira no cambia y el jugador queda centrado.
 ## Al soltar el control vuelve al encuadre base tras una pausa, o inmediatamente al desplazarse.
@@ -227,13 +494,88 @@ func _update_manual_height(delta: float, player: Player) -> void:
 		)
 
 func _move_to(desired: Vector3, look_at_point: Vector3, delta: float) -> void:
+	var previous := _follow_position
 	if _snapped:
-		global_position = global_position.lerp(desired, clampf(tuning.damping * delta, 0.0, 1.0))
+		_follow_position = _follow_position.lerp(desired, clampf(tuning.damping * delta, 0.0, 1.0))
 	else:
-		global_position = desired  # primer frame: sin swoop desde el origen
+		_follow_position = desired  # primer frame: sin swoop desde el origen
 		_snapped = true
+		previous = _follow_position
+	# Rumbo de la cámara, para que el latigazo salga en la dirección en la que ELLA venía yendo. El
+	# umbral descarta el jitter de estar casi quieta, que daría una dirección al azar.
+	var step := _follow_position - previous
+	if step.length_squared() > 0.0000001:
+		var heading := step.normalized()
+		if _follow_heading.is_zero_approx():
+			_follow_heading = heading
+		else:
+			var blend := clampf(FOLLOW_HEADING_SMOOTHING * delta, 0.0, 1.0)
+			_follow_heading = _follow_heading.lerp(heading, blend).normalized()
+	# El latigazo se SUMA acá y no antes: `_follow_position` es el estado que el lerp realimenta, y un
+	# corrimiento metido ahí lo absorbería el damping en vez de sacudir la cámara.
+	global_position = _follow_position + _whip_offset
 	if global_position.distance_squared_to(look_at_point) > 0.0001:
 		look_at(look_at_point, Vector3.UP)
+
+## Recorre el gesto: primero la IDA, corta y seca, después el REGRESO, largo. Son dos fases con su
+## propio reloj y no un resorte, justamente porque un resorte va y vuelve en la misma escala de tiempo
+## y eso se lee como un paneo de ida y vuelta, no como un latigazo.
+func _tick_whip(delta: float) -> void:
+	if _whip_phase == WhipPhase.NONE:
+		return
+	_whip_elapsed += delta
+	if _whip_phase == WhipPhase.OUT:
+		var duration := maxf(0.001, tuning.grab_whip_out_seconds)
+		var t := clampf(_whip_elapsed / duration, 0.0, 1.0)
+		# Ease-out cúbico: arranca a toda velocidad y frena contra el tope. Es la forma del golpe —
+		# con una rampa lineal la salida no se siente disparada.
+		_whip_offset = _whip_direction * _whip_reach * (1.0 - pow(1.0 - t, 3.0))
+		if t >= 1.0:
+			_whip_phase = WhipPhase.RETURN
+			_whip_elapsed = 0.0
+		return
+	var duration := maxf(0.001, tuning.grab_whip_return_seconds)
+	var t := clampf(_whip_elapsed / duration, 0.0, 1.0)
+	# Smoothstep: el regreso despega y se asienta suave, sin arrancar de golpe ni clavar al llegar.
+	_whip_offset = _whip_direction * _whip_reach * (1.0 - t * t * (3.0 - 2.0 * t))
+	if t >= 1.0:
+		_whip_phase = WhipPhase.NONE
+		_whip_offset = Vector3.ZERO
+
+## Dispara el latigazo al engancharte: la cámara sale hacia donde venías y vuelve. Solo en los agarres
+## (`ArmGrabPoint`), porque son los que te frenan en seco; en los tubos seguís en movimiento colgado y
+## no hay frenazo del que heredar inercia.
+func _on_arm_grabbed(point: Node3D) -> void:
+	if tuning == null or not tuning.grab_whip_enabled or not (point is ArmGrabPoint):
+		return
+	var player := target as Player
+	if player == null:
+		return
+	# DIRECCIÓN: hacia dónde venía yendo la cámara, no el jugador. En wall slide la cámara se traslada
+	# a lo largo del muro siguiendo el recorrido, y es esa traslación la que tiene inercia al frenar;
+	# usar la del jugador mandaba el latigazo contra la pared, que se lee como un tirón de zoom.
+	if _follow_heading.is_zero_approx():
+		return
+	# MAGNITUD: con cuánta velocidad llegaste. Ya la puso en cero el agarre, así que sale de la
+	# cacheada: la mayor de los dos últimos frames, porque el rig puede haber corrido antes o después
+	# del player.
+	var speed := maxf(_player_velocity_last.length(), _player_velocity_prev.length())
+	if speed <= 0.001:
+		return
+	var direction := _follow_heading
+	var t := 1.0
+	if tuning.grab_whip_max_speed > tuning.grab_whip_min_speed:
+		t = clampf(inverse_lerp(tuning.grab_whip_min_speed, tuning.grab_whip_max_speed, speed),
+				0.0, 1.0)
+	var reach := lerpf(tuning.grab_whip_min_distance, tuning.grab_whip_max_distance, t)
+	if reach <= 0.0:
+		return
+	# Arranca el gesto de cero aunque hubiera uno en curso: dos agarres seguidos dan dos latigazos
+	# limpios, no uno montado sobre el otro a mitad de regreso.
+	_whip_direction = direction
+	_whip_reach = reach
+	_whip_elapsed = 0.0
+	_whip_phase = WhipPhase.OUT
 
 ## Tope de seguimiento vertical activo: el de la zona más reciente si hay alguna apilada,
 ## si no el default del tuning.
@@ -375,9 +717,17 @@ func _update_wall_yaw(delta: float, player: Player) -> bool:
 		var alignment := wall_tangent.dot(_camera_direction())
 		_wall_side = -signf(alignment) if not is_zero_approx(alignment) else 1.0
 
-	var offset_angle := deg_to_rad(lerpf(tuning.wall_slide_yaw_offset,
-			tuning.wall_slide_vertical_yaw_offset, _wall_vertical_blend))
-	# La cámara se para sobre la normal y se corre hacia -movimiento: queda detrás del recorrido.
+	# Ángulo de partida: el del wall slide, abierto o cerrado según cuán vertical sea tu movimiento.
+	var offset_angle := lerpf(tuning.wall_slide_yaw_offset,
+			tuning.wall_slide_vertical_yaw_offset, _wall_vertical_blend)
+	# Y rota hacia `wall_focus_yaw_offset` a medida que llegás al agarre. El destino es 0 por default:
+	# la cámara PERPENDICULAR al carril, de frente a la pared. Junto con el punto de mira, que para
+	# entonces está en el medio entre los dos, eso la deja plantada sobre ambos — que es el final del
+	# recorrido. Un destino negativo la haría cruzar al otro lado del carril.
+	offset_angle = deg_to_rad(lerpf(offset_angle, tuning.wall_focus_yaw_offset,
+			_wall_focus_proximity * _wall_focus_blend))
+	# La cámara se para sobre la normal, corrida a lo largo del muro por el seno del ángulo: en 0 el
+	# corrimiento desaparece y queda justo sobre la normal, mirando la pared de frente.
 	var camera_dir := (normal * cos(offset_angle)
 			- wall_tangent * _wall_side * sin(offset_angle)).normalized()
 	var target_offset := wrapf(rad_to_deg(atan2(camera_dir.x, camera_dir.z)) - tuning.center_yaw,

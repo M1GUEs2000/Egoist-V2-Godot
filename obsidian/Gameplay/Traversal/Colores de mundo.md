@@ -98,6 +98,10 @@ const COLOR_TRAVERSAL_DASH    := Color(0.757, 0.996, 0.102)  # lima neon #C1FE1A
 const COLOR_TRAVERSAL_METER   := Color(0.15, 0.85, 1.0)  # celeste
 const COLOR_TRAVERSAL_CURSE   := Color(1.0, 0.85, 0.1)   # amarillo
 
+# Interaccion con el Brazo (ver brazo-interactuables). No es feature de traversal: marca "esto
+# responde al brazo" y no lo habla ningun bloque.
+const COLOR_ARM_INTERACT      := Color(0.933, 0.0, 0.353) # fucsia
+
 World.world_color(kind)    -> Color   # albedo
 World.world_emission(kind) -> Color   # glow
 ```

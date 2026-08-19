@@ -82,6 +82,95 @@ class_name CameraTuning extends Resource
 ## curvas). Mas alto = mas seco; mas bajo = giro largo y suave.
 @export_range(0.1, 20.0, 0.1) var wall_slide_yaw_damping := 4.0
 
+@export_group("Wall slide - foco en agarres")
+## Mientras estas en wall slide, la camara hace un RECORRIDO COMPLETO hacia el agarre del Brazo que
+## tenes por delante en esa misma pared: arranca detras tuyo con el angulo de pared y termina un
+## poco PASADA del objeto, con los dos siempre en cuadro. false = la camara te mira solo a vos.
+##
+## No se autoriza por nivel: el candidato sale de la normal del muro y de tu velocidad, asi que
+## alcanza con poner el objeto en la pared — no hay angulo de camara que programar por muro.
+@export var wall_focus_enabled := true
+## A cuantos metros DETECTA la camara el agarre. Es solo el filtro de "que agarre me interesa": la
+## velocidad del recorrido NO sale de aca, sale de la distancia real que habia entre vos y el objeto
+## cuando lo engancho (ver `wall_focus_travel_min_distance`), asi el recorrido se hace SIEMPRE
+## entero, aparezca el objeto a 5 metros o a 30.
+@export_range(0.0, 80.0, 0.5) var wall_focus_range := 30.0
+## Distancia por debajo de la cual el recorrido se considera "ya empezado a mitad de camino". Evita
+## que un agarre enganchado a quemarropa haga el barrido entero en dos frames, que se lee como un
+## latigazo. Es el piso de la distancia de referencia, en metros.
+@export_range(0.5, 40.0, 0.5) var wall_focus_travel_min_distance := 6.0
+## Cuanto se corre el punto de mira hacia el agarre al ARRANCAR el recorrido. 0 = te mira solo a vos.
+@export_range(0.0, 1.0, 0.05) var wall_focus_weight_far := 0.0
+## El mismo corrimiento al TERMINAR el recorrido. **0.5 = el punto medio entre vos y el agarre**, que
+## es lo que deja a los dos centrados; por encima de 0.5 el encuadre privilegia al objeto y vos
+## quedas contra el borde. Que sea mayor que `wall_focus_weight_far` es lo que hace el pan.
+@export_range(0.0, 1.0, 0.05) var wall_focus_weight_near := 0.5
+## Angulo con el que TERMINA el encuadre, en grados desde la normal de la pared. 0 = la camara
+## PERPENDICULAR al carril, o sea de frente a la pared y centrada sobre vos y el agarre — que es
+## donde tiene que llegar el recorrido. Arranca en `wall_slide_yaw_offset` (mirando a lo largo del
+## carril) y rota hasta este a medida que te acercas: eso es el giro del recorrido.
+##
+## El signo decide de que lado queda si NO es 0: positivo = del lado de donde venis; negativo = la
+## camara cruza al otro lado del carril. Con 0 no cruza, se planta de frente.
+@export_range(-90.0, 90.0, 1.0) var wall_focus_yaw_offset := 0.0
+## Que porcion FINAL del recorrido la camara ya pasa entera en el encuadre de llegada (perpendicular
+## y centrada sobre los dos), en vez de seguir acomodandose hasta el ultimo metro. 0.45 = el giro
+## termina cuando te queda un 45% de camino, y ese tramo lo haces con la camara ya de frente al
+## objeto. SUBIRLO adelanta el encuadre final (llega antes, dura mas); bajarlo lo demora. 0 = la
+## camara sigue girando hasta el final y el encuadre de llegada dura un instante.
+@export_range(0.0, 0.9, 0.05) var wall_focus_settle_fraction := 0.45
+## Distancia MINIMA de la camara al final del recorrido. Es un piso, no un valor fijo: si vos y el
+## agarre no entran en cuadro a esa distancia, la camara se aleja lo necesario (ver
+## `wall_focus_fit_margin`). Menor que `distance` = la camara se acerca cuando puede permitirselo.
+@export_range(1.0, 60.0, 0.5) var wall_focus_distance := 10.0
+## Aire alrededor de vos y del agarre al calcular cuanto tiene que alejarse la camara para que
+## entren los dos. 1.0 = ambos justo pegados al borde de la pantalla; 1.3 = un 30% de margen.
+## Subilo si en el tramo del medio alguno de los dos roza el borde.
+@export_range(1.0, 3.0, 0.05) var wall_focus_fit_margin := 1.3
+## Cuantos metros por DETRAS tuyo sigue contando un agarre como "hacia donde voy". No es cero
+## porque en una caida por la pared el rumbo apunta hacia abajo, y un agarre a tu misma altura y al
+## costado daria casi cero: sin esta tolerancia se descarta justo el que queres ver. Solo se
+## descarta lo que quedo claramente atras.
+@export_range(0.0, 20.0, 0.5) var wall_focus_back_tolerance := 5.0
+## Cuantos metros puede despegarse el objeto del plano de la pared y seguir contando como "de esta
+## pared". Filtra agarres que estan en otro muro pero cerca en linea recta.
+@export_range(0.5, 20.0, 0.5) var wall_focus_plane_margin := 3.5
+## Que tan rapido entra y sale el foco (de apagado a pleno en 1/valor segundos). Mas bajo = el objeto aparece
+## en cuadro con mas calma. Es transicion, no reencuadre: la posicion la sigue damponeando `damping`.
+@export_range(0.1, 10.0, 0.1) var wall_focus_blend_speed := 2.0
+
+@export_group("Latigazo al agarrar")
+## Al ENGANCHARTE a un agarre del Brazo frenas de golpe (el agarre te pone la velocidad en cero). El
+## latigazo es la inercia de ese frenazo: la camara sale disparada hacia donde ELLA venia yendo y
+## despues vuelve, como el cuerpo cuando frenas un auto. Cuanto mas rapido llegabas, mas se va.
+##
+## La IDA es rapida y el REGRESO lento: esa asimetria es el latigazo. Con los dos tiempos iguales el
+## gesto se lee como un paneo de ida y vuelta, no como un tiron.
+##
+## La direccion es el rumbo de la CAMARA (durante el wall slide se viene trasladando a lo largo del
+## muro siguiendo el recorrido hacia el agarre), no el del jugador: la del jugador apunta contra la
+## pared y el tiron se lee como zoom en vez de como un barrido.
+##
+## Solo en los agarres (`ArmGrabPoint`); en los tubos (`ArmBar`) no dispara, porque ahi no frenas:
+## seguis en movimiento colgado del tubo.
+@export var grab_whip_enabled := true
+## Rapidez de llegada (m/s) desde la que el latigazo empieza a crecer. Por debajo se usa
+## `grab_whip_min_distance` fijo.
+@export_range(0.0, 40.0, 0.5) var grab_whip_min_speed := 4.0
+## Rapidez de llegada a la que el latigazo ya esta al maximo. Por encima no sigue creciendo.
+@export_range(0.5, 60.0, 0.5) var grab_whip_max_speed := 18.0
+## Cuantos metros se corre la camara llegando LENTO. Es el piso: 0 = a baja velocidad no pasa nada.
+@export_range(0.0, 10.0, 0.1) var grab_whip_min_distance := 0.4
+## Cuantos metros se corre llegando A FONDO. Es el techo: por rapido que vengas no se va mas.
+@export_range(0.0, 20.0, 0.1) var grab_whip_max_distance := 2.5
+## Cuanto tarda la IDA, en segundos. Es el golpe: la camara sale disparada y frena al llegar al tope.
+## Corto a proposito — lo que hace que se lea como latigazo y no como un paneo es que la ida sea
+## MUCHO mas rapida que el regreso.
+@export_range(0.02, 1.0, 0.01) var grab_whip_out_seconds := 0.12
+## Cuanto tarda el REGRESO, en segundos. Es la parte lenta: la camara vuelve a su lugar sin apuro,
+## acompañando. Subilo para que el retorno se sienta mas pesado.
+@export_range(0.05, 4.0, 0.05) var grab_whip_return_seconds := 0.8
+
 @export_group("Shake")
 ## Interruptor del temblor de camara. false = ninguna fuente sacude la camara.
 @export var shake_enabled := true

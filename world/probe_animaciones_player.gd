@@ -152,7 +152,7 @@ func _run_locomotion() -> void:
 	print("PROBE animaciones_player=regreso_a_idle")
 	_sections_done += 1
 
-# ---- Salto: Start -> Idle_Loop -> (doble salto re-dispara) -> Land -> corte por moverse ----
+# ---- Salto: Start -> Idle_Loop -> (doble salto re-dispara) -> Land (tambien en movimiento) ----
 
 func _run_jump() -> void:
 	_player.air_state = Player.AirState.AIRBORNE
@@ -180,11 +180,17 @@ func _run_jump() -> void:
 	assert(_animation_player.current_animation == _clip(&"jump_land_animation"))
 	print("PROBE animaciones_player=aterrizaje")
 
-	# Moverse corta el aterrizaje: manda la locomocion.
+	# Moverse NO corta el aterrizaje: caer corriendo tambien muestra el Land.
 	_ground(Vector3(2.0, 0.0, 0.0))
 	_tick_controller()
+	assert(_animation_player.current_animation == _clip(&"jump_land_animation"))
+	print("PROBE animaciones_player=aterrizaje_en_movimiento")
+
+	# Recien al agotarse land_hold_time entra la locomocion.
+	await _hold(float(_controller.get(&"land_hold_time")) + 0.05)
+	_tick_controller()
 	assert(_animation_player.current_animation == _clip(&"walk_animation"))
-	print("PROBE animaciones_player=aterrizaje_cortado_por_moverse")
+	print("PROBE animaciones_player=aterrizaje_cede_a_locomocion")
 	_ground(Vector3.ZERO)
 	_tick_controller()
 	await _hold(0.4)
@@ -474,13 +480,12 @@ func _ground(velocity: Vector3) -> void:
 	_player.velocity = velocity
 
 ## Aterriza determinista y deja el maniqui en Idle, venga de donde venga (aire, slide,
-## aterrizaje sostenido): tick de Land -> corte por moverse -> Idle. Sin timers.
+## aterrizaje sostenido). El Land ya no se corta moviendose, asi que se vence su hold a mano
+## (_land_until) en vez de esperar land_hold_time con un timer.
 func _settle_on_ground() -> void:
 	_ground(Vector3.ZERO)
 	_tick_controller()
-	_ground(Vector3(2.0, 0.0, 0.0))
-	_tick_controller()
-	_ground(Vector3.ZERO)
+	_controller.set(&"_land_until", -INF)
 	_tick_controller()
 	assert(_animation_player.current_animation == _clip(&"idle_animation"))
 

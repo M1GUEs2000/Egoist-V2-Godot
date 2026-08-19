@@ -40,6 +40,11 @@ const COLOR_TRAVERSAL_METER := Color(0.15, 0.85, 1.0)
 const COLOR_TRAVERSAL_METER_EMISSION := Color(0.05, 0.55, 0.85)
 const COLOR_TRAVERSAL_CURSE := Color(1.0, 0.85, 0.1)
 const COLOR_TRAVERSAL_CURSE_EMISSION := Color(1.0, 0.65, 0.05)
+## Fucsia de INTERACCION con el Brazo (ver ArmInteractable). Es el mismo tono que ya usa el bloque
+## de world switch cuando apunta al mundo vivo, a proposito: el fucsia ya se lee como "esto responde
+## al brazo" en pantalla. No lo hablan ni el dash ni el launch ni el meter.
+const COLOR_ARM_INTERACT := Color(0.93333334, 0.0, 0.3529412)
+const COLOR_ARM_INTERACT_EMISSION := Color(0.7411765, 0.0, 0.2784314)
 
 # ---- Texturas prototipo por afiliacion (V2, greybox de Structures, pack CC0 Kenney) ----
 ## DEJADO DE USAR (2026-08-08): las piezas de Structures y el GridMap ahora se pintan con color

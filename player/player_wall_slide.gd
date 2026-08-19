@@ -363,6 +363,34 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	cancel()
 	return true
 
+## Rebote de wall jump a POTENCIA PLENA desde un apoyo que no es la pared misma: hoy el agarre del
+## Brazo (ver PlayerArmGrab). Rapidez y subida son las del rebote pleno (los `max` del tuning, con
+## sprint), pero el RUMBO lo elige el jugador: `aim` es el stick ya relativo a camara. Sin stick sale
+## hacia `outward`, la direccion en la que el apoyo sale del muro.
+##
+## No reusa `_wall_jump_velocity` a proposito: ese reparte la salida entre alejarse del muro y seguir
+## tu rumbo lateral, que es lo correcto deslizando. Colgado de un punto no hay rampa ni rumbo previo,
+## y esa mezcla terminaba empujando contra la pared en vez de hacia donde apunta el jugador.
+func launch_from_support(outward: Vector3, aim := Vector3.ZERO) -> void:
+	if _body == null:
+		return
+	var normal := outward.normalized() if outward.length_squared() > 0.0001 else Vector3.ZERO
+	var direction := Vector3(aim.x, 0.0, aim.z)
+	if direction.length_squared() < 0.0001:
+		direction = Vector3(normal.x, 0.0, normal.z)
+	if direction.length_squared() < 0.0001:
+		direction = _body.forward()
+	direction = direction.normalized()
+	var t := _body.tuning
+	var h_speed := t.wall_slide_wall_jump_h_max * _body.sprint_scale(PlayerSprint.WALL_JUMP_H)
+	var v_speed := t.wall_slide_wall_jump_v_max * _body.sprint_scale(PlayerSprint.WALL_JUMP_V)
+	_body.set_momentum(direction * h_speed, true)
+	_body.vertical_velocity = v_speed
+	_body.spawn_traversal_bounce_vfx(_body.global_position - direction * 0.35, direction)
+	_ignore_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_move_lock_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
+	cancel()
+
 ## Velocidad de lanzamiento del wall jump para una normal de pared dada: xz = empuje horizontal
 ## (dirección + rapidez), y = subida. La usan tanto el salto real como la flecha de debug, así nunca
 ## difieren.
@@ -371,9 +399,12 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 ## interpolan con ella entre su mínimo y su máximo. Sin multiplicadores ni pisos por separado — por
 ## eso el rebote no puede escalar solo entre paredes: su techo es un número fijo, no algo que dependa
 ## de con cuánta velocidad llegaste.
-func _wall_jump_velocity(normal: Vector3) -> Vector3:
+## `forced_frac` 0-1 saltea la medicion de la rampa y usa esa potencia tal cual. Lo pide el agarre
+## del Brazo, que sale SIEMPRE a rebote pleno (ver launch_from_support): colgado no hay rampa que
+## medir, y medirla daria el minimo justo cuando el salto tiene que ser el mas fuerte.
+func _wall_jump_velocity(normal: Vector3, forced_frac := -1.0) -> Vector3:
 	var t := _body.tuning
-	var frac := _wall_jump_power_frac(normal)
+	var frac := _wall_jump_power_frac(normal) if forced_frac < 0.0 else clampf(forced_frac, 0.0, 1.0)
 	var along := _along_wall_velocity(normal)
 
 	# Ángulo de salida medido DESDE LA CARA de la pared: a rebote pleno salís al `min_angle` (rasante,

@@ -68,6 +68,53 @@ El patron validado usa paredes `Pared 8x15` rotadas 90 grados en Y. Cada pared c
 - Un tramo de wall slide que requiera recorrer mas de 24 m antes de caer necesita una salida, apoyo o superficie adicional; la pared completa mide al menos 29 m con sus margenes.
 - Las cadenas `Pared 8x15` usan el patron validado anterior; no se espacian por centros sin considerar sus 15 m de longitud.
 
+## Cursos probados en lvl1-003
+
+Estos cursos están encapsulados en nodos de escena y fueron probados en juego. Las medidas describen el reto efectivo; los nombres de las mallas no sustituyen las escalas ni las distancias globales.
+
+### Curso Recto Wall Slide
+
+Siete paredes de 8 m de alto y 24 m de recorrido mantienen la misma altura. Los saltos alternan entre los dos lados y avanzan 30 m redondeados de centro a centro en el plano horizontal. Termina en una plataforma.
+
+- Valida el recorrido recto de wall slide de 24 m.
+- Valida el alcance de doble salto con dash de 30 m a altura constante.
+
+### Curso Abajo Wall Slide
+
+Cinco paredes de 8 m de alto y 24 m de recorrido forman un zigzag descendente. Cada cambio de pared baja 6 m; los saltos entre extremos de pared miden hasta 18 m redondeados. Termina en una plataforma inferior.
+
+- Valida el recorrido recto de wall slide de 24 m.
+- El salto más exigente coincide con salto + dash de 18 m; los demás quedan por debajo.
+- El desnivel es descendente, por lo que no exige superar la altura de un wall jump ascendente.
+
+### Curso Abajsisimo
+
+Tres módulos de descenso profundo conectan una pared principal de 34 m con una pared inferior de 14–16 m y terminan en plataforma. Los módulos bajan sucesivamente 17 m y 23 m mientras avanzan por el eje del curso.
+
+- Las paredes principales validan el recorrido completo de wall slide de 34 m.
+- Es una ruta de caída controlada: la altura se pierde, no se exige un salto vertical superior a los valores de subida.
+- La pared inferior proporciona continuidad y salida dentro de cada módulo.
+
+### Curso Cuspide Wall Slide
+
+Diez paredes de 8 × 15 m, rotadas 90° en Y, forman una cadena ascendente. Cada pared empieza 16 m después de la anterior sobre el eje longitudinal, alterna 9 m en Z y gana 3 m de altura. La plataforma final queda después del décimo muro.
+
+- Cada pared conserva 3 m de entrada, 10 m de recorrido y 2 m de salida.
+- La subida entre muros coincide con la progresión validada de 2–3 m; este curso usa el extremo de 3 m.
+
+### Cursos de sprint
+
+Los cuatro cursos de sprint viven bajo nodos con escala Y ×16 y Z ×80. Sus dimensiones y separaciones se leen en espacio global, no a partir del nombre de sus paredes. *(2026-08-18)*
+
+| Curso | Recorrido | Geometría efectiva |
+|---|---|---|
+| `Curso Sprint Arriba` | Cuatro muros en zigzag ascendente. | Paredes de 16 m de alto y 41 m de longitud; cada cambio alterna 12 m lateral, avanza 41 m y sube 5–6 m. |
+| `Curso Sprint Recto` | Tres muros a la misma altura. | Paredes de 16 m de alto y 54 m de longitud; la ruta alterna 17 m lateral y avanza 60–64 m. |
+| `Curso Sprint Abajo` | Tres muros en zigzag descendente. | Paredes de 16 m de alto y 54 m de longitud; cada cambio alterna 23 m lateral, avanza 60–64 m y baja 8 m, luego 6 m. |
+| `Curso Sprint Abajisimo` | Descenso profundo de dos muros. | Paredes de 62 m de alto y 81 m de longitud; el cambio avanza 81 m, se desplaza 16 m lateralmente y baja 58 m. |
+
+Los cursos de sprint son la referencia jugable para rutas con `sprint_boost`; no se deducen sustituyendo de forma mecánica los cursos base por un porcentaje.
+
 ## Relacionado
 
 - [[Traversal]]

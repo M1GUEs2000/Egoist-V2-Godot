@@ -105,8 +105,9 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 ## Crossfade (s) entre clips de locomoción/aire/slide. Los golpes de arma cortan seco.
 @export_range(0.0, 0.5, 0.01) var blend_time := 0.15
 ## Cuánto (s) se sostiene NinjaJump_Land al aterrizar antes de ceder a la locomoción.
-## Moverse lo corta antes: el aterrizaje nunca traba el feel de correr.
-@export_range(0.0, 1.5, 0.01) var land_hold_time := 0.4
+## Se ve siempre que se toque el piso, también llegando corriendo: si traba el feel de
+## correr, se baja este número (no se corta por velocidad).
+@export_range(0.0, 1.5, 0.01) var land_hold_time := 0.15
 ## El maniquí encara la pared durante el wall slide (false = de espaldas a la pared).
 @export var face_wall := true
 ## Giro local que acuesta el clip contra el muro, sin tocar la orientación física del Player.
@@ -703,10 +704,10 @@ func _update_air_visual() -> bool:
 		_play_one_shot(jump_land_animation)
 	_prev_vertical_velocity = vertical
 	if World.now() < _land_until:
-		# Moverse corta el aterrizaje (manda la locomoción); un override de arma que lo
-		# pisó también lo invalida — al soltarse no hay pose de Land que sostener.
-		if _horizontal_speed() >= moving_speed_threshold \
-				or _animation_player.current_animation != jump_land_animation:
+		# El aterrizaje se ve SIEMPRE que se toque el piso, corriendo o quieto: recién cuando
+		# se agota land_hold_time entra la locomoción. Lo único que lo invalida es un override
+		# de arma que pisó el clip — al soltarse no hay pose de Land que sostener.
+		if _animation_player.current_animation != jump_land_animation:
 			_land_until = -INF
 			return false
 		return true

@@ -58,6 +58,9 @@ Blend con la locomoción, no un one-shot aislado: sale del suelo, sostiene en el
 | Sostenido en el aire | `NinjaJump_Idle` |
 | Aterrizaje | `NinjaJump_Land` |
 
+> [!important] El aterrizaje se ve SIEMPRE que se toque el piso
+> No importa si se cayo en el lugar o llegando corriendo: `NinjaJump_Land` se sostiene `land_hold_time` y recien despues entra la locomocion (Walk/Sprint). Antes la velocidad horizontal lo cortaba en el mismo frame, asi que solo se veia saltando hacia arriba. Lo unico que lo invalida es un override de arma que le pise el clip. Si traba el feel de correr, se baja `land_hold_time` — no se vuelve a cortar por velocidad.
+
 > [!success] Wall slide visual aprobado jugando
 > Los clips de piso de UAL2 (`Slide_Start`/`Slide`/`Slide_Exit`) se reorientan visualmente contra la normal del muro. La entrada mezcla el giro durante `wall_slide_orientation_blend_time`; la pose sigue la velocidad proyectada sobre la pared y termina con los pies hacia abajo al dominar la caida. Knobs: `wall_slide_tilt_degrees`, `wall_slide_orientation_blend_time` y `wall_slide_orientation_min_speed`.
 

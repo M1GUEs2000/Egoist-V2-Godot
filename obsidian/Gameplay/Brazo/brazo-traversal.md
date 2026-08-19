@@ -19,12 +19,13 @@ Uso del [[Brazo]] fuera del combate o durante plataformeo. Es una herramienta pa
 
 ## Implementado en Godot
 
-Primera pasada, mas angosta que la vision completa de mas abajo: el brazo (`player/player_arm.gd`)
-solo marca bloques de dash verdes (`world/blocks/traversal_block.gd`, `enable_dash = true`), no
-puntos de agarre ni objetos interactuables genericos todavia.
+Esta nota cubre **los bloques de dash verdes**. Los puntos de agarre, tubos y mecanismos fucsia
+tienen su propio nodo: [[brazo-interactuables|Interactuables del Brazo]]. Los dos usos conviven en
+el mismo tap y se resuelven por prioridad (enemigo → interactuable en area → bloque verde).
 
 - **Targeting**: si no hay enemigo en el cono de combate del brazo (ver [[brazo-combate|Brazo
-  Combate]]), busca el `TraversalBlock` verde mas cercano dentro de su propio cono/rango
+  Combate]]) ni interactuable en area, busca el `TraversalBlock` verde mas cercano dentro de su
+  propio cono/rango
   (`ArmTuning.traversal_lock_max_range`/`traversal_lock_half_angle`/
   `traversal_lock_vertical_half_angle` — separado del rango de combate a proposito). Los bloques
   de dash se registran solos en el grupo `arm_dash_target` al nacer.
@@ -44,7 +45,7 @@ puntos de agarre ni objetos interactuables genericos todavia.
 
 ## Intencion
 
-En traversal, el brazo funciona como un agarre remoto. Puede engancharse a puntos, objetos o superficies validas para cortar una caida, corregir trayectoria o sostener al jugador por un instante. Hoy eso se resuelve solo para bloques de dash; agarres/objetos genericos son la direccion a futuro (ver Pendiente).
+En traversal, el brazo funciona como un agarre remoto. Puede engancharse a puntos, objetos o superficies validas para cortar una caida, corregir trayectoria o sostener al jugador por un instante. El agarre real a puntos y tubos vive en [[brazo-interactuables|Interactuables del Brazo]]; esta nota cubre el uso sobre bloques de dash.
 
 No reemplaza dash, airdash, salto, wall slide ni [[Cadenas]]. Los aumenta.
 
@@ -70,12 +71,10 @@ El brazo debe sentirse mas inmediato y tactico que las cadenas. Las cadenas pued
 
 ## Lock-on/targeting de traversal
 
-Filtro propio de traversal, separado del lock-on pasivo de combate (ver Implementado): hoy solo
-bloques de dash verdes. Pendiente para ampliar el filtro:
-
-- Puntos de agarre validos.
-- Objetos interactuables.
-- Direccion pura si no hay target claro.
+Filtro propio de traversal, separado del lock-on pasivo de combate (ver Implementado): cono y rango
+para los bloques de dash verdes. Los interactuables fucsia no pasan por este filtro — usan el area
+del objeto (ver [[brazo-interactuables|Interactuables del Brazo]]). Pendiente: marcar direccion pura
+cuando no hay ningun target claro.
 
 Regla: marcar un punto con el brazo no debe forzar movimiento automatico hacia enemigos como el lock-on de combos (los bloques de traversal no son enemigos, no aplica ahi).
 
@@ -89,8 +88,8 @@ Regla: marcar un punto con el brazo no debe forzar movimiento automatico hacia e
 - Puede fallar por estar fuera del cono/rango de traversal; no hay chequeo de linea de vision
   (un bloque detras de una pared en rango igual se marca).
 
-Pendiente decidir cuando se sumen puntos de agarre/objetos genericos: si consumen los mismos
-costos que el bloque de dash o tienen los suyos propios.
+Los interactuables fucsia tienen su propio cooldown, por objeto y no por brazo (ver
+[[brazo-interactuables|Interactuables del Brazo]]).
 
 ## Relacion con mundos
 
