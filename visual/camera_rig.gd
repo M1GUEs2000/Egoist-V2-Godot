@@ -122,6 +122,26 @@ var _wall_focus_travel_distance := 0.0
 ## metiendo de vuelta alejando la cámara.
 var _wall_focus_framed_player := Vector3.ZERO
 var _wall_focus_framed_grab := Vector3.ZERO
+## Foco de EVENTO: la cámara se va un rato a mirar algo del mundo que acaba de responderte (hoy: la
+## plataforma móvil que se prende). Es aparte del foco de pared —ese sale de la geometría y no lo
+## pide nadie— porque este lo dispara un sistema puntual y tiene principio y fin.
+## Lado hacia el que se abre el encuadre del viaje colgado (+1 / -1). Se elige al arrancar el viaje
+## y se conserva hasta soltarse: revisarlo haría saltar la cámara de un lado al otro en cada extremo
+## de una plataforma que va y vuelve. 0 = no hay encuadre de viaje puesto.
+var _grab_travel_side := 0.0
+var _grab_travel_override_timer := 0.0
+
+var _event_focus_node: Node3D = null
+## Último punto mirado. Se conserva durante la vuelta para que el foco se retire desde donde estaba
+## en vez de saltar; el bool lo acompaña porque Vector3.ZERO es una posición válida.
+var _event_focus_point := Vector3.ZERO
+var _event_focus_point_set := false
+## Segundos del viaje de ida (y de la vuelta, que usa el mismo tiempo).
+var _event_focus_travel := 1.0
+## Lo que queda de la espera parado sobre el objeto, una vez llegado.
+var _event_focus_hold := 0.0
+## Cuánto del camino lleva hecho (0 = en el jugador, 1 = encima del objeto).
+var _event_focus_blend := 0.0
 ## Sacudida pendiente (0-1). Lo suman las fuentes con `add_trauma`, decae solo en `_update_shake`.
 var _trauma := 0.0
 var _shake_time := 0.0
@@ -270,9 +290,15 @@ func _update_free(delta: float, player: Player) -> void:
 	# El foco se resuelve PRIMERO: el ángulo del encuadre de pared se cierra según la proximidad al
 	# agarre, así que `_update_wall_yaw` necesita el valor de este frame, no el del anterior.
 	follow_point = _apply_wall_focus(delta, player, follow_point)
-	if not _update_wall_yaw(delta, player):
+	_advance_event_focus(delta)
+	# El viaje colgado manda mientras la plataforma se mueve, pero el stick puede seguir tocando la
+	# camara (con espera antes de volver al rumbo); pausada la plataforma, el yaw vuelve del todo al
+	# stick.
+	if not _update_grab_travel_yaw(delta, player) and not _update_wall_yaw(delta, player):
 		_update_yaw_offset(delta)
-	var yaw := tuning.center_yaw + _yaw_offset
+	# El foco de evento entra DESPUES del yaw normal y lo tuerce: la camara no se va del jugador, orbita
+	# a su alrededor hasta ponerse de espaldas al objeto que hay que mirar.
+	var yaw := _apply_event_focus_yaw(tuning.center_yaw + _yaw_offset, follow_point)
 	var focus_amount := _wall_focus_proximity * _wall_focus_blend
 	var distance := lerpf(tuning.distance, tuning.wall_focus_distance, focus_amount)
 	# Solo la DIRECCIÓN del orbital: la distancia se decide abajo, después de saber si hace falta
@@ -668,15 +694,146 @@ func _update_shake(delta: float) -> void:
 	)
 
 ## Fuerza el yaw libre para que la camara quede detras del jugador en el sentido opuesto a
-## `direction` (lo usa TraversalBlock al activar launch/dash, para que el jugador siempre vea
-## hacia donde lo mandan). Solo mueve `_yaw_offset`; `_move_to` interpola la posicion con el
-## damping de siempre, no es un teletransporte de camara.
-func snap_behind(direction: Vector3) -> void:
+## `direction`. `side_offset_degrees` abre el encuadre hacia un lateral sin cambiar la direccion
+## que muestra; 0 mantiene el detras exacto. Solo mueve `_yaw_offset`; `_move_to` interpola la
+## posicion con el damping de siempre, no es un teletransporte de camara.
+func snap_behind(direction: Vector3, side_offset_degrees: float = 0.0) -> void:
 	var horizontal := Vector3(-direction.x, 0.0, -direction.z)
 	if horizontal.length_squared() < 0.0001 or tuning == null:
 		return
-	var yaw := rad_to_deg(atan2(horizontal.x, horizontal.z))
+	var yaw := rad_to_deg(atan2(horizontal.x, horizontal.z)) + side_offset_degrees
 	_yaw_offset = wrapf(yaw - tuning.center_yaw, -180.0, 180.0)
+
+## Se va a mirar `node` un rato y vuelve sola: el punto de mira viaja del jugador al objeto en
+## `travel_seconds`, se queda `hold_seconds` parado ahí y regresa con el mismo viaje. Lo usa la
+## plataforma móvil al prenderse, para que el jugador VEA que su tap hizo efecto aunque la plataforma
+## esté lejos. Llamarlo de nuevo redirige el foco al objeto nuevo sin cortar el gesto.
+##
+## Sigue al nodo, no a una posición: si el objeto se mueve mientras lo mirás, el encuadre lo
+## acompaña. La cámara **no viaja** hasta el objeto: se queda a su distancia de siempre del jugador y
+## ORBITA a su alrededor hasta quedar de espaldas al objeto, que es lo que lo pone en el centro de la
+## pantalla. Es un giro, no un viaje — el jugador nunca sale del cuadro y no hay ida y vuelta que
+## esperar. Solo toca el yaw: la distancia, el pitch y el damping son los de siempre. Durante un
+## lock-on de combate (`_update_locked`) no aplica: ahí manda el enemigo.
+func focus_on_node(node: Node3D, travel_seconds: float, hold_seconds: float) -> void:
+	if node == null:
+		return
+	_event_focus_node = node
+	_event_focus_travel = maxf(0.05, travel_seconds)
+	_event_focus_hold = maxf(0.0, hold_seconds)
+
+## Corta el foco de evento: la cámara vuelve al jugador desde donde esté, sin esperar la espera.
+func clear_event_focus() -> void:
+	_event_focus_node = null
+	_event_focus_hold = 0.0
+
+## Avanza el foco de evento y toma la posición del objeto de este frame. Solo lleva el reloj: el
+## encuadre lo aplica `_apply_event_focus_yaw`. El avance es lineal en TIEMPO (el giro dura lo que se
+## pidió, esté el objeto cerca o lejos) y la curva se aplica recién al mezclar, para que la cámara
+## arranque y frene suave en vez de saltar en los dos extremos.
+func _advance_event_focus(delta: float) -> void:
+	var focusing := _event_focus_node != null and is_instance_valid(_event_focus_node)
+	if focusing:
+		_event_focus_point = _event_focus_node.global_position
+		_event_focus_point_set = true
+		_event_focus_blend = move_toward(_event_focus_blend, 1.0, delta / _event_focus_travel)
+		# La espera recién corre una vez LLEGADO: así el tiempo de sostén es el que se pidió y no se
+		# lo come el giro, venga la cámara de cerca o de lejos.
+		if _event_focus_blend >= 1.0:
+			_event_focus_hold -= delta
+			if _event_focus_hold <= 0.0:
+				_event_focus_node = null
+	else:
+		_event_focus_node = null
+		_event_focus_blend = move_toward(_event_focus_blend, 0.0, delta / _event_focus_travel)
+		if _event_focus_blend <= 0.0:
+			_event_focus_point_set = false
+
+## Tuerce el yaw hasta que la cámara quede DE ESPALDAS al objeto enfocado. La cámara sigue plantada a
+## su distancia de siempre del jugador, así que esto la hace orbitar a su alrededor en vez de
+## viajar hasta el objeto: el jugador nunca sale del cuadro y el objeto entra por el fondo, detrás de
+## él. Es la diferencia entre "la cámara se fue a mirar allá" y "la cámara giró para mostrarte qué
+## prendiste" — lo segundo no te desubica de dónde estás parado.
+##
+## El yaw que llega es el normal (stick o encuadre de pared) y se mezcla contra el del objeto, así
+## que al apagarse el foco la cámara vuelve sola a donde el stick la había dejado.
+func _apply_event_focus_yaw(yaw: float, from: Vector3) -> float:
+	if not _event_focus_point_set or _event_focus_blend <= 0.001:
+		return yaw
+	var to_focus := _event_focus_point - from
+	# Se mira solo el plano: subir o bajar la cámara es trabajo del pitch, que el foco no toca.
+	var horizontal := Vector3(-to_focus.x, 0.0, -to_focus.z)
+	if horizontal.length_squared() < 0.0001:
+		return yaw
+	var focus_yaw := rad_to_deg(atan2(horizontal.x, horizontal.z))
+	var eased := smoothstep(0.0, 1.0, _event_focus_blend)
+	# Por el camino CORTO: con la diferencia cruda, un objeto justo a tus espaldas manda la cámara a
+	# dar la vuelta larga en vez de girar los pocos grados que faltan.
+	return yaw + wrapf(focus_yaw - yaw, -180.0, 180.0) * eased
+
+## Encuadre del viaje colgado: mientras pendés de un `ArmGrabPoint` que se está moviendo (el que
+## lleva una MovingPlatform, por ejemplo), el yaw se planta a `grab_travel_yaw_offset` grados del
+## RUMBO del viaje. Con 0 la cámara iría detrás y el recorrido se hundiría hacia el fondo; con 90 lo
+## verías de perfil puro. En el medio el viaje cruza el cuadro en diagonal, que es lo que deja leer a
+## la vez hacia dónde vas y cuánto te falta.
+##
+## El stick sigue vivo mientras tanto: tocarlo mueve la cámara como siempre y reinicia
+## `grab_travel_override_hold`; recién cuando pasa esa espera sin tocar el stick la cámara vuelve
+## sola al ángulo del viaje. Con la plataforma PAUSADA (velocidad por debajo de
+## `grab_travel_min_speed`, incluida una subida/bajada a plomo sin rumbo horizontal) el encuadre no
+## aplica nada: la cámara queda del todo libre, como si no estuvieras colgado.
+##
+## Funciona **en cualquier dirección**: el rumbo sale de la velocidad real del punto, así que un
+## tramo en diagonal encuadra su diagonal.
+##
+## Devuelve false si no aplica (yaw normal, stick libre). Sólo el CUELGUE: girando de un tubo o una
+## esquina el recorrido dura décimas y lo resuelve el `snap_behind` de la pieza.
+func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
+	if player == null or tuning == null or not tuning.grab_travel_frame_enabled:
+		_grab_travel_side = 0.0
+		_grab_travel_override_timer = 0.0
+		return false
+	if not player.arm_grab.is_hanging():
+		_grab_travel_side = 0.0
+		_grab_travel_override_timer = 0.0
+		return false
+	var travel := player.arm_grab.hang_travel_velocity()
+	travel.y = 0.0
+	# Plataforma pausada (o viaje vertical a plomo, sin rumbo horizontal): la cámara queda libre,
+	# como si el cuelgue no encuadrara nada. El lado se olvida para elegirse de nuevo cuando arranque.
+	if travel.length() <= tuning.grab_travel_min_speed:
+		_grab_travel_side = 0.0
+		_grab_travel_override_timer = 0.0
+		return false
+	var travel_dir := travel.normalized()
+	if _grab_travel_side == 0.0:
+		# Se elige el lado que menos giro exige desde donde está la cámara, así el encuadre entra sin
+		# latigazo. Una vez elegido no se revisa: el lado se conserva todo el viaje, o un tramo de ida
+		# y vuelta haría saltar la cámara de un lado al otro en cada extremo.
+		var alignment := travel_dir.cross(Vector3.UP).dot(_camera_direction())
+		_grab_travel_side = signf(alignment) if not is_zero_approx(alignment) else 1.0
+	# El stick manda mientras se lo toque: cada input reinicia la espera y pisa el ángulo del viaje
+	# por ese frame, igual que el yaw libre de siempre.
+	var input := Input.get_axis("camera_left", "camera_right")
+	if absf(input) > tuning.input_deadzone:
+		_yaw_offset = wrapf(_yaw_offset + input * tuning.yaw_speed * delta, -180.0, 180.0)
+		_grab_travel_override_timer = tuning.grab_travel_override_hold
+		return true
+	if _grab_travel_override_timer > 0.0:
+		_grab_travel_override_timer = maxf(0.0, _grab_travel_override_timer - delta)
+		return true
+	# La cámara se para DETRÁS del rumbo (así el viaje se aleja de ella) y de ahí se abre hacia el
+	# costado por el ángulo pedido, que es lo que lo pone en diagonal.
+	var camera_dir := (-travel_dir).rotated(Vector3.UP,
+			deg_to_rad(tuning.grab_travel_yaw_offset) * _grab_travel_side)
+	var target_offset := wrapf(rad_to_deg(atan2(camera_dir.x, camera_dir.z)) - tuning.center_yaw,
+			-180.0, 180.0)
+	# Por el camino corto, igual que el encuadre de pared: sin envolver la diferencia, un cruce por
+	# ±180 manda la cámara a dar la vuelta larga alrededor del jugador.
+	var diff := wrapf(target_offset - _yaw_offset, -180.0, 180.0)
+	_yaw_offset = wrapf(_yaw_offset + diff * clampf(tuning.grab_travel_yaw_damping * delta, 0.0, 1.0),
+			-180.0, 180.0)
+	return true
 
 ## Encuadre de wall slide: mientras el jugador está pegado a una pared, el yaw deja de salir del
 ## stick y se planta en la normal del muro corrida `wall_slide_yaw_offset` grados hacia el lado que

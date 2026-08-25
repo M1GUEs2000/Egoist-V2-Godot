@@ -43,8 +43,25 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   de llegar. Solo mueve el yaw — la posicion la interpola el follow con su damping — asi que
   acompana el viaje en vez de cortar de un encuadre a otro. Lo usan el [[Bloques|bloque de
   traversal]] al activar launch/dash y la **esquina del Brazo** (`ArmCurvePrism`, ver
-  [[brazo-interactuables|Interactuables del Brazo]]) al enganchar: el codo dobla demasiado rapido
-  como para descubrir la salida al terminarlo.
+  [[brazo-interactuables|Interactuables del Brazo]]) cuando su arco arranca: el codo dobla demasiado
+  rapido como para descubrir la salida al terminarlo. Agarrado de cerca eso es al enganchar; con la
+  cuerda tendida desde un wall slide, al impulsarte del muro.
+- **Encuadre del viaje colgado**: colgado de un `ArmGrabPoint` que se esta MOVIENDO —el que lleva
+  una [[Plataformas Moviles|plataforma movil]], por ejemplo— el stick deja de rotar la camara y el
+  yaw se planta a `grab_travel_yaw_offset` grados del **rumbo del viaje**. Con 0 la camara iria
+  detras y el recorrido se hundiria hacia el fondo de la pantalla; con 90 lo verias de perfil puro.
+  Con los 70 de default el viaje cruza el cuadro en diagonal, que es lo que deja leer a la vez hacia
+  donde vas y cuanto te falta.
+  Funciona **en cualquier direccion**: el rumbo sale de la velocidad real del punto, asi que un tramo
+  en diagonal encuadra su diagonal. Lo que no puede expresar es un viaje VERTICAL puro — subir o
+  bajar a plomo no tiene rumbo horizontal que encarar, y ahi el encuadre se sostiene donde quedo.
+  El lado hacia el que se abre se elige al arrancar (el que exige menos giro desde donde ya estaba la
+  camara) y **no se revisa mas**: revisarlo haria saltar la camara de un lado al otro en cada extremo
+  de una plataforma que va y vuelve. Por debajo de `grab_travel_min_speed` el angulo se sostiene, asi
+  que las pausas en los extremos no devuelven la camara al stick. Al soltarse el stick vuelve a
+  mandar desde donde la camara quedo, sin salto.
+  Solo en el **cuelgue**: girando de un tubo o una esquina el recorrido dura decimas y lo resuelve el
+  `snap_behind` de la pieza. *(implementado, pendiente de probar jugando)* *(2026-08-24)*
 - **Encuadre de wall slide**: mientras el jugador esta pegado a una pared (ver
   [[Wall Slide y Wall Jump]]) el stick deja de rotar la camara y el yaw se calcula desde la
   normal del muro, corrido `wall_slide_yaw_offset` grados hacia el lado que el jugador va
@@ -102,6 +119,23 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   `CameraVerticalZone` (`visual/camera_vertical_zone.gd`, Area3D en capa jugador) apila un tope
   distinto por area via `CameraRig.push_vertical_limit`/`pop_vertical_limit` (grupo `"camera_rig"`);
   zonas anidadas usan la mas reciente. *(2026-07-19)*
+- **Foco de evento**: `CameraRig.focus_on_node(node, travel_seconds, hold_seconds)` te muestra algo
+  del mundo que acaba de responderte y vuelve sola. **La camara no viaja hasta el objeto: GIRA en
+  torno al jugador** hasta quedar de espaldas a el, que es lo que lo pone en el centro de la
+  pantalla, entrando por el fondo. El punto de mira nunca deja al jugador, asi que no sale del cuadro
+  y no hay ida y vuelta que esperar — el gesto se lee como "la camara giro para mostrarte que
+  prendiste", no como "la camara se fue para alla".
+  Solo toca el **yaw**: distancia, pitch y damping son los de siempre. El giro sale por el camino
+  corto, asi que un objeto a tus espaldas no manda la camara a dar la vuelta larga. El yaw del foco
+  se MEZCLA contra el normal (stick o encuadre de pared) en vez de reemplazarlo, asi que al apagarse
+  la camara vuelve sola a donde el stick la habia dejado, sin tiron.
+  El giro es por TIEMPO, no por velocidad angular — media vuelta dura lo mismo que corregir unos
+  pocos grados — y la espera recien corre una vez llegado, asi el sosten es el que se pidio y no se
+  lo come el giro. Sigue al NODO, no a una posicion: si el objeto se mueve mientras lo miras, el
+  encuadre lo acompaña. Durante un lock-on no aplica (manda el enemigo).
+  Lo dispara hoy la [[Plataformas Moviles|plataforma movil]] al prenderse; `clear_event_focus()` lo
+  corta antes de tiempo. Es distinto del foco de pared: ese sale de la geometria y no lo pide nadie,
+  este lo dispara un sistema puntual y tiene principio y fin. *(2026-08-24)*
 
 ## Input
 
@@ -142,6 +176,10 @@ Acciones nuevas en `project.godot`:
 | `wall_focus_back_tolerance` | Metros por detras del jugador que un agarre sigue contando como "hacia donde voy". Default 5 |
 | `wall_focus_plane_margin` | Cuanto puede despegarse el objeto del plano de la pared y seguir contando como de esa pared. Default 3.5 |
 | `wall_focus_blend_speed` | Que tan rapido entra y sale el efecto (de apagado a pleno en 1/valor segundos). Default 2 |
+| `grab_travel_frame_enabled` | Interruptor del encuadre del viaje colgado. false = colgado de algo que viaja manda el stick, como siempre |
+| `grab_travel_yaw_offset` | Angulo entre el rumbo del viaje y la camara. 0 = detras (el viaje se hunde al fondo), 90 = perfil puro. Default 70 |
+| `grab_travel_min_speed` | m/s desde los que el viaje cuenta como viaje. Por debajo el angulo se sostiene. Default 0.5 |
+| `grab_travel_yaw_damping` | Que tan rapido la camara llega al angulo del viaje. Default 3 |
 
 ## Pendiente
 
@@ -156,6 +194,16 @@ Acciones nuevas en `project.godot`:
   Lo que hay que resolver jugando: si el recorrido de 70° a 30° se lee como un pan o como un
   latigazo, si `wall_focus_max_offset` 8 alcanza para no perder al jugador en el tramo del medio,
   y si `wall_focus_range` 30 es demasiado anticipo. *(pendiente de probar)*
+- **Tunear jugando el encuadre del viaje colgado**: si `grab_travel_yaw_offset` 70 es la diagonal
+  correcta o conviene mas cerca del perfil, y si `grab_travel_yaw_damping` 3 entra sin latigazo
+  cuando la plataforma arranca. Falta decidir tambien si un viaje vertical puro deberia inclinar el
+  **pitch** — hoy el encuadre solo toca el yaw y un tramo a plomo se sostiene sin girar.
+  *(pendiente de probar)*
+- **Tunear jugando el giro del foco de evento**: si `camera_focus_travel` (2 s en la
+  [[Plataformas Moviles|plataforma movil]]) se lee como un giro o como un barrido, y si conviene que
+  el pitch tambien se incline hacia el objeto cuando queda muy por encima o por debajo del jugador —
+  hoy el foco solo toca el yaw, asi que apunta en su direccion pero no levanta la vista.
+  *(pendiente de probar)*
 - **Verificar el foco en un agarre montado sobre un muro real.** Los `ArmInteractable` del nivel
   hoy estan sueltos cerca del spawn, no pegados a una pared, asi que no pasan el filtro de
   `wall_focus_plane_margin` y el efecto no llega a dispararse. *(pendiente)*

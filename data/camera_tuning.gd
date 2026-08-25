@@ -139,6 +139,29 @@ class_name CameraTuning extends Resource
 ## en cuadro con mas calma. Es transicion, no reencuadre: la posicion la sigue damponeando `damping`.
 @export_range(0.1, 10.0, 0.1) var wall_focus_blend_speed := 2.0
 
+@export_group("Viaje colgado")
+## Colgado de un `ArmGrabPoint` que VIAJA (montado sobre una plataforma movil), la camara deja de
+## responder al stick y se planta a `grab_travel_yaw_offset` grados del rumbo del viaje. Con 0 la
+## camara va detras y el recorrido se hunde hacia el fondo de la pantalla; con 90 lo ves de perfil
+## puro. En el medio el viaje cruza el cuadro en diagonal, que es lo que deja leer a la vez hacia
+## donde vas y cuanto te falta.
+##
+## Solo aplica COLGADO (`ArmGrabPoint`), no girando de un tubo ni de una esquina: ahi el recorrido
+## dura decimas y lo resuelve el `snap_behind` de la pieza.
+@export var grab_travel_frame_enabled := true
+## Angulo entre el rumbo del viaje y la camara, en grados.
+@export_range(0.0, 90.0, 1.0) var grab_travel_yaw_offset := 30.0
+## Metros por segundo desde los que el viaje cuenta como viaje. Por debajo la plataforma cuenta como
+## pausada y la camara queda libre (stick normal): las pausas en cada extremo devuelven el control.
+@export_range(0.0, 20.0, 0.1) var grab_travel_min_speed := 0.5
+## Que tan rapido la camara llega al angulo del viaje (de golpe a suave). Mismo criterio que
+## `wall_slide_yaw_damping`.
+@export_range(0.1, 20.0, 0.1) var grab_travel_yaw_damping := 3.0
+## Mientras la plataforma viaja, el stick puede seguir moviendo la camara: cada toque reinicia esta
+## espera en segundos, y recien cuando pasa sin tocar el stick la camara vuelve sola al angulo del
+## viaje.
+@export_range(0.1, 5.0, 0.1) var grab_travel_override_hold := 1.0
+
 @export_group("Latigazo al agarrar")
 ## Al ENGANCHARTE a un agarre del Brazo frenas de golpe (el agarre te pone la velocidad en cero). El
 ## latigazo es la inercia de ese frenazo: la camara sale disparada hacia donde ELLA venia yendo y
