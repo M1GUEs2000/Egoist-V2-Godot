@@ -8,7 +8,8 @@ class_name PlayerArmGrab extends Node
 ## tampoco colisiona: el recorrido tiene que estar libre, igual que el de un Mover.
 ##
 ## Dos formas, un solo motor:
-## - HANG: quieto en un punto (ArmGrabPoint, el cilindro de pared).
+## - HANG: colgado de un punto (ArmGrabPoint, el cilindro de pared). Cuelga del NODO y no de una
+##   posicion congelada: si el agarre viaja, el jugador viaja con el, columpiandose.
 ## - ORBIT: girando alrededor del eje de un tubo. Con presupuesto de angulo infinito son las vueltas
 ##   de gimnasta (ArmSpinBar); con presupuesto fijo es la curva que te escupe sola (ArmCurvePrism).
 ##
@@ -28,8 +29,33 @@ var _mode := Mode.NONE
 var _point: Node3D
 var _exit := Exit.JUMP
 
+## Techo de la velocidad de giro del cuelgue (unidades de direccion por segundo). Es una red de
+## seguridad contra un pivote que pegue un salto enorme en un frame, no un knob de feel.
+const MAX_SWING_SPEED := 12.0
+
 # --- HANG ---
-var _anchor := Vector3.ZERO
+## De QUE nodo cuelga el jugador. Se guarda el NODO y no un punto fijo del mundo: el ancla se
+## recalcula cada frame, asi que un agarre que viaja (el interruptor pegado a una MovingPlatform) se
+## lleva al jugador con el en vez de dejarlo colgado del aire donde estaba al engancharse.
+var _hang_pivot: Node3D
+## El cuelgue en reposo, en coordenadas de MUNDO: su largo es la cuerda y su direccion es hacia donde
+## descansa el cuerpo. Sale del `hang_offset` del ArmGrabPoint.
+var _rest_offset := Vector3.DOWN
+## Direccion ACTUAL de la cuerda, del pivote hacia el cuerpo. Es lo unico que se integra: la posicion
+## sale siempre de pivote + direccion * largo, asi la cuerda nunca se estira.
+var _swing_dir := Vector3.DOWN
+## Velocidad de la punta de la cuerda, siempre perpendicular a `_swing_dir` (giro puro).
+var _swing_velocity := Vector3.ZERO
+## Cuanto tira la cuerda de vuelta al reposo, cuanto se rezaga el cuerpo cuando el pivote viaja y
+## cuanto se apagan las oscilaciones. Los pone el ArmGrabPoint.
+var _swing_stiffness := 14.0
+var _swing_inertia := 1.0
+var _swing_damping := 3.0
+## Posicion del pivote el frame anterior: de ahi sale su velocidad, que es lo que inclina el cuelgue.
+var _pivot_previous := Vector3.ZERO
+## Velocidad del pivote de este frame. Ademas de inclinar el cuelgue la consume la camara, que
+## encuadra el viaje mientras estas colgado (ver `CameraRig._update_grab_travel_yaw`).
+var _pivot_velocity := Vector3.ZERO
 ## Viaje corto desde donde estaba el jugador hasta el punto: sin esto el agarre teletransporta y no
 ## se lee de donde vino. Es tiempo, no velocidad, para que un agarre lejano no tarde una eternidad.
 var _snap_elapsed := 0.0
@@ -83,14 +109,37 @@ func is_grabbing() -> bool:
 func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
 
-## Cuelga al jugador quieto en `anchor` (posicion global ya resuelta por el punto). `outward` es
-## hacia donde lo despide el salto de salida. `max_duration` 0 = colgado indefinido.
-func hang(point: Node3D, anchor: Vector3, outward: Vector3, snap_duration: float,
-		max_duration: float) -> void:
-	if _player == null:
+## True mientras estas COLGADO de un punto (no girando). Es el estado que la camara encuadra distinto
+## cuando el punto viaja.
+func is_hanging() -> bool:
+	return _mode == Mode.HANG
+
+## A que velocidad viaja el punto del que colgas. Cero colgado de algo quieto, o fuera del cuelgue.
+## La camara la usa para saber si hay un viaje que encuadrar y hacia donde va.
+func hang_travel_velocity() -> Vector3:
+	return _pivot_velocity if _mode == Mode.HANG else Vector3.ZERO
+
+## Cuelga al jugador de `pivot`, el NODO del que pende: el cuerpo lo sigue a donde vaya, asi que un
+## agarre montado sobre algo que se mueve se lleva al jugador con el. `rest_offset` es el cuelgue en
+## reposo en coordenadas de mundo — su largo es la cuerda y su direccion donde descansa el cuerpo.
+## `outward` es hacia donde lo despide el salto de salida. `max_duration` 0 = colgado indefinido.
+##
+## Los tres ultimos son el columpio (ver `_advance_swing`): con `inertia` en 0 el cuelgue vuelve a
+## ser el clavo rigido de antes.
+func hang(point: Node3D, pivot: Node3D, rest_offset: Vector3, outward: Vector3,
+		snap_duration: float, max_duration: float, stiffness: float, inertia: float,
+		damping: float) -> void:
+	if _player == null or pivot == null:
 		return
 	_begin(point, Mode.HANG, Exit.JUMP)
-	_anchor = anchor
+	_hang_pivot = pivot
+	_rest_offset = rest_offset if rest_offset.length_squared() > 0.0001 else Vector3.DOWN
+	_swing_stiffness = maxf(0.0, stiffness)
+	_swing_inertia = maxf(0.0, inertia)
+	_swing_damping = maxf(0.0, damping)
+	_swing_dir = _rest_offset.normalized()
+	_swing_velocity = Vector3.ZERO
+	_pivot_previous = pivot.global_position
 	_outward = outward
 	_snap_from = _player.global_position
 	_snap_elapsed = 0.0
@@ -206,14 +255,56 @@ func tick(delta: float) -> void:
 	_tick_orbit(delta)
 
 func _tick_hang(delta: float) -> void:
-	if World.now() >= _expires_at:
+	if World.now() >= _expires_at or not is_instance_valid(_hang_pivot):
 		release()
 		return
+	# El rebote de salida sigue al punto: si lo que lleva el agarre gira, el wall jump sale hacia
+	# donde el cilindro apunta AHORA y no hacia donde apuntaba al engancharse.
+	var grab := _point as ArmGrabPoint
+	if grab != null:
+		_outward = grab.outward()
+	_advance_swing(delta)
+	var target := _hang_pivot.global_position + _swing_dir * _rope_length()
 	_snap_elapsed += delta
-	var target := _anchor
 	if _snap_duration > 0.0 and _snap_elapsed < _snap_duration:
-		target = _snap_from.lerp(_anchor, _snap_elapsed / _snap_duration)
+		target = _snap_from.lerp(target, _snap_elapsed / _snap_duration)
 	_player.global_position = target
+
+## El cuelgue es un PENDULO, no un clavo. Tres fuerzas sobre la direccion de la cuerda:
+##
+## - **La cuerda** (`stiffness`): tira hacia el reposo. Sola devuelve el cuerpo bajo el punto.
+## - **El rezago** (`inertia`): el cuerpo se queda atras mientras el pivote viaja, asi que la cuerda
+##   se inclina en contra del movimiento. Es lo que hace que una plataforma que arranca te lleve
+##   colgando de costado en vez de arrastrarte rigido, y es la parte que se VE.
+## - **El rozamiento** (`damping`): apaga las oscilaciones; sin el el columpio no para nunca.
+##
+## El rezago se mide contra la VELOCIDAD del pivote y no contra su aceleracion: un pendulo de verdad
+## solo se inclina mientras acelera y vuelve a la vertical en pleno viaje, y eso deja de leerse
+## apenas la plataforma agarra ritmo. Medido asi la inclinacion se SOSTIENE todo el trayecto, que es
+## como se cuenta que te estan llevando. Es feel, no fisica.
+##
+## Se integra la DIRECCION y no la posicion: el cuerpo sale siempre de pivote + direccion * largo,
+## asi que la cuerda no se estira por mucho que acelere lo que te lleva.
+func _advance_swing(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var pivot := _hang_pivot.global_position
+	_pivot_velocity = (pivot - _pivot_previous) / delta
+	_pivot_previous = pivot
+	var rest_dir := _rest_offset.normalized()
+	var accel := (rest_dir - _swing_dir) * _swing_stiffness
+	accel -= _pivot_velocity * (_swing_inertia / _rope_length())
+	accel -= _swing_velocity * _swing_damping
+	_swing_velocity += accel * delta
+	# Giro puro: lo que empuja a lo largo de la cuerda estiraria el cuelgue, asi que se descarta.
+	_swing_velocity -= _swing_dir * _swing_velocity.dot(_swing_dir)
+	_swing_velocity = _swing_velocity.limit_length(MAX_SWING_SPEED)
+	var swung := _swing_dir + _swing_velocity * delta
+	_swing_dir = swung.normalized() if swung.length_squared() > 0.0001 else rest_dir
+
+## Largo de la cuerda: el del `hang_offset` del punto. Nunca cero, o la direccion no diria nada.
+func _rope_length() -> float:
+	return maxf(0.05, _rest_offset.length())
 
 ## Avanza el giro y, si el presupuesto de angulo se agota (la curva blanca), suelta sola por la
 ## tangente. El spin negro nunca lo agota: gira hasta que el jugador salta.
@@ -301,6 +392,9 @@ func release() -> void:
 	var point := _point
 	_mode = Mode.NONE
 	_point = null
+	_hang_pivot = null
+	_swing_velocity = Vector3.ZERO
+	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF
 	released.emit(point)
 

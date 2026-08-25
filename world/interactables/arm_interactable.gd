@@ -81,9 +81,12 @@ func activation_point() -> Vector3:
 	var aabb := _body.global_transform * _body.get_aabb()
 	return aabb.get_center()
 
-## True si el brazo puede usar este objeto AHORA desde `from` (dentro del area y sin cooldown).
+## True si el brazo puede usar este objeto AHORA desde `from` (visible, dentro del area y sin
+## cooldown). Lo invisible no existe para el brazo: si no se ve, no se marca ni se puede usar. Es lo
+## que le permite a un dueño (la MovingPlatform con su interruptor pegado) apagar un interactuable
+## entero con solo esconderlo.
 func can_interact(from: Vector3) -> bool:
-	if World.now() < _cooldown_until:
+	if not is_visible_in_tree() or World.now() < _cooldown_until:
 		return false
 	return global_position.distance_to(from) <= interaction_radius
 

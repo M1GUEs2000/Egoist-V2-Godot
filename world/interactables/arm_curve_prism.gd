@@ -59,6 +59,9 @@ class_name ArmCurvePrism extends ArmBar
 ## angulo en el que estas); solo es un viaje largo cuando enganchas ANTES del codo y el prisma tiene
 ## que llevarte a su punta.
 @export var entry_snap_duration := 0.12
+## Cuanto se abre la camara hacia un lateral al enganchar el prisma. 0 = detras exacto; 70 deja un
+## encuadre bien abierto hacia el lado de la trayectoria de salida.
+@export_range(-89.0, 89.0, 1.0) var camera_side_offset_degrees := 70.0
 
 @export_group("Cajas de entrada")
 ## Caja de la punta de ATRAS del codo: el jugador que la toca entra por ahi y sale por -Z (la flecha
@@ -247,10 +250,10 @@ func interact(by: Node) -> bool:
 	_snap_camera_behind(exit_direction() if side > 0.0 else back_direction())
 	return true
 
-## Planta la camara detras de la direccion en la que el codo va a escupir al jugador, apenas
-## engancha. Es el mismo verbo que usa el bloque de traversal al mandarte (ver CameraRig.snap_behind
-## y TraversalBlock): en un prisma que dobla, ver la salida ANTES de llegar es la diferencia entre
-## encadenar el siguiente tramo y comerse la pared.
+## Planta la camara casi detras de la direccion en la que el codo va a escupir al jugador, apenas
+## engancha. El corrimiento lateral propio del prisma abre el encuadre sin afectar los bloques de
+## traversal. En un prisma que dobla, ver la salida ANTES de llegar es la diferencia entre encadenar
+## el siguiente tramo y comerse la pared.
 ##
 ## `snap_behind` solo mueve el yaw — la posicion la interpola el rig con su damping de siempre — asi
 ## que la camara ACOMPAÑA el recorrido del codo en vez de saltar de un encuadre al otro. Por eso se
@@ -260,7 +263,7 @@ func _snap_camera_behind(direction: Vector3) -> void:
 		return
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig != null:
-		camera_rig.snap_behind(direction)
+		camera_rig.snap_behind(direction, camera_side_offset_degrees)
 
 ## Cuantos radianes le faltan al jugador, desde donde esta parado, hasta el radial de SALIDA de su
 ## lado, medidos en el sentido en el que va a girar. Siempre positivo: es un presupuesto, y el signo
