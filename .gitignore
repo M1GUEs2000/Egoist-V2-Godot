@@ -15,3 +15,14 @@ addons/limboai/bin/~*
 # Assets sin aprobar todavia: pesan mucho (zips/rar de librerias externas) y
 # no deben ir al repo. Se guardan solo en local hasta que se aprueben.
 assets/assets_por_aprobar/
+
+# Mismo caso que LimboAI: Windows renombra la DLL vieja de Terrain3D a "~..." al
+# recargar la GDExtension. Los binarios reales del addon si van.
+addons/terrain_3d/bin/~*
+
+# Herramienta externa clonada aparte (repo propio + node_modules). Se instala en
+# local con su setup.sh; no forma parte del proyecto Godot.
+/tools/anyCreature/
+
+# Backups que deja el editor al guardar una escena grande.
+*.tscn.bak
