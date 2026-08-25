@@ -576,15 +576,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.5)
 
 [node name="DeadSpikeWall" parent="." unique_id=1147645952 instance=ExtResource("13_spike_wall")]
 transform = Transform3D(0.5035216, -0.1502886, -1.5693644, -0.35196367, 1.5951672, -0.2656851, 1.536754, 0.41458455, 0.45335647, 14.331601, 3.6532032, 7.1676216)
-world = 1
+world = 2
 
 [node name="DeadSpikeWall2" parent="." unique_id=457786635 instance=ExtResource("13_spike_wall")]
 transform = Transform3D(1.0204163, -0.26526126, -0.94995564, -0.7300193, 3.1886072, -0.15015295, 3.1385067, 0.82791656, 0.27393147, 36.289833, 15.15152, -127.61432)
-world = 1
+world = 2
 
 [node name="DeadSpikeWall3" parent="." unique_id=155930929 instance=ExtResource("13_spike_wall")]
 transform = Transform3D(1.0204163, -0.26526126, -0.94995564, -0.7300193, 3.1886072, -0.15015295, 3.1385067, 0.82791656, 0.27393147, 58.848053, 8.91449, -109.74133)
-world = 1
+world = 2
 
 [node name="LivingSpikeWall" parent="." unique_id=311447472 instance=ExtResource("13_spike_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 5)
