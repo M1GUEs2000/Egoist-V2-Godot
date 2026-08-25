@@ -38,6 +38,8 @@ var _jump_elapsed := 0.0
 var _jump_gravity := 0.0
 var _jump_apex_height := 0.0
 var _jump_horizontal_velocity := Vector3.ZERO
+var _jump_platform_velocity := Vector3.ZERO
+var _grounded_platform_velocity := Vector3.ZERO
 var _jump_forward_scale := 1.0
 var _spawn_transform := Transform3D.IDENTITY
 ## Humo de correr SIN sprint: hasta cuándo dura la ráfaga de arranque, y si el frame anterior ya
@@ -111,6 +113,9 @@ func _ready() -> void:
 		tuning = PlayerTuning.new()
 	collision_layer = World.LAYER_PLAYER
 	collision_mask = World.LAYER_WORLD | World.LAYER_ENEMY
+	# MovingPlatform entrega su velocidad explícitamente al iniciar el salto (ver
+	# _moving_platform_velocity). Así no se duplica con la herencia automática de CharacterBody3D.
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 	setup_poise()
 	player_health.setup(self)
 	meter_boost.setup(self)  # antes que meter: el meter le pregunta su multiplicador al ganar
@@ -435,6 +440,9 @@ func _physics_process(delta: float) -> void:
 	var horizontal_with_momentum := wall_slide.apply_slide_velocity(horizontal + bump_velocity, input_dir, delta)
 	horizontal_with_momentum = floor_slide.apply_slide_velocity(horizontal_with_momentum, input_dir, delta)
 	horizontal_with_momentum = clamp_max_speed(horizontal_with_momentum)
+	# La inercia que prestó una plataforma no pasa por el techo del movimiento propio: una
+	# plataforma muy rápida debe conservar exactamente su velocidad al saltar desde ella.
+	horizontal_with_momentum += _jump_platform_velocity
 	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
 	velocity = horizontal_with_momentum + unstack + Vector3(0.0, vertical_velocity, 0.0)
 	var base_snap_length := floor_snap_length
@@ -456,6 +464,7 @@ func _physics_process(delta: float) -> void:
 		restore_airdash()
 
 	if World.on_solid_floor(self):
+		_grounded_platform_velocity = _moving_platform_velocity()
 		# El polvo se pide ANTES de pisar vertical_velocity: es lo único que todavía sabe con cuánta
 		# fuerza venía cayendo, y esa fuerza es la que decide si el aterrizaje se anuncia o no.
 		if air_state == AirState.AIRBORNE:
@@ -610,6 +619,9 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: boo
 	_coyote_until = -INF  # todo salto propulsado gasta la gracia: nunca rinde dos veces
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_jump_forward_scale = _ground_jump_forward_scale() if from_ground else 1.0
+	# La lista de colisiones puede limpiarse entre el input y este salto. Conservamos la velocidad
+	# del último apoyo válido, actualizada después de cada move_and_slide mientras hay piso real.
+	_jump_platform_velocity = _grounded_platform_velocity if from_ground else Vector3.ZERO
 	_jump_control = JumpControl.LOCKED
 	_jump_elapsed = 0.0
 	_jump_apex_height = lerpf(tuning.jump_min_apex_height, tuning.jump_max_apex_height,
@@ -701,6 +713,19 @@ func _refresh_jump_horizontal_velocity() -> void:
 	_jump_horizontal_velocity = _jump_direction * base_speed \
 			* sprint_scale(PlayerSprint.JUMP_FORWARD) * _jump_forward_scale
 
+## La colisión de piso del último `move_and_slide()` identifica la plataforma de apoyo. Solo
+## MovingPlatform presta velocidad: el resto del mundo sigue siendo suelo estático.
+func _moving_platform_velocity() -> Vector3:
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		if collision == null or collision.get_normal().dot(up_direction) < 0.5:
+			continue
+		var platform := collision.get_collider() as MovingPlatform
+		if platform != null:
+			var velocity := platform.travel_velocity()
+			return Vector3(velocity.x, 0.0, velocity.z)
+	return Vector3.ZERO
+
 ## El salto de piso solo alcanza su distancia maxima cuando ya llevaba velocidad en la direccion
 ## elegida. Pedir direccion desde quieto conserva un minimo legible; el doble salto no entra aqui.
 func _ground_jump_forward_scale() -> float:
@@ -759,6 +784,7 @@ func _cancel_jump_impulse() -> void:
 	_jump_gravity = 0.0
 	_jump_apex_height = 0.0
 	_jump_horizontal_velocity = Vector3.ZERO
+	_jump_platform_velocity = Vector3.ZERO
 	_jump_forward_scale = 1.0
 
 func _on_dodge() -> void:
