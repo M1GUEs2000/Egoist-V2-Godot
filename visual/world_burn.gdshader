@@ -75,6 +75,13 @@ uniform float burn_erosion_scale : hint_range(0.01, 1.0, 0.01) = 0.14;
 /* Brillo del filo. Alto a propósito: el WorldEnvironment tiene glow y esto tiene que florecer. */
 uniform float burn_heat : hint_range(0.0, 12.0, 0.1) = 5.0;
 
+group_uniforms Shader.Emission;
+/* Emisión PROPIA de la pieza, aparte del filo del burn: lo que una pieza usa para decir algo
+   suyo —la plataforma encendida que late, el aviso de la que se va a caer— sin renunciar a
+   quemarse cuando cambia el mundo. Apagada por default (energía 0): quien no la setea no cambia. */
+uniform vec4 extra_emission : source_color = vec4(1.0);
+uniform float extra_emission_energy : hint_range(0.0, 16.0, 0.1) = 0.0;
+
 varying vec3 v_world_normal;
 
 // Proyecta la textura desde los tres ejes y mezcla según hacia dónde mira la cara. Evita depender
@@ -140,6 +147,8 @@ void fragment() {
 	ALBEDO = albedo.rgb;
 	ROUGHNESS = 1.0;
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(normal_texture, UV).rgb, normal_strength);
+
+	EMISSION += extra_emission.rgb * extra_emission_energy;
 
 	// El filo: banda encendida a ambos lados del frente, con un núcleo casi blanco. Las piezas de
 	// afiliación 2 no se queman (nunca cambian), así que tampoco encienden borde.

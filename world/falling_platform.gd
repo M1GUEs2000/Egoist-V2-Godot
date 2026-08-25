@@ -33,6 +33,10 @@ enum Activation {
 	ALWAYS,  ## Se cae sola, la pises o no. Es un reloj: existe aunque mires de lejos.
 }
 
+## Las mismas cuatro opciones de mundo que la pared de pinchos (ver `SpikeWall.WorldMode`): que la
+## plataforma y el hazard se configuren igual es parte de que el nivel se lea igual.
+enum WorldMode { BOTH, LIVING, DEAD, TIMED }
+
 @export_group("Activacion")
 ## Qué suelta la plataforma. `TOUCH` (default) espera a que el jugador la pise: la trampa que
 ## disparás vos. `ALWAYS` la cae sola apenas está en su lugar, sin que nadie la toque — con `returns`
@@ -62,8 +66,9 @@ enum Activation {
 ## Segundos entre que desaparece y que vuelve a estar en su lugar. Se ignora con `returns` apagado.
 @export_range(0.0, 60.0, 0.05, "suffix:s") var return_delay: float = 2.5
 
-## Segundos del fundido con el que reaparece. Durante el fundido YA es suelo sólido: la transparencia
-## es cortesía visual, no una ventana en la que se pueda atravesar.
+## Segundos que dura el destello con el que reaparece: vuelve encendida en `warning_color` y se
+## apaga. Es un aviso de "estoy de vuelta, ya se puede pisar", no una ventana — desde el primer
+## frame del destello ya es suelo sólido.
 @export_range(0.0, 3.0, 0.01, "suffix:s") var return_fade: float = 0.35
 
 @export_group("Temblor")
@@ -77,6 +82,23 @@ enum Activation {
 ## Con qué fracción de la amplitud arranca el temblor. Menos de 1 hace que crezca durante la espera,
 ## y ese crecimiento es lo que avisa cuánto falta para que se suelte.
 @export_range(0.0, 1.0, 0.05) var shake_ramp_start: float = 0.25
+
+@export_group("Mundo")
+## En que mundo existe la plataforma. Ambos no se quema ni cambia de colision. Intermitente alterna
+## entre vivo y muerto sola, sin tocar el mundo de nadie: cada vuelta se barre con su propia onda de
+## world burn. Misma tabla que la pared de pinchos (ver `SpikeWall.world`).
+@export_enum("Ambos", "Vivo", "Muerto", "Intermitente") var world: int = 0
+
+## Solo Intermitente: en que mundo arranca. Desde ahi alterna sola.
+@export_enum("Vivo", "Muerto") var blink_start_world: int = 0
+
+## Solo Intermitente: segundos que pasa en cada mundo. Es un unico intervalo, parejo en los dos
+## lados — la plataforma esta presente tanto tiempo como ausente.
+@export_range(0.1, 30.0, 0.05, "suffix:s") var blink_interval: float = 3.0
+
+## Solo Intermitente: velocidad del frente de SU onda de burn, en m/s. Mas alto = aparece de golpe;
+## mas bajo = el fuego la cruza despacio y se ve venir.
+@export_range(0.5, 80.0, 0.5, "suffix:m/s") var blink_burn_speed: float = 12.0
 
 @export_group("Presentacion")
 ## Color del aviso: la emisión de la mesh sube hacia este tono mientras tiembla. El default es el
@@ -110,11 +132,13 @@ var _trigger_area: Area3D
 var _trigger_shape: CollisionShape3D
 var _mesh_node: MeshInstance3D
 var _mesh_rest: Vector3
-## Copia propia del material de la mesh: la emisión y el alfa se tocan por instancia, así que no se
-## puede escribir sobre el material compartido de la escena (mismo criterio que MovingPlatform).
-var _visual_material: StandardMaterial3D
-## Cuán presente está la mesh (0 invisible, 1 entera). Solo lo mueve el fundido del regreso.
-var _visual_blend := 1.0
+## Materiales de world burn de la mesh, uno por superficie: son propios de esta instancia y son los
+## que la onda del switch barre. El aviso del temblor va por su `extra_emission`.
+var _burn_materials: Array[ShaderMaterial] = []
+## Afiliación de mundo. Opcional: sin el nodo hijo la plataforma existe siempre.
+var _membership: WorldMembership
+## Cuánto queda del destello de reaparición (1 recién vuelta, 0 apagado).
+var _return_flash := 0.0
 ## Cuán encendido está el aviso (0 apagado, 1 pico del temblor).
 var _warning_blend := 0.0
 
@@ -129,9 +153,9 @@ func _ready() -> void:
 	_apply_trigger_area()
 	if Engine.is_editor_hint():
 		return
-	# El material propio se arma solo en juego: en el editor habría que pisarle el material_override
-	# a la instancia y eso ensucia la escena guardada.
-	_setup_visual_material()
+	# El vestido de burn se arma solo en juego: en el editor habría que pisarle los materiales a la
+	# instancia y eso ensucia la escena guardada.
+	_setup_world_burn()
 	_apply_visual_look()
 	_trigger_area.body_entered.connect(_on_body_entered)
 
@@ -151,11 +175,9 @@ func _physics_process(delta: float) -> void:
 			pass
 
 func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or _visual_material == null:
+	if Engine.is_editor_hint() or _burn_materials.is_empty() or _return_flash <= 0.0:
 		return
-	if is_equal_approx(_visual_blend, 1.0):
-		return
-	_visual_blend = 1.0 if return_fade <= 0.0 else minf(1.0, _visual_blend + delta / return_fade)
+	_return_flash = 0.0 if return_fade <= 0.0 else maxf(0.0, _return_flash - delta / return_fade)
 	_apply_visual_look()
 
 ## True si la plataforma es suelo confiable ahora mismo: está en su lugar y nadie la pisó todavía.
@@ -183,9 +205,9 @@ func restore() -> void:
 	_warning_blend = 0.0
 	global_position = _origin
 	_reset_mesh_offset()
-	visible = true
+	_set_mesh_visible(true)
 	collision_layer = World.LAYER_WORLD
-	_visual_blend = 0.0 if return_fade > 0.0 else 1.0
+	_return_flash = 1.0 if return_fade > 0.0 else 0.0
 	_apply_visual_look()
 	restored.emit()
 
@@ -233,9 +255,16 @@ func _vanish() -> void:
 	_fall_speed = 0.0
 	_warning_blend = 0.0
 	global_position = _origin
-	visible = false
+	_set_mesh_visible(false)
 	collision_layer = 0
 	_apply_visual_look()
+
+## Se esconde la MESH, no el cuerpo. `WorldMembership` es dueño de la visibilidad del cuerpo (la
+## apaga y la prende al cruzar de mundo), así que apagar el nodo raíz acá se pelearía con él: un
+## switch de mundo mientras la plataforma no está la haría reaparecer flotando y hueca.
+func _set_mesh_visible(value: bool) -> void:
+	if _mesh_node != null:
+		_mesh_node.visible = value
 
 func _tick_gone(delta: float) -> void:
 	if not returns:
@@ -264,26 +293,58 @@ func _reset_mesh_offset() -> void:
 	if _mesh_node != null:
 		_mesh_node.position = _mesh_rest
 
-func _setup_visual_material() -> void:
-	if _mesh_node == null:
+## Viste la mesh con `world_burn.gdshader` y le conecta la afiliación de mundo al hijo
+## `WorldMembership`. El aviso del temblor ya no vive en un StandardMaterial3D: va por el
+## `extra_emission` del shader, que es lo que le permite avisar Y quemarse con el switch a la vez.
+##
+## La pieza de referencia es `SpikeWall`: mismo reparto de trabajo, mismos knobs.
+func _setup_world_burn() -> void:
+	_membership = get_node_or_null("WorldMembership") as WorldMembership
+	_burn_materials = WorldBurnPaint.apply(self, _burn_affiliation())
+	if _membership == null:
 		return
-	var base := _mesh_node.material_override as StandardMaterial3D
-	if base == null:
-		base = _mesh_node.get_active_material(0) as StandardMaterial3D
-	_visual_material = StandardMaterial3D.new() if base == null else base.duplicate() as StandardMaterial3D
-	_visual_material.emission_enabled = true
-	# El fundido del regreso necesita alfa; sin transparencia declarada el material lo ignora.
-	_visual_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mesh_node.material_override = _visual_material
+	_membership.mode = _membership_mode()
+	_membership.affiliation = _membership_affiliation()
+	_membership.other_world_echo_enabled = true
+	_membership.other_world_echo_tail_distance = WorldBurnPaint.tail_distance(self)
+	if world == WorldMode.TIMED:
+		# Se voltea sola, así que la onda global del switch no la barre nunca: se barre con la suya.
+		_membership.shift_interval = blink_interval
+		_membership.local_burn_enabled = true
+		_membership.local_burn_speed = blink_burn_speed
+		_membership.changed.connect(_on_membership_changed)
+	_membership.refresh()  # el _ready del módulo ya corrió con la afiliación vieja
 
+## Solo la intermitente lo necesita: repinta al color del mundo nuevo sin recrear materiales
+## (recrearlos dejaría a WorldMembership barriendo materiales viejos).
+func _on_membership_changed(_active: bool) -> void:
+	WorldBurnPaint.recolor(_burn_materials, World.world_color(_membership.affiliation))
+
+func _burn_affiliation() -> int:
+	return WorldBurnPaint.AFFILIATION_BOTH if world == WorldMode.BOTH else int(_membership_affiliation())
+
+func _membership_mode() -> WorldMembership.Mode:
+	match world:
+		WorldMode.BOTH:
+			return WorldMembership.Mode.BOTH
+		WorldMode.TIMED:
+			return WorldMembership.Mode.TIMED
+		_:
+			return WorldMembership.Mode.FIXED
+
+func _membership_affiliation() -> World.Kind:
+	if world == WorldMode.TIMED:
+		return World.Kind.DEAD if blink_start_world == 1 else World.Kind.LIVING
+	return World.Kind.DEAD if world == WorldMode.DEAD else World.Kind.LIVING
+
+## Una sola emisión para dos cosas que nunca pasan juntas: el aviso que crece mientras tiembla y el
+## destello con el que vuelve. Se toma la más fuerte en vez de sumarlas — sumadas, volver justo
+## cuando algo la vuelve a pisar daría un pico que no significa nada.
 func _apply_visual_look() -> void:
-	if _visual_material == null:
+	if _burn_materials.is_empty():
 		return
-	_visual_material.emission = warning_color
-	_visual_material.emission_energy_multiplier = warning_energy * _warning_blend * _visual_blend
-	var albedo := _visual_material.albedo_color
-	albedo.a = _visual_blend
-	_visual_material.albedo_color = albedo
+	var energy := warning_energy * maxf(_warning_blend, _return_flash)
+	WorldBurnPaint.set_emission(_burn_materials, warning_color, energy)
 
 ## Zona de pisada armada por código: sale del mesh de la instancia, así que una plataforma más grande
 ## se dispara en toda su cara sin tocar nada. No se guarda en la escena (no tiene owner), igual que

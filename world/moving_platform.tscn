@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://knc2v01ftwyx" path="res://world/moving_platform.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://bg4qy1f7lee1q" path="res://world/interactables/arm_grab_point.tscn" id="2_t5ymh"]
+[ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="3_membership"]
 
 [sub_resource type="StandardMaterial3D" id="Material_platform"]
 albedo_color = Color(0.15, 0.8, 0.65, 1)
@@ -26,6 +27,10 @@ mesh = SubResource("BoxMesh_platform")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1305149274]
 shape = SubResource("BoxShape_platform")
+
+[node name="WorldMembership" type="Node" parent="."]
+script = ExtResource("3_membership")
+mode = 1
 
 [node name="ArmGrabPoint3" parent="." unique_id=1608118238 instance=ExtResource("2_t5ymh")]
 transform = Transform3D(0.99999994, -7.45057e-09, 1.5994439e-07, -1.7484554e-07, 1.589326e-08, 1, 7.450589e-09, -1, -7.351371e-08, 0.11530113, 0.5519047, 0.3095193)

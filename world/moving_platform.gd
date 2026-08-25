@@ -15,6 +15,10 @@ const ACTIVATION_POINTER_SCRIPT := preload("res://visual/activation_pointer.gd")
 ## La plataforma se prendió o se apagó. Lo emite tanto el interactuable como `set_active`.
 signal activation_changed(active: bool)
 
+## Las mismas cuatro opciones de mundo que la pared de pinchos (ver `SpikeWall.WorldMode`): que la
+## plataforma y el hazard se configuren igual es parte de que el nivel se lea igual.
+enum WorldMode { BOTH, LIVING, DEAD, TIMED }
+
 @export_group("Movimiento")
 ## Metros por segundo mientras la plataforma recorre un tramo.
 @export_range(0.01, 100.0, 0.01, "suffix:m/s") var speed: float = 4.0:
@@ -98,6 +102,23 @@ signal activation_changed(active: bool)
 ## Segundos que la flecha permanece visible. No afecta la espera ni el movimiento de la plataforma.
 @export_range(0.1, 10.0, 0.05, "suffix:s") var activation_pointer_duration := 2.5
 
+@export_group("Mundo")
+## En que mundo existe la plataforma. Ambos no se quema ni cambia de colision. Intermitente alterna
+## entre vivo y muerto sola, sin tocar el mundo de nadie: cada vuelta se barre con su propia onda de
+## world burn. Misma tabla que la pared de pinchos (ver `SpikeWall.world`).
+@export_enum("Ambos", "Vivo", "Muerto", "Intermitente") var world: int = 0
+
+## Solo Intermitente: en que mundo arranca. Desde ahi alterna sola.
+@export_enum("Vivo", "Muerto") var blink_start_world: int = 0
+
+## Solo Intermitente: segundos que pasa en cada mundo. Es un unico intervalo, parejo en los dos
+## lados — la plataforma esta presente tanto tiempo como ausente.
+@export_range(0.1, 30.0, 0.05, "suffix:s") var blink_interval: float = 3.0
+
+## Solo Intermitente: velocidad del frente de SU onda de burn, en m/s. Mas alto = aparece de golpe;
+## mas bajo = el fuego la cruza despacio y se ve venir.
+@export_range(0.5, 80.0, 0.5, "suffix:m/s") var blink_burn_speed: float = 12.0
+
 @export_group("Presentacion")
 ## Color de ENCENDIDA: lo hablan las partículas y el brillo de la mesh. El default es el verde de
 ## TRAVERSAL (`World.COLOR_TRAVERSAL_DASH`), el mismo que el dash, el bloque verde y la estela del
@@ -180,9 +201,13 @@ var _self_switch: ArmInteractable
 
 var _trajectory_mesh: MeshInstance3D
 var _particles: GPUParticles3D
-## Copia propia del material de la mesh: la emisión se sube y se baja por instancia, así que no se
-## puede tocar el material compartido de la escena.
-var _glow_material: StandardMaterial3D
+## Materiales de world burn de la mesh, uno por superficie: son propios de esta instancia (dos
+## plataformas comparten el material de la escena, encender una encendería las dos) y además son
+## los que la onda del switch barre. El brillo de encendida va por su `extra_emission`.
+var _burn_materials: Array[ShaderMaterial] = []
+## Afiliación de mundo de la plataforma. Es opcional: sin el nodo hijo la plataforma existe siempre,
+## como antes de que el mundo la tocara.
+var _membership: WorldMembership
 ## Cuán encendida está la mesh (0 apagada, 1 prendida). Es SOLO el fundido de la activación: el
 ## latido va aparte y se multiplica por esto, así que prenderse es un fundido y no un salto, y
 ## apagarse baja el latido a cero en vez de cortarlo en seco.
@@ -200,9 +225,9 @@ func _ready() -> void:
 	_refresh_self_activator()
 	if Engine.is_editor_hint():
 		return
-	# El brillo se arma solo en juego: en el editor habría que pisarle el material_override a la
+	# El vestido de burn se arma solo en juego: en el editor habría que pisarle los materiales a la
 	# instancia, y eso ensucia la escena guardada. El preview del editor son las partículas.
-	_setup_glow()
+	_setup_world_burn()
 	_glow_blend = 1.0 if _active else 0.0
 	_apply_glow_look()
 	var switch := resolved_activator()
@@ -210,7 +235,7 @@ func _ready() -> void:
 		switch.interacted.connect(_on_activator_interacted)
 
 func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or _glow_material == null:
+	if Engine.is_editor_hint() or _burn_materials.is_empty():
 		return
 	var goal := 1.0 if _active else 0.0
 	if not is_equal_approx(_glow_blend, goal):
@@ -356,26 +381,59 @@ func _on_endpoint_reached() -> void:
 	if _has_finished():
 		_refresh_particles()
 
-## Copia el material de la mesh para poder subirle y bajarle la emisión sin tocar el de la escena
-## (dos plataformas comparten material: encender una encendería las dos). Mismo criterio que el
-## cuerpo de ArmInteractable, que también se pinta por instancia.
-func _setup_glow() -> void:
-	var mesh_node := get_node_or_null("Mesh") as MeshInstance3D
-	if mesh_node == null:
+## Viste la mesh con `world_burn.gdshader` (por instancia: dos plataformas comparten el material de
+## la escena, encender una encendería las dos) y le conecta la afiliación de mundo al hijo
+## `WorldMembership`. El brillo de encendida ya no vive en un StandardMaterial3D: va por el
+## `extra_emission` del shader, que es lo que le permite latir Y quemarse con el switch a la vez.
+##
+## La pieza de referencia es `SpikeWall`: mismo reparto de trabajo, mismos knobs.
+func _setup_world_burn() -> void:
+	_membership = get_node_or_null("WorldMembership") as WorldMembership
+	_burn_materials = WorldBurnPaint.apply(self, _burn_affiliation())
+	if _membership == null:
 		return
-	var base := mesh_node.material_override as StandardMaterial3D
-	if base == null:
-		base = mesh_node.get_active_material(0) as StandardMaterial3D
-	_glow_material = StandardMaterial3D.new() if base == null else base.duplicate() as StandardMaterial3D
-	_glow_material.emission_enabled = true
-	mesh_node.material_override = _glow_material
+	_membership.mode = _membership_mode()
+	_membership.affiliation = _membership_affiliation()
+	# La plataforma sigue viajando fuera de mundo: es un cuerpo, no un agente, y quien apaga su
+	# colisión es la membresía por sus propios shapes.
+	_membership.other_world_echo_enabled = true
+	_membership.other_world_echo_tail_distance = WorldBurnPaint.tail_distance(self)
+	if world == WorldMode.TIMED:
+		# Se voltea sola, así que la onda global del switch no la barre nunca: se barre con la suya.
+		# Sin esto aparecería y desaparecería de golpe.
+		_membership.shift_interval = blink_interval
+		_membership.local_burn_enabled = true
+		_membership.local_burn_speed = blink_burn_speed
+		_membership.changed.connect(_on_membership_changed)
+	_membership.refresh()  # el _ready del módulo ya corrió con la afiliación vieja
+
+## Solo la intermitente lo necesita: repinta al color del mundo nuevo sin recrear materiales
+## (recrearlos dejaría a WorldMembership barriendo materiales viejos).
+func _on_membership_changed(_active: bool) -> void:
+	WorldBurnPaint.recolor(_burn_materials, World.world_color(_membership.affiliation))
+
+func _burn_affiliation() -> int:
+	return WorldBurnPaint.AFFILIATION_BOTH if world == WorldMode.BOTH else int(_membership_affiliation())
+
+func _membership_mode() -> WorldMembership.Mode:
+	match world:
+		WorldMode.BOTH:
+			return WorldMembership.Mode.BOTH
+		WorldMode.TIMED:
+			return WorldMembership.Mode.TIMED
+		_:
+			return WorldMembership.Mode.FIXED
+
+func _membership_affiliation() -> World.Kind:
+	if world == WorldMode.TIMED:
+		return World.Kind.DEAD if blink_start_world == 1 else World.Kind.LIVING
+	return World.Kind.DEAD if world == WorldMode.DEAD else World.Kind.LIVING
 
 func _apply_glow_look() -> void:
-	if _glow_material == null:
+	if _burn_materials.is_empty():
 		return
-	_glow_material.emission = particle_color
 	var beat := lerpf(glow_min_energy, glow_max_energy, _glow_pulse())
-	_glow_material.emission_energy_multiplier = beat * _glow_blend
+	WorldBurnPaint.set_emission(_burn_materials, particle_color, beat * _glow_blend)
 
 ## El latido, 0 en el valle y 1 en la cresta. Senoide sobre `World.now()` — el mismo reloj y la
 ## misma forma que el borde del cuerpo fuera de mundo (ver `WorldMembership._smoke_pulse`), para que

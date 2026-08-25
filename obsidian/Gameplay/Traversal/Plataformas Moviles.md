@@ -96,10 +96,11 @@ en seco. El brillo
 cuenta la ACTIVACION, no el movimiento: sigue encendida durante el `time_till_start` y durante las
 pausas de los extremos, y solo se apaga cuando la plataforma se apaga.
 
-El material se copia por instancia (dos plataformas comparten el de la escena: encender una
-encenderia las dos). El brillo se arma **solo en juego** — en el editor habria que pisarle el
-`material_override` a la instancia y eso ensucia la escena guardada; el preview del editor son las
-particulas.
+Los materiales son propios de cada instancia (dos plataformas comparten el de la escena: encender una
+encenderia las dos) y se arman **solo en juego** — en el editor habria que pisarle los materiales a
+la instancia y eso ensucia la escena guardada; el preview del editor son las particulas. Desde que la
+plataforma tiene afiliacion de mundo esos materiales son de world burn y el brillo va por su
+`extra_emission` (ver Mundo, abajo).
 
 ## Particulas
 
@@ -131,9 +132,30 @@ Un `ArmGrabPoint` montado sobre la plataforma —el mismo que puede hacerle de i
 
 Mientras te lleva, la camara encuadra el viaje: el yaw se planta a 30 grados en diagonal contra el rumbo de la plataforma, vaya a donde vaya. El stick sigue vivo — tocarlo mueve la camara y reinicia una espera de 1 segundo; recien pasada esa espera sin tocar el stick la camara vuelve sola al encuadre. Con la plataforma pausada (en una espera de extremo, por ejemplo) el encuadre no aplica nada y la camara queda del todo libre. Ver [[Camara]].
 
+## Mundo
+
+La escena trae un `WorldMembership` hijo, y el nodo raiz elige el mundo con la **misma tabla que la pared de pinchos** (ver `SpikeWall.world`): que el hazard y la plataforma se configuren igual es parte de que el nivel se lea igual.
+
+| `world` | Que hace |
+|---|---|
+| Ambos (default) | Existe en los dos mundos. No se quema ni cambia de colision. |
+| Vivo / Muerto | Solo es suelo en ese mundo. En el otro se vacia en cascara y sus shapes se apagan. |
+| Intermitente | Alterna vivo/muerto sola cada `blink_interval`, sin tocar el mundo de nadie. |
+
+Intermitente se barre con **su propia onda** de world burn a `blink_burn_speed` m/s, porque la onda global del switch no la cruza nunca: sin eso apareceria y desapareceria de golpe. `blink_start_world` elige en cual arranca.
+
+**La plataforma sigue viajando fuera de mundo.** No se detiene ni se congela: cruza igual, apagada, y esta donde tiene que estar cuando el mundo vuelve. Una movil intermitente es un vehiculo que existe a intervalos — hay que subirse en la ventana correcta.
+
+### El latido convive con el fuego
+
+La mesh se viste con `world_burn.gdshader` (via `WorldBurnPaint`), asi que el brillo de encendida ya no vive en un `StandardMaterial3D`: va por el `extra_emission` del shader, un uniform que existe justo para esto. Es lo que le permite **latir y quemarse a la vez** — sin eso, vestirla de burn le hubiera costado la unica capa que dice que esta prendida.
+
+El color de la plataforma sale del material que ya tenia en su escena, no del mundo: el mundo decide donde existe y como la cruza el fuego, no de que color es. Lo unico que se repinta al color del mundo es la **intermitente**, cada vez que voltea.
+
 ## Relacionado
 
 - [[Movimiento Base]]
+- [[World Switch]]
 - [[Momentum y Bump]]
 - [[Floor Slide]]
 - [[brazo-interactuables|Interactuables del Brazo]]

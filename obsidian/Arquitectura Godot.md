@@ -32,6 +32,7 @@ Godot V2 es la version activa y la unica fuente de verdad tecnica.
 ```text
 autoload/   WorldManager, GameManager, ComboTracker
 core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifier, RiftSpawner
+            WorldBurnPaint (helper estatico: viste las meshes de una pieza simple con world_burn)
 combat/     Health, Hurtbox, Hitbox, InputBuffer, Poise, AttackGlue (base compartida player/enemigo), weapons/ (AttackSequenceRunner, AttackMovement)
 data/       PlayerTuning, MaceTuning, WeaponTuning, StunSettings, PushSettings, GameTuning, TraversalBlockTuning, WorldScanTuning, ArmTuning, CameraTuning, FloorSlideTuning
             weapons/sword/    SwordTuning + attacks/ (AttackSequence de cada gesto de la Espada)

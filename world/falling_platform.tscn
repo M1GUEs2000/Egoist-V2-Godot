@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://world/falling_platform.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="2_membership"]
 
 [sub_resource type="StandardMaterial3D" id="Material_falling"]
 albedo_color = Color(0.72, 0.6, 0.22, 1)
@@ -22,3 +23,7 @@ mesh = SubResource("BoxMesh_falling")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("BoxShape_falling")
+
+[node name="WorldMembership" type="Node" parent="."]
+script = ExtResource("2_membership")
+mode = 1
