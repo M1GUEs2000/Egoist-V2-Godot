@@ -12,9 +12,22 @@ hito: H1
 
 # Plataformas Caedizas
 
-`FallingPlatform` es un `AnimatableBody3D` reutilizable para greybox: suelo que se cae bajo los pies. Nace quieta, colisiona como `World.LAYER_WORLD` y no hace nada hasta que el jugador la pisa. Ahi **tiembla** durante `shake_duration` y recien entonces se suelta y cae.
+`FallingPlatform` es un `AnimatableBody3D` reutilizable para greybox: suelo que se cae bajo los pies. Colisiona como `World.LAYER_WORLD` y, antes de caer, **tiembla** durante `shake_duration`.
 
 Es la hermana de [[Plataformas Moviles]] en el mismo lugar del vocabulario —plataforma de greybox, escena propia, todo el tuning en el Inspector— pero resuelve la fantasia contraria: la movil te lleva, la caediza te apura.
+
+## Activacion: quien la suelta
+
+`activation` decide que dispara la caida. Son dos piezas de nivel distintas, no dos ajustes del mismo:
+
+| Valor | Que es |
+|---|---|
+| `TOUCH` (default) | Se cae porque la pisaste. Es una **trampa**: existe por tu culpa, y no pasa nada si no vas. |
+| `ALWAYS` | Se cae sola, la toques o no, apenas esta en su lugar. Es un **reloj**. |
+
+`ALWAYS` con `returns` encendido convierte la plataforma en un **ciclo que late solo**: tiembla, cae, vuelve, y otra vez. El jugador lee el ritmo desde lejos y cruza cuando toca — la tension pasa de reaccionar a esperar el momento. Con `returns` apagado, `ALWAYS` es una plataforma que se cae al empezar el nivel y ya: sirve como puente que se derrumba al llegar.
+
+El modo se resuelve en cada frame `IDLE`, no al restaurar, para que valga igual en el primer frame de la partida que despues de cada regreso. Un solo camino, sin arranque especial.
 
 ## El temblor es el contrato
 
@@ -42,7 +55,8 @@ Al desaparecer, el cuerpo **regresa a su lugar escondido** en vez de quedarse hu
 
 | Export | Funcion |
 |---|---|
-| `shake_duration` | Segundos entre la pisada y la caida. |
+| `activation` | `TOUCH` espera la pisada del jugador; `ALWAYS` se cae sola. |
+| `shake_duration` | Segundos entre el disparo y la caida. |
 | `fall_gravity` | Aceleracion de la caida, en m/s2. |
 | `fall_depth` | Metros que cae antes de desaparecer. |
 | `shake_amplitude` | Metros de desplazamiento de la mesh en el pico del temblor. |
@@ -57,6 +71,8 @@ Al desaparecer, el cuerpo **regresa a su lugar escondido** en vez de quedarse hu
 ## Como se dispara
 
 La zona de pisada es un `Area3D` armado **por codigo**, con la mascara en `World.LAYER_PLAYER`: su caja sale del mesh de la instancia, asi que una plataforma mas grande se dispara en toda su cara sin tocar nada. No se guarda en la escena (no tiene owner), igual que la guia de trayectoria de la movil.
+
+Con `activation` en `ALWAYS` la pisada no dispara nada —la plataforma ya se cae sola— pero la zona sigue viva igual: es la misma que decide si el sitio esta despejado para reaparecer.
 
 `trigger_height` cubre el margen del snap al suelo del jugador. Muy chica y correr rapido por encima puede no dispararla.
 

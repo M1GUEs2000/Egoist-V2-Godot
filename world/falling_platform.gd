@@ -1,9 +1,12 @@
 @tool
 class_name FallingPlatform
 extends AnimatableBody3D
-## Plataforma de greybox que se cae bajo los pies. Quieta hasta que el jugador la pisa: ahí TIEMBLA
-## durante `shake_duration` —el aviso, lo único que separa una trampa legible de una injusta— y
-## recién entonces se suelta y cae.
+## Plataforma de greybox que se cae bajo los pies. Antes de caer TIEMBLA durante `shake_duration`
+## —el aviso, lo único que separa una trampa legible de una injusta— y recién entonces se suelta.
+##
+## Qué la suelta lo decide `activation`: con `TOUCH` espera a que el jugador la pise (la trampa que
+## disparás vos) y con `ALWAYS` se cae sola, la toque alguien o no (el reloj que hay que leer de
+## lejos para cruzar cuando toca).
 ##
 ## Con `returns` vuelve sola a su lugar después de `return_delay` (el ritmo de un circuito que se
 ## puede reintentar); apagado se cae una sola vez y no vuelve nunca: el puente de un solo uso.
@@ -19,11 +22,23 @@ signal fell()
 signal restored()
 
 enum State {
-	IDLE,      ## En su lugar, esperando que la pisen.
-	SHAKING,   ## Pisada: tiembla y cuenta hacia la caída.
+	IDLE,      ## En su lugar, esperando el disparo.
+	SHAKING,   ## Disparada: tiembla y cuenta hacia la caída.
 	FALLING,   ## Cayendo; ya no es suelo confiable.
 	GONE,      ## Fuera de juego. Con `returns` cuenta hacia el regreso; sin él, es definitivo.
 }
+
+enum Activation {
+	TOUCH,   ## Se cae porque la pisaste. Es una trampa: existe por tu culpa.
+	ALWAYS,  ## Se cae sola, la pises o no. Es un reloj: existe aunque mires de lejos.
+}
+
+@export_group("Activacion")
+## Qué suelta la plataforma. `TOUCH` (default) espera a que el jugador la pise: la trampa que
+## disparás vos. `ALWAYS` la cae sola apenas está en su lugar, sin que nadie la toque — con `returns`
+## eso la convierte en un ciclo que late solo, y el jugador tiene que leer el ritmo desde lejos y
+## cruzar cuando toca.
+@export var activation: Activation = Activation.TOUCH
 
 @export_group("Caida")
 ## Segundos entre la pisada y la caída. Es la ventana de reacción del jugador: en 0 la plataforma se
@@ -123,6 +138,8 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	match _state:
+		State.IDLE:
+			_tick_idle()
 		State.SHAKING:
 			_tick_shake(delta)
 		State.FALLING:
@@ -171,8 +188,15 @@ func restore() -> void:
 	_apply_visual_look()
 	restored.emit()
 
+## `ALWAYS` no espera a nadie: apenas la plataforma está en su lugar se suelta de nuevo. Se resuelve
+## acá y no al restaurar para que valga igual en el primer frame de la partida que después de cada
+## regreso — un solo camino, sin arranque especial.
+func _tick_idle() -> void:
+	if activation == Activation.ALWAYS:
+		trigger()
+
 func _on_body_entered(body: Node3D) -> void:
-	if body.is_in_group("player"):
+	if activation == Activation.TOUCH and body.is_in_group("player"):
 		trigger()
 
 func _tick_shake(delta: float) -> void:
