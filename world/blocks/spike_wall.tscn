@@ -35,6 +35,7 @@ size = Vector3(4.25, 3.25, 0.85)
 
 [node name="SpikeWall" type="StaticBody3D" unique_id=155930929]
 script = ExtResource("1_spike")
+world = 1
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1198980593]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)

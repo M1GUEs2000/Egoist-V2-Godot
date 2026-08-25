@@ -42,6 +42,9 @@ const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/assets_por_aprobar/VFX/b
 
 ## Valor de `affiliation` del shader que significa "existe en los dos mundos".
 const BOTH := 2
+## Resolución del agendado, en slots por segundo. 60 = un slot por frame a 60 fps, que es la
+## granularidad más fina que el barrido puede llegar a mostrar.
+const SLOTS_PER_SECOND := 60.0
 
 # El material se arma en runtime, así que sus uniforms no se ven en el inspector. Se re-exponen
 # acá para que el feel del quemado se pueda tunear jugando.
@@ -157,6 +160,14 @@ const BOTH := 2
 ## Solo afecta a las celdas que SE VAN. Las que llegan se reponen siempre al cruzar el centro del
 ## filo, o habría piso sólido invisible.
 @export_range(-1.0, 1.0, 0.05) var collision_timing := 0.0
+## Tope de celdas que se sacan o reponen por frame. Existe por el clamp de `max_radius`: todo lo
+## que queda fuera del radio de la onda recibe el MISMO eta (ver WorldManager.scan_delay_for), así
+## que cae junto en un solo frame — en lvl1-003 son 7865 de 13325 celdas. Y cada set_cell_item no
+## borra una celda: ensucia el octante, y Godot lo reconstruye ENTERO al final del frame, shapes de
+## física incluidos. Repartirlo no se ve: esas celdas están fuera del frente y el shader ya las dio
+## por quemadas. El barrido visible no pasa de ~122 celdas/frame, así que un tope por encima de eso
+## no lo toca nunca. 0 = sin tope (el comportamiento viejo).
+@export_range(0, 2000, 10) var max_cells_per_frame := 200
 
 var _grid: GridMap
 ## Los dos emisores de humo, indexados por la afiliación de las celdas de las que nacen. Cada uno
@@ -165,9 +176,15 @@ var _smoke_emitters: Dictionary = {}
 ## Mapa original de las celdas que cambian de mundo. Es la fuente de verdad: al borrar una celda
 ## se pierde qué tile tenía, así que sin esto no se podría reponer.
 var _switchable: Array[Dictionary] = []
-## Cambios de celda pendientes del switch en curso, ordenados por cuándo les toca.
-var _pending: Array[Dictionary] = []
-var _next := 0
+## Celdas del switch en curso, agrupadas por SLOT: el slot N se aplica N/SLOTS_PER_SECOND segundos
+## después del golpe. Agrupar es O(n); ordenar una cola de 13k celdas con un comparador GDScript no,
+## y era lo que congelaba el frame del golpe (medido: 60 ms de 99 en lvl1-003).
+var _buckets: Dictionary = {}
+var _slot := 0
+var _slot_index := 0
+var _last_slot := 0
+var _switch_at := 0.0
+var _sweep_world := World.Kind.LIVING
 
 func _ready() -> void:
 	var grid := get_parent() as GridMap
@@ -189,12 +206,13 @@ func _ready() -> void:
 		var mesh := library.get_item_mesh(id) as ArrayMesh
 		if mesh == null:
 			continue
-		var affiliation := _affiliation_for(library.get_item_name(id))
+		var item_name := library.get_item_name(id)
+		var affiliation := _affiliation_for(item_name)
 		for surface in mesh.get_surface_count():
 			var current := mesh.surface_get_material(surface)
 			if current is ShaderMaterial and (current as ShaderMaterial).shader == BURN_SHADER:
 				continue  # ya lo convirtió otro GridMap que comparte esta MeshLibrary
-			mesh.surface_set_material(surface, _burn_material(current, affiliation))
+			mesh.surface_set_material(surface, _burn_material(current, affiliation, _keeps_own_color(item_name)))
 	set_process(false)
 	# Se conecta SIEMPRE: el humo del otro mundo tiene que seguir al switch aunque la colisión no
 	# se barra (sweep_collision apagado deja el GridMap sólido, pero el eco visual sigue vivo).
@@ -260,6 +278,10 @@ func _snapshot_switchable_cells() -> void:
 			"item": item,
 			"orientation": _grid.get_cell_item_orientation(cell),
 			"affiliation": affiliation,
+			# La posición global de una celda no cambia nunca (un GridMap de nivel no se mueve), y
+			# recalcularla costaba un to_global(map_to_local()) por celda EN CADA SWITCH: 13325 en
+			# lvl1-003. Se paga una sola vez, acá.
+			"pos": _grid.to_global(_grid.map_to_local(cell)),
 		})
 
 ## Agenda cada celda para el instante en que el frente la cruza. Los dos lados NO son simétricos,
@@ -280,26 +302,41 @@ func _on_world_changed(world: World.Kind) -> void:
 	var half_window := 0.0
 	if speed > 0.0:
 		half_window = (burn_edge * 0.5 + _grid.cell_size.length() * 0.5) / speed
-	var now := World.now()
-	_pending.clear()
-	_next = 0
+	_buckets.clear()
+	_slot = 0
+	_slot_index = 0
+	_last_slot = 0
+	_switch_at = World.now()
+	_sweep_world = world
 	for entry in _switchable:
-		var mine: bool = entry.affiliation == int(world)
-		var eta := WorldManager.scan_delay_for(_grid.to_global(_grid.map_to_local(entry.cell)))
-		if not mine:
+		var eta := WorldManager.scan_delay_for(entry.pos)
+		if entry.affiliation != int(world):
 			eta = maxf(eta + collision_timing * half_window, 0.0)
-		_pending.append({"entry": entry, "at": now + eta, "add": mine})
-	_pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at < b.at)
+		var slot := int(eta * SLOTS_PER_SECOND)
+		_last_slot = maxi(_last_slot, slot)
+		if _buckets.has(slot):
+			_buckets[slot].append(entry)
+		else:
+			_buckets[slot] = [entry]
 	set_process(true)
 
 func _process(_delta: float) -> void:
 	var now := World.now()
-	while _next < _pending.size() and now >= float(_pending[_next].at):
-		var change: Dictionary = _pending[_next]
-		_apply(change.entry, change.add)
-		_next += 1
-	if _next >= _pending.size():
-		set_process(false)
+	var budget := max_cells_per_frame if max_cells_per_frame > 0 else 0x7FFFFFFF
+	while _slot <= _last_slot:
+		if now < _switch_at + float(_slot) / SLOTS_PER_SECOND:
+			return  # al slot todavía no le toca; los que siguen tampoco
+		var bucket: Array = _buckets.get(_slot, [])
+		while _slot_index < bucket.size():
+			var entry: Dictionary = bucket[_slot_index]
+			_apply(entry, entry.affiliation == int(_sweep_world))
+			_slot_index += 1
+			budget -= 1
+			if budget <= 0:
+				return  # el resto sigue el frame que viene, desde este mismo slot
+		_slot += 1
+		_slot_index = 0
+	set_process(false)
 
 ## Aplica todo de una, sin onda. Es lo que hace falta al cargar la escena.
 func _settle(world: World.Kind) -> void:
@@ -320,6 +357,11 @@ func _affiliation_for(item_name: String) -> int:
 		return int(World.Kind.DEAD)
 	return BOTH
 
+## Los SprintBoost se afilian al mundo con el sufijo, pero su verde es una señal de gameplay:
+## no debe reemplazarse por el naranja/morado de la paleta prototipo.
+func _keeps_own_color(item_name: String) -> bool:
+	return item_name.to_lower().begins_with("sprint_boost_")
+
 func _prototype_color_v3(affiliation: int) -> Color:
 	if affiliation == int(World.Kind.LIVING):
 		return World.world_color(World.Kind.LIVING)
@@ -331,7 +373,7 @@ func _prototype_color_v3(affiliation: int) -> Color:
 ## cambio, ya no se hereda: world_burn.gdshader usa el mismo modelo de luz que las piezas de
 ## Structures (pixel_toon_light.gdshaderinc), así que los knobs de luz se escriben siempre desde
 ## acá. Si se dejaran sin setear tomarían los defaults del shader, y rim_light_boost vale 5.0 ahí.
-func _burn_material(source: Material, affiliation: int) -> ShaderMaterial:
+func _burn_material(source: Material, affiliation: int, keeps_own_color: bool = false) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = BURN_SHADER
 	if source is ShaderMaterial:
@@ -363,7 +405,7 @@ func _burn_material(source: Material, affiliation: int) -> ShaderMaterial:
 	material.set_shader_parameter(&"rim_light_boost", rim_light_boost)
 	material.set_shader_parameter(&"rim_light_power", rim_light_power)
 	material.set_shader_parameter(&"cloud_shadow_strength", cloud_shadow_strength)
-	if paint_prototype_texture:
+	if paint_prototype_texture and not keeps_own_color:
 		material.set_shader_parameter(&"use_flat_color", true)
 		material.set_shader_parameter(&"albedo_color", _prototype_color_v3(affiliation))
 	return material

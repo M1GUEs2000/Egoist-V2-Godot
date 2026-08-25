@@ -17,7 +17,7 @@ Objetos golpeables de traversal.
 |---|---|---|
 | Traversal block | `TraversalBlock` | Bloque componible: launch/bump, dash, meter, maldicion y/o world switch por exports. |
 | Breakable wall | `BreakOnDeath` + `Health` | Desaparece al romperse. |
-| Spike wall | `SpikeWall` | Stun PUSH + rebote, restaura doble salto y airdash. Existe en los dos mundos. |
+| Spike wall | `SpikeWall` | Hazard de pinchos reutilizable: daño, stun PUSH y rebote; su mundo se elige por instancia. |
 | Sprint boost | item GridMap `sprint_boost` + `PlayerSprint` | Da sprint pleno gratuito durante 1 s al tocarlo caminando o en wall slide; no se activa en aire libre. |
 
 ## Sprint boost
@@ -70,20 +70,25 @@ El cuerpo ya no es una capsula: es un **rombo de lados concavos** modelado en Bl
 
 ## Spike wall
 
-Pared de pinchos reusable (`world/blocks/spike_wall.tscn`). **Una sola escena para los dos mundos**: el export raiz `world` decide en cual existe y de que color se pinta. En `test_scene` hay `DeadSpikeWall` 1-3 (moradas) y `LivingSpikeWall` (naranja). *(pendiente de probar)*
+Hazard reusable implementado *(2026-08-25)*. Hay una escena base (`world/blocks/spike_wall.tscn`) y cuatro prefabs listos para colocar en `assets/models/walls/`:
 
-- Root `StaticBody3D` con colision fisica contra el jugador y un `WorldMembership` hijo. `SpikeWall._ready` escribe `world` en `membership.affiliation` y llama `membership.refresh()` — el `_ready` del modulo hijo ya corrio con la afiliacion vieja. Si el mundo actual no coincide, apaga visual, colision y trigger.
-- El color NO vive en el `.tscn`: `_paint_world_colors()` genera los materiales de rayas y pinchos desde `World.world_color(world)` (ver [[Colores de mundo]]). Los materiales del `.tscn` son solo preview de editor. Cuerpo siempre negro; pinchos traseros al 40% de brillo.
-- Un `Area3D` (`Trigger`) detecta player y enemigos. Al tocarla: calcula la normal perpendicular hacia afuera, aplica **daÃ±o + stun PUSH + empuje**; el stun es rojo para distinguir el hazard del stun amarillo de combate. El player conserva doble salto y airdash tras el rebote; el enemigo recibe el mismo impacto y arco de push. El stun respeta el threshold efectivo del receptor (ver [[Combate]]).
-- Cooldown `hit_cooldown` para evitar multiples rebotes por frame.
-- Exports: `world`, `stun_duration`, `stun_poise_damage`, `push_horizontal_speed`, `push_vertical_speed`, `hit_cooldown`.
-- Como el `Trigger` es un nodo hijo separado, la spike wall lo apaga manualmente escuchando `WorldMembership.changed` (ver [[Afiliacion de Mundo]]).
+| Escena | Modelo GLB | Tamaño |
+|---|---|---|
+| `pared_pinchos_10x10.tscn` | `pared_pinchos_10x10.glb` | 10 x 10 m |
+| `pared_pinchos_20x10.tscn` | `pared_pinchos_20x10.glb` | 20 x 10 m |
+| `pared_pinchos_20x20.tscn` | `pared_pinchos_20x20.glb` | 20 x 20 m |
+| `pared_pinchos_20x35.tscn` | `pared_pinchos_20x35.glb` | 20 x 35 m |
+
+- Cada prefab es un `StaticBody3D` con `SpikeWall`, instancia su GLB y conserva sus `StaticBody3D` y `CollisionShape3D` importados. El `Area3D` hijo `Trigger` detecta el contacto de player y enemigos.
+- El export raíz `world` ofrece **Ambos**, **Vivo**, **Muerto** e **Intermitente**. Configura el `WorldMembership`, el trigger y todas las colisiones de la pared; fuera de su mundo no hacen daño ni bloquean.
+- **Intermitente**: la pared alterna entre vivo y muerto sola, sin tocar el mundo de nadie, y cada vuelta se barre con su propia onda de world burn. Sus exports son `blink_start_world` (en qué mundo arranca), `blink_interval` (segundos en cada mundo, parejo en los dos lados) y `blink_burn_speed` (velocidad de esa onda, en m/s). El color de los pinchos sigue a la afiliación: naranja mientras está viva, morado mientras está muerta. Ver [[Afiliacion de Mundo]] > Onda local. *(2026-08-25, pendiente de probar jugando)*
+- Al tocarla, calcula la normal perpendicular hacia afuera y aplica **daño + stun PUSH + empuje**. El stun es rojo; el player recupera doble salto y airdash tras el rebote, y un enemigo recibe el mismo daño con arco de push. `hit_cooldown` evita rebotes múltiples por frame. Los exports del hazard son `stun_duration`, `stun_poise_damage`, `damage`, velocidades de push, arco de enemigos y `hit_cooldown`.
+- Las dos superficies del GLB usan `world_burn.gdshader`: el contorno rojo se mantiene rojo y los pinchos toman el color del mundo (ver [[Colores de mundo]]). El burn revela u oculta la geometría por píxel desde el contacto del frente hasta el borde opuesto, sea la onda global del switch o la propia de una pared intermitente; al quedar fuera de mundo, la silueta y el humo aparecen después de que el frente termina de cruzar la pared. Ver [[Afiliacion de Mundo]].
 
 ## Pendiente
 
 - Prefabs H1.
 - Tuning de impulsos por zona.
-- Probar la spike wall jugando.
 - Probar jugando el cuerpo nuevo (rombo de tres piezas con solo el nucleo encendido): que el
   hueco entre punta y nucleo se lea a distancia de juego y que el bloque siga siendo obvio como
   golpeable. La `CollisionShape3D` de la Hurtbox sigue siendo una capsula y queda corta contra

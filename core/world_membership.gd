@@ -6,7 +6,7 @@ class_name WorldMembership extends Node
 ##
 ##  - FIXED:   activo solo en su mundo (afiliación fija).           [enemigo por defecto]
 ##  - BOTH:    activo siempre, en ambos mundos.
-##  - TIMED:   voltea su afiliación cada shift_interval segundos.
+##  - TIMED:   voltea su afiliación cada shift_interval segundos (la pieza intermitente).
 ##  - FOLLOWS: su afiliación sigue al mundo actual (siempre activo).
 ##
 ## Presencia del otro mundo (enemigos, bloques, plataformas: todo dueño la hereda). Lo que está
@@ -26,6 +26,12 @@ signal changed(active: bool)
 
 enum Mode { FIXED, BOTH, TIMED, FOLLOWS }
 
+## Margen en metros que el frente local recorre DE MÁS después de cubrir la pieza: el filo tiene
+## ancho propio (burn_edge) y el ruido lo muerde (burn_erosion), así que sin esto el barrido termina
+## con el fuego todavía encima de la geometría.
+const LOCAL_BURN_MARGIN := 3.0
+
+const BURN_SHADER: Shader = preload("res://visual/world_burn.gdshader")
 const SHELL_SHADER: Shader = preload("res://visual/other_world_shell.gdshader")
 const SMOKE_SHADER: Shader = preload("res://visual/other_world_smoke.gdshader")
 const SMOKE_TUNING: Resource = preload("res://data/other_world_smoke_tuning.tres")
@@ -37,6 +43,17 @@ const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/assets_por_aprobar/VFX/b
 @export var affiliation := World.Kind.LIVING
 @export var hide_when_inactive := true
 @export var shift_interval := 3.0  # solo Mode.TIMED
+## Al voltear su afiliación por Mode.TIMED, la pieza se barre con SU PROPIA onda de world burn
+## (mismo shader que el switch global, origen en su centro) en vez de aparecer de golpe. No toca
+## el mundo de nadie: es un barrido local, sólo sobre esta pieza.
+##
+## Apagado por default a propósito: WorldMembership vive también en enemigos y en piezas que se
+## barren con la onda GLOBAL del switch, y esas no deben tener onda propia. Sólo lo pide la pieza
+## que parpadea. Requiere que los meshes del dueño usen visual/world_burn.gdshader — sin eso no
+## hay nada que barrer y esto no hace nada.
+@export var local_burn_enabled := false
+## Velocidad del frente de la onda local, en m/s. Sólo con local_burn_enabled.
+@export var local_burn_speed := 12.0
 ## Pinta los meshes del dueño con color plano V3 segun mode/affiliation (naranja=vivo,
 ## morado=muerto, gris=Mode.BOTH; ver [[Colores de mundo]]). Apagado por default:
 ## WorldMembership tambien vive en enemigos, que pintan su propio color en EnemyBase — esto no
@@ -44,6 +61,13 @@ const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/assets_por_aprobar/VFX/b
 @export var paint_prototype_material := false
 ## Muestra humo abstracto del mundo opuesto cuando el dueño esta inactivo en el mundo actual.
 @export var other_world_echo_enabled := true
+## Segundos extra antes de mostrar la silueta y humo tras cambiar de mundo.
+## Sirve para piezas grandes cuyo world burn debe terminar de cruzar toda la malla.
+@export_range(0.0, 10.0, 0.01) var other_world_echo_delay := 0.0
+## Distancia adicional que debe avanzar el frente del burn tras alcanzar el
+## centro del objeto. Se convierte a tiempo usando la velocidad real del
+## switch actual, que puede ser distinta del tuning global.
+@export_range(0.0, 100.0, 0.01) var other_world_echo_tail_distance := 0.0
 ## Particulas que componen el contorno de humo.
 @export var other_world_echo_particle_amount := 44
 ## Radio del contorno de humo alrededor del dueño, en metros.
@@ -102,6 +126,20 @@ var _pulse := 0.0  # valor vertical de la senoide; por debajo de 0 no hay presen
 var _pulse_progress := 0.0  # 0..1 entre el valle y la cresta, para interpolar contorno y brillo
 var _afterimage_host: Node3D
 var _afterimage_next_at := 0.0
+var _last_applied_world := -1
+var _other_world_echo_visible_at := 0.0
+# --- Onda local del burn (sólo Mode.TIMED con local_burn_enabled) ---
+var _burn_materials: Array[ShaderMaterial] = []
+## Metros que debe recorrer el frente local desde el centro del dueño hasta cubrirlo entero.
+var _burn_reach := 0.0
+var _local_burn_elapsed := 0.0
+var _local_burn_running := false
+## switch_count global al arrancar la onda local. Distingue la llamada a _on_world_changed que hace
+## el propio TIMED (mismo token: la onda sigue) de un switch de mundo real (token nuevo: se corta).
+var _local_burn_token := -1
+# Si el dueño va a aparecer con la onda, la cáscara no puede tapar el burn
+# mientras WorldMembership espera a que el frente alcance su centro.
+var _suppress_other_world_echo := false
 
 @onready var _target := get_parent() as Node3D
 
@@ -109,6 +147,9 @@ func _ready() -> void:
 	WorldManager.world_changed.connect(_on_world_changed)
 	_shift_left = shift_interval
 	call_deferred("_setup_other_world_echo")
+	# Diferido igual que el eco: los materiales de burn los crea el DUEÑO en su _ready, que corre
+	# después del de este módulo (los hijos van primero). Sin esperar, la lista saldría vacía.
+	call_deferred("_setup_local_burn")
 	_on_world_changed(WorldManager.current)
 
 ## Re-evalúa la afiliación contra el mundo actual y vuelve a emitir `changed`. Lo llama
@@ -119,6 +160,7 @@ func refresh() -> void:
 
 func _process(delta: float) -> void:
 	_update_other_world_echo(delta)
+	_update_local_burn(delta)
 	if mode != Mode.TIMED or shift_interval <= 0.0:
 		return
 	_shift_left -= delta
@@ -126,12 +168,30 @@ func _process(delta: float) -> void:
 		return
 	_shift_left = shift_interval
 	affiliation = World.Kind.DEAD if affiliation == World.Kind.LIVING else World.Kind.LIVING
+	# El shader compara el `affiliation` del material contra el mundo del frente, así que la
+	# afiliación nueva tiene que llegar a los materiales ANTES de largar la onda.
+	_sync_burn_affiliation()
+	_start_local_burn()
 	_on_world_changed(WorldManager.current)
 
 ## No se voltea en el frame del switch: espera a que la onda del scan lo alcance (delay =
 ## distancia al origen / velocidad, ver WorldManager). Por eso el mundo destino "aparece" barrido
 ## por el frente en vez de todo junto. Sin onda el delay es 0 y esto es sincrónico, como antes.
 func _on_world_changed(world: World.Kind) -> void:
+	# El shader World Burn revela por píxel desde el primer contacto. La
+	# membresía, en cambio, se actualiza cuando el frente llega al centro. Sin
+	# este paso la cáscara del mundo opuesto lo cubría hasta entonces y la pieza
+	# parecía aparecer desde su mitad.
+	# Un switch de mundo GLOBAL manda sobre el barrido propio: la onda grande ya va a cruzar esta
+	# pieza, y dejar las dos corriendo la dibujaría contra dos frentes a la vez.
+	if _local_burn_running and WorldManager.switch_count != _local_burn_token:
+		_end_local_burn()
+	_suppress_other_world_echo = _will_be_active_in(world)
+	if _suppress_other_world_echo:
+		_set_shell_active(false)
+		if _other_world_echo != null:
+			_other_world_echo.visible = false
+			_other_world_echo.emitting = false
 	var delay := 0.0
 	if _target != null:
 		delay = WorldManager.scan_delay_for(_target.global_position)
@@ -368,7 +428,7 @@ func _update_other_world_echo(delta: float) -> void:
 		return
 	_other_world_echo_anchor.global_position = _target.to_global(_other_world_echo_local_center)
 	var is_other_world := other_world_echo_enabled and mode != Mode.BOTH and mode != Mode.FOLLOWS \
-			and not is_active
+			and not _suppress_other_world_echo and not is_active and World.now() >= _other_world_echo_visible_at
 	_set_shell_active(is_other_world)
 	if not is_other_world or _other_world_echo_material == null:
 		_other_world_echo.visible = false
@@ -433,15 +493,113 @@ func _infer_other_world_echo_shape() -> float:
 	_other_world_echo_local_center.y = highest_center
 	return radius
 
+## Junta los ShaderMaterial de world_burn que ya creó el dueño y mide cuánto tiene que viajar el
+## frente local para cubrirlo entero. No crea ni pisa materiales: sólo toma referencia de los que
+## hay, así el dueño sigue siendo el que decide colores y texturas.
+func _setup_local_burn() -> void:
+	if _target == null or not local_burn_enabled or not _target.is_inside_tree():
+		return
+	var center := _target.global_position
+	for node in _target.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_inside_tree():
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			# El slot del DUEÑO, no el material efectivo: `material_override` le gana al surface
+			# override, y si la pieza nace fuera de su mundo la cáscara ya lo ocupó para cuando
+			# esto corre. Preguntando por el efectivo volvería el shell y no quedaría un solo
+			# material de burn que barrer ni al que sincronizarle la afiliación.
+			var material := mesh.get_surface_override_material(surface) as ShaderMaterial
+			if material == null:
+				material = mesh.mesh.surface_get_material(surface) as ShaderMaterial
+			if material == null or material.shader != BURN_SHADER:
+				continue
+			if not _burn_materials.has(material):
+				_burn_materials.append(material)
+		var bounds := mesh.get_aabb()
+		var scale := mesh.global_transform.basis.get_scale()
+		var size := Vector3(bounds.size.x * absf(scale.x), bounds.size.y * absf(scale.y),
+				bounds.size.z * absf(scale.z))
+		var mesh_center := mesh.to_global(bounds.get_center())
+		_burn_reach = maxf(_burn_reach, center.distance_to(mesh_center) + size.length() * 0.5)
+	_burn_reach += LOCAL_BURN_MARGIN
+	_sync_burn_affiliation()
+
+## El shader compara el `affiliation` del material contra el mundo del frente. Con Mode.TIMED esa
+## afiliación cambia sola, así que el uniform que el dueño seteó una vez en su _ready quedaría viejo.
+func _sync_burn_affiliation() -> void:
+	for material in _burn_materials:
+		material.set_shader_parameter(&"affiliation", int(affiliation))
+
+func _local_burn_duration() -> float:
+	return _burn_reach / maxf(local_burn_speed, 0.01)
+
+## Larga el barrido propio desde el centro del dueño. El mundo del frente es el mundo GLOBAL actual:
+## así, si la pieza vuelve a su mundo se revela adentro del frente, y si se va se consume desde el
+## centro hacia afuera — el mismo criterio del switch global, en chiquito.
+func _start_local_burn() -> void:
+	if not local_burn_enabled or _burn_materials.is_empty() or local_burn_speed <= 0.0:
+		return
+	if _target == null or not _target.is_inside_tree():
+		return
+	_local_burn_running = true
+	_local_burn_elapsed = 0.0
+	_local_burn_token = WorldManager.switch_count
+	var color := World.world_emission(affiliation)
+	for material in _burn_materials:
+		material.set_shader_parameter(&"burn_local_enabled", true)
+		material.set_shader_parameter(&"burn_local_origin", _target.global_position)
+		material.set_shader_parameter(&"burn_local_world", int(WorldManager.current))
+		material.set_shader_parameter(&"burn_local_color", color)
+		material.set_shader_parameter(&"burn_local_radius", 0.0)
+
+func _update_local_burn(delta: float) -> void:
+	if not _local_burn_running:
+		return
+	_local_burn_elapsed += delta
+	if _local_burn_elapsed >= _local_burn_duration():
+		_end_local_burn()
+		return
+	var radius := _local_burn_elapsed * local_burn_speed
+	var origin := _target.global_position if _target != null else Vector3.ZERO
+	for material in _burn_materials:
+		material.set_shader_parameter(&"burn_local_radius", radius)
+		material.set_shader_parameter(&"burn_local_origin", origin)
+
+## Devuelve la pieza al frente GLOBAL. En reposo el burn global tiene radio 1e9, así que la pieza
+## queda dibujada (o descartada) por su afiliación sola, como cualquier otra.
+func _end_local_burn() -> void:
+	if not _local_burn_running:
+		return
+	_local_burn_running = false
+	for material in _burn_materials:
+		material.set_shader_parameter(&"burn_local_enabled", false)
+
 func _apply_world(world: World.Kind) -> void:
+	_suppress_other_world_echo = false
+	# Una pieza TIMED cambia sin que cambie el mundo global: el "switch" es suyo, y la onda local
+	# corriendo es la prueba. Sin esto el eco no esperaba nada y la cáscara tapaba su propio burn.
+	var is_switch := _local_burn_running or (_last_applied_world >= 0 and _last_applied_world != int(world))
+	_last_applied_world = int(world)
 	if mode == Mode.FOLLOWS:
 		affiliation = world
 	is_active = mode == Mode.BOTH or world == affiliation
+	var echo_delay := other_world_echo_delay
+	if _local_burn_running:
+		# La barre su propia onda, más lenta o más rápida que la global: el eco no puede aparecer
+		# hasta que ese frente termine de cruzarla, o taparía el burn con la cáscara.
+		echo_delay = maxf(_local_burn_duration() - _local_burn_elapsed, 0.0)
+	elif other_world_echo_tail_distance > 0.0:
+		echo_delay = other_world_echo_tail_distance / maxf(WorldManager.scan_speed(), 0.01)
+	_other_world_echo_visible_at = World.now() + echo_delay if is_switch and not is_active else 0.0
 	if hide_when_inactive:
 		_apply_visibility()
 	_paint_prototype()
 	_update_other_world_echo(0.0)
 	changed.emit(is_active)
+
+func _will_be_active_in(world: World.Kind) -> bool:
+	return mode == Mode.BOTH or mode == Mode.FOLLOWS or world == affiliation
 
 ## Color fijo por mode/affiliation, no por is_active: la pieza se lee del mismo color
 ## este o no en su mundo actual (el eco de cascara ya comunica eso por su cuenta).

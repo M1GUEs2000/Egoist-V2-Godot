@@ -69,6 +69,19 @@ cumplirse, se va al otro mundo dejando una grieta donde estaba. El modulo que lo
 > afiliacion (se vuelve intangible y pasa a leerse como cascara/humo, ver [[Afiliacion de Mundo]]).
 > El unico que decide el cambio de mundo es el jugador, cruzando o no la grieta.
 
+## Rol en el riesgo del mundo muerto (V3)
+
+*(2026-08-20, decision de diseno, sin implementar)* La grieta pasa a ser la valvula de escape del
+[[World Switch|nuevo diseno de riesgo]] del mundo muerto, con dos variantes segun como se entro:
+
+- **Entrada forzada** (el nivel/la historia te mete al muerto): el nivel deja una grieta puesta a
+  mano, garantizada, sin depender de `RiftSpawner`.
+- **Entrada voluntaria** (el jugador se arriesga por mejor recompensa): la unica via sigue siendo
+  `RiftSpawner`/el rift enemy — sin garantia, es el costo del riesgo elegido.
+
+Esto le suma peso de diseno al rift enemy que hoy no tiene: paso de ser un detalle puntual a ser la
+pieza central del escape voluntario. Ver [[World Switch]] > V3 para el diseno completo.
+
 ## Tuneables
 
 `data/world_rift_tuning.tres`: `lifetime` (la ventana), `trigger_radius` (la boca), `close_time`,

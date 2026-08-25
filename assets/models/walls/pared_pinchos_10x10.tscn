@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/blocks/spike_wall.gd" id="1_spike"]
+[ext_resource type="Script" path="res://core/world_membership.gd" id="2_membership"]
+[ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_10x10.glb" id="3_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_trigger"]
+size = Vector3(10.2, 10.2, 3.2)
+
+[node name="SpikeWall10x10" type="StaticBody3D"]
+script = ExtResource("1_spike")
+world = 1
+
+[node name="Model" parent="." instance=ExtResource("3_model")]
+
+[node name="Trigger" type="Area3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Trigger"]
+shape = SubResource("BoxShape3D_trigger")
+
+[node name="WorldMembership" type="Node" parent="."]
+script = ExtResource("2_membership")

@@ -62,6 +62,12 @@ func scan_delay_for(point: Vector3) -> float:
 	var eta := distance / _scan_speed
 	return maxf(eta - (World.now() - _scan_start), 0.0)
 
+## Velocidad de la onda actualmente en curso. Los objetos grandes la usan para
+## esperar hasta que el burn haya cruzado por completo su volumen antes de
+## sustituirse por la silueta del otro mundo.
+func scan_speed() -> float:
+	return _scan_speed if _scan_speed > 0.0 else tuning.speed
+
 func _resolve_origin(origin: Vector3) -> Vector3:
 	if origin != NO_ORIGIN:
 		return origin

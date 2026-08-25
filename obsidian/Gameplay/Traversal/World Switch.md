@@ -17,6 +17,58 @@ Mecanica central de los dos mundos.
 
 Switch por triggers ganados, no dodge gratis.
 
+## V3: el switch como riesgo, no como espectaculo
+
+> [!important] Ya no es "cambiar seguido" en combate
+> El switch de mundo dejo de ser un efecto que se dispara varias veces por pelea. La pregunta que
+> responde ahora es otra: **"¿que hago para no caer al mundo muerto en combate, y si caigo, como
+> salgo?"** Reemplaza el Go/no-go viejo de [[Combate]] (ver esa nota). *(2026-08-20, decision de
+> diseno, sin implementar)*
+
+El mundo muerto es mas dificil (mas enemigos, menos curas, enemigos mas fuertes — numeros y sistema
+todavia sin definir) pero no deja al jugador varado: gana **meter mas rapido** ahi, asi tiene mas
+recursos justo cuando mas los necesita. El mundo vivo sigue dando progreso real; el muerto da mejor
+progreso. No es todo o nada.
+
+### Dos formas de entrar, dos reglas de salida
+
+| Entrada | Como pasa | Salida |
+|---|---|---|
+| **Forzada** | El nivel/la historia te mete (ej. un golpe enemigo con `world_switch_on_player_hit`, un tramo scripteado) | **Garantizada por diseno**: el nivel deja una [[Grieta]] a mano, alcanzable, no depende de encontrar nada al azar |
+| **Voluntaria** | El jugador se arriesga por mejor recompensa | **Hay que buscarla**: explorar o cazar a un enemigo con la habilidad de grieta (ver [[Grieta]] > Quien la deja hoy). Sin garantia — es el costo del riesgo elegido |
+
+La logica: si el jugador no eligio entrar, el juego le debe una salida clara. Si eligio entrar, se
+gana la salida.
+
+> [!warning] El rift enemy pasa de gimmick a pieza central
+> `RiftSpawner`/`rift_enemy.tscn` ([[Grieta]]) estaba pensado como un detalle puntual: el reloj
+> arranca al primer golpe y a los 3s (default) se va dejando la grieta. Si ahora es la valvula de
+> escape voluntaria de TODO el loop de riesgo del mundo muerto, necesita mas peso de diseno del que
+> tiene hoy: presencia mas clara, quiza mas tiempo, y decidir si es SIEMPRE el mismo enemigo o
+> cualquier enemigo del mundo muerto puede traer la habilidad. Pendiente de rediseñar con ese peso
+> en mente, no solo de tunear.
+
+### El golpe que te manda al muerto necesita su propio feedback
+
+Un switch forzado en combate no puede usar la misma coreografia fluida del switch voluntario (el
+barrido/`WorldScan` que ya existe, ver mas abajo). Pide un beat mas duro — hitstop breve, quiza
+flash — antes de que arranque el barrido, para que se lea como un golpe de mala noticia y no como
+una transicion ambiental. Es un pendiente de diseno propio, separado del burn visual existente.
+*(2026-08-20, sin implementar)*
+
+### Las sombras ya no son solo ambiente
+
+Ver [[Afiliacion de Mundo]] > Eco del otro mundo: la vaguedad deliberada del eco (humo + contorno,
+"nunca silueta exacta") queda en revision para este proposito. Si el jugador tiene que decidir si le
+conviene cruzar viendo lo que hay del otro lado, el eco tiene que ser lo bastante legible para
+leerlo, no solo para sentir presencia. *(2026-08-20)*
+
+### Progresion
+
+Vida, barras de meter, habilidades, brazos nuevos y armas nuevas se inclinan hacia el mundo muerto
+pero no son exclusivos de el — quedarse en el vivo sigue dando progreso real. Detalle en
+[[Exploracion]].
+
 ## Modulos
 
 - `WorldManager`
@@ -211,6 +263,13 @@ la lista de items va en su `TARGETS`).
   visual) y `collision_timing` elige en que momento del cruce del fuego cae la celda que se va: `-1`
   apenas la toca, `0` en la mitad (default), `+1` cuando ya paso. Las celdas que **llegan** se
   reponen siempre al cruzar el centro del filo, o habria piso solido invisible.
+- **Presupuesto por frame**: `set_cell_item()` no borra una celda — ensucia su octante, y Godot lo
+  reconstruye ENTERO al final del frame, shapes de fisica incluidos. Como el clamp de `max_radius`
+  hace que todo lo que queda fuera del alcance de la onda comparta el mismo eta, sin tope caeria
+  junto en un solo frame. `max_cells_per_frame` (default 200) limita cuantas se aplican por frame y
+  el resto sigue en el siguiente; `0` saca el tope. Por encima de unas ~120 celdas/frame el barrido
+  visible no se toca: solo se reparte la cola que ya quedo fuera del frente, donde no hay nada que
+  mirar.
 - **Eco del otro mundo**: `ghost_enabled` arma un `GridMap` secundario sin shapes ni navegacion con
   las celdas inactivas, dibujadas como contorno fantasmal; `ghost_smoke_enabled` les suma el **mismo**
   humo que los cuerpos fuera de mundo (ver [[Afiliacion de Mundo]]), tuneado desde el mismo
@@ -233,9 +292,10 @@ tuning**. Lo que si es error es que el material no coincida con el sufijo del no
 variantes se ven iguales al pintar aunque en runtime funcionen bien.
 
 Los tiempos salen de `WorldManager.scan_delay_for()`, el mismo que usa el shader, asi que colision y
-fuego van juntos. Dos matices: la celda mide 2 m, asi que la frontera de colision es escalonada
-mientras la visual es por pixel; y el ruido de erosion mueve el filo del fuego unos metros, pero la
-colision sigue la esfera perfecta.
+fuego van juntos. Tres matices: la celda mide 2 m, asi que la frontera de colision es escalonada
+mientras la visual es por pixel; el ruido de erosion mueve el filo del fuego unos metros, pero la
+colision sigue la esfera perfecta; y cada celda se agenda en un **slot** de 1/60 s, que es la
+granularidad mas fina que el barrido puede llegar a mostrar.
 
 ### Agregar un tile que cambie de mundo
 

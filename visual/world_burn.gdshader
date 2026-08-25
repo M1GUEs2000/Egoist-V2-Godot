@@ -50,6 +50,18 @@ global uniform float burn_radius;
 global uniform int burn_world;
 global uniform vec4 burn_color;
 
+/* Onda LOCAL: una pieza que se voltea sola (WorldMembership en Mode.TIMED) no puede usar los
+   globals de arriba — esos son del switch de mundo de TODOS, y en reposo valen 1e9. Con
+   burn_local_enabled la pieza se barre con SU propia onda: el cálculo es el mismo, sólo cambian el
+   origen (su centro), el radio (el frente que anima WorldMembership), el mundo contra el que se
+   compara y el color del filo. Al terminar el barrido vuelve a false y manda el switch global,
+   igual que cualquier otra pieza — por eso no hay dos caminos de dibujo, hay uno con dos fuentes. */
+uniform bool burn_local_enabled = false;
+uniform vec3 burn_local_origin;
+uniform float burn_local_radius = 1.0e9;
+uniform int burn_local_world;
+uniform vec4 burn_local_color : source_color = vec4(1.0);
+
 // 0 = vivo, 1 = muerto, 2 = ambos. En 2 la pieza ignora el switch y nunca se descarta.
 uniform int affiliation : hint_range(0, 2) = 2;
 /* Ancho del filo encendido, en metros. Es lo que se lee como "el fuego está pasando por acá
@@ -109,10 +121,13 @@ void fragment() {
 	// `inside` = el frente ya pasó por acá, o sea que este punto ya es del mundo nuevo.
 	// Una pieza se dibuja donde su mundo manda: la del mundo destino adentro del frente, la del
 	// mundo viejo afuera. En el borde las dos se cruzan y ahí es donde se ve el fuego.
-	float eroded = distance(v_world, burn_origin)
+	vec3 front_origin = burn_local_enabled ? burn_local_origin : burn_origin;
+	float front_radius = burn_local_enabled ? burn_local_radius : burn_radius;
+	int front_world = burn_local_enabled ? burn_local_world : burn_world;
+	float eroded = distance(v_world, front_origin)
 			+ (burn_noise(v_world.xz * burn_erosion_scale) - 0.5) * burn_erosion;
-	float signed_edge = eroded - burn_radius;
-	if (affiliation != 2 && (signed_edge < 0.0) != (affiliation == burn_world)) {
+	float signed_edge = eroded - front_radius;
+	if (affiliation != 2 && (signed_edge < 0.0) != (affiliation == front_world)) {
 		discard;
 	}
 
@@ -131,6 +146,7 @@ void fragment() {
 	if (affiliation != 2) {
 		float edge = 1.0 - smoothstep(0.0, burn_edge, abs(signed_edge));
 		float core = 1.0 - smoothstep(0.0, burn_edge * 0.35, abs(signed_edge));
-		EMISSION += mix(burn_color.rgb, vec3(1.0), core * 0.6) * edge * burn_heat;
+		vec4 front_color = burn_local_enabled ? burn_local_color : burn_color;
+		EMISSION += mix(front_color.rgb, vec3(1.0), core * 0.6) * edge * burn_heat;
 	}
 }

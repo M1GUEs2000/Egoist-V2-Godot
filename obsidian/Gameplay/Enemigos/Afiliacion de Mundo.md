@@ -19,7 +19,7 @@ La afiliacion de mundo define donde existe y actua un enemigo.
 |---|---|
 | `FIXED` | Activo solo en Living o Dead. |
 | `BOTH` | Activo en ambos mundos. No se le escapa cambiando. |
-| `TIMED` | Alterna su afiliacion cada `shift_interval`. |
+| `TIMED` | Alterna su afiliacion cada `shift_interval`, sin tocar el mundo de nadie. La pieza intermitente; se barre con su propia onda de burn (ver abajo). |
 | `FOLLOWS` | Sigue el mundo actual del jugador, con posible delay de persecucion. |
 
 ## Eco del otro mundo — presencia en dos capas
@@ -52,9 +52,34 @@ El cuerpo fuera de mundo se muestra como **cascara**: interior vacio, **contorno
 > [!warning] Decision: las afterimages SI son siluetas exactas
 > La regla vieja del eco era "nunca revelar el mesh ni una silueta exacta". Las afterimages la rompen **a proposito** (decision de 2026-07-13): son copias del mesh, porque la estela *es* el dato — se quiere leer que forma tiene y por donde paso. La cascara, en cambio, sigue respetando el espiritu: da contorno, no volumen solido.
 
+> [!important] La cascara tambien va a pedir mas legibilidad (world switch V3)
+> El diseno de riesgo del mundo muerto ([[World Switch]] > V3) necesita que el jugador pueda leer
+> que hay del otro lado antes de cruzar, no solo sentir presencia. La vaguedad deliberada de la
+> cascara (contorno, no lectura exacta) queda en revision para ese caso de uso — falta decidir
+> cuanto sube la legibilidad sin volverla una silueta exacta como las afterimages.
+> *(2026-08-20, decision de diseno, sin implementar)*
+
 La cascara y el humo se aplican via `material_override`, que **pisa el material real sin destruirlo**: al volver a este mundo se pone en `null` y el objeto recupera su look intacto (incluido el color que `EnemyBase` pinta en `surface_override_material`, que ocupa otro slot). El humo y las afterimages viven como **hermanos** en la escena, no como hijos — el humo para no depender de la visibilidad del dueño, y las afterimages porque tienen que quedarse quietas donde nacieron (si colgaran del dueño lo seguirian y no habria estela).
 
 `BOTH` y `FOLLOWS` no muestran nada de esto: nunca estan fuera del mundo actual.
+
+### Coordinacion con World Burn
+
+En un cambio con onda, un dueño que va a entrar a su mundo retira la cascara y el humo desde el primer frame: el `world_burn.gdshader` queda visible para revelar su geometria por pixel desde el punto de contacto. Un dueño que sale del mundo conserva su material real durante el barrido y activa su eco al terminar.
+
+`other_world_echo_tail_distance` permite a una pieza grande medir en metros el tramo desde su centro hasta el borde que todavia debe cruzar el frente. `WorldMembership` lo convierte con la velocidad de la onda actual antes de habilitar el eco; si queda en `0`, usa `other_world_echo_delay` en segundos. [[Bloques]] lo usa en las paredes de pinchos.
+
+### Onda local — la pieza intermitente se barre sola
+
+Una pieza en `TIMED` cambia sin que cambie el mundo global, asi que la onda de [[World Switch]] nunca pasa por ella. Con `local_burn_enabled` larga **su propia onda**: esferica, desde su centro, a `local_burn_speed` m/s (12 por defecto).
+
+- El shader es el mismo. Los uniforms `burn_local_*` de `world_burn.gdshader` reemplazan a los globals mientras el barrido corre, y al terminar la pieza vuelve al frente global — hay un solo camino de dibujo con dos fuentes posibles. Si el mundo del frente coincide con la afiliacion de la pieza, la revela adentro del borde; si no, la consume del centro hacia afuera.
+- `WorldMembership` toma referencia de los materiales de burn que ya creo el dueño (no los crea ni los pisa) y sincroniza su uniform `affiliation` en cada vuelta, porque en `TIMED` esa afiliacion cambia sola.
+- El alcance del frente sale del AABB de los meshes del dueño mas `LOCAL_BURN_MARGIN` (3 m), el tramo extra que necesita el filo para terminar de salir de la geometria. El eco espera a que ese frente termine de cruzar.
+- Un switch de mundo global corta el barrido local: la onda grande manda.
+- La colision y el daño de la pieza cambian en el instante del volteo, no al terminar el barrido. *(pendiente de probar jugando: en una pieza larga el burn sigue cruzando cuando ya es solida)*
+
+Apagado por default — solo lo pide la pieza que parpadea, el resto se barre con la onda global — y requiere que los meshes del dueño usen `world_burn.gdshader`. Lo hereda cualquier dueño de `WorldMembership`; [[Bloques]] lo usa en la pared de pinchos intermitente. *(2026-08-25)*
 
 Tuneables globales (`data/other_world_smoke_tuning.tres`): curva (`pulse_curve_width`, `pulse_curve_height`, `pulse_curve_midpoint`), contorno (`rim_min_alpha`, `rim_max_alpha`), brillo (`rim_min_energy`, `rim_max_energy`), humo (`other_world_echo_*`, `smoke_pulse_boost`), puff (`smoke_opacity`, `smoke_loops`, `smoke_soft_fade`) y estela (`afterimages_enabled`, `afterimage_interval`, `afterimage_lifetime`, `afterimage_min_speed`, `afterimage_rim_energy`). *(pendiente de tunear jugando)*
 
