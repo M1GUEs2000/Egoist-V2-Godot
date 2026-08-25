@@ -46,7 +46,7 @@ visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, World
             grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
             plantado por el Instancer de Terrain3D): ver Cesped
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
-world/      test_scene, wall_slide_probe, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
+world/      test_scene, wall_slide_probe, moving_platform, falling_platform, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
             interactables/    objetos fucsia que responden al Brazo: ArmInteractable (base con area
                               propia), ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism
             Mesh Libraries/   MeshLibrary de prototipado de los GridMap
@@ -109,7 +109,7 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | Nodo | Carpeta | Subnotas registradas |
 |---|---|---|
 | [[Combate]] | `Gameplay/Combate/` | [[Meter]], [[Meter Boost]], [[Input Feel]], [[Lock On]], [[Mover y Floater]], [[Taps Direccionales]], [[Sweet Spots]] |
-| [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Valores Traversal]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Push]], [[Wall Slide y Wall Jump]], [[Floor Slide]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Colores de mundo]] |
+| [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Valores Traversal]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Push]], [[Wall Slide y Wall Jump]], [[Floor Slide]], [[Plataformas Moviles]], [[Plataformas Caedizas]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Colores de mundo]] |
 | [[Brazo]] | `Gameplay/Brazo/` | [[brazo-combate|Brazo Combate]], [[brazo-traversal|Brazo Traversal]], [[brazo-interactuables|Interactuables del Brazo]] |
 | [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Jefes]] |
 | [[IA]] | `Gameplay/IA/` | Arbol de decision (LimboAI), percepcion, locomocion y ataques. Subnota: [[Comportamientos]]. |

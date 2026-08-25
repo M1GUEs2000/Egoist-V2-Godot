@@ -154,7 +154,7 @@ Todos los momentos de gravedad del player (launcher float/fall, air stall, whiff
 ## Go/no-go
 
 > [!danger]
-> La pregunta de H1 sigue siendo: "Pelear con Espada cambiando de mundo se siente bien?" Si no, se redisenia antes de H2.
+> La pregunta de H1 cambio *(2026-08-20)*. Ya no es "cambiar de mundo seguido en combate se siente bien" — el switch dejo de ser un efecto que se dispara varias veces por pelea. Ahora es: **"¿pelear para no caer al mundo muerto, y salir si caigo, genera tension real?"** Diseno completo (por que importa el mundo, entrada forzada vs voluntaria, compensacion de meter, salida via [[Grieta]]) en [[World Switch]] > V3. Si la version minima (una seccion de mundo muerto, un rift enemy, meter boost activo, sombras legibles) no genera esa tension jugando, se rediseña antes de H2.
 
 ## Relacionado
 

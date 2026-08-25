@@ -50,7 +50,7 @@ Los dos extremos salen de **rangos**, y el punto dentro del rango lo elige un so
 ## Enganche y despegue
 
 - Engancharse requiere estar en el aire + empuje real contra la pared (`wall_slide_min_push_speed`) + pedirlo con el boton (`wall_slide_request_buffer` deja pedirlo un instante antes de llegar). La pared se detecta con las colisiones de `CharacterBody3D` tras `move_and_slide`, filtrando `World.LAYER_WORLD`.
-- **El stick nunca suelta del muro.** El slide termina por wall jump, dash, tocar suelo, perder contacto o drenarse. Hay ventana de gracia coyote (`wall_slide_release_grace`) al perder contacto, asi el estado no titila en esquinas.
+- **El stick nunca suelta del muro.** El slide termina por wall jump, dash, tocar suelo, perder contacto, drenarse o **enganchar la cuerda del Brazo** hacia una esquina, que lo reemplaza por un riel recto hacia el prisma (ver [[brazo-interactuables|Interactuables del Brazo]]). Hay ventana de gracia coyote (`wall_slide_release_grace`) al perder contacto, asi el estado no titila en esquinas.
 - **Engancharse recarga doble salto y airdash**, igual que tocar suelo (`_restore_air_resources`, en el frame del enganche). La pared es un apoyo: si la cadena entre muros exigiera llegar con los recursos aereos intactos, encadenar castigaria por haberlos gastado para LLEGAR ahi. No es gratis — el enganche cuesta el pedido con el boton, asi que hay que ejecutar el slide, no rozar el muro. La recarga es del **enganche**, no del rebote: el wall jump sigue sin consumir ni recargar nada.
 - Mientras se desliza se aplica presion constante contra la pared (`wall_slide_press_speed`) que sostiene el contacto fisico.
 - Se cancela al tocar suelo, dashear, ser lanzado, recibir bump o entrar en stun.
@@ -59,6 +59,7 @@ Los dos extremos salen de **rangos**, y el punto dentro del rango lo elige un so
 ## Wall jump
 
 - Contra una pared, el boton de salto SIEMPRE produce el rebote, nunca un salto vertical ni el doble salto: si el slide no esta activo ese frame pero hay contacto real, se re-detecta la normal y rebota igual.
+- **Unica excepcion**: con la cuerda del Brazo tendida hacia una esquina ya no hay pared que rebotar — el slide termino al enganchar — y el boton arranca el arco. El impulso hacia afuera del muro que se ve es la tangente de ese arco, no un wall jump (ver [[brazo-interactuables|Interactuables del Brazo]]).
 - Es un **impulso de la pared**, no un salto del jugador: no consume el doble salto ni lo recarga. La recarga la da el **enganche** del slide, no el rebote (ver [[#Enganche y despegue]]).
 - **Todo sale de una sola fraccion 0-1** (`_wall_jump_power_frac`): rapidez horizontal, subida y angulo se interpolan con ella entre su minimo y su maximo. Sin multiplicadores ni pisos por separado.
 

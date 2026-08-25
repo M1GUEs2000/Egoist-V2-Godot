@@ -28,20 +28,15 @@ status: active
 
 ## Wall slide y wall jump
 
-Cada reto se mide como un triangulo rectangulo: cateto horizontal, cateto vertical e hipotenusa. Todos los valores estan redondeados a metros.
+> [!important] Unidad de medida
+> Los valores de wall slide y wall jump se reformulan con una grid de casillas de **2 × 2 × 2 m**. Se cuentan por casillas: X / Z para distancia horizontal e Y para altura o desnivel.
 
-| Referencia | Cateto horizontal | Cateto vertical | Hipotenusa |
-|---|---:|---:|---:|
-| Recorrido recto hasta que el wall slide empieza a caer | 22 m | 10 m | 24 m |
-| Recorrido completo de muro, desde el enganche hasta caer recto | 32 m | 12 m | 34 m |
-| Salto maximo desde un muro | 14 m | 8 m | 16 m |
-| Salto maximo de muro a muro para reenganchar a la misma altura | 10 m | 4 m | 11 m |
-| Recorrido sobre el muro para alcanzar la cuspide del wall slide | 8 m | 6 m | 10 m |
-| Alcance del wall jump para llegar a la cuspide de su salto | 8 m | 8 m | 11 m |
-
-### Progresion vertical de una cadena
-
-El salto inicial alcanza 4 m. Cada wall slide llega a su cuspide de 6 m tras 10 m de recorrido; el wall jump desde esa cuspide alcanza entre 8 m y 9 m. El desnivel total de un muro al siguiente es solo de 2–3 m: no se vuelve a sumar la altura ganada durante el wall slide. Los muros se colocan escalonados hacia arriba, alternando desniveles de 2 m y 3 m.
+| Recorrido    |     Frente |       Lado |          Vertical |
+| ------------ | ---------: | ---------: | ----------------: |
+| Recto normal | 2 casillas | 6 casillas |                 — |
+| Hacia arriba |  1 casilla | 4 casillas | 2 casillas arriba |
+| Abajo        | 4 casillas | 7 casillas |  3 casillas abajo |
+| Abajisimo    |  Pendiente |  Pendiente |         Pendiente |
 
 ## Paredes para el greybox
 
@@ -104,16 +99,14 @@ Diez paredes de 8 × 15 m, rotadas 90° en Y, forman una cadena ascendente. Cada
 
 ### Cursos de sprint
 
-Los cuatro cursos de sprint viven bajo nodos con escala Y ×16 y Z ×80. Sus dimensiones y separaciones se leen en espacio global, no a partir del nombre de sus paredes. *(2026-08-18)*
+Los cursos de sprint se miden por casillas de 2 × 2 × 2 m.
 
-| Curso | Recorrido | Geometría efectiva |
-|---|---|---|
-| `Curso Sprint Arriba` | Cuatro muros en zigzag ascendente. | Paredes de 16 m de alto y 41 m de longitud; cada cambio alterna 12 m lateral, avanza 41 m y sube 5–6 m. |
-| `Curso Sprint Recto` | Tres muros a la misma altura. | Paredes de 16 m de alto y 54 m de longitud; la ruta alterna 17 m lateral y avanza 60–64 m. |
-| `Curso Sprint Abajo` | Tres muros en zigzag descendente. | Paredes de 16 m de alto y 54 m de longitud; cada cambio alterna 23 m lateral, avanza 60–64 m y baja 8 m, luego 6 m. |
-| `Curso Sprint Abajisimo` | Descenso profundo de dos muros. | Paredes de 62 m de alto y 81 m de longitud; el cambio avanza 81 m, se desplaza 16 m lateralmente y baja 58 m. |
-
-Los cursos de sprint son la referencia jugable para rutas con `sprint_boost`; no se deducen sustituyendo de forma mecánica los cursos base por un porcentaje.
+| Curso | Frente | Lado | Vertical |
+|---|---:|---:|---:|
+| `Curso Sprint Recto` | 4 casillas | 8 casillas | — |
+| `Curso Sprint Arriba` | 1 casilla | 6 casillas | 3 casillas arriba |
+| `Curso Sprint Abajo` | 3 casillas | 12 casillas | 4 casillas abajo |
+| `Curso Sprint Abajisimo` | Pendiente | Pendiente | Pendiente |
 
 ## Relacionado
 
