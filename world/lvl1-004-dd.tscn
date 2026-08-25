@@ -15,7 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="13_u4tu4"]
 [ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="14_xd7hq"]
 [ext_resource type="Shader" uid="uid://wyhbqhhbti2g" path="res://visual/pixel_art/shaders/pixel_outline_post.gdshader" id="15_lq7nb"]
-[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="16_thhym"]
+[ext_resource type="PackedScene" uid="uid://h810ewdj53ty" path="res://ui/hud.tscn" id="16_thhym"]
 [ext_resource type="Environment" uid="uid://dkxx1k0jcobtl" path="res://world/lvl1-003_environment.tres" id="17_7jsv0"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="18_amfhw"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="19_oihjn"]
@@ -37,6 +37,7 @@
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="35_kulgt"]
 [ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_20x10.tscn" id="36_hcyfa"]
 [ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_20x20.tscn" id="37_7tidi"]
+[ext_resource type="PackedScene" path="res://world/falling_platform.tscn" id="38_l5t57"]
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
 render_priority = -128
@@ -489,3 +490,13 @@ world = 0
 [node name="SpikeWall20x21" parent="." unique_id=1315952919 instance=ExtResource("37_7tidi")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 114.47038, 143.26569, 131.30797)
 world = 0
+
+[node name="FallingPlatform" parent="." unique_id=481262127 instance=ExtResource("38_l5t57")]
+transform = Transform3D(3.535534, 0, 0.70710677, 0, 1, 0, -3.535534, 0, 0.70710677, 249.03807, 121, 55.921936)
+fall_delay = 2.0
+return_delay = 4.0
+
+[node name="FallingPlatform2" parent="." unique_id=782135378 instance=ExtResource("38_l5t57")]
+transform = Transform3D(3.535534, 0, 0.70710677, 0, 1, 0, -3.535534, 0, 0.70710677, 277.32236, 121, 27.637665)
+fall_delay = 2.0
+return_delay = 4.0
