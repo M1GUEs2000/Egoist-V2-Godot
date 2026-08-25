@@ -1,6 +1,6 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://h810ewdj53ty"]
 
-[ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" uid="uid://bwqgjdenuul1x" path="res://ui/hud.gd" id="1_hud"]
 [ext_resource type="PackedScene" path="res://ui/action_loadout_menu.tscn" id="2_loadout"]
 
 [sub_resource type="FontVariation" id="FontVariation_boost"]
@@ -9,14 +9,14 @@ variation_embolden = 1.0
 [sub_resource type="LabelSettings" id="LabelSettings_boost"]
 font = SubResource("FontVariation_boost")
 font_size = 48
-font_color = Color(1, 1, 1, 1)
 outline_size = 8
 outline_color = Color(0, 0, 0, 1)
 
-[node name="HUD" type="CanvasLayer"]
+[node name="HUD" type="CanvasLayer" unique_id=19582631]
 script = ExtResource("1_hud")
 
-[node name="Root" type="MarginContainer" parent="."]
+[node name="Root" type="MarginContainer" parent="." unique_id=1313555495]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 18.0
@@ -25,84 +25,98 @@ offset_right = -18.0
 offset_bottom = -18.0
 mouse_filter = 2
 
-[node name="VBox" type="VBoxContainer" parent="Root"]
+[node name="VBox" type="VBoxContainer" parent="Root" unique_id=390520323]
 custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
 mouse_filter = 2
 
-[node name="WorldLabel" type="Label" parent="Root/VBox"]
+[node name="WorldLabel" type="Label" parent="Root/VBox" unique_id=1699648365]
+layout_mode = 2
 text = "Mundo: LIVING"
 
-[node name="HealthRow" type="HBoxContainer" parent="Root/VBox"]
+[node name="HealthRow" type="HBoxContainer" parent="Root/VBox" unique_id=1196588381]
 custom_minimum_size = Vector2(280, 24)
+layout_mode = 2
 
-[node name="HealthLabel" type="Label" parent="Root/VBox/HealthRow"]
+[node name="HealthLabel" type="Label" parent="Root/VBox/HealthRow" unique_id=1278309729]
 custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
 text = "Vida: 100 / 100"
 
-[node name="HealthBar" type="ProgressBar" parent="Root/VBox/HealthRow"]
+[node name="HealthBar" type="ProgressBar" parent="Root/VBox/HealthRow" unique_id=986989602]
 custom_minimum_size = Vector2(180, 18)
+layout_mode = 2
 size_flags_horizontal = 3
-max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="MeterBars" type="HBoxContainer" parent="Root/VBox"]
+[node name="MeterBars" type="HBoxContainer" parent="Root/VBox" unique_id=482476013]
 custom_minimum_size = Vector2(280, 18)
+layout_mode = 2
 
-[node name="AirResourceRow" type="HBoxContainer" parent="Root/VBox"]
+[node name="AirResourceRow" type="HBoxContainer" parent="Root/VBox" unique_id=113877032]
 custom_minimum_size = Vector2(280, 28)
-theme_override_constants/separation = 8
+layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="DoubleJumpIcon" type="Label" parent="Root/VBox/AirResourceRow"]
+[node name="DoubleJumpIcon" type="Label" parent="Root/VBox/AirResourceRow" unique_id=1729268462]
 custom_minimum_size = Vector2(28, 24)
+layout_mode = 2
 tooltip_text = "Doble salto"
 theme_override_font_sizes/font_size = 18
 text = "J"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="AirDashIcon" type="Label" parent="Root/VBox/AirResourceRow"]
+[node name="AirDashIcon" type="Label" parent="Root/VBox/AirResourceRow" unique_id=1679284900]
 custom_minimum_size = Vector2(28, 24)
+layout_mode = 2
 tooltip_text = "Dash aereo"
 theme_override_font_sizes/font_size = 18
 text = "D"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="DashChargeRow" type="HBoxContainer" parent="Root/VBox"]
+[node name="DashChargeRow" type="HBoxContainer" parent="Root/VBox" unique_id=1998826990]
 custom_minimum_size = Vector2(280, 26)
-theme_override_constants/separation = 6
+layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="DashChargeLabel" type="Label" parent="Root/VBox/DashChargeRow"]
+[node name="DashChargeLabel" type="Label" parent="Root/VBox/DashChargeRow" unique_id=476974145]
 custom_minimum_size = Vector2(58, 0)
+layout_mode = 2
 text = "Dash:"
 vertical_alignment = 1
 
-[node name="ArmTapRow" type="HBoxContainer" parent="Root/VBox"]
+[node name="ArmTapRow" type="HBoxContainer" parent="Root/VBox" unique_id=261089309]
 custom_minimum_size = Vector2(280, 26)
-theme_override_constants/separation = 6
+layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="ArmTapLabel" type="Label" parent="Root/VBox/ArmTapRow"]
+[node name="ArmTapLabel" type="Label" parent="Root/VBox/ArmTapRow" unique_id=2107451249]
 custom_minimum_size = Vector2(58, 0)
+layout_mode = 2
 text = "Brazo:"
 vertical_alignment = 1
 
-[node name="StateLabel" type="Label" parent="Root/VBox"]
+[node name="StateLabel" type="Label" parent="Root/VBox" unique_id=1736213763]
+layout_mode = 2
 text = "Estado: PLAYING"
 
-[node name="MeterBoostLabel" type="Label" parent="."]
+[node name="MeterBoostLabel" type="Label" parent="." unique_id=1553898355]
+anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -260.0
-offset_right = -18.0
+offset_left = 800.0
 offset_top = 90.0
-offset_bottom = 150.0
-mouse_filter = 2
+offset_right = 1015.0
+offset_bottom = 157.0
+grow_horizontal = 0
 text = "0"
 label_settings = SubResource("LabelSettings_boost")
 horizontal_alignment = 2
 
-[node name="ActionLoadoutMenu" parent="." instance=ExtResource("2_loadout")]
+[node name="ActionLoadoutMenu" parent="." unique_id=676884692 instance=ExtResource("2_loadout")]
