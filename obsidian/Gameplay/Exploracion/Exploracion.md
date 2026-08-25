@@ -16,14 +16,17 @@ Explorar debe dar opciones de gameplay: rutas, poder, runas, consumibles, NPCs y
 
 - No implementar exploracion profunda antes de H2.
 - El world switch como recurso ganado tambien es recompensa de exploracion.
-- Sweet spot de cargados puede desbloquearse con runa especial.
+- **Progresion sesgada al mundo muerto** *(2026-08-20)*: vida, barras de meter, habilidades, taps
+  direccionales/sweet spots, brazos nuevos y armas nuevas se inclinan hacia el riesgo de estar en el
+  mundo muerto — pero no son exclusivos de el, el mundo vivo tambien da progreso real. Reemplaza la
+  idea de runa especial para sweet spots. Diseno completo en [[World Switch]] > V3.
 
 ## Opcionales posibles
 
 | Sistema | Estado |
 |---|---|
-| Runas normales | Borrador. |
-| Runa sweet spot | Idea fuerte, no backlog activo. |
+| Runas normales | **Diferido a proposito** *(2026-08-20)*: ayuda, pero es demasiado scope por ahora — se prioriza cerrar la progresion via mundo muerto primero. |
+| Runa sweet spot | Descartada: el desbloqueo de sweet spots/taps ahora sale de la progresion via mundo muerto, no de una runa. Ver arriba. |
 | Consumibles de mundo | Futuro. |
 | Consumibles de curacion | Futuro. |
 | Consumibles de meter | Futuro. |
