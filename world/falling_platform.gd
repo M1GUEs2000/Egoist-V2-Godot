@@ -1,7 +1,7 @@
 @tool
 class_name FallingPlatform
 extends AnimatableBody3D
-## Plataforma de greybox que se cae bajo los pies. Antes de caer TIEMBLA durante `shake_duration`
+## Plataforma de greybox que se cae bajo los pies. Antes de caer TIEMBLA durante `fall_delay`
 ## —el aviso, lo único que separa una trampa legible de una injusta— y recién entonces se suelta.
 ##
 ## Qué la suelta lo decide `activation`: con `TOUCH` espera a que el jugador la pise (la trampa que
@@ -41,9 +41,10 @@ enum Activation {
 @export var activation: Activation = Activation.TOUCH
 
 @export_group("Caida")
-## Segundos entre la pisada y la caída. Es la ventana de reacción del jugador: en 0 la plataforma se
-## suelta en el mismo frame que la pisa y no hay aviso que leer.
-@export_range(0.0, 10.0, 0.05, "suffix:s") var shake_duration: float = 0.7
+## Segundos entre que la disparan y que se cae: con `TOUCH`, cuánto tarda en soltarse desde que la
+## pisás. Tiembla durante toda esa espera, así que es la ventana de reacción del jugador — en 0 se
+## suelta en el mismo frame y no hay aviso que leer.
+@export_range(0.0, 10.0, 0.05, "suffix:s") var fall_delay: float = 0.7
 
 ## Aceleración de la caída, en m/s². Independiente de la gravedad del jugador a propósito: una
 ## plataforma que cae más lento que él se le escapa hacia arriba y se puede seguir pisando un rato.
@@ -201,11 +202,11 @@ func _on_body_entered(body: Node3D) -> void:
 
 func _tick_shake(delta: float) -> void:
 	_state_time += delta
-	var progress := 1.0 if shake_duration <= 0.0 else clampf(_state_time / shake_duration, 0.0, 1.0)
+	var progress := 1.0 if fall_delay <= 0.0 else clampf(_state_time / fall_delay, 0.0, 1.0)
 	_warning_blend = progress
 	_apply_shake_offset(progress)
 	_apply_visual_look()
-	if _state_time >= shake_duration:
+	if _state_time >= fall_delay:
 		_start_fall()
 
 func _start_fall() -> void:

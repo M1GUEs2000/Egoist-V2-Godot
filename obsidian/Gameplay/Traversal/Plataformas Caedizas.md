@@ -12,7 +12,7 @@ hito: H1
 
 # Plataformas Caedizas
 
-`FallingPlatform` es un `AnimatableBody3D` reutilizable para greybox: suelo que se cae bajo los pies. Colisiona como `World.LAYER_WORLD` y, antes de caer, **tiembla** durante `shake_duration`.
+`FallingPlatform` es un `AnimatableBody3D` reutilizable para greybox: suelo que se cae bajo los pies. Colisiona como `World.LAYER_WORLD` y, antes de caer, **tiembla** durante `fall_delay`.
 
 Es la hermana de [[Plataformas Moviles]] en el mismo lugar del vocabulario —plataforma de greybox, escena propia, todo el tuning en el Inspector— pero resuelve la fantasia contraria: la movil te lleva, la caediza te apura.
 
@@ -31,7 +31,7 @@ El modo se resuelve en cada frame `IDLE`, no al restaurar, para que valga igual 
 
 ## El temblor es el contrato
 
-La ventana entre pisar y caer es lo unico que separa una trampa legible de una injusta. `shake_duration` es tiempo de reaccion, no decoracion: en 0 la plataforma se suelta en el mismo frame que la pisas y no hay nada que leer.
+La ventana entre pisar y caer es lo unico que separa una trampa legible de una injusta. `fall_delay` es tiempo de reaccion, no decoracion: en 0 la plataforma se suelta en el mismo frame que la pisas y no hay nada que leer.
 
 El temblor lo hace la **mesh, no el cuerpo**. El jugador parado encima no se sacude ni se despega del suelo mientras dura el aviso; la colision se queda quieta en su lugar. Lo que cae despues si es el cuerpo entero. Por eso subir `shake_amplitude` no empuja a nadie: es amplitud visual pura.
 
@@ -56,7 +56,7 @@ Al desaparecer, el cuerpo **regresa a su lugar escondido** en vez de quedarse hu
 | Export | Funcion |
 |---|---|
 | `activation` | `TOUCH` espera la pisada del jugador; `ALWAYS` se cae sola. |
-| `shake_duration` | Segundos entre el disparo y la caida. |
+| `fall_delay` | Segundos entre el disparo y la caida: con `TOUCH`, cuanto tarda en soltarse desde que la pisas. |
 | `fall_gravity` | Aceleracion de la caida, en m/s2. |
 | `fall_depth` | Metros que cae antes de desaparecer. |
 | `shake_amplitude` | Metros de desplazamiento de la mesh en el pico del temblor. |
