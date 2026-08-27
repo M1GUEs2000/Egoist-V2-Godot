@@ -6,7 +6,7 @@ tags:
   - sistema
   - ia
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -17,9 +17,9 @@ IA cubre percepcion, decision, movimiento enemigo y seleccion de ataque.
 ## Motor de decision: LimboAI
 
 > [!important] Backend unico
-> El motor de decision es [[Integraciones|LimboAI]] (BT + HSM), validado en engine el 2026-07-13. **Todo trabajo nuevo de IA se hace sobre el arbol de LimboAI**: hojas `BTAction` / `BTCondition` en `enemies/ai/tasks/`, blackboard en `EnemyAIBlackboard` y forma del arbol en `EnemyLimboTreeBuilder`. La FSM manual de `GroundedEnemy` (`use_simple_fsm`) queda solo como red de seguridad si el GDExtension no carga: no se le agregan comportamientos nuevos.
+> El motor de decision es [[Integraciones|LimboAI]] (BT + HSM), validado en engine el 2026-07-13. **Todo trabajo nuevo de IA se hace sobre el arbol de LimboAI**: hojas `BTAction` / `BTCondition` en `enemies/ai/tasks/`, blackboard en `EnemyAIBlackboard` y forma del arbol en `EnemyLimboTreeBuilder`. La FSM manual de `GroundedEnemy` se retiro (2026-08-27): sin `use_simple_fsm`, `ai_backend` ni el enum `AIBackend`. Si el GDExtension de LimboAI no carga, el enemigo simplemente no decide nada — ya no hay red de seguridad.
 
-El backend se elige con `ai_backend` (`LIMBO` por default). El arbol corre en un `BTPlayer` en modo manual, tickeado desde `_physics_process`. `GroundedEnemy` sigue siendo el glue: percepcion, target, cadencia de ataque y los gates del evade viven ahi, y el arbol los consume via los metodos `limbo_*`.
+El arbol corre en un `BTPlayer` en modo manual, tickeado desde `_physics_process`. `GroundedEnemy` sigue siendo el glue: percepcion, target, cadencia de ataque y los gates del evade viven ahi, y el arbol los consume via los metodos `limbo_*`.
 
 ## Arquitectura y spec
 
@@ -98,7 +98,6 @@ La intencion por nivel (`PASSIVE`, `REACTIVE`, `AGGRESSIVE`, `ULTRA_AGGRESSIVE`)
 
 - Tuning por escena de rangos, cooldowns, vision y homing (los valores son de primer pase).
 - Validar seleccion melee/ranged por distancia.
-- **Retirar el fallback FSM** de `GroundedEnemy` (`use_simple_fsm` + las ramas `_update_fsm` / `_process_*`), dejando el arbol como unico camino.
 - Implementar (o borrar del enum si se descartan) `ATTACK_GROUP` (coord/director, H3+), `DEFEND` (decide; el receptor del telegraph ya escribe `incoming_attack_until`, H2), `CALL_HELP` (coord ligera, H2). Ver [[Comportamientos]].
 
 ## Pendiente diferido

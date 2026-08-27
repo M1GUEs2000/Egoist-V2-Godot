@@ -1,7 +1,6 @@
 IA de enemigos: el motor de decision es LimboAI (BT + HSM), addon en `addons/limboai/`.
-Es el backend unico — todo comportamiento nuevo se escribe como hoja del arbol. La FSM de
-`GroundedEnemy` (`use_simple_fsm`) queda solo como fallback si el GDExtension no carga, y
-esta pendiente de retirar.
+Es el backend unico — todo comportamiento nuevo se escribe como hoja del arbol. La FSM
+manual de `GroundedEnemy` se retiro; sin LimboAI cargado el enemigo no decide nada.
 
 - `EnemyAIBlackboard`: estado compartido e intent contract (la decision emite intent, la
   locomocion lo ejecuta).

@@ -19,8 +19,6 @@ enum AIState {
 	HIDE,
 }
 
-enum AIBackend { FSM, LIMBO }
-
 ## Cono de trayectoria del telegraph: dot minimo entre la direccion del swing y la direccion
 ## hacia el enemigo. Generoso porque la mano orbita al player y el arco del swing es ancho.
 const EVADE_TRAJECTORY_DOT := 0.25
@@ -47,10 +45,6 @@ const ALL_STATE_FLAGS := (
 	| (1 << AIState.HIDE)
 )
 
-## Fallback: solo corre si el backend LimboAI no pudo cargar su arbol (GDExtension ausente).
-@export var use_simple_fsm := true
-## Motor de decision. LIMBO es el backend de trabajo; FSM queda como red de seguridad.
-@export_enum("FSM", "LIMBO") var ai_backend: int = AIBackend.LIMBO
 @export var chase_delay_after_world_switch := 1.0
 @export_flags("IDLE", "ROAM", "ACTIVITY", "ALERT", "CHASE", "GUARD", "SEARCH", "ATTACK_MELEE", "ATTACK_RANGED", "ATTACK_GROUP", "EVADE", "DEFEND", "CALL_HELP", "FLEE", "HIDE") var allowed_state_flags := ALL_STATE_FLAGS
 @export var passive_remembers_attackers := false
@@ -162,12 +156,7 @@ func _physics_process(delta: float) -> void:
 	_update_reactive_opening_attack(effective_hostility)
 	_sync_blackboard()
 	_update_attack_cadence()
-	if ai_backend == AIBackend.LIMBO:
-		if _tick_limbo(delta):
-			return
-	if not use_simple_fsm:
-		return
-	_update_fsm(delta, effective_hostility)
+	_tick_limbo(delta)
 
 func start_combo_attack(preferred_state := AIState.ATTACK_MELEE) -> void:
 	if locomotion != null and locomotion.is_busy:
@@ -358,40 +347,6 @@ func react_to_enemy_attack(attacker: Node) -> void:
 	if _base_hostility == Hostility.PASSIVE:
 		_passive_provoked_until = World.now() + _memory_for_hostility(Hostility.PASSIVE)
 
-func _update_fsm(delta: float, effective_hostility: int) -> void:
-	blackboard.clear_intent()
-	var target := perception.target
-	var attack_range := _engage_radius()
-	if _any_attacking():
-		_change_state(_active_attack_state())
-		face_target_committed(delta)
-		return
-	if _should_flee(target, effective_hostility):
-		_process_flee(delta, target)
-		return
-	if _evade_window_active():
-		_change_state(AIState.EVADE)
-		blackboard.evade_from(_evade_from, _evade_speed())
-		execute_ai_intent(delta)
-		return
-	if target == null:
-		_process_no_target(delta, effective_hostility)
-		return
-	if perception.is_alerted():
-		_change_state(_fallback_state(AIState.ALERT))
-		face_current_target()
-		return
-	if perception.can_see_target:
-		if attack_range > 0.0 and perception.within(attack_range):
-			_process_engage(delta, target, _max_attack_range())
-		else:
-			_process_chase(delta, target, effective_hostility)
-		return
-	if perception.is_searching():
-		_process_search(delta, effective_hostility)
-	else:
-		_process_no_target(delta, effective_hostility)
-
 ## Registra los ataques que la IA puede usar. `AttackLoadout` (si existe) filtra por familia: un
 ## ataque no registrado nunca recibe `try_attack`, asi que su Hitbox jamas prende (queda inerte).
 ## Ademas se le apaga la malla — un enemigo solo-ranged no pasea con una espada colgando.
@@ -526,16 +481,6 @@ func _should_flee(target: Node3D, effective_hostility: int) -> bool:
 	if not _flee_requested or target == null:
 		return false
 	return _state_allowed(AIState.FLEE)
-
-func _process_flee(delta: float, target: Node3D) -> void:
-	if _state_allowed(AIState.HIDE) and _hide_unlocked and not perception.can_see_target:
-		_change_state(AIState.HIDE)
-		blackboard.hold()
-		execute_ai_intent(delta)
-		return
-	_change_state(AIState.FLEE)
-	blackboard.flee_from(target.global_position)
-	execute_ai_intent(delta)
 
 func _process_no_target(delta: float, effective_hostility: int) -> void:
 	if _flee_requested and _hide_unlocked and _state_allowed(AIState.HIDE) \
@@ -675,8 +620,8 @@ func _evade_window_active() -> bool:
 	return now >= _evade_starts_at and now < _evade_ends_at
 
 ## Al cerrar un combo sortea la pausa antes del proximo: la ventana en la que el enemigo rodea
-## en vez de re-atacar. La transicion true→false de _any_attacking se detecta en el tick (no en
-## _update_fsm) para que la cadencia valga igual con el backend LIMBO.
+## en vez de re-atacar. La transicion true→false de _any_attacking se detecta en el tick, fuera
+## del arbol de LimboAI, para que la cadencia valga sin importar que hoja este corriendo.
 func _update_attack_cadence() -> void:
 	var attacking := _any_attacking()
 	if _was_attacking and not attacking:
