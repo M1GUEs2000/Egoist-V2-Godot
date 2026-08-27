@@ -674,12 +674,11 @@ func _setup_limbo_backend() -> void:
 	_bt_player.call("restart")
 	_limbo_ready = true
 
-func _tick_limbo(delta: float) -> bool:
+func _tick_limbo(delta: float) -> void:
 	if not _limbo_ready or _bt_player == null:
-		return false
+		return
 	blackboard.clear_intent()
 	_bt_player.call("update", delta)
-	return true
 
 func _best_attack_state_for_range(distance: float) -> AIState:
 	var melee := _select_attack(distance, AIState.ATTACK_MELEE)
