@@ -6,7 +6,7 @@ tags:
   - vfx
   - combate
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -160,9 +160,11 @@ Dos que se calibran contra otra cosa y no a ojo:
   switch). Tiene que ser mayor que lo que la punta recorre en un frame a pleno swing — si no, se
   corta sola a mitad de golpe — y menor que el salto del dash.
 
-## Pendiente H1
+## Verificacion
 
-- **Tunear jugando.** Los valores de hoy son un punto de partida, no una decision de feel.
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27).
+
+## Pendiente H1
 - El azul/rojo de la hoja convive con un glow de carga naranja (`WeaponBase.charge_glow_color`): son
   dos vocabularios distintos, decidir cual manda. El rojo de barra si esta alineado con las motas de
   sweet spot (`SwordTuning.sweet_spot_particle_color`), que ya eran rojas.

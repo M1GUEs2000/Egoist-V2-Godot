@@ -6,7 +6,7 @@ tags:
   - sistema
   - brazo
 status: active
-system_status: E3
+system_status: E4
 hito: H2
 ---
 

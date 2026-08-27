@@ -79,6 +79,9 @@ pero no son exclusivos de el — quedarse en el vivo sigue dando progreso real. 
 - `WorldScan` + `WorldScanTuning`
 - `GridMapWorldBurn` (afiliacion de los tiles de un `GridMap`, ver abajo)
 - `terrain_world_burn.gdshaderinc` (filo del fuego sobre el terreno de Terrain3D, ver abajo)
+- `WorldBurnPaint` (helper estatico que viste las meshes de una pieza simple con `world_burn`; lo
+  comparten `MovingPlatform`, `FallingPlatform` y `SpikeWall` para elegir mundo y quemarse con el
+  switch, ver [[Plataformas Moviles]] y [[Plataformas Caedizas]])
 
 ## Triggers
 

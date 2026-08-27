@@ -9,7 +9,7 @@ tags:
   - combate
   - brazo
 status: active
-system_status: E3
+system_status: E4
 hito: H2
 ---
 
@@ -48,6 +48,13 @@ resuelve la direccion contra el facing del jugador y pide `request_mover()` a lo
 hang de cada golpe sale de `float_duration`/`float_fall_scale` dentro de ese mismo `MoverSettings`
 (un Mover con `distance = 0` corre un frame y detona su Floater al terminar, ver
 `combat/mover.gd`). Ver [[Mover y Floater]] y [[Plan Autoridad Vertical]].
+
+**VFX**: `ArmTuning` trae un aura permanente colgada del hombro izquierdo (`vfx_scene`, hueso
+`clavicle_l`) y un zarpazo propio al conectar (`hit_vfx_scene`, el mismo tajo de la Espada pero en
+X y en paleta morado/azul, con `hit_vfx_inset` para que se vea metido en el cuerpo golpeado y no
+pegado al borde). Tinte de color opcional (`vfx_tint` + `vfx_primary_color`/`vfx_secondary_color`)
+sobre efectos que expongan esos parametros (packs Binbun). Implementado, sin nota de feel propia
+todavia.
 
 El resto de esta nota (brazo cargado, sostenimiento aereo con agarre del enemigo, golpe a objetos)
 es diseño a futuro, todavia no implementado.

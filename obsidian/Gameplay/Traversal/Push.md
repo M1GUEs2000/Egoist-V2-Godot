@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -133,6 +133,10 @@ El slide de push del enemigo es independiente del `bump_velocity` del jugador. E
 - **Interrupcion por golpe:** un nuevo golpe que aplique puise rompe el push activo. `_end_push()` se llama, el enemigo queda en el aire, y el nuevo ataque toma control.
 - **Ragdoll intermedio:** durante el ragdoll, el `_tick_push_floor_slide` (variante RigidBody) aplica la misma deceleracion de push. Si un `launch` interrumpe el ragdoll, el push anterior se pierde y el nuevo ataque toma control.
 - **World switch:** si el enemigo cambia de mundo durante el push, pierde colision activada (`collision_layer = 0`) y el arco simplemente no avanza. Al reactivarse, continua desde donde quedo.
+
+## Verificacion
+
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27).
 
 ## Relacionado
 

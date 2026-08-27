@@ -7,7 +7,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E1
+system_status: E4
 hito: H1
 ---
 
@@ -183,12 +183,11 @@ Sin pooling a proposito (marcado `# ponytail:` en el nodo): con un solo mesh el 
 todavia no se paga. Si el personaje de H3 llega partido, ahi entra reusar
 `bake_mesh_from_current_skeleton_pose(existing)`.
 
-## Pendiente H1
+## Verificacion
 
-- **Aprobar jugando las cinco fuentes.** Nada de esto se vio en movimiento; los valores son un primer
-  disparo. El orden para tunear cada perfil: `body_fill` (que lea como silueta), despues
-  `active_time`/`snapshot_interval` (cuantas), despues `fade_time` (largo de la cola), y al final el
-  escalon del sweet spot en el de combate.
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27) en las cinco fuentes.
+
+## Pendiente H1
 - **El sprint es el riesgo de costo**: es el que mas rato esta encendido (ver arriba). Y ahora es
   ademas la señal PRINCIPAL de la carrera —la cinta que competia con el se elimino (ver [[Sprint]])—,
   asi que si no se lee bien no queda un respaldo detras.

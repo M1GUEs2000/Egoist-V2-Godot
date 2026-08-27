@@ -26,10 +26,11 @@ Esta nota es el indice del sistema. El detalle vive en una subnota por modulo o 
 | Dash / airdash | `PlayerDash` | E3 | [[Dash y Airdash]] |
 | Launcher / aire | `PlayerLauncher` | E2 | [[Launcher y Aire]] |
 | Momentum por bump | `Player.bump()`, `Player.clamp_max_speed()` | E2 | [[Momentum y Bump]] |
-| Wall slide / wall jump | `PlayerWallSlide`, `WallImpulseSurface` | E2 | [[Wall Slide y Wall Jump]] |
+| Wall slide / wall jump | `PlayerWallSlide`, `WallImpulseSurface` | E4 | [[Wall Slide y Wall Jump]] |
 | Floor slide (plataforma + regulador) | `PlayerFloorSlide`, `FloorSlideSurface`, `FloorSlideTuning` | E2 | [[Floor Slide]] |
 | Plataformas móviles | `MovingPlatform` + `WorldMembership`, `WorldBurnPaint` | E1 | [[Plataformas Moviles]] |
 | Plataformas caedizas | `FallingPlatform` + `WorldMembership`, `WorldBurnPaint` | E1 | [[Plataformas Caedizas]] |
+| Push (empuje en arco a enemigos) | `PushSettings` | E4 | [[Push]] |
 | Rebote en enemigos | `PlayerEnemyBounce` | E1 | [[Rebote en Enemigos]] |
 | Reset aereo por kill / carga | `PlayerAirKillReset` | E3 | [[Reset Aereo por Kill]] |
 | World switch | `WorldManager`, `WorldMembership`, `WorldSwitchTrigger`, `ActionWorldSwitchModifier` | E2 | [[World Switch]] |

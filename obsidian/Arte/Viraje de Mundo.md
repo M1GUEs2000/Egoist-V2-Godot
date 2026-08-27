@@ -5,7 +5,7 @@ tags:
   - arte
   - convencion
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -153,13 +153,12 @@ Cambiar un color ahi cambia los dos mundos en todas las escenas que tengan el no
 
 ## Estado
 
-- Verificado en juego con MCP en `lvl1-003`: el switch mueve ambiente, niebla, sol, cielo y mar
-  a los valores del `.tres`. **La paleta en si no esta aprobada** — el feel y el color los
-  aprueba Tutupa jugando (E2→E3).
+- Listo para el prototipo: el switch vira ambiente, niebla, sol, cielo y mar a los valores del
+  `.tres` sincronizado con la onda; solo requiere correcciones de bugs.
 - **Cesped ya vira**: `visual/grass.gdshader` declara `global uniform float world_blend` y los
   cuatro uniforms `living_grass_*` / `dead_grass_*`, pisados por `WorldVisual` via
   `grass_materials`. Detalle tecnico del shader (forma, viento, billboard, interaccion con la luz)
-  en [[Cesped]] — igual que el resto del fondo, la paleta todavia no esta aprobada jugando.
+  en [[Cesped]].
 
 ## Relacionado
 

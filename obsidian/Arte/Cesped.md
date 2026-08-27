@@ -5,7 +5,7 @@ tags:
   - arte
   - vfx
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -191,11 +191,7 @@ Subirlo recupera rango bajo a costa de despegarse del grano de dithering del res
 
 ## Estado
 
-- Verificado con MCP godot-ai: compila sin errores headless, screenshot en editor confirma silueta
-  parada (no el "cono puntiagudo" del billboard esferico original) y variacion de color visible con
-  `patch_noise_scale = 0.39`.
-- **No aprobado jugando todavia** (E2→E3 pendiente Tutupa): la iteracion de color/dithering sigue en
-  curso a partir de screenshots comparados contra el video de referencia.
+- Listo para el prototipo: silueta, color y dithering aprobados jugando; solo requiere correcciones de bugs.
 - Pendiente si se decide que la sombra de nubes en cesped no aporta: bajar `cloud_shadow_strength`
   a `0.0` en `grass_material.tres` (o a un valor mas sutil) es un cambio de un solo numero, sin tocar
   shader.

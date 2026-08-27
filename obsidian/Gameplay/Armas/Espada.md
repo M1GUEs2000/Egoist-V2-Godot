@@ -6,7 +6,7 @@ tags:
   - arma
   - combate
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -155,14 +155,11 @@ Ademas, cada tramo tiene su **bono % de dano con RT**, hoy en `0` (RT pega igual
 
 El vuelo y dano del proyectil siguen compartidos bajo `tap_x_meter_projectile_*`, pero el disparo es un beat de la secuencia (`AttackStep.fires_projectile` + `projectile_at`) y no el cierre de un recorrido: asi se puede declarar "sale en el segundo golpe de los tres que agrega RT" y desprenderlo a mitad del swing. La forma visual/hitbox vive en `tap_x_meter_projectile_scene` (`vfx_sword_slash.tscn`): es una onda de corte procedural con `Projectile`, no una esfera creada por codigo. Lo que la onda le hace al cuerpo que impacta vive en el perfil del paso, a mano y sin porcentajes — es lo unico del perfil que no le pertenece a ninguno de los dos cuerpos del swing. Son dos slots **alternativos**, uno por variante: el terrestre eleva con `rt_projectile_enemy_mover` y el aereo manda a volar con `rt_projectile_enemy_pusher`, que empuja en la direccion en que viajaba la onda. Los dos en `null` conservan el proyectil y desactivan solo su reaccion. Ver [[Mover y Floater]] y [[Push]].
 
-## Pendiente H1
+## H1 — aprobado jugando (2026-08-27)
 
-- Tunear los bonos de RT jugando: son la traduccion literal de los perfiles viejos, no una decision de feel.
-- Re-tunear el dano de todo gesto de mas de un paso con `damage_scale`. Al pasar a "un paso = un golpe" el dano de cada cadena se multiplico por su cantidad de golpes.
-- Tunear `sword_tuning.tres`.
-- Validar que hold no dispare tap si se decide carga exclusiva.
-- Confirmar dano distinto por golpes finales/cargados.
-- Probar reset aereo por kill con [[Reset Aereo por Kill]].
+Los bonos de RT, el dano por `damage_scale` de cada gesto multi-paso, `sword_tuning.tres`, el hold
+vs tap, el dano de golpes finales/cargados y el reset aereo por kill ([[Reset Aereo por Kill]])
+pasaron playtest de Tutupa. Lo que quede de aca en mas son bugs puntuales, no dudas de feel.
 
 ## Relacionado
 

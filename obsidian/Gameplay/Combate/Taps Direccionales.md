@@ -7,7 +7,7 @@ tags:
   - combate
   - input
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 

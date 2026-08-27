@@ -6,7 +6,7 @@ tags:
   - combate
   - animacion
 status: active
-system_status: E1
+system_status: E4
 hito: H1
 ---
 

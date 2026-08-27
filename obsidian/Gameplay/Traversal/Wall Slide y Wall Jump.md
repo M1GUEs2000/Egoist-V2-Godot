@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E4
 hito: H1
 ---
 
@@ -132,7 +132,8 @@ Chequeos de regresion: `world/wall_slide_probe.tscn` (cae pegado a una pared pid
 
 Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`.
 
-Estado **E3** *(2026-08-17)*: rampa, rangos absolutos, angulo de arranque, freno hacia atras y rebote por rangos aprobados jugando. Lo que queda es iterar valores como ajuste fino, no buscar la direccion del feel.
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27), sobre la base aprobada el
+2026-08-17 (rampa, rangos absolutos, angulo de arranque, freno hacia atras y rebote por rangos).
 
 ## Relacionado
 

@@ -9,7 +9,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E3
+system_status: E4
 hito: H2
 ---
 
@@ -41,7 +41,7 @@ el mismo tap y se resuelven por prioridad (enemigo → interactuable en area →
   corto (`ArmTuning.traversal_cooldown_duration`, default 1s) para no encadenar bloques verdes
   en teletransportes instantaneos seguidos.
 
-*(pendiente de probar en engine — no corrio headless ni se jugo todavia)*
+*(aprobado jugando, 2026-08-27)*
 
 ## Intencion
 

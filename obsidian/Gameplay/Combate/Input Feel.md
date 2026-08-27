@@ -6,7 +6,7 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E3
+system_status: E4
 hito: H1
 ---
 
@@ -34,9 +34,10 @@ buffer), el arma lee lo que el jugador sostuvo de verdad y no los hasta 0.15s ex
 tardo en ejecutarse — si no, soltar al ras de un umbral regalaba un nivel segun que tan
 ocupado estuviera el player.
 
-## Pendiente
+## Verificacion
 
-- Tunear ventanas jugando, no desde teoria.
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27). Buffer, hold threshold y ventanas
+de encadenado quedaron validados en el motor, no solo en teoria.
 
 ## Decidido
 

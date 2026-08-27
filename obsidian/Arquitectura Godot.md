@@ -23,7 +23,7 @@ Godot V2 es la version activa y la unica fuente de verdad tecnica.
 | Fisica | Jolt Physics |
 | Lenguaje | GDScript tipado estatico |
 | Entrada | `[input]` en `project.godot` |
-| Camara | `CameraRig`, proyeccion ortogonal, pitch 30, yaw 45, distance 18 |
+| Camara | `CameraRig`, proyeccion ortogonal (ver [[Camara]] para los valores vigentes en `camera_tuning.tres`) |
 | Datos tuneables | `Resource` + `.tres` en `data/` |
 | Integracion IA | LimboAI v1.1.1 (`addons/limboai/`): unico motor de decision de enemigos |
 

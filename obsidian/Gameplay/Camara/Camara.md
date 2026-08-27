@@ -6,7 +6,7 @@ tags:
   - sistema
   - camara
 status: active
-system_status: E3
+system_status: E4
 hito: H1
 ---
 
@@ -20,8 +20,8 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
 
 | Pieza | Modulos | Estado | Nota |
 |---|---|---|---|
-| Follow isometrico + rotacion por stick | `CameraRig` (`visual/camera_rig.gd`) | E3 | Esta nota |
-| Tuning | `CameraTuning` (`data/camera_tuning.gd`, instancia `data/camera_tuning.tres`) | E3 | Esta nota |
+| Follow isometrico + rotacion por stick | `CameraRig` (`visual/camera_rig.gd`) | E4 | Esta nota |
+| Tuning | `CameraTuning` (`data/camera_tuning.gd`, instancia `data/camera_tuning.tres`) | E4 | Esta nota |
 
 ## Comportamiento
 
@@ -61,7 +61,7 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   que las pausas en los extremos no devuelven la camara al stick. Al soltarse el stick vuelve a
   mandar desde donde la camara quedo, sin salto.
   Solo en el **cuelgue**: girando de un tubo o una esquina el recorrido dura decimas y lo resuelve el
-  `snap_behind` de la pieza. *(implementado, pendiente de probar jugando)* *(2026-08-24)*
+  `snap_behind` de la pieza. *(aprobado jugando, 2026-08-24)*
 - **Encuadre de wall slide**: mientras el jugador esta pegado a una pared (ver
   [[Wall Slide y Wall Jump]]) el stick deja de rotar la camara y el yaw se calcula desde la
   normal del muro, corrido `wall_slide_yaw_offset` grados hacia el lado que el jugador va
@@ -119,6 +119,33 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   `CameraVerticalZone` (`visual/camera_vertical_zone.gd`, Area3D en capa jugador) apila un tope
   distinto por area via `CameraRig.push_vertical_limit`/`pop_vertical_limit` (grupo `"camera_rig"`);
   zonas anidadas usan la mas reciente. *(2026-07-19)*
+- **FOV de sprint**: al cobrar un boost de sprint el FOV se abre un pulso proporcional al bonus
+  (`sprint_fov_bonus` del `PlayerTuning`), con entrada seca (`sprint_fov_impact_seconds`) y salida
+  mas lenta (`sprint_fov_release_seconds`). Encadenar otro boost antes de que se apague reinicia el
+  pulso (`sprint_fov_retrigger_reset_seconds`) para que cada impacto se lea aunque el sprint ya
+  estuviera pleno. Mientras dura un block boost el FOV sigue la barra restante en vez del pulso. Es
+  feedback visual puro: no toca la mecanica de sprint.
+- **Altura manual**: `camera_up`/`camera_down` corren la camara en Y sin mover el punto de mira
+  (`manual_height_offset`, topado por `manual_height_limit`). Al soltar el input, si el jugador
+  sigue quieto `manual_height_return_delay` segundos, la camara vuelve sola al encuadre base a
+  `manual_height_return_speed`. Compatible con lock-on y con el foco de pared (se suma encima).
+- **Latigazo al agarrar** (`grab_whip_*`): al engancharte a un `ArmGrabPoint` el agarre te frena en
+  seco; la camara sigue la inercia de ese frenazo saliendo hacia donde ELLA venia yendo
+  (`_follow_heading`, no la direccion del jugador) y vuelve. Ida corta y seca
+  (`grab_whip_out_seconds`), regreso largo (`grab_whip_return_seconds`) — esa asimetria es lo que
+  se lee como latigazo y no como un paneo. El alcance escala con la velocidad de llegada, entre
+  `grab_whip_min_distance`/`grab_whip_max_distance` segun `grab_whip_min_speed`/`grab_whip_max_speed`.
+  No dispara en los tubos (`ArmBar`): ahi no hay frenazo, seguis en movimiento colgado.
+- **Shake**: `CameraRig.add_trauma()`/`request_shake()` acumulan trauma (0-1, tope 1, aditivo) que
+  decae solo (`shake_decay`, exponencial: la duracion no depende de la fuerza del pedido) y se
+  aplica como ruido Simplex a la posicion LOCAL de la `Camera3D` hija (nunca al rig, para no
+  realimentar el damping). `shake_amplitude` es la base en metros; cada fuente pide un porcentaje de
+  eso — hoy `WeaponBase._on_hit` pide `shake_attack_hit_strength` al conectar un golpe, y
+  `AttackGlue._push_target` pide `shake_push_strength` (o `shake_push_empowered_strength` si el
+  golpe salio potenciado por RT/cargado/sweet spot) al empujar a alguien, jugador incluido.
+- **Snap de yaw** (`yaw_snap_steps`): si es mayor a 0, el stick deja de rotar libre y salta de a
+  `360/yaw_snap_steps` grados por pulsacion (0 = giro libre, como antes). Al soltar lock-on o wall
+  slide la camara vuelve sola a la esquina mas cercana.
 - **Foco de evento**: `CameraRig.focus_on_node(node, travel_seconds, hold_seconds)` te muestra algo
   del mundo que acaba de responderte y vuelve sola. **La camara no viaja hasta el objeto: GIRA en
   torno al jugador** hasta quedar de espaldas a el, que es lo que lo pone en el centro de la
@@ -148,67 +175,86 @@ Acciones nuevas en `project.godot`:
 
 ## Tuneables (`camera_tuning.tres`)
 
+> [!warning] Tabla vs `.tres`
+> Los valores "Default" de abajo son los del script (`data/camera_tuning.gd`); el `.tres` solo
+> guarda lo que alguien ya toco. Confirmar siempre contra `data/camera_tuning.tres` antes de asumir
+> que algo esta tuneado — un campo ausente ahi corre con el default del script sin que se note.
+
 | Campo | Rol |
 |---|---|
-| `pitch` | Inclinacion isometrica fija |
-| `center_yaw` | Yaw de reposo (centro de la rotacion libre) |
-| `distance` | Distancia camara-target en modo libre |
-| `damping` | Suavizado del follow de posicion |
-| `yaw_speed` | Velocidad de giro mientras se sostiene el stick (grados/seg), libre y sin recentrado |
-| `input_deadzone` | Zona muerta del eje del stick |
-| `lock_focus_weight` | Con lock activo, cuanto se corre el punto de mira del jugador hacia el target (0=jugador, 1=target) |
-| `lock_zoom_min_distance` / `lock_zoom_max_distance` | Con lock activo, rango de distancia de la camara (zoom in/out) segun separacion jugador-target (ver [[Lock On]]) |
-| `lock_zoom_near_separation` / `lock_zoom_far_separation` | Separacion (metros) que mapea a `lock_zoom_min_distance`/`lock_zoom_max_distance` |
+| `pitch` | Inclinacion isometrica fija. Default 30 |
+| `center_yaw` | Yaw de reposo (centro de la rotacion libre). Default 45 |
+| `distance` | Distancia camara-target en modo libre. Default 18 |
+| `damping` | Suavizado del follow de posicion. Default 5 |
+| `orthographic_size` | Tamano vertical del encuadre ortogonal (zoom); 0 = conserva el `size` de la `Camera3D` de la escena. Default 0 |
+| `yaw_snap_steps` | Posiciones equidistantes a las que salta el stick; 0 = giro libre, N = salto de `360/N` grados por pulsacion (ej. 4 = esquinas isometricas). Default 0 |
+| `yaw_speed` | Velocidad de giro mientras se sostiene el stick (grados/seg) en modo libre, sin recentrado. Default 90 |
+| `input_deadzone` | Zona muerta del eje del stick. Default 0.2 |
+| `manual_height_limit` | Cuanto puede subir/bajar la camara en Y con `camera_up`/`camera_down` sin mover el punto de mira. Default 4 |
+| `manual_height_speed` | Velocidad (m/s) del ajuste manual de altura. Default 6 |
+| `manual_height_return_delay` | Segundos quieto antes de que la altura manual vuelva sola al encuadre base. Default 1 |
+| `manual_height_return_speed` | Velocidad (m/s) con que la altura manual recupera el encuadre base. Default 12 |
+| `sprint_fov_impact_seconds` | Duracion de la apertura de FOV al cobrar sprint. Default 0.16 |
+| `sprint_fov_release_seconds` | Duracion del regreso a FOV normal al soltar. Default 0.22 |
+| `sprint_fov_retrigger_reset_seconds` | Cierre rapido a FOV base al encadenar otro bloque antes de reabrir. Default 0.07 |
+| `lock_focus_weight` | Con lock activo, cuanto se corre el punto de mira del jugador hacia el target (0=jugador, 1=target). Default 0.5 |
+| `lock_zoom_min_distance` / `lock_zoom_max_distance` | Con lock activo, rango de distancia de la camara (zoom in/out) segun separacion jugador-target (ver [[Lock On]]). Default 10 / 20 |
+| `lock_zoom_near_separation` / `lock_zoom_far_separation` | Separacion (metros) que mapea a `lock_zoom_min_distance`/`lock_zoom_max_distance`. Default 3 / 15 |
 | `vertical_follow_limit` | Tope en metros del seguimiento vertical (<=0 = sin tope). Default 10 |
 | `vertical_recover_speed` | Velocidad (m/s) con que el encuadre vuelve a alcanzar al jugador pasado el tope. 0 = tope sin retorno. Default 8 |
-| `wall_slide_frame_enabled` | Interruptor del encuadre de wall slide; false deja el yaw como lo dejo el jugador |
+| `wall_slide_frame_enabled` | Interruptor del encuadre de wall slide; false deja el yaw como lo dejo el jugador. Default true |
 | `wall_slide_yaw_offset` | Grados desde la normal con recorrido lateral. 0 = detras del jugador con la pared de frente; 90 = pared de canto. Default 45 |
 | `wall_slide_vertical_yaw_offset` | Grados desde la normal con movimiento vertical seco (90 = vista 2D). Igualarlo a `wall_slide_yaw_offset` desactiva la apertura. Default 90 |
 | `wall_slide_motion_min_speed` | Rapidez (m/s) sobre la pared por debajo de la cual el encuadre se sostiene quieto. Default 1 |
 | `wall_slide_yaw_damping` | Suavizado con que la camara se acomoda al encuadre de pared. Default 4 |
 | `wall_focus_enabled` | Interruptor del foco en agarres del Brazo durante wall slide. Default true |
-| `wall_focus_range` | Desde cuantos metros la camara empieza a mostrar el agarre. Muy por encima del `interaction_radius` del objeto a proposito: se lo quiere ver mucho antes de poder agarrarlo. Default 30 |
-| `wall_focus_weight_far` | Cuanto se corre el punto de mira hacia el agarre al entrar en rango (0 = detras del jugador). Default 0.2 |
-| `wall_focus_weight_near` | Lo mismo ya encima del objeto (1 = la camara mira al agarre). Que sea mayor que `_far` es lo que hace el recorrido. Default 1.0 |
-| `wall_focus_yaw_offset` | Angulo (grados desde la normal) con que **termina** el encuadre, detras del objeto. Igualarlo a `wall_slide_yaw_offset` deja el angulo quieto y solo desplaza. Default 30 |
-| `wall_focus_max_offset` | Tope en **metros** de cuanto puede alejarse el punto de mira del jugador. 0 = sin tope. Default 8 |
-| `wall_focus_distance` | Distancia de la camara ya encima del agarre. Menor que `distance` = se acerca. Default 10 |
+| `wall_focus_range` | Desde cuantos metros la camara EMPIEZA a detectar el agarre (solo filtro de candidato, no gobierna la velocidad del recorrido). Default 30 |
+| `wall_focus_travel_min_distance` | Piso en metros de la distancia de referencia del recorrido; evita que un agarre enganchado a quemarropa haga el barrido entero en dos frames. Default 6 |
+| `wall_focus_weight_far` / `wall_focus_weight_near` | Cuanto se corre el punto de mira hacia el agarre al arrancar / al terminar el recorrido (0.5 = punto medio entre los dos). Default 0.0 / 0.5 |
+| `wall_focus_yaw_offset` | Angulo (grados desde la normal) con que **termina** el encuadre; 0 = perpendicular a la pared, centrada sobre los dos. Signo decide de que lado si no es 0. Default 0 |
+| `wall_focus_settle_fraction` | Que fraccion final del recorrido ya corre con el encuadre de llegada plantado, en vez de seguir girando hasta el ultimo metro. Default 0.45 |
+| `wall_focus_distance` | Piso de distancia de la camara ya encima del agarre; se aleja mas si hace falta para que entren los dos (`wall_focus_fit_margin`). Default 10 |
+| `wall_focus_fit_margin` | Aire alrededor de jugador+agarre al calcular cuanto tiene que alejarse la camara para que entren los dos (1.0 = pegados al borde). Default 1.3 |
 | `wall_focus_back_tolerance` | Metros por detras del jugador que un agarre sigue contando como "hacia donde voy". Default 5 |
 | `wall_focus_plane_margin` | Cuanto puede despegarse el objeto del plano de la pared y seguir contando como de esa pared. Default 3.5 |
 | `wall_focus_blend_speed` | Que tan rapido entra y sale el efecto (de apagado a pleno en 1/valor segundos). Default 2 |
-| `grab_travel_frame_enabled` | Interruptor del encuadre del viaje colgado. false = colgado de algo que viaja manda el stick, como siempre |
-| `grab_travel_yaw_offset` | Angulo entre el rumbo del viaje y la camara. 0 = detras (el viaje se hunde al fondo), 90 = perfil puro. Default 70 |
+| `grab_travel_frame_enabled` | Interruptor del encuadre del viaje colgado. false = colgado de algo que viaja manda el stick, como siempre. Default true |
+| `grab_travel_yaw_offset` | Angulo entre el rumbo del viaje y la camara. 0 = detras (el viaje se hunde al fondo), 90 = perfil puro. Default 30 |
 | `grab_travel_min_speed` | m/s desde los que el viaje cuenta como viaje. Por debajo el angulo se sostiene. Default 0.5 |
 | `grab_travel_yaw_damping` | Que tan rapido la camara llega al angulo del viaje. Default 3 |
+| `grab_travel_override_hold` | Segundos que el stick sigue mandando tras el ultimo toque antes de que la camara vuelva sola al angulo del viaje. Default 1 |
+| `grab_whip_enabled` | Interruptor del latigazo al engancharte a un `ArmGrabPoint`. Default true |
+| `grab_whip_min_speed` / `grab_whip_max_speed` | Rapidez de llegada (m/s) entre la que el latigazo crece de piso a maximo. Default 4 / 18 |
+| `grab_whip_min_distance` / `grab_whip_max_distance` | Metros que se corre la camara llegando lento / a fondo. Default 0.4 / 2.5 |
+| `grab_whip_out_seconds` | Duracion de la ida (corta y seca — la asimetria con el regreso es lo que se lee como latigazo). Default 0.12 |
+| `grab_whip_return_seconds` | Duracion del regreso (largo, sin apuro). Default 0.8 |
+| `shake_enabled` | Interruptor general del temblor de camara. Default true |
+| `shake_amplitude` | Metros de corrimiento con el trauma al 100%; cada fuente pide un porcentaje de esto. Default 4 |
+| `shake_frequency` | Hz del ruido del temblor; mas alto = vibracion mas nerviosa. Default 20 |
+| `shake_decay` | Velocidad de apagado del trauma (exponencial); gobierna la DURACION, no cambia con la fuerza. Default 8 |
+| `shake_attack_hit_strength` | % de `shake_amplitude` que pide un golpe de arma al conectar. Default 0.02 |
+| `shake_push_strength` | % de `shake_amplitude` que pide cualquier push al empujar a alguien (tambien si te empuja a vos). Default 0.05 |
+| `shake_push_empowered_strength` | % de `shake_amplitude` cuando el push sale potenciado (RT/cargado/sweet spot). Default 0.08 |
 
 ## Pendiente
 
-- Tunear jugando: `yaw_speed` de la rotacion libre y si la falta de recentrado se siente bien.
-- Tunear jugando el encuadre de pared: `wall_slide_yaw_damping` (transicion lateral↔2D) y si el
-  90° pleno aplana demasiado la lectura de profundidad. *(pendiente de probar)*
-- Tunear jugando `vertical_recover_speed`: cuanto tiempo aguanta el jugador fuera de cuadro en una
-  caida larga antes de que la camara ceda. *(pendiente de probar)*
-- **Tunear jugando el foco en agarres — TODO el bloque `wall_focus_*` esta sin aprobar.** Ninguno
-  de esos valores paso por prueba: son defaults puestos al escribirlo, y el `.tres` todavia no los
-  tiene guardados (corren con el default del script hasta que se toque uno con el juego parado).
-  Lo que hay que resolver jugando: si el recorrido de 70° a 30° se lee como un pan o como un
-  latigazo, si `wall_focus_max_offset` 8 alcanza para no perder al jugador en el tramo del medio,
-  y si `wall_focus_range` 30 es demasiado anticipo. *(pendiente de probar)*
-- **Tunear jugando el encuadre del viaje colgado**: si `grab_travel_yaw_offset` 70 es la diagonal
-  correcta o conviene mas cerca del perfil, y si `grab_travel_yaw_damping` 3 entra sin latigazo
-  cuando la plataforma arranca. Falta decidir tambien si un viaje vertical puro deberia inclinar el
-  **pitch** — hoy el encuadre solo toca el yaw y un tramo a plomo se sostiene sin girar.
-  *(pendiente de probar)*
-- **Tunear jugando el giro del foco de evento**: si `camera_focus_travel` (2 s en la
-  [[Plataformas Moviles|plataforma movil]]) se lee como un giro o como un barrido, y si conviene que
-  el pitch tambien se incline hacia el objeto cuando queda muy por encima o por debajo del jugador —
-  hoy el foco solo toca el yaw, asi que apunta en su direccion pero no levanta la vista.
-  *(pendiente de probar)*
-- **Verificar el foco en un agarre montado sobre un muro real.** Los `ArmInteractable` del nivel
-  hoy estan sueltos cerca del spawn, no pegados a una pared, asi que no pasan el filtro de
-  `wall_focus_plane_margin` y el efecto no llega a dispararse. *(pendiente)*
+> [!success] Aprobado jugando (2026-08-27)
+> Todo el bloque de abajo (follow, wall slide, foco en agarres, viaje colgado, foco de evento,
+> shake, latigazo, altura manual, FOV de sprint) paso playtest de Tutupa. Lo que queda son ajustes
+> finos de numeros, no dudas de si la mecanica funciona — coherente con E4 (`system_status`): "solo
+> bugs", no feel sin probar.
+
 - Centro por area: definir el mecanismo (zona/trigger) que varie `center_yaw` segun donde
-  este el jugador.
+  este el jugador. Unico pendiente de diseno real, no de tuning.
+- **Decidir si usar `yaw_snap_steps`**: hoy en 0 (giro libre). Si Areas termina pidiendo lectura
+  por esquinas isometricas fijas, este campo ya esta implementado para eso.
+- Afinar numeros si hace falta: `yaw_speed`, `wall_slide_yaw_damping`, `vertical_recover_speed`,
+  `wall_focus_*` (rango, fit margin), `grab_travel_yaw_offset`/`grab_travel_yaw_damping`,
+  `shake_*_strength`/`shake_decay`/`shake_frequency`, `grab_whip_*`, `manual_height_*`,
+  `sprint_fov_*`. Ninguno esta guardado todavia en `camera_tuning.tres` — corren con el default
+  del script hasta que se toque uno con el juego parado.
+- Verificar el foco en un agarre montado sobre un muro real fuera del spawn (los `ArmInteractable`
+  del nivel de prueba hoy estan sueltos, no pegados a una pared).
 
 ## Relacionado
 

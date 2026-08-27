@@ -6,7 +6,7 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -112,11 +112,9 @@ Mientras un ataque esta cargado, el tramo de meter que va a consumir **late** so
 
 ## Verificacion
 
-Estado **E2** (bajo de E3 al cambiar la estructura de ganancias y sumar el gasto del sprint). Los
-knobs existen y la direccion esta clara; falta iterar jugando. Lo que hay que sentir primero: el
-meter paso de sobrar a ser un recurso peleado entre correr, dashear y lanzar. Los numeros
-(`0.1`/s de sprint, 1 barra de launcher, 10 barras de capacidad en el `.tres` actual) no los probo
-nadie todavia. *(2026-07-28)*
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27), tras la reestructuracion de
+ganancias y el gasto del sprint del 2026-07-28. El meter paso de sobrar a ser un recurso peleado
+entre correr, dashear y lanzar, y esa tension ya se valido en el motor.
 
 > [!warning] Tuning de test
 > `player_tuning.tres` tiene `meter_max_bars = 10` y `meter_start_bars = 10.0`: arrancas con el

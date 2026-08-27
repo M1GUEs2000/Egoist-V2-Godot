@@ -6,7 +6,7 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E3
+system_status: E4
 hito: H1
 ---
 
@@ -61,6 +61,11 @@ antes de que muera.
 `source`/`enabled`) que sigue al `current_target` y solo se enciende junto con el reticle
 (mismo gate que `has_visible_target`). El propio `LandingIndicator` filtra si el target no esta
 lo bastante alto sobre el suelo (`min_air_height`).
+
+## Verificacion
+
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27). Lo que queda abajo es pulido y
+bugs menores, no la mecanica base.
 
 ## Ultimos detalles
 
