@@ -16,8 +16,8 @@ IA cubre percepcion, decision, movimiento enemigo y seleccion de ataque.
 
 ## Motor de decision: LimboAI
 
-> [!important] Backend unico
-> El motor de decision es [[Integraciones|LimboAI]] (BT + HSM), validado en engine el 2026-07-13. **Todo trabajo nuevo de IA se hace sobre el arbol de LimboAI**: hojas `BTAction` / `BTCondition` en `enemies/ai/tasks/`, blackboard en `EnemyAIBlackboard` y forma del arbol en `EnemyLimboTreeBuilder`. La FSM manual de `GroundedEnemy` se retiro (2026-08-27): sin `use_simple_fsm`, `ai_backend` ni el enum `AIBackend`. Si el GDExtension de LimboAI no carga, el enemigo simplemente no decide nada — ya no hay red de seguridad.
+> [!important] Backend unico, sin fallback
+> El motor de decision es [[Integraciones|LimboAI]] (BT + HSM), validado en engine el 2026-07-13. **Todo trabajo nuevo de IA se hace sobre el arbol de LimboAI**: hojas `BTAction` / `BTCondition` en `enemies/ai/tasks/`, blackboard en `EnemyAIBlackboard` y forma del arbol en `EnemyLimboTreeBuilder`. `GroundedEnemy` no tiene FSM manual: si el GDExtension de LimboAI no carga, el enemigo no decide nada. *(2026-08-27)*
 
 El arbol corre en un `BTPlayer` en modo manual, tickeado desde `_physics_process`. `GroundedEnemy` sigue siendo el glue: percepcion, target, cadencia de ataque y los gates del evade viven ahi, y el arbol los consume via los metodos `limbo_*`.
 
