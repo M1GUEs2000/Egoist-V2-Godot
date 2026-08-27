@@ -358,9 +358,10 @@ func _affiliation_for(item_name: String) -> int:
 	return BOTH
 
 ## Los SprintBoost se afilian al mundo con el sufijo, pero su verde es una señal de gameplay:
-## no debe reemplazarse por el naranja/morado de la paleta prototipo.
+## no debe reemplazarse por el naranja/morado de la paleta prototipo. to_snake_case() normaliza
+## "SprintBoost_living" y "sprint_boost_4_living" por igual.
 func _keeps_own_color(item_name: String) -> bool:
-	return item_name.to_lower().begins_with("sprint_boost_")
+	return item_name.to_snake_case().begins_with("sprint_boost")
 
 func _prototype_color_v3(affiliation: int) -> Color:
 	if affiliation == int(World.Kind.LIVING):
@@ -387,6 +388,9 @@ func _burn_material(source: Material, affiliation: int, keeps_own_color: bool = 
 		var standard := source as StandardMaterial3D
 		material.set_shader_parameter(&"albedo_color", standard.albedo_color)
 		material.set_shader_parameter(&"albedo_texture", standard.albedo_texture)
+		if standard.emission_enabled:
+			material.set_shader_parameter(&"extra_emission", standard.emission)
+			material.set_shader_parameter(&"extra_emission_energy", standard.emission_energy_multiplier)
 	material.set_shader_parameter(&"affiliation", affiliation)
 	material.set_shader_parameter(&"burn_edge", burn_edge)
 	material.set_shader_parameter(&"burn_erosion", burn_erosion)

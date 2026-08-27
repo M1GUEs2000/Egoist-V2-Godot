@@ -520,8 +520,10 @@ func _refresh_particles() -> void:
 	if not is_instance_valid(_particles):
 		return
 	_particles.visible = emits_particles
-	# En el editor emite siempre que estén activadas, para tunear el chorro sin entrar a jugar.
-	_particles.emitting = emits_particles and (Engine.is_editor_hint() or _is_running())
+	# El chorro comunica que la plataforma está ENCENDIDA, no que ya se está desplazando. Debe
+	# aparecer desde el tap y mantenerse durante `time_till_start` y las pausas de los extremos;
+	# `_is_running()` lo apagaba precisamente durante esos momentos de feedback.
+	_particles.emitting = emits_particles and (Engine.is_editor_hint() or _active)
 
 func _ensure_trajectory_mesh() -> void:
 	if _trajectory_mesh != null:

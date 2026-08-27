@@ -29,8 +29,13 @@ static func apply(target: Node3D, affiliation: int) -> Array[ShaderMaterial]:
 	for mesh: MeshInstance3D in target.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
+		# `material_override` wins over every surface override. Preserve its current look, then
+		# release it so the burn material and its `extra_emission` are actually rendered.
+		var source_override := mesh.material_override
+		mesh.material_override = null
 		for surface in mesh.mesh.get_surface_count():
-			var material := _burn_material(mesh.get_active_material(surface), affiliation)
+			var source := source_override if source_override != null else mesh.get_active_material(surface)
+			var material := _burn_material(source, affiliation)
 			mesh.set_surface_override_material(surface, material)
 			materials.append(material)
 	return materials
