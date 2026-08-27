@@ -10,7 +10,7 @@ tags:
   - traversal
   - sistema
 status: active
-system_status: E1
+system_status: E3
 hito: H2
 ---
 
@@ -42,6 +42,31 @@ El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
 3. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
 
 El marcador es el mismo punto morado (`ArmMarker`) de los otros dos usos. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
+
+## El aviso de "desde ahora podes"
+
+El glow del objeto sube con la cercania, y eso es un **gradiente**: dice que te estas acercando, no en que momento el objeto empieza a responder. El escalon lo marca un estallido que sale **una sola vez**, en el instante en que el brazo lo marca.
+
+Es el **mismo estallido de aros de los [[Sweet Spots]]** (`visual/vfx_sweetspot_activate.tscn`), recoloreado entero con `VfxInjector.spawn_impact_recolored`, asi que no arrastra el amarillo de la ventana de carga. Sale de las **dos puntas del gesto** para que se lea de donde a donde va: **fucsia** sobre el objeto y **morado** en el hombro del jugador (el mismo hueso del que cuelga el aura permanente).
+
+Lo dispara `PlayerArm`, **no** el `ArmInteractable`. El aviso es del BRAZO —dice "voy a ir ahi si apretas"—, asi que respeta la misma prioridad que el marcador morado: con un enemigo en el cono el tap no va al objeto, y un objeto anunciandose solo estaria mintiendo. De paso el interactuable no aprende nada y la escena se declara una sola vez, en el `ArmTuning`.
+
+> [!important] Sale al ENTRAR, no mientras estas adentro
+> El efecto es one-shot y el aviso permanente ya lo llevan el glow y el marcador. Dos reglas lo sostienen:
+> - **El mismo objeto no se re-anuncia**: mientras siga siendo el marcado, no vuelve a salir por mucho que te quedes en su area. Se rearma cuando el marcado pasa a otro objeto o a ninguno.
+> - **`ready_vfx_cooldown` (1 s)** corta el parpadeo del otro caso: varios objetos juntos y el marcado saltando de uno a otro mientras caminas. Un aviso que cae dentro del cooldown se pierde, no se encola.
+
+| Knob (`ArmTuning`) | Default | Que es |
+|---|---|---|
+| `ready_vfx_scene` | `vfx_sweetspot_activate.tscn` | El estallido. Acepta cualquier escena con el contrato `VfxInjector`. |
+| `ready_vfx_scale` | 1.2 | Tamaño sobre el objeto. |
+| `ready_vfx_arm_scale` | 1.0 | Tamaño en el hombro. **0** = que solo se anuncie el objeto. |
+| `ready_vfx_arm_color` | rosa del brazo | Color del estallido del hombro; el del objeto sale de `World.COLOR_ARM_INTERACT`. |
+| `ready_vfx_brightness` | 1.6 | Brillo de los dos. |
+| `ready_vfx_cooldown` | 1.0 | Segundos minimos entre dos avisos. |
+
+> [!warning] Su piso de escala es alto
+> La escena esta hecha de lineas finas: por debajo de ~1.0 los aros caen debajo del pixel y queda una mancha (ver [[VFX]] > VfxSweetSpotActivate). Para que se vea mas, se sube la escala — nunca se baja.
 
 ## Contrato
 
@@ -115,7 +140,7 @@ Y la camara encuadra el viaje: mientras el punto te lleva, el stick deja de mand
 
 Esto vale solo para el **cuelgue**. La orbita gira contra un eje resuelto al engancharse, asi que un tubo o un prisma montado sobre algo que se mueve todavia deja al jugador atras.
 
-*(implementado, pendiente de probar jugando)* *(2026-08-24)*
+*(aprobado jugando, 2026-08-24)*
 
 ## Los que se agarran del largo — `ArmSpinBar` y `ArmCurvePrism`
 
@@ -196,7 +221,7 @@ Para que todo esto se pueda pedir, las **cajas de entrada tienen que cubrir el t
 
 Fuera del wall slide nada de esto existe: el tap ejecuta el codo de cerca, como siempre.
 
-*(implementado, pendiente de probar jugando)* *(2026-08-20)*
+*(aprobado jugando, 2026-08-20)*
 
 ## La camara los muestra sola
 

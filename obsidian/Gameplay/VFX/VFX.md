@@ -6,7 +6,7 @@ tags:
   - vfx
   - sistema
 status: active
-system_status: E1
+system_status: E4
 hito: H1
 ---
 
@@ -52,6 +52,7 @@ en su tuning, asi que cambiar un efecto es cambiar un campo en el inspector.
 | proyectil (onda de corte) | `Projectile.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al atravesar un cuerpo con `pierce = true`. Cada objetivo recibe su propio impacto usando el mismo `VfxSwordImpact`; `aim` sale de `_velocity` del proyectil. Ver abajo. |
 | [[Brazo]] | `ArmTuning.vfx_scene` | Aura permanente colgada de un `BoneAttachment3D`. Tambien es el impacto **si** no hay zarpazo. |
 | [[Brazo]] | `ArmTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`PlayerArm._spawn_impact_vfx`). El zarpazo en X, ver abajo. |
+| [[Brazo]] | `ArmTuning.ready_vfx_*` | Al marcar un [[brazo-interactuables\|interactuable]]: el MISMO `VfxSweetSpotActivate`, recoloreado a fucsia (objeto) y morado (hombro). Unico efecto que sale por `spawn_impact_recolored` — ver [[brazo-interactuables#El aviso de "desde ahora podes"\|el aviso del Brazo]]. |
 | [[Enemigos]] | nodo `PushSmoke` en la escena | Mientras dura el push (ver [[Humo del Push]]). No sale por `VfxInjector` ni se declara en un tuning: esta cableado en `grounded_enemy.tscn`. |
 | Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Al deslizarse en pared, y al correr por el suelo — pero **continuo solo con sprint**: sin sprint es una ráfaga de arranque (`run_dust_burst_duration`, ver [[Sprint]]). Tampoco salen por `VfxInjector`: son emisores cableados en `player.tscn`, y su look vive entero ahí (nadie los tinta en runtime). |
 | Player ([[Afterimages]]) | nodo `Afterimages` + un `data/mesh_afterimages_*_tuning.tres` por fuente | Cinco fuentes: gesto de arma que gasta barra (magenta) + dash, doble salto, sprint y wall slide (lima de traversal). Tampoco sale por `VfxInjector`. |
@@ -510,6 +511,11 @@ carpeta:
 - `other_world_shell.gdshader` → [[Colores de mundo]]
 - `camera_occlusion_fade.gd` → [[Occlusion Fade de Camara]]
 - El glow de carga de la hoja y las motas de sweet spot viven en `WeaponBase` → [[Combate]], [[Sweet Spots]]
+
+## Verificacion
+
+Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27). Lo que queda en la lista de abajo
+es pulido y bugs, no aprobacion de la mecanica visual.
 
 ## Pendiente H1
 

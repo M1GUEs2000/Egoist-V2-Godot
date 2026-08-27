@@ -73,6 +73,33 @@ class_name ArmTuning extends Resource
 ## Intensidad de emision (glow). Mas alto = mas brillante. Solo si vfx_tint esta activo.
 @export var vfx_emission := 4.0
 
+@export_group("Aviso de interactuable listo")
+# El objeto fucsia ya se enciende por cercania, pero eso es un GRADIENTE: no dice en que momento
+# empieza a responder. Esto es el ESCALON — sale UNA VEZ, en el instante en que el brazo marca el
+# objeto. Sale de las DOS puntas del gesto (el hombro del jugador y el objeto) para que se lea de
+# donde a donde va. Los dos los dispara PlayerArm; el interactuable no sabe nada de esto.
+## Aviso de "este objeto se puede usar AHORA".
+@export var ready_vfx_enabled := true
+## El estallido. Pensado para `visual/vfx_sweetspot_activate.tscn` — los aros que se expanden — pero
+## acepta cualquier escena con el contrato VfxInjector (one_shot/play()/finished). Su paleta se
+## REEMPLAZA entera al salir (spawn_impact_recolored), asi que la escena puede ser de otro color.
+@export var ready_vfx_scene: PackedScene
+## Escala del estallido sobre el OBJETO. Ojo: los aros de esta escena son lineas finas y por debajo
+## de ~1.0 caen debajo del pixel y queda una mancha (ver obsidian/Gameplay/VFX > VfxSweetSpotActivate).
+@export_range(0.5, 4.0, 0.05) var ready_vfx_scale := 1.2
+## Escala del estallido en el HOMBRO. Mas chico que el del objeto a proposito: sale encima de la
+## camara y tapa mas. 0 = que solo se anuncie el objeto.
+@export_range(0.0, 4.0, 0.05) var ready_vfx_arm_scale := 1.0
+## Color del estallido del HOMBRO (el del objeto sale del fucsia del proyecto,
+## World.COLOR_ARM_INTERACT).
+@export var ready_vfx_arm_color := Color(0.62, 0.25, 0.95)
+## Brillo de los dos. El default de la escena es 1.6; subirlo empuja el bloom.
+@export var ready_vfx_brightness := 1.6
+## Segundos minimos entre dos avisos. Es aparte del guard por objeto (el mismo interactuable no se
+## re-anuncia mientras siga marcado, dure lo que dure): esto corta el parpadeo cuando hay VARIOS
+## objetos juntos y el marcado va saltando de uno a otro mientras caminas.
+@export var ready_vfx_cooldown := 1.0
+
 @export_group("VFX de impacto")
 ## Zarpazo del golpe conectado (visual/vfx_arm_impact.tscn): el MISMO tajo de la Espada, en X y en
 ## morado/azul. Reemplaza a `vfx_scene` en el impacto —el aura del hombro sigue usando `vfx_scene`—

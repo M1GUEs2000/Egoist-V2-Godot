@@ -46,6 +46,15 @@ var _next_tap_ready_at := -999.0
 ## WeaponBase, asi que no hay donde mas guardar "que paso conecto" entre begin_swing y el landed.
 var _current_movement: AttackMovementProfile
 
+## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
+## listo" (ver _setup_aura y _set_ready_motes).
+var _shoulder: BoneAttachment3D
+## Objeto que ya se anuncio, por instance_id (0 = ninguno). El estallido es one-shot y sale al
+## ENTRAR: sin esto, _process lo repetiria cada frame mientras estes parado dentro del area.
+var _ready_vfx_for := 0
+## Instante desde el que se puede volver a anunciar OTRO objeto (`tuning.ready_vfx_cooldown`).
+var _ready_vfx_ready_at := -999.0
+
 func _ready() -> void:
 	if tuning == null:
 		tuning = ArmTuning.new()
@@ -63,12 +72,15 @@ func _process(_delta: float) -> void:
 	if target != null:
 		_marker.visible = true
 		_marker.global_position = _player.lock_on.head_position(target)
+		_set_ready_motes(null)
 		return
 	var interactable := _nearest_interactable()
 	if interactable != null:
 		_marker.visible = true
 		_marker.global_position = interactable.marker_position()
+		_set_ready_motes(interactable)
 		return
+	_set_ready_motes(null)
 	var block := _nearest_dash_block()
 	_marker.visible = block != null
 	if block != null:
@@ -138,8 +150,6 @@ func setup(player: Player) -> void:
 ## hombro izquierdo del maniqui (mismo patron que la copia de arma en mano del
 ## PlayerAnimationController) y la deja en loop. Solo visual.
 func _setup_aura() -> void:
-	if tuning.vfx_scene == null:
-		return
 	var skeleton := _find_skeleton(_player)
 	if skeleton == null:
 		push_warning("PlayerArm: sin Skeleton3D bajo el player; el aura del brazo no se adjunta.")
@@ -148,6 +158,9 @@ func _setup_aura() -> void:
 	attach.name = "ArmVfxAttachment"
 	skeleton.add_child(attach)
 	attach.bone_name = tuning.vfx_aura_bone
+	_shoulder = attach
+	if tuning.vfx_scene == null:
+		return  # sin aura, pero el hombro queda ubicado para las motas de interactuable listo
 	var aura := tuning.vfx_scene.instantiate()
 	attach.add_child(aura)
 	if aura is Node3D:
@@ -157,6 +170,42 @@ func _setup_aura() -> void:
 	VfxInjector.apply_look(aura, tuning.vfx_tint, tuning.vfx_primary_color,
 			tuning.vfx_secondary_color, tuning.vfx_emission)
 	VfxInjector.play(aura, true)
+
+## Aviso de "este objeto se puede usar AHORA": el estallido de aros del sweet spot
+## (`VfxSweetSpotActivate`) sale UNA VEZ en las dos puntas del gesto — fucsia sobre el objeto y
+## morado en el hombro del jugador. `marked` es el interactuable marcado, o null si no hay ninguno.
+##
+## Sale al ENTRAR, no todo el tiempo: es un escalon ("desde ahora podes"), y el efecto es one-shot.
+## El aviso permanente ya lo llevan el glow del objeto y el punto morado del marcador; repetir el
+## estallido cada X segundos lo convertiria en ruido de fondo justo cuando el jugador esta decidiendo.
+##
+## Sale de ACA y no del propio ArmInteractable a proposito: el aviso es del BRAZO —dice "voy a ir
+## ahi si apretas"—, asi que sigue la misma prioridad que el marcador morado. Con un enemigo en el
+## cono el tap no va al objeto, y un objeto anunciandose solo mentiria. De paso, el interactuable no
+## aprende nada: la escena se declara una sola vez, en el ArmTuning.
+func _set_ready_motes(marked: ArmInteractable) -> void:
+	var id := marked.get_instance_id() if marked != null else 0
+	if id == _ready_vfx_for:
+		return  # mismo objeto que el frame pasado (o ninguno): el estallido ya salio
+	_ready_vfx_for = id
+	if marked == null or not tuning.ready_vfx_enabled or tuning.ready_vfx_scene == null:
+		return
+	if World.now() < _ready_vfx_ready_at:
+		return  # otro objeto se anuncio recien; este se pierde el suyo (no se encola)
+	_ready_vfx_ready_at = World.now() + tuning.ready_vfx_cooldown
+	# Cuelga del OBJETO para que un interruptor montado sobre una plataforma movil se lo lleve.
+	VfxInjector.spawn_impact_recolored(tuning.ready_vfx_scene, marked, marked.activation_point(),
+			tuning.ready_vfx_scale, World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION,
+			tuning.ready_vfx_brightness)
+	if tuning.ready_vfx_arm_scale <= 0.0:
+		return  # 0 = solo el objeto se anuncia
+	# Sin esqueleto no hay hombro (ver _setup_aura): el cuerpo del jugador es el fallback.
+	var arm: Node3D = _player
+	if _shoulder != null:
+		arm = _shoulder
+	VfxInjector.spawn_impact_recolored(tuning.ready_vfx_scene, arm, arm.global_position,
+			tuning.ready_vfx_arm_scale, tuning.ready_vfx_arm_color, tuning.ready_vfx_arm_color,
+			tuning.ready_vfx_brightness)
 
 func _find_skeleton(root: Node) -> Skeleton3D:
 	if root == null:
