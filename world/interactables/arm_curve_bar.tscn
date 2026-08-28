@@ -35,7 +35,8 @@ size = Vector3(8, 4, 5)
 
 [node name="ArmCurveBar" type="Node3D" unique_id=1386659147]
 script = ExtResource("1_curve")
-curve_speed_degrees = 540.0
+curve_speed_min = 540.0
+curve_speed_max = 900.0
 show_entry_boxes_in_game = true
 bar_length = 8.0
 orbit_radius = 1.5

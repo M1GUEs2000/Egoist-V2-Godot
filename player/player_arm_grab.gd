@@ -109,6 +109,15 @@ func is_grabbing() -> bool:
 func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
 
+## El eje del tubo mientras das vueltas en uno (ArmSpinBar), o Vector3.INF si el foco de la camara
+## sigue siendo el jugador. Girando, la camara mira el TUBO y el jugador da vueltas dentro del cuadro:
+## seguir el cuerpo haria girar el encuadre con el, que marea y no deja leer la vuelta. La curva del
+## prisma no lo pide — dura un codo y ya se planta detras de su salida (ver ArmCurvePrism).
+func spin_focus() -> Vector3:
+	if _mode != Mode.ORBIT or not (_point is ArmSpinBar):
+		return Vector3.INF
+	return _center
+
 ## True mientras estas COLGADO de un punto (no girando). Es el estado que la camara encuadra distinto
 ## cuando el punto viaja.
 func is_hanging() -> bool:
@@ -237,6 +246,12 @@ func _begin(point: Node3D, mode: Mode, exit_mode: Exit) -> void:
 	_player.bump_velocity = Vector3.ZERO
 	_player.vertical_velocity = 0.0
 	_player.velocity = Vector3.ZERO
+	# Enganchar DESDE un wall slide se lee como rebotar la pared: el arco ya te despega solo, asi que
+	# lo que falta es el golpe visual del wall jump. El impulso no se toca — el recorrido es de la pieza.
+	if _player.wall_slide.is_sliding:
+		var outward := _player.wall_slide.wall_normal
+		_player.spawn_traversal_bounce_vfx(_player.global_position - outward * 0.35, outward)
+		_player.wall_slide.cancel()
 	grabbed.emit(point)
 
 ## Corre en lugar de TODO el resto del ciclo fisico (ver Player._physics_process): nada de gravedad,
@@ -360,6 +375,8 @@ func _apply_swing_dynamics(delta: float) -> void:
 		var direction := signf(_angular_speed) if absf(_angular_speed) > 0.0001 else 1.0
 		_angular_speed = direction * _spin_floor_speed
 
+## El radio NO cambia durante el recorrido: te agarraste a esta distancia del eje y a esta distancia
+## salis. Por eso donde te suelta la pieza depende de donde la enganchaste (ver ArmCurvePrism).
 func _orbit_position() -> Vector3:
 	return _center + (_u * cos(_angle) + _v * sin(_angle)) * _radius
 

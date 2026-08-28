@@ -91,13 +91,12 @@ Pendiente de especificar: el **interruptor** de 20 metros (abre puertas y mecani
 
 `PlayerArmGrab` (`player/player_arm_grab.gd`, instanciado por codigo en `Player._ready` como Floater/Mover/Pusher) es el estado del jugador sujeto por un interactuable. Mientras dura es **autoridad total sobre el cuerpo**, igual que el Pusher: `Player._physics_process` corta antes de locomocion, gravedad, wall slide y [[Momentum y Bump|momentum]]. Mueve `global_position` a mano, sin `move_and_slide`, asi que **el recorrido tiene que estar libre** — igual que el de un Mover.
 
-Tres formas con un solo motor:
+Dos formas con un solo motor (`Mode.HANG` y `Mode.ORBIT`):
 
 - **Cuelgue** — pendiendo de un punto, que puede estar moviendose.
-- **Orbita** — girando alrededor del eje de un tubo o un prisma. Con presupuesto de angulo infinito y arranque donde estas parado son las vueltas; con presupuesto y punto de entrada fijos es la esquina.
-- **Cuerda** — viajando derecho hacia un prisma, enganchado desde un wall slide. Se convierte en orbita al saltar, o llega y corre la esquina de cerca (ver [[#La cuerda — agarrarse de lejos desde un wall slide]]).
+- **Orbita** — girando alrededor del eje de un tubo o un prisma, siempre con el radio de tu agarre. Con presupuesto de angulo **infinito** son las vueltas del tubo; con presupuesto **finito** es la esquina, que se suelta sola al gastarlo.
 
-Que las tres sean el mismo estado es lo que hace que la cuerda no tenga que bloquear nada a mano: en cuanto el agarre manda, la gravedad, el input y el wall slide ya estan suspendidos.
+Que las dos sean el mismo estado es lo que hace que ninguna tenga que bloquear nada a mano: en cuanto el agarre manda, la gravedad, el input y el wall slide ya estan suspendidos.
 
 **Ninguna salida cuesta recursos aereos**: soltarse devuelve doble salto y airdash. Estar agarrado cuenta como tener apoyo.
 
@@ -106,9 +105,8 @@ Que las tres sean el mismo estado es lo que hace que la cuerda no tenga que bloq
 | `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. |
 | `ArmSpinBar` | Salto | Girando: la tangente como momentum horizontal mas el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
 | `ArmCurvePrism` | Sale solo | La tangente al terminar el codo, o sea su direccion de salida. |
-| `ArmCurvePrism` con cuerda | Salto (arranca el arco) o llegando | Lo mismo: el salto no es una salida sino el comienzo del recorrido. |
 
-**El dash esta prohibido girando** (spin, curva y cuerda): la pieza es dueña del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera.
+**El dash esta prohibido girando** (spin y curva): la pieza es dueña del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera.
 
 ## Agarre de pared — `ArmGrabPoint`
 
@@ -146,7 +144,9 @@ Esto vale solo para el **cuelgue**. La orbita gira contra un eje resuelto al eng
 
 ## Los que se agarran del largo — `ArmSpinBar` y `ArmCurvePrism`
 
-De estos dos te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo de la pieza es su **eje X local** (`bar_length` define hasta donde se puede agarrar, independiente del mesh) y giras a `orbit_radius` metros de el.
+De estos dos te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo de la pieza es su **eje X local** (`bar_length` define hasta donde se puede agarrar, independiente del mesh).
+
+**El radio de la orbita lo pone tu agarre, no la pieza.** Es tu distancia perpendicular al eje en el instante de enganchar, encerrada entre `min_orbit_radius` y `max_orbit_radius`. Agarrarse a medio metro y agarrarse a cuatro no son la misma vuelta, y enganchar **no te acerca ni te aleja** del eje: el giro arranca donde estabas. Los dos topes existen porque pegado al eje el giro seria infinito, y muy largo barreria terreno que la orbita no chequea. `orbit_radius` ya no decide el recorrido — queda como referencia del preview y del lado de entrada.
 
 Las dos velocidades salen de **lo rapido que llegas**, interpolando entre `entry_speed_min` y `entry_speed_max`: llegar caminando da los minimos, llegar lanzado los maximos. La velocidad con la que sales despedido es `exit_speed_min`/`exit_speed_max`.
 
@@ -164,15 +164,17 @@ El giro **pierde intensidad**: arranca a la velocidad que le dio tu llegada (`sp
 
 El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`). Sin animacion todavia.
 
+**Girando, la camara mira el TUBO y no a vos**: el foco pasa a su eje y el jugador da vueltas dentro del cuadro. Seguir el cuerpo haria girar el encuadre con el, que marea y no deja leer la vuelta. El punto viaja en los dos sentidos a lo largo de `spin_focus_blend_time` y **nunca corta**, ni al engancharte ni al soltarte: al soltar se queda el ultimo eje y el blend hace el regreso. El prisma no lo pide — dura un codo y ya se planta detras de su salida.
+
 ### El prisma — esquina
 
 No es un agarre libre: es un **codo con trayectoria fija**, para doblar de un tramo al siguiente. Sirve para esquinas concretas — de subir a avanzar recto, de avanzar a bajar — y no para cualquier lado.
 
-**La curva es fija, pero empieza donde entras.** El prisma declara el recorrido y la salida, no desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el principio. Lo que nunca se negocia es **donde te suelta** — entres donde entres, la esquina termina en su salida. Tu llegada decide dos cosas: por cual de las dos puntas lo recorres, y cuanto del codo te queda por delante.
+**La curva empieza donde entras, y con TU radio.** El prisma declara la **direccion** de salida y el sentido; el resto lo pone tu agarre. Enganchar tarde te hace el tramo que queda, no el codo entero desde el principio, y enganchar lejos del eje da un arco ancho que tambien te suelta lejos. Lo que no se negocia es **hacia donde** te escupe; **desde que punto**, si.
 
-Solo hay viaje de entrada (`entry_snap_duration` largo) cuando enganchas **antes** del codo, porque ahi no hay tramo que continuar y el prisma te lleva a su punta. Enganchado sobre el arco, ese tiempo es apenas el ajuste al radio de la orbita.
+**No hay viaje de entrada.** El arco arranca en el cuerpo, sin snap ni acercamiento previo: enganchar no te mueve.
 
-Al enganchar, la camara se planta **casi detras de la direccion de salida**, abierta 70° hacia un lateral (`camera_side_offset_degrees` del prisma; `CameraRig.snap_behind` sigue siendo el mismo gesto que usan los [[Bloques|bloque de traversal]]). Como solo mueve el yaw, el rig viaja hacia ese encuadre mientras el codo te dobla: llegas al final ya mirando hacia donde te escupe. Un codo de 90 grados a `curve_speed_degrees` alto dura menos de dos decimas — descubrir la salida al terminarlo llega tarde para encadenar. Ver [[Camara]].
+Al enganchar, la camara **empieza a girar** hacia casi detras de la direccion de salida, abierta 70° hacia un lateral (`camera_side_offset_degrees` del prisma; `CameraRig.snap_behind`, el mismo gesto que usan los [[Bloques|bloques de traversal]] — alla si se planta de una, porque el launch es instantaneo). El giro **no es un corte**: dura exactamente lo que dura el recorrido, asi que termina de acomodarse justo cuando el codo te suelta. Arranca desde donde este mirando y va por el camino corto, asi que venir de frente o de costado cambia **cuanto** gira, no cuanto tarda. Descubrir la salida al terminar el codo llegaria tarde para encadenar. Ver [[Camara]].
 
 La orientacion se lee asi:
 
@@ -182,48 +184,29 @@ La orientacion se lee asi:
 | **Salida** | la cara **-Z local** del nodo |
 | **Entrada** | esa direccion rotada `sweep_degrees` hacia atras — con los 90 de default, entras perpendicular a como salis |
 
-`sweep_degrees` mueve la ENTRADA, nunca la salida. El ritmo es `curve_speed_degrees` (grados por segundo).
+`sweep_degrees` mueve la ENTRADA, nunca la salida — y ademas es el umbral por debajo del cual el presupuesto de angulo se completa con una vuelta entera (ver mas abajo). El ritmo sale de **lo rapido que llegas**, entre `curve_speed_min` y `curve_speed_max` (grados por segundo), igual que la velocidad de salida.
 
 La esquina es de **doble mano**: se recorre en los dos sentidos, y las **cajas de entrada** son a la vez su alcance y el lado por el que entras. Son los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven, se rotan y se escalan a mano en el editor. Estar parado en una es lo unico que habilita el tap; si estas en las dos, decide la punta mas cercana. Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
 
 **Cada lado admite varias cajas**: todo `CollisionShape3D` colgado de esa `Area3D` cuenta y se pinta, asi que un tramo largo o en L se cubre con dos o tres cajas en vez de estirar una sola. Las que trae la escena son dos por lado.
 
+El test de las cajas es **matematico, no fisico**: la capsula del jugador contra las formas del area, resuelto sobre `global_position` en el mismo frame (cubre caja, cilindro y esfera, y respeta la escala del nodo). `Area3D.overlaps_body` costaba un tick de retraso, y el **enganche asistido del wall slide teletransporta hasta un metro** (`PlayerWallSlide._snap_to_box_wall`): con la lista de la fisica el prisma seguia ubicandote donde estabas antes del tiron y tardaba en responder justo llegando por la pared.
+
 Cada caja se pinta, **solo en el viewport del editor**, del **mismo color que la flecha de su propia punta** (`entry_color_back` / `entry_color_front`): parado en la caja verde entras por la punta verde y salis por la flecha del otro color. Es la forma de armar la esquina sin confundir los lados.
 
 El preview dibuja la **trayectoria exacta**: el arco del codo en blanco y, en cada punta, su tramo recto de salida con la punta de flecha ya coloreada. Se rota el nodo hasta que esa curva sea la esquina que pide el nivel, sin tener que probarla jugando.
 
-#### La cuerda — agarrarse de lejos desde un wall slide
+#### Enganchar desde un wall slide
 
-Deslizando una pared (ver [[Wall Slide y Wall Jump]]) el tap **no ejecuta la esquina**: tiende la cuerda. Y **la cuerda tira**: el wall slide termina ahi mismo y el cuerpo pasa a viajar **derecho hacia el prisma**, a la velocidad que traias en ese instante.
+Deslizando una pared (ver [[Wall Slide y Wall Jump]]) el tap ejecuta la esquina **igual que desde el piso**: no hay un modo aparte. Lo que cambia es lo que ya cambia siempre — el radio sale de donde te agarraste — mas dos cosas propias del muro:
 
-Es un riel, no un deslice. **No baja** — la gravedad no corre —, no se drena, no acelera, y **el input no toca nada**: ni el rumbo, ni el freno, ni el lado. Enganchar cierra la fase de ejecucion; la unica decision que queda es **cuando saltar**, y esa es la que elige el radio:
+- **Rebote de wall slide.** Enganchar desde un slide dispara el golpe visual del wall jump hacia afuera de la pared (`Player.spawn_traversal_bounce_vfx`) y corta el slide. **El impulso no se toca**: el recorrido sigue siendo el de la pieza, lo unico que se agrega es que se LEA como que rebotaste el muro. El arco ya te despega solo.
+- **Vuelta extra si venis en linea con la salida.** Bajando por la MISMA pared donde termina el prisma, tu radial ya es el de salida y el presupuesto de angulo daria casi cero: sin arco que gastar, la pieza te chuparia en una recta pegada al muro. Cuando el presupuesto sale menor que `sweep_degrees` se le suma una vuelta entera, asi que el codo te despega perpendicular, barre ancho y recien ahi te suelta.
 
-- **Te impulsas del muro** → el arco arranca ahi mismo y su radio pasa a ser **tu distancia al eje del prisma**. Como el riel te acerca a ritmo constante, saltar temprano da el arco amplio y saltar tarde uno cerrado.
-- **No saltas nunca** → el riel te deja en el prisma y, al bajar la distancia al `orbit_radius`, la esquina se cobra igual que si la hubieras agarrado de cerca.
+Para que se pueda pedir, las **cajas de entrada tienen que cubrir el tramo de pared** por el que se desliza, no solo la boca del codo. Varias cajas por lado es lo normal.
 
-Agarrado de la cuerda **el dash esta prohibido**, igual que girando: la pieza es dueña del recorrido. Lo unico que te baja es un golpe (stun).
-
-**El salto hacia afuera del muro no se programa: cae de la geometria.** El prisma esta adelante tuyo sobre la pared, asi que el radio corre a lo largo del muro y la tangente en tu punto es su normal. Ese impulso hacia afuera *es* el primer instante del arco, no un rebote aparte — el wall jump normal no llega a existir.
-
-Lo que cambia con el radio y lo que no:
-
-| Pieza | Con la cuerda |
-|---|---|
-| Radio | tu distancia al eje, no el `orbit_radius` del prisma |
-| Arranque | donde estas parado: sin viaje de entrada ni snap |
-| Recorrido | lo que falte hasta la salida, **sin recortar** a `sweep_degrees` — saltando temprano el arco es mas que un codo, y eso es lo que lo hace amplio |
-| Rapidez | la del riel, y **recien ahi vuelve a acelerar** con la aceleracion y el techo que tenia el slide |
-| Salida | **igual que siempre**: el mismo punto y los rangos `exit_speed_min/max` del prisma |
-
-La rapidez se lleva en **lineal** (m/s), no en `curve_speed_degrees`: por eso un arco amplio tarda proporcionalmente mas en vez de dispararte. Enganchar lejos compra recorrido, no potencia — el mismo criterio de rangos absolutos que sostiene el [[Wall Slide y Wall Jump|wall slide]], y lo que evita que la cadena espirale.
-
-Dos limites duros: `tether_max_radius` (metros al eje) es hasta donde la cuerda engancha, y sirve para que el arco no barra volumen que no este libre — el recorrido se mueve a mano, sin colisionar. Y si al saltar el prisma quedo angularmente **detras** tuyo, el presupuesto daria casi una vuelta entera: ahi la cuerda se descarta y el apreton hace el wall jump de siempre.
-
-Para que todo esto se pueda pedir, las **cajas de entrada tienen que cubrir el tramo de pared** por el que se desliza, no solo la boca del codo. Varias cajas por lado es lo normal.
-
-Fuera del wall slide nada de esto existe: el tap ejecuta el codo de cerca, como siempre.
-
-*(aprobado jugando, 2026-08-20)*
+> [!warning] La cuerda no existe
+> Esta nota describia una **cuerda**: el tap desde un wall slide tendia un riel hacia el prisma, el salto elegia el radio y todo eso tenia su propio `tether_max_radius`. **Nunca se construyo** — `PlayerArmGrab` solo tiene cuelgue y orbita, y no hay ningun `tether_*` en el codigo del Brazo. Lo que si quedo es la mitad que importaba, y para todos los agarres: el radio lo pone tu enganche, no la pieza.
 
 ## La camara los muestra sola
 

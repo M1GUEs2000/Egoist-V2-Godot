@@ -16,6 +16,11 @@ class_name ArmBar extends ArmInteractable
 ## Distancia del CUERPO al eje mientras gira. Es el radio de la vuelta: mas alto = vuelta
 ## mas ancha y mas lenta de leer.
 @export var orbit_radius := 1.2
+## Radio minimo / maximo de la ORBITA, en metros. El radio no lo fija la pieza: lo pone la distancia
+## a la que te agarraste (ver grab_radius) y estos dos lo encierran. Pegado al eje el giro seria
+## infinito, y muy largo barreria terreno que la orbita no chequea.
+@export var min_orbit_radius := 1.0
+@export var max_orbit_radius := 3.0
 
 @export_group("Velocidad")
 ## Velocidad de llegada (m/s) que rinde el MINIMO de giro y de salida. Por debajo, todo es minimo.
@@ -58,3 +63,14 @@ func tangent_at(from: Vector3) -> Vector3:
 	if radial.length_squared() < 0.0001:
 		return Vector3.ZERO
 	return axis().cross(radial.normalized()).normalized()
+
+## Distancia perpendicular del jugador al eje: el radio con el que REALMENTE se agarro, sin clampear.
+func grab_radius(from: Vector3) -> float:
+	var radial := from - grab_center(from)
+	radial -= axis() * radial.dot(axis())
+	return radial.length()
+
+## El radio con el que se gira: donde TE AGARRASTE, encerrado entre los dos topes. Como sale de tu
+## propia posicion, enganchar no te acerca ni te aleja del eje — el giro arranca donde estabas.
+func orbit_radius_for(from: Vector3) -> float:
+	return clampf(grab_radius(from), min_orbit_radius, maxf(min_orbit_radius, max_orbit_radius))

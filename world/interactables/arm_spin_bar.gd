@@ -50,7 +50,7 @@ func interact(by: Node) -> bool:
 	var speed := player.velocity.length()
 	var ratio := entry_ratio(speed)
 	var angular := deg_to_rad(lerpf(spin_speed_min, spin_speed_max, ratio)) * _spin_sign(player)
-	player.arm_grab.spin(self, axis(), grab_center(player.global_position), orbit_radius,
+	player.arm_grab.spin(self, axis(), grab_center(player.global_position), orbit_radius_for(player.global_position),
 			angular, exit_speed_for(ratio), TAU * maxf(0.0, min_spins), spin_slowdown_halflife,
 			deg_to_rad(spin_speed_min), deg_to_rad(swing_gravity_degrees),
 			deg_to_rad(steer_acceleration_degrees), deg_to_rad(spin_speed_max))

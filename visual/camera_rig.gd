@@ -64,6 +64,11 @@ var _sprint_fov_phase_elapsed := 0.0
 var _sprint_fov_phase_from := 1.0
 var _sprint_fov_signal_connected := false
 var _yaw_offset := 0.0
+## Giro GRADUAL hacia la salida de una pieza (ver snap_behind con `seconds`): grados que le faltan,
+## con signo, y a cuantos grados por segundo se gastan. En 0 no hay giro pendiente y el yaw es del
+## stick como siempre.
+var _behind_remaining := 0.0
+var _behind_rate := 0.0
 var _yaw_step_input_held := false
 var _vertical_anchor := 0.0
 var _vertical_anchor_set := false
@@ -76,6 +81,9 @@ var _wall_side := 0.0
 var _wall_vertical_blend := 0.0
 ## Agarre que la cámara está mostrando durante el wall slide (null = solo el jugador).
 var _wall_focus_target: ArmInteractable = null
+## Foco del giro en tubo: el ultimo eje mirado y cuanto pesa contra el jugador (0 = el jugador).
+var _spin_focus_point := Vector3.ZERO
+var _spin_focus_blend := 0.0
 ## Último punto mirado del agarre. Se conserva al perder el target para que el foco se retire desde
 ## donde estaba en vez de saltar al centro. El bool lo acompaña porque Vector3.ZERO es una posición
 ## válida (el origen del mundo), no un "todavía nada".
@@ -100,6 +108,9 @@ var _whip_elapsed := 0.0
 ## el latigazo es aditivo: si se sumara al estado que el lerp realimenta, el damping se lo comería y
 ## en vez de sacudir la cámara la desviaría (el mismo motivo por el que el shake va en la Camera3D).
 var _follow_position := Vector3.ZERO
+## Lo que queda por comerse del ultimo reposicionamiento absorbido (ver absorb_teleport). Se drena
+## en `_move_to` a lo largo de `wall_slide_snap_absorb_time` en vez de aplicarse de una.
+var _teleport_absorb := Vector3.ZERO
 ## Hacia dónde viene yendo la CÁMARA, suavizado. Es la dirección del latigazo: durante el wall slide
 ## la cámara se traslada a lo largo del muro siguiendo el recorrido, y esa traslación es la que tiene
 ## inercia cuando frenás. Suavizado y no el paso del último frame, para que un frame raro (el propio
@@ -287,6 +298,17 @@ func _apply_orthographic_size() -> void:
 func _update_free(delta: float, player: Player) -> void:
 	var follow_point := target.global_position
 	follow_point.y = _clamp_vertical(follow_point.y, delta)
+	# Girando un tubo del Brazo el foco pasa al EJE: la camara se queda quieta y el jugador da vueltas
+	# dentro del cuadro. El punto viaja en los dos sentidos (`spin_focus_blend_time`), nunca corta: ni
+	# al engancharse ni al soltarse. Al soltar se queda el ultimo eje y el blend hace el regreso.
+	var spin_focus := player.arm_grab.spin_focus() if player != null else Vector3.INF
+	var spinning := not is_inf(spin_focus.x)
+	if spinning:
+		_spin_focus_point = spin_focus
+	_spin_focus_blend = move_toward(_spin_focus_blend, 1.0 if spinning else 0.0,
+			delta / maxf(0.001, tuning.spin_focus_blend_time))
+	if _spin_focus_blend > 0.001:
+		follow_point = follow_point.lerp(_spin_focus_point, _spin_focus_blend)
 	# El foco se resuelve PRIMERO: el ángulo del encuadre de pared se cierra según la proximidad al
 	# agarre, así que `_update_wall_yaw` necesita el valor de este frame, no el del anterior.
 	follow_point = _apply_wall_focus(delta, player, follow_point)
@@ -294,7 +316,7 @@ func _update_free(delta: float, player: Player) -> void:
 	# El viaje colgado manda mientras la plataforma se mueve, pero el stick puede seguir tocando la
 	# camara (con espera antes de volver al rumbo); pausada la plataforma, el yaw vuelve del todo al
 	# stick.
-	if not _update_grab_travel_yaw(delta, player) and not _update_wall_yaw(delta, player):
+	if not _update_behind_yaw(delta) and not _update_grab_travel_yaw(delta, player) 			and not _update_wall_yaw(delta, player):
 		_update_yaw_offset(delta)
 	# El foco de evento entra DESPUES del yaw normal y lo tuerce: la camara no se va del jugador, orbita
 	# a su alrededor hasta ponerse de espaldas al objeto que hay que mirar.
@@ -533,9 +555,24 @@ func _update_manual_height(delta: float, player: Player) -> void:
 func absorb_teleport(offset: Vector3) -> void:
 	if offset.is_zero_approx():
 		return
-	_follow_position += offset
+	if tuning.wall_slide_snap_absorb_time <= 0.0:
+		_follow_position += offset
+		return
+	_teleport_absorb += offset
+
+## Devuelve de a poco el reposicionamiento que `absorb_teleport` dejo pendiente. Se suma ANTES de
+## tomar `previous`, asi no ensucia el rumbo del latigazo: es compensacion, no recorrido de camara.
+func _drain_teleport_absorb(delta: float) -> void:
+	if _teleport_absorb.is_zero_approx():
+		_teleport_absorb = Vector3.ZERO
+		return
+	var step := _teleport_absorb * clampf(delta / maxf(0.001, tuning.wall_slide_snap_absorb_time),
+			0.0, 1.0)
+	_follow_position += step
+	_teleport_absorb -= step
 
 func _move_to(desired: Vector3, look_at_point: Vector3, delta: float) -> void:
+	_drain_teleport_absorb(delta)
 	var previous := _follow_position
 	if _snapped:
 		_follow_position = _follow_position.lerp(desired, clampf(tuning.damping * delta, 0.0, 1.0))
@@ -709,16 +746,41 @@ func _update_shake(delta: float) -> void:
 		0.0
 	)
 
-## Fuerza el yaw libre para que la camara quede detras del jugador en el sentido opuesto a
-## `direction`. `side_offset_degrees` abre el encuadre hacia un lateral sin cambiar la direccion
-## que muestra; 0 mantiene el detras exacto. Solo mueve `_yaw_offset`; `_move_to` interpola la
-## posicion con el damping de siempre, no es un teletransporte de camara.
-func snap_behind(direction: Vector3, side_offset_degrees: float = 0.0) -> void:
+## Lleva el yaw libre a quedar detras del jugador en el sentido opuesto a `direction`.
+## `side_offset_degrees` abre el encuadre hacia un lateral sin cambiar la direccion que muestra;
+## 0 mantiene el detras exacto. Solo mueve `_yaw_offset`; `_move_to` interpola la posicion con el
+## damping de siempre, no es un teletransporte de camara.
+##
+## `seconds` es en cuanto tiempo llega: 0 lo planta de una (el bloque de traversal, donde el launch
+## es instantaneo y hay que ver el destino YA), y con un valor el giro se reparte parejo en ese
+## tiempo. El prisma le pasa lo que dura su recorrido, asi la camara termina de girar justo cuando
+## te suelta en vez de cortar al enganchar.
+func snap_behind(direction: Vector3, side_offset_degrees: float = 0.0, seconds: float = 0.0) -> void:
 	var horizontal := Vector3(-direction.x, 0.0, -direction.z)
 	if horizontal.length_squared() < 0.0001 or tuning == null:
 		return
 	var yaw := rad_to_deg(atan2(horizontal.x, horizontal.z)) + side_offset_degrees
-	_yaw_offset = wrapf(yaw - tuning.center_yaw, -180.0, 180.0)
+	var offset := wrapf(yaw - tuning.center_yaw, -180.0, 180.0)
+	if seconds <= 0.0:
+		_behind_remaining = 0.0
+		_yaw_offset = offset
+		return
+	# Por el camino corto: girar 350 grados para llegar a lo mismo que con 10 al reves se lee como que
+	# la camara se fue de paseo.
+	_behind_remaining = wrapf(offset - _yaw_offset, -180.0, 180.0)
+	_behind_rate = absf(_behind_remaining) / seconds
+
+## Gasta el giro gradual pendiente. Devuelve true mientras dure: ahi manda el, no el stick, igual que
+## hacen el viaje colgado y el encuadre de pared. Es lineal en TIEMPO, no en angulo — el giro dura lo
+## que dura el recorrido de la pieza, sea corto o largo el arco.
+func _update_behind_yaw(delta: float) -> bool:
+	if absf(_behind_remaining) < 0.01:
+		_behind_remaining = 0.0
+		return false
+	var step := minf(_behind_rate * delta, absf(_behind_remaining)) * signf(_behind_remaining)
+	_yaw_offset = wrapf(_yaw_offset + step, -180.0, 180.0)
+	_behind_remaining -= step
+	return true
 
 ## Se va a mirar `node` un rato y vuelve sola: el punto de mira viaja del jugador al objeto en
 ## `travel_seconds`, se queda `hold_seconds` parado ahí y regresa con el mismo viaje. Lo usa la

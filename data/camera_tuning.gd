@@ -81,6 +81,11 @@ class_name CameraTuning extends Resource
 ## Que tan rapido la camara se acomoda a ese encuadre al engancharte (y lo sigue en paredes
 ## curvas). Mas alto = mas seco; mas bajo = giro largo y suave.
 @export_range(0.1, 20.0, 0.1) var wall_slide_yaw_damping := 4.0
+## Segundos en los que la camara se come el TIRON del enganche asistido: pedir el slide sin llegar a
+## tocar la pared acerca el cuerpo hasta un metro de golpe (ver PlayerWallSlide._snap_to_box_wall), y
+## ese metro el jugador no lo recorrio. Repartido en el tiempo, la camara lo acompana en vez de
+## cortar. 0 = se lo come entero en un frame (el corte seco de antes).
+@export_range(0.0, 1.5, 0.05) var wall_slide_snap_absorb_time := 0.2
 
 @export_group("Wall slide - foco en agarres")
 ## Mientras estas en wall slide, la camara hace un RECORRIDO COMPLETO hacia el agarre del Brazo que
@@ -161,6 +166,11 @@ class_name CameraTuning extends Resource
 ## espera en segundos, y recien cuando pasa sin tocar el stick la camara vuelve sola al angulo del
 ## viaje.
 @export_range(0.1, 5.0, 0.1) var grab_travel_override_hold := 1.0
+
+@export_group("Giro en tubo")
+## Segundos que tarda el foco en pasar del jugador al EJE del tubo al engancharse, y en volver al
+## soltarse (ver PlayerArmGrab.spin_focus). 0 = corte seco.
+@export_range(0.0, 2.0, 0.05) var spin_focus_blend_time := 0.35
 
 @export_group("Latigazo al agarrar")
 ## Al ENGANCHARTE a un agarre del Brazo frenas de golpe (el agarre te pone la velocidad en cero). El

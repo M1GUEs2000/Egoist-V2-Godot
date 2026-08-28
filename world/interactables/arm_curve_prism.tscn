@@ -25,7 +25,7 @@ emission_energy_multiplier = 0.4
 height = 2.854004
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_entry_back_2"]
-size = Vector3(8, 5.711151, 2.8364258)
+size = Vector3(8, 8, 2.8364258)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_hwkrq"]
 height = 2.817749
@@ -35,12 +35,16 @@ size = Vector3(8, 2.7854004, 5.984314)
 
 [node name="ArmCurvePrism" type="Node3D" unique_id=1386659147]
 script = ExtResource("1_curve")
-curve_speed_degrees = 540.0
-entry_snap_duration = 0.2
+bidirectional = false
+curve_speed_min = 200.0
+curve_speed_max = 300.0
 entry_box_alpha = 0.04
 show_entry_boxes_in_game = true
 arrow_tail_length = 3.105
 bar_length = 8.0
+max_orbit_radius = 10.0
+entry_speed_min = 15.0
+entry_speed_max = 25.0
 exit_speed_min = 15.0
 exit_speed_max = 25.0
 interaction_radius = 8.0
@@ -64,11 +68,11 @@ surface_material_override/0 = SubResource("StandardMaterial3D_white")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 1.5)
 
 [node name="Shape" type="CollisionShape3D" parent="EntryBack" unique_id=375883337]
-transform = Transform3D(-1.2239188e-07, -2.8, 1.2239188e-07, 0, -1.2239188e-07, -2.8, 2.8, -1.2239188e-07, 5.3499194e-15, 0.006152332, -0.65402424, -0.08606434)
+transform = Transform3D(-1.2239188e-07, -2.8, 1.2239188e-07, 0, -1.2239188e-07, -2.8, 2.8, -1.2239188e-07, 5.3499194e-15, 0.006152332, -2.0722651, -0.08606434)
 shape = SubResource("CylinderShape3D_l5j8v")
 
 [node name="Shape2" type="CollisionShape3D" parent="EntryBack" unique_id=411437991]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -0.069)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8276368, -0.069000006)
 shape = SubResource("BoxShape3D_entry_back_2")
 
 [node name="EntryFront" type="Area3D" parent="." unique_id=771932520]

@@ -6,7 +6,7 @@ tags:
   - sistema
   - camara
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -39,13 +39,25 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   (marcador de zona que le escriba `center_yaw` a `CameraRig` al entrar el jugador). Ver
   Pendiente mas abajo.
 - **Detras de donde te mandan** (`snap_behind`): cuando algo lanza al jugador en una direccion
-  que el no eligio, la camara se planta detras de esa direccion para que vea hacia donde va antes
-  de llegar. Solo mueve el yaw — la posicion la interpola el follow con su damping — asi que
-  acompana el viaje en vez de cortar de un encuadre a otro. Lo usan el [[Bloques|bloque de
-  traversal]] al activar launch/dash y la **esquina del Brazo** (`ArmCurvePrism`, ver
-  [[brazo-interactuables|Interactuables del Brazo]]) cuando su arco arranca: el codo dobla demasiado
-  rapido como para descubrir la salida al terminarlo. Agarrado de cerca eso es al enganchar; con la
-  cuerda tendida desde un wall slide, al impulsarte del muro.
+  que el no eligio, la camara se pone detras de esa direccion para que vea hacia donde va antes
+  de llegar. Solo mueve el yaw — la posicion la interpola el follow con su damping — y va siempre
+  por el camino corto. Acepta una **duracion**: en 0 se planta de una, que es como lo pide el
+  [[Bloques|bloque de traversal]] al activar launch/dash (ahi el envion es instantaneo y hay que ver
+  el destino ya). La **esquina del Brazo** (`ArmCurvePrism`, ver [[brazo-interactuables|Interactuables
+  del Brazo]]) le pasa **lo que dura su recorrido**, asi que el giro reparte los 70° a lo largo del
+  arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. Mientras dura, el
+  giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado. *(2026-08-28)*
+- **Foco en el tubo mientras giras**: dando vueltas en un `ArmSpinBar` el punto de mira deja de ser
+  el jugador y pasa al **eje del tubo**: la camara se queda quieta y el cuerpo da vueltas dentro del
+  cuadro. Seguir el cuerpo haria girar el encuadre con el, que marea y no deja leer la vuelta. El
+  punto viaja en los dos sentidos a lo largo de `spin_focus_blend_time` y nunca corta — ni al
+  engancharte ni al soltarte, donde se queda el ultimo eje y el blend hace el regreso. El prisma no
+  lo usa: dura un codo y ya se planta detras de su salida. *(2026-08-28)*
+- **Reposicionamientos que no leer como movimiento** (`absorb_teleport`): el enganche asistido del
+  wall slide acerca al jugador hasta un metro de golpe (`PlayerWallSlide._snap_to_box_wall`) y ese
+  metro no lo recorrio. La camara se lo come, pero **repartido** en `wall_slide_snap_absorb_time`
+  segundos en vez de en un frame: asi acompana el tiron en vez de cortar. En 0 vuelve a ser el corte
+  seco. *(2026-08-28)*
 - **Encuadre del viaje colgado**: colgado de un `ArmGrabPoint` que se esta MOVIENDO —el que lleva
   una [[Plataformas Moviles|plataforma movil]], por ejemplo— el stick deja de rotar la camara y el
   yaw se planta a `grab_travel_yaw_offset` grados del **rumbo del viaje**. Con 0 la camara iria
@@ -207,6 +219,7 @@ Acciones nuevas en `project.godot`:
 | `wall_slide_vertical_yaw_offset` | Grados desde la normal con movimiento vertical seco (90 = vista 2D). Igualarlo a `wall_slide_yaw_offset` desactiva la apertura. Default 90 |
 | `wall_slide_motion_min_speed` | Rapidez (m/s) sobre la pared por debajo de la cual el encuadre se sostiene quieto. Default 1 |
 | `wall_slide_yaw_damping` | Suavizado con que la camara se acomoda al encuadre de pared. Default 4 |
+| `wall_slide_snap_absorb_time` | Segundos en los que se reparte el tiron del enganche asistido del wall slide; 0 = se lo come en un frame (corte seco). Default 0.2 |
 | `wall_focus_enabled` | Interruptor del foco en agarres del Brazo durante wall slide. Default true |
 | `wall_focus_range` | Desde cuantos metros la camara EMPIEZA a detectar el agarre (solo filtro de candidato, no gobierna la velocidad del recorrido). Default 30 |
 | `wall_focus_travel_min_distance` | Piso en metros de la distancia de referencia del recorrido; evita que un agarre enganchado a quemarropa haga el barrido entero en dos frames. Default 6 |
@@ -223,6 +236,7 @@ Acciones nuevas en `project.godot`:
 | `grab_travel_min_speed` | m/s desde los que el viaje cuenta como viaje. Por debajo el angulo se sostiene. Default 0.5 |
 | `grab_travel_yaw_damping` | Que tan rapido la camara llega al angulo del viaje. Default 3 |
 | `grab_travel_override_hold` | Segundos que el stick sigue mandando tras el ultimo toque antes de que la camara vuelva sola al angulo del viaje. Default 1 |
+| `spin_focus_blend_time` | Segundos que tarda el foco en pasar del jugador al eje del tubo (`ArmSpinBar`) al engancharte, y en volver al soltarte; 0 = corte seco. Default 0.35 |
 | `grab_whip_enabled` | Interruptor del latigazo al engancharte a un `ArmGrabPoint`. Default true |
 | `grab_whip_min_speed` / `grab_whip_max_speed` | Rapidez de llegada (m/s) entre la que el latigazo crece de piso a maximo. Default 4 / 18 |
 | `grab_whip_min_distance` / `grab_whip_max_distance` | Metros que se corre la camara llegando lento / a fondo. Default 0.4 / 2.5 |

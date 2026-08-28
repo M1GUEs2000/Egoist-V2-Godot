@@ -24,17 +24,16 @@ roughness = 0.4
 
 [node name="ArmSpinBar" type="Node3D" unique_id=7025370]
 script = ExtResource("1_spin")
-spin_speed_min = 300.0
-spin_speed_max = 800.0
-min_spins = 1.0
-spin_slowdown_halflife = 3.0
-swing_gravity_degrees = 400.0
-steer_acceleration_degrees = 400.0
+spin_speed_min = 400.0
+min_spins = 0.0
+spin_slowdown_halflife = 2.0
+swing_gravity_degrees = 500.0
+steer_acceleration_degrees = 500.0
 bar_length = 8.0
 orbit_radius = 1.5
-entry_speed_min = 10.0
+entry_speed_min = 5.0
 entry_speed_max = 30.0
-exit_speed_min = 15.0
+exit_speed_min = 10.0
 exit_speed_max = 30.0
 interaction_radius = 4.0
 

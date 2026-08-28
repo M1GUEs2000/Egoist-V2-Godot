@@ -52,13 +52,11 @@ class_name ArmCurvePrism extends ArmBar
 	set(value):
 		sweep_degrees = value
 		_queue_arrow_rebuild()
-## Grados por segundo del recorrido. Con 90 grados de barrido, 360 lo hace en un cuarto de segundo.
-@export var curve_speed_degrees := 360.0
-## Segundos del viaje desde donde estabas hasta el arranque del giro, para que enganchar no
-## teletransporte. Normalmente es un ajuste corto (de tu cuerpo al radio de la orbita, en el mismo
-## angulo en el que estas); solo es un viaje largo cuando enganchas ANTES del codo y el prisma tiene
-## que llevarte a su punta.
-@export var entry_snap_duration := 0.12
+## Grados por segundo del recorrido, llegando lento / llegando rapido (interpola con la velocidad de
+## llegada, igual que la salida — ver ArmBar.entry_ratio). Con 90 grados de barrido, 360 lo hace en un
+## cuarto de segundo.
+@export var curve_speed_min := 360.0
+@export var curve_speed_max := 720.0
 ## Cuanto se abre la camara hacia un lateral al enganchar el prisma. 0 = detras exacto; 70 deja un
 ## encuadre bien abierto hacia el lado de la trayectoria de salida.
 @export_range(-89.0, 89.0, 1.0) var camera_side_offset_degrees := 70.0
@@ -231,23 +229,26 @@ func interact(by: Node) -> bool:
 		return true  # el prisma esta orientado de forma degenerada: no hay codo que recorrer
 	var center := grab_center(player.global_position)
 	var side := _entry_side(center, player.global_position)
-	var sweep := deg_to_rad(maxf(1.0, sweep_degrees))
 	var target := exit_radial() if side > 0.0 else entry_radial()
-	# El giro arranca DONDE ESTAS, no en la punta del codo: el presupuesto es lo que te falta hasta
-	# la salida. Enganchar tarde te hace el tramo corto, no el recorrido entero desde el principio.
-	# `start_radial` vacio es justamente eso — orbit() arma el plano desde el cuerpo del jugador.
-	var start_radial := Vector3.ZERO
+	# El arco arranca DONDE ESTAS y con el radio de TU AGARRE, y lo MANTIENE: enganchar lejos del eje
+	# da un recorrido ancho que tambien te suelta lejos, y enganchar pegado uno corto que te suelta
+	# cerca. La direccion de salida es la de la pieza; el punto, el tuyo. El presupuesto es todo lo que
+	# falte hasta esa direccion, sin recortarlo a sweep_degrees: enganchar lejos y atras da el arco
+	# amplio, no un viaje a la punta del codo.
+	# Sin start_radial ni snap, orbit() arma el plano desde el cuerpo y no te mueve al enganchar.
 	var remaining := _angle_to_exit(center, player.global_position, target, side)
-	if remaining > sweep:
-		# Todavia no llegaste al codo: no hay tramo que continuar, asi que el prisma te lleva a su
-		# punta y lo recorre entero. Es el unico caso que sigue teniendo viaje de entrada.
-		start_radial = entry_radial() if side > 0.0 else exit_radial()
-		remaining = sweep
+	# Agarrarse EN LINEA con la salida (el wall slide que baja por la MISMA pared que termina en el
+	# prisma) deja un presupuesto de casi nada: sin angulo que gastar, el "arco" es la recta con la que
+	# el radio se cierra y te chupa pegado a la pared en vez de doblarte. Ahi el recorrido es la vuelta
+	# entera: te despega perpendicular, barre ancho y te suelta igual en la salida de siempre.
+	if remaining < deg_to_rad(maxf(1.0, sweep_degrees)):
+		remaining += TAU
 	var ratio := entry_ratio(player.velocity.length())
-	player.arm_grab.orbit(self, axis(), center, orbit_radius,
-			deg_to_rad(maxf(1.0, curve_speed_degrees)) * side, remaining,
-			exit_speed_for(ratio), PlayerArmGrab.Exit.AUTO, start_radial, entry_snap_duration)
-	_snap_camera_behind(exit_direction() if side > 0.0 else back_direction())
+	var angular := deg_to_rad(maxf(1.0, lerpf(curve_speed_min, curve_speed_max, ratio)))
+	player.arm_grab.orbit(self, axis(), center, orbit_radius_for(player.global_position),
+			angular * side, remaining, exit_speed_for(ratio), PlayerArmGrab.Exit.AUTO)
+	# El presupuesto sobre la velocidad angular es, exactamente, lo que va a durar el recorrido.
+	_snap_camera_behind(exit_direction() if side > 0.0 else back_direction(), remaining / angular)
 	return true
 
 ## Planta la camara casi detras de la direccion en la que el codo va a escupir al jugador, apenas
@@ -255,15 +256,15 @@ func interact(by: Node) -> bool:
 ## traversal. En un prisma que dobla, ver la salida ANTES de llegar es la diferencia entre encadenar
 ## el siguiente tramo y comerse la pared.
 ##
-## `snap_behind` solo mueve el yaw — la posicion la interpola el rig con su damping de siempre — asi
-## que la camara ACOMPAÑA el recorrido del codo en vez de saltar de un encuadre al otro. Por eso se
-## dispara al enganchar y no al soltar: el viaje de la camara y el del jugador duran lo mismo.
-func _snap_camera_behind(direction: Vector3) -> void:
+## El giro NO es un corte: se dispara al enganchar y dura lo mismo que el recorrido, asi que la camara
+## termina de acomodarse justo cuando el codo te suelta. Arranca desde donde este mirando — venir de
+## frente o de costado cambia cuanto tiene que girar, no cuanto tarda.
+func _snap_camera_behind(direction: Vector3, seconds: float) -> void:
 	if direction == Vector3.ZERO:
 		return
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig != null:
-		camera_rig.snap_behind(direction, camera_side_offset_degrees)
+		camera_rig.snap_behind(direction, camera_side_offset_degrees, seconds)
 
 ## Cuantos radianes le faltan al jugador, desde donde esta parado, hasta el radial de SALIDA de su
 ## lado, medidos en el sentido en el que va a girar. Siempre positivo: es un presupuesto, y el signo
@@ -306,17 +307,68 @@ func entry_box(path: NodePath) -> Area3D:
 		return null
 	return get_node_or_null(path) as Area3D
 
-## True si el CUERPO del jugador toca la caja. Es solape real de volumenes — la capsula del jugador
-## contra las formas del area — asi que **rozarla ya cuenta**: no hace falta meterla entera ni
-## acertarle con el origen. Una caja a la altura del pecho agarra al que pasa caminando por debajo.
+## True si el CUERPO del jugador toca la caja: su capsula contra las formas del area, asi que
+## **rozarla ya cuenta**. Una caja a la altura del pecho agarra al que pasa caminando por debajo.
 ##
-## Por eso las cajas son `Area3D` de verdad y no geometria a mano: el solape capsula-contra-caja
-## rotada lo resuelve la fisica, y a cambio hay que aceptar que el estado es el del ultimo paso de
-## fisica (un frame de desfase como mucho, invisible para un tap).
+## La cuenta se hace A MANO y no con `Area3D.overlaps_body`: esa lista se arma en el paso de fisica y
+## llega un tick tarde, y el wall slide TELETRANSPORTA — su enganche asistido tira del cuerpo hasta un
+## metro de golpe (ver PlayerWallSlide._snap_to_box_wall). Preguntandole a la fisica, el prisma seguia
+## ubicando al jugador donde estaba ANTES del tiron y tardaba en responder justo llegando por la
+## pared. Con `global_position` la respuesta es la de este frame, igual que en el resto de los
+## interactuables (ver ArmInteractable.body_distance). Sin capsula que leer cae a la fisica, que es
+## lo que habia antes.
 func _touches_area(area: Area3D, player: Node3D) -> bool:
 	if area == null or player == null:
 		return false
-	return area.overlaps_body(player)
+	var capsule_node := _player_capsule()
+	if capsule_node == null:
+		return area.overlaps_body(player)
+	var capsule := capsule_node.shape as CapsuleShape3D
+	var half := maxf(0.0, capsule.height * 0.5 - capsule.radius)
+	var center := capsule_node.global_position
+	# La capsula es la union de esferas sobre su segmento, asi que probar puntos separados por menos de
+	# un radio la cubre con centimetros de error y ahorra el test capsula-contra-forma entero.
+	# ponytail: si una caja de entrada se hiciera mas fina que el radio del jugador, subir la densidad.
+	var steps := maxi(1, ceili(half * 2.0 / maxf(0.05, capsule.radius)))
+	for child in area.get_children():
+		var collision := child as CollisionShape3D
+		if collision == null or collision.disabled or collision.shape == null:
+			continue
+		# La escala va aparte de la rotacion: adentro del espacio de la forma las distancias tienen que
+		# seguir siendo metros o el radio de la capsula no querria decir nada. Las cajas de entrada se
+		# escalan a ojo en el editor, asi que esto no es un caso raro.
+		var shape_transform := collision.global_transform
+		var shape_scale := shape_transform.basis.get_scale()
+		var into_shape := Transform3D(shape_transform.basis.orthonormalized(),
+				shape_transform.origin).affine_inverse()
+		for i in range(steps + 1):
+			var point := center + Vector3.UP * lerpf(-half, half, float(i) / float(steps))
+			if _point_touches_shape(collision.shape, into_shape * point, shape_scale, capsule.radius):
+				return true
+	return false
+
+## True si `local` — el punto ya llevado al espacio de la forma, sin la escala aplicada — esta a
+## `margin` metros o menos de ella. Cubre las mismas tres formas que sabe dibujar `_mesh_for_shape`;
+## cualquier otra no agarra, igual que hoy no se pinta.
+func _point_touches_shape(shape: Shape3D, local: Vector3, shape_scale: Vector3, margin: float) -> bool:
+	var box := shape as BoxShape3D
+	if box != null:
+		var half := box.size * 0.5 * shape_scale.abs()
+		var closest := Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y),
+				clampf(local.z, -half.z, half.z))
+		return local.distance_to(closest) <= margin
+	var cylinder := shape as CylinderShape3D
+	if cylinder != null:
+		var radius := cylinder.radius * maxf(absf(shape_scale.x), absf(shape_scale.z))
+		var radial := Vector2(local.x, local.z).limit_length(radius)
+		var half_height := cylinder.height * 0.5 * absf(shape_scale.y)
+		var closest := Vector3(radial.x, clampf(local.y, -half_height, half_height), radial.y)
+		return local.distance_to(closest) <= margin
+	var sphere := shape as SphereShape3D
+	if sphere != null:
+		var radius := sphere.radius * maxf(absf(shape_scale.x), maxf(absf(shape_scale.y), absf(shape_scale.z)))
+		return local.length() <= radius + margin
+	return false
 
 ## El cuerpo del jugador, para preguntarle a las cajas si lo tocan. Sale del grupo, igual que hace
 ## `ArmInteractable._update_glow` — `can_interact` recibe una posicion, no el nodo.
