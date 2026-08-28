@@ -253,6 +253,11 @@ func return_to_spawn() -> void:
 	velocity = Vector3.ZERO
 	global_transform = _spawn_transform
 
+## Cambia el respawn de esta instancia. Lo llama Checkpoint al activarse; el teletransporte real
+## sigue viviendo en return_to_spawn() para que el checkpoint no conozca los modulos del Player.
+func set_respawn_transform(next_spawn: Transform3D) -> void:
+	_spawn_transform = next_spawn
+
 ## Piso de depuracion para greybox: una caja simple, sin escena propia, con la cara de arriba
 ## a la altura de los pies. ponytail: cheat de sesion de prueba, no un sistema de gameplay.
 func _debug_spawn_floor() -> void:

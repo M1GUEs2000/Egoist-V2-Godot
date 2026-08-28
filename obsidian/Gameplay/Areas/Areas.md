@@ -41,4 +41,3 @@ Objetivo: 10 minutos jugables con Espada.
 - [[Traversal]]
 - [[Historia]]
 - [[Blender Pipeline]]
-

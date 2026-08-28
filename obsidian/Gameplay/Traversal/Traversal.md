@@ -33,6 +33,7 @@ Esta nota es el indice del sistema. El detalle vive en una subnota por modulo o 
 | Push (empuje en arco a enemigos) | `PushSettings` | E4 | [[Push]] |
 | Rebote en enemigos | `PlayerEnemyBounce` | E1 | [[Rebote en Enemigos]] |
 | Reset aereo por kill / carga | `PlayerAirKillReset` | E3 | [[Reset Aereo por Kill]] |
+| Checkpoints | `Checkpoint`, `CheckpointTuning`, `Player.set_respawn_transform()` | E2 | [[Checkpoints]] |
 | World switch | `WorldManager`, `WorldMembership`, `WorldSwitchTrigger`, `ActionWorldSwitchModifier` | E2 | [[World Switch]] |
 | Grieta | `WorldRift`, `WorldRiftTuning`, `RiftSpawner` | E3 | [[Grieta]] |
 | Bloques traversal | `TraversalBlock`, `BreakOnDeath`, `SpikeWall` | E2 | [[Bloques]] |

@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://dgj08mbov4nvu"]
+
+[ext_resource type="Script" uid="uid://clmjjycsu17g8" path="res://world/checkpoint.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_checkpoint"]
+resource_local_to_scene = true
+size = Vector3(5, 10, 5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial_editor_volume"]
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.05, 0.3, 0.9, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_editor_volume"]
+resource_local_to_scene = true
+size = Vector3(5, 10, 5)
+
+[node name="Checkpoint" type="Area3D" unique_id=1415818494]
+script = ExtResource("1_script")
+width = 5.0
+length = 5.0
+height = 10.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=143189817]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+shape = SubResource("BoxShape_checkpoint")
+
+[node name="SpawnPoint" type="Marker3D" parent="." unique_id=927452984]
+
+[node name="VfxOrigin" type="Marker3D" parent="." unique_id=868207301]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+
+[node name="EditorVolume" type="MeshInstance3D" parent="." unique_id=1406773017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+material_override = SubResource("StandardMaterial_editor_volume")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_editor_volume")

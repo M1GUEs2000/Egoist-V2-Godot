@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CheckpointTuning" format=3 uid="uid://cv36ibkyl700h"]
+
+[ext_resource type="Script" uid="uid://bk4jy8vqit4n" path="res://data/checkpoint_tuning.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="2_vfx"]
+
+[resource]
+script = ExtResource("1_script")
+activate_vfx_scene = ExtResource("2_vfx")
+activate_vfx_scale = 2.0
+activate_vfx_emission = 6.0
