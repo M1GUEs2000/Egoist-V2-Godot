@@ -10,7 +10,7 @@ tags:
   - traversal
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H2
 ---
 
@@ -23,6 +23,8 @@ Todos son **fucsia** (`World.COLOR_ARM_INTERACT`), el color que en el juego sign
 ## El area manda
 
 El area es la regla del OBJETO, no del brazo: cada instancia declara `interaction_radius` (metros, esfera alrededor de su origen) y el brazo lo alcanza desde cualquier lado dentro de ella. No hay filtro de cono de mira ni de linea de vision — un interruptor que pide 20 metros se usa desde 20 metros, mires donde mires.
+
+**Alcanza con TOCARLA**: lo que se mide contra el area es la capsula de colision del jugador, no el punto de sus pies. Rozarla con un hombro ya habilita el tap; no hay que meterse entero adentro. Es lo que hace usable un objeto colgado alto — con el punto pelado, un radio de 4 m sobre la cabeza pedia pararse casi debajo. El glow usa la misma medida, asi que el brillo no promete antes ni despues de lo que responde.
 
 Dos anillos del mismo radio dibujan el area en el viewport y en el juego: uno acostado sobre el piso (alcance horizontal) y otro parado (cuanto sube y cuanto baja). Se reconstruyen al mover el radio en el editor.
 
@@ -38,7 +40,7 @@ El objeto se enciende con la cercania del jugador dentro del area y se apaga del
 El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
 
 1. **Enemigo** en el cono de combate.
-2. **Interactuable** cuya area contiene al jugador — el mas cercano; uno en cooldown no cuenta ni se marca.
+2. **Interactuable** cuya area toca al jugador — el mas cercano; uno en cooldown no cuenta ni se marca.
 3. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
 
 El marcador es el mismo punto morado (`ArmMarker`) de los otros dos usos. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.

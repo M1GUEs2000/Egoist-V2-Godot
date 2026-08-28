@@ -59,6 +59,7 @@ var _ring_material: StandardMaterial3D
 ## con el anillo horizontal solo no habia forma de leer cuanto sube ni cuanto baja.
 var _rings: Array[MeshInstance3D] = []
 var _light: OmniLight3D
+var _player_capsule_node: CollisionShape3D
 
 @onready var _body: MeshInstance3D = $Body
 
@@ -88,7 +89,35 @@ func activation_point() -> Vector3:
 func can_interact(from: Vector3) -> bool:
 	if not is_visible_in_tree() or World.now() < _cooldown_until:
 		return false
-	return global_position.distance_to(from) <= interaction_radius
+	return body_distance(from) <= interaction_radius
+
+## Distancia del objeto al CUERPO del jugador (su capsula), no al punto de sus pies: alcanza con que
+## la capsula TOQUE el area. Con el punto pelado, un objeto colgado a la altura del pecho pedia meter
+## al jugador entero adentro de la esfera antes de responder.
+## ponytail: la capsula sale del CollisionShape3D del player; si no es una capsula, cae al punto de
+## siempre y el area vuelve a comportarse como antes.
+func body_distance(from: Vector3) -> float:
+	var shape := _player_capsule()
+	if shape == null:
+		return global_position.distance_to(from)
+	var capsule := shape.shape as CapsuleShape3D
+	var half := maxf(0.0, capsule.height * 0.5 - capsule.radius)
+	var center := shape.global_position
+	var closest := Geometry3D.get_closest_point_to_segment(global_position,
+			center - Vector3.UP * half, center + Vector3.UP * half)
+	return maxf(0.0, global_position.distance_to(closest) - capsule.radius)
+
+func _player_capsule() -> CollisionShape3D:
+	if is_instance_valid(_player_capsule_node):
+		return _player_capsule_node
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return null
+	var shape := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape == null or not shape.shape is CapsuleShape3D:
+		return null
+	_player_capsule_node = shape
+	return shape
 
 ## Usa el objeto. Devuelve false si estaba en cooldown (el apreton se pierde, como en TraversalBlock).
 ## El efecto real lo decide quien escuche `interacted`; aca solo vive el feedback propio del objeto.
@@ -166,8 +195,8 @@ func _update_glow() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var proximity := 0.0
 	if player != null and interaction_radius > 0.0:
-		var distance := global_position.distance_to(player.global_position)
-		proximity = clampf(1.0 - distance / interaction_radius, 0.0, 1.0)
+		# La misma distancia que decide el alcance, para que el brillo no prometa antes ni despues.
+		proximity = clampf(1.0 - body_distance(player.global_position) / interaction_radius, 0.0, 1.0)
 	var energy := lerpf(glow_min_energy, glow_max_energy, proximity)
 	if World.now() < _flash_until:
 		energy = flash_energy
