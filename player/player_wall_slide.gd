@@ -42,6 +42,11 @@ var _impulse_velocity := Vector3.ZERO
 var _impulse_surface: WallImpulseSurface
 var _impulse_tuning: WallImpulseTuning
 var _smoke: SmokeStylizedVFX
+## Forma de la caja `WallSlideBox` del player: el ALCANCE del enganche asistido. NO reemplaza al
+## contacto real — el slide de siempre (tocar la pared y pedirlo) sigue funcionando igual. Esta
+## caja solo define desde qué distancia el botón te ACERCA al muro en vez de no hacer nada. Se
+## toca entera desde el inspector: posición, rotación y `size` del BoxShape3D.
+var _box_shape: CollisionShape3D
 
 const ARROW_LENGTH := 2.0
 var _arrow: MeshInstance3D
@@ -51,6 +56,7 @@ var _arrow_material: StandardMaterial3D
 func setup(body: Player) -> void:
 	_body = body
 	_smoke = body.get_node_or_null("WallSlideSmoke") as SmokeStylizedVFX
+	_box_shape = body.get_node_or_null("WallSlideBox/CollisionShape3D") as CollisionShape3D
 	_build_arrow()
 
 func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delta: float) -> Vector3:
@@ -232,6 +238,15 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 
 	var normal: Vector3 = _find_wall_normal()
 	var has_wall := normal.length_squared() >= 0.0001 and _body.is_on_wall()
+	# Enganche asistido: no llegaste a tocar la pared, pero la caja la ve y pediste el slide con el
+	# botón. Entonces el pedido te ACERCA al muro en vez de perderse. Solo se consulta acá: con
+	# contacto real el camino de siempre ya resolvió y esto ni se mira.
+	var assisted := false
+	if not has_wall and not is_sliding and _has_request():
+		normal = _snap_to_box_wall()
+		if normal.length_squared() >= 0.0001:
+			has_wall = true
+			assisted = true
 	if not has_wall:
 		# Contacto perdido: ventana de gracia (coyote) antes de cortar, así el estado no
 		# titila en esquinas o micro-separaciones; se mantiene con la última normal conocida.
@@ -247,7 +262,10 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 
 	var push_speed := horizontal_velocity.dot(-normal)
 	# Para ENGANCHAR hace falta empuje real contra la pared; ya deslizando se mantiene solo.
-	if not is_sliding and push_speed < _body.tuning.wall_slide_min_push_speed:
+	# El enganche asistido no pasa por acá: el empuje es el precio de LLEGAR al muro, y al snap
+	# ya lo pagaste con el botón. Cobrarlo igual dejaría al jugador pegado a la pared sin slide,
+	# que es peor que no haberlo acercado.
+	if not is_sliding and not assisted and push_speed < _body.tuning.wall_slide_min_push_speed:
 		return
 	# Desde acá el enganche está habilitado y solo falta el botón: es exactamente lo que la pose
 	# contra la pared anuncia. Se marca ANTES del pedido a propósito — sin esto la animación
@@ -331,6 +349,12 @@ func request_slide() -> void:
 	if _body == null:
 		return
 	_request_until = World.now() + _body.tuning.wall_slide_request_buffer
+
+## True si hay un pedido vigente, SIN gastarlo. El enganche asistido lo consulta antes de mover el
+## cuerpo: si el snap no encuentra pared, el pedido tiene que seguir vivo para el resto de su
+## ventana — acercarse a un muro que no estaba no puede costarte el toque del botón.
+func _has_request() -> bool:
+	return World.now() < _request_until
 
 ## True si hay un pedido vigente, y lo gasta.
 func _consume_request() -> bool:
@@ -562,6 +586,69 @@ func _update_arrow() -> void:
 	_arrow_mesh.surface_add_vertex(tip)
 	_arrow_mesh.surface_add_vertex(back - side)
 	_arrow_mesh.surface_end()
+
+## Acerca el cuerpo hasta la pared que ve la caja y devuelve su normal, o ZERO si no hay ninguna.
+##
+## El desplazamiento NO es movimiento del jugador: es reposicionar. Por eso usa `move_and_collide`
+## y no toca `velocity` ni `vertical_velocity` — la rampa del slide se arma después con la
+## velocidad que YA traías, que es lo que decide el techo del tramo y la fuerza del rebote. Si el
+## acercamiento sembrara velocidad, engancharse de lejos pagaría más que llegar bien, y todo el
+## modelo de rangos absolutos (ver la bóveda) se daría vuelta.
+##
+## El alcance sale del `size` de la caja: agrandarla en el inspector es lo único que hace falta
+## para asistir desde más lejos. Si no hay pared en ese tramo, la posición se restaura entera.
+func _snap_to_box_wall() -> Vector3:
+	if _box_shape == null:
+		return Vector3.ZERO
+	var box := _box_shape.shape as BoxShape3D
+	if box == null:
+		return Vector3.ZERO
+	var normal := _probe_box_wall()
+	if normal.length_squared() < 0.0001:
+		return Vector3.ZERO
+	# Media caja en horizontal: es exactamente lo que la caja sobresale del cuerpo hacia el muro.
+	var reach := maxf(box.size.x, box.size.z) * 0.5
+	var before := _body.global_position
+	var collision := _body.move_and_collide(-normal * reach)
+	if collision == null:
+		# La caja vio geometría que el cuerpo no alcanza a tocar (una cornisa por encima o por
+		# debajo de la cápsula): sin contacto real no hay slide, así que no queda movido.
+		_body.global_position = before
+		return Vector3.ZERO
+	# La cámara tiene que ignorar este tramo: el jugador no lo recorrió, apareció ahí. Sin esto el
+	# follow lo persigue y el enganche asistido se lee como un tirón de cámara.
+	_absorb_camera_teleport(_body.global_position - before)
+	return normal
+
+## Le pasa el corrimiento del snap a la cámara para que no lo siga. Por grupo, como el resto del
+## proyecto: el wall slide no tiene por qué conocer el árbol donde vive el rig.
+func _absorb_camera_teleport(offset: Vector3) -> void:
+	var rig := _body.get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if rig != null:
+		rig.absorb_teleport(offset)
+
+## Consulta la caja contra el mundo y devuelve la normal horizontal del muro más cercano.
+## Se usa la forma, no las señales del Area3D: el Area avisa que hay contacto pero no da normal,
+## y la normal es justo lo que orienta el slide entero (rumbo, freno, ángulo del rebote). Por eso
+## la caja va con `monitoring` apagado — es el contenedor editable de la forma, no un detector.
+func _probe_box_wall() -> Vector3:
+	var space := _body.get_world_3d().direct_space_state
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = _box_shape.shape
+	params.transform = _box_shape.global_transform
+	params.collision_mask = World.LAYER_WORLD
+	params.exclude = [_body.get_rid()]
+	var rest: Dictionary = space.get_rest_info(params)
+	if rest.is_empty():
+		return Vector3.ZERO
+	var normal: Vector3 = rest.get("normal", Vector3.ZERO)
+	# Piso y techo no son pared: el mismo filtro que usa el contacto real.
+	if absf(normal.y) > 0.2:
+		return Vector3.ZERO
+	normal.y = 0.0
+	if normal.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return normal.normalized()
 
 func _find_wall_normal() -> Vector3:
 	for index in range(_body.get_slide_collision_count()):

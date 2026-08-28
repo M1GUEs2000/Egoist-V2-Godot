@@ -53,7 +53,8 @@ Regla práctica: patterns para decidir **qué** construir, best-practices para d
 ### 1c. Cerrar
 
 1. Verificar con el **MCP godot-ai** (ver `CLAUDE.md`). Los errores preexistentes del log no cuentan: comparar contra la línea base antes de concluir que algo se rompió.
-2. Probar el feel en `test_scene` (Tutupa juega y tunea el `.tres`).
+2. Probar el feel corriendo **el juego entero, sin escena en particular** (la main scene de
+   `project.godot`; con el MCP, `project_run(mode="main")`). Tutupa juega y tunea el `.tres`.
 3. **Clasificar**: actualizar el `system_status` en el nodo de la bóveda que le corresponde (E3+ requiere aprobación jugando).
 4. Commit (`feat(scope): …`) — incluye el cambio de estado del nodo. Nunca cerrar sesión con trabajo al aire.
 
@@ -123,7 +124,7 @@ Todo cambio, sin importar la operación:
 
 ```
 verificar con el MCP godot-ai (contra la línea base del log)
-  → probar feel en test_scene
+  → probar feel corriendo el juego entero (sin escena en particular)
   → actualizar system_status en el nodo de la bóveda (si cambió)
   → commit convencional (tipo(scope): …)
 ```

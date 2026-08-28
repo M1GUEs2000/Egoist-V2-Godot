@@ -24,7 +24,7 @@ Esta es la boveda nueva del proyecto Godot. La boveda vieja queda como archivo h
 |---|---|
 | Motor | Godot 4.7, Forward Plus, Jolt Physics |
 | Codigo | GDScript tipado estatico |
-| Main scene | `res://world/test_scene.tscn` |
+| Main scene | La que declara `project.godot`. El juego se corre **entero, sin escena en particular** — nunca una escena suelta. |
 | Hito activo | H1 — Vertical Slice (ver [[hitos]]) |
 | Fuente historica | `C:/Users/Tutupa/Documents/Proyectos/Egoist/Boveda` |
 

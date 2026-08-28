@@ -519,6 +519,22 @@ func _update_manual_height(delta: float, player: Player) -> void:
 			tuning.manual_height_return_speed * delta
 		)
 
+## Absorbe un reposicionamiento del jugador que la cámara NO tiene que leer como movimiento: el
+## mismo corrimiento se le aplica al estado del follow, así conserva su offset relativo y el salto
+## no se ve. Sin esto el damping igual lo suavizaría, pero el tirón existiría — el follow arranca
+## persiguiendo metros que el jugador nunca recorrió.
+##
+## Se llama DESPUÉS de mover el cuerpo, con el desplazamiento que realmente ocurrió. Lo usa el
+## enganche asistido del wall slide (ver `PlayerWallSlide._snap_to_box_wall`).
+##
+## Suma al estado que el lerp realimenta y no a `global_position`: metido ahí lo comería el
+## damping del frame siguiente en vez de compensar, que es el mismo motivo por el que el latigazo
+## va aparte (ver `_move_to`).
+func absorb_teleport(offset: Vector3) -> void:
+	if offset.is_zero_approx():
+		return
+	_follow_position += offset
+
 func _move_to(desired: Vector3, look_at_point: Vector3, delta: float) -> void:
 	var previous := _follow_position
 	if _snapped:

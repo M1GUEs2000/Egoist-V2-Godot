@@ -25,7 +25,9 @@ Si la boveda vieja o Unity contradicen la boveda V2, manda la boveda V2.
 
 - Version: Godot 4.7 stable
 - Ejecutable local: `C:/Users/Tutupa/Downloads/Godot_v4.7-stable_win64.exe/Godot_v4.7-stable_win64_console.exe`
-- Escena de prueba principal: `res://world/test_scene.tscn`
+- **El juego se corre siempre entero, sin escena en particular**: la main scene que declara
+  `project.godot`. Nada de lanzar una escena suelta para probar. Con el MCP es
+  `project_run(mode="main")` — nunca `mode="custom"` con un `.tscn` a mano.
 
 ## 4. Skills instaladas
 
