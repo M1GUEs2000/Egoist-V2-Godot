@@ -15,7 +15,7 @@ Los ataques son componentes. Un enemigo puede no tener ataques, tener melee, ran
 
 | Componente | Funcion |
 |---|---|
-| `MeleeAttack` | Combo de swings, dano, cooldown, ventana de parry. |
+| `MeleeAttack` | Combo cercano + variantes por banda de distancia, dano, cooldown y parry. |
 | `RangedAttack` | Windup, proyectil, homing, cadencia y dano. |
 | `Projectile` | Viaja, gira hacia objetivo si hay homing, impacta y expira. **Parryable**: el arma del player lo deflecta contra el tirador (ver abajo). Export `world_switch_on_player_hit` opcional: si pega al jugador, ademas de dano voltea el mundo. |
 | `AttackLoadout` | **Que familias tiene equipadas**: solo melee, solo ranged o ambas. |
@@ -38,9 +38,11 @@ la Espada del player, no una version reducida. `AttackGlue` es la base compartid
 al `AttackSequenceRunner`/`AttackMovement` (encadenado y movimiento del golpe); `WeaponBase`
 (armas del player) y `MeleeAttack` (enemigos) son sus dos glue concretos — "cada enemigo tiene
 un jugador ahi". Lo que es exclusivo del player (meter, lock-on, glow de carga, progresion por
-kills) se queda en `WeaponBase`; `MeleeAttack` solo trae lo suyo: `attack_range` (decide cuando
-la IA inicia el ataque, nunca aplica dano a distancia), `attack_cooldown`, ventana de parry y la
-coreografia de mano orbital heredada del swing procedural. Ver [[Armas]] > Donde vive que cosa.
+kills) se queda en `WeaponBase`; `MeleeAttack` solo trae lo suyo: banda del combo base
+(`min_attack_range..attack_range`), `attack_cooldown`, variantes adicionales, ventana de parry y
+la coreografia de mano orbital heredada del swing procedural. El rango solo decide si la IA puede
+iniciar el gesto; el dano sigue existiendo exclusivamente por contacto fisico. Ver [[Armas]] >
+Donde vive que cosa.
 
 El combo (`data/enemies/attacks/melee_ground_combo.tres`, un `AttackSequence`) es dato, no codigo:
 un `AttackStep` por golpe con su `AttackClip`, `damage_scale` y `stun` propios, igual que un combo
@@ -63,12 +65,75 @@ contrato duck-typed que `EnemyBase`: sin eso `Hurtbox.receive_hit` aplica el dan
 ni empuja, porque el stun **no** es automatico — lo decide siempre el dueño golpeado. Ver [[Stun]] >
 Golpes al player.
 
+## Seleccion por distancia y lunge
+
+Cada modulo de ataque expone una **banda legal** y un `selection_weight`. `GroundedEnemy` primero
+descarta ataques fuera de banda, en cooldown o prohibidos por `allowed_state_flags`; despues sortea
+por peso entre los que quedaron. El sorteo ocurre solamente cuando abre la ventana de ataque, no
+cada tick, por lo que dos bandas solapadas dan variedad sin producir flip-flop en el movimiento.
+
+El combo cercano sigue siendo el `combo_sequence` de `MeleeAttack`. Las alternativas viven como
+Resources `EnemyMeleeAttackOption` dentro de `attack_options`: cada una declara banda, peso,
+`AttackSequence`, windup y movimiento de entrada opcional. Agregar otro ataque lejano en el futuro
+es agregar otro Resource, no otra rama al arbol de LimboAI. *(2026-08-28)*
+
+Primer caso: `melee_lunge_option.tres`.
+
+- Banda: `3.0..7.0 m`. El minimo NO es arbitrario: tiene que quedar por encima del ring de espera
+  (ver el aviso de abajo).
+- Carga visible: `0.65 s`; `EnemyAnimationController` sostiene la pose inicial del clip.
+- Recorrido comprometido: hasta `6 m` en `0.25 s`, frenando a `1.2 m` del punto donde estaba el
+  objetivo al terminar la carga.
+- La direccion se fija al arrancar: el objetivo puede esquivarlo lateralmente y el lunge no curva
+  para perseguirlo.
+- Secuencia propia de un golpe: `melee_lunge_sequence.tres` (`Sword_Dash`, choreography `lunge`).
+
+`GroundLocomotion` ejecuta ese recorrido mientras el ataque conserva la autoridad; stun, muerte o
+una rutina nueva lo cancelan y limpian la velocidad. El lunge sigue siendo `ATTACK_MELEE`, no un
+estado nuevo: el arbol decide **cual ataque**, y el componente ejecuta carga, recorrido y golpe.
+
+`MeleeAttack` pide el avance por duck typing a su **dueno**, no a la locomocion: `GroundedEnemy`
+expone `begin_attack_lunge` / `cancel_attack_lunge` y los delega hacia abajo. Un ataque no conoce
+la estructura interna del enemigo, igual que `AttackSequenceRunner` le pide `attack_step` al cuerpo.
+Ese contrato falla en **silencio** si el verbo no existe (`has_method` da false y el gesto corre sin
+moverse), asi que lo vigila `tests/test_enemy_attack_distance`. *(2026-08-28)*
+
+> [!warning] La banda de una variante no puede tapar el ring de espera
+> El enemigo **no espera pegado al target**: sale del combo, retrocede de cara y orbita a
+> `attack_range * melee_ring_fraction` — con los valores base, `1.8 * 1.5 = 2.7 m`. Cuando abre la
+> ventana esta parado **ahi**, asi que el gesto cuya banda cubra esa distancia es el que sale
+> siempre.
+>
+> Con la banda inicial del lunge (`2.2..5.5`) el ring caia adentro: a `2.7 m` el combo cercano ya no
+> alcanzaba y el lunge si, de modo que el enemigo **dejo de hacer el combo por completo** — no por un
+> bug de codigo, sino porque nunca volvia a estar a distancia de combo. Al terminar el lunge quedaba
+> a `1.2 m`, pero la pausa entre combos lo devolvia al ring antes de la proxima ventana.
+>
+> Regla: **el minimo de toda variante va por encima del ring**, y el hueco entre el alcance del combo
+> y ese minimo es la zona donde el enemigo *entra a pegar*. Lo vigila el test
+> `test_lunge_band_starts_beyond_the_melee_ring`, que lee `melee_ring_fraction` y `attack_range`
+> reales en vez de numeros copiados. *(2026-08-28)*
+
 ## Hibridos
 
-Un hibrido es un enemigo con **las dos familias equipadas** (`AttackLoadout` con Melee + Ranged). No es un tipo especial ni una subclase: es la misma pieza con otra casilla marcada. `GroundedEnemy._best_attack_state_for_range` elige por distancia:
+Un hibrido es un enemigo con **las dos familias equipadas** (`AttackLoadout` con Melee + Ranged). No
+es un tipo especial ni una subclase: es la misma pieza con otra casilla marcada. La seleccion usa
+las mismas bandas y pesos que cualquier otro loadout. El prefab `hybrid_enemy.tscn` deja el
+proyectil desde `4 m`; por eso su lectura inicial queda:
 
-- Melee si el objetivo esta dentro del `attack_range` del `MeleeAttack`.
-- Ranged si esta mas lejos pero dentro del `attack_range` del `RangedAttack`.
+- Cerca (`0..1.8 m`): combo melee.
+- Hueco (`1.8..3.0 m`): ningun gesto es legal, y es a proposito — es donde el enemigo **entra** a
+  distancia de combo en vez de quedarse orbitando. Contiene el ring de espera (`2.7 m`).
+- Media (`3.0..4 m`): lunge.
+- Solape (`4..7 m`): lunge o proyectil, sorteados por peso.
+- Lejos (`7..13 m`): proyectil.
+
+Un enemigo **solo-ranged** no usa esa zona cercana como un hibrido: su `RangedAttack` declara una
+distancia minima y, si el target invade su ring, retrocede de frente hasta recuperar una posicion
+de disparo. El `RangedDead` usa `4 m` como minimo y orbita alrededor del ring configurado por
+`attack_range * ranged_ring_fraction`. Cuando vuelve a tener una banda legal puede disparar; durante
+la cadencia sigue abriendo espacio. Un hibrido no activa esta retirada porque conserva combo/lunge
+para responder a corta distancia. *(2026-08-28)*
 
 Prefab de ejemplo: `enemies/hybrid_enemy.tscn` — melee + ranged + un `WorldSwitchTrigger` en `ON_DEATH`, o sea que **matarlo voltea el mundo de todos**. Los dos ejes son ortogonales: el loadout dice con que pega, el trigger dice que le hace al mundo (ver [[Afiliacion de Mundo]]).
 
@@ -103,7 +168,7 @@ Knobs en `DeflectTuning` (`data/deflect_tuning.tres`, compartido). Se puede apag
   y la ventana espacial del parry (`hurtbox_radius`) es de primer pase. Decidir si el parry de proyectil
   debe ser recompensa (daño extra) o solo defensa.
 - Tuning por enemigo (los knobs del hibrido son de primer pase).
-- Validar jugando que la transicion melee↔ranged del hibrido no se sienta nerviosa en el borde entre ambos rangos (hoy no hay histeresis en la eleccion de ataque, a diferencia de la de target).
+- Tunear jugando bandas, pesos, carga, recorrido y recovery del lunge; el contrato tecnico esta en E2.
 - Feedback de windup/proyectil.
 - Decidir si H1 necesita evasiones o lanzamientos de objetos.
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyMeleeAttackOption" format=3 uid="uid://bj73lt60skbhn"]
+
+[ext_resource type="Script" uid="uid://celg1ykyrejsp" path="res://data/enemies/attacks/enemy_melee_attack_option.gd" id="1_option"]
+[ext_resource type="Resource" uid="uid://030plxjjcml6" path="res://data/enemies/attacks/melee_lunge_sequence.tres" id="2_sequence"]
+
+[resource]
+script = ExtResource("1_option")
+min_distance = 3.0
+max_distance = 7.0
+windup = 0.65
+lunge_max_distance = 6.0
+lunge_duration = 0.25
+sequence = ExtResource("2_sequence")

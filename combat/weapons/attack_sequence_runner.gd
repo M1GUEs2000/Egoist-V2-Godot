@@ -216,7 +216,8 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 ## se ataca, no de la secuencia: la misma AttackSequence sale entera en el aire y recortada pegado a
 ## la pared (ver PlayerTuning.wall_slide_attack_max_steps). Por eso no vive en el Resource.
 func run_attack_sequence(kind: StringName, sequence: AttackSequence,
-		with_meter := false, paid_meter := false, max_chain_steps := 0) -> void:
+		with_meter := false, paid_meter := false, max_chain_steps := 0,
+		begin_new_routine := true) -> void:
 	if sequence == null or sequence.steps.is_empty() or _attacker == null:
 		return
 	# Recovery post-cadena: completarla deja esta ventana muerta. Cortarla a mitad no la cobra.
@@ -225,7 +226,10 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 	# no corrian por aca. El gesto sigue dejando SU recovery al terminar, eso no cambia.
 	if not sequence.auto_chain and World.now() < _combo_recovery_until:
 		return
-	var id := _weapon.begin_routine()
+	# MeleeAttack ya abre una rutina ANTES de su windup para que este sea cancelable. En ese caso la
+	# secuencia hereda el mismo id: abrir otra aca invalidaria el windup, el cooldown y cualquier
+	# movimiento comprometido entre ambas fases. Los demas ataques conservan el default historico.
+	var id := _weapon.begin_routine() if begin_new_routine else _weapon.current_routine_id()
 	# Despues de begin_routine, que lo baja a false: si no, el gesto se pintaria gratis.
 	if with_meter or paid_meter:
 		_weapon.mark_current_attack_paid_meter()

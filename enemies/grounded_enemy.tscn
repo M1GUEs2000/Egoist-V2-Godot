@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://bomqo1j8a12ug" path="res://enemies/ground_locomotion.gd" id="6_locomotion"]
 [ext_resource type="Script" uid="uid://d0abkkwvpxf51" path="res://enemies/attacks/melee_attack.gd" id="7_melee"]
 [ext_resource type="Resource" uid="uid://ce3fdm2nnxfuu" path="res://data/enemies/attacks/melee_ground_combo.tres" id="7_melee_combo"]
+[ext_resource type="Resource" path="res://data/enemies/attacks/melee_lunge_option.tres" id="7_lunge_option"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="8_stun"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="9_hitbox"]
 [ext_resource type="PackedScene" uid="uid://dii6xags02u6o" path="res://visual/vfx_stylized_smoke.tscn" id="10_push_smoke"]
@@ -303,6 +304,7 @@ blackboard_plan = SubResource("BlackboardPlan_qymcn")
 
 [node name="MeleeAttack" type="Node3D" parent="." unique_id=2066280899]
 script = ExtResource("7_melee")
+attack_options = Array[ExtResource("7_lunge_option")]([ExtResource("7_lunge_option")])
 combo_sequence = ExtResource("7_melee_combo")
 parry_window_duration = 0.2
 stun = SubResource("Resource_melee_stun")

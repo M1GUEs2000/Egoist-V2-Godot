@@ -82,8 +82,8 @@ Memoria por hostilidad (default): pasivo `10s`, reactivo `20s`, agresivo `40s`, 
 | Bloque | Responsabilidad |
 |---|---|
 | `Perception` | Rango, angulo, raycast, ultima posicion conocida y memoria por hostilidad. |
-| `GroundLocomotion` | Chase (con parada por distancia), roam, search, huida (`flee_from`), espaciado de combate (`backpedal` + `strafe`), salto de esquive (`evade`) y `stop` para estados pasivos/guard/hide. |
-| `MeleeAttack` | Combo melee y ventana de parry; aplica `receive_stun` si el ataque trae `StunSettings`. |
+| `GroundLocomotion` | Chase (con parada por distancia), roam, search, huida (`flee_from`), espaciado (`backpedal` + `strafe`), esquive (`evade`), lunge comprometido y `stop`. |
+| `MeleeAttack` | Combo cercano + opciones por banda (`EnemyMeleeAttackOption`), windup, lunge y parry. |
 | `RangedAttack` | Windup, proyectil y homing. |
 
 ## Hostilidad
@@ -97,7 +97,7 @@ La intencion por nivel (`PASSIVE`, `REACTIVE`, `AGGRESSIVE`, `ULTRA_AGGRESSIVE`)
 ## Pendiente H1
 
 - Tuning por escena de rangos, cooldowns, vision y homing (los valores son de primer pase).
-- Validar seleccion melee/ranged por distancia.
+- Tunear jugando las bandas/pesos de ataque y el lunge cargado (implementacion E2, 2026-08-28).
 - Implementar (o borrar del enum si se descartan) `ATTACK_GROUP` (coord/director, H3+), `DEFEND` (decide; el receptor del telegraph ya escribe `incoming_attack_until`, H2), `CALL_HELP` (coord ligera, H2). Ver [[Comportamientos]].
 
 ## Pendiente diferido

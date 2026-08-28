@@ -22,6 +22,8 @@ Primer enemigo a distancia del mundo Dead.
 ## Implementado
 
 - Prefab `enemies/ranged_dead.tscn`: hereda el cuerpo comun, pertenece al mundo Dead y equipa solo `RangedAttack`.
+- Mantiene distancia: no dispara por debajo de `4 m`; si el target invade su ring, retrocede de
+  frente hasta recuperar una posicion apropiada y despues orbita mientras espera la cadencia.
 - Placeholder visual: baston y foco violeta para distinguir lectura de rango.
 - Instancia en `test_scene` para probar percepcion, distancia de ataque, windup y homing.
 

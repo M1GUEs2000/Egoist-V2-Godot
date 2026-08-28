@@ -45,19 +45,58 @@ const ALL_STATE_FLAGS := (
 	| (1 << AIState.HIDE)
 )
 
-@export var chase_delay_after_world_switch := 1.0
+@export_category("IA — objetivo")
+
+@export_group("Estados habilitados")
+## Que estados del enum puede producir ESTE enemigo. Un estado apagado no se elige nunca: sin
+## EVADE no hay reposicionamiento ni esquive reactivo, sin CHASE no persigue. Es el knob de
+## personalidad mas grueso que hay (ver obsidian/Gameplay/IA/Comportamientos).
 @export_flags("IDLE", "ROAM", "ACTIVITY", "ALERT", "CHASE", "GUARD", "SEARCH", "ATTACK_MELEE", "ATTACK_RANGED", "ATTACK_GROUP", "EVADE", "DEFEND", "CALL_HELP", "FLEE", "HIDE") var allowed_state_flags := ALL_STATE_FLAGS
+
+@export_group("Objetivo y memoria")
+## Segundos que espera antes de retomar la persecucion despues de un world switch. Le da al
+## player una ventana de reaccion al cambiar de mundo, en vez de reengancharlo en el mismo frame.
+@export var chase_delay_after_world_switch := 1.0
+## Un pasivo provocado conserva a su atacante en vez de olvidarlo cuando vence su memoria.
 @export var passive_remembers_attackers := false
-@export_range(0.0, 1.0) var low_health_threshold := 0.30
-@export_range(0.0, 1.0) var passive_flee_chance := 0.50
-@export_range(0.0, 1.0) var reactive_flee_chance := 0.25
-@export_range(0.0, 1.0) var aggressive_flee_chance := 0.05
+@export_subgroup("Score de target", "target_")
 ## Peso de la cercania en el score de target del ULTRA_AGGRESSIVE (el unico que retargetea).
 @export var target_proximity_weight := 1.0
 ## Peso del compromiso: bonus que el target ACTUAL recibe solo por serlo. Es la histeresis, en
 ## unidades de cercania — 0.25 significa que para robarle el foco hay que estar un 25% mas cerca.
 ## En 0 vuelve el flip-flop: dos candidatos a distancia similar se turnan el target cada frame.
 @export var target_commitment_weight := 0.25
+
+@export_group("Huida por vida baja")
+## Fraccion de vida por debajo de la cual tira el dado de huida. La tirada es UNICA por enemigo:
+## si sale que no huye, no se vuelve a preguntar por mas dano que reciba despues.
+@export_range(0.0, 1.0) var low_health_threshold := 0.30
+## Probabilidad de huir al cruzar el umbral siendo PASIVO. El ULTRA_AGGRESSIVE nunca huye.
+@export_range(0.0, 1.0) var passive_flee_chance := 0.50
+## Probabilidad de huir al cruzar el umbral siendo REACTIVO.
+@export_range(0.0, 1.0) var reactive_flee_chance := 0.25
+## Probabilidad de huir al cruzar el umbral siendo AGRESIVO.
+@export_range(0.0, 1.0) var aggressive_flee_chance := 0.05
+
+@export_category("IA — combate")
+
+@export_group("Espaciado")
+## Ring del MELEE: fraccion de su `attack_range` a la que se mantiene mientras espera su ventana.
+## Mayor a 1 = espera FUERA de su alcance y tiene que entrar para pegar, en vez de quedarse
+## encima del jugador entre combo y combo. Bajarlo lo vuelve mas asfixiante.
+##
+## OJO al cruzarlo con las bandas de `MeleeAttack`: el enemigo pasa la espera parado en este
+## ring, asi que el gesto que cubra esa distancia es el que sale siempre. Si una variante tapa
+## el ring, el combo cercano deja de salir (lo vigila tests/test_enemy_attack_distance).
+@export_range(0.5, 3.0) var melee_ring_fraction := 1.5
+## Ring del RANGED: fraccion de su `attack_range` a la que orbita. Menor a 1 para quedar dentro
+## de su alcance y poder disparar sin re-acercarse.
+@export_range(0.1, 1.0) var ranged_ring_fraction := 0.75
+## Fraccion del `attack_range` hasta la que AVANZA cuando decide pegar: entra un poco adentro
+## del filo para no quedar al borde exacto y whiffear por un centimetro.
+@export_range(0.1, 1.0) var strike_distance_fraction := 0.8
+
+@export_group("Cadencia")
 ## Pausa entre combos (segundos, minimo): al terminar un ataque el enemigo rodea al target
 ## en vez de re-atacar apenas el cooldown del arma lo deja. Con min y max en 0 ataca apenas puede.
 @export var attack_pause_min := 0.8
@@ -66,22 +105,16 @@ const ALL_STATE_FLAGS := (
 ## Anticipo visual del primer ataque de cada encuentro REACTIVE. El ataque entra en su pose
 ## inicial y la sostiene antes de avanzar hacia el impacto.
 @export_range(0.0, 3.0, 0.05) var reactive_opening_attack_windup := 0.7
-## Ring del MELEE: fraccion de su `attack_range` a la que se mantiene mientras espera su ventana.
-## Mayor a 1 = espera FUERA de su alcance y tiene que entrar para pegar, en vez de quedarse
-## encima del jugador entre combo y combo. Bajarlo lo vuelve mas asfixiante.
-@export_range(0.5, 3.0) var melee_ring_fraction := 1.5
-## Ring del RANGED: fraccion de su `attack_range` a la que orbita. Menor a 1 para quedar dentro
-## de su alcance y poder disparar sin re-acercarse.
-@export_range(0.1, 1.0) var ranged_ring_fraction := 0.75
-## Fraccion del `attack_range` hasta la que AVANZA cuando decide pegar: entra un poco adentro
-## del filo para no quedar al borde exacto y whiffear por un centimetro.
-@export_range(0.1, 1.0) var strike_distance_fraction := 0.8
+
+@export_group("Compromiso del combo", "combo_")
 ## Grados por segundo que puede corregir su orientacion ENTRE golpes del combo. El giro libre
 ## solo existe antes de comprometer el ataque; adentro del combo esto es todo lo que tiene.
 @export var combo_turn_speed := 120.0
 ## Grados por segundo DURANTE el swing activo. Cerca de 0 = el golpe sale hacia donde apunto
 ## al lanzarlo y ya no te persigue; subirlo lo vuelve un misil teledirigido.
 @export var combo_swing_turn_speed := 20.0
+
+@export_group("Esquive reactivo", "evade_")
 ## Probabilidad (0-1) de esquivar cada telegraph percibido del player. Un roll por telegraph.
 ## 0 = nunca esquiva (off natural del pasivo); mas alto para enemigos agiles futuros.
 @export_range(0.0, 1.0) var evade_chance := 0.3
@@ -158,22 +191,6 @@ func _physics_process(delta: float) -> void:
 	_update_attack_cadence()
 	_tick_limbo(delta)
 
-func start_combo_attack(preferred_state := AIState.ATTACK_MELEE) -> void:
-	if locomotion != null and locomotion.is_busy:
-		return
-	var target := perception.target if perception != null else _player
-	if target == null:
-		return
-	var distance := _flat_distance_to(target.global_position)
-	var attack := _select_attack(distance, preferred_state)
-	if attack != null and attack.has_method("try_attack"):
-		var opening_windup := 0.0
-		if _reactive_opening_attack_pending:
-			opening_windup = reactive_opening_attack_windup
-		var started := bool(attack.call("try_attack", target, opening_windup))
-		if started and _reactive_opening_attack_pending:
-			_reactive_opening_attack_pending = false
-
 ## Reactivos anuncian solo su primer ataque por encuentro. Al perder el target, el siguiente
 ## encuentro vuelve a tener el mismo anticipo; los ataques posteriores usan la cadencia normal.
 func _update_reactive_opening_attack(effective_hostility: int) -> void:
@@ -227,6 +244,18 @@ func execute_ai_intent(delta: float) -> void:
 	if locomotion != null:
 		locomotion.execute_intent(blackboard, delta)
 
+## Verbos del avance de ataque. `MeleeAttack` los pide por duck typing a su DUENO (no conoce a
+## GroundLocomotion), asi que el glue los expone y los delega hacia abajo: sin ellos el gesto
+## declarado con `lunge_max_distance` hacia el windup entero y despues pegaba en el aire.
+func begin_attack_lunge(target_position: Vector3, max_distance: float, stop_distance: float,
+		duration: float) -> void:
+	if locomotion != null:
+		locomotion.begin_attack_lunge(target_position, max_distance, stop_distance, duration)
+
+func cancel_attack_lunge() -> void:
+	if locomotion != null:
+		locomotion.cancel_attack_lunge()
+
 func limbo_has_target() -> bool:
 	return blackboard.perception_target != null
 
@@ -246,6 +275,11 @@ func limbo_keep_attack_state(delta: float) -> bool:
 	if not _any_attacking():
 		return false
 	_change_state(_active_attack_state())
+	# Mientras el lunge tiene autoridad no se reorienta: su direccion se comprometio al terminar la
+	# carga y `tick_attack_lunge` ya encara hacia ella. La correccion que evita es chica
+	# (combo_swing_turn_speed por lunge_duration, hoy ~7°), pero apunta al lado contrario.
+	if locomotion != null and locomotion.tick_attack_lunge(delta):
+		return true
 	face_target_committed(delta)
 	return true
 
@@ -363,26 +397,110 @@ func _collect_attacks() -> void:
 		if equipped:
 			_attacks.append(child)
 
-func _select_attack(distance: float, preferred_state := AIState.ATTACK_MELEE) -> Node:
-	var best: Node = null
-	var best_range := INF
+func _select_attack(distance: float, preferred_state := -1, ready_only := false) -> Node:
+	var candidates: Array[Node] = []
+	var weights: Array[float] = []
+	var total_weight := 0.0
 	for attack in _attacks:
-		if preferred_state == AIState.ATTACK_MELEE and not (attack is MeleeAttack):
+		if preferred_state >= 0 and not _attack_matches_state(attack, preferred_state):
 			continue
-		if preferred_state == AIState.ATTACK_RANGED and not (attack is RangedAttack):
+		if not _state_allowed(_attack_state_for(attack)):
 			continue
-		var atk_range := float(attack.get("attack_range"))
-		if atk_range < distance:
+		var weight := _attack_selection_weight(attack, distance, ready_only)
+		if weight <= 0.0:
 			continue
-		if atk_range < best_range:
+		candidates.append(attack)
+		weights.append(weight)
+		total_weight += weight
+	if candidates.is_empty():
+		return null
+	var roll := randf() * total_weight
+	for index in candidates.size():
+		if roll < weights[index]:
+			return candidates[index]
+		roll -= weights[index]
+	return candidates.back()
+
+func _start_attack_node(attack: Node, target: Node3D) -> bool:
+	if attack == null or target == null or not attack.has_method("try_attack"):
+		return false
+	var opening_windup := reactive_opening_attack_windup \
+			if _reactive_opening_attack_pending else 0.0
+	var started := bool(attack.call("try_attack", target, opening_windup))
+	if started and _reactive_opening_attack_pending:
+		_reactive_opening_attack_pending = false
+	return started
+
+func _attack_matches_state(attack: Node, state: int) -> bool:
+	if state == AIState.ATTACK_RANGED:
+		return attack is RangedAttack
+	if state == AIState.ATTACK_MELEE:
+		return attack is MeleeAttack
+	return true
+
+func _has_attack_state(state: int) -> bool:
+	for attack in _attacks:
+		if _attack_matches_state(attack, state) and _state_allowed(state):
+			return true
+	return false
+
+func _attack_state_for(attack: Node) -> AIState:
+	return AIState.ATTACK_RANGED if attack is RangedAttack else AIState.ATTACK_MELEE
+
+func _attack_selection_weight(attack: Node, distance: float, ready_only: bool) -> float:
+	if attack.has_method("selection_weight_at_distance"):
+		return float(attack.call("selection_weight_at_distance", distance, ready_only))
+	var attack_range := float(attack.get("attack_range"))
+	return 1.0 if distance <= attack_range else 0.0
+
+func _attack_max_range(attack: Node) -> float:
+	if attack == null:
+		return 0.0
+	if attack.has_method("max_attack_range"):
+		return float(attack.call("max_attack_range"))
+	return float(attack.get("attack_range"))
+
+func _attack_spacing_range(attack: Node) -> float:
+	if attack.has_method("spacing_range"):
+		return float(attack.call("spacing_range"))
+	return float(attack.get("attack_range"))
+
+func _attack_approach_range(attack: Node, distance: float) -> float:
+	if attack == null:
+		return 0.0
+	if attack.has_method("approach_range_from"):
+		return float(attack.call("approach_range_from", distance))
+	var attack_range := _attack_max_range(attack)
+	return attack_range if attack_range < distance else 0.0
+
+func _has_attack_at_distance(distance: float, preferred_state := -1) -> bool:
+	for attack in _attacks:
+		if preferred_state >= 0 and not _attack_matches_state(attack, preferred_state):
+			continue
+		if not _state_allowed(_attack_state_for(attack)):
+			continue
+		if _attack_selection_weight(attack, distance, false) > 0.0:
+			return true
+	return false
+
+func _best_approach_attack(distance: float) -> Node:
+	var best: Node
+	var best_range := 0.0
+	for attack in _attacks:
+		if not _state_allowed(_attack_state_for(attack)):
+			continue
+		var approach_range := _attack_approach_range(attack, distance)
+		if approach_range > best_range:
 			best = attack
-			best_range = atk_range
+			best_range = approach_range
 	return best
 
 func _max_attack_range() -> float:
 	var max_range := 0.0
 	for attack in _attacks:
-		max_range = maxf(max_range, float(attack.get("attack_range")))
+		if not _state_allowed(_attack_state_for(attack)):
+			continue
+		max_range = maxf(max_range, _attack_max_range(attack))
 	return max_range
 
 ## Radio en el que ya esta "en combate" y deja de perseguir. Incluye el ring, no solo el alcance:
@@ -391,9 +509,12 @@ func _max_attack_range() -> float:
 func _engage_radius() -> float:
 	var radius := 0.0
 	for attack in _attacks:
-		var attack_range := float(attack.get("attack_range"))
+		if not _state_allowed(_attack_state_for(attack)):
+			continue
+		var attack_range := _attack_max_range(attack)
+		var spacing_range := _attack_spacing_range(attack)
 		var fraction := ranged_ring_fraction if attack is RangedAttack else melee_ring_fraction
-		radius = maxf(radius, maxf(attack_range, attack_range * fraction))
+		radius = maxf(radius, maxf(attack_range, spacing_range * fraction))
 	return radius
 
 func _any_attacking() -> bool:
@@ -510,33 +631,42 @@ func _process_no_target(delta: float, effective_hostility: int) -> void:
 				blackboard.roam()
 			execute_ai_intent(delta)
 
-## Combate en rango. El ciclo del melee es: entra, pega, SALE retrocediendo de cara, orbita
-## esperando su ventana, vuelve a entrar. El ranged no retrocede — se queda dentro de su alcance
-## y orbita, que es donde ya se siente bien.
+## Combate en rango. El ciclo del melee es: pega, SALE retrocediendo de cara, orbita esperando su
+## ventana y elige un gesto legal para la nueva distancia (combo cercano o lunge hoy). Un enemigo
+## solo-ranged tambien retrocede si invaden su ring; un hibrido conserva sus respuestas melee.
 ##
 ## Sin EVADE en allowed_state_flags no hay reposicionamiento: espera quieto mirando al target.
 func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	var distance := _flat_distance_to(target.global_position)
+
+	if World.now() >= _next_attack_at:
+		# La ventana se decide UNA vez aca: primero filtra bandas/cooldowns y despues sortea por peso.
+		# Asi dos ataques solapados dan variedad sin cambiar de plan aleatoriamente cada tick.
+		var selected := _select_attack(distance, -1, true)
+		if selected != null:
+			var selected_state := _attack_state_for(selected)
+			if _state_allowed(selected_state):
+				_change_state(selected_state)
+				if _start_attack_node(selected, target):
+					return
+		# Si ninguna banda alcanza todavia, entra hasta la banda mas lejana que puede ganar
+		# ACERCANDOSE. Una variante cuyo minimo queda mas lejos no se elige: avanzar no la habilita.
+		if not _has_attack_at_distance(distance):
+			var approach := _best_approach_attack(distance)
+			var approach_range := _attack_approach_range(approach, distance)
+			if approach != null and approach_range > 0.0 and _state_allowed(AIState.CHASE):
+				_change_state(_fallback_state(AIState.CHASE))
+				blackboard.move_to(
+						target.global_position,
+						EnemyAIBlackboard.SpeedProfile.CHASE,
+						approach_range * strike_distance_fraction)
+				execute_ai_intent(delta)
+				return
+
 	var attack_state := _best_attack_state_for_range(distance)
 	var reference_range := _range_of_attack_state(attack_state, attack_range)
 	var is_melee := attack_state == AIState.ATTACK_MELEE
 	var ring := reference_range * (melee_ring_fraction if is_melee else ranged_ring_fraction)
-
-	if World.now() >= _next_attack_at:
-		# Ventana de ataque abierta: si ya esta a tiro pega; si espera afuera del ring, entra.
-		if distance <= reference_range:
-			_change_state(_fallback_state(attack_state))
-			start_combo_attack(ai_state)
-			if _any_attacking():
-				return
-		elif _state_allowed(AIState.CHASE):
-			_change_state(_fallback_state(AIState.CHASE))
-			blackboard.move_to(
-					target.global_position,
-					EnemyAIBlackboard.SpeedProfile.CHASE,
-					reference_range * strike_distance_fraction)
-			execute_ai_intent(delta)
-			return
 
 	if not _state_allowed(AIState.EVADE):
 		face_current_target()
@@ -545,20 +675,27 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	_change_state(AIState.EVADE)
 	# Dentro del ring y con la ventana cerrada: primero gana distancia de frente, y recien
 	# afuera orbita. El margen evita el temblor entre retroceder y orbitar justo en el borde.
-	if is_melee and distance < ring * RING_ENTER_MARGIN:
+	if (is_melee or _is_ranged_only()) and distance < ring * RING_ENTER_MARGIN:
 		blackboard.backpedal_from(target.global_position, ring)
 	else:
 		blackboard.strafe_around(target.global_position, ring)
 	execute_ai_intent(delta)
 
+func _is_ranged_only() -> bool:
+	return _has_attack_state(AIState.ATTACK_RANGED) \
+			and not _has_attack_state(AIState.ATTACK_MELEE)
+
 ## Rango del ataque que va a usar. El ring se mide contra ESE rango, no contra el mayor: un
 ## hibrido con un ranged largo no debe espaciarse como si su melee alcanzara 10 m.
 func _range_of_attack_state(attack_state: AIState, fallback: float) -> float:
+	var result := 0.0
 	for attack in _attacks:
-		var is_ranged := attack is RangedAttack
-		if (attack_state == AIState.ATTACK_RANGED) == is_ranged:
-			return float(attack.get("attack_range"))
-	return fallback
+		if not _attack_matches_state(attack, attack_state):
+			continue
+		if not _state_allowed(_attack_state_for(attack)):
+			continue
+		result = maxf(result, _attack_spacing_range(attack))
+	return result if result > 0.0 else fallback
 
 func _connect_player_telegraph() -> void:
 	if _player == null:
@@ -681,11 +818,20 @@ func _tick_limbo(delta: float) -> void:
 	_bt_player.call("update", delta)
 
 func _best_attack_state_for_range(distance: float) -> AIState:
-	var melee := _select_attack(distance, AIState.ATTACK_MELEE)
-	if melee != null and _state_allowed(AIState.ATTACK_MELEE):
+	if _has_attack_at_distance(distance, AIState.ATTACK_MELEE) \
+			and _state_allowed(AIState.ATTACK_MELEE):
 		return AIState.ATTACK_MELEE
-	var ranged := _select_attack(distance, AIState.ATTACK_RANGED)
-	if ranged != null and _state_allowed(AIState.ATTACK_RANGED):
+	if _has_attack_at_distance(distance, AIState.ATTACK_RANGED) \
+			and _state_allowed(AIState.ATTACK_RANGED):
+		return AIState.ATTACK_RANGED
+	var approach := _best_approach_attack(distance)
+	if approach != null:
+		return _attack_state_for(approach)
+	# Si el target invade la banda minima de un loadout solo-ranged, no existe un ataque legal ni
+	# sirve acercarse. Conservar su unica familia hace que calcule el ring ranged y retroceda hacia el.
+	if _has_attack_state(AIState.ATTACK_MELEE):
+		return AIState.ATTACK_MELEE
+	if _has_attack_state(AIState.ATTACK_RANGED):
 		return AIState.ATTACK_RANGED
 	return AIState.ATTACK_MELEE
 

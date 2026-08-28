@@ -40,6 +40,10 @@ var _strafe_sign := 1.0
 var _last_strafe_time := -999.0
 var _evade_side := 0.0  # -1 diagonal izquierda, 0 retroceso recto, +1 diagonal derecha
 var _attempted_move := false  # este frame el agente EMPUJO hacia algun lado (no llego y freno)
+var _attack_lunge_direction := Vector3.ZERO
+var _attack_lunge_speed := 0.0
+var _attack_lunge_remaining := 0.0
+var _attack_lunge_until := -999.0
 
 func setup(body: CharacterBody3D, suspended: Callable) -> void:
 	_body = body
@@ -162,6 +166,67 @@ func strafe(around: Vector3, desired_distance: float, delta: float) -> void:
 ## temblando en el lugar en vez de salir del arco.
 func begin_evade() -> void:
 	_evade_side = [-1.0, 0.0, 1.0][randi() % 3]
+
+## Compromete un avance de ataque contra la posicion ACTUAL del objetivo. La direccion se fija una
+## sola vez: mover el target durante el lunge no curva el recorrido. `max_distance` es un tope; si
+## el objetivo estaba mas cerca, el atacante frena a `stop_distance` de donde lo vio al salir.
+func begin_attack_lunge(target_position: Vector3, max_distance: float, stop_distance: float,
+		duration: float) -> void:
+	if _is_suspended() or _body == null or max_distance <= 0.0 or duration <= 0.0:
+		return
+	var offset := target_position - _body.global_position
+	offset.y = 0.0
+	if offset.length_squared() < 0.01:
+		return
+	var travel := minf(max_distance, maxf(0.0, offset.length() - stop_distance))
+	if travel <= 0.0:
+		return
+	_attack_lunge_direction = offset.normalized()
+	_attack_lunge_speed = travel / duration
+	_attack_lunge_remaining = travel
+	_attack_lunge_until = World.now() + duration
+
+## Ejecuta el lunge activo y devuelve true mientras este tiene autoridad horizontal. No consulta
+## de nuevo al target: tanto direccion como distancia quedaron comprometidas al terminar la carga.
+func tick_attack_lunge(delta: float) -> bool:
+	# Esto corre en TODO ataque, no solo en los que avanzan: sin lunge se sale sin tocar nada, para
+	# no dejarle la velocidad del frame anterior en cero a `EnemyBase.attack_step`.
+	if _attack_lunge_remaining <= 0.0:
+		return false
+	if World.now() >= _attack_lunge_until:
+		cancel_attack_lunge()
+		return false
+	if _is_suspended() or _body == null:
+		cancel_attack_lunge()
+		return false
+	var before := _body.global_position
+	var frame_speed := minf(_attack_lunge_speed,
+			_attack_lunge_remaining / maxf(0.001, delta))
+	_attempted_move = true
+	_body.velocity.x = _attack_lunge_direction.x * frame_speed
+	_body.velocity.z = _attack_lunge_direction.z * frame_speed
+	if World.on_solid_floor(_body):
+		_body.velocity.y = -1.0
+	else:
+		_body.velocity.y += gravity * delta
+	_body.move_and_slide()
+	var traveled := _body.global_position - before
+	traveled.y = 0.0
+	_attack_lunge_remaining = maxf(0.0, _attack_lunge_remaining - traveled.length())
+	face_target(_body.global_position + _attack_lunge_direction)
+	if _attack_lunge_remaining <= 0.0:
+		cancel_attack_lunge()
+		return false
+	return true
+
+func cancel_attack_lunge() -> void:
+	_attack_lunge_remaining = 0.0
+	_attack_lunge_until = -999.0
+	_attack_lunge_speed = 0.0
+	_attack_lunge_direction = Vector3.ZERO
+	if _body != null:
+		_body.velocity.x = 0.0
+		_body.velocity.z = 0.0
 
 ## Esquive reactivo: salta alejandose de `from_point` (el origen del golpe) a `speed` m/s, sin
 ## dejar de mirarlo. SIEMPRE tiene componente de retroceso; el sorteo solo decide si ademas abre

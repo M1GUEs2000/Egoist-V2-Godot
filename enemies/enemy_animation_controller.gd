@@ -328,22 +328,36 @@ func _start_attack_telegraph() -> void:
 	_attack_telegraph_frozen = false
 
 func _first_combo_clip_name() -> StringName:
+	var active := _active_melee_attack()
+	if active != null:
+		var active_clip := _first_clip_name(active.active_sequence())
+		if active_clip != &"":
+			return active_clip
 	for melee in _melee_attacks():
-		var sequence := melee.combo_sequence
-		if sequence == null or sequence.steps.is_empty():
-			continue
-		var clip := sequence.steps[0].clip
-		if clip != null and clip.clip != &"":
-			return clip.clip
+		var clip_name := _first_clip_name(melee.combo_sequence)
+		if clip_name != &"":
+			return clip_name
 	return &""
 
 func _update_attack_windup_visual() -> void:
-	var melee := _enemy.get_node_or_null("MeleeAttack") as MeleeAttack
+	var melee := _active_melee_attack()
 	if melee == null or not melee.is_in_opening_windup:
 		return
 	if World.now() >= _attack_preview_ends_at and not _attack_telegraph_frozen:
 		_animation_player.speed_scale = 0.0
 		_attack_telegraph_frozen = true
+
+func _active_melee_attack() -> MeleeAttack:
+	for melee in _melee_attacks():
+		if melee.is_attacking:
+			return melee
+	return null
+
+func _first_clip_name(sequence: AttackSequence) -> StringName:
+	if sequence == null or sequence.steps.is_empty():
+		return &""
+	var clip := sequence.steps[0].clip
+	return clip.clip if clip != null else &""
 
 func _find_skeleton(root: Node) -> Skeleton3D:
 	if root == null:

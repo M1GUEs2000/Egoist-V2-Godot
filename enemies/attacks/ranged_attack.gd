@@ -1,7 +1,15 @@
 class_name RangedAttack extends Node3D
 ## Ataque a distancia componible (ex RangedAttack.cs): apunta y dispara Projectile.
 
+@export_group("Seleccion por distancia")
+## Distancia minima desde la que este ataque puede elegirse.
+@export var min_attack_range := 0.0
+## Distancia maxima desde la que este ataque puede elegirse.
 @export var attack_range := 10.0
+## Peso relativo cuando su banda se solapa con otro ataque disponible.
+@export_range(0.0, 20.0, 0.1) var selection_weight := 1.0
+
+@export_group("Ejecucion")
 @export var attack_cooldown := 2.0
 @export var windup := 0.4
 @export var projectile_speed := 10.0
@@ -29,13 +37,35 @@ func setup(body: EnemyBase) -> void:
 	_owner = body
 
 func try_attack(target: Node3D, opening_windup := 0.0) -> bool:
-	if _owner == null or not _owner.can_attack() or is_attacking:
+	if not _can_start_attack():
 		return false
-	if World.now() - _last_attack < attack_cooldown:
+	var distance := _flat_distance_to(target)
+	if not can_attack_at_distance(distance):
 		return false
 	_target = target
 	_fire_routine(maxf(windup, opening_windup))
 	return true
+
+func can_attack_at_distance(distance: float) -> bool:
+	return distance >= min_attack_range and distance <= attack_range
+
+func selection_weight_at_distance(distance: float, ready_only := false) -> float:
+	if not can_attack_at_distance(distance):
+		return 0.0
+	if ready_only and not _can_start_attack():
+		return 0.0
+	return maxf(0.0, selection_weight)
+
+func max_attack_range() -> float:
+	return attack_range
+
+func spacing_range() -> float:
+	return attack_range
+
+func approach_range_from(distance: float) -> float:
+	if min_attack_range <= distance and attack_range < distance:
+		return attack_range
+	return 0.0
 
 func try_parry() -> bool:
 	return false
@@ -100,3 +130,12 @@ func _build_projectile() -> Projectile:
 	mesh.mesh = sphere_mesh
 	projectile.add_child(mesh)
 	return projectile
+
+func _can_start_attack() -> bool:
+	return _owner != null and _owner.can_attack() and not is_attacking \
+			and World.now() - _last_attack >= attack_cooldown
+
+func _flat_distance_to(target: Node3D) -> float:
+	var offset := target.global_position - _owner.global_position
+	offset.y = 0.0
+	return offset.length()

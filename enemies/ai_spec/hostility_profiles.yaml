@@ -101,11 +101,12 @@ common_rules:
       - GUARD
       - IDLE
   attack_selection:
-    source: _best_attack_state_for_range
+    source: _select_attack
     max_range_source: _max_attack_range
-    priority:
-      - ATTACK_MELEE if MeleeAttack exists, has enough range, and ATTACK_MELEE is allowed
-      - ATTACK_RANGED if RangedAttack exists, has enough range, and ATTACK_RANGED is allowed
+    pipeline:
+      - filtrar familia permitida por allowed_state_flags y AttackLoadout
+      - filtrar banda de distancia y cooldown
+      - sortear por selection_weight una vez al abrir la ventana
       - ATTACK_MELEE as fallback desired state
     active_attack_state:
       source: _active_attack_state

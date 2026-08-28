@@ -123,20 +123,20 @@ states:
 	playable: true
 	layer: decide
 	category: attack
-	summary: Ataque cuerpo a cuerpo; selecciona MeleeAttack con rango suficiente.
+	summary: Ataque cuerpo a cuerpo; combo cercano o variante ponderada dentro de su banda.
 	limbo_task: StartAttack(preferred=MELEE)
 	produced_by: [_best_attack_state_for_range, _active_attack_state]
-	handled_by: [start_combo_attack, MeleeAttack.try_attack]
+	handled_by: [_start_attack_node, MeleeAttack.try_attack]
 
   ATTACK_RANGED:
 	implemented: true
 	playable: true
 	layer: decide
 	category: attack
-	summary: Ataque a distancia; selecciona RangedAttack con rango suficiente.
+	summary: Ataque a distancia; selecciona RangedAttack dentro de su banda y fuera de cooldown.
 	limbo_task: StartAttack(preferred=RANGED)
 	produced_by: [_best_attack_state_for_range, _active_attack_state]
-	handled_by: [start_combo_attack, RangedAttack.try_attack]
+	handled_by: [_start_attack_node, RangedAttack.try_attack]
 
   ATTACK_GROUP:
 	implemented: false
@@ -165,6 +165,8 @@ states:
 	  - GroundedEnemy._on_player_attack_telegraphed  # reactivo: receptor + gates + agenda con delay
 	  - GroundLocomotion.backpedal           # steering: salida del combo, de cara al target
 	  - GroundLocomotion.strafe              # steering: orbita en el ring
+	  - GroundedEnemy.begin_attack_lunge / cancel_attack_lunge  # verbos que MeleeAttack pide al dueno
+	  - GroundLocomotion.begin_attack_lunge / tick_attack_lunge  # recorrido comprometido tras carga
 	  - GroundLocomotion.evade               # steering: salto de esquive (atras o diagonal atras)
 	  - EnemyAIBlackboard.backpedal_from / strafe_around / evade_from
 	limbo_task: EngageTarget / EvadeWindow
@@ -172,9 +174,11 @@ states:
 	  Dos partes. (1) PROACTIVO - ciclo de espaciado del melee: entra, pega, SALE
 	  retrocediendo de cara (BACKPEDAL hasta attack_range*melee_ring_fraction, un ring
 	  FUERA de su alcance), orbita esperando que la cadencia (attack_pause_min..max) o el
-	  cooldown del arma habiliten el golpe, y vuelve a entrar (MOVE_TO con stop_distance =
-	  attack_range*strike_distance_fraction). El ranged no retrocede: orbita dentro de su
-	  alcance a ranged_ring_fraction. El radio que activa el engage (_engage_radius) incluye
+	  cooldown del arma habiliten el golpe. Al abrir la ventana filtra bandas/cooldowns y
+	  sortea por peso: entra al combo cercano, carga un lunge comprometido o dispara si tiene
+	  ranged legal. Un loadout solo-ranged retrocede si invaden su ring hasta recuperar
+	  attack_range*ranged_ring_fraction; un hibrido conserva sus respuestas melee de cerca.
+	  El radio que activa el engage (_engage_radius) incluye
 	  el ring, para que retroceder no lo saque del engage y lo deje entrando y saliendo.
 	  (2) REACTIVO - telegraph del player filtrado por gates (flags, cooldown, estado,
 	  percepcion, rango/trayectoria, dado con extremos deterministas), delay

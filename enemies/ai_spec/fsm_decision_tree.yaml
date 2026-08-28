@@ -63,9 +63,9 @@ decision_tree:
           expands_to:
             type: selector
             children:
-              - {when: "now >= _next_attack_at y distance <= reference_range y el ataque arranca", set_state: _best_attack_state_for_range, fallback: _fallback_state, actions: ["start_combo_attack(ai_state)"], emits_intent: false}
-              - {when: "now >= _next_attack_at y distance > reference_range", set_state: CHASE, intent: "MOVE_TO target.pos stop_distance reference_range*strike_distance_fraction", nota: entra a pegar desde el ring}
-              - {when: [EVADE allowed, is_melee, "distance < ring*RING_ENTER_MARGIN"], set_state: EVADE, intent: "BACKPEDAL target.pos hasta ring", nota: sale del combo retrocediendo de cara}
+              - {when: "now >= _next_attack_at y existe ataque legal/ready en su banda", set_state: "familia del ataque sorteado", fallback: _fallback_state, actions: ["_start_attack_node(selected, target)"], emits_intent: false, nota: "filtra banda + cooldown + flags y sortea por selection_weight UNA vez"}
+              - {when: "now >= _next_attack_at y ninguna banda alcanza", set_state: CHASE, intent: "MOVE_TO target.pos hasta la banda alcanzable mas lejana", nota: acercarse nunca intenta habilitar una variante cuyo minimo queda mas lejos}
+              - {when: [EVADE allowed, "is_melee o loadout solo-ranged", "distance < ring*RING_ENTER_MARGIN"], set_state: EVADE, intent: "BACKPEDAL target.pos hasta ring", nota: "el melee sale del combo; el solo-ranged recupera distancia de disparo"}
               - {when: EVADE allowed, set_state: EVADE, intent: "STRAFE target.pos ring (melee_ring_fraction | ranged_ring_fraction)", nota: orbita esperando la pausa entre combos o el cooldown del arma}
               - {otherwise: true, actions: [face_current_target], nota: sin EVADE en allowed_state_flags espera quieto mirando al target}
         - {id: chase_visible_target, otherwise: true, actions: [_process_chase], returns: true, emits_intent: true}
@@ -123,11 +123,13 @@ search_rules:
   default: {desired_state: SEARCH, fallback: _fallback_state, movement: {when_state_is_search: MoveToIntent(SEARCH_AT), otherwise: _process_no_target}}
 
 attack_selection:
-  method: _best_attack_state_for_range
-  priority:
-    - {state: ATTACK_MELEE, requires: [MeleeAttack exists, attack_range >= distance, ATTACK_MELEE allowed]}
-    - {state: ATTACK_RANGED, requires: [RangedAttack exists, attack_range >= distance, ATTACK_RANGED allowed]}
-    - {state: ATTACK_MELEE, note: fallback desired state}
+  method: _select_attack
+  pipeline:
+    - filtrar por allowed_state_flags y AttackLoadout
+    - filtrar por banda min_attack_range..attack_range (MeleeAttack suma EnemyMeleeAttackOption)
+    - al abrir la ventana filtrar cooldown/owner.can_attack
+    - sortear por selection_weight una sola vez; bandas solapadas dan variedad sin reroll por tick
+  fallback: acercarse hasta la banda alcanzable mas lejana; ATTACK_MELEE como estado deseado final
 
 fallback_state:
   method: _fallback_state

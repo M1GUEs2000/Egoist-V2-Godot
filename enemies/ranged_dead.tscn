@@ -41,6 +41,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.55)
 
 [node name="RangedAttack" type="Node3D" parent="." index="14" unique_id=384031004]
 script = ExtResource("3_ranged_attack")
+min_attack_range = 4.0
 attack_range = 13.0
 attack_cooldown = 1.0
 windup = 0.55

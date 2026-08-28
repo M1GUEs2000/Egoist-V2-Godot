@@ -1,15 +1,25 @@
 class_name MeleeAttack extends AttackGlue
 ## Combo melee del enemigo: la misma mano orbital de la Espada, pero corriendo sobre el motor
 ## generico de AttackGlue (AttackSequenceRunner/AttackMovement) en vez de una corutina propia.
-## `attack_range` solo decide cuando la IA empieza a atacar; el dano existe exclusivamente si
-## BladeHitbox toca un Hurtbox. El combo (pasos, dano por paso, stun por paso) vive en
-## `combo_sequence`, un AttackSequence en `data/enemies/attacks/`.
+## La banda del combo base y las de `attack_options` solo deciden cuando la IA puede elegir cada
+## gesto; el dano existe exclusivamente si BladeHitbox toca un Hurtbox. Pasos, dano y stun viven en
+## AttackSequence dentro de `data/enemies/attacks/`.
 
 ## Se abre/cierra junto con `_parry_window_open`; `EnemyBase.set_parry_telegraph` la escucha para
 ## pintar el cuerpo en verde mientras dura (ver setup()).
 signal parry_window_changed(open: bool)
 
+@export_group("Seleccion por distancia")
+## Distancia minima del combo base. Las variantes declaran su propia banda.
+@export var min_attack_range := 0.0
+## Distancia maxima del combo base. La IA solo decide; el dano sigue siendo contacto fisico.
 @export var attack_range := 1.8
+## Peso relativo del combo base cuando comparte banda con una variante.
+@export_range(0.0, 20.0, 0.1) var selection_weight := 1.0
+## Gestos melee adicionales con banda, peso, carga y movimiento propios.
+@export var attack_options: Array[EnemyMeleeAttackOption] = []
+
+@export_group("Ejecucion")
 @export var attack_damage := 10.0
 @export var attack_cooldown := 1.0
 ## Duracion (s) del tween visual de cada swing/estocada. Independiente del `step_time` de
@@ -39,7 +49,7 @@ signal parry_window_changed(open: bool)
 ## del runner: GroundedEnemy lo lee por duck typing (`attack.get("is_attacking")`).
 var is_attacking: bool:
 	get:
-		return is_chain_playing()
+		return is_in_opening_windup or is_chain_playing()
 ## True solo mientras dura el paso en curso (swing o estocada). Entre pasos es false: ahi es donde
 ## la IA puede corregir su orientacion (ver GroundedEnemy.combo_turn_speed).
 var is_in_swing := false
@@ -55,6 +65,7 @@ var _parried_this_swing := false
 var _last_parry_point := Vector3.ZERO
 var _swing_tween: Tween
 var _thrust_from := Quaternion.IDENTITY
+var _current_sequence: AttackSequence
 ## Invalida la corutina de tracking de `is_in_swing`/parry de un paso anterior si uno nuevo arranca.
 var _step_track_id := 0
 
@@ -84,19 +95,55 @@ func setup(body: EnemyBase) -> void:
 		health.died.connect(_on_owner_disrupted)
 
 func _on_owner_disrupted() -> void:
-	if is_chain_playing():
+	if is_attacking:
 		cancel_routines()
 
 func try_attack(target: Node3D, opening_windup := 0.0) -> bool:
-	if _owner == null or not _owner.can_attack() or is_chain_playing():
+	if not _can_start_attack():
 		return false
-	if World.now() - _last_attack < attack_cooldown:
+	var distance := _flat_distance_to(target)
+	if selection_weight_at_distance(distance) <= 0.0:
 		return false
-	if combo_sequence == null or combo_sequence.steps.is_empty():
+	var option := _choose_option(distance)
+	var sequence := option.sequence if option != null else combo_sequence
+	if sequence == null or sequence.steps.is_empty():
 		return false
 	_target = target
-	_run_melee_sequence(maxf(0.0, opening_windup))
+	var own_windup := option.windup if option != null else 0.0
+	_run_melee_sequence(maxf(own_windup, opening_windup), sequence, option)
 	return true
+
+func can_attack_at_distance(distance: float) -> bool:
+	return _selection_weight_in_band(distance) > 0.0
+
+func selection_weight_at_distance(distance: float, ready_only := false) -> float:
+	if ready_only and not _can_start_attack():
+		return 0.0
+	return _selection_weight_in_band(distance)
+
+func max_attack_range() -> float:
+	var result := attack_range
+	for option in attack_options:
+		if option != null and option.sequence != null and option.selection_weight > 0.0:
+			result = maxf(result, option.max_distance)
+	return result
+
+func spacing_range() -> float:
+	return attack_range
+
+## Mayor alcance al que vale la pena acercarse desde `distance`. Las bandas cuyo minimo queda
+## mas lejos que el agente se ignoran: acercarse nunca puede volverlas legales.
+func approach_range_from(distance: float) -> float:
+	var result := attack_range if min_attack_range <= distance and attack_range < distance else 0.0
+	for option in attack_options:
+		if option == null or option.sequence == null or option.selection_weight <= 0.0 \
+				or option.min_distance > distance or option.max_distance >= distance:
+			continue
+		result = maxf(result, option.max_distance)
+	return result
+
+func active_sequence() -> AttackSequence:
+	return _current_sequence if _current_sequence != null else combo_sequence
 
 ## Detecta si este ataque esta en su ventana de parry (mid-swing) y, si si, lo consume: corta la
 ## hoja y devuelve true. NO aplica el stun — de eso se encarga EnemyBase.resolve_parry (necesita el
@@ -125,8 +172,10 @@ func _set_parry_window_open(open: bool) -> void:
 	_parry_window_open = open
 	parry_window_changed.emit(open)
 
-func _run_melee_sequence(opening_windup: float) -> void:
+func _run_melee_sequence(opening_windup: float, sequence: AttackSequence,
+		option: EnemyMeleeAttackOption) -> void:
 	var id := begin_routine()
+	_current_sequence = sequence
 	is_in_opening_windup = opening_windup > 0.0
 	var windup_elapsed := 0.0
 	while windup_elapsed < opening_windup:
@@ -138,9 +187,50 @@ func _run_melee_sequence(opening_windup: float) -> void:
 	is_in_opening_windup = false
 	if not is_routine_current(id):
 		return
-	await run_attack_sequence(&"melee", combo_sequence)
+	_begin_option_lunge(option)
+	await run_attack_sequence(&"melee", sequence, false, false, 0, false)
 	if is_routine_current(id):
 		_last_attack = World.now()
+		_current_sequence = null
+
+func _can_start_attack() -> bool:
+	return _owner != null and _owner.can_attack() and not is_attacking \
+			and World.now() - _last_attack >= attack_cooldown
+
+func _selection_weight_in_band(distance: float) -> float:
+	var total := selection_weight if distance >= min_attack_range and distance <= attack_range else 0.0
+	for option in attack_options:
+		if option != null and option.sequence != null and option.contains_distance(distance):
+			total += option.selection_weight
+	return maxf(0.0, total)
+
+## `null` representa el combo base. Solo se llama despues de comprobar que el peso total es > 0.
+func _choose_option(distance: float) -> EnemyMeleeAttackOption:
+	var base_weight := selection_weight \
+			if distance >= min_attack_range and distance <= attack_range else 0.0
+	var roll := randf() * _selection_weight_in_band(distance)
+	if roll < base_weight:
+		return null
+	roll -= base_weight
+	for option in attack_options:
+		if option == null or option.sequence == null or not option.contains_distance(distance):
+			continue
+		if roll < option.selection_weight:
+			return option
+		roll -= option.selection_weight
+	return null
+
+func _flat_distance_to(target: Node3D) -> float:
+	var offset := target.global_position - _owner.global_position
+	offset.y = 0.0
+	return offset.length()
+
+func _begin_option_lunge(option: EnemyMeleeAttackOption) -> void:
+	if option == null or option.lunge_max_distance <= 0.0 or _target == null:
+		return
+	if _owner.has_method("begin_attack_lunge"):
+		_owner.call("begin_attack_lunge", _target.global_position, option.lunge_max_distance,
+				option.lunge_stop_distance, option.lunge_duration)
 
 # ---- Ganchos que AttackGlue/AttackSequenceRunner piden overrideados ----
 
@@ -195,6 +285,10 @@ func _track_step_window(duration: float) -> void:
 ## `try_attack`): invalida el tracking de `is_in_swing`/parry en curso y devuelve la mano a reposo.
 func _on_routine_begin() -> void:
 	_step_track_id += 1
+	_current_sequence = null
+	is_in_opening_windup = false
+	if _owner != null and _owner.has_method("cancel_attack_lunge"):
+		_owner.call("cancel_attack_lunge")
 	_kill_swing_tween()
 	_reset_hand()
 	_set_parry_window_open(false)

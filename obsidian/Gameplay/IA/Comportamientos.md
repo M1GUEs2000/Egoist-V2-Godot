@@ -5,7 +5,7 @@ tags:
   - gameplay
   - ia
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -52,9 +52,25 @@ Mientras no se implementen, dejarlos fuera de `allowed_state_flags` en las escen
 
 El enemigo no se planta enfrente entre golpe y golpe: en rango de ataque **se espacia** y comete el golpe solo en su ventana, y ademas **esquiva reactivamente** el telegraph del player. Estado **E3**: aprobado jugando; faltan juice y edge cases.
 
-**Parte proactiva (engage)** — `GroundedEnemy._process_engage`. El **melee tiene espaciado**: entra, pega, **sale retrocediendo de cara** al target (`BACKPEDAL`, nunca de espaldas) hasta `attack_range * melee_ring_fraction` — un ring **fuera** de su alcance —, ahi **orbita** esperando que la cadencia (`attack_pause_min..max`, sorteada al cerrar cada combo) o el cooldown del arma le habiliten el golpe, y entonces **vuelve a entrar** (`MOVE_TO` con parada en `attack_range * strike_distance_fraction`). Ya no se queda encima del jugador entre combo y combo.
+**Parte proactiva (engage)** — `GroundedEnemy._process_engage`. El **melee tiene espaciado**:
+entra, pega, **sale retrocediendo de cara** al target (`BACKPEDAL`, nunca de espaldas) hasta
+`attack_range * melee_ring_fraction` — un ring **fuera** de su alcance —, y ahi **orbita** esperando
+la cadencia (`attack_pause_min..max`) o el cooldown. Cuando abre la ventana, filtra ataques por su
+banda de distancia y sortea por peso una sola vez: puede volver a entrar al combo cercano o cargar
+el lunge declarado en `EnemyMeleeAttackOption`. El lunge fija direccion al terminar el windup; no
+persigue al target durante el recorrido: mientras el avance tiene autoridad, la hoja que sostiene
+el estado **no reorienta** al enemigo.
 
-El **ranged no retrocede**: orbita dentro de su alcance a `ranged_ring_fraction`. Por eso el ring se mide contra el rango del ataque que va a usar, no contra el mayor — un hibrido con ranged largo no se espacia como si su melee alcanzara 10 m.
+> [!warning] El ring manda sobre que gesto sale
+> El enemigo pasa la espera parado en el ring, asi que la variante cuya banda cubra esa distancia
+> es la que sale **siempre**. Si una banda tapa el ring, el combo cercano deja de salir. Ver
+> [[Ataques Enemigos]] > Seleccion por distancia y lunge. *(2026-08-28)* Ya no se queda encima del jugador entre combo y combo.
+
+El **solo-ranged mantiene distancia**: su proyectil declara una banda minima y, si el target invade
+su ring, retrocede de frente hasta `attack_range * ranged_ring_fraction`; al recuperarlo orbita y
+dispara cuando la banda/cadencia lo permiten. Esta regla mira las familias realmente equipadas, no
+el tipo de prefab: un hibrido conserva combo/lunge de cerca y no huye como un tirador puro. El ring
+se mide contra el rango de la familia activa, no contra el mayor.
 
 El radio que activa el engage (`_engage_radius`) incluye el ring, no solo el alcance: si no, el melee saldria del engage apenas retrocede y volveria a perseguir, entrando y saliendo. Sin `EVADE` en `allowed_state_flags` no hay reposicionamiento: espera quieto mirando al target. La cadencia se trackea en el tick (`_update_attack_cadence`), fuera de la logica de decision.
 

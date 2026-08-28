@@ -31,6 +31,7 @@ attack_range = 2.6
 
 [node name="RangedAttack" type="Node3D" parent="." index="14" unique_id=1930447712]
 script = ExtResource("2_ranged_attack")
+min_attack_range = 4.0
 attack_range = 13.0
 attack_cooldown = 1.6
 windup = 0.55
