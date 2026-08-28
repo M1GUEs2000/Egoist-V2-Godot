@@ -29,3 +29,6 @@ addons/terrain_3d/bin/~*
 
 # Summer Engine local-only state (SummerGit, caches, locks)
 .summer/local/
+
+# Builds exportadas: el .exe/.pck se regenera desde el preset, no va al repo.
+/build/
