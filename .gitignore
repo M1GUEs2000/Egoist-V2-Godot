@@ -26,3 +26,6 @@ addons/terrain_3d/bin/~*
 
 # Backups que deja el editor al guardar una escena grande.
 *.tscn.bak
+
+# Summer Engine local-only state (SummerGit, caches, locks)
+.summer/local/

@@ -331,7 +331,7 @@ script = ExtResource("12_cmesb")
 fade_alpha = 0.256
 
 [node name="Player" parent="." unique_id=1407604159 instance=ExtResource("13_u4tu4")]
-transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, 30.060541, 131.92204, 127.96346)
+transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, 30.060541, 126.2475, 127.96346)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
