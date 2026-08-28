@@ -28,16 +28,27 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 			return true
 	return false
 
+@export_category("Identidad y defensa")
+
+@export_group("Alianza")
+## Con quien pelea y quien puede danarlo (ver `can_damage_enemy`). Es identidad, no humor: un
+## pasivo provocado sigue contando como pasivo para las alianzas de los demas.
 @export var hostility := Hostility.AGGRESSIVE
+## Radio (m) en el que este enemigo contagia su alerta a los vecinos al ser atacado.
 @export var alert_radius := 8.0
+## Estado de combate con el que nace. ARMORED arranca con la armadura puesta.
 @export var initial_combat_state := CombatState.NORMAL
+
+@export_group("Armadura")
+## Nace con armadura: aguanta `armor_hits_to_break` golpes y suma `armor_poise_bonus` de reserva.
 @export var armored := false
+## Golpes que hay que conectarle para romperle la armadura.
 @export var armor_hits_to_break := 3
 
-# --- Poise (stagger) ---
 # El stun no entra golpe a golpe: cada ataque come poise y el stun llega cuando el acumulado
 # supera la reserva. Ver combat/poise.gd. La armadura SUMA reserva (no es un umbral aparte):
 # al romperse, el bonus se pierde solo.
+@export_group("Poise (gate del stun)")
 ## Reserva de poise a romper para stunear a este enemigo.
 @export var poise_max := 6.0
 ## Poise extra mientras esta armado. Se pierde al romperse la armadura.
@@ -52,116 +63,44 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 ## Segundos sin recibir golpes tras los que su reserva vuelve al 100%. Silencioso: no se muestra.
 @export var poise_recovery_time := 20.0
 
-# Fogonazo BLANCO del golpe que come poise sin quebrarlo: "te di, pero aguanto". Es el tercer
-# color del lenguaje de impacto — amarillo = stuneado, rojo = hazard (SpikeWall), blanco = absorbido.
-# Solo emision, sin tocar el albedo: el enemigo no cambia de color, se enciende un instante.
-## Color del fogonazo del golpe absorbido.
-## Color del fogonazo de todo golpe que conecta.
-@export var hit_flash_color := Color(1.0, 0.05, 0.02, 1.0)
-## Energia HDR del fogonazo de impacto.
-@export var hit_flash_energy := 3.0
-## Duracion del fogonazo de impacto, en segundos.
-@export var hit_flash_time := 0.15
-
-@export var poise_chip_color := Color(1.0, 1.0, 1.0, 1.0)
-## Emision del fogonazo absorbido. Requiere el glow del WorldEnvironment para el bloom.
-@export var poise_chip_energy := 2.0
-## Segundos que tarda en apagarse el fogonazo. Corto: es un destello, no un estado.
-@export var poise_chip_time := 0.12
-
-# Resultado de un parry correcto (rompe reserva → vulnerable cian + stun). Compartido por todos los
-# enemigos: si queda null en _ready se resuelve al .tres comun. Se puede sobreescribir por enemigo.
+# Resultado de un parry correcto (rompe reserva -> vulnerable cian + stun). Compartido por todos
+# los enemigos: si queda null en _ready se resuelve al .tres comun. Se sobreescribe por enemigo.
+@export_group("Parry")
+## Perfil del parry de este enemigo. Vacio = usa el .tres comun a todos.
 @export var parry_tuning: ParryTuning
 
+@export_category("Cuerpo")
+
+@export_group("Vuelo y caida")
+## Gravedad (m/s2) mientras esta en el aire por un launcher, un push o un stun aereo.
+@export var airborne_gravity := -20.0
+## Tope de distancia del Mover de spike (slam). El spike termina de verdad al tocar el piso
+## (STOP_ON_FLOOR); esto es solo la red de seguridad para que nunca baje infinito si no hay suelo.
+@export var airborne_max_fall_distance := 100.0
+
+@export_group("Avance de ataque")
+## Distancia (m) que el enemigo avanza durante `attack_step`, ver AttackStep.advances.
+@export var attack_step_distance := 0.3
+
+@export_group("Rebote del player", "bounce_hitbox_")
 ## Radio de la esfera de rebote (BounceHitbox). Si es 0, se deriva del shape corporal + margen.
 ## Editable desde la escena para manipular el alcance del rebote sin tocar la colision fisica.
 @export var bounce_hitbox_radius := 0.0
-
 ## Dibuja el wireframe de la BounceHitbox mientras se juega: cian = esfera viva, verde = el jugador
 ## esta adentro y el rebote es pedible. Se ve a traves del enemigo. Es ayuda de tuning; prenderlo
 ## o apagarlo no cambia ninguna colision ni ningun contacto.
 @export var bounce_hitbox_debug := true
 
-@export var airborne_gravity := -20.0
-## Tope de distancia del Mover de spike (slam). El spike termina de verdad al tocar el piso
-## (STOP_ON_FLOOR); esto es solo la red de seguridad para que nunca baje infinito si no hay suelo.
-@export var airborne_max_fall_distance := 100.0
-@export var death_destroy_delay := 0.4
-@export var normal_color := Color(0.9, 0.2, 0.2, 1.0)
-@export var inactive_color := Color(0.55, 0.55, 0.55, 1.0)
-## Velocidad horizontal inicial del retroceso al entrar en stun, en m/s.
-@export var stun_knockback_speed := 4.0
-## Frenado del retroceso durante stun, en m/s². Mas alto = se detiene antes.
-@export var stun_knockback_decay := 20.0
-## Angulo maximo de inclinacion visual durante stun, en grados.
-@export var stun_tilt_angle := 12.0
-## Tiempo del tween de inclinacion al entrar/salir de stun, en segundos. Subirlo hace visible
-## el recorrido hacia el angulo; bajarlo lo vuelve un salto instantaneo.
-@export var stun_tilt_time := 0.15
-## Escala a la que se encoge el enemigo en el golpe (1.0 = sin squash).
-@export var stun_squash_scale := 0.8
-## Segundos de parálisis tras salir del stun, antes de poder atacar de nuevo. Evita que se
-## levante y ataque de inmediato; solo bloquea el ataque, no el movimiento/persecución.
-@export var post_stun_recovery_time := 0.5
-
-# El rebote ocupa solo el arranque del stun; el resto el enemigo se queda grande. Los tiempos
-# son absolutos, no fracciones: retunear la duracion del stun no deforma el gesto del impacto.
-# Si el stun es mas corto que estos tiempos, el rebote se recorta para caber.
-## Segundos desde el golpe en los que termina de encogerse.
-@export var stun_squash_in_time := 0.05
-## Segundos desde el golpe en los que ya recupero su tamaño normal. Mayor que in_time.
-@export var stun_squash_out_time := 0.09
-## Energia de emision del material durante stun. Sin bloom, solo enciende la superficie.
-@export var stun_emission_energy := 1.0
-## Energia de la luz amarilla durante stun.
-@export var stun_light_energy := 1.6
-## Alcance de la luz amarilla durante stun, en metros.
-@export var stun_light_range := 3.0
-## Altura sobre los pies a la que nacen las chispas de impacto, en metros.
-@export var hit_sparks_height := 1.0
-## Cuanto se adelantan las chispas desde el eje del enemigo hacia su atacante, en metros.
-## El maniqui UAL sobresale de la capsula de colision: 0.70 las deja fuera del mesh visible,
-## en vez de enterrarlas en el torso al cambiar de modelo.
-@export var hit_sparks_offset := 0.7
-## Velocidad horizontal minima (m/s) a partir de la cual el enemigo levanta polvo al moverse.
-## Solo en el suelo, activo y sin stun. El look del polvo vive en el emisor RunDust de la escena.
-@export var run_dust_min_speed := 1.0
-## Color del humo del push. Blanco a proposito: NO usa color de mundo. Un humo teñido con el color
-## del mundo opuesto hablaria el mismo idioma que un bloque de world switch, que usa ese color
-## justamente para decir "te mando al otro lado" (ver [[Colores de mundo]]).
-## Blanco no significa plano: el shader lo sombrea en bandas, asi que el gris sale de la sombra y
-## no del color base (ver [[Humo del Push]]).
-@export var push_smoke_color := Color(1, 1, 1)
-## Brillo del humo del push. En 1 la banda mas clara queda blanco puro; subirlo mete la estela en
-## el bloom del glow, que esta reservado a la emision de impactos y telegraphs.
-@export_range(0.0, 2.0) var push_smoke_brightness := 1.0
-
-# --- Enemigo de world switch ---
-# Un enemigo con un WorldSwitchTrigger hijo (when = ON_DEATH) voltea el mundo de todos al morir.
-# Se lee distinto del resto: en vez del rojo normal lleva el color del mundo OPUESTO (el mundo al
-# que te va a mandar, igual criterio que los bloques de world switch) y su cuerpo LATE — la
-# emision pulsa sola. Del bloque comparte solo el color; el gesto es propio.
-## Emision minima del latido (el valle del pulso).
-@export var world_switch_pulse_min_energy := 0.3
-## Emision maxima del latido (la cresta del pulso).
-@export var world_switch_pulse_max_energy := 2.0
-## Velocidad del latido, en pulsos por segundo.
-@export var world_switch_pulse_speed := 1.2
-## Emision del fogonazo al morir (el golpe de luz que acompaña al cambio de mundo).
-@export var world_switch_death_flash_energy := 6.0
-## Segundos que tarda el fogonazo de muerte en apagarse.
-@export var world_switch_death_flash_time := 0.3
-
-# --- Acostado + ragdoll de aterrizaje ---
 # Un enemigo empujado (push) o stuneado EN EL AIRE cae ACOSTADO (pose horizontal), siguiendo su
 # trayectoria scripteada normal (arco del push o hang del stun). El rigid body NO existe en el
 # aire: solo al tocar el piso. Una esfera de proximidad (GroundSense) detecta el suelo justo
 # antes del contacto real y ahi arranca el ragdoll (RigidBody capsula) para que se vea natural.
 # Tras rodar `ragdoll_getup_delay` segundos el cuerpo se para. Greybox: ragdoll de cuerpo unico
-# (la capsula rueda), no por huesos — el ragdoll por PhysicalBone es upgrade de H3.
+# (la capsula rueda), no por huesos: el ragdoll por PhysicalBone es upgrade de H3.
 #
 # APAGADO (2026-07-19): con `use_ragdoll` en false el cuerpo aterriza de pie y se endereza, sin
 # fase fisica. La pose acostada del VUELO no se toca: solo desaparece el rodar en el piso.
+@export_group("Ragdoll al aterrizar")
 ## Fase fisica al aterrizar acostado. Apagada: se sentia clanky (el getup dura 1.53 s pero el
 ## control vuelve a la IA en ragdoll_getup_delay = 0.5, el maniqui del RigidBody rueda congelado en
 ## una pose, y hay swap de modelo). Prendela para volver al ragdoll sin tocar nada mas.
@@ -177,6 +116,107 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 @export var ragdoll_gravity_scale := 3.0
 ## Giro inicial del ragdoll al aterrizar, en rad/s: da el volteo del cuerpo al rodar.
 @export var ragdoll_spin := 6.0
+
+@export_group("Muerte")
+## Segundos entre morir y desaparecer de la escena.
+@export var death_destroy_delay := 0.4
+
+@export_category("Presentacion")
+
+@export_group("Colores del cuerpo")
+## Color del enemigo activo en el mundo actual.
+@export var normal_color := Color(0.9, 0.2, 0.2, 1.0)
+## Color mientras esta fuera de mundo: no golpea ni lo golpean (ver WorldMembership).
+@export var inactive_color := Color(0.55, 0.55, 0.55, 1.0)
+
+@export_group("Fogonazo de impacto", "hit_flash_")
+## Color del fogonazo de todo golpe que conecta.
+@export var hit_flash_color := Color(1.0, 0.05, 0.02, 1.0)
+## Energia HDR del fogonazo de impacto.
+@export var hit_flash_energy := 3.0
+## Duracion del fogonazo de impacto, en segundos.
+@export var hit_flash_time := 0.15
+
+# Fogonazo BLANCO del golpe que come poise sin quebrarlo: "te di, pero aguanto". Es el tercer
+# color del lenguaje de impacto: amarillo = stuneado, rojo = hazard (SpikeWall), blanco = absorbido.
+# Solo emision, sin tocar el albedo: el enemigo no cambia de color, se enciende un instante.
+@export_group("Fogonazo de poise absorbido", "poise_chip_")
+## Color del fogonazo del golpe absorbido.
+@export var poise_chip_color := Color(1.0, 1.0, 1.0, 1.0)
+## Emision del fogonazo absorbido. Requiere el glow del WorldEnvironment para el bloom.
+@export var poise_chip_energy := 2.0
+## Segundos que tarda en apagarse el fogonazo. Corto: es un destello, no un estado.
+@export var poise_chip_time := 0.12
+
+@export_group("Stun")
+## Segundos de paralisis tras salir del stun, antes de poder atacar de nuevo. Evita que se
+## levante y ataque de inmediato; solo bloquea el ataque, no el movimiento/persecucion.
+@export var post_stun_recovery_time := 0.5
+@export_subgroup("Reaccion fisica", "stun_")
+## Velocidad horizontal inicial del retroceso al entrar en stun, en m/s.
+@export var stun_knockback_speed := 4.0
+## Frenado del retroceso durante stun, en m/s2. Mas alto = se detiene antes.
+@export var stun_knockback_decay := 20.0
+## Angulo maximo de inclinacion visual durante stun, en grados.
+@export var stun_tilt_angle := 12.0
+## Tiempo del tween de inclinacion al entrar/salir de stun, en segundos. Subirlo hace visible
+## el recorrido hacia el angulo; bajarlo lo vuelve un salto instantaneo.
+@export var stun_tilt_time := 0.15
+## Escala a la que se encoge el enemigo en el golpe (1.0 = sin squash).
+@export var stun_squash_scale := 0.8
+# El rebote ocupa solo el arranque del stun; el resto el enemigo se queda grande. Los tiempos
+# son absolutos, no fracciones: retunear la duracion del stun no deforma el gesto del impacto.
+# Si el stun es mas corto que estos tiempos, el rebote se recorta para caber.
+@export_subgroup("Squash y luz", "stun_")
+## Segundos desde el golpe en los que termina de encogerse.
+@export var stun_squash_in_time := 0.05
+## Segundos desde el golpe en los que ya recupero su tamano normal. Mayor que in_time.
+@export var stun_squash_out_time := 0.09
+## Energia de emision del material durante stun. Sin bloom, solo enciende la superficie.
+@export var stun_emission_energy := 1.0
+## Energia de la luz amarilla durante stun.
+@export var stun_light_energy := 1.6
+## Alcance de la luz amarilla durante stun, en metros.
+@export var stun_light_range := 3.0
+
+@export_group("Particulas")
+@export_subgroup("Chispas de impacto", "hit_sparks_")
+## Altura sobre los pies a la que nacen las chispas de impacto, en metros.
+@export var hit_sparks_height := 1.0
+## Cuanto se adelantan las chispas desde el eje del enemigo hacia su atacante, en metros.
+## El maniqui UAL sobresale de la capsula de colision: 0.70 las deja fuera del mesh visible,
+## en vez de enterrarlas en el torso al cambiar de modelo.
+@export var hit_sparks_offset := 0.7
+@export_subgroup("Polvo al correr", "run_dust_")
+## Velocidad horizontal minima (m/s) a partir de la cual el enemigo levanta polvo al moverse.
+## Solo en el suelo, activo y sin stun. El look del polvo vive en el emisor RunDust de la escena.
+@export var run_dust_min_speed := 1.0
+@export_subgroup("Humo del push", "push_smoke_")
+## Color del humo del push. Blanco a proposito: NO usa color de mundo. Un humo tenido con el color
+## del mundo opuesto hablaria el mismo idioma que un bloque de world switch, que usa ese color
+## justamente para decir "te mando al otro lado" (ver [[Colores de mundo]]).
+## Blanco no significa plano: el shader lo sombrea en bandas, asi que el gris sale de la sombra y
+## no del color base (ver [[Humo del Push]]).
+@export var push_smoke_color := Color(1, 1, 1)
+## Brillo del humo del push. En 1 la banda mas clara queda blanco puro; subirlo mete la estela en
+## el bloom del glow, que esta reservado a la emision de impactos y telegraphs.
+@export_range(0.0, 2.0) var push_smoke_brightness := 1.0
+
+# Un enemigo con un WorldSwitchTrigger hijo (when = ON_DEATH) voltea el mundo de todos al morir.
+# Se lee distinto del resto: en vez del rojo normal lleva el color del mundo OPUESTO (el mundo al
+# que te va a mandar, igual criterio que los bloques de world switch) y su cuerpo LATE: la
+# emision pulsa sola. Del bloque comparte solo el color; el gesto es propio.
+@export_group("Enemigo de world switch", "world_switch_")
+## Emision minima del latido (el valle del pulso).
+@export var world_switch_pulse_min_energy := 0.3
+## Emision maxima del latido (la cresta del pulso).
+@export var world_switch_pulse_max_energy := 2.0
+## Velocidad del latido, en pulsos por segundo.
+@export var world_switch_pulse_speed := 1.2
+## Emision del fogonazo al morir (el golpe de luz que acompana al cambio de mundo).
+@export var world_switch_death_flash_energy := 6.0
+## Segundos que tarda el fogonazo de muerte en apagarse.
+@export var world_switch_death_flash_time := 0.3
 
 var air_state := AirState.GROUNDED
 var combat_state := CombatState.NORMAL
@@ -443,9 +483,6 @@ func can_attack() -> bool:
 
 func can_receive_hit() -> bool:
 	return _is_active and not _dead
-
-## Distancia (m) que el enemigo avanza durante `attack_step`, ver AttackStep.advances.
-@export var attack_step_distance := 0.3
 
 var _attack_step_id := 0
 
