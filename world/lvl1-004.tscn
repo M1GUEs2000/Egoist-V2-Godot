@@ -197,7 +197,6 @@ metadata/_custom_type_script = "uid://bigora80cvsii"
 
 [node name="ArmCurvePrism" parent="." unique_id=1386659147 instance=ExtResource("1_uhucn")]
 transform = Transform3D(-0.004946908, 1.1149356, 0.010890983, 1.1149888, 0.0049467413, 4.1067542e-05, -7.2535477e-06, 0.010891162, -1.1149468, 45.574635, 139.44461, 186.55984)
-exit_speed_min = 20.0
 exit_speed_max = 30.0
 
 [node name="ArmCurvePrism3" parent="." unique_id=55722315 instance=ExtResource("1_uhucn")]
@@ -209,7 +208,6 @@ exit_speed_max = 30.0
 
 [node name="ArmCurvePrism2" parent="." unique_id=1487238694 instance=ExtResource("1_uhucn")]
 transform = Transform3D(-7.253758e-06, 0.0108911125, -1.1149468, 1.1149888, 0.0049467403, 4.106753e-05, 0.004946907, -1.1149356, -0.010890935, 178.9588, 139.87877, 133.91554)
-exit_speed_min = 20.0
 exit_speed_max = 30.0
 
 [node name="ArmGrabPoint2" parent="." unique_id=1608118238 instance=ExtResource("2_vc62d")]
@@ -447,5 +445,6 @@ dash_vertical_bop_speed = 20.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116.432365, 136.09033, 117.490974)
 enable_dash = true
 dash_distance = 30.0
+dash_speed = 60.0
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 25.0

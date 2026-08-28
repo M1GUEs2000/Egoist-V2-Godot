@@ -184,7 +184,9 @@ La orientacion se lee asi:
 | **Salida** | la cara **-Z local** del nodo |
 | **Entrada** | esa direccion rotada `sweep_degrees` hacia atras — con los 90 de default, entras perpendicular a como salis |
 
-`sweep_degrees` mueve la ENTRADA, nunca la salida — y ademas es el umbral por debajo del cual el presupuesto de angulo se completa con una vuelta entera (ver mas abajo). El ritmo sale de **lo rapido que llegas**, entre `curve_speed_min` y `curve_speed_max` (grados por segundo), igual que la velocidad de salida.
+`sweep_degrees` mueve la ENTRADA, nunca la salida — y ademas es el umbral por debajo del cual el presupuesto de angulo se completa con una vuelta entera (ver mas abajo).
+
+El ritmo sale de **lo rapido que llegas**, entre `curve_speed_min` y `curve_speed_max`, igual que la velocidad de salida. Se declara en **metros por segundo, no en grados**: el prisma saca los grados dividiendo por el radio de tu agarre, y el radio entra ahi y en ningun otro lado. En grados, agarrarse en el borde de la caja recorria un arco tres veces mas largo en el mismo tiempo — quedarse **quieto** y enganchar de lejos te disparaba a 50 m/s. Medido en metros, agarrarse lejos solo compra **recorrido**: el arco es mas ancho y por eso **tarda** mas, pero se viaja igual de rapido que pegado a la pieza. Como `orbit_radius_for` nunca baja de `min_orbit_radius`, el giro tampoco se dispara pegado al eje.
 
 La esquina es de **doble mano**: se recorre en los dos sentidos, y las **cajas de entrada** son a la vez su alcance y el lado por el que entras. Son los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven, se rotan y se escalan a mano en el editor. Estar parado en una es lo unico que habilita el tap; si estas en las dos, decide la punta mas cercana. Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
 
@@ -201,7 +203,8 @@ El preview dibuja la **trayectoria exacta**: el arco del codo en blanco y, en ca
 Deslizando una pared (ver [[Wall Slide y Wall Jump]]) el tap ejecuta la esquina **igual que desde el piso**: no hay un modo aparte. Lo que cambia es lo que ya cambia siempre — el radio sale de donde te agarraste — mas dos cosas propias del muro:
 
 - **Rebote de wall slide.** Enganchar desde un slide dispara el golpe visual del wall jump hacia afuera de la pared (`Player.spawn_traversal_bounce_vfx`) y corta el slide. **El impulso no se toca**: el recorrido sigue siendo el de la pieza, lo unico que se agrega es que se LEA como que rebotaste el muro. El arco ya te despega solo.
-- **Vuelta extra si venis en linea con la salida.** Bajando por la MISMA pared donde termina el prisma, tu radial ya es el de salida y el presupuesto de angulo daria casi cero: sin arco que gastar, la pieza te chuparia en una recta pegada al muro. Cuando el presupuesto sale menor que `sweep_degrees` se le suma una vuelta entera, asi que el codo te despega perpendicular, barre ancho y recien ahi te suelta.
+- **Vuelta extra si venis en linea con la salida.** Bajando por la MISMA pared donde termina el prisma, tu radial ya es el de salida y el presupuesto de angulo daria casi cero: sin arco que gastar, la pieza te escupiria en una recta pegada al muro. Cuando el presupuesto sale menor que `sweep_degrees` se le suma una vuelta entera, asi que el codo te despega perpendicular, barre ancho y recien ahi te suelta.
+  **Menos pegado al prisma**: por dentro de `min_orbit_radius` no hay vuelta que valga la pena — de tan cerca ya estas practicamente en la salida — y la pieza vuelve a lo de siempre, te lleva a su radio y te manda por lo que quede.
 
 Para que se pueda pedir, las **cajas de entrada tienen que cubrir el tramo de pared** por el que se desliza, no solo la boca del codo. Varias cajas por lado es lo normal.
 

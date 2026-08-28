@@ -36,17 +36,19 @@ size = Vector3(8, 2.7854004, 5.984314)
 [node name="ArmCurvePrism" type="Node3D" unique_id=1386659147]
 script = ExtResource("1_curve")
 bidirectional = false
-curve_speed_min = 200.0
-curve_speed_max = 300.0
+sweep_degrees = 50.0
+curve_speed_max = 50.0
+camera_side_offset_degrees = 60.0
 entry_box_alpha = 0.04
 show_entry_boxes_in_game = true
 arrow_tail_length = 3.105
 bar_length = 8.0
+min_orbit_radius = 3.0
 max_orbit_radius = 10.0
-entry_speed_min = 15.0
-entry_speed_max = 25.0
-exit_speed_min = 15.0
-exit_speed_max = 25.0
+entry_speed_min = 10.0
+entry_speed_max = 40.0
+exit_speed_min = 20.0
+exit_speed_max = 40.0
 interaction_radius = 8.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=132643744]

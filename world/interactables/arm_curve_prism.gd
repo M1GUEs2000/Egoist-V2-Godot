@@ -52,11 +52,16 @@ class_name ArmCurvePrism extends ArmBar
 	set(value):
 		sweep_degrees = value
 		_queue_arrow_rebuild()
-## Grados por segundo del recorrido, llegando lento / llegando rapido (interpola con la velocidad de
-## llegada, igual que la salida — ver ArmBar.entry_ratio). Con 90 grados de barrido, 360 lo hace en un
-## cuarto de segundo.
-@export var curve_speed_min := 360.0
-@export var curve_speed_max := 720.0
+## METROS POR SEGUNDO del recorrido, llegando lento / llegando rapido (interpola con la velocidad de
+## llegada, igual que la salida — ver ArmBar.entry_ratio).
+##
+## Es velocidad LINEAL, no angular, y esa es la unica forma de que el radio no la toque: los grados
+## por segundo se sacan dividiendo por el radio de TU agarre. En grados, agarrarse en el borde de la
+## caja recorria un arco tres veces mas largo en el mismo tiempo, asi que quedarse quieto y enganchar
+## de lejos te disparaba. Aca agarrarse lejos solo compra RECORRIDO: el arco es mas ancho y por eso
+## tarda mas, pero se viaja igual de rapido que pegado a la pieza.
+@export var curve_speed_min := 15.0
+@export var curve_speed_max := 30.0
 ## Cuanto se abre la camara hacia un lateral al enganchar el prisma. 0 = detras exacto; 70 deja un
 ## encuadre bien abierto hacia el lado de la trayectoria de salida.
 @export_range(-89.0, 89.0, 1.0) var camera_side_offset_degrees := 70.0
@@ -238,14 +243,22 @@ func interact(by: Node) -> bool:
 	# Sin start_radial ni snap, orbit() arma el plano desde el cuerpo y no te mueve al enganchar.
 	var remaining := _angle_to_exit(center, player.global_position, target, side)
 	# Agarrarse EN LINEA con la salida (el wall slide que baja por la MISMA pared que termina en el
-	# prisma) deja un presupuesto de casi nada: sin angulo que gastar, el "arco" es la recta con la que
-	# el radio se cierra y te chupa pegado a la pared en vez de doblarte. Ahi el recorrido es la vuelta
-	# entera: te despega perpendicular, barre ancho y te suelta igual en la salida de siempre.
-	if remaining < deg_to_rad(maxf(1.0, sweep_degrees)):
+	# prisma) deja un presupuesto de casi nada: sin angulo que gastar la pieza te escupe en el acto, en
+	# una recta pegada al muro en vez de doblarte. Ahi el recorrido es la vuelta entera: te despega
+	# perpendicular, barre ancho y recien despues te suelta.
+	#
+	# Salvo PEGADO AL PRISMA. Adentro de `min_orbit_radius` no hay arco que valga la pena — una vuelta
+	# entera a un metro del eje es una licuadora, y de tan cerca ya estas practicamente en la salida —
+	# asi que la pieza vuelve a lo de siempre: te lleva a su radio y te manda por lo que quede.
+	if grab_radius(player.global_position) >= min_orbit_radius 			and remaining < deg_to_rad(maxf(1.0, sweep_degrees)):
 		remaining += TAU
 	var ratio := entry_ratio(player.velocity.length())
-	var angular := deg_to_rad(maxf(1.0, lerpf(curve_speed_min, curve_speed_max, ratio)))
-	player.arm_grab.orbit(self, axis(), center, orbit_radius_for(player.global_position),
+	var radius := orbit_radius_for(player.global_position)
+	# De metros por segundo a radianes por segundo: el radio entra ACA y en ningun otro lado. Como
+	# `orbit_radius_for` nunca devuelve menos de `min_orbit_radius`, el giro tampoco se dispara pegado
+	# al eje.
+	var angular := maxf(0.1, lerpf(curve_speed_min, curve_speed_max, ratio)) / radius
+	player.arm_grab.orbit(self, axis(), center, radius,
 			angular * side, remaining, exit_speed_for(ratio), PlayerArmGrab.Exit.AUTO)
 	# El presupuesto sobre la velocidad angular es, exactamente, lo que va a durar el recorrido.
 	_snap_camera_behind(exit_direction() if side > 0.0 else back_direction(), remaining / angular)
