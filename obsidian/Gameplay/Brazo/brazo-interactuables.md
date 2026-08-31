@@ -103,7 +103,7 @@ Que las dos sean el mismo estado es lo que hace que ninguna tenga que bloquear n
 | Objeto | Sale con | Que impulso da |
 |---|---|---|
 | `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. |
-| `ArmSpinBar` | Salto | Girando: la tangente como momentum horizontal mas el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
+| `ArmSpinBar` | Salto | Girando: una de las dos salidas del tubo como momentum horizontal, mas el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
 | `ArmCurvePrism` | Sale solo | La tangente al terminar el codo, o sea su direccion de salida. |
 
 **El dash esta prohibido girando** (spin y curva): la pieza es dueña del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera.
@@ -144,7 +144,9 @@ Esto vale solo para el **cuelgue**. La orbita gira contra un eje resuelto al eng
 
 ## Los que se agarran del largo — `ArmSpinBar` y `ArmCurvePrism`
 
-De estos dos te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo de la pieza es su **eje X local** (`bar_length` define hasta donde se puede agarrar, independiente del mesh).
+De estos dos te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo de la pieza es su **eje X local**, y `bar_length` lo manda entero: hasta donde se puede agarrar **y el mesh**, que se estira con el. Lo que se agarra es siempre lo que se ve — antes el mesh era aparte y cada instancia estirada pedia corregir `bar_length` a ojo.
+
+`bar_length` se mide en **metros del mundo**, asi que escalar la pieza desde el nivel no la desincroniza: el mesh se compensa y sigue midiendo lo que mide el agarre. Los meshes se declaran de **un metro** en su eje del largo (el cilindro del tubo, el prisma de la esquina), y `ArmBar` resuelve por orientacion cual de los tres ejes locales es ese. Las **cajas de entrada** del prisma quedan aparte: son tuning a mano, no siguen a `bar_length`.
 
 **El radio de la orbita lo pone tu agarre, no la pieza.** Es tu distancia perpendicular al eje en el instante de enganchar, encerrada entre `min_orbit_radius` y `max_orbit_radius`. Agarrarse a medio metro y agarrarse a cuatro no son la misma vuelta, y enganchar **no te acerca ni te aleja** del eje: el giro arranca donde estabas. Los dos topes existen porque pegado al eje el giro seria infinito, y muy largo barreria terreno que la orbita no chequea. `orbit_radius` ya no decide el recorrido — queda como referencia del preview y del lado de entrada.
 
@@ -160,11 +162,15 @@ El giro **pierde intensidad**: arranca a la velocidad que le dio tu llegada (`sp
 - `spin_slowdown_halflife` son los segundos en perder la mitad de la velocidad.
 - Cumplido el minimo, por debajo de `settle_speed_degrees` el giro se apaga y pasa a cuelgue.
 
-**Saltar a tiempo importa**: girando, el salto conserva la tangente como momentum horizontal; ya colgado, es el salto de piso completo y sin momentum. Dejar que se apague cuesta el impulso.
+**Del tubo se sale adelante o atras, nunca a plomo.** La salida no es la tangente cruda: se convierte en una de las dos unicas que tiene el tubo — a lo largo de su perpendicular, elevadas `exit_assist_degrees` (35°) sobre el horizonte. De que mitad del giro te sueltes decide **cual** de las dos, y solo eso. Soltarse en los costados del arco, donde la tangente cruda apuntaba a plomo, cae al lado fijo de la pieza en vez de escupirte derecho hacia arriba.
+
+Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes donde sueltes: ya no hay forma de desperdiciar la vuelta, ni de sacarle un extra por timing. La vertical de esa salida la pisa el salto de piso, asi que los 35° se leen como momentum, no como arco.
+
+**Saltar a tiempo sigue importando**: el momentum se escala por la intensidad que le quede al giro, asi que dejar que se apague cuesta el impulso. Ya colgado, es el salto de piso completo y sin momentum.
 
 El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`). Sin animacion todavia.
 
-**Girando, la camara mira el TUBO y no a vos**: el foco pasa a su eje y el jugador da vueltas dentro del cuadro. Seguir el cuerpo haria girar el encuadre con el, que marea y no deja leer la vuelta. El punto viaja en los dos sentidos a lo largo de `spin_focus_blend_time` y **nunca corta**, ni al engancharte ni al soltarte: al soltar se queda el ultimo eje y el blend hace el regreso. El prisma no lo pide — dura un codo y ya se planta detras de su salida.
+**Girando, la camara mira el TUBO y se aleja**: el foco pasa a su eje —el jugador da vueltas dentro del cuadro— y el encuadre se abre por `camera_zoom_out`, que declara cada tubo. Las dos cosas viajan a lo largo de `spin_focus_blend_time` y **nunca cortan**. El angulo no se toca mientras giras: el stick sigue siendo tuyo. Al **soltarte** la camara se planta detras de la direccion en la que el tubo te lanzo, abierta `camera_side_offset_degrees` (70°) hacia el lateral mas cercano, en `camera_turn_seconds`. Mientras girabas no habia salida que mostrar — depende de donde te sueltes. Ver [[Camara]].
 
 ### El prisma — esquina
 

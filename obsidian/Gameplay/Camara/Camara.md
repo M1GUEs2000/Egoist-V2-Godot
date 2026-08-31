@@ -46,13 +46,26 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   el destino ya). La **esquina del Brazo** (`ArmCurvePrism`, ver [[brazo-interactuables|Interactuables
   del Brazo]]) le pasa **lo que dura su recorrido**, asi que el giro reparte los 70° a lo largo del
   arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. Mientras dura, el
-  giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado. *(2026-08-28)*
-- **Foco en el tubo mientras giras**: dando vueltas en un `ArmSpinBar` el punto de mira deja de ser
-  el jugador y pasa al **eje del tubo**: la camara se queda quieta y el cuerpo da vueltas dentro del
-  cuadro. Seguir el cuerpo haria girar el encuadre con el, que marea y no deja leer la vuelta. El
-  punto viaja en los dos sentidos a lo largo de `spin_focus_blend_time` y nunca corta — ni al
-  engancharte ni al soltarte, donde se queda el ultimo eje y el blend hace el regreso. El prisma no
-  lo usa: dura un codo y ya se planta detras de su salida. *(2026-08-28)*
+  giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado.
+  El lateral se abre siempre hacia el mismo lado, salvo que la pieza pida `nearest_side`: ahi se
+  toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Lo usa el **tubo**
+  (`ArmSpinBar`), al que se llega desde cualquier lado; el prisma no, porque su lateral es una
+  decision de diseno de la pieza y no del rumbo. *(2026-08-30)*
+- **Giro en tubo**: dando vueltas en un `ArmSpinBar` la camara hace dos cosas, y ninguna es elegir
+  angulo — el stick sigue siendo tuyo toda la vuelta.
+  - **Mira el tubo**: el punto de mira deja de ser el jugador y pasa al **eje del tubo**, asi que el
+    cuerpo da vueltas dentro del cuadro. Seguir el cuerpo haria girar el encuadre con el, que marea
+    y no deja leer la vuelta.
+  - **Se aleja**: el encuadre se abre por `camera_zoom_out`, que declara **la pieza** y no el
+    `CameraTuning` — cuanto conviene abrirse depende del radio de la vuelta y del espacio que la
+    rodea, y eso cambia tubo por tubo. Sirve con las dos proyecciones: en ortogonal escala el `size`
+    de la camara, en perspectiva la distancia del rig.
+  Las dos entran y salen juntas a lo largo de `spin_focus_blend_time` y **nunca cortan**: al soltarte
+  se queda el ultimo eje y el blend hace el regreso.
+  El angulo recien se decide **al soltarte**, cuando ya existe una direccion real que mostrar: ahi la
+  camara se planta detras de la direccion en la que el tubo te lanzo (`snap_behind`), abierta
+  `camera_side_offset_degrees` hacia el lateral mas cercano. Mientras girabas no habia salida que
+  encarar — depende de donde te sueltes. *(2026-08-30)*
 - **Reposicionamientos que no leer como movimiento** (`absorb_teleport`): el enganche asistido del
   wall slide acerca al jugador hasta un metro de golpe (`PlayerWallSlide._snap_to_box_wall`) y ese
   metro no lo recorrio. La camara se lo come, pero **repartido** en `wall_slide_snap_absorb_time`
@@ -236,7 +249,7 @@ Acciones nuevas en `project.godot`:
 | `grab_travel_min_speed` | m/s desde los que el viaje cuenta como viaje. Por debajo el angulo se sostiene. Default 0.5 |
 | `grab_travel_yaw_damping` | Que tan rapido la camara llega al angulo del viaje. Default 3 |
 | `grab_travel_override_hold` | Segundos que el stick sigue mandando tras el ultimo toque antes de que la camara vuelva sola al angulo del viaje. Default 1 |
-| `spin_focus_blend_time` | Segundos que tarda el foco en pasar del jugador al eje del tubo (`ArmSpinBar`) al engancharte, y en volver al soltarte; 0 = corte seco. Default 0.35 |
+| `spin_focus_blend_time` | Segundos que tarda el foco en pasar del jugador al eje del tubo (`ArmSpinBar`) al engancharte, y en volver al soltarte; el zoom del tubo viaja con el. 0 = corte seco. Default 0.35 |
 | `grab_whip_enabled` | Interruptor del latigazo al engancharte a un `ArmGrabPoint`. Default true |
 | `grab_whip_min_speed` / `grab_whip_max_speed` | Rapidez de llegada (m/s) entre la que el latigazo crece de piso a maximo. Default 4 / 18 |
 | `grab_whip_min_distance` / `grab_whip_max_distance` | Metros que se corre la camara llegando lento / a fondo. Default 0.4 / 2.5 |

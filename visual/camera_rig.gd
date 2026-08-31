@@ -84,6 +84,10 @@ var _wall_focus_target: ArmInteractable = null
 ## Foco del giro en tubo: el ultimo eje mirado y cuanto pesa contra el jugador (0 = el jugador).
 var _spin_focus_point := Vector3.ZERO
 var _spin_focus_blend := 0.0
+## Cuanto pide alejarse el tubo del que estas colgado. Se conserva al soltarte, igual que el punto de
+## foco, para que el blend de vuelta se haga contra el mismo valor con el que entro y no pegue un
+## salto de tamano a mitad de camino.
+var _spin_zoom := 1.0
 ## Último punto mirado del agarre. Se conserva al perder el target para que el foco se retire desde
 ## donde estaba en vez de saltar al centro. El bool lo acompaña porque Vector3.ZERO es una posición
 ## válida (el origen del mundo), no un "todavía nada".
@@ -299,9 +303,15 @@ func _tick_sprint_fov_pulse(delta: float, target_scale: float) -> void:
 
 ## En ortogonal, mover la camara no cambia el tamano en pantalla: el zoom lo controla `size`.
 ## Se actualiza en fisica para que editar el Resource durante play cambie el encuadre al instante.
+##
+## Girando en un tubo se abre por lo que pida la pieza (`ArmSpinBar.camera_zoom_out`). Es lo unico
+## que el giro le hace al encuadre mientras dura: la camara no elige angulo y el stick sigue siendo
+## tuyo, la vuelta entra en cuadro porque la camara se aleja. Va montado sobre `_spin_focus_blend`,
+## el mismo 0-1 que corre el foco al eje del tubo, asi que el zoom y el foco entran y salen juntos;
+## y como ese blend nunca corta —ni al engancharte ni al soltarte— el tamano tampoco pega un salto.
 func _apply_orthographic_size() -> void:
 	if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL and tuning.orthographic_size > 0.0:
-		_camera.size = tuning.orthographic_size
+		_camera.size = tuning.orthographic_size * lerpf(1.0, _spin_zoom, _spin_focus_blend)
 
 func _update_free(delta: float, player: Player) -> void:
 	var follow_point := target.global_position
@@ -313,6 +323,7 @@ func _update_free(delta: float, player: Player) -> void:
 	var spinning := not is_inf(spin_focus.x)
 	if spinning:
 		_spin_focus_point = spin_focus
+		_spin_zoom = player.arm_grab.spin_zoom()
 	_spin_focus_blend = move_toward(_spin_focus_blend, 1.0 if spinning else 0.0,
 			delta / maxf(0.001, tuning.spin_focus_blend_time))
 	if _spin_focus_blend > 0.001:
@@ -331,6 +342,11 @@ func _update_free(delta: float, player: Player) -> void:
 	var yaw := _apply_event_focus_yaw(tuning.center_yaw + _yaw_offset, follow_point)
 	var focus_amount := _wall_focus_proximity * _wall_focus_blend
 	var distance := lerpf(tuning.distance, tuning.wall_focus_distance, focus_amount)
+	# El zoom del tubo, por las dos vias: en ortogonal el encuadre lo manda `size` y moverse no
+	# cambia nada (ver _apply_orthographic_size); en perspectiva es al reves, `size` se ignora y
+	# alejarse es lo unico que abre el plano. El proyecto tiene camaras de las dos clases, asi que
+	# el zoom se aplica en los dos lados y en cada camara surte efecto el que corresponde.
+	distance *= lerpf(1.0, _spin_zoom, _spin_focus_blend)
 	# Solo la DIRECCIÓN del orbital: la distancia se decide abajo, después de saber si hace falta
 	# alejarse para que entren los dos.
 	var orbit := Basis(Vector3.RIGHT, deg_to_rad(-tuning.pitch)) * Vector3.BACK
@@ -774,15 +790,34 @@ func _update_shake(delta: float) -> void:
 ## 0 mantiene el detras exacto. Solo mueve `_yaw_offset`; `_move_to` interpola la posicion con el
 ## damping de siempre, no es un teletransporte de camara.
 ##
+## `nearest_side` elige entre abrir el lateral hacia un lado o hacia el otro segun cual exija MENOS
+## giro desde donde la camara ya esta. Los dos muestran la misma direccion, solo espejada, asi que
+## con el signo fijo la camara a veces cruzaba de largo para llegar a un encuadre equivalente. Lo
+## pide el tubo, donde el jugador llega desde cualquier lado; el prisma NO, porque su trayectoria es
+## fija y su lateral es una decision de diseno de la pieza, no del rumbo.
+##
 ## `seconds` es en cuanto tiempo llega: 0 lo planta de una (el bloque de traversal, donde el launch
 ## es instantaneo y hay que ver el destino YA), y con un valor el giro se reparte parejo en ese
 ## tiempo. El prisma le pasa lo que dura su recorrido, asi la camara termina de girar justo cuando
 ## te suelta en vez de cortar al enganchar.
-func snap_behind(direction: Vector3, side_offset_degrees: float = 0.0, seconds: float = 0.0) -> void:
+func snap_behind(direction: Vector3, side_offset_degrees: float = 0.0, seconds: float = 0.0,
+		nearest_side := false) -> void:
 	var horizontal := Vector3(-direction.x, 0.0, -direction.z)
 	if horizontal.length_squared() < 0.0001 or tuning == null:
 		return
-	var yaw := rad_to_deg(atan2(horizontal.x, horizontal.z)) + side_offset_degrees
+	var base_yaw := rad_to_deg(atan2(horizontal.x, horizontal.z))
+	var yaw := base_yaw + side_offset_degrees
+	if nearest_side:
+		# El lateral se abre hacia el lado que ya tenias cerca, no siempre hacia el mismo lado
+		# absoluto. Con el signo fijo, llegar por el lado contrario mandaba la camara a cruzar de
+		# largo para terminar mostrando lo mismo espejado: el giro se leia como que se fue al lado
+		# que no era.
+		var mirrored := base_yaw - side_offset_degrees
+		var turn := absf(wrapf(yaw - tuning.center_yaw - _yaw_offset, -180.0, 180.0))
+		var mirrored_turn := absf(wrapf(mirrored - tuning.center_yaw - _yaw_offset,
+				-180.0, 180.0))
+		if mirrored_turn < turn:
+			yaw = mirrored
 	var offset := wrapf(yaw - tuning.center_yaw, -180.0, 180.0)
 	if seconds <= 0.0:
 		_behind_remaining = 0.0

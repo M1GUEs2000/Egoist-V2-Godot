@@ -118,6 +118,16 @@ func spin_focus() -> Vector3:
 		return Vector3.INF
 	return _center
 
+## Cuanto se aleja la camara mientras das vueltas en un tubo, como factor de su encuadre normal, o
+## 1.0 (sin zoom) fuera del giro. Lo declara la PIEZA (`ArmSpinBar.camera_zoom_out`), no el tuning de
+## camara: cuanto conviene abrirse depende del radio de la vuelta y del espacio que la rodea, y eso
+## es cosa de cada tubo del nivel.
+func spin_zoom() -> float:
+	var bar := _point as ArmSpinBar
+	if _mode != Mode.ORBIT or bar == null:
+		return 1.0
+	return bar.camera_zoom_out
+
 ## True mientras estas COLGADO de un punto (no girando). Es el estado que la camara encuadra distinto
 ## cuando el punto viaja.
 func is_hanging() -> bool:
@@ -389,9 +399,18 @@ func _tangent() -> Vector3:
 ## que es el mismo del wall jump y el rebote; vertical por la autoridad del player).
 func _release_along_tangent() -> void:
 	var tangent := _tangent()
+	# Antes de soltar, porque `release()` limpia `_point`.
+	var bar := _point as ArmSpinBar
 	release()
 	if tangent == Vector3.ZERO or _exit_speed <= 0.0:
 		return
+	# El tubo corrige la tangente hacia sus salidas utiles antes de que se vuelva velocidad: soltarse
+	# medio cuadro tarde deja de ser la diferencia entre salir disparado y salir escupido al piso.
+	if bar != null:
+		tangent = bar.assist_exit(tangent)
+		# La camara se pone detras de la salida recien AHORA: mientras girabas no existia todavia una
+		# direccion real que mostrar, porque depende de donde te sueltes.
+		bar.snap_camera_to_exit(tangent)
 	# Lo que queda de impulso: si dejaste que el columpio se apague, la tangente ya no rinde. Con el
 	# giro entero (o mas rapido por bombeo) rinde la velocidad de salida completa.
 	var intensity := 1.0

@@ -16,6 +16,16 @@ class_name ArmSpinBar extends ArmBar
 ## escalada por la intensidad que le quede al giro. Dejar que se apague CUESTA el impulso: esa es la
 ## razon para saltar a tiempo o volver a bombear. Sin animacion todavia.
 ##
+## La tangente no sale cruda: el tubo SOLO te escupe hacia adelante o hacia atras, elevado
+## `exit_assist_degrees`. De donde del arco te sueltes decide cual de las dos, nunca si salis a plomo:
+## soltarse arriba o abajo dejaba de rendir recorrido y era la forma de desperdiciar la vuelta.
+## Ver `assist_exit`.
+##
+## Mientras girás la camara solo se ALEJA (`camera_zoom_out`) y sigue respondiendo al stick: no elige
+## angulo, porque hasta que no te soltes no hay salida que mostrar. Al SOLTARTE gira hasta quedar
+## detras de la direccion en la que te lanzo, abierta 70 grados, igual que el prisma. Ver
+## `snap_camera_to_exit`.
+##
 ## El dash esta prohibido mientras giras: el tubo es dueño del recorrido hasta que salgas.
 
 @export_group("Giro")
@@ -41,6 +51,27 @@ class_name ArmSpinBar extends ArmBar
 ## el giro. Se mide igual que la gravedad, asi que compiten de igual a igual.
 @export var steer_acceleration_degrees := 600.0
 
+@export_group("Salida")
+## Elevacion de las dos UNICAS salidas del tubo, en grados sobre el horizonte. El plano del giro es
+## simetrico, asi que la de atras es la de adelante reflejada. En 0 el tubo te escupe en horizontal;
+## en negativo, hacia el piso.
+@export_range(-89.0, 89.0, 1.0) var exit_assist_degrees := 35.0
+
+@export_group("Camara")
+## Cuanto se ALEJA la camara mientras giras, como factor del encuadre normal. 1 = no se aleja;
+## 1.4 = entra un 40% mas de mundo. Es lo unico que el giro le hace a la camara mientras dura: no
+## elige angulo y el stick sigue siendo tuyo, la vuelta entra en cuadro porque la camara se abre.
+##
+## Entra y sale con el `spin_focus_blend_time` de la camara, junto con el foco que pasa al eje.
+@export_range(1.0, 3.0, 0.05) var camera_zoom_out := 1.4
+## Cuanto se abre la camara hacia un lateral de la SALIDA al soltarte. 0 = detras exacto, y el
+## recorrido se hunde hacia el fondo de la pantalla; 70 lo deja cruzando el cuadro en diagonal.
+## Mismo knob que el del prisma.
+@export_range(-89.0, 89.0, 1.0) var camera_side_offset_degrees := 70.0
+## Segundos que tarda ese giro. 0 lo planta de una, como hace el bloque de traversal (ahi el launch
+## es instantaneo y hay que ver el destino YA); un valor chico lo reparte para que no sea un corte.
+@export_range(0.0, 2.0, 0.05) var camera_turn_seconds := 0.2
+
 func interact(by: Node) -> bool:
 	if not super.interact(by):
 		return false
@@ -56,6 +87,26 @@ func interact(by: Node) -> bool:
 			deg_to_rad(steer_acceleration_degrees), deg_to_rad(spin_speed_max))
 	return true
 
+## Al SOLTARTE, pone la camara detras de la direccion en la que el tubo te acaba de lanzar, abierta
+## `camera_side_offset_degrees` hacia el lateral que tengas mas cerca. Mismo gesto que el prisma,
+## pero en el momento del lanzamiento: mientras girabas no habia nada que mostrar todavia —la salida
+## depende de donde te sueltes— y recien al salir existe una direccion real que encarar.
+##
+## `direction` es la salida YA corregida por `assist_exit`, o sea por donde vas a viajar de verdad.
+## `snap_behind` se queda solo con su horizontal.
+##
+## El lateral se abre hacia el lado mas cercano (`nearest_side`): los dos encuadran la misma salida,
+## y con el lado fijo la camara cruzaba de largo para terminar en el espejo del que ya tenia al lado.
+##
+## Arranca desde donde la camara este mirando, asi que salir de frente o de costado cambia CUANTO
+## gira, no cuanto tarda. Mientras dura manda el giro; despues el stick vuelve a ser tuyo.
+func snap_camera_to_exit(direction: Vector3) -> void:
+	if direction.length_squared() < 0.0001:
+		return
+	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if camera_rig != null:
+		camera_rig.snap_behind(direction, camera_side_offset_degrees, camera_turn_seconds, true)
+
 ## Sentido del giro: el que ya traia el jugador (su velocidad proyectada sobre la tangente). Sin
 ## velocidad util cae al default del tubo, `spin_reversed`.
 func _spin_sign(player: Player) -> float:
@@ -65,3 +116,24 @@ func _spin_sign(player: Player) -> float:
 		if absf(along) > 0.5:
 			return signf(along)
 	return -1.0 if spin_reversed else 1.0
+
+## Convierte la tangente de salida en una de las DOS salidas del tubo, y devuelve otra unitaria.
+##
+## Del tubo no se sale para arriba ni para abajo: siempre adelante o atras, elevado
+## `exit_assist_degrees`. Soltarse de un columpio es un instante y el arco pasa rapido, y con la
+## tangente cruda medio cuadro de diferencia era salir disparado o salir escupido a plomo — una
+## salida que no rinde recorrido y desperdicia la vuelta que te costo ganar.
+##
+## Cual de las dos NO la decide la pieza: sale para donde la tangente ya iba, o sea de que mitad del
+## giro te soltaste. Lo unico que se fuerza es la elevacion.
+func assist_exit(tangent: Vector3) -> Vector3:
+	var horizontal := Vector3(tangent.x, 0.0, tangent.z)
+	if horizontal.length_squared() < 0.0001:
+		# Tangente a plomo: pasa en los costados del arco, a la altura del tubo, y ahi no hay mitad
+		# del giro que mande. Cae a un lado fijo de la pieza en vez de dejar salir para arriba.
+		horizontal = axis().cross(Vector3.UP)
+		if horizontal.length_squared() < 0.0001:
+			return tangent  # tubo con el eje vertical: su giro ya es horizontal, no hay que elevar nada
+	horizontal = horizontal.normalized()
+	return horizontal.rotated(horizontal.cross(Vector3.UP).normalized(),
+			deg_to_rad(exit_assist_degrees))
