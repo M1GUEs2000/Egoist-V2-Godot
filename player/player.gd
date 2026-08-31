@@ -12,6 +12,7 @@ const DEBUG_FLOOR_SIZE := Vector3(8.0, 0.8, 8.0)
 const DEBUG_BLOCK_SCENE := preload("res://world/blocks/traversal_block.tscn")
 
 signal double_jump_changed(available: bool)
+signal respawned(offset: Vector3)
 
 @export var tuning: PlayerTuning
 
@@ -233,6 +234,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Regreso de depuración al punto donde esta instancia apareció en la escena actual.
 func return_to_spawn() -> void:
+	var previous_position := global_position
 	_dodge_queued = false
 	_cancel_jump_charge()
 	stun.cancel()
@@ -252,6 +254,7 @@ func return_to_spawn() -> void:
 	vertical_velocity = 0.0
 	velocity = Vector3.ZERO
 	global_transform = _spawn_transform
+	respawned.emit(global_position - previous_position)
 
 ## Cambia el respawn de esta instancia. Lo llama Checkpoint al activarse; el teletransporte real
 ## sigue viviendo en return_to_spawn() para que el checkpoint no conozca los modulos del Player.

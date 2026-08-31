@@ -36,6 +36,7 @@
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="36_5pb3p"]
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="37_5pb3p"]
 [ext_resource type="Script" uid="uid://bigora80cvsii" path="res://data/parry_tuning.gd" id="37_40s7l"]
+[ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="38_respawn_zone"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="40_q4urk"]
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
@@ -466,3 +467,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.607891, 125.05295, 117.5138
 width = 20.0
 length = 31.25
 height = 10.5
+
+[node name="RespawnZone2" parent="." unique_id=738449679 instance=ExtResource("38_respawn_zone")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.185394, 93.16784, 121.49657)
+width = 500.0
+length = 500.0
+
+[node name="RespawnZone3" parent="." unique_id=1969147229 instance=ExtResource("38_respawn_zone")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.185394, 93.16784, 621.4966)
+width = 500.0
+length = 500.0

@@ -123,6 +123,7 @@ var _follow_heading := Vector3.ZERO
 var _player_velocity_last := Vector3.ZERO
 var _player_velocity_prev := Vector3.ZERO
 var _arm_grab_connected := false
+var _respawn_signal_connected := false
 ## Distancia que había entre el jugador y el agarre en el frame en que se enganchó. Es la referencia
 ## contra la que se mide el avance: por eso el recorrido se completa siempre, aparezca el objeto
 ## lejos o cerca, en vez de escalarse contra un rango fijo del tuning.
@@ -206,6 +207,7 @@ func _physics_process(delta: float) -> void:
 		_player_velocity_prev = _player_velocity_last
 		_player_velocity_last = player.velocity
 		_connect_arm_grab_signal(player)
+		_connect_respawn_signal(player)
 	_tick_whip(delta)
 	_connect_sprint_fov_signal(player)
 	_update_sprint_fov(delta, player)
@@ -263,6 +265,12 @@ func _connect_arm_grab_signal(player: Player) -> void:
 		return
 	player.arm_grab.grabbed.connect(_on_arm_grabbed)
 	_arm_grab_connected = true
+
+func _connect_respawn_signal(player: Player) -> void:
+	if _respawn_signal_connected or player == null:
+		return
+	player.respawned.connect(_on_player_respawned)
+	_respawn_signal_connected = true
 
 func _connect_sprint_fov_signal(player: Player) -> void:
 	if _sprint_fov_signal_connected or player == null or player.sprint == null:
@@ -559,6 +567,21 @@ func absorb_teleport(offset: Vector3) -> void:
 		_follow_position += offset
 		return
 	_teleport_absorb += offset
+
+## El respawn es un salto de mundo, no un movimiento del personaje: el rig conserva su offset
+## respecto al Player y reinicia el ancla vertical para que el limite de traversal no lo frene.
+func _on_player_respawned(offset: Vector3) -> void:
+	if offset.is_zero_approx():
+		return
+	_follow_position += offset
+	global_position += offset
+	_teleport_absorb = Vector3.ZERO
+	_vertical_anchor += offset.y
+	_vertical_anchor_set = true
+	_whip_offset = Vector3.ZERO
+	_whip_phase = WhipPhase.NONE
+	if target != null and global_position.distance_squared_to(target.global_position) > 0.0001:
+		look_at(target.global_position, Vector3.UP)
 
 ## Devuelve de a poco el reposicionamiento que `absorb_teleport` dejo pendiente. Se suma ANTES de
 ## tomar `previous`, asi no ensucia el rumbo del latigazo: es compensacion, no recorrido de camara.

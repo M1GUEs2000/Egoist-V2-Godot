@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/respawn_zone.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_respawn_zone"]
+resource_local_to_scene = true
+size = Vector3(10, 5, 10)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial_editor_volume"]
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.95, 0.05, 0.05, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_editor_volume"]
+resource_local_to_scene = true
+size = Vector3(10, 5, 10)
+
+[node name="RespawnZone" type="Area3D"]
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("BoxShape_respawn_zone")
+
+[node name="EditorVolume" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+material_override = SubResource("StandardMaterial_editor_volume")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_editor_volume")

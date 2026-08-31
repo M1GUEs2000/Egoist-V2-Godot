@@ -22,7 +22,15 @@ sola vez al atravesarlo durante la escena actual; el ultimo activado es el respa
   transform de `SpawnPoint` y emite `activated(player)`.
 - `data/checkpoint_tuning.tres`: declara el VFX de activacion y su paleta.
 - `Player.return_to_spawn()`: conserva el teletransporte y las cancelaciones de movimiento; solo
-  lee el transform actualizado por el checkpoint.
+  lee el transform actualizado por el checkpoint, emite `respawned(offset)` y la `CameraRig`
+  conserva su offset respecto al Player y reancla su seguimiento vertical de inmediato.
+
+## Zonas de respawn
+
+`world/respawn_zone.tscn` es un `Area3D` reutilizable para vacíos o límites del nivel. Al tocarla,
+el Player vuelve al checkpoint vigente. Se muestra roja y semitransparente solo en el editor; en
+juego no renderiza. Sus dimensiones `Width`, `Length` y `Height` se aplican a la colisión y al
+volumen de edición, con un máximo de 500 m por eje.
 
 ## Colocacion y volumen
 
