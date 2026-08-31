@@ -147,6 +147,7 @@ func _arm_entry_area(area: Area3D) -> void:
 	area.monitorable = false
 
 func _notification(what: int) -> void:
+	super(what)  # ArmBar re-estira el mesh al escalar la pieza
 	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and is_node_ready():
 		_queue_arrow_rebuild()
 
@@ -387,6 +388,76 @@ func _point_touches_shape(shape: Shape3D, local: Vector3, shape_scale: Vector3, 
 ## `ArmInteractable._update_glow` — `can_interact` recibe una posicion, no el nodo.
 func _player_body() -> Node3D:
 	return get_tree().get_first_node_in_group("player") as Node3D
+
+## Ademas del cuerpo y las tapas (ver ArmBar), el prisma estira sus CAJAS DE ENTRADA a lo largo del
+## eje: alargar la pieza ensancha por donde se entra. Aca el alcance no es el area redonda sino las
+## cajas, asi que una pieza mas larga con la caja vieja dejaba medio prisma al que no se llegaba.
+##
+## Solo se toca el eje del LARGO. Lo que la caja mide de alto y de fondo —cuanto adelanta la entrada,
+## a que altura agarra— es tuning propio de cada lado y se queda como esta.
+func _apply_bar_length() -> void:
+	super()
+	_stretch_entry_area(entry_box(entry_area_back))
+	_stretch_entry_area(entry_box(entry_area_front))
+
+## Deja TODAS las formas del lado midiendo `bar_length` a lo largo del eje. Todas, no solo la
+## primera: el test de entrada tambien las mira a todas (ver `_touches_area`), asi que una que no se
+## estirara seria un tramo del prisma sin entrada.
+func _stretch_entry_area(area: Area3D) -> void:
+	if area == null:
+		return
+	for child in area.get_children():
+		var collision := child as CollisionShape3D
+		if collision != null and collision.shape != null:
+			_stretch_shape_along_bar(collision)
+
+## Estira una forma de entrada hasta que MIDA `bar_length` metros del mundo a lo largo del eje de la
+## pieza. Se escribe en global —no en la escala local— para que la cadena de escalas de arriba (la
+## pieza estirada desde el nivel, un area con escala propia) ya este contada: lo que importa es
+## cuantos metros mide la caja donde el jugador la toca.
+##
+## Cual de los tres ejes locales de la forma es el del largo se resuelve por ORIENTACION, igual que
+## con el mesh, porque las cajas y los cilindros del codo entran rotados distinto.
+func _stretch_shape_along_bar(collision: CollisionShape3D) -> void:
+	var basis := collision.global_basis
+	if basis.x.length_squared() < 0.000001 or basis.y.length_squared() < 0.000001 			or basis.z.length_squared() < 0.000001:
+		return
+	var bar_axis := axis()
+	var directions: Array[Vector3] = [basis.x.normalized(), basis.y.normalized(),
+			basis.z.normalized()]
+	var index := 0
+	var best := -1.0
+	for i in directions.size():
+		var alignment := absf(directions[i].dot(bar_axis))
+		if alignment > best:
+			best = alignment
+			index = i
+	var size := _shape_size_along(collision.shape, index)
+	if size < 0.0001:
+		return
+	var stretched := directions[index] * (bar_length / size)
+	match index:
+		0: basis.x = stretched
+		1: basis.y = stretched
+		_: basis.z = stretched
+	collision.global_basis = basis
+
+## Metros que mide `shape` a lo largo de su propio eje (0 = X, 1 = Y, 2 = Z) SIN contar la escala.
+## Son las mismas tres formas que sabe medir el test de entrada (ver `_point_touches_shape`);
+## cualquier otra devuelve 0 y no se estira, igual que hoy tampoco se dibuja ni agarra.
+static func _shape_size_along(shape: Shape3D, index: int) -> float:
+	var box := shape as BoxShape3D
+	if box != null:
+		if index == 0:
+			return box.size.x
+		return box.size.y if index == 1 else box.size.z
+	var cylinder := shape as CylinderShape3D
+	if cylinder != null:
+		return cylinder.height if index == 1 else cylinder.radius * 2.0
+	var sphere := shape as SphereShape3D
+	if sphere != null:
+		return sphere.radius * 2.0
+	return 0.0
 
 ## Pinta cada caja de entrada de su color. En el editor siempre; jugando, solo con
 ## `show_entry_boxes_in_game` — es una ayuda para tunearlas, no algo que el jugador deba ver.

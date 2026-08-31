@@ -52,17 +52,17 @@ exit_speed_max = 40.0
 interaction_radius = 8.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=132643744]
-transform = Transform3D(1.9106853e-15, -4.3711385e-08, -7.895, -0.7071067, -0.7071068, 2.440235e-07, -0.7071068, 0.7071067, -2.4402354e-07, 0.042547226, -0.12420988, 0.12015289)
+transform = Transform3D(0, 0, -8, -0.7071067, -0.7071068, 0, -0.7071068, 0.7071067, 0, 0, -0.12420988, 0.12015289)
 mesh = SubResource("PrismMesh_k7xx1")
 surface_material_override/0 = SubResource("StandardMaterial3D_bg5ud")
 
 [node name="CapLeft" type="MeshInstance3D" parent="." unique_id=2130779904]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -3.930758, 0, 0)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -4, 0, 0)
 mesh = SubResource("CylinderMesh_cap")
 surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
 [node name="CapRight" type="MeshInstance3D" parent="." unique_id=2102918058]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 4.038371, 0, 0)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 4, 0, 0)
 mesh = SubResource("CylinderMesh_cap")
 surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
@@ -70,7 +70,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_white")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 1.5)
 
 [node name="Shape" type="CollisionShape3D" parent="EntryBack" unique_id=375883337]
-transform = Transform3D(-1.2239188e-07, -2.8, 1.2239188e-07, 0, -1.2239188e-07, -2.8, 2.8, -1.2239188e-07, 5.3499194e-15, 0.006152332, -2.0722651, -0.08606434)
+transform = Transform3D(-1.2239188e-07, -2.8030796, 1.2239188e-07, 0, -1.225265e-07, -2.8, 2.8, -1.225265e-07, 5.3499194e-15, 0.006152332, -2.0722651, -0.08606434)
 shape = SubResource("CylinderShape3D_l5j8v")
 
 [node name="Shape2" type="CollisionShape3D" parent="EntryBack" unique_id=411437991]
@@ -81,9 +81,9 @@ shape = SubResource("BoxShape3D_entry_back_2")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -1.4)
 
 [node name="Shape" type="CollisionShape3D" parent="EntryFront" unique_id=656538087]
-transform = Transform3D(-1.2239188e-07, 2.8, 1.2239188e-07, 0, -1.2239188e-07, 2.8, 2.8, 1.2239188e-07, 5.3499194e-15, 0.027612925, 0.08834636, 0.5423448)
+transform = Transform3D(-1.2239188e-07, 2.8391457, 1.2239188e-07, 0, -1.24103e-07, 2.8, 2.8, 1.24103e-07, 5.3499194e-15, 0.027612925, 0.08834636, 0.5423448)
 shape = SubResource("CylinderShape3D_hwkrq")
 
 [node name="Shape2" type="CollisionShape3D" parent="EntryFront" unique_id=1616094405]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.078, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07799995, -2.5)
 shape = SubResource("BoxShape3D_entry_front_2")
