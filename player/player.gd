@@ -10,6 +10,7 @@ enum JumpControl { NONE, LOCKED, RELEASED }
 
 const DEBUG_FLOOR_SIZE := Vector3(8.0, 0.8, 8.0)
 const DEBUG_BLOCK_SCENE := preload("res://world/blocks/traversal_block.tscn")
+const MOVEMENT_SURFACE_SCRIPT := preload("res://world/movement_surface.gd")
 
 signal double_jump_changed(available: bool)
 signal respawned(offset: Vector3)
@@ -428,6 +429,8 @@ func _physics_process(delta: float) -> void:
 				if _jump_control == JumpControl.RELEASED else Vector3.ZERO
 		horizontal = locomotion.tick(delta, air_control_scale, air_idle_velocity) \
 				+ locomotion.lunge_velocity()
+	if air_state == AirState.AIRBORNE and not jump_locked and not arm_grab.is_grabbing():
+		horizontal += _landing_help_velocity()
 	if wall_slide.blocks_move_input() or enemy_bounce.blocks_move_input() \
 			or launch_blocks_move_input():
 		horizontal = Vector3.ZERO
@@ -738,53 +741,34 @@ func _moving_platform_velocity() -> Vector3:
 			return Vector3(velocity.x, 0.0, velocity.z)
 	return Vector3.ZERO
 
-## Multiplicador del movimiento por input al estar parado sobre una superficie chica. Mide la forma
-## física que se pisó, incluidos los items individuales de un GridMap; no depende del tipo de nodo.
+## Solo las superficies marcadas explícitamente con MovementSurface modifican la velocidad.
 func ground_surface_move_speed_multiplier() -> float:
-	if tuning.small_surface_max_size <= 0.0:
-		return 1.0
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		if collision == null or collision.get_normal().dot(up_direction) < 0.5:
 			continue
-		if _floor_surface_size(collision) <= tuning.small_surface_max_size:
-			return clampf(tuning.small_surface_move_speed_multiplier, 0.0, 1.0)
+		var collider := collision.get_collider() as Node
+		if collider == null:
+			continue
+		var surface := collider.get_node_or_null("MovementSurface")
+		if surface != null and surface.get_script() == MOVEMENT_SURFACE_SCRIPT:
+			return clampf(float(surface.get("move_speed_multiplier")), 0.0, 1.0)
 	return 1.0
 
-func _floor_surface_size(collision: KinematicCollision3D) -> float:
-	var collider := collision.get_collider() as Node3D
-	if collider == null:
-		return INF
-	if collider is GridMap:
-		return _grid_map_surface_size(collider as GridMap, collision.get_position())
-	var collision_shape := collider.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if collision_shape == null or collision_shape.shape == null:
-		return INF
-	var mesh := collision_shape.shape.get_debug_mesh()
-	return _horizontal_size(mesh.get_aabb().size, collision_shape.global_transform.basis)
-
-func _grid_map_surface_size(grid: GridMap, contact_position: Vector3) -> float:
-	if grid.mesh_library == null:
-		return INF
-	var cell := grid.local_to_map(grid.to_local(contact_position))
-	var item := grid.get_cell_item(cell)
-	if item == GridMap.INVALID_CELL_ITEM:
-		return INF
-	var mesh := grid.mesh_library.get_item_mesh(item)
-	if mesh == null:
-		return INF
-	var orientation := grid.get_basis_with_orthogonal_index(grid.get_cell_item_orientation(cell))
-	var item_basis := grid.mesh_library.get_item_mesh_transform(item).basis
-	var basis := (grid.global_transform.basis * orientation * item_basis).scaled(
-			Vector3.ONE * grid.cell_scale)
-	return _horizontal_size(mesh.get_aabb().size, basis)
-
-func _horizontal_size(size: Vector3, basis: Basis) -> float:
-	var world_size := Vector3(
-		size.x * basis.x.length(),
-		size.y * basis.y.length(),
-		size.z * basis.z.length())
-	return maxf(world_size.x, world_size.z)
+func _landing_help_velocity() -> Vector3:
+	if vertical_velocity >= 0.0:
+		return Vector3.ZERO
+	var best_velocity := Vector3.ZERO
+	for node in get_tree().get_nodes_in_group("movement_surfaces"):
+		var surface := node as Node3D
+		if surface == null:
+			continue
+		var help_velocity := surface.call("landing_help_velocity", global_position, vertical_velocity) as Vector3
+		if help_velocity == null:
+			continue
+		if help_velocity.length_squared() > best_velocity.length_squared():
+			best_velocity = help_velocity
+	return best_velocity
 
 ## El salto de piso solo alcanza su distancia maxima cuando ya llevaba velocidad en la direccion
 ## elegida. Pedir direccion desde quieto conserva un minimo legible; el doble salto no entra aqui.

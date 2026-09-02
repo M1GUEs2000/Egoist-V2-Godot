@@ -40,6 +40,12 @@ En el suelo el input tiene autoridad instantanea: la velocidad horizontal es `di
 
 Cuando otro modulo toma el control del movimiento la inercia del input se resetea via `PlayerLocomotion.set_air_velocity()`: al terminar un dash queda apuntando a la salida del dash a velocidad de carrera; el lock post wall jump/rebote y el stun la borran (el impulso real de esas mecanicas vive en `bump_velocity`, ver [[Momentum y Bump]]).
 
+## Superficies de movimiento
+
+`MovementSurface` es un componente explícito hijo del collider de una superficie. Solo una superficie que lo tenga modifica la locomoción: `Player` lo identifica al apoyarse y `PlayerLocomotion` multiplica la velocidad terrestre por `move_speed_multiplier`. Los GridMap y el resto de colisiones no reciben reglas por tamaño o geometría.
+
+La misma superficie puede ofrecer landing help mientras el jugador cae sobre ella: dentro de `landing_help_radius` y hasta `landing_help_height` por encima de su cara superior, añade una velocidad horizontal suave hacia su centro, limitada por `landing_help_max_speed`. La ayuda no actúa durante el ascenso, saltos bloqueados ni agarre del Brazo. `lvl2-001` contiene `MovementSurface_075m`, una superficie azul de 0.75 x 0.75 m con multiplicador 0.5 y landing help activo. *(2026-09-01, pendiente de probar jugando)*
+
 ## Humo al correr
 
 El jugador deja humo 3D en el suelo por encima de `run_dust_min_speed` (`PlayerTuning`, grupo *Smoke FX*): emisor `RunSmoke` (`SmokeStylizedVFX`) a los pies, que `Player._update_run_smoke` decide cada frame segun `is_on_floor()` + velocidad horizontal. Se apaga en stun, launch y dash. Sus nubes quedan en coordenadas de mundo, asi el recorrido se lee como estela y no como humo pegado al cuerpo. Los enemigos de suelo conservan su polvo actual: `EnemyBase` lo maneja en `tick_base` con el export `run_dust_min_speed` (excepcion de tuning por escena de enemigos). *(2026-08-01)*

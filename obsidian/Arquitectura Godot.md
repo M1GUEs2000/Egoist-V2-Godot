@@ -47,7 +47,7 @@ visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, World
             grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
             plantado por el Instancer de Terrain3D): ver Cesped
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
-world/      test_scene, wall_slide_probe, moving_platform, falling_platform, checkpoint, respawn_zone, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
+world/      test_scene, wall_slide_probe, moving_platform, falling_platform, movement_surface, checkpoint, respawn_zone, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
             interactables/    objetos fucsia que responden al Brazo: ArmInteractable (base con area
                               propia), ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism
             Mesh Libraries/   MeshLibrary de prototipado de los GridMap

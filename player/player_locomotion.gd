@@ -116,6 +116,7 @@ func tick(delta: float, air_acceleration_scale := 1.0,
 		# Cargar un ataque obliga a caminar: pisa move_speed mientras dura la carga.
 		if _body.combat != null and _body.combat.is_charging():
 			target = dir * _body.tuning.ground_charge_move_speed
+		target *= _body.ground_surface_move_speed_multiplier()
 		_air_velocity = target  # despegar (salto o caída) arranca con la velocidad de carrera
 		return target
 	# En aire, un golpe en curso tampoco deja steerear con el input, pero preserva el momentum

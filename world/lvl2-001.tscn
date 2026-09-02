@@ -19,6 +19,19 @@
 [ext_resource type="Material" uid="uid://dh1f1twjq8q0c" path="res://visual/grass_new/grass_new_terrain_base_material.tres" id="29_w7gm7"]
 [ext_resource type="Material" uid="uid://u6ociv3y11k1" path="res://visual/grass_new/grass_new_accent_dark_material.tres" id="30_kfhld"]
 [ext_resource type="Material" uid="uid://c7qivgj2o34fo" path="res://visual/grass_new/grass_new_accent_light_material.tres" id="31_8rym1"]
+[ext_resource type="Script" uid="uid://jtd7fq6lo5vo" path="res://world/movement_surface.gd" id="32_movement_surface"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_movement_surface"]
+albedo_color = Color(0.22, 0.62, 0.95, 1)
+emission_enabled = true
+emission = Color(0.04, 0.2, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_movement_surface"]
+material = SubResource("StandardMaterial3D_movement_surface")
+size = Vector3(0.75, 0.25, 7.5336914)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_dc0dk"]
+data = PackedVector3Array(-0.375, 0.125, 3.7668, 0.375, 0.125, 3.7668, -0.375, -0.125, 3.7668, 0.375, 0.125, 3.7668, 0.375, -0.125, 3.7668, -0.375, -0.125, 3.7668, 0.375, 0.125, -3.7668, -0.375, 0.125, -3.7668, 0.375, -0.125, -3.7668, -0.375, 0.125, -3.7668, -0.375, -0.125, -3.7668, 0.375, -0.125, -3.7668, 0.375, 0.125, 3.7668, 0.375, 0.125, -3.7668, 0.375, -0.125, 3.7668, 0.375, 0.125, -3.7668, 0.375, -0.125, -3.7668, 0.375, -0.125, 3.7668, -0.375, 0.125, -3.7668, -0.375, 0.125, 3.7668, -0.375, -0.125, -3.7668, -0.375, 0.125, 3.7668, -0.375, -0.125, 3.7668, -0.375, -0.125, -3.7668, 0.375, 0.125, 3.7668, -0.375, 0.125, 3.7668, 0.375, 0.125, -3.7668, -0.375, 0.125, 3.7668, -0.375, 0.125, -3.7668, 0.375, 0.125, -3.7668, -0.375, -0.125, 3.7668, 0.375, -0.125, 3.7668, -0.375, -0.125, -3.7668, 0.375, -0.125, 3.7668, 0.375, -0.125, -3.7668, -0.375, -0.125, -3.7668)
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
 render_priority = -128
@@ -60,6 +73,22 @@ collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
 
+[node name="MovementSurface_075m" type="StaticBody3D" parent="." unique_id=1744398486]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 4.432394, 14.65)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="MovementSurface_075m" unique_id=2115671503]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.3918457)
+mesh = SubResource("BoxMesh_movement_surface")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MovementSurface_075m/MeshInstance3D" unique_id=1165417689]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MovementSurface_075m/MeshInstance3D/StaticBody3D" unique_id=1581279560]
+shape = SubResource("ConcavePolygonShape3D_dc0dk")
+
+[node name="MovementSurface" type="Node3D" parent="MovementSurface_075m" unique_id=1850840519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+script = ExtResource("32_movement_surface")
+
 [node name="PixelArtViewport" type="SubViewport" parent="." unique_id=732057469]
 handle_input_locally = false
 gui_disable_input = true
@@ -88,10 +117,10 @@ light_energy = 1.1
 light_volumetric_fog_energy = 0.0
 light_angular_distance = 0.1
 shadow_enabled = true
-shadow_opacity = 0.87
+shadow_opacity = 0.68
 shadow_blur = 0.61
 directional_shadow_fade_start = 0.743
-directional_shadow_max_distance = 44.2
+directional_shadow_max_distance = 200.0
 directional_shadow_pancake_size = 541.6
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=47659654]
