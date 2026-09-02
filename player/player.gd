@@ -447,7 +447,10 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal_with_momentum := wall_slide.apply_slide_velocity(horizontal + bump_velocity, input_dir, delta)
 	horizontal_with_momentum = floor_slide.apply_slide_velocity(horizontal_with_momentum, input_dir, delta)
-	horizontal_with_momentum = clamp_max_speed(horizontal_with_momentum)
+	# Wall Impulse tiene su propio techo por superficie y puede superar `max_speed`; limitarlo acá
+	# le recortaba la velocidad justo al recorrer curvas, donde necesita conservar su magnitud.
+	if not wall_slide.is_impulsing:
+		horizontal_with_momentum = clamp_max_speed(horizontal_with_momentum)
 	# La inercia que prestó una plataforma no pasa por el techo del movimiento propio: una
 	# plataforma muy rápida debe conservar exactamente su velocidad al saltar desde ella.
 	horizontal_with_momentum += _jump_platform_velocity
@@ -722,17 +725,66 @@ func _refresh_jump_horizontal_velocity() -> void:
 			* sprint_scale(PlayerSprint.JUMP_FORWARD) * _jump_forward_scale
 
 ## La colisión de piso del último `move_and_slide()` identifica la plataforma de apoyo. Solo
-## MovingPlatform presta velocidad: el resto del mundo sigue siendo suelo estático.
+## `Platform` presta velocidad: el resto del mundo sigue siendo suelo estático. Se pide POR PUNTO
+## porque una plataforma que gira lanza distinto en el borde que en el eje.
 func _moving_platform_velocity() -> Vector3:
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		if collision == null or collision.get_normal().dot(up_direction) < 0.5:
 			continue
-		var platform := collision.get_collider() as MovingPlatform
+		var platform := collision.get_collider() as Platform
 		if platform != null:
-			var velocity := platform.travel_velocity()
+			var velocity := platform.velocity_at(global_position)
 			return Vector3(velocity.x, 0.0, velocity.z)
 	return Vector3.ZERO
+
+## Multiplicador del movimiento por input al estar parado sobre una superficie chica. Mide la forma
+## física que se pisó, incluidos los items individuales de un GridMap; no depende del tipo de nodo.
+func ground_surface_move_speed_multiplier() -> float:
+	if tuning.small_surface_max_size <= 0.0:
+		return 1.0
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		if collision == null or collision.get_normal().dot(up_direction) < 0.5:
+			continue
+		if _floor_surface_size(collision) <= tuning.small_surface_max_size:
+			return clampf(tuning.small_surface_move_speed_multiplier, 0.0, 1.0)
+	return 1.0
+
+func _floor_surface_size(collision: KinematicCollision3D) -> float:
+	var collider := collision.get_collider() as Node3D
+	if collider == null:
+		return INF
+	if collider is GridMap:
+		return _grid_map_surface_size(collider as GridMap, collision.get_position())
+	var collision_shape := collider.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision_shape == null or collision_shape.shape == null:
+		return INF
+	var mesh := collision_shape.shape.get_debug_mesh()
+	return _horizontal_size(mesh.get_aabb().size, collision_shape.global_transform.basis)
+
+func _grid_map_surface_size(grid: GridMap, contact_position: Vector3) -> float:
+	if grid.mesh_library == null:
+		return INF
+	var cell := grid.local_to_map(grid.to_local(contact_position))
+	var item := grid.get_cell_item(cell)
+	if item == GridMap.INVALID_CELL_ITEM:
+		return INF
+	var mesh := grid.mesh_library.get_item_mesh(item)
+	if mesh == null:
+		return INF
+	var orientation := grid.get_basis_with_orthogonal_index(grid.get_cell_item_orientation(cell))
+	var item_basis := grid.mesh_library.get_item_mesh_transform(item).basis
+	var basis := (grid.global_transform.basis * orientation * item_basis).scaled(
+			Vector3.ONE * grid.cell_scale)
+	return _horizontal_size(mesh.get_aabb().size, basis)
+
+func _horizontal_size(size: Vector3, basis: Basis) -> float:
+	var world_size := Vector3(
+		size.x * basis.x.length(),
+		size.y * basis.y.length(),
+		size.z * basis.z.length())
+	return maxf(world_size.x, world_size.z)
 
 ## El salto de piso solo alcanza su distancia maxima cuando ya llevaba velocidad en la direccion
 ## elegida. Pedir direccion desde quieto conserva un minimo legible; el doble salto no entra aqui.
