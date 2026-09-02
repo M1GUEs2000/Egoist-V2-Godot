@@ -1,6 +1,6 @@
 extends SceneTree
-## Check del contrato visual que no falla en voz alta: escena de dos aros montada en cada arma y
-## WeaponBase alimentandola con el mismo held_time que resuelve el gameplay.
+## Check del feedback que no falla en voz alta: escena de dos aros montada en cada arma,
+## WeaponBase alimentandola con el reloj real y freeze global al confirmar la ventana.
 
 const INDICATOR := "res://visual/sweet_spot_indicator.tscn"
 const WEAPON_SCENES := [
@@ -15,6 +15,7 @@ func _init() -> void:
 	for path: String in WEAPON_SCENES:
 		_check_weapon(path)
 	_check_source_contract()
+	_check_world_freeze_contract()
 	if _failures.is_empty():
 		print("CHECK sweet_spot_indicator=OK")
 		quit(0)
@@ -75,3 +76,14 @@ func _check_source_contract() -> void:
 	for legacy: String in ["set_charge_glow", "set_sweet_spot_window"]:
 		if weapon.contains(legacy):
 			_failures.append("WeaponBase conserva el efecto reemplazado `%s`" % legacy)
+
+func _check_world_freeze_contract() -> void:
+	var weapon := FileAccess.get_file_as_string("res://combat/weapons/weapon_base.gd")
+	var tuning := FileAccess.get_file_as_string("res://data/weapon_tuning.gd")
+	var manager := FileAccess.get_file_as_string("res://autoload/game_manager.gd")
+	if not weapon.contains("GameManager.freeze_world(tuning.sweet_spot_world_freeze_duration)"):
+		_failures.append("WeaponBase no congela el mundo al confirmar el sweet spot")
+	if not tuning.contains("sweet_spot_world_freeze_duration := 0.2"):
+		_failures.append("WeaponTuning perdio los 0.2 s tuneables del freeze")
+	if not manager.contains("create_timer(duration, true, false, true)"):
+		_failures.append("GameManager no reanuda con un timer que ignore pausa y time scale")

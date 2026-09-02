@@ -7,7 +7,7 @@ tags:
   - combate
   - input
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -29,6 +29,7 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 |---|---|
 | `sweet_spot_start` | Segundo desde el press en que abre la ventana. |
 | `sweet_spot_duration` | Duracion de la ventana. |
+| `sweet_spot_world_freeze_duration` | Pausa global en tiempo real al acertar la ventana; por defecto 0.2 s. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_indicator_color` | Color de los dos aros que envuelven el arma y del preview del meter. |
 | `sweet_spot_vfx_*` | Escena, escala y offset del estallido que confirma un acierto al soltar. |
@@ -37,6 +38,11 @@ Mientras se carga, `PlayerCombat` pasa la duracion real sostenida a `SweetSpotIn
 exterior se contrae hacia un aro interior fijo y coincide con el durante todo el intervalo valido.
 Al disparar el hold, usa esa misma duracion para llamar `weapon.arm_sweet_spot(...)` y luego inicia
 el cargado. Un cargado bufferizado no gana tiempo extra por esperar su ejecucion.
+
+Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa global de 0.2 s:
+se detienen el jugador, enemigos, fisica, animaciones y VFX. El reloj de reanudacion corre en tiempo
+real e ignora la pausa y `Engine.time_scale`; una pausa de menu o cambio de estado nunca queda
+deshecha por este freeze. La duracion vive en `WeaponTuning` y `0` desactiva el efecto.
 
 > [!warning] El flag se apaga en el press, no solo en el hold
 > `sweet_spot` solo lo ESCRIBIA `arm_sweet_spot`, que corre unicamente al soltar un cargado — nada lo
