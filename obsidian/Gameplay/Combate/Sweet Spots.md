@@ -39,10 +39,12 @@ exterior se contrae hacia un aro interior fijo y coincide con el durante todo el
 Al disparar el hold, usa esa misma duracion para llamar `weapon.arm_sweet_spot(...)` y luego inicia
 el cargado. Un cargado bufferizado no gana tiempo extra por esperar su ejecucion.
 
-Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa global de 0.2 s:
-se detienen el jugador, enemigos, fisica, animaciones y VFX. El reloj de reanudacion corre en tiempo
-real e ignora la pausa y `Engine.time_scale`; una pausa de menu o cambio de estado nunca queda
-deshecha por este freeze. La duracion vive en `WeaponTuning` y `0` desactiva el efecto.
+Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa de 0.2 s con el
+Player como excepcion: se detienen enemigos, mundo, fisica ajena y VFX, pero el jugador y todo su
+subarbol siguen procesando. Al terminar se restaura el `process_mode` original del Player, por lo
+que la pausa normal del menu no cambia. El reloj de reanudacion corre en tiempo real e ignora la
+pausa y `Engine.time_scale`; una pausa de menu o cambio de estado nunca queda deshecha por este
+freeze. La duracion vive en `WeaponTuning` y `0` desactiva el efecto.
 
 > [!warning] El flag se apaga en el press, no solo en el hold
 > `sweet_spot` solo lo ESCRIBIA `arm_sweet_spot`, que corre unicamente al soltar un cargado — nada lo

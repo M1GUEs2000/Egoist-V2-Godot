@@ -617,7 +617,7 @@ func arm_sweet_spot(held_time: float) -> void:
 	set_sweet_spot_charge(held_time, false)
 	if sweet_spot:
 		_spawn_sweet_spot_vfx()
-		GameManager.freeze_world(tuning.sweet_spot_world_freeze_duration)
+		GameManager.freeze_world(tuning.sweet_spot_world_freeze_duration, _player)
 
 ## Confirma el timing al soltar, aunque el ataque despues falle. Se ancla al mundo para que un
 ## cargado con desplazamiento salga del aro en vez de arrastrarlo consigo.

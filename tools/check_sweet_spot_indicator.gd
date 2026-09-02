@@ -81,9 +81,13 @@ func _check_world_freeze_contract() -> void:
 	var weapon := FileAccess.get_file_as_string("res://combat/weapons/weapon_base.gd")
 	var tuning := FileAccess.get_file_as_string("res://data/weapon_tuning.gd")
 	var manager := FileAccess.get_file_as_string("res://autoload/game_manager.gd")
-	if not weapon.contains("GameManager.freeze_world(tuning.sweet_spot_world_freeze_duration)"):
-		_failures.append("WeaponBase no congela el mundo al confirmar el sweet spot")
+	if not weapon.contains(
+			"GameManager.freeze_world(tuning.sweet_spot_world_freeze_duration, _player)"):
+		_failures.append("WeaponBase no congela el mundo dejando activo al Player")
 	if not tuning.contains("sweet_spot_world_freeze_duration := 0.2"):
 		_failures.append("WeaponTuning perdio los 0.2 s tuneables del freeze")
 	if not manager.contains("create_timer(duration, true, false, true)"):
 		_failures.append("GameManager no reanuda con un timer que ignore pausa y time scale")
+	if not manager.contains("exempt.process_mode = Node.PROCESS_MODE_ALWAYS") \
+			or not manager.contains("_restore_world_freeze_exempt()"):
+		_failures.append("GameManager no mantiene activo al Player o no restaura su process_mode")
