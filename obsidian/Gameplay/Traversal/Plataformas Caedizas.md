@@ -12,95 +12,87 @@ hito: H1
 
 # Plataformas Caedizas
 
-`FallingPlatform` es un `AnimatableBody3D` reutilizable para greybox: suelo que se cae bajo los pies. Colisiona como `World.LAYER_WORLD` y, antes de caer, **tiembla** durante `fall_delay`.
+La capa de caída de [[Plataformas]] (`enable_fall`): suelo que se cae bajo los pies. `FallingPlatform` (`world/falling_platform.tscn`) es el preset con la caída ya encendida, y además apaga el chorro y el latido — la caediza no habla del vocabulario del dash, su única voz es el aviso amarillo.
 
-Es la hermana de [[Plataformas Moviles]] en el mismo lugar del vocabulario —plataforma de greybox, escena propia, todo el tuning en el Inspector— pero resuelve la fantasia contraria: la movil te lleva, la caediza te apura.
+Resuelve la fantasía contraria a [[Plataformas Moviles]]: el viaje te lleva, la caída te apura. Se pueden combinar, y ahí la caída es un hundimiento sobre el tramo que la plataforma estaba haciendo.
 
-## Activacion: quien la suelta
+Lo compartido —tamaño, activación por el Brazo, mundo, brillo y partículas— vive en [[Plataformas]].
 
-`activation` decide que dispara la caida. Son dos piezas de nivel distintas, no dos ajustes del mismo:
+## Activación: quién la suelta
 
-| Valor | Que es |
+`activation` decide qué dispara la caída. Son dos piezas de nivel distintas, no dos ajustes del mismo:
+
+| Valor | Qué es |
 |---|---|
 | `TOUCH` (default) | Se cae porque la pisaste. Es una **trampa**: existe por tu culpa, y no pasa nada si no vas. |
-| `ALWAYS` | Se cae sola, la toques o no, apenas esta en su lugar. Es un **reloj**. |
+| `ALWAYS` | Se cae sola, la toques o no. Es un **reloj**. |
 
-`ALWAYS` con `returns` encendido convierte la plataforma en un **ciclo que late solo**: tiembla, cae, vuelve, y otra vez. El jugador lee el ritmo desde lejos y cruza cuando toca — la tension pasa de reaccionar a esperar el momento. Con `returns` apagado, `ALWAYS` es una plataforma que se cae al empezar el nivel y ya: sirve como puente que se derrumba al llegar.
+`ALWAYS` con `returns` la convierte en un **ciclo que late solo**: tiembla, cae, vuelve, y otra vez. El jugador lee el ritmo desde lejos y cruza cuando toca — la tensión pasa de reaccionar a esperar el momento. Con `returns` apagado es un puente que se derrumba al llegar.
 
-El modo se resuelve en cada frame `IDLE`, no al restaurar, para que valga igual en el primer frame de la partida que despues de cada regreso. Un solo camino, sin arranque especial.
+El modo se resuelve en cada frame `IDLE`, no al restaurar, para que valga igual en el primer frame de la partida que después de cada regreso. Una plataforma apagada no se cae: la activación gobierna esta capa como a las demás.
 
 ## El temblor es el contrato
 
-La ventana entre pisar y caer es lo unico que separa una trampa legible de una injusta. `fall_delay` es tiempo de reaccion, no decoracion: en 0 la plataforma se suelta en el mismo frame que la pisas y no hay nada que leer.
+La ventana entre pisar y caer es lo único que separa una trampa legible de una injusta. `fall_delay` es tiempo de reacción, no decoración: en 0 la plataforma se suelta en el mismo frame que la pisas.
 
-El temblor lo hace la **mesh, no el cuerpo**. El jugador parado encima no se sacude ni se despega del suelo mientras dura el aviso; la colision se queda quieta en su lugar. Lo que cae despues si es el cuerpo entero. Por eso subir `shake_amplitude` no empuja a nadie: es amplitud visual pura.
+El temblor lo hace la **mesh, no el cuerpo**. El jugador parado encima no se sacude ni se despega del suelo mientras dura el aviso; la colisión se queda quieta. Lo que cae después sí es el cuerpo entero. Por eso subir `shake_amplitude` no empuja a nadie: es amplitud visual pura.
 
-La amplitud **crece** durante la espera: arranca en `shake_ramp_start` de su valor y llega al maximo justo antes de soltarse. Ese crecimiento es lo que dice cuanto falta. En paralelo sube la emision de la mesh hacia `warning_color`, el amarillo de **maldicion** (`World.COLOR_TRAVERSAL_CURSE`) — la plataforma que se cae pertenece al vocabulario de lo que castiga si te quedas, no al verde del dash. El tono sale de `World`, no del `.tscn`, como toda pieza de la convencion de color.
+La amplitud **crece** durante la espera: arranca en `shake_ramp_start` de su valor y llega al máximo justo antes de soltarse. Ese crecimiento es lo que dice cuánto falta. En paralelo sube la emisión hacia `warning_color`, el amarillo de **maldición** (`World.COLOR_TRAVERSAL_CURSE`) — la plataforma que se cae pertenece al vocabulario de lo que castiga si te quedás, no al verde del dash. El tono sale de `World` (ver [[Colores de mundo]]).
+
+Mientras hay aviso, ese color **pisa** al latido de encendida en vez de sumarse.
 
 ## Volver o no volver
 
-| Export | Funcion |
+| Export | Función |
 |---|---|
-| `returns` | Encendido vuelve sola a su lugar; apagado se cae una sola vez y no vuelve nunca. |
-| `return_delay` | Segundos entre desaparecer y volver a estar. Se ignora con `returns` apagado. |
+| `returns` | Encendido vuelve sola; apagado se cae una sola vez y no vuelve nunca. |
+| `return_delay` | Segundos entre desaparecer y volver a estar. |
 | `return_fade` | Segundos del destello con el que reaparece. |
 
-Son dos piezas de nivel distintas. Con `returns` la plataforma es **ritmo**: el circuito se puede reintentar y el castigo es el tiempo de espera. Sin `returns` es un **camino que se gasta al usarlo** — el puente de un solo uso, la ruta que deja de existir detras tuyo.
+Con `returns` la plataforma es **ritmo**: el circuito se reintenta y el castigo es la espera. Sin él es un **camino que se gasta al usarlo** — el puente de un solo uso, la ruta que deja de existir detrás tuyo.
 
-**Reaparecer nunca atrapa.** Si al cumplirse `return_delay` el sitio sigue ocupado, el regreso se demora hasta que se despeje: volver encima de alguien lo dejaria incrustado en la plataforma.
+**Reaparecer nunca atrapa.** Si al cumplirse `return_delay` el sitio sigue ocupado, el regreso se demora hasta que se despeje.
 
-Vuelve con un **destello** de `warning_color` que se apaga en `return_fade` segundos: dice "estoy de vuelta, ya se puede pisar". No es un fundido de transparencia — desde el primer frame ya es suelo solido, y el brillo es la unica capa que le queda al cuerpo vestido de world burn (ver abajo).
+Vuelve con un **destello** de `warning_color` que se apaga en `return_fade` segundos: dice "estoy de vuelta, ya se puede pisar". No es un fundido de transparencia — desde el primer frame ya es suelo sólido.
 
-Al desaparecer, el cuerpo **regresa a su lugar escondido** en vez de quedarse hundido abajo. Es lo que deja la zona de pisada —que viaja con el— donde tiene que estar para saber si el sitio quedo libre.
+Al desaparecer el cuerpo **regresa a su lugar escondido** en vez de quedarse hundido abajo. Es lo que deja la zona de pisada —que viaja con él— donde tiene que estar para saber si el sitio quedó libre.
 
-## Configuracion
+## Configuración
 
-| Export | Funcion |
+| Export | Función |
 |---|---|
-| `activation` | `TOUCH` espera la pisada del jugador; `ALWAYS` se cae sola. |
-| `fall_delay` | Segundos entre el disparo y la caida: con `TOUCH`, cuanto tarda en soltarse desde que la pisas. |
-| `fall_gravity` | Aceleracion de la caida, en m/s2. |
+| `activation` | `TOUCH` espera la pisada; `ALWAYS` se cae sola. |
+| `fall_delay` | Segundos entre el disparo y la caída. |
+| `fall_gravity` | Aceleración de la caída, en m/s2. |
 | `fall_depth` | Metros que cae antes de desaparecer. |
 | `shake_amplitude` | Metros de desplazamiento de la mesh en el pico del temblor. |
 | `shake_frequency` | Sacudidas por segundo. |
-| `shake_ramp_start` | Fraccion de la amplitud con la que arranca el temblor. |
+| `shake_ramp_start` | Fracción de la amplitud con la que arranca el temblor. |
 | `warning_color` | Color del aviso. Default `World.COLOR_TRAVERSAL_CURSE`. |
-| `warning_energy` | Emision de la mesh en el pico del temblor. |
-| `trigger_height` | Cuanto sobresale la zona de pisada por encima de la cara superior. |
+| `warning_energy` | Emisión de la mesh en el pico del temblor. |
+| `trigger_height` | Cuánto sobresale la zona de pisada por encima de la cara superior. |
 
-`fall_gravity` es **independiente de la gravedad del jugador a proposito**: una plataforma que cae mas lento que el se le escapa hacia arriba y se puede seguir pisando un rato. Mientras cae sigue siendo un cuerpo solido, asi que `fall_depth` no es solo cuanto se ve caer — tambien es cuanto estorba abajo.
+`fall_gravity` es **independiente de la gravedad del jugador a propósito**: una plataforma que cae más lento que él se le escapa hacia arriba y se puede seguir pisando un rato. Mientras cae sigue siendo un cuerpo sólido, así que `fall_depth` no es solo cuánto se ve caer — también es cuánto estorba abajo.
 
-## Como se dispara
+## Cómo se dispara
 
-La zona de pisada es un `Area3D` armado **por codigo**, con la mascara en `World.LAYER_PLAYER`: su caja sale del mesh de la instancia, asi que una plataforma mas grande se dispara en toda su cara sin tocar nada. No se guarda en la escena (no tiene owner), igual que la guia de trayectoria de la movil.
+La zona de pisada es un `Area3D` armado **por código**, con la máscara en `World.LAYER_PLAYER`: su caja sale del mesh de la instancia, así que una plataforma más grande se dispara en toda su cara. No se guarda en la escena, y solo existe si la plataforma se cae.
 
-Con `activation` en `ALWAYS` la pisada no dispara nada —la plataforma ya se cae sola— pero la zona sigue viva igual: es la misma que decide si el sitio esta despejado para reaparecer.
+Con `ALWAYS` la pisada no dispara nada, pero la zona sigue viva: es la misma que decide si el sitio está despejado para reaparecer. `trigger_height` cubre el margen del snap al suelo del jugador — muy chica y correr rápido por encima puede no dispararla.
 
-`trigger_height` cubre el margen del snap al suelo del jugador. Muy chica y correr rapido por encima puede no dispararla.
-
-Ademas del contacto, el nodo expone `trigger()` para que otra cosa la suelte —un interruptor, una plataforma vecina— y `restore()` para devolverla ahora mismo, aunque `returns` este apagado. El estado sale como senales: `shake_started`, `fell` y `restored`.
+Además del contacto, el nodo expone `trigger()` para que otra cosa la suelte y `restore()` para devolverla ahora mismo, aunque `returns` esté apagado. El estado sale como señales: `shake_started`, `fell` y `restored`.
 
 ## Mundo
 
-La escena trae un `WorldMembership` hijo, y el nodo raiz elige el mundo con la **misma tabla que la pared de pinchos** (ver `SpikeWall.world`): que el hazard y la plataforma se configuren igual es parte de que el nivel se lea igual.
+Vale la tabla de [[Plataformas]]. Una caediza **intermitente y con `returns`** tiene dos relojes encima —el del mundo y el del regreso— y eso se pone ilegible rápido: conviene que uno sea claramente más lento que el otro.
 
-| `world` | Que hace |
-|---|---|
-| Ambos (default) | Existe en los dos mundos. No se quema ni cambia de colision. |
-| Vivo / Muerto | Solo es suelo en ese mundo. En el otro se vacia en cascara y sus shapes se apagan. |
-| Intermitente | Alterna vivo/muerto sola cada `blink_interval`, sin tocar el mundo de nadie. |
-
-Intermitente se barre con **su propia onda** de world burn a `blink_burn_speed` m/s, porque la onda global del switch no la cruza nunca: sin eso apareceria y desapareceria de golpe. `blink_start_world` elige en cual arranca.
-
-Una caediza **intermitente y con `returns`** tiene dos relojes encima —el del mundo y el del regreso— y eso se pone ilegible rapido. Vale la pena, pero conviene que uno de los dos sea claramente mas lento que el otro.
-
-**Se esconde la mesh, no el cuerpo.** `WorldMembership` es dueño de la visibilidad del nodo raiz (la apaga y la prende al cruzar de mundo), asi que la plataforma que desaparecio apaga su MeshInstance3D: apagar el raiz se pelearia con el modulo y un switch de mundo la haria reaparecer flotando y hueca.
+**Se esconde la mesh, no el cuerpo.** `WorldMembership` es dueño de la visibilidad del nodo raíz, así que la plataforma que desapareció apaga su `MeshInstance3D`: apagar el raíz se pelearía con el módulo y un switch de mundo la haría reaparecer flotando y hueca.
 
 ## Relacionado
 
+- [[Plataformas]]
 - [[Plataformas Moviles]]
 - [[World Switch]]
 - [[Bloques]]
-- [[Movimiento Base]]
 - [[Colores de mundo]]
 - [[Traversal]]

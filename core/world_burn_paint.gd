@@ -27,7 +27,7 @@ const FINISH_MARGIN := 1.4
 static func apply(target: Node3D, affiliation: int) -> Array[ShaderMaterial]:
 	var materials: Array[ShaderMaterial] = []
 	for mesh: MeshInstance3D in target.find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh == null:
+		if mesh.mesh == null or _keeps_own_color(mesh, target):
 			continue
 		# `material_override` wins over every surface override. Preserve its current look, then
 		# release it so the burn material and its `extra_emission` are actually rendered.
@@ -39,6 +39,22 @@ static func apply(target: Node3D, affiliation: int) -> Array[ShaderMaterial]:
 			mesh.set_surface_override_material(surface, material)
 			materials.append(material)
 	return materials
+
+## True si la mesh cuelga de una pieza que YA decide su propio color, y por lo tanto no se viste de
+## burn. Hoy son los interactuables del Brazo: el fucsia es vocabulario del proyecto —así se reconoce
+## lo que el Brazo puede agarrar, esté donde esté— y no una decoración de la pieza que los lleva.
+##
+## Sin esto, un interruptor pegado a una plataforma pierde su color: el burn le pisa el material, la
+## emisión de la plataforma le pinta encima su propio tono y, si la pieza es intermitente, cada
+## vuelta lo repinta del color del mundo. El mismo `ArmGrabPoint` se vería de un color en el suelo y
+## de otro montado sobre una plataforma.
+static func _keeps_own_color(mesh: Node, target: Node) -> bool:
+	var node := mesh.get_parent()
+	while node != null and node != target:
+		if node is ArmInteractable:
+			return true
+		node = node.get_parent()
+	return false
 
 ## Repinta sin recrear. Solo lo necesita la pieza intermitente: la de afiliación fija no cambia de
 ## color nunca.

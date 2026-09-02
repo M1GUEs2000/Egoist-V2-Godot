@@ -9,7 +9,7 @@ extends AnimatableBody3D
 ## | Toggle | Qué le suma |
 ## |---|---|
 ## | `enable_move` | Viaja entre su origen y `direction` * `distance`, ida y vuelta. |
-## | `enable_spin` | Gira sobre `spin_axis` a `spin_speed` grados por segundo. |
+## | `enable_spin` | Gira sobre `spin_axis`, con los mismos seis knobs que el viaje. |
 ## | `enable_fall` | Se cae bajo los pies: tiembla `fall_delay` y se suelta. |
 ##
 ## Las tres se componen sobre la MISMA posición lógica: el viaje mueve el ancla y la caída es un
@@ -48,6 +48,16 @@ enum Activation {
 	ALWAYS,  ## Se cae sola, la pises o no. Es un reloj: existe aunque mires de lejos.
 }
 
+## Los cuatro cuartos de giro. El valor de cada uno SON sus grados, así que el ángulo se usa tal cual
+## sale del Inspector. No hay ángulos libres a propósito: una plataforma detenida en 37 grados no se
+## lee como nada, y los cuartos son las poses que el jugador reconoce sin pensarlas.
+enum SpinAngle {
+	QUARTER = 90,          ## Cuarto de vuelta.
+	HALF = 180,            ## Media vuelta: queda al revés de como empezó.
+	THREE_QUARTERS = 270,  ## Tres cuartos.
+	FULL = 360,            ## Vuelta entera: termina mirando a donde empezó.
+}
+
 ## Las mismas cuatro opciones de mundo que la pared de pinchos (ver `SpikeWall.WorldMode`): que la
 ## plataforma y el hazard se configuren igual es parte de que el nivel se lea igual.
 enum WorldMode { BOTH, LIVING, DEAD, TIMED }
@@ -65,7 +75,8 @@ enum WorldMode { BOTH, LIVING, DEAD, TIMED }
 	set(value):
 		enable_spin = value
 		if not enable_spin:
-			_spin_angle = 0.0
+			_spin_rotation = 0.0
+			_spin_progress = 0.0
 		update_configuration_warnings()
 
 ## Se cae bajo los pies después de temblar. Grupos *Caida*, *Regreso*, *Temblor* y *Disparador*.
@@ -87,15 +98,27 @@ enum WorldMode { BOTH, LIVING, DEAD, TIMED }
 		_apply_size()
 
 @export_group("Movimiento")
-## Metros por segundo mientras la plataforma recorre un tramo.
-@export_range(0.01, 100.0, 0.01, "suffix:m/s") var speed: float = 4.0:
+## Segundos que tarda en cruzar el tramo entero, sea cual sea `distance`. El tuning se piensa en
+## TIEMPO, no en velocidad: la velocidad sale sola de dividir el recorrido por esta duración, así que
+## alargar la distancia no acelera la plataforma — la hace ir más rápido para llegar igual de tarde.
+##
+## Es la misma unidad que `spin_duration`, y por eso las dos capas se pueden sincronizar de un
+## vistazo: cinco y cinco es una plataforma que cruza y da su vuelta a la vez.
+##
+## La duración vale sobre el recorrido REAL, con la escala del nodo incluida: una plataforma
+## agrandada al doble recorre el doble de metros en los mismos segundos.
+@export_range(0.05, 120.0, 0.05, "suffix:s") var trip_duration: float = 5.0:
 	set(value):
-		speed = maxf(0.01, value)
+		trip_duration = maxf(0.05, value)
 
 ## Segundos de espera al llegar a cada extremo de la trayectoria.
 @export_range(0.0, 30.0, 0.05, "suffix:s") var pause_between_trips: float = 0.5
 
-## Ciclos completos ida y vuelta antes de detenerse. Se ignora si `moves_forever` está activo.
+## Tramos que recorre antes de detenerse. **Cada tramo cuenta uno**, el de ida y el de vuelta por
+## igual: en 1 la plataforma cruza y se queda en la otra punta, en 2 va y vuelve, en 3 va, vuelve y
+## se va de nuevo. Un número impar la deja del otro lado; uno par, en su origen.
+##
+## Se ignora si `moves_forever` está activo.
 @export_range(1, 100, 1, "or_greater") var trip_count: int = 1
 
 ## Si está activo, la plataforma repite indefinidamente el ciclo ida y vuelta.
@@ -114,6 +137,48 @@ enum WorldMode { BOTH, LIVING, DEAD, TIMED }
 		_refresh_editor_trajectory()
 
 @export_group("Giro")
+## El giro se tunea con LOS MISMOS SEIS KNOBS que el viaje, en el mismo orden, y significan lo mismo:
+## una vuelta es un tramo, y la plataforma la recorre a una velocidad, descansa al terminarla y
+## repite tantas veces como se le diga. Lo único que cambia es la unidad — grados en vez de metros.
+##
+## | Viaje | Giro |
+## |---|---|
+## | `trip_duration` | `spin_duration` |
+## | `pause_between_trips` | `spin_pause_between_turns` |
+## | `trip_count` | `spin_turn_count` |
+## | `moves_forever` | `spins_forever` |
+## | `direction` | `spin_axis` |
+## | `distance` | `spin_angle` |
+##
+## Las dos capas se tunean en SEGUNDOS, y esa es la gracia: se sincronizan mirando dos números. Con
+## `trip_duration` y `spin_duration` en 5, la plataforma cruza su tramo y completa su vuelta en el
+## mismo lapso, sin importar cuántos metros ni cuántos grados haya elegido cada uno.
+##
+## Con los defaults (vuelta entera, sin pausa, para siempre) es un tornamesa que no para: el giro
+## continuo de toda la vida. Los knobs están para lo otro — el cuarto de vuelta que espera, la media
+## vuelta que se hace dos veces y se queda quieta.
+
+## Segundos que tarda en completar UNA vuelta, sea de 90 o de 360 grados. Igual que en el viaje, lo
+## que se escribe es tiempo y la velocidad angular sale sola: cambiar `spin_angle` no cambia cuánto
+## dura el gesto, cambia cuánto gira en esos mismos segundos.
+@export_range(0.05, 120.0, 0.05, "suffix:s") var spin_duration: float = 5.0:
+	set(value):
+		spin_duration = maxf(0.05, value)
+
+## Segundos de espera al completar cada vuelta. En 0 (default) el giro no se corta nunca y la
+## plataforma es un tornamesa continuo; subirlo la convierte en un reloj que se detiene y arranca,
+## y esa pausa es la ventana para subirse o bajarse.
+@export_range(0.0, 30.0, 0.05, "suffix:s") var spin_pause_between_turns: float = 0.0
+
+## Vueltas que da antes de detenerse. **Cada vuelta cuenta una**, igual que los tramos del viaje: en
+## 1 gira una vez y se queda ahí, y con `spin_returns` hace falta 2 para que gire y desgire.
+##
+## Se ignora si `spins_forever` está activo.
+@export_range(1, 100, 1, "or_greater") var spin_turn_count: int = 1
+
+## Si está activo, la plataforma repite indefinidamente su vuelta.
+@export var spins_forever: bool = true
+
 ## Eje LOCAL sobre el que gira, medido desde la orientación con la que la plataforma nació. Su
 ## longitud no importa. `(0, 1, 0)` es el tornamesa horizontal; `(1, 0, 0)` la vuelca como una rueda.
 @export var spin_axis: Vector3 = Vector3.UP:
@@ -121,10 +186,22 @@ enum WorldMode { BOTH, LIVING, DEAD, TIMED }
 		spin_axis = value
 		update_configuration_warnings()
 
-## Grados por segundo. El signo elige el sentido: positivo gira según la regla de la mano derecha
-## sobre `spin_axis`, negativo al revés. En 0 la plataforma queda quieta aunque `enable_spin` esté
-## encendido.
-@export_range(-720.0, 720.0, 1.0, "suffix:°/s") var spin_speed: float = 45.0
+## Cuánto gira en cada vuelta: el tramo de giro, lo mismo que `distance` es el tramo de viaje. Son
+## los cuatro cuartos de giro y nada más — un ángulo arbitrario deja la plataforma detenida en una
+## diagonal que no se lee, y los cuartos son las poses que el jugador reconoce de un vistazo.
+##
+## En 360 (default) cada tramo es una vuelta entera y, sin pausa, el giro no se nota cortado. Los
+## más chicos son el gesto que se lee de lejos: un cuarto de vuelta, la espera, y otro cuarto.
+@export var spin_angle: SpinAngle = SpinAngle.FULL
+
+## Invierte el sentido del giro. La duración nunca es negativa, así que hacia qué lado gira es un
+## interruptor aparte y no el signo de un número.
+@export var spin_reversed: bool = false
+
+## Al terminar la vuelta la deshace en sentido contrario, como el viaje que vuelve por donde vino.
+## Apagado (default) sigue siempre para el mismo lado: el tornamesa. Encendido es un vaivén — con
+## `spin_angle` chico, la plataforma que bascula. Un ciclo es ida MÁS vuelta, igual que en el viaje.
+@export var spin_returns: bool = false
 
 ## El jugador parado encima hereda la velocidad tangencial del giro al saltar, igual que hereda la
 ## del viaje. Apagado, saltar desde una giratoria sale recto: el giro es solo decorado que se pisa.
@@ -187,6 +264,9 @@ enum WorldMode { BOTH, LIVING, DEAD, TIMED }
 ## Apagado (default) la plataforma hace lo suyo desde el primer frame. Encendido queda quieta hasta
 ## que el Brazo use su interruptor: es el interruptor del nivel. Apagada no viaja, no gira y no se
 ## cae — la activación gobierna todas sus capacidades por igual.
+##
+## No hace falta prenderlo si ya elegiste un interruptor: con `has_self_activation` o con un
+## `activator` asignado la plataforma espera igual. Configurar un interruptor ES pedir activación.
 @export var needs_activation: bool = false:
 	set(value):
 		needs_activation = value
@@ -220,9 +300,12 @@ enum WorldMode { BOTH, LIVING, DEAD, TIMED }
 ## Estado con el que nace cuando `needs_activation` está activo. Apagado = espera el primer tap.
 @export var starts_active: bool = false
 
-## Segundos entre prenderse y empezar a moverse. La plataforma ya está encendida durante esa espera
-## —brilla y echa partículas—, solo no viaja todavía: es el respiro que deja ver que el tap hizo
-## efecto antes de que el cuerpo se mueva.
+## Segundos entre prenderse y empezar a hacer lo suyo. La plataforma ya está encendida durante esa
+## espera —brilla y echa partículas—, pero el cuerpo está congelado ENTERO: no viaja, no gira y no
+## se cae. Es el respiro que deja ver que el tap hizo efecto antes de que pase nada.
+##
+## Corre también cuando la plataforma nace prendida por `starts_active`: arrancar la escena ya
+## encendida es una activación igual, solo que ocurrida antes del primer frame.
 @export_range(0.0, 30.0, 0.05, "suffix:s") var time_till_start: float = 1.0
 
 ## Al prenderse, la cámara GIRA en torno al jugador hasta apuntar a la plataforma y vuelve sola (ver
@@ -354,12 +437,18 @@ var _rest_basis: Basis
 ## por eso una plataforma que viaja Y se cae vuelve al tramo que estaba haciendo.
 var _carrier_position: Vector3
 var _heading_to_end := true
-var _completed_cycles := 0
+var _completed_trips := 0
 var _pause_remaining := 0.0
 ## El respiro de `time_till_start`: congela viaje y giro sin apagar el brillo ni las partículas.
 var _start_delay := 0.0
 var _active := true
-var _spin_angle := 0.0
+## Rotación acumulada que se le aplica a la basis de nacimiento, en radianes.
+var _spin_rotation := 0.0
+## Grados ya recorridos de la vuelta en curso. Es al giro lo que el avance del tramo es al viaje.
+var _spin_progress := 0.0
+var _spin_heading_forward := true
+var _spin_completed_turns := 0
+var _spin_pause_remaining := 0.0
 
 var _fall_state: State = State.IDLE
 var _fall_time := 0.0
@@ -397,7 +486,12 @@ func _ready() -> void:
 	_origin = global_position
 	_rest_basis = global_basis
 	_carrier_position = _origin
-	_active = not needs_activation or starts_active
+	_active = not _uses_activation() or starts_active
+	# `starts_active` es una activación como cualquier otra, solo que ocurrida antes del primer
+	# frame: también le corresponde su respiro. Sin esto la plataforma que nace prendida arranca de
+	# golpe y `time_till_start` no significa nada.
+	if _active and _uses_activation():
+		_start_delay = time_till_start
 	_mesh_node = get_node_or_null("Mesh") as MeshInstance3D
 	if _mesh_node != null:
 		_mesh_rest = _mesh_node.position
@@ -418,7 +512,7 @@ func _ready() -> void:
 	if enable_fall and is_instance_valid(_trigger_area):
 		_trigger_area.body_entered.connect(_on_body_entered)
 	var switch := resolved_activator()
-	if needs_activation and switch != null:
+	if _uses_activation() and switch != null:
 		switch.interacted.connect(_on_activator_interacted)
 
 func _process(delta: float) -> void:
@@ -456,31 +550,31 @@ func _physics_process(delta: float) -> void:
 		if enable_move:
 			_tick_move(delta)
 		if enable_spin:
-			_spin_angle = wrapf(_spin_angle + deg_to_rad(spin_speed) * delta, -TAU, TAU)
+			_tick_spin(delta)
 	_apply_body_transform()
 
 ## Velocidad lineal del VIAJE para que quien salta desde la plataforma herede su inercia. No incluye
 ## el giro: para eso está `velocity_at`, que necesita saber dónde está parado el pasajero.
 func travel_velocity() -> Vector3:
-	if Engine.is_editor_hint() or not _is_travelling() or _pause_remaining > 0.0:
+	if Engine.is_editor_hint() or not _is_travelling():
+		return Vector3.ZERO
+	if _pause_remaining > 0.0 or _start_delay > 0.0:
 		return Vector3.ZERO
 	var target := _end_position() if _heading_to_end else _origin
 	var travel := target - _carrier_position
-	return travel.normalized() * speed if travel.length_squared() > 0.000001 else Vector3.ZERO
+	return travel.normalized() * _travel_speed() if travel.length_squared() > 0.000001 else Vector3.ZERO
 
 ## Velocidad que siente algo apoyado en `point`: el viaje más la componente tangencial del giro. Un
 ## tornamesa lanza distinto en el borde que en el centro, y eso es lo que la hace valer como
 ## plataforma en vez de como decorado que gira.
 func velocity_at(point: Vector3) -> Vector3:
 	var linear := travel_velocity()
-	if not enable_spin or not spin_carries_rider or is_zero_approx(spin_speed):
+	if not spin_carries_rider:
 		return linear
-	if Engine.is_editor_hint() or not _can_travel() or not _active or _start_delay > 0.0:
+	var omega := spin_angular_velocity()
+	if omega == Vector3.ZERO:
 		return linear
-	var axis := _spin_axis_global()
-	if axis == Vector3.ZERO:
-		return linear
-	return linear + (axis * deg_to_rad(spin_speed)).cross(point - global_position)
+	return linear + omega.cross(point - global_position)
 
 ## True si la plataforma está prendida. Sin `needs_activation` siempre lo está.
 func is_active() -> bool:
@@ -544,6 +638,13 @@ func restore() -> void:
 func resolved_activator() -> ArmInteractable:
 	return _self_activator() if has_self_activation else activator
 
+## True si la plataforma espera un interruptor antes de hacer nada. `needs_activation` es la forma
+## explícita de pedirlo, pero HABERLE PUESTO UN INTERRUPTOR ya lo dice: prender `has_self_activation`
+## o elegir un `activator` y que la plataforma igual arranque sola sería configurar algo que no hace
+## nada, y peor, esconder el interactuable que se acaba de pedir.
+func _uses_activation() -> bool:
+	return needs_activation or has_self_activation or activator != null
+
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
 	if enable_spin and spin_axis.is_zero_approx():
@@ -552,7 +653,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 	if enable_move and (direction.is_zero_approx() or is_zero_approx(distance)):
 		warnings.append("enable_move está activo pero el recorrido mide cero: revisá direction y "
 				+ "distance.")
-	if needs_activation:
+	if _uses_activation():
 		if has_self_activation and _self_activator() == null:
 			warnings.append("has_self_activation está activo pero la plataforma no tiene ningún "
 					+ "ArmInteractable hijo que haga de interruptor pegado.")
@@ -583,22 +684,39 @@ func _tick_move(delta: float) -> void:
 		_pause_remaining = maxf(0.0, _pause_remaining - delta)
 		return
 	var target := _end_position() if _heading_to_end else _origin
-	_carrier_position = _carrier_position.move_toward(target, speed * delta)
+	_carrier_position = _carrier_position.move_toward(target, _travel_speed() * delta)
 	if _carrier_position.is_equal_approx(target):
 		_on_endpoint_reached()
+
+## Metros por segundo que hacen falta para cruzar el tramo en `trip_duration`. La velocidad ya no se
+## escribe a mano: sale del largo REAL del recorrido, con la escala del nodo incluida, así que una
+## plataforma agrandada tarda lo mismo en cruzar sus metros de más.
+func _travel_speed() -> float:
+	return (_end_position() - _origin).length() / maxf(0.05, trip_duration)
 
 ## El viaje manda la posición y la caída la hunde: son dos capas sobre la misma ancla, no dos dueños
 ## peleándose por `global_position`. El giro solo toca la orientación, así que nunca se pisan.
 ##
 ## La posición se escribe SOLO cuando alguna capa realmente la dicta. Una plataforma que está en su
 ## lugar no se reafirma cada frame: así una que cuelgue de un padre que se mueve sigue colgando.
+##
+## Cuando la plataforma gira, posición y orientación se escriben JUNTAS, en un solo
+## `global_transform`. Escribirlas por separado (primero `global_position`, después `global_basis`)
+## es lo que hacía que una plataforma que giraba y viajaba se quedara clavada: este es un
+## `AnimatableBody3D` con `sync_to_physics`, así que el servidor de física devuelve su propio
+## transform entre una escritura y la otra, y la segunda revertía el origen recién puesto.
 func _apply_body_transform() -> void:
-	if enable_move or _fall_offset > 0.0 or _fall_state == State.GONE:
-		global_position = _carrier_position - Vector3(0.0, _fall_offset, 0.0)
+	var dictates_position := enable_move or _fall_offset > 0.0 or _fall_state == State.GONE
+	var origin := _carrier_position - Vector3(0.0, _fall_offset, 0.0)
 	if enable_spin:
 		var axis := _spin_axis_global()
 		if axis != Vector3.ZERO:
-			global_basis = _rest_basis.rotated(axis, _spin_angle)
+			var spun := _rest_basis.rotated(axis, _spin_rotation)
+			# Sin capa que mande la posición, se conserva la que tenga: el giro no la inventa.
+			global_transform = Transform3D(spun, origin if dictates_position else global_position)
+			return
+	if dictates_position:
+		global_position = origin
 
 ## Eje de giro en coordenadas de mundo, medido contra la orientación de nacimiento. Se normaliza acá
 ## para que la longitud que se escriba en el Inspector no cambie la velocidad.
@@ -612,17 +730,70 @@ func _end_position() -> Vector3:
 	return _origin + _rest_basis * _travel_offset()
 
 func _has_finished() -> bool:
-	return not moves_forever and _completed_cycles >= trip_count
+	return not moves_forever and _completed_trips >= trip_count
 
 func _on_endpoint_reached() -> void:
-	if _heading_to_end:
-		_heading_to_end = false
-	else:
-		_heading_to_end = true
-		_completed_cycles += 1
+	_heading_to_end = not _heading_to_end
+	_completed_trips += 1
 	_pause_remaining = pause_between_trips
 	if _has_finished():
 		_refresh_particles()
+
+## Prendida, con vueltas por delante y con un giro real que hacer.
+func _is_spinning() -> bool:
+	if not enable_spin or not _can_travel() or _has_finished_spinning():
+		return false
+	return not spin_axis.is_zero_approx()
+
+## Grados por segundo que hacen falta para completar `spin_angle` en `spin_duration`. Igual que en el
+## viaje: lo que se tunea es el tiempo, y la velocidad angular se deriva.
+func _spin_rate() -> float:
+	return float(spin_angle) / maxf(0.05, spin_duration)
+
+## Hacia qué lado gira ahora mismo: el sentido elegido, invertido durante la vuelta de regreso.
+func _spin_heading() -> float:
+	var heading := 1.0 if _spin_heading_forward else -1.0
+	return -heading if spin_reversed else heading
+
+func _has_finished_spinning() -> bool:
+	return not spins_forever and _spin_completed_turns >= spin_turn_count
+
+## El giro avanza igual que el viaje: recorre su tramo en `spin_duration`, se pasa el sobrante al
+## siguiente frame recortando el paso, y descansa `spin_pause_between_turns` al completarlo. Con la
+## vuelta entera y sin pausa el corte no se ve, y la plataforma es el tornamesa continuo de siempre.
+func _tick_spin(delta: float) -> void:
+	if not _is_spinning():
+		return
+	if _spin_pause_remaining > 0.0:
+		_spin_pause_remaining = maxf(0.0, _spin_pause_remaining - delta)
+		return
+	var span := float(spin_angle)
+	var step := minf(_spin_rate() * delta, span - _spin_progress)
+	_spin_progress += step
+	_spin_rotation = wrapf(_spin_rotation + deg_to_rad(step) * _spin_heading(), -TAU, TAU)
+	if _spin_progress >= span:
+		_on_spin_turn_completed()
+
+## Mismo cierre que el viaje: CADA vuelta cuenta una, la de ida y la de regreso por igual. Con
+## `spin_turn_count = 1` la plataforma gira una vez y se queda ahí; con 2 gira y desgira.
+func _on_spin_turn_completed() -> void:
+	_spin_progress = 0.0
+	if spin_returns:
+		_spin_heading_forward = not _spin_heading_forward
+	_spin_completed_turns += 1
+	_spin_pause_remaining = spin_pause_between_turns
+
+## Velocidad angular en coordenadas de mundo, o cero si el giro está parado (pausa entre vueltas,
+## vueltas agotadas, plataforma apagada o todavía en su respiro de arranque).
+func spin_angular_velocity() -> Vector3:
+	if Engine.is_editor_hint() or not _is_spinning():
+		return Vector3.ZERO
+	if _spin_pause_remaining > 0.0 or _start_delay > 0.0:
+		return Vector3.ZERO
+	var axis := _spin_axis_global()
+	if axis == Vector3.ZERO:
+		return Vector3.ZERO
+	return axis * deg_to_rad(_spin_rate()) * _spin_heading()
 
 func _tick_fall_machine(delta: float) -> void:
 	match _fall_state:
@@ -762,16 +933,16 @@ func _self_activator() -> ArmInteractable:
 			break
 	return _self_switch
 
-## El interruptor pegado solo se ve cuando la plataforma realmente lo usa: sin `needs_activation` no
-## hay nada que prender, y con `has_self_activation` apagado el que manda es el externo. Escondido no
-## solo desaparece de la vista — `ArmInteractable.can_interact` descarta lo invisible, así que
-## tampoco se lo puede usar ni lo marca el punto morado del brazo.
+## El interruptor pegado se ve cuando la plataforma lo usa de verdad: con `has_self_activation`
+## apagado el que manda es el externo, y ahí el hijo estorba. Escondido no solo desaparece de la
+## vista — `ArmInteractable.can_interact` descarta lo invisible, así que tampoco se lo puede usar ni
+## lo marca el punto morado del brazo.
 func _refresh_self_activator() -> void:
 	if not is_node_ready():
 		return
 	var switch := _self_activator()
 	if switch != null:
-		switch.visible = needs_activation and has_self_activation
+		switch.visible = has_self_activation
 
 # --- Tamaño ------------------------------------------------------------------------------------
 

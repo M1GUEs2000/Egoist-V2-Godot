@@ -17,7 +17,8 @@ size = Vector3(8, 1, 8)
 
 [node name="MovingPlatform" type="AnimatableBody3D" unique_id=1865264828]
 script = ExtResource("1_script")
-speed = 6.0
+enable_move = true
+trip_duration = 2.0
 pause_between_trips = 2.0
 direction = Vector3(0, 0, 30)
 

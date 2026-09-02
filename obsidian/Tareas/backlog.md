@@ -83,7 +83,7 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 - [x] Fundacion tecnica Godot: proyecto 4.7, autoloads, estructura feature-based, Health/Hurtbox/Hitbox, tuning — [[Arquitectura Godot]]
 - [x] Particulas greybox: polvo al correr, polvo wall-slide y dash brillante — [[Movimiento Base]]
 - [x] Precedencia rebote-vs-slam del Mazo — [[Rebote en Enemigos]] [[Mazo]]
-- [ ] Revisar por que no sirven las plataformas movibles — [[Plataformas Moviles]] [[Traversal]]
+- [t] Plataforma componible: viaje, giro y caida por exports — [[Plataformas Moviles]] [[Traversal]]
 - [ ] Arreglar el stop del sweet spot — [[Sweet Spots]] [[Combate]]
 - [ ] Autoridad del cuerpo del player: hoy `_physics_process` ya ordena por prioridad (stun > arm_grab > pusher > mover TOTAL > dash > normal) pero no tiene nombre, y el trio `wall_slide.cancel()` / `floor_slide.cancel()` / `enemy_bounce.cancel()` esta copiado en 10 lugares de `player.gd`; cada metodo que toma el cuerpo (`apply_stun`, `bump`, `force_dash`, `request_mover`, `request_float`) elige a mano su propio subconjunto de cancelaciones. De ahi salieron dos bugs ya documentados en el codigo: el `only_floater` que cancelaba el wall slide en silencio y el float pedido durante el dash. NO es una FSM: es (a) colapsar el trio en `_cancel_surface_states()` y (b) nombrar la prioridad que ya existe, mismo movimiento que hizo [[Plan Autoridad Vertical]] para el eje Y — [[Movimiento Base]] [[Combate]]
 

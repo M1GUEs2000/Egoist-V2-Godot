@@ -20,6 +20,8 @@ Objetos del mundo que responden al tap del [[Brazo]]. No son [[Bloques|bloques d
 
 Todos son **fucsia** (`World.COLOR_ARM_INTERACT`), el color que en el juego significa "esto responde al brazo".
 
+Ese color es suyo aunque viajen montados sobre otra cosa: `WorldBurnPaint` no viste las meshes que cuelgan de un `ArmInteractable`, así que una pieza vestida de world burn —una [[Plataformas|plataforma]], por ejemplo— no le repinta encima su tono ni el color del mundo. El mismo interruptor se ve igual en el suelo que sobre una plataforma.
+
 ## El area manda
 
 El area es la regla del OBJETO, no del brazo: cada instancia declara `interaction_radius` (metros, esfera alrededor de su origen) y el brazo lo alcanza desde cualquier lado dentro de ella. No hay filtro de cono de mira ni de linea de vision — un interruptor que pide 20 metros se usa desde 20 metros, mires donde mires.
