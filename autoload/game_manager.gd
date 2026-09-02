@@ -8,12 +8,6 @@ signal state_changed(state: int)
 const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 	&"camera_rig",
 	&"camera_output",
-	&"enemy",
-	&"platform",
-	&"arm_interactable",
-	&"arm_dash_target",
-	&"movement_surfaces",
-	&"projectile",
 ]
 
 var state := State.PLAYING
@@ -37,9 +31,9 @@ func set_state(new_state: State) -> void:
 		PhysicsServer3D.set_active(false)
 	state_changed.emit(state)
 
-## Congela el ambiente durante tiempo real, pero mantiene activa la burbuja de gameplay: `exempt`,
-## camara, enemigos, plataformas, interactuables y proyectiles. La fisica 3D sigue viva para que
-## esas piezas puedan chocar entre si. El timer ignora la pausa y Engine.time_scale.
+## Congela el mundo durante tiempo real salvo `exempt` y la salida completa de camara. La fisica 3D
+## sigue activa para que el Player pueda moverse y chocar contra el mundo congelado. El timer ignora
+## la pausa y Engine.time_scale.
 func freeze_world(duration: float, exempt: Node = null) -> void:
 	if duration <= 0.0 or state != State.PLAYING:
 		return

@@ -39,15 +39,14 @@ exterior se contrae hacia un aro interior fijo y coincide con el durante todo el
 Al disparar el hold, usa esa misma duracion para llamar `weapon.arm_sweet_spot(...)` y luego inicia
 el cargado. Un cargado bufferizado no gana tiempo extra por esperar su ejecucion.
 
-Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa ambiental de 0.2 s.
-La **burbuja jugable** sigue activa: Player, `CameraRig`, enemigos, plataformas, interactuables del
-Brazo, superficies de movimiento, bloques que reciben dash del Brazo y proyectiles. Sus subarboles
-siguen procesando y la fisica 3D permanece activa, asi que el jugador puede moverse, golpear, empujar,
-desviar proyectiles o viajar sobre una plataforma durante el freeze. El resto del ambiente y sus VFX
-se detienen. Al terminar se restaura el `process_mode` original de cada raiz; la pausa normal del menu
-no cambia. El reloj de reanudacion usa tiempo real e ignora la pausa y `Engine.time_scale`; una pausa
-de menu o cambio de estado nunca queda deshecha por este freeze. La duracion vive en `WeaponTuning`
-y `0` desactiva el efecto.
+Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa global de 0.2 s.
+Solo siguen procesando el Player y la salida completa de camara (`CameraRig` + `PixelArtViewport`):
+enemigos, plataformas, proyectiles, interactuables, ambiente y VFX quedan congelados. La fisica 3D
+permanece activa para que el jugador pueda moverse y chocar contra ese mundo quieto. Al terminar se
+restaura el `process_mode` original de cada excepcion; la pausa normal del menu no cambia. El reloj
+de reanudacion usa tiempo real e ignora la pausa y `Engine.time_scale`; una pausa de menu o cambio de
+estado nunca queda deshecha por este freeze. La duracion vive en `WeaponTuning` y `0` desactiva el
+efecto.
 
 > [!warning] El flag se apaga en el press, no solo en el hold
 > `sweet_spot` solo lo ESCRIBIA `arm_sweet_spot`, que corre unicamente al soltar un cargado — nada lo

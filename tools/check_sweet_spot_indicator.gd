@@ -88,21 +88,17 @@ func _check_world_freeze_contract() -> void:
 		_failures.append("WeaponTuning perdio los 0.2 s tuneables del freeze")
 	if not manager.contains("create_timer(duration, true, false, true)"):
 		_failures.append("GameManager no reanuda con un timer que ignore pausa y time scale")
-	for group: String in ["camera_rig", "camera_output", "enemy", "platform", "arm_interactable",
-			"projectile"]:
+	for group: String in ["camera_rig", "camera_output"]:
 		if not manager.contains("&\"%s\"" % group):
 			_failures.append("GameManager no mantiene activo el grupo `%s` durante el freeze" % group)
+	for frozen_group: String in ["enemy", "platform", "arm_interactable", "projectile"]:
+		if manager.contains("&\"%s\"" % frozen_group):
+			_failures.append("GameManager deja activo `%s`: deberia congelarse" % frozen_group)
 	if not manager.contains("node.process_mode = Node.PROCESS_MODE_ALWAYS") \
 			or not manager.contains("_restore_world_freeze_exempts()"):
 		_failures.append("GameManager no mantiene activos o no restaura los nodos gameplay")
 	if not manager.contains("PhysicsServer3D.set_active(true)"):
 		_failures.append("GameManager apaga la fisica que conecta al Player con los otros actores")
-	var platform := FileAccess.get_file_as_string("res://world/platform.gd")
-	if not platform.contains("add_to_group(\"platform\")"):
-		_failures.append("Platform no entra en la burbuja activa del freeze")
-	var projectile := FileAccess.get_file_as_string("res://enemies/attacks/projectile.gd")
-	if not projectile.contains("add_to_group(\"projectile\")"):
-		_failures.append("Projectile no entra en la burbuja activa del freeze")
 	var camera_output := FileAccess.get_file_as_string(
 			"res://visual/pixel_art/pixel_art_viewport.gd")
 	if not camera_output.contains("add_to_group(\"camera_output\")"):
