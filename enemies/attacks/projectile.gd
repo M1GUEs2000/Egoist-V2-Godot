@@ -70,6 +70,7 @@ var _hurtbox: Hurtbox
 var _pierced: Array[int] = []
 
 func _ready() -> void:
+	add_to_group("projectile")
 	collision_layer = 0
 	collision_mask = World.LAYER_PLAYER | World.LAYER_ENEMY | World.LAYER_HURTBOX | World.LAYER_WORLD
 	monitorable = false

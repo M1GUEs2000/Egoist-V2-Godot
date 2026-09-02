@@ -391,6 +391,7 @@ var _return_flash := 0.0
 var _warning_blend := 0.0
 
 func _ready() -> void:
+	add_to_group("platform")
 	collision_layer = World.LAYER_WORLD
 	sync_to_physics = true
 	_origin = global_position
