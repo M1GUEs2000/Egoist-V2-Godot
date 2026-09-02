@@ -195,12 +195,10 @@ texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_
 [node name="ArmCurvePrism" parent="." unique_id=1386659147 instance=ExtResource("1_ttbnu")]
 transform = Transform3D(-0.004946908, 1.1149356, 0.010890983, 1.1149888, 0.0049467413, 4.1067542e-05, -7.2535477e-06, 0.010891162, -1.1149468, 45.574635, 139.44461, 186.55984)
 show_entry_boxes_in_game = false
-exit_speed_min = 20.0
 exit_speed_max = 30.0
 
 [node name="ArmCurvePrism2" parent="." unique_id=1487238694 instance=ExtResource("1_ttbnu")]
 transform = Transform3D(-7.253758e-06, 0.0108911125, -1.1149468, 1.1149888, 0.0049467403, 4.106753e-05, 0.004946907, -1.1149356, -0.010890935, 178.9588, 139.87877, 109.91554)
-exit_speed_min = 20.0
 exit_speed_max = 30.0
 
 [node name="ArmGrabPoint2" parent="." unique_id=1608118238 instance=ExtResource("2_l5t57")]
@@ -222,7 +220,6 @@ script = ExtResource("5_cwt4i")
 
 [node name="WorldBurn" type="Node" parent="GM Paredes WallSlide" unique_id=1479339563]
 script = ExtResource("6_us5y0")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
 
@@ -239,7 +236,6 @@ script = ExtResource("5_cwt4i")
 
 [node name="WorldBurn" type="Node" parent="GM Paredes WallSlide 45 G" unique_id=1291141360]
 script = ExtResource("6_us5y0")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
 
@@ -252,7 +248,6 @@ metadata/_editor_floor_ = Vector3(0, 64, 0)
 
 [node name="WorldBurn" type="Node" parent="GridMap H" unique_id=157958152]
 script = ExtResource("6_us5y0")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
 
@@ -261,7 +256,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.638947, 134.52586, 203.332
 
 [node name="MovingPlatform2" parent="." unique_id=582098425 node_paths=PackedStringArray("activator") instance=ExtResource("9_at7yh")]
 transform = Transform3D(-4.371138e-08, -4.371139e-08, 1, 1, 1.9106855e-15, 4.371138e-08, -3.8213705e-15, 1, 4.371139e-08, 115.23591, 141.48938, 23.693268)
-speed = 25.0
+trip_duration = 2.0
 pause_between_trips = 5.0
 direction = Vector3(0, 0, 1)
 distance = 50.0
@@ -277,9 +272,9 @@ particle_size = 0.46
 
 [node name="MovingPlatform4" parent="." unique_id=718286490 node_paths=PackedStringArray("activator") instance=ExtResource("9_at7yh")]
 transform = Transform3D(-1, 0, -8.742277e-08, -8.742277e-08, -4.371139e-08, 1, -3.8213705e-15, 1, 4.371139e-08, 224.86337, 127.091934, 62.397297)
-speed = 25.0
+trip_duration = 2.0
 pause_between_trips = 5.0
-trip_count = 2
+trip_count = 4
 moves_forever = false
 direction = Vector3(0, 0, 1)
 distance = 50.0
@@ -295,7 +290,7 @@ particle_size = 0.46
 
 [node name="MovingPlatform3" parent="." unique_id=1769279865 node_paths=PackedStringArray("activator") instance=ExtResource("9_at7yh")]
 transform = Transform3D(-2, -4.3711385e-08, -3.019916e-07, -8.7422784e-08, 1, 8.7422784e-08, 3.019916e-07, 4.37114e-08, -2, 115.23591, 135.48938, 216.69327)
-speed = 15.0
+trip_duration = 8.0
 pause_between_trips = 3.0
 direction = Vector3(0, 0, 1)
 distance = 60.0
@@ -325,7 +320,7 @@ script = ExtResource("12_cmesb")
 fade_alpha = 0.256
 
 [node name="Player" parent="." unique_id=1407604159 instance=ExtResource("13_u4tu4")]
-transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, 19.487083, 143.62445, 124.51274)
+transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, 19.189331, 143.62445, 113.725266)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false

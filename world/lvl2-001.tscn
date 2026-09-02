@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dw18ipu6t831r" path="res://world/grid_map_sprint_boost.gd" id="3_biu3e"]
 [ext_resource type="Script" uid="uid://1drj5plvtdc5" path="res://world/grid_map_world_burn.gd" id="4_qla7c"]
+[ext_resource type="PackedScene" uid="uid://b04fqpng6h0jj" path="res://world/moving_platform.tscn" id="5_j1eee"]
 [ext_resource type="MeshLibrary" uid="uid://7i3rvrhkkoyy" path="res://world/Mesh Libraries/prototipadoV5.meshlib" id="5_pmdnq"]
 [ext_resource type="PackedScene" uid="uid://b40ko6iwqdse5" path="res://world/interactables/arm_spin_bar.tscn" id="8_u6m37"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="10_di33o"]
@@ -20,6 +21,8 @@
 [ext_resource type="Material" uid="uid://u6ociv3y11k1" path="res://visual/grass_new/grass_new_accent_dark_material.tres" id="30_kfhld"]
 [ext_resource type="Material" uid="uid://c7qivgj2o34fo" path="res://visual/grass_new/grass_new_accent_light_material.tres" id="31_8rym1"]
 [ext_resource type="Script" uid="uid://jtd7fq6lo5vo" path="res://world/movement_surface.gd" id="32_movement_surface"]
+[ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="33_cloud_shadows"]
+[ext_resource type="Resource" uid="uid://cdm0ve2fnb24t" path="res://data/cloud_tuning.tres" id="34_cloud_tuning"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_movement_surface"]
 albedo_color = Color(0.22, 0.62, 0.95, 1)
@@ -73,6 +76,47 @@ collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
 
+[node name="MovingPlatform" parent="." unique_id=1865264828 instance=ExtResource("5_j1eee")]
+transform = Transform3D(0, 0, -1, -1, -4.371139e-08, 0, -4.371139e-08, 1, 0, -1.99402, 15.414479, -1.2000275)
+enable_spin = true
+size = Vector3(15, 1, 15)
+trip_duration = 5.0
+pause_between_trips = 5.0
+trip_count = 0
+direction = Vector3(0, 0, 1)
+distance = 100.0
+spin_pause_between_turns = 5.0
+spin_axis = Vector3(1, 0, 0)
+spin_angle = 180
+spin_carries_rider = false
+fall_delay = 0.0
+fall_gravity = 0.0
+fall_depth = 0.0
+returns = false
+return_delay = 0.0
+return_fade = 0.0
+shake_amplitude = 0.0
+shake_frequency = 0.0
+shake_ramp_start = 0.0
+trigger_height = 0.05
+has_self_activation = true
+interaction_toggles = false
+camera_focus_on_activate = true
+camera_focus_travel = 0.0
+show_activation_pointer = false
+activation_pointer_duration = 0.0
+blink_interval = 8.799999999999999
+blink_burn_speed = 20.5
+glow_min_energy = 0.8
+glow_max_energy = 3.5
+glow_pulse_speed = 0.8
+glow_fade_duration = 0.0
+emits_particles = false
+particle_amount = 1
+particle_lifetime = 0.1
+particle_size = 0.02
+show_trajectory = false
+
 [node name="MovementSurface_075m" type="StaticBody3D" parent="." unique_id=1744398486]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 4.432394, 14.65)
 
@@ -111,13 +155,12 @@ mesh = SubResource("QuadMesh_mckp1")
 layer = 10
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=760771618]
-transform = Transform3D(0.57183933, -0.61934936, -0.5379649, -0.32499787, -0.77313966, 0.544639, -0.7532435, -0.1366086, -0.64339876, 0, 0, 0)
+transform = Transform3D(0.038648367, -0.61028737, -0.79123676, -0.16258988, -0.7851172, 0.5976251, -0.98593634, 0.10554992, -0.12957002, 0, 0, 0)
 light_color = Color(1, 1, 0.7921569, 1)
 light_energy = 1.1
 light_volumetric_fog_energy = 0.0
 light_angular_distance = 0.1
 shadow_enabled = true
-shadow_opacity = 0.68
 shadow_blur = 0.61
 directional_shadow_fade_start = 0.743
 directional_shadow_max_distance = 200.0
@@ -147,22 +190,28 @@ directional_light = NodePath("../Sun")
 grass_materials = Array[ShaderMaterial]([ExtResource("27_5ys7f")])
 grass_new_materials = Array[ShaderMaterial]([ExtResource("28_x7cek"), ExtResource("29_w7gm7"), ExtResource("30_kfhld"), ExtResource("31_8rym1")])
 
-[node name="GM Paredes" type="GridMap" parent="." unique_id=382360780]
+[node name="CloudShadows" type="Node" parent="." unique_id=741856635 node_paths=PackedStringArray("sun")]
+script = ExtResource("33_cloud_shadows")
+tuning = ExtResource("34_cloud_tuning")
+sun = NodePath("../Sun")
+
+[node name="GMs" type="Node3D" parent="." unique_id=1641552935]
+
+[node name="GM Paredes" type="GridMap" parent="GMs" unique_id=382360780]
 mesh_library = ExtResource("21_j1eee")
 cell_size = Vector3(0.5, 1, 0.5)
 cell_center_y = false
 metadata/_editor_floor_ = Vector3(0, 55, 0)
 
-[node name="SprintBoostTrigger" type="Node" parent="GM Paredes" unique_id=1860130406]
+[node name="SprintBoostTrigger" type="Node" parent="GMs/GM Paredes" unique_id=1860130406]
 script = ExtResource("3_biu3e")
 
-[node name="WorldBurn" type="Node" parent="GM Paredes" unique_id=966574497]
+[node name="WorldBurn" type="Node" parent="GMs/GM Paredes" unique_id=966574497]
 script = ExtResource("4_qla7c")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
 
-[node name="GM Paredes  45 G" type="GridMap" parent="." unique_id=2081730257]
+[node name="GM Paredes  45 G" type="GridMap" parent="GMs" unique_id=2081730257]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0, 0, 0)
 mesh_library = ExtResource("21_j1eee")
 cell_size = Vector3(1, 1, 1)
@@ -172,25 +221,23 @@ data = {
 }
 metadata/_editor_floor_ = Vector3(0, 38, 0)
 
-[node name="SprintBoostTrigger" type="Node" parent="GM Paredes  45 G" unique_id=204981228]
+[node name="SprintBoostTrigger" type="Node" parent="GMs/GM Paredes  45 G" unique_id=204981228]
 script = ExtResource("3_biu3e")
 
-[node name="WorldBurn" type="Node" parent="GM Paredes  45 G" unique_id=342713495]
+[node name="WorldBurn" type="Node" parent="GMs/GM Paredes  45 G" unique_id=342713495]
 script = ExtResource("4_qla7c")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
 
-[node name="GridMap H" type="GridMap" parent="." unique_id=1410870103]
+[node name="GridMap H" type="GridMap" parent="GMs" unique_id=1410870103]
 mesh_library = ExtResource("5_pmdnq")
 
-[node name="WorldBurn" type="Node" parent="GridMap H" unique_id=809132841]
+[node name="WorldBurn" type="Node" parent="GMs/GridMap H" unique_id=809132841]
 script = ExtResource("4_qla7c")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
 
-[node name="GridMap H2" type="GridMap" parent="." unique_id=1258279648]
+[node name="GridMap H2" type="GridMap" parent="GMs" unique_id=1258279648]
 mesh_library = ExtResource("5_pmdnq")
 cell_size = Vector3(20, 2.8, 20)
 cell_scale = 10.0
@@ -199,19 +246,12 @@ data = {
 }
 metadata/_editor_floor_ = Vector3(0, -3, 0)
 
-[node name="WorldBurn" type="Node" parent="GridMap H2" unique_id=1984516200]
+[node name="WorldBurn" type="Node" parent="GMs/GridMap H2" unique_id=1984516200]
 script = ExtResource("4_qla7c")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
 
-[node name="ArmIntercactuables" type="Node3D" parent="." unique_id=465256241]
-
-[node name="ArmSpinBar" parent="ArmIntercactuables" unique_id=7025370 instance=ExtResource("8_u6m37")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 45.021664, 30.205185, -34.507572)
-bar_length = 8.925
-
-[node name="GM Hexagonos" type="GridMap" parent="." unique_id=918665782]
+[node name="GM Hexagonos" type="GridMap" parent="GMs" unique_id=918665782]
 mesh_library = ExtResource("21_j1eee")
 cell_size = Vector3(3.4641016, 1, 2)
 cell_center_x = false
@@ -221,8 +261,13 @@ data = {
 }
 metadata/_editor_floor_ = Vector3(0, 38, 0)
 
-[node name="WorldBurn" type="Node" parent="GM Hexagonos" unique_id=1453051687]
+[node name="WorldBurn" type="Node" parent="GMs/GM Hexagonos" unique_id=1453051687]
 script = ExtResource("4_qla7c")
-toon_dither_width = 0.25
 rim_light_boost = 6.0
 cloud_shadow_strength = 1.0
+
+[node name="ArmIntercactuables" type="Node3D" parent="." unique_id=465256241]
+
+[node name="ArmSpinBar" parent="ArmIntercactuables" unique_id=7025370 instance=ExtResource("8_u6m37")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 45.021664, 30.205185, -34.507572)
+bar_length = 8.925
