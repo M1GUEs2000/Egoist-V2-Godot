@@ -7,6 +7,7 @@ signal state_changed(state: int)
 
 const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 	&"camera_rig",
+	&"camera_output",
 	&"enemy",
 	&"platform",
 	&"arm_interactable",

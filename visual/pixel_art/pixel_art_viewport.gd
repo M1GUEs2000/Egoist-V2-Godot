@@ -12,6 +12,7 @@ var _source_camera: Camera3D
 @onready var _render_camera: Camera3D = $Camera3D
 
 func _ready() -> void:
+	add_to_group("camera_output")  # debe copiar el CameraRig incluso durante freezes de gameplay
 	_source_camera = get_node_or_null(source_camera_path) as Camera3D
 	if _source_camera == null:
 		push_error("PixelArtViewport: source_camera_path no resuelve una Camera3D")

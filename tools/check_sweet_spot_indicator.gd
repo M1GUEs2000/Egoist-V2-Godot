@@ -88,7 +88,8 @@ func _check_world_freeze_contract() -> void:
 		_failures.append("WeaponTuning perdio los 0.2 s tuneables del freeze")
 	if not manager.contains("create_timer(duration, true, false, true)"):
 		_failures.append("GameManager no reanuda con un timer que ignore pausa y time scale")
-	for group: String in ["camera_rig", "enemy", "platform", "arm_interactable", "projectile"]:
+	for group: String in ["camera_rig", "camera_output", "enemy", "platform", "arm_interactable",
+			"projectile"]:
 		if not manager.contains("&\"%s\"" % group):
 			_failures.append("GameManager no mantiene activo el grupo `%s` durante el freeze" % group)
 	if not manager.contains("node.process_mode = Node.PROCESS_MODE_ALWAYS") \
@@ -102,3 +103,7 @@ func _check_world_freeze_contract() -> void:
 	var projectile := FileAccess.get_file_as_string("res://enemies/attacks/projectile.gd")
 	if not projectile.contains("add_to_group(\"projectile\")"):
 		_failures.append("Projectile no entra en la burbuja activa del freeze")
+	var camera_output := FileAccess.get_file_as_string(
+			"res://visual/pixel_art/pixel_art_viewport.gd")
+	if not camera_output.contains("add_to_group(\"camera_output\")"):
+		_failures.append("PixelArtViewport no copia el CameraRig durante el freeze")
