@@ -7,7 +7,7 @@ tags:
   - combate
   - input
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -30,10 +30,13 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_start` | Segundo desde el press en que abre la ventana. |
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
-| `sweet_spot_particles_*` | Aura sobre la hoja que anuncia visualmente la ventana. |
-| `sweet_spot_vfx_*` | Estallido que confirma la ventana acertada (escena, escala y offset). |
+| `sweet_spot_indicator_color` | Color de los dos aros que envuelven el arma y del preview del meter. |
+| `sweet_spot_vfx_*` | Escena, escala y offset del estallido que confirma un acierto al soltar. |
 
-Mientras se carga, `PlayerCombat` muestra el aura solo cuando la ventana esta abierta. Al disparar el hold, lee la duracion real sostenida, llama `weapon.arm_sweet_spot(...)` y luego inicia el cargado. Un cargado bufferizado no gana tiempo extra por esperar su ejecucion.
+Mientras se carga, `PlayerCombat` pasa la duracion real sostenida a `SweetSpotIndicator`. El aro
+exterior se contrae hacia un aro interior fijo y coincide con el durante todo el intervalo valido.
+Al disparar el hold, usa esa misma duracion para llamar `weapon.arm_sweet_spot(...)` y luego inicia
+el cargado. Un cargado bufferizado no gana tiempo extra por esperar su ejecucion.
 
 > [!warning] El flag se apaga en el press, no solo en el hold
 > `sweet_spot` solo lo ESCRIBIA `arm_sweet_spot`, que corre unicamente al soltar un cargado — nada lo
@@ -50,24 +53,23 @@ Mientras se carga, `PlayerCombat` muestra el aura solo cuando la ventana esta ab
 > flag recien armado. Lo vigila `tools/check_sweet_spot_reset.gd`, que exige el reset debajo de cada
 > baseline: un camino de gesto nuevo queda cubierto solo.
 
-## El feedback son dos mitades
+## El feedback es un reloj espacial
 
-El aura **promete** y el estallido **cumple**, y por eso comparten color:
+`visual/sweet_spot_indicator.tscn` reemplaza el glow de carga, las motas de ventana y el estallido al
+soltar. Vive bajo `Hand/Pivot` en cada arma y `PlayerAnimationController` lo mueve al hueso junto con
+la mesh visible.
 
-| | Cuando | Que es |
-|---|---|---|
-| Aura de motas | mientras la ventana esta ABIERTA | motas en la hoja: el tell de "solta ahora" ([[VFX]] > reproductores) |
-| Estallido | al SOLTAR dentro de la ventana | `VfxSweetSpotActivate`, sale del centro del Player hacia afuera |
-| Siluetas mas brillantes | durante el gesto | [[Afterimages]]: cualquier gesto pago las deja, y el sweet spot las saca con mas brillo y mas contorno |
+| Fase | Lectura |
+|---|---|
+| Antes de `sweet_spot_start` | El aro exterior se contrae hacia el interior. |
+| Durante `sweet_spot_duration` | Ambos aros coinciden, aclaran su color y pulsan: **solta ahora**. |
+| Despues de la ventana | El exterior atraviesa el objetivo y ambos se apagan: la oportunidad paso. |
+| Al soltar/cancelar | El reloj desaparece. Si fue valido, `VfxSweetSpotActivate` confirma el acierto. |
 
-> [!important] El estallido sale al soltar, no al conectar
-> Vive en `WeaponBase.arm_sweet_spot`, junto a la resolucion del flag. Lo que se premia es el timing
-> y eso ya ocurrio: un sweet spot que whiffea sigue siendo un sweet spot y ya se cobro el descuento
-> de meter. Atado al impacto seria un VFX de golpe mas, no la confirmacion de la ventana.
->
-> Vale para cualquier arma sin escribir una linea: el estallido no depende de que el arma consuma el
-> flag, asi que la Espada lo saca en su Y cargado —que todavia no tiene efecto de sweet spot— igual
-> que en su X.
+Los aros son SDF procedurales (`sweet_spot_indicator.gdshader`), sin textura ni particulas. Son dos
+quads en mezcla para conservar la silueta contra el mundo claro. La escena expone radios, grosor,
+brillo, pulso, `reveal_delay = 0.15` y `miss_fade_duration`. Antes de superar el delay permanece
+oculta para que un tap no dibuje el reloj. El color blanco crema vive en `WeaponTuning`.
 
 ## Ejemplo: Espada
 

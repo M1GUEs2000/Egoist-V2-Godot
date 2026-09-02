@@ -29,8 +29,8 @@ const DASH_CHARGE_SPENT_COLOR := Color(0.32, 0.34, 0.36, 0.35)
 const DASH_CHARGE_ICON_SIZE := Vector2(16.0, 16.0)
 
 ## Preview del cargado: las barras que el ataque en curso va a consumir laten sobre el meter. El
-## color lo trae el arma (WeaponBase.charge_glow_color), así el meter late del mismo tono que la
-## hoja; acá solo viven el ritmo y el rango de alpha del latido.
+## color lo trae el arma (WeaponTuning.sweet_spot_indicator_color), así el meter late del mismo tono
+## que los aros; acá solo viven el ritmo y el rango de alpha del latido.
 const METER_SPEND_PULSE_HZ := 2.4
 const METER_SPEND_ALPHA_MIN := 0.3
 const METER_SPEND_ALPHA_MAX := 0.85

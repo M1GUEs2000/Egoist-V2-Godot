@@ -37,7 +37,7 @@ Antes, "este enemigo no pega de cerca" pedia **escribir una subclase por enemigo
 la Espada del player, no una version reducida. `AttackGlue` es la base compartida que le habla
 al `AttackSequenceRunner`/`AttackMovement` (encadenado y movimiento del golpe); `WeaponBase`
 (armas del player) y `MeleeAttack` (enemigos) son sus dos glue concretos — "cada enemigo tiene
-un jugador ahi". Lo que es exclusivo del player (meter, lock-on, glow de carga, progresion por
+un jugador ahi". Lo que es exclusivo del player (meter, lock-on, reloj de sweet spot, progresion por
 kills) se queda en `WeaponBase`; `MeleeAttack` solo trae lo suyo: banda del combo base
 (`min_attack_range..attack_range`), `attack_cooldown`, variantes adicionales, ventana de parry y
 la coreografia de mano orbital heredada del swing procedural. El rango solo decide si la IA puede

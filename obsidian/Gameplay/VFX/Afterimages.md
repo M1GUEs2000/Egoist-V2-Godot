@@ -134,10 +134,9 @@ un arma de que color brilla (y el [[Mazo]] ni siquiera tiene estela), y un perfi
 lea la constante no se podria sacar de la familia cuando haga falta. Si se retunean, se mueven a
 mano — es el precio de no acoplar el Player al arma ni el `.tres` a una `const`.
 
-> [!note] El otro candidato para combate era el ambar de carga
-> `WeaponBase.charge_glow_color` (`#FF9347`) es el color con el que late la barra en el HUD y con el
-> que brilla la hoja al cargar. Se descarto para no meter un tercer color en el mismo frame: la
-> silueta sale JUNTO con la estela, no junto con la carga. *(2026-08-14)*
+> [!note] El reloj de carga usa su propio color
+> `WeaponTuning.sweet_spot_indicator_color` pinta los aros y el preview del HUD. La silueta mantiene
+> su paleta porque sale junto con la estela del gesto, no junto con la carga. *(actualizado 2026-09-01)*
 
 ## Va en MEZCLA, no en aditivo
 
@@ -196,7 +195,7 @@ Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27) en las cinco fuente
   de todos justamente por eso, y puede necesitar subir mas.
 - Mirarlo contra fondo CLARO **y** contra un enemigo oscuro: va en mezcla justamente por lo primero,
   pero el brillo se calibro a ojo.
-- El magenta convive con el amarillo→tomate del tajo de impacto y el naranja del glow de carga. La
+- El magenta convive con el amarillo→tomate del tajo de impacto y el rojo de los aros de carga. La
   [[Trail|estela]] ya tenia el mismo pendiente: hay que decidir el vocabulario de colores junto.
 - Verificar que el lima neon nuevo de traversal no se pierda contra el cesped —que es el motivo del
   cambio— ni reviente contra el cielo claro. Toca a todo el vocabulario verde, no solo a esto (ver

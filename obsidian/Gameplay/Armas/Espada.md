@@ -74,7 +74,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
   *(2026-08-03)*
 - El Sweet Spot del X cargado reduce su coste y encadena launcher al conectar. Ver [[Sweet Spots]].
 - Habilidad especial de X cargado existe parcialmente por ventana de kill.
-- La hoja brilla al cargar un ataque (glow de carga, ver [[Combate]]).
+- Dos aros envuelven la hoja al cargar; su coincidencia marca la ventana de [[Sweet Spots]].
 - **Y cargado aereo: tres golpes que rematan en diagonal.** `AttackSequence` con `auto_chain`
   (`sword_air_charged_y.tres`): los tres pasos salen solos, reusan las animaciones del combo aereo
   (Regular_A, Regular_B, el tramo 2.4-2.7 de Heavy_Combo) y el ultimo saca al enemigo con un Mover

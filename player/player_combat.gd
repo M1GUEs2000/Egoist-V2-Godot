@@ -227,8 +227,7 @@ func _try_lock_back_x_retreat() -> bool:
 func _start_lock_special(weapon: WeaponBase, slot: World.Slot, start_special: Callable) -> bool:
 	buffer.release()
 	if _charging_weapon != null:
-		_charging_weapon.set_charge_glow(0.0)
-		_charging_weapon.set_sweet_spot_window(false)
+		_charging_weapon.set_sweet_spot_charge(0.0, false)
 	_press_id += 1
 	var press_id := _press_id
 	_charging_weapon = weapon
@@ -333,14 +332,10 @@ func _process(delta: float) -> void:
 	if _body == null:
 		return
 	_track_lock_direction_tap()
-	# Glow de carga: la hoja del arma presionada brilla según el progreso de carga.
+	# Reloj del sweet spot: usa el tiempo crudo del press, igual que la regla de gameplay.
 	if _charging_weapon != null:
 		var charge_progress := buffer.charge_progress()
-		_charging_weapon.set_charge_glow(charge_progress)
-		# Aura de la ventana de sweet spot. charge_progress vuelve a 0 al soltar, asi que esto
-		# tambien la apaga cuando el press termina sin cargado.
-		_charging_weapon.set_sweet_spot_window(charge_progress >= 1.0
-				and _charging_weapon.tuning.in_sweet_spot(buffer.held_duration()))
+		_charging_weapon.set_sweet_spot_charge(buffer.held_duration(), charge_progress > 0.0)
 		if not _air_charge_fall_applied and charge_progress >= 1.0 \
 				and not _charging_weapon.directional_special_is_active():
 			_air_charge_fall_applied = true
@@ -365,7 +360,8 @@ func _update_charge_preview() -> void:
 	if is_equal_approx(preview, _charge_preview):
 		return
 	_charge_preview = preview
-	var glow := _charging_weapon.charge_glow_color if _charging_weapon != null else Color.WHITE
+	var glow: Color = _charging_weapon.tuning.sweet_spot_indicator_color \
+			if _charging_weapon != null else Color.WHITE
 	charge_meter_preview_changed.emit(preview, glow)
 
 ## Slots únicos (X e Y pueden apuntar a la misma arma: setup y pose una sola vez).

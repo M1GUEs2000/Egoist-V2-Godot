@@ -165,9 +165,9 @@ Dos que se calibran contra otra cosa y no a ojo:
 Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27).
 
 ## Pendiente H1
-- El azul/rojo de la hoja convive con un glow de carga naranja (`WeaponBase.charge_glow_color`): son
-  dos vocabularios distintos, decidir cual manda. El rojo de barra si esta alineado con las motas de
-  sweet spot (`SwordTuning.sweet_spot_particle_color`), que ya eran rojas.
+- El azul/rojo de la hoja convive con los aros rojos de carga
+  (`WeaponTuning.sweet_spot_indicator_color`): verificar jugando que el reloj siga legible sin
+  confundirse con la estela del gesto.
 - Falta la capa de **highlight** (ver [[Animacion Espada]] > H3): sobre lo que ya existe es una
   segunda tira mas delgada con su propio gradiente. `base_fade` es hoy un sustituto pobre.
 

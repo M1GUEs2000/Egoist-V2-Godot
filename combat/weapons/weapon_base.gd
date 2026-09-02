@@ -1,11 +1,11 @@
 class_name WeaponBase extends AttackGlue
 ## Arma abstracta (ex WeaponBase.cs). Es el GLUE del arma del Player, igual que Player lo es de sus
 ## bloques de movimiento: tiene lo que solo puede estar donde estan los hitboxes —la ventana de
-## daño, el push, el parry, el VFX de impacto, la progresion por kills, el glow de carga y la
+## daño, el push, el parry, el VFX de impacto, la progresion por kills, el reloj de sweet spot y la
 ## ventana vertical. El motor genérico (AttackSequenceRunner/AttackMovement, instanciados por
 ## `AttackGlue._ready()`) vive en la base compartida con el glue de los enemigos (ver
 ## `combat/attack_glue.gd`); esta clase solo suma lo que es exclusivo del Player: meter, lock-on,
-## RT, glow de carga, progresion por kills, sweet spot y VFX de impacto.
+## RT, feedback de carga, progresion por kills, sweet spot y VFX de impacto.
 ##
 ## Tap/hold por slot (World.Slot); el tuning numérico vive en un Resource en data/ (WeaponTuning).
 ##
@@ -32,11 +32,6 @@ class_name WeaponBase extends AttackGlue
 ## no el arma. Los gestos que todavía no tienen AttackClip abren la ventana el golpe entero.
 
 @export var tuning: WeaponTuning
-
-## Juice de carga: la hoja emite este color al mantener un ataque (glow proporcional a
-## buffer.charge_progress()). Greybox, sin assets: emission sobre el material de la hoja.
-@export var charge_glow_color := Color(1.0, 0.82, 0.28)
-@export var charge_glow_max_energy := 2.5
 
 var level := 1
 var kill_count := 0
@@ -70,12 +65,11 @@ var _swing_paid_meter := false
 ## Ventana de daño que ya le pagó al Meter Boost. Ver `_register_meter_boost`.
 var _boost_scored_window_id := -1
 
-## Sigue existiendo en la escena, pero ya no orbita: PlayerAnimationController le saca los meshes y
-## el BladeHitbox al hueso de la mano en cuanto el arma entra al árbol. Queda como percha de lo que
-## se crea en runtime (las motas de sweet spot), que el controller también reparenta.
-@onready var _pivot: Node3D = $Hand/Pivot
 @onready var _air_disc_hitbox: Hitbox = get_node_or_null("AirDiscHitbox")
-@onready var _blade_mesh: MeshInstance3D = _find_charge_glow_mesh()
+## Instancia compartida por las armas y marcada como hand_attachment_payload: el controller la mueve
+## junto al mesh visible al hueso de la mano, así el reloj envuelve al arma durante los clips.
+@onready var _sweet_spot_indicator: SweetSpotIndicator = \
+		get_node_or_null("Hand/Pivot/SweetSpotIndicator") as SweetSpotIndicator
 ## Estela de la hoja (ver visual/sword_trail.gd). Opcional: un arma sin nodo `Trail` en su escena
 ## simplemente no deja estela, que es el caso del Mazo hoy. NO lleva el grupo
 ## hand_attachment_payload a proposito — es top_level y genera sus vertices en mundo, asi que
@@ -85,16 +79,10 @@ var _boost_scored_window_id := -1
 ## La ventana de dano quiso apagar la estela pero un Mover con `maintain_animation` sostenia la pose
 ## del golpe: queda pendiente hasta que cierre el recorrido (ver stop_trail).
 var _trail_waits_for_mover := false
-var _blade_material: StandardMaterial3D
-## Aura de motas de la ventana de sweet spot: se crea la primera vez que la ventana abre y
-## queda colgada de la hoja, prendiendo/apagando su emitting (ver set_sweet_spot_window).
-var _sweet_spot_motes: GPUParticles3D
-
 func _ready() -> void:
 	super._ready()
 	if tuning == null:
 		tuning = _default_tuning()
-	_setup_blade_glow()
 
 func setup(player: Player) -> void:
 	_player = player
@@ -597,71 +585,15 @@ func on_kill() -> void:
 	if level < tuning.max_level and kill_count >= tuning.kills_to_upgrade * level:
 		level += 1
 
-# ---- Juice: glow de carga en la hoja ----
+# ---- Sweet spot: reloj visual de la carga ----
 
-## Prepara un material propio en la hoja con emission apagada (energy 0), listo para el
-## glow de carga. Duplica el material base para no pisar otras instancias del arma.
-func _find_charge_glow_mesh() -> MeshInstance3D:
-	var preferred := get_node_or_null("Hand/Pivot/BladeMesh") as MeshInstance3D
-	if preferred != null:
-		return _mesh_with_surface(preferred)
-	# El Mazo no tiene BladeMesh: su parte visible/cargable es la cabeza.
-	preferred = get_node_or_null("Hand/Pivot/HeadMesh") as MeshInstance3D
-	if preferred != null:
-		return _mesh_with_surface(preferred)
-	preferred = get_node_or_null("Hand/Pivot/HandleMesh") as MeshInstance3D
-	if preferred != null:
-		return _mesh_with_surface(preferred)
-	return null
-
-## Algunas armas (la Espada con el modelo Human_Greatsword) usan el nodo de referencia solo como
-## pivote vacío y cuelgan la malla real un par de niveles abajo (escena FBX instanciada). Si el
-## candidato no trae malla propia, baja por sus hijos hasta encontrar el primer MeshInstance3D con
-## superficies de verdad.
-func _mesh_with_surface(candidate: MeshInstance3D) -> MeshInstance3D:
-	if candidate.mesh != null and candidate.mesh.get_surface_count() > 0:
-		return candidate
-	for child in candidate.find_children("*", "MeshInstance3D", true, false):
-		var mesh_child := child as MeshInstance3D
-		if mesh_child.mesh != null and mesh_child.mesh.get_surface_count() > 0:
-			return mesh_child
-	return candidate
-
-func _setup_blade_glow() -> void:
-	if _blade_mesh == null:
+## Mueve el aro exterior con el mismo held_time que decide la ventana real. `charging` viene del
+## InputBuffer y lo apaga al soltar o cancelar, incluso cuando held_duration conserva su ultimo valor.
+func set_sweet_spot_charge(held_time: float, charging: bool) -> void:
+	if _sweet_spot_indicator == null:
 		return
-	var base := _blade_mesh.get_active_material(0)
-	if base is StandardMaterial3D:
-		_blade_material = (base as StandardMaterial3D).duplicate()
-	else:
-		_blade_material = StandardMaterial3D.new()
-	_blade_material.emission_enabled = true
-	_blade_material.emission = charge_glow_color
-	_blade_material.emission_energy_multiplier = 0.0
-	_blade_mesh.set_surface_override_material(0, _blade_material)
-
-## Intensidad del glow de carga, 0→1 (lo llama PlayerCombat con buffer.charge_progress()).
-func set_charge_glow(t: float) -> void:
-	if _blade_material != null:
-		_blade_material.emission_energy_multiplier = clampf(t, 0.0, 1.0) * charge_glow_max_energy
-
-# ---- Sweet spot: ventana de timing al cargar ----
-
-## La ventana de sweet spot esta abierta AHORA (lo llama PlayerCombat mientras se carga):
-## la hoja escupe motas mientras dure. Es el unico aviso de "solta ahora", asi que se prende
-## y se apaga en el mismo frame que la ventana real que lee arm_sweet_spot.
-func set_sweet_spot_window(open: bool) -> void:
-	if not tuning.sweet_spot_particles_enabled:
-		return
-	if _sweet_spot_motes == null:
-		if not open:
-			return  # todavia no hizo falta: no armamos el emisor hasta la primera ventana
-		_sweet_spot_motes = World.make_color_motes(tuning.sweet_spot_particle_color,
-				tuning.sweet_spot_particle_emission, tuning.sweet_spot_particle_amount,
-				tuning.sweet_spot_particle_lifetime, tuning.sweet_spot_particle_size,
-				tuning.sweet_spot_particle_radius, tuning.sweet_spot_particle_rise_speed)
-		_pivot.add_child(_sweet_spot_motes)
-	_sweet_spot_motes.emitting = open
+	_sweet_spot_indicator.update_charge(held_time, tuning.sweet_spot_start,
+			tuning.sweet_spot_duration, tuning.sweet_spot_indicator_color, charging)
 
 ## Apaga el sweet spot que dejo el gesto ANTERIOR. Lo llama PlayerCombat al arrancar cualquier gesto
 ## nuevo, en el mismo punto donde ya devuelve `_attack_kind` a NORMAL: son la misma decision —este
@@ -682,21 +614,12 @@ func clear_sweet_spot() -> void:
 ## Lo llama PlayerCombat justo antes de hold(): el arma lee `sweet_spot` en su rutina.
 func arm_sweet_spot(held_time: float) -> void:
 	sweet_spot = tuning.in_sweet_spot(held_time)
-	set_sweet_spot_window(false)
+	set_sweet_spot_charge(held_time, false)
 	if sweet_spot:
 		_spawn_sweet_spot_vfx()
 
-## Estallido de la ventana acertada. Sale ACA y no al conectar el golpe: lo que premia es el timing
-## del suelte, que ya paso — un sweet spot que whiffea sigue siendo un sweet spot, y el descuento de
-## meter ya se cobro igual.
-##
-## Se ancla al MUNDO, no al Player (mismo criterio que el estallido del doble salto y el del parry):
-## el cargado saca al jugador disparado en el mismo frame —el X de la Espada es un dash—, y colgado
-## de él el estallido viajaria con el cuerpo en vez de quedarse marcando de donde arranco. Que el
-## jugador SALGA del aro es justamente lo que lo hace leer.
-##
-## Sin `aim`: la energia sale en todas las direcciones, asi que el efecto billboardea y se lee igual
-## venga el cargado de donde venga.
+## Confirma el timing al soltar, aunque el ataque despues falle. Se ancla al mundo para que un
+## cargado con desplazamiento salga del aro en vez de arrastrarlo consigo.
 func _spawn_sweet_spot_vfx() -> void:
 	if _player == null or tuning.sweet_spot_vfx_scene == null:
 		return

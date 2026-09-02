@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://c1rjnwwvq0h0p" path="res://combat/weapons/mace/mace.gd" id="1_mace"]
 [ext_resource type="Resource" uid="uid://y671umdl4mld" path="res://data/weapons/maze/mace_tuning.tres" id="2_tuning"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="3_hitbox"]
+[ext_resource type="PackedScene" path="res://visual/sweet_spot_indicator.tscn" id="4_sweet_indicator"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_handle"]
 top_radius = 0.08
@@ -51,6 +52,9 @@ surface_material_override/0 = SubResource("Mat_head")
 [node name="BladeHitbox" type="Area3D" parent="Hand/Pivot" unique_id=269124499 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.78)
 script = ExtResource("3_hitbox")
+
+[node name="SweetSpotIndicator" parent="Hand/Pivot" groups=["hand_attachment_payload"] instance=ExtResource("4_sweet_indicator")]
+position = Vector3(0, 0, -1.05)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=38448451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02805172, 0.0214293, -0.5018555)

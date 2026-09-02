@@ -6,7 +6,7 @@ tags:
   - vfx
   - sistema
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -39,8 +39,9 @@ mismo para el golpe.
 
 ## Quien pide efectos
 
-Los efectos NO se referencian por ruta desde el codigo: cada sistema los declara como `PackedScene`
-en su tuning, asi que cambiar un efecto es cambiar un campo en el inspector.
+Los one-shots NO se referencian por ruta desde el codigo: cada sistema los declara como `PackedScene`
+en su tuning. El `SweetSpotIndicator` es la excepcion persistente: viene montado en la escena de cada
+arma porque debe seguir el hueso durante toda la carga.
 
 | Sistema | Campo | Cuando |
 |---|---|---|
@@ -48,7 +49,8 @@ en su tuning, asi que cambiar un efecto es cambiar un campo en el inspector.
 | Armas | `WeaponTuning.hit_vfx_empowered_*` | El MISMO impacto, mas grande y mas rojo, cuando el golpe vale mas (RT / cargado / sweet spot). Ver abajo. |
 | Armas | `WeaponTuning.push_vfx_scene` · `push_vfx_scale` · `push_vfx_inset` | Al empujar un cuerpo. `VfxClash`, ver abajo. |
 | Armas | `WeaponTuning.parry_vfx_scene` · `parry_vfx_scale` · `parry_vfx_duration_scale` | Al parriar (solo melee; el deflect de proyectil no lo usa). `VfxClash`. |
-| Armas ([[Sweet Spots]]) | `WeaponTuning.sweet_spot_vfx_scene` · `sweet_spot_vfx_scale` · `sweet_spot_vfx_offset` | Al soltar un cargado DENTRO de la ventana perfecta (`WeaponBase.arm_sweet_spot`). `VfxSweetSpotActivate`, ver abajo. |
+| Armas ([[Sweet Spots]]) | `sweet_spot_indicator.tscn` montado bajo `Hand/Pivot` + `WeaponTuning.sweet_spot_indicator_color` | Durante toda la carga: el aro exterior se contrae y al coincidir con el interior marca la ventana perfecta. |
+| Armas ([[Sweet Spots]]) | `WeaponTuning.sweet_spot_vfx_scene` · `sweet_spot_vfx_scale` · `sweet_spot_vfx_offset` | Al soltar dentro de la ventana: `VfxSweetSpotActivate` confirma el acierto. |
 | proyectil (onda de corte) | `Projectile.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al atravesar un cuerpo con `pierce = true`. Cada objetivo recibe su propio impacto usando el mismo `VfxSwordImpact`; `aim` sale de `_velocity` del proyectil. Ver abajo. |
 | [[Brazo]] | `ArmTuning.vfx_scene` | Aura permanente colgada de un `BoneAttachment3D`. Tambien es el impacto **si** no hay zarpazo. |
 | [[Brazo]] | `ArmTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`PlayerArm._spawn_impact_vfx`). El zarpazo en X, ver abajo. |
@@ -446,62 +448,38 @@ Es lo que distingue a los dos eventos, y cada uno mide contra una referencia dis
 recolorean el efecto entero conservando las relaciones entre capas. `brightness` moderado (1.6): en
 mezcla ya no suma al fondo, pero pasarse devuelve la mancha blanca.
 
-## VfxSweetSpotActivate: la ventana acertada
+## SweetSpotIndicator: reloj alrededor del arma
 
-El estallido que sale del **centro del Player hacia afuera** cuando un cargado se suelta dentro de la
-ventana de [[Sweet Spots]]. Reusa `vfx_clash.gd` y `vfx_clash_layer.gdshader` tal cual —mismo patron
-que el zarpazo del [[Brazo]] con el tajo de la Espada—: lo unico propio son la escena
-(`visual/vfx_sweetspot_activate.tscn`) y sus valores.
+`visual/sweet_spot_indicator.tscn` es el feedback completo de [[Sweet Spots]]. Dos quads billboard
+usan `sweet_spot_indicator.gdshader`: un SDF dibuja un aro interior fijo y otro exterior que se
+contrae desde el press. `PlayerCombat` le pasa `InputBuffer.held_duration()`, el mismo valor que
+despues resuelve `WeaponTuning.in_sweet_spot`, así que imagen y gameplay no mantienen relojes
+paralelos.
 
-Las motas de la hoja **prometen** la ventana; esto la **cumple**. Por eso comparte su color: el aura
-avisa "solta AHORA" y el estallido confirma que se acerto.
+| Capa | Rol |
+|---|---|
+| InnerRing | Base: objetivo estable y tamaño final. |
+| OuterRing | Highlight: cuenta regresiva que se contrae hasta coincidir. |
+| Coincidencia | Ventana activa: ambos aclaran el color y pulsan durante `sweet_spot_duration`. |
+| Paso de largo | Fallo: el exterior cruza hacia dentro y los dos se desvanecen. |
 
-> [!important] Sale al SOLTAR, no al conectar
-> Vive en `WeaponBase.arm_sweet_spot`, o sea en el instante en que se resuelve el flag. Lo que premia
-> es el timing, y eso ya ocurrio: un sweet spot que whiffea sigue siendo un sweet spot y ya cobro su
-> descuento de meter. Colgarlo del impacto lo convertiria en "otro VFX de golpe", que es justo lo que
-> no es.
+No lleva texturas, emisión sobre la mesh del arma ni motas. Son dos draw calls transparentes
+localizados, sin samplers ni luces. Va en `blend_mix` porque el mundo claro se comería una línea
+aditiva. El nodo está en `hand_attachment_payload`, por lo que acompaña al arma visible en la
+animación y no se queda orbitando el Player. Permanece oculto hasta superar `reveal_delay = 0.15 s`,
+así que los taps no lo muestran.
 
-Se ancla al **mundo**, no al Player, con el mismo criterio que el estallido del doble salto y el del
-parry: el cargado saca al jugador disparado en el mismo frame —el X de la Espada es un dash—, y
-pegado al cuerpo el efecto viajaria con el en vez de quedarse marcando de donde arranco. Que el
-jugador **salga** del aro es lo que lo hace leer. Tampoco lleva `aim`: la energia sale para todos
-lados, asi que billboardea y se ve igual venga el cargado de donde venga.
+La forma y el feel se tunean en la escena (`inner_radius`, `outer_radius`, `ring_thickness`, brillos,
+pulso y `miss_fade_duration`); la firma cromática por arma vive en
+`WeaponTuning.sweet_spot_indicator_color`. `tools/check_sweet_spot_indicator.gd` vigila las dos
+capas, el montaje en Espada/Mazo, el anclaje a mano y que se use el tiempo real del buffer.
 
-### Grande no es "el choque escalado"
+## VfxSweetSpotActivate: estallido radial compartido
 
-Es lo unico que hace a este efecto un efecto distinto, y son cuatro decisiones, no una:
-
-| | `VfxClash` | `VfxSweetSpotActivate` |
-|---|---|---|
-| Quad del aro | 1.6 | 4.4 |
-| `ring_thickness` | 0.03 | 0.011 |
-| Aro **en metros** | ~0.024 | ~0.024 |
-| Curva de escala | 0.25 → 1.0 en el 12% de la vida, y se queda | crece durante TODA la vida |
-| Aros | uno | dos, escalonados |
-| `contrast` de las cruces | 2.5 / 3.4 | 4.2 / 5.0 |
-| `hollow` | 0.07 / 0.055 | 0.16 / 0.14 |
-| Muerte de las cruces | fade plano (`erosion_strength` 0) | erosion |
-
-> [!important] El grosor del aro se baja en la MISMA proporcion en que crece el quad
-> `ring_thickness` es UV: escalar la escena engorda la linea junto con todo lo demas, y eso es
-> exactamente lo que delata a un efecto como "el mismo pero mas grande". Bajandolo de 0.03 a 0.011
-> el aro mide los mismos ~0.024 m de ancho sobre un quad casi tres veces mayor.
->
-> `tools/check_clash_vfx.gd` vigila las dos mitades: que el aro no supere los 0.03 m de grosor y que
-> el quad no baje de 3.0. Cualquiera de las dos sola devuelve el clash — gordo escalado, o flaco del
-> mismo tamaño.
-
-> [!important] Expande, no estalla
-> El choque abre de golpe y se queda quieto: es un frame congelado, que es lo correcto para algo que
-> **se freno en seco**. Aca cada capa crece durante toda su vida y el segundo aro sale detras y se
-> queda atras. Un aro solo lee como sello; dos escalonados leen como onda que se propaga, y eso es
-> lo que dice "sale de mi centro".
-
-> [!warning] Su piso de escala es mas alto que el del choque
-> Mismo problema que [[#VfxClash]] pero peor, porque sus lineas son mas finas: por debajo de `1.0`
-> de `sweet_spot_vfx_scale` los aros caen debajo del pixel y queda una mancha. Tambien lo vigila el
-> check.
+`visual/vfx_sweetspot_activate.tscn` vuelve a confirmar el acierto de las armas al soltar dentro de
+la ventana, además de seguir reutilizado por checkpoints, interactuables del [[Brazo]] y traversal.
+Reusa `vfx_clash.gd` y `vfx_clash_layer.gdshader`; sus dos aros expansivos y cruces siguen vigilados
+por `tools/check_clash_vfx.gd`.
 
 ## Frontera: que NO es VFX
 
@@ -511,12 +489,12 @@ carpeta:
 - `world_burn.gdshader` → [[World Switch]] (el filo encendido del barrido; su cascara wireframe se saco)
 - `other_world_shell.gdshader` → [[Colores de mundo]]
 - `camera_occlusion_fade.gd` → [[Occlusion Fade de Camara]]
-- El glow de carga de la hoja y las motas de sweet spot viven en `WeaponBase` → [[Combate]], [[Sweet Spots]]
+- El reloj de aros del sweet spot vive en `WeaponBase` + `SweetSpotIndicator` → [[Combate]], [[Sweet Spots]]
 
 ## Verificacion
 
-Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27). Lo que queda en la lista de abajo
-es pulido y bugs, no aprobacion de la mecanica visual.
+Estado **E3**: el contrato funciona y tiene knobs; el nuevo reloj de Sweet Spot necesita aprobacion
+de feel jugando antes de volver a E4.
 
 ## Pendiente H1
 
@@ -525,19 +503,18 @@ es pulido y bugs, no aprobacion de la mecanica visual.
 - Aprobar jugando los dos impactos: `VfxMaceImpact` (PESO) y `VfxSwordImpact` (CORTE). Arte final
   para H3: blob del flash con caracter romo y ruido de grietas del anillo en el Mazo; el tajo de la
   Espada es SDF puro y aguanta H3 sin textura, pero sus motas piden un sprite propio.
-- Aprobar jugando [[#VfxSweetSpotActivate: la ventana acertada|VfxSweetSpotActivate]]: es el unico
-  efecto grande que sale ENCIMA del jugador, asi que lo que hay que mirar es si tapa la lectura del
-  cargado que dispara en el mismo frame. Si estorba, el primer knob es `sweet_spot_vfx_scale` y el
-  segundo la `duration` de la escena (0.42), no sacarle capas.
+- Aprobar jugando [[#SweetSpotIndicator: reloj alrededor del arma|SweetSpotIndicator]]: que el aro
+  exterior envuelva el arma, que la coincidencia se lea como "solta ahora" y que 0.15 s de la Espada
+  no se sientan demasiado breves. Primeros knobs: radios, `active_brightness`, pulso y
+  `miss_fade_duration` en la escena.
 - Aprobar jugando [[#VfxClash]] en sus dos eventos, que piden lecturas distintas con la misma escena:
   el parry es un choque que frena y el push es algo que sale disparado. Si no alcanza con separarlos
   por escala y `parry_vfx_duration_scale`, el siguiente paso es color propio por evento.
 - Revisar el resto de los efectos contra fondo CLARO, no solo contra el enemigo: el aditivo que se ve
   bien sobre un cuerpo oscuro puede reventar en blanco al aire libre (ver la seccion de blending).
   `VfxClash` ya paso a mezcla; los demas estan sin revisar.
-- El amarillo→tomate del tajo convive con el azul/rojo de la [[Trail|estela]] y el naranja del glow
-  de carga: el tajo es el unico que sale AL CONECTAR, asi que hoy no se pisan, pero el naranja de
-  carga y el tomate del impacto son el mismo vocabulario y hay que decidirlo junto.
+- El amarillo→tomate del tajo convive con el azul/rojo de la [[Trail|estela]] y el rojo del reloj de
+  carga: verificar que cada etapa siga separada a la escala real del juego.
 - Re-ubicar el feedback de stun y poise-chip: pintaba la capsula del player, que quedo invisible al
   entrar el maniqui UAL (ver [[Player]]).
 - Tunear la estela jugando (ver [[Trail]]).

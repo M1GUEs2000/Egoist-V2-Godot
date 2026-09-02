@@ -59,7 +59,9 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 - Un enemigo empujado (`push`) o stuneado en el aire cae **acostado** y, al tocar el piso, pasa a un ragdoll fisico (RigidBody capsula) que rueda y se para en ~0.5s. Solo cambia la pose y la reaccion de aterrizaje; el hang del stun y el arco del push no se tocan (ver [[Stun]]). *(2026-07-10)*
 - Los enemigos tambien son superficies de traversal: el player puede rebotar desde su colision con `PlayerEnemyBounce`; si `enemy_bounce_push` existe, el enemigo recibe `push()` como reaccion opcional.
 - El hang del jugador al conectar un golpe aereo normal es un `FloaterSettings` por arma (`WeaponTuning.air_hit_player_floater`): duracion y `fall_scale` fijos, renovados por golpe (el Floater usa `max()`), sin escalado por combo. *(2026-07-21)*
-- La hoja brilla al cargar un ataque (glow ambar proporcional a `InputBuffer.charge_progress`, tuneable con `charge_glow_color` / `charge_glow_max_energy`). El halo ya existe: `test_scene` tiene un `WorldEnvironment` con glow (HDR threshold 1.0, tonemap Filmic); falta tunear el bloom jugando. *(2026-07-10)*
+- Al cargar, dos aros envuelven el arma: el exterior se contrae y al coincidir con el interior marca
+  la ventana de [[Sweet Spots]]. Reemplaza el glow de hoja, las motas y el estallido al soltar; usa
+  `InputBuffer.held_duration()` para compartir exactamente el reloj del gameplay. *(2026-09-01)*
 - Al empezar una carga en aire, `Player.apply_air_charge_float()` cuelga al jugador con un Floater (`PlayerTuning.air_charge_floater`, un `FloaterSettings`), sin escalado ni anti-spam; no toca momentum horizontal. `PlayerAirKillReset` solo devuelve doble salto y airdash al matar en aire. *(2026-07-21)*
 
 ## Autoridad vertical

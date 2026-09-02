@@ -91,8 +91,8 @@ Mientras un ataque esta cargado, el tramo de meter que va a consumir **late** so
   quedar. Se lee como "esto es lo que se va".
 - Aparece recien al cruzar el umbral de carga, no en el press: por debajo del umbral soltar da un
   tap, y un tap es gratis.
-- El color lo trae el arma (`WeaponBase.charge_glow_color`), asi el meter late del mismo tono que
-  la hoja.
+- El color lo trae el arma (`WeaponTuning.sweet_spot_indicator_color`), asi el meter late del mismo
+  tono que los aros del sweet spot.
 - El monto lo calcula **el arma** (`WeaponBase.charged_meter_cost`), unica que sabe si su cargado
   sale gratis, escala por nivel o lleva descuento. Casos vivos: cargando X con el Mazo en suelo el
   tramo crece de a una barra por nivel; soltando dentro del sweet spot de la Espada el tramo se

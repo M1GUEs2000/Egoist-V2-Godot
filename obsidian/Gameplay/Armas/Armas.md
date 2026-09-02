@@ -64,9 +64,9 @@ A eso se le suman **dos hijos que no van en la `.tscn`**: `WeaponBase._ready` cr
 
 Lo que hay que respetar, y por que:
 
-- **`Hand/Pivot` y `Hand/Pivot/BladeHitbox` son rutas fijas.** `WeaponBase` las toma con `@onready`; si no existen, el arma revienta al entrar al arbol. Sobrevivieron al swing procedural aunque ya no orbiten: `Pivot` quedo como percha de lo que se crea en runtime (las motas de sweet spot).
+- **`Hand/Pivot`, `Hand/Pivot/BladeHitbox` y `Hand/Pivot/SweetSpotIndicator` son rutas fijas.** `WeaponBase` las toma con `@onready`; el indicador y el hitbox viajan con la mesh al hueso mediante `hand_attachment_payload`.
 - **Todo lo que tenga que verse en la mano va al grupo `hand_attachment_payload`** — los meshes **y** el hitbox de la hoja. `PlayerAnimationController` los reparenta al `BoneAttachment3D` del hueso `hand_r`. Si te olvidas del grupo en el hitbox, tenes de nuevo el bug de las dos espadas: una que se ve y otra que golpea.
-- **El mesh de la hoja se tiene que llamar `BladeMesh`, `HeadMesh` o `HandleMesh`.** `_find_charge_glow_mesh()` los busca por nombre en ese orden para colgarles el glow de carga. Con cualquier otro nombre el arma funciona pero no brilla al cargar, y no avisa.
+- **El indicador de carga es una escena compartida.** Cada arma monta `visual/sweet_spot_indicator.tscn` bajo `Hand/Pivot`, centrada sobre su propia longitud; no modifica materiales de la mesh.
 - **Los hitboxes que NO son la hoja se quedan afuera del payload**: el disco aereo es un area alrededor del Player, no del arma, asi que no debe seguir al hueso.
 
 ### 2. El script
@@ -79,7 +79,7 @@ func hold(slot: World.Slot, level: int) -> void: ...
 func _default_tuning() -> WeaponTuning: return MiArmaTuning.new()
 ```
 
-`WeaponBase` ya trae la ventana de daño, el runner de secuencias, el push, el parry, la progresion por kills, el glow de carga y el cobro de los `AttackMovementProfile`. El arma pone **solo su personalidad**: que hace X, que hace Y, tap contra hold, y los ganchos direccionales (`try_lock_back_y_launcher` y familia) si los usa.
+`WeaponBase` ya trae la ventana de daño, el runner de secuencias, el push, el parry, la progresion por kills, el reloj de sweet spot y el cobro de los `AttackMovementProfile`. El arma pone **solo su personalidad**: que hace X, que hace Y, tap contra hold, y los ganchos direccionales (`try_lock_back_y_launcher` y familia) si los usa.
 
 Un arma **siempre le habla a `WeaponBase`**, nunca a sus subsistemas: `run_attack_sequence`, `try_queue_combo` y compania siguen siendo metodos suyos aunque el motor viva en otro nodo. Ver "Donde vive que cosa".
 
@@ -183,7 +183,7 @@ El motor de un ataque son **tres archivos**, no uno, y **dos glue distintos lo c
 enemigo) extienden los dos la misma base, `AttackGlue` (`combat/attack_glue.gd`). `AttackGlue` es
 lo que `AttackSequenceRunner`/`AttackMovement` necesitan de vuelta para correr un `AttackSequence` —
 ventana de daño, hitboxes activos, push armado, rutina cancelable — sin nada exclusivo del player
-(meter, lock-on, glow de carga, progresion por kills, VFX de impacto, que se quedan en
+(meter, lock-on, reloj de sweet spot, progresion por kills, VFX de impacto, que se quedan en
 `WeaponBase`). Los dos subsistemas son nodos hijos creados por codigo en `_ready`, iguales para
 cualquiera de los dos glue. *(2026-08-05)*
 
@@ -198,7 +198,7 @@ MeleeAttack (enemigo)          <- SOLO su coreografia y sus @export de escena
 | Archivo | Duena de | Ir aca cuando |
 |---|---|---|
 | `combat/attack_glue.gd` | Ventana de daño y sus hitboxes, push (`arm_push`/`register_step_hit`), rutina cancelable (`_routine_id`), motor de cadenas/movimiento delegado | Un golpe (de cualquiera de los dos glue) no abre ventana, el push armado no llega, una rutina no se cancela al cortar el combo |
-| `combat/weapons/weapon_base.gd` | Lo exclusivo del player: parry, VFX de impacto, estela, glow de carga, sweet spot, progresion por kills, ventana vertical | Un golpe de arma no saca chispas, no prende la estela, no brilla al cargar |
+| `combat/weapons/weapon_base.gd` | Lo exclusivo del player: parry, VFX de impacto, estela, reloj de carga/sweet spot, progresion por kills, ventana vertical | Un golpe de arma no saca chispas, no prende la estela, no muestra el reloj de carga |
 | `combat/weapons/attack_sequence_runner.gd` | `AttackSequence` corriendo: pasos, `repeat`, ramas por espera, encolado de taps, `chain_window`, `recovery`, paso diferido de `AFTER_MOVER` | Un combo no encadena, una rama no sale, un tap se pierde, un paso sale dos veces |
 | `combat/weapons/attack_movement.gd` | El `AttackMovementProfile` vigente: resolver Movers de Player y Enemy, bonos de RT, y los momentos `BEFORE_DAMAGE` / `ON_HIT` / `WINDOW_END` | Un golpe empuja de mas, el retroceso ignora RT, el enemigo sale volando en el beat equivocado |
 

@@ -70,37 +70,13 @@ class_name WeaponTuning extends Resource
 ## Descuento de meter del cargado si sale en sweet spot. 0.3 = cuesta 30% menos barra.
 @export_range(0.0, 1.0, 0.05) var sweet_spot_meter_discount := 0.3
 
-@export_subgroup("Aura de la ventana")
-## Motas que salen de la hoja mientras la ventana esta abierta: el tell de que hay que soltar
-## AHORA. Mismas motas que los bloques de traversal (unshaded + billboard + additive).
-@export var sweet_spot_particles_enabled := true
-@export var sweet_spot_particle_color := World.COLOR_TRAVERSAL_CURSE
-@export var sweet_spot_particle_emission := World.COLOR_TRAVERSAL_CURSE_EMISSION
-## Motas vivas a la vez. Subirlo densifica el aura.
-@export var sweet_spot_particle_amount := 24
-## Segundos que vive cada mota.
-@export var sweet_spot_particle_lifetime := 0.5
-## Lado del quad de cada mota, en metros.
-@export var sweet_spot_particle_size := 0.13
-## Radio de la esfera alrededor de la hoja donde nacen, en metros.
-@export var sweet_spot_particle_radius := 0.35
-## Cuanto suben flotando, en m/s.
-@export var sweet_spot_particle_rise_speed := 1.6
-
-@export_subgroup("Estallido de activacion")
-# El aura de arriba PROMETE la ventana; esto la CUMPLE. Sale una sola vez, en el instante en que el
-# cargado se solto dentro de la ventana (WeaponBase.arm_sweet_spot), y no depende de que el golpe
-# conecte: premia la destreza del timing, que ya ocurrio.
-## Estallido que sale del centro del Player al soltar un cargado en sweet spot. null = sin estallido
-## (queda solo el aura de la hoja). Mismo contrato que hit_vfx_scene (one_shot/play()/finished).
+@export_subgroup("Indicador visual")
+## Color blanco crema de los dos aros. Tambien pinta el preview de gasto en el HUD.
+@export var sweet_spot_indicator_color := Color(1.0, 0.945, 0.82)
+## Estallido que confirma el acierto al soltar dentro de la ventana. Mantiene el contrato
+## one_shot/play()/finished de VfxInjector y no depende de que el golpe conecte.
 @export var sweet_spot_vfx_scene: PackedScene
-## Escala del estallido. La escena ya nace grande a proposito; esto la ajusta por arma.
-## OJO: el efecto esta hecho de lineas MAS finas que el estallido de choque, asi que su piso de
-## legibilidad es mas alto — por debajo de ~1.0 los aros caen debajo del pixel y solo queda una
-## mancha (lo vigila tools/check_clash_vfx.gd).
 @export_range(0.5, 4.0, 0.05) var sweet_spot_vfx_scale := 1.0
-## Donde sale, relativo al Player (su origen esta en los PIES). Al centro del cuerpo: la energia
-## sale de él, no del suelo ni de la hoja.
 @export var sweet_spot_vfx_offset := Vector3(0.0, 0.9, 0.0)
 
 @export_group("VFX de impacto")

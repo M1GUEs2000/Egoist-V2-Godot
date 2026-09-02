@@ -18195,7 +18195,6 @@ script = ExtResource("9_buffer")
 
 [node name="Sword" parent="." unique_id=28033381 instance=ExtResource("10_sword_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.005994916, 0.25856447, -0.0010569096)
-charge_glow_color = Color(1, 0.5764706, 0.2784314, 1)
 
 [node name="Maso" parent="." unique_id=474145609 instance=ExtResource("15_mace_scene")]
 

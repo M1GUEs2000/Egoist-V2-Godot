@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://sb1saxg44ie4" path="res://visual/sword_trail.gd" id="4_2j5np"]
 [ext_resource type="PackedScene" uid="uid://bqljuxsae3fw" path="res://assets/models/weapons/human_greatsword.tscn" id="4_fsoeg"]
 [ext_resource type="Resource" uid="uid://bj1w8k3yyuhrq" path="res://data/weapons/sword/sword_trail_tuning.tres" id="5_fsoeg"]
+[ext_resource type="PackedScene" path="res://visual/sweet_spot_indicator.tscn" id="6_sweet_indicator"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fsoeg"]
 radius = 0.7192383
@@ -45,6 +46,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, -1.1799564)
 [node name="BladeHitbox" type="Area3D" parent="Hand/Pivot" unique_id=2004569022 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
 script = ExtResource("3_hitbox")
+
+[node name="SweetSpotIndicator" parent="Hand/Pivot" groups=["hand_attachment_payload"] instance=ExtResource("6_sweet_indicator")]
+position = Vector3(0, 0, -1)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=592468529]
 transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, 0.16086769)
