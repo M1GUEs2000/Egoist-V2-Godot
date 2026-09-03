@@ -2,7 +2,7 @@ class_name PlayerArm extends Node
 ## Brazo: puño remoto, habilidad permanente del jugador (ver obsidian/Gameplay/Brazo). No es
 ## WeaponBase: no ocupa slot X/Y ni usa su motor de combos/swing orbital. Sus taps usan un
 ## AttackSequence mecanico, pero conservan el ciclo propio de hitbox remoto.
-## Un solo boton (tap) con dos usos segun el target resuelto:
+## Un solo boton (tap) con varios usos segun el target resuelto:
 ## - Combate: golpea al target del lock-on pasivo (lockeado si hay uno, si no el más cercano en
 ##   el cono de mira — mismo target que usa PlayerLocomotion para el snap del golpe normal). Daño
 ##   y poise bajos; genera meter propio y bajo al conectar. Gasta una carga de una reserva de
@@ -13,12 +13,15 @@ class_name PlayerArm extends Node
 ## - Interaccion: si no hay enemigo pero el jugador esta dentro del AREA de un objeto interactuable
 ##   (fucsia, `ArmInteractable`), lo marca y el tap lo usa desde donde este parado — el brazo va y
 ##   vuelve, no hay viaje ni cargas gastadas. El cooldown lo pone el objeto, no el brazo.
-## - Traversal: si no hay enemigo ni objeto en area, marca el bloque de dash (verde) más
-##   cercano en su propio cono/rango (`tuning.traversal_lock_*`) y, al tap, teletransporta al
-##   jugador encima y lo activa (mismo efecto que golpearlo). No gasta tap ni entra en el
-##   cooldown de combate, pero tiene su propio cooldown corto (`traversal_cooldown_duration`).
+## - Ledge: si no hay enemigo ni objeto en area, marca la cornisa visible mas centrada dentro de
+##   3 m. El tap acerca al jugador, lo deja colgado y conserva el tether durante el recorrido.
+## - Traversal: si tampoco hay cornisa, marca el bloque de dash (verde) mas cercano en su propio
+##   cono/rango (`tuning.traversal_lock_*`) y, al tap, teletransporta al jugador encima y lo activa.
+##   No gasta tap ni entra en el cooldown de combate, pero tiene su propio cooldown corto.
 
 @export var tuning: ArmTuning
+
+const LEDGE_MARKER_SHADER := preload("res://visual/ledge_lock_marker.gdshader")
 
 ## Cambio en la reserva de golpes de combate disponibles. Lo escucha el HUD para dibujar un icono
 ## por golpe. Se emite al gastar uno y al regenerarse uno, nunca al encolar (ver taps_available).
@@ -40,6 +43,7 @@ var _next_tap_ready_at := -999.0
 
 @onready var _hitbox: Hitbox = $ArmHitbox
 @onready var _marker: MeshInstance3D = $ArmMarker
+var _ledge_marker: MeshInstance3D
 
 ## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
@@ -62,12 +66,17 @@ func _ready() -> void:
 
 ## Punto morado sobre quien recibiria el golpe/teletransporte AHORA (lock-on pasivo del Brazo):
 ## no depende de armas afuera ni de estar atacando, a diferencia del reticle de combate (ver
-## LockOn._process). Prioriza enemigo (igual que _try_tap); si no hay, marca el bloque de dash.
+## LockOn._process). Prioriza enemigo, interactuable, cornisa y finalmente bloque de dash.
 func _process(_delta: float) -> void:
 	_refresh_regen()
 	if _player == null:
 		return
 	_flush_tap_buffer()
+	_marker.visible = false
+	_ledge_marker.visible = false
+	if _player.arm_grab.is_grabbing():
+		_set_ready_motes(null)
+		return
 	var target := _resolve_target()
 	if target != null:
 		_marker.visible = true
@@ -81,9 +90,14 @@ func _process(_delta: float) -> void:
 		_set_ready_motes(interactable)
 		return
 	_set_ready_motes(null)
+	var ledge := _nearest_ledge()
+	if ledge != null:
+		_ledge_marker.visible = true
+		_ledge_marker.global_position = ledge.marker_position(_player.global_position)
+		return
 	var block := _nearest_dash_block()
-	_marker.visible = block != null
 	if block != null:
+		_marker.visible = true
 		_marker.global_position = block.global_position + Vector3.UP * tuning.traversal_marker_height
 
 ## Golpes de combate que quedan en la reserva. Cuenta SOLO los ya gastados
@@ -144,7 +158,26 @@ func setup(player: Player) -> void:
 	_hitbox.damage = tuning.damage
 	_hitbox.stun = tuning.stun
 	_hitbox.landed.connect(_on_hit)
+	_setup_ledge_marker()
 	_setup_aura()
+
+## Circulo procedural exclusivo del ledge. Base y highlight viven en un solo quad billboard para
+## que siga legible desde la camara isometrica sin sumar texturas, luces ni varias transparencias.
+func _setup_ledge_marker() -> void:
+	_ledge_marker = MeshInstance3D.new()
+	_ledge_marker.name = "LedgeMarker"
+	_ledge_marker.top_level = true
+	_ledge_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * tuning.ledge_marker_size
+	var material := ShaderMaterial.new()
+	material.shader = LEDGE_MARKER_SHADER
+	material.set_shader_parameter(&"color", World.COLOR_ARM_INTERACT)
+	material.set_shader_parameter(&"brightness", tuning.ledge_marker_brightness)
+	quad.material = material
+	_ledge_marker.mesh = quad
+	_ledge_marker.visible = false
+	add_child(_ledge_marker)
 
 ## Aura permanente del brazo: instancia `vfx_scene` colgada de un BoneAttachment3D sobre el
 ## hombro izquierdo del maniqui (mismo patron que la copia de arma en mano del
@@ -221,6 +254,8 @@ func _find_skeleton(root: Node) -> Skeleton3D:
 ## Un tap de combate no pega mas rapido que `tuning.tap_cadence`: solo un segundo press puede
 ## quedar bufferizado y vence en `tap_buffer_duration`. El traversal no se bufferiza.
 func _try_tap() -> void:
+	if _player.arm_grab.is_on_ledge():
+		return  # el mismo L1 no vuelve a enganchar el tramo mientras ya lo estas recorriendo
 	var target := _resolve_target()
 	if target != null:
 		var reserved := 1 if _pending_tap else 0
@@ -235,6 +270,10 @@ func _try_tap() -> void:
 	var interactable := _nearest_interactable()
 	if interactable != null:
 		_use_interactable(interactable)
+		return
+	var ledge := _nearest_ledge()
+	if ledge != null:
+		_grab_ledge(ledge)
 		return
 	var block := _nearest_dash_block()
 	if block != null:
@@ -328,6 +367,43 @@ func _use_interactable(interactable: ArmInteractable) -> void:
 	if not interactable.interact(_player):
 		return  # en cooldown: el apreton no hace nada
 	_spawn_hit_vfx_at(interactable, interactable.activation_point())
+
+func _grab_ledge(ledge: ArmLedge) -> void:
+	var impact_point := ledge.closest_anchor(_player.global_position)
+	_player.arm_grab.grab_ledge(ledge)
+	_spawn_hit_vfx_at(ledge, impact_point)
+
+## Ledge mas centrado hacia donde mira el jugador, siempre dentro del rango 3D. A diferencia de
+## ArmInteractable, el rango y el cono pertenecen al Brazo: la pieza solo describe el recorrido.
+func _nearest_ledge() -> ArmLedge:
+	var forward := _player.forward()
+	var best: ArmLedge = null
+	var best_angle := INF
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group("arm_ledge"):
+		var ledge := node as ArmLedge
+		if ledge == null or not ledge.is_visible_in_tree():
+			continue
+		var to := ledge.closest_anchor(_player.global_position) - _player.global_position
+		var distance := to.length()
+		if distance < 0.01 or distance > tuning.ledge_lock_max_range:
+			continue
+		var horizontal := Vector3(to.x, 0.0, to.z)
+		var horizontal_distance := horizontal.length()
+		if horizontal_distance < 0.01:
+			continue
+		var horizontal_angle := rad_to_deg(forward.angle_to(horizontal))
+		if horizontal_angle > tuning.ledge_lock_half_angle:
+			continue
+		var vertical_angle := absf(rad_to_deg(atan2(to.y, horizontal_distance)))
+		if vertical_angle > tuning.ledge_lock_vertical_half_angle:
+			continue
+		if horizontal_angle < best_angle or (is_equal_approx(horizontal_angle, best_angle) \
+				and distance < best_distance):
+			best = ledge
+			best_angle = horizontal_angle
+			best_distance = distance
+	return best
 
 ## Bloque de dash (verde) más cercano dentro del cono/rango propio del brazo para traversal
 ## (`tuning.traversal_lock_*`, separado del rango de combate para no atarlos entre sí).

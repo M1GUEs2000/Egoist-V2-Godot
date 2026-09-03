@@ -50,8 +50,8 @@ visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, World
 world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
             Platform (plataforma componible: viaje, giro y caida por exports) y sus presets
             MovingPlatform / FallingPlatform, que son la misma pieza con un toggle prendido
-            interactables/    objetos fucsia que responden al Brazo: ArmInteractable (base con area
-                              propia), ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism
+            interactables/    objetos que responden al Brazo: ArmInteractable (base con area propia),
+                              ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism y ArmLedge
             Mesh Libraries/   MeshLibrary de prototipado de los GridMap
 tools/      checks headless enfocados: uno por contrato que NO falla en voz alta, con el nombre del
             sistema que vigila (check_attack_data, check_clash_vfx, check_sword_impact_vfx,
@@ -112,7 +112,7 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | Nodo | Carpeta | Subnotas registradas |
 |---|---|---|
 | [[Combate]] | `Gameplay/Combate/` | [[Meter]], [[Meter Boost]], [[Input Feel]], [[Lock On]], [[Mover y Floater]], [[Taps Direccionales]], [[Sweet Spots]] |
-| [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Valores Traversal]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Push]], [[Wall Slide y Wall Jump]], [[Floor Slide]], [[Plataformas]], [[Plataformas Moviles]], [[Plataformas Caedizas]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[Checkpoints]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Colores de mundo]] |
+| [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Valores Traversal]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Push]], [[Wall Slide y Wall Jump]], [[Ledge Grab]], [[Floor Slide]], [[Plataformas]], [[Plataformas Moviles]], [[Plataformas Caedizas]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[Checkpoints]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Colores de mundo]] |
 | [[Brazo]] | `Gameplay/Brazo/` | [[brazo-combate|Brazo Combate]], [[brazo-traversal|Brazo Traversal]], [[brazo-interactuables|Interactuables del Brazo]] |
 | [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Jefes]] |
 | [[IA]] | `Gameplay/IA/` | Arbol de decision (LimboAI), percepcion, locomocion y ataques. Subnota: [[Comportamientos]]. |

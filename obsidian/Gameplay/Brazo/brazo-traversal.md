@@ -9,7 +9,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E4
+system_status: E3
 hito: H2
 ---
 
@@ -18,6 +18,9 @@ hito: H2
 Uso del [[Brazo]] fuera del combate o durante plataformeo. Es una herramienta para agarrar cosas, estabilizar rutas rapidas y dar pseudo checkpoints momentaneos cuando el jugador necesita respirar.
 
 ## Implementado en Godot
+
+El agarre remoto a bordes se documenta en [[Ledge Grab]]. Entra entre interactuables y bloques
+verdes en la prioridad del tap; usa cono de mirada y un rango 3D fijo de 3 m.
 
 Esta nota cubre **los bloques de dash verdes**. Los puntos de agarre, tubos y mecanismos fucsia
 tienen su propio nodo: [[brazo-interactuables|Interactuables del Brazo]]. Los dos usos conviven en

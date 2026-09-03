@@ -6,7 +6,7 @@ tags:
   - sistema
   - brazo
 status: active
-system_status: E3
+system_status: E2
 hito: H2
 ---
 
@@ -64,9 +64,9 @@ Diseño nuevo (2026-08-04): el Brazo va a tener tres variantes de golpe, cada un
 - Entro en H1, adelantado respecto al roadmap original que lo preveia para H2.
 - Nace como sistema propio del player (`PlayerArm` + `ArmTuning`), no como `WeaponBase`.
 - El objetivo pasivo prioriza combate: si hay un enemigo en el cono de mira/lock, el tap le
-  pega; si no, el interactuable fucsia cuya area contenga al jugador; si no, el bloque de dash
-  mas cercano en su propio cono/rango de traversal. El lock-on pasivo del brazo (punto morado,
-  `ArmMarker`) es el mismo para los tres casos.
+  pega; si no, el interactuable fucsia cuya area contenga al jugador; si no, un [[Ledge Grab|ledge]]
+  a 3 m hacia donde mira; si no, el bloque de dash mas cercano en su cono/rango de traversal.
+  En ledges el marcador es un circulo fucsia; los otros casos conservan `ArmMarker`.
 - Golpe con reaccion propia sobre el movimiento de los dos cuerpos: cada paso del `AttackSequence`
   del tap declara su propio `Mover` (`AttackStep.movement`, mismo modelo que la Espada), que
   resuelve tanto el recorrido como el hang (`float_duration`/`float_fall_scale`). Ya NO existe un

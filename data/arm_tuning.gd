@@ -47,6 +47,20 @@ class_name ArmTuning extends Resource
 ## encadenar teletransportes instantaneos entre bloques verdes seguidos.
 @export var traversal_cooldown_duration := 1.0
 
+@export_group("Traversal (ledges)")
+## Alcance 3D maximo para marcar el punto mas cercano de un ArmLedge.
+@export_range(0.5, 10.0, 0.1) var ledge_lock_max_range := 3.0
+## Cono horizontal respecto al forward del jugador. Dentro del rango gana el ledge mas centrado.
+@export_range(1.0, 90.0, 1.0) var ledge_lock_half_angle := 38.0
+## Cono vertical respecto al plano horizontal para evitar marcar bordes fuera de la mirada.
+@export_range(1.0, 90.0, 1.0) var ledge_lock_vertical_half_angle := 45.0
+## Tamano en metros del circulo billboard sobre el punto de agarre seleccionado.
+@export_range(0.1, 2.0, 0.05) var ledge_marker_size := 0.75
+## Brillo del aro; valores sobre 1 empujan el bloom sin usar una luz real.
+@export_range(0.0, 8.0, 0.1) var ledge_marker_brightness := 2.4
+## Porcentaje de la potencia maxima de wall jump usado al saltar desde el ledge sin trepar.
+@export_range(0.0, 100.0, 1.0) var ledge_wall_jump_power_percent := 80.0
+
 @export_group("VFX")
 ## Efecto que vive permanentemente sobre el hombro izquierdo Y que aparece en cada impacto del
 ## brazo (una sola escena para los dos usos). Cambialo por cualquier escena de VFX; si el nodo

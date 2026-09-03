@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://world/interactables/arm_ledge.gd" id="1_ledge"]
+
+[sub_resource type="StandardMaterial3D" id="Material_preview"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.08, 0.55, 0.65)
+emission_enabled = true
+emission = Color(1, 0.02, 0.35, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxMesh" id="Mesh_preview"]
+material = SubResource("Material_preview")
+size = Vector3(1, 0.08, 0.08)
+
+[node name="ArmLedge" type="Node3D"]
+script = ExtResource("1_ledge")
+
+[node name="Preview" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_preview")

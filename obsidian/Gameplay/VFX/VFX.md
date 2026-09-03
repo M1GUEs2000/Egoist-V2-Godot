@@ -6,7 +6,7 @@ tags:
   - vfx
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -55,6 +55,7 @@ arma porque debe seguir el hueso durante toda la carga.
 | [[Brazo]] | `ArmTuning.vfx_scene` | Aura permanente colgada de un `BoneAttachment3D`. Tambien es el impacto **si** no hay zarpazo. |
 | [[Brazo]] | `ArmTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`PlayerArm._spawn_impact_vfx`). El zarpazo en X, ver abajo. |
 | [[Brazo]] | `ArmTuning.ready_vfx_*` | Al marcar un [[brazo-interactuables\|interactuable]]: el MISMO `VfxSweetSpotActivate`, recoloreado a fucsia (objeto) y morado (hombro). Unico efecto que sale por `spawn_impact_recolored` — ver [[brazo-interactuables#El aviso de "desde ahora podes"\|el aviso del Brazo]]. |
+| [[Ledge Grab]] | `ArmTuning.ledge_marker_*` + `grab_tether_*` | Circulo billboard procedural al adquirir el borde; durante el agarre extiende el mismo `VfxTether` fucsia entre borde y torso. |
 | [[Areas]] | `CheckpointTuning.activate_vfx_*` | Al activar un checkpoint invisible: el MISMO `VfxSweetSpotActivate`, recoloreado a azul oscuro. Confirma el nuevo respawn sin decidir gameplay. |
 | [[Enemigos]] | nodo `PushSmoke` en la escena | Mientras dura el push (ver [[Humo del Push]]). No sale por `VfxInjector` ni se declara en un tuning: esta cableado en `grounded_enemy.tscn`. |
 | Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Al deslizarse en pared, y al correr por el suelo — pero **continuo solo con sprint**: sin sprint es una ráfaga de arranque (`run_dust_burst_duration`, ver [[Sprint]]). Tampoco salen por `VfxInjector`: son emisores cableados en `player.tscn`, y su look vive entero ahí (nadie los tinta en runtime). |

@@ -7,11 +7,13 @@ class_name PlayerArmGrab extends Node
 ## otro sistema — simplemente los suspende. Como mueve `global_position` a mano (no `move_and_slide`),
 ## tampoco colisiona: el recorrido tiene que estar libre, igual que el de un Mover.
 ##
-## Dos formas, un solo motor:
+## Tres formas, un solo motor:
 ## - HANG: colgado de un punto (ArmGrabPoint, el cilindro de pared). Cuelga del NODO y no de una
 ##   posicion congelada: si el agarre viaja, el jugador viaja con el, columpiandose.
 ## - ORBIT: girando alrededor del eje de un tubo. Con presupuesto de angulo infinito son las vueltas
 ##   de gimnasta (ArmSpinBar); con presupuesto fijo es la curva que te escupe sola (ArmCurvePrism).
+## - LEDGE: colgado de una cornisa lineal (ArmLedge), con desplazamiento lateral, trepada al final
+##   o wall jump direccional. LEDGE_CLIMB conserva la autoridad durante la subida corta.
 ##
 ## Salidas: saltar (HANG y el spin) o automatica al terminar el angulo (la curva). Saltar desde un
 ## agarre rinde el salto de piso completo (ver Player.jump_from_support), pero conserva los recursos
@@ -21,7 +23,7 @@ class_name PlayerArmGrab extends Node
 signal grabbed(point: Node3D)
 signal released(point: Node3D)
 
-enum Mode { NONE, HANG, ORBIT }
+enum Mode { NONE, HANG, ORBIT, LEDGE, LEDGE_CLIMB }
 ## Como termina la sujecion: por salto del jugador, o sola al agotar el angulo (la curva blanca).
 enum Exit { JUMP, AUTO }
 
@@ -98,6 +100,14 @@ var _spin_max_speed := 0.0
 ## que el giro se apague, ya no queda impulso que llevarse.
 var _spin_reference_speed := 0.0
 
+# --- LEDGE ---
+var _ledge: ArmLedge
+var _ledge_progress := 0.0
+var _ledge_climb_from := Vector3.ZERO
+var _ledge_climb_to := Vector3.ZERO
+var _ledge_climb_elapsed := 0.0
+var _ledge_climb_duration := 0.0
+
 var _player: Player
 ## Cinta visual entre el ancla del interactuable y el torso. No procesa sola: `tick` le pasa los
 ## extremos ya resueltos por el agarre para que nunca quede un frame atras del recorrido.
@@ -118,6 +128,9 @@ func is_grabbing() -> bool:
 
 func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
+
+func is_on_ledge() -> bool:
+	return _mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB
 
 ## El eje del tubo mientras das vueltas en uno (ArmSpinBar), o Vector3.INF si el foco de la camara
 ## sigue siendo el jugador. Girando, la camara mira el TUBO y el jugador da vueltas dentro del cuadro:
@@ -238,6 +251,18 @@ func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_
 	_spin_max_speed = maxf(0.0, max_speed)
 	_spin_reference_speed = absf(angular_speed)
 
+## Engancha el punto mas cercano del tramo y viaja rapido hasta la pose de cuelgue. Desde ahi el
+## stick recorre el eje del ledge; PlayerArmGrab sigue siendo autoridad total igual que hang/orbit.
+func grab_ledge(ledge: ArmLedge) -> void:
+	if _player == null or ledge == null:
+		return
+	_begin(ledge, Mode.LEDGE, Exit.JUMP)
+	_ledge = ledge
+	_ledge_progress = ledge.closest_progress(_player.global_position)
+	_snap_from = _player.global_position
+	_snap_elapsed = 0.0
+	_snap_duration = maxf(0.0, ledge.snap_duration)
+
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
 ## de llamar a orbit(), para saber cuanto le falta girar hasta su direccion de salida
@@ -284,10 +309,15 @@ func tick(delta: float) -> void:
 		return
 	_player.velocity = Vector3.ZERO
 	_player.vertical_velocity = 0.0
-	if _mode == Mode.HANG:
-		_tick_hang(delta)
-	else:
-		_tick_orbit(delta)
+	match _mode:
+		Mode.HANG:
+			_tick_hang(delta)
+		Mode.ORBIT:
+			_tick_orbit(delta)
+		Mode.LEDGE:
+			_tick_ledge(delta)
+		Mode.LEDGE_CLIMB:
+			_tick_ledge_climb(delta)
 	_update_tether()
 
 ## Dibuja la cinta con las posiciones que el agarre acaba de resolver ESTE frame. El cuelgue nace
@@ -299,7 +329,11 @@ func _update_tether() -> void:
 	if _mode == Mode.NONE or _player == null:
 		_tether.clear_tether()
 		return
-	var origin := _hang_pivot.global_position if _mode == Mode.HANG and is_instance_valid(_hang_pivot) else _center
+	var origin := _center
+	if _mode == Mode.HANG and is_instance_valid(_hang_pivot):
+		origin = _hang_pivot.global_position
+	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB) and is_instance_valid(_ledge):
+		origin = _ledge.anchor_at(_ledge_progress)
 	var target := _player.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
 	_tether.update_tether(origin, target, 1.0)
 
@@ -354,6 +388,43 @@ func _advance_swing(delta: float) -> void:
 ## Largo de la cuerda: el del `hang_offset` del punto. Nunca cero, o la direccion no diria nada.
 func _rope_length() -> float:
 	return maxf(0.05, _rest_offset.length())
+
+## Recorre el borde usando la proyeccion del input de camara sobre su tangente. La posicion queda
+## clampeada entre puntas; el propio ArmLedge decide velocidad, pose y margen de extremo.
+func _tick_ledge(delta: float) -> void:
+	if not is_instance_valid(_ledge):
+		release()
+		return
+	var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
+	if _snap_elapsed >= _snap_duration and aim.length_squared() > 0.0001:
+		_ledge_progress += aim.normalized().dot(_ledge.tangent()) * _ledge.traverse_speed * delta
+		_ledge_progress = _ledge.closest_progress(_ledge.anchor_at(_ledge_progress))
+	var target := _ledge.hang_position(_ledge_progress)
+	_snap_elapsed += delta
+	if _snap_duration > 0.0 and _snap_elapsed < _snap_duration:
+		target = _snap_from.lerp(target, _snap_elapsed / _snap_duration)
+	_player.global_position = target
+
+## Trepada corta al final del recorrido. Sigue bajo la misma autoridad total para que gravedad,
+## locomocion y wall slide no peleen el desplazamiento; la cuerda se retrae hasta soltar arriba.
+func _start_ledge_climb() -> void:
+	_mode = Mode.LEDGE_CLIMB
+	_exit = Exit.AUTO
+	_ledge_climb_from = _player.global_position
+	_ledge_climb_to = _ledge.climb_position(_ledge_progress)
+	_ledge_climb_elapsed = 0.0
+	_ledge_climb_duration = maxf(0.01, _ledge.climb_duration)
+
+func _tick_ledge_climb(delta: float) -> void:
+	if not is_instance_valid(_ledge):
+		release()
+		return
+	_ledge_climb_elapsed += delta
+	var weight := clampf(_ledge_climb_elapsed / _ledge_climb_duration, 0.0, 1.0)
+	weight = weight * weight * (3.0 - 2.0 * weight)
+	_player.global_position = _ledge_climb_from.lerp(_ledge_climb_to, weight)
+	if weight >= 1.0:
+		release()
 
 ## Avanza el giro y, si el presupuesto de angulo se agota (la curva blanca), suelta sola por la
 ## tangente. El spin negro nunca lo agota: gira hasta que el jugador salta.
@@ -453,6 +524,7 @@ func release() -> void:
 	_mode = Mode.NONE
 	_point = null
 	_hang_pivot = null
+	_ledge = null
 	_swing_velocity = Vector3.ZERO
 	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF
@@ -480,6 +552,16 @@ func release_into_dash() -> bool:
 func release_into_jump() -> bool:
 	if _mode == Mode.NONE or _exit == Exit.AUTO:
 		return false
+	if _mode == Mode.LEDGE:
+		var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
+		if _ledge.wants_climb(_ledge_progress, aim):
+			_start_ledge_climb()
+			return true
+		var ledge_outward := _ledge.outward()
+		release()
+		_player.wall_slide.launch_from_support(ledge_outward, aim,
+				_player.arm.tuning.ledge_wall_jump_power_percent)
+		return true
 	var was_orbit := _mode == Mode.ORBIT
 	var outward := _outward
 	if was_orbit:
