@@ -47,6 +47,22 @@ func configure(tuning: TraversalBlockTuning) -> void:
 	_material.set_shader_parameter(&"brightness", tuning.tether_brightness)
 	_material.set_shader_parameter(&"proximity_gain", tuning.tether_proximity_gain)
 
+## Variante sobria para el agarre del Brazo. Reusa la misma cinta procedural sin acoplar el Brazo a
+## los knobs de los bloques: el agarre solo necesita una linea recta, fina y constante entre sus dos
+## anclas. El Resource temporal vive dentro del VFX y no participa de ningun estado de gameplay.
+func configure_arm(tuning: ArmTuning) -> void:
+	var arm_tether_tuning := TraversalBlockTuning.new()
+	arm_tether_tuning.tether_width = tuning.grab_tether_width
+	arm_tether_tuning.tether_segments = tuning.grab_tether_segments
+	arm_tether_tuning.tether_wave_amplitude = 0.0
+	arm_tether_tuning.tether_belly = 0.8
+	arm_tether_tuning.tether_taper = 1.15
+	arm_tether_tuning.tether_brightness = tuning.grab_tether_brightness
+	arm_tether_tuning.tether_proximity_gain = 1.0
+	arm_tether_tuning.tether_fade_at_block = 0.02
+	arm_tether_tuning.tether_fade_at_player = 0.08
+	configure(arm_tether_tuning)
+
 ## Color puro de la feature que tiende esta cinta: `emission` va al nucleo y `color` al borde, el
 ## mismo reparto adentro-hacia-afuera que usa el tajo de la Espada.
 func set_colors(color: Color, emission: Color) -> void:

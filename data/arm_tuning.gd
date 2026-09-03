@@ -112,3 +112,19 @@ class_name ArmTuning extends Resource
 ## de la caja visible. Igual que en la Espada: en el contacto pelado el tajo se lee pegado al borde
 ## de la silueta en vez de atravesarla.
 @export_range(0.0, 1.0) var hit_vfx_inset := 0.45
+
+@export_group("VFX de cuerda de agarre")
+## Cinta fucsia que une al jugador con el interactuable mientras esta agarrado. Es solo feedback:
+## no abre colision, no decide el recorrido y se apaga al soltar o recibir stun.
+@export var grab_tether_enabled := true
+## Ancho maximo de la cinta en metros. El shader la afina hacia las dos anclas; bajar este valor es
+## lo unico que reduce su overdraw de verdad.
+@export_range(0.02, 1.0, 0.01) var grab_tether_width := 0.16
+## Cantidad de tramos de la cinta. Es una linea recta por defecto, asi que pocos tramos bastan y
+## mantienen el coste bajo incluso mientras gira alrededor de un tubo o prisma.
+@export_range(2, 32, 1) var grab_tether_segments := 8
+## Metros por encima de los pies donde la cinta llega al jugador. 1.0 la hace entrar al torso en
+## lugar de clavarse en el suelo.
+@export var grab_tether_player_offset_y := 1.0
+## Brillo de la cinta. Valores por encima de 1 entran en el bloom del proyecto.
+@export_range(0.0, 8.0, 0.1) var grab_tether_brightness := 2.0

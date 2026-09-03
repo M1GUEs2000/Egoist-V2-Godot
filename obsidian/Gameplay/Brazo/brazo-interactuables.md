@@ -108,6 +108,19 @@ Que las dos sean el mismo estado es lo que hace que ninguna tenga que bloquear n
 | `ArmSpinBar` | Salto | Girando: una de las dos salidas del tubo como momentum horizontal, mas el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
 | `ArmCurvePrism` | Sale solo | La tangente al terminar el codo, o sea su direccion de salida. |
 
+### La cuerda dice que estas sujeto
+
+Mientras `PlayerArmGrab` tiene autoridad sobre el cuerpo, una cinta fucsia (`VfxTether`) une el
+ancla real del interactuable con el torso del jugador: el pivote que viaja en un `ArmGrabPoint`, o
+el punto del eje donde se engancho en un `ArmSpinBar` / `ArmCurvePrism`. Se actualiza desde el mismo
+`tick` que resuelve el agarre, asi que no se queda un frame atras ni decide colisiones o movimiento.
+Se corta al soltar, al terminar el prisma o al recibir stun.
+
+Los knobs viven en `ArmTuning`: `grab_tether_enabled`, `grab_tether_width`,
+`grab_tether_segments`, `grab_tether_player_offset_y` y `grab_tether_brightness`. Usa
+`World.COLOR_ARM_INTERACT` / `World.COLOR_ARM_INTERACT_EMISSION`, el mismo fucsia de los objetos,
+y nace recta: es un vinculo legible, no una estela ni una cuerda fisica.
+
 **El dash esta prohibido girando** (spin y curva): la pieza es dueña del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera.
 
 ## Agarre de pared — `ArmGrabPoint`

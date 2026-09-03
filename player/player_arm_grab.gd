@@ -99,9 +99,19 @@ var _spin_max_speed := 0.0
 var _spin_reference_speed := 0.0
 
 var _player: Player
+## Cinta visual entre el ancla del interactuable y el torso. No procesa sola: `tick` le pasa los
+## extremos ya resueltos por el agarre para que nunca quede un frame atras del recorrido.
+var _tether: VfxTether
 
 func setup(player: Player) -> void:
 	_player = player
+	var tuning := player.arm.tuning
+	if tuning == null or not tuning.grab_tether_enabled:
+		return
+	_tether = VfxTether.new()
+	add_child(_tether)
+	_tether.configure_arm(tuning)
+	_tether.set_colors(World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION)
 
 func is_grabbing() -> bool:
 	return _mode != Mode.NONE
@@ -276,8 +286,22 @@ func tick(delta: float) -> void:
 	_player.vertical_velocity = 0.0
 	if _mode == Mode.HANG:
 		_tick_hang(delta)
+	else:
+		_tick_orbit(delta)
+	_update_tether()
+
+## Dibuja la cinta con las posiciones que el agarre acaba de resolver ESTE frame. El cuelgue nace
+## del pivote real (que puede viajar con una plataforma); los tubos y prismas nacen del punto del eje
+## donde el jugador se engancho. Asi la cuerda siempre dice de que objeto estas sostenido.
+func _update_tether() -> void:
+	if _tether == null:
 		return
-	_tick_orbit(delta)
+	if _mode == Mode.NONE or _player == null:
+		_tether.clear_tether()
+		return
+	var origin := _hang_pivot.global_position if _mode == Mode.HANG and is_instance_valid(_hang_pivot) else _center
+	var target := _player.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
+	_tether.update_tether(origin, target, 1.0)
 
 func _tick_hang(delta: float) -> void:
 	if World.now() >= _expires_at or not is_instance_valid(_hang_pivot):
@@ -432,6 +456,8 @@ func release() -> void:
 	_swing_velocity = Vector3.ZERO
 	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF
+	if _tether != null:
+		_tether.clear_tether()
 	released.emit(point)
 
 ## Salida por dash: solo desde el CUELGUE. Girando (spin o curva) el dash esta prohibido — el tubo
