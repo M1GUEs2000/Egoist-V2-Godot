@@ -1,0 +1,217 @@
+class_name LedgeProbe extends RefCounted
+## Borde agarrable DETECTADO en la geometria del nivel, no declarado a mano. Reemplaza al viejo
+## nodo colocado por el diseñador: cualquier filo del mundo (LAYER_WORLD) es candidato, asi que un
+## nivel nuevo trae ledges sin poner un solo nodo.
+##
+## Un borde es "una pared vertical que se termina en un tope plano dentro de una banda de altura
+## respecto de los pies del jugador". Se resuelve con dos rayos:
+##
+## 1. **El rayo de pared**: horizontal hacia la geometria. Da el punto de la cara y su normal
+##    (`outward`). Sin pared vertical no hay borde.
+## 2. **El rayo del filo**: hacia ABAJO desde encima de la banda, corrido `lip_depth` adentro de la
+##    pared. Lo primero que golpea es el tope. Si la pared sigue subiendo (es un muro alto y no un
+##    filo) el rayo arranca dentro del solido y no devuelve nada — el muro se descarta solo, sin
+##    tener que medir su altura.
+##
+## El recorrido lateral NO se conoce de antemano: el nodo viejo declaraba su largo, aca el filo se
+## re-sondea a cada paso del shimmy (ver `step_along`). Eso es lo que deja doblar esquinas y lo que
+## define un extremo — el extremo es simplemente el primer paso donde ya no hay filo.
+##
+## Es un RefCounted y NO un nodo: describe una lectura del mundo de ESTE frame. Lo unico persistente
+## es `collider`, el cuerpo del que se cuelga (PlayerArmGrab lo usa como `_point`).
+
+## Punto sobre el filo, en la cara de la pared: donde se apoyarian las manos.
+var anchor := Vector3.ZERO
+## Normal horizontal de la pared, hacia afuera. Es el rebote del wall jump de salida.
+var outward := Vector3.ZERO
+## Direccion del recorrido del filo (horizontal, perpendicular a `outward`).
+var tangent := Vector3.ZERO
+## Cuerpo del que cuelga el jugador. Si desaparece, el agarre se suelta.
+var collider: Node3D
+
+## Una sola esfera para todos los chequeos de espacio libre: el sondeo corre varias veces por frame
+## y no hay razon para alocar una forma nueva en cada consulta.
+static var _clearance_shape := SphereShape3D.new()
+
+func inward() -> Vector3:
+	return -outward
+
+## Pose colgada: bajo el filo y separado de la pared para que la capsula no quede metida adentro.
+func hang_position(tuning: ArmTuning) -> Vector3:
+	return anchor + outward * tuning.ledge_hang_wall_clearance + Vector3.DOWN * tuning.ledge_hang_drop
+
+## Donde flota el circulo de lock-on: despegado de la pared lo justo para no hacer z-fighting.
+func marker_position(tuning: ArmTuning) -> Vector3:
+	return anchor + outward * tuning.ledge_marker_outward_offset + Vector3.UP * 0.08
+
+## Destino de la trepada: arriba del filo y hacia adentro de la plataforma.
+func climb_position(tuning: ArmTuning) -> Vector3:
+	return anchor + inward() * tuning.ledge_climb_forward + Vector3.UP * tuning.ledge_climb_up
+
+## El stick apunta contra la pared lo suficiente como para que el salto trepe en vez de rebotar.
+func wants_climb(aim: Vector3, tuning: ArmTuning) -> bool:
+	if aim.length_squared() < 0.0001:
+		return false
+	var planar := Vector3(aim.x, 0.0, aim.z)
+	if planar.length_squared() < 0.0001:
+		return false
+	return planar.normalized().dot(inward()) >= tuning.ledge_climb_input_threshold
+
+## Paso lateral del shimmy: vuelve a sondear el filo `distance` metros mas alla sobre la tangente.
+## Devuelve null cuando ahi ya no hay borde — ESE es el extremo del recorrido, y por eso no hace
+## falta que nadie declare cuanto mide. Un filo que dobla se sigue mientras el giro entre en
+## `ledge_shimmy_max_turn_degrees`; mas que eso es otra pared, no la misma cornisa.
+func step_along(space: PhysicsDirectSpaceState3D, distance: float, tuning: ArmTuning,
+		exclude: Array[RID]) -> LedgeProbe:
+	if is_zero_approx(distance):
+		return self
+	var candidate := anchor + tangent * distance
+	var found := probe_at(space, candidate, outward, tuning, exclude)
+	if found == null:
+		return null
+	if found.outward.dot(outward) < cos(deg_to_rad(tuning.ledge_shimmy_max_turn_degrees)):
+		return null
+	# Continuidad de signo: al doblar una esquina la tangente nueva podria salir invertida y el
+	# shimmy se leeria como que el stick cambia de sentido solo.
+	if found.tangent.dot(tangent) < 0.0:
+		found.tangent = -found.tangent
+	return found
+
+## Barrido del lock-on: abanico de rayos dentro del cono de mira del brazo. Gana el filo mas
+## centrado, igual que hacia la version por nodos. Devuelve null si no hay ninguno.
+static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
+	var space := player.get_world_3d().direct_space_state
+	var exclude: Array[RID] = [player.get_rid()]
+	var forward := player.forward()
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return null
+	forward = forward.normalized()
+	var feet := player.global_position
+	var best: LedgeProbe = null
+	var best_angle := INF
+	var rays := maxi(1, tuning.ledge_scan_rays)
+	for index in range(rays):
+		# Abanico simetrico: el rayo 0 es el centro, los demas se abren de a pares hacia los lados.
+		var offset := 0.0
+		if rays > 1:
+			offset = (float(index) / float(rays - 1) * 2.0 - 1.0) * tuning.ledge_lock_half_angle
+		var direction := forward.rotated(Vector3.UP, deg_to_rad(offset))
+		var found := probe_forward(space, feet, direction, tuning, exclude)
+		if found == null:
+			continue
+		var to := found.anchor - feet
+		var horizontal := Vector3(to.x, 0.0, to.z)
+		if horizontal.length_squared() < 0.0001 or to.length() > tuning.ledge_lock_max_range:
+			continue
+		var vertical_angle := absf(rad_to_deg(atan2(to.y, horizontal.length())))
+		if vertical_angle > tuning.ledge_lock_vertical_half_angle:
+			continue
+		var angle := rad_to_deg(forward.angle_to(horizontal))
+		if angle < best_angle:
+			best = found
+			best_angle = angle
+	return best
+
+## Busca un filo mirando hacia `direction` desde los pies. Muestrea varias alturas porque un solo
+## rayo solo encuentra las paredes que existen a ESA altura: un escalon bajo y una cornisa alta
+## necesitan origenes distintos.
+static func probe_forward(space: PhysicsDirectSpaceState3D, feet: Vector3, direction: Vector3,
+		tuning: ArmTuning, exclude: Array[RID]) -> LedgeProbe:
+	var samples := maxi(1, tuning.ledge_probe_samples)
+	for index in range(samples):
+		var weight := float(index) / float(maxi(1, samples - 1)) if samples > 1 else 0.0
+		var height: float = lerpf(tuning.ledge_probe_min_height, tuning.ledge_probe_max_height, weight)
+		var origin := feet + Vector3.UP * height
+		var hit := space.intersect_ray(_ray(origin, origin + direction * tuning.ledge_lock_max_range,
+				exclude))
+		if hit.is_empty():
+			continue
+		var found := _resolve_lip(space, hit, feet.y + tuning.ledge_probe_min_height,
+				feet.y + tuning.ledge_probe_max_height, tuning, exclude)
+		if found != null:
+			return found
+	return null
+
+## Re-sondea el filo alrededor de `near`, con la pared mirando hacia `outward_hint`. Es lo que usa
+## el shimmy: el rayo de pared sale de AFUERA hacia adentro, a la altura del cuelgue, para que la
+## misma cara se vuelva a encontrar aunque el filo haya subido o bajado un poco.
+static func probe_at(space: PhysicsDirectSpaceState3D, near: Vector3, outward_hint: Vector3,
+		tuning: ArmTuning, exclude: Array[RID]) -> LedgeProbe:
+	var back: float = tuning.ledge_probe_back_distance
+	var origin: Vector3 = near + outward_hint * back + Vector3.DOWN * (tuning.ledge_hang_drop * 0.5)
+	var hit := space.intersect_ray(_ray(origin, origin - outward_hint * (back * 2.0), exclude))
+	if hit.is_empty():
+		return null
+	# La banda se mide contra el filo que se venia siguiendo y NO contra el jugador: el shimmy no
+	# puede invalidarse porque el cuerpo colgado esta mas abajo que al engancharse. La tolerancia es
+	# cuanto puede subir o bajar el filo de un paso al otro — es lo que deja recorrer una cornisa
+	# escalonada sin soltarse, y lo que corta cuando el paso siguiente es otra altura distinta.
+	return _resolve_lip(space, hit, near.y - tuning.ledge_shimmy_height_tolerance,
+			near.y + tuning.ledge_shimmy_height_tolerance, tuning, exclude)
+
+## De un impacto contra una pared al filo de arriba. Aca vive la definicion de borde valido:
+## pared vertical, tope plano dentro de la banda, cara donde colgarse y hueco para el cuerpo.
+static func _resolve_lip(space: PhysicsDirectSpaceState3D, wall_hit: Dictionary, min_y: float,
+		max_y: float, tuning: ArmTuning, exclude: Array[RID]) -> LedgeProbe:
+	var normal: Vector3 = wall_hit.get("normal", Vector3.ZERO)
+	if absf(normal.y) > 0.2:
+		return null  # piso o techo: el mismo filtro de pared que usa el wall slide
+	normal.y = 0.0
+	if normal.length_squared() < 0.0001:
+		return null
+	var wall_outward: Vector3 = normal.normalized()
+	var wall_point: Vector3 = wall_hit.get("position", Vector3.ZERO)
+
+	# Rayo del filo: desde encima de la banda hacia abajo, corrido adentro de la pared.
+	var top_start: Vector3 = wall_point - wall_outward * tuning.ledge_lip_depth
+	top_start.y = max_y + tuning.ledge_lip_probe_margin
+	var top_end: Vector3 = top_start
+	top_end.y = wall_point.y
+	var top_hit := space.intersect_ray(_ray(top_start, top_end, exclude))
+	if top_hit.is_empty():
+		return null
+	var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO)
+	if top_normal.y < tuning.ledge_top_min_flatness:
+		return null  # el tope es una rampa o una arista: no hay donde apoyar las manos
+	var top_y: float = (top_hit.get("position", Vector3.ZERO) as Vector3).y
+	if top_y < min_y or top_y > max_y:
+		return null
+
+	var probe := LedgeProbe.new()
+	probe.anchor = Vector3(wall_point.x, top_y, wall_point.z)
+	probe.outward = wall_outward
+	probe.tangent = Vector3.UP.cross(wall_outward).normalized()
+	probe.collider = wall_hit.get("collider") as Node3D
+	if not probe._has_hanging_wall(space, tuning, exclude):
+		return null
+	if not probe._has_body_clearance(space, tuning, exclude):
+		return null
+	return probe
+
+## Bajo el filo tiene que seguir habiendo pared: sin eso no es una cornisa, es el canto de una
+## repisa flotante y el cuerpo quedaria colgado del aire.
+func _has_hanging_wall(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
+		exclude: Array[RID]) -> bool:
+	var depth: float = tuning.ledge_hang_drop * 0.6
+	var origin: Vector3 = anchor + outward * tuning.ledge_probe_back_distance + Vector3.DOWN * depth
+	var hit := space.intersect_ray(_ray(origin,
+			origin - outward * (tuning.ledge_probe_back_distance * 2.0), exclude))
+	return not hit.is_empty()
+
+## La pose colgada tiene que estar libre. El agarre mueve `global_position` a mano (no colisiona),
+## asi que si esto no se chequea aca el jugador se mete dentro de la geometria.
+func _has_body_clearance(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
+		exclude: Array[RID]) -> bool:
+	_clearance_shape.radius = tuning.ledge_clearance_radius
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = _clearance_shape
+	params.transform = Transform3D(Basis.IDENTITY, hang_position(tuning) + Vector3.UP * tuning.ledge_clearance_radius)
+	params.collision_mask = World.LAYER_WORLD
+	params.exclude = exclude
+	return space.intersect_shape(params, 1).is_empty()
+
+static func _ray(from: Vector3, to: Vector3, exclude: Array[RID]) -> PhysicsRayQueryParameters3D:
+	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, exclude)
+	params.hit_back_faces = false
+	return params

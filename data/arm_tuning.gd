@@ -47,19 +47,75 @@ class_name ArmTuning extends Resource
 ## encadenar teletransportes instantaneos entre bloques verdes seguidos.
 @export var traversal_cooldown_duration := 1.0
 
-@export_group("Traversal (ledges)")
-## Alcance 3D maximo para marcar el punto mas cercano de un ArmLedge.
+@export_group("Ledges: lock-on")
+## Alcance 3D maximo para marcar el borde detectado mas cercano.
 @export_range(0.5, 10.0, 0.1) var ledge_lock_max_range := 3.0
-## Cono horizontal respecto al forward del jugador. Dentro del rango gana el ledge mas centrado.
+## Cono horizontal respecto al forward del jugador. Dentro del rango gana el borde mas centrado.
 @export_range(1.0, 90.0, 1.0) var ledge_lock_half_angle := 38.0
 ## Cono vertical respecto al plano horizontal para evitar marcar bordes fuera de la mirada.
 @export_range(1.0, 90.0, 1.0) var ledge_lock_vertical_half_angle := 45.0
+## Rayos del abanico que barre el cono. Mas rayos = bordes angostos mas faciles de enganchar,
+## y mas consultas de fisica por frame. Impares dejan un rayo justo en el centro de la mira.
+@export_range(1, 21, 2) var ledge_scan_rays := 9
 ## Tamano en metros del circulo billboard sobre el punto de agarre seleccionado.
 @export_range(0.1, 2.0, 0.05) var ledge_marker_size := 0.75
 ## Brillo del aro; valores sobre 1 empujan el bloom sin usar una luz real.
 @export_range(0.0, 8.0, 0.1) var ledge_marker_brightness := 2.4
+## Separacion del circulo respecto de la pared para evitar z-fighting sin verlo a traves del mundo.
+@export_range(0.01, 0.5, 0.01) var ledge_marker_outward_offset := 0.12
+
+@export_group("Ledges: que cuenta como borde")
+## Altura minima del filo sobre los pies del jugador. Sube esto para que los escalones bajos dejen
+## de ofrecerse como cornisa.
+@export_range(0.1, 4.0, 0.05) var ledge_probe_min_height := 0.9
+## Altura maxima del filo sobre los pies. Un muro mas alto que esto no es un borde agarrable: es
+## pared, y le toca al wall slide.
+@export_range(0.2, 6.0, 0.05) var ledge_probe_max_height := 2.4
+## Alturas distintas que se prueban entre el minimo y el maximo. Un solo rayo solo encuentra las
+## paredes que existen a ESA altura; mas muestras encuentran mas filos y cuestan mas.
+@export_range(1, 12, 1) var ledge_probe_samples := 5
+## Cuanto se mete el rayo del filo adentro de la pared para buscar el tope. Demasiado poco roza la
+## arista y falla; demasiado se pasa al otro lado de una repisa fina.
+@export_range(0.02, 1.0, 0.01) var ledge_lip_depth := 0.25
+## Margen extra por encima de la banda desde donde arranca el rayo del filo.
+@export_range(0.05, 2.0, 0.05) var ledge_lip_probe_margin := 0.5
+## Cuan plano tiene que ser el tope (componente Y de su normal, 1 = horizontal perfecto). Sube esto
+## para que las rampas y los techos inclinados dejen de contar como cornisa.
+@export_range(0.0, 1.0, 0.01) var ledge_top_min_flatness := 0.7
+## Cuanto se aleja de la pared el origen de los rayos que la re-buscan desde afuera (shimmy y
+## chequeo de cara colgante).
+@export_range(0.1, 2.0, 0.05) var ledge_probe_back_distance := 0.6
+## Radio de la esfera que verifica que la pose colgada este libre. El agarre mueve el cuerpo a mano
+## y no colisiona: sin este chequeo el jugador se mete dentro de la geometria.
+@export_range(0.05, 1.0, 0.05) var ledge_clearance_radius := 0.35
+
+@export_group("Ledges: cuelgue y recorrido")
+## Metros por debajo del filo donde queda el cuerpo al colgarse.
+@export_range(0.1, 3.0, 0.05) var ledge_hang_drop := 1.1
+## Separacion hacia afuera de la pared para que la capsula no quede metida en la geometria.
+@export_range(0.0, 2.0, 0.05) var ledge_hang_wall_clearance := 0.45
+## Velocidad del desplazamiento lateral sobre el borde, en metros por segundo.
+@export_range(0.1, 20.0, 0.1) var ledge_traverse_speed := 4.0
+## Duracion del viaje inicial desde donde estaba el jugador hasta la pose colgada.
+@export_range(0.01, 1.0, 0.01) var ledge_snap_duration := 0.12
+## Cuanto puede DOBLAR el filo de un paso del shimmy al siguiente. Mas grados = las esquinas se
+## siguen solas; menos = una esquina corta el recorrido como si fuera un extremo.
+@export_range(0.0, 89.0, 1.0) var ledge_shimmy_max_turn_degrees := 60.0
+## Cuanto puede SUBIR o BAJAR el filo de un paso al siguiente. Es lo que deja recorrer una cornisa
+## escalonada sin soltarse.
+@export_range(0.01, 1.0, 0.01) var ledge_shimmy_height_tolerance := 0.35
 ## Porcentaje de la potencia maxima de wall jump usado al saltar desde el ledge sin trepar.
 @export_range(0.0, 100.0, 1.0) var ledge_wall_jump_power_percent := 80.0
+
+@export_group("Ledges: trepada")
+## Cuanto debe apuntar el stick hacia la pared para que el salto trepe en vez de rebotar.
+@export_range(0.0, 1.0, 0.05) var ledge_climb_input_threshold := 0.35
+## Metros hacia adentro de la plataforma donde aterriza la trepada.
+@export_range(0.1, 3.0, 0.05) var ledge_climb_forward := 0.85
+## Metros por encima del filo donde aterriza la trepada.
+@export_range(0.0, 2.0, 0.05) var ledge_climb_up := 0.15
+## Duracion de la trepada corta desde el cuelgue hasta arriba.
+@export_range(0.05, 1.0, 0.01) var ledge_climb_duration := 0.22
 
 @export_group("VFX")
 ## Efecto que vive permanentemente sobre el hombro izquierdo Y que aparece en cada impacto del

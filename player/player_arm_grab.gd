@@ -12,8 +12,9 @@ class_name PlayerArmGrab extends Node
 ##   posicion congelada: si el agarre viaja, el jugador viaja con el, columpiandose.
 ## - ORBIT: girando alrededor del eje de un tubo. Con presupuesto de angulo infinito son las vueltas
 ##   de gimnasta (ArmSpinBar); con presupuesto fijo es la curva que te escupe sola (ArmCurvePrism).
-## - LEDGE: colgado de una cornisa lineal (ArmLedge), con desplazamiento lateral, trepada al final
-##   o wall jump direccional. LEDGE_CLIMB conserva la autoridad durante la subida corta.
+## - LEDGE: colgado de un borde DETECTADO en la geometria del nivel (ver LedgeProbe; no hay nodos
+##   colocados a mano), con desplazamiento lateral, trepada o wall jump direccional. LEDGE_CLIMB
+##   conserva la autoridad durante la subida corta.
 ##
 ## Salidas: saltar (HANG y el spin) o automatica al terminar el angulo (la curva). Saltar desde un
 ## agarre rinde el salto de piso completo (ver Player.jump_from_support), pero conserva los recursos
@@ -101,8 +102,9 @@ var _spin_max_speed := 0.0
 var _spin_reference_speed := 0.0
 
 # --- LEDGE ---
-var _ledge: ArmLedge
-var _ledge_progress := 0.0
+## Lectura del borde de ESTE frame: no es un nodo, se re-sondea a cada paso del shimmy. El nodo del
+## que cuelga el jugador (para `is_instance_valid`) es `_point`, el collider de la pared.
+var _ledge: LedgeProbe
 var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
 var _ledge_climb_elapsed := 0.0
@@ -253,15 +255,14 @@ func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_
 
 ## Engancha el punto mas cercano del tramo y viaja rapido hasta la pose de cuelgue. Desde ahi el
 ## stick recorre el eje del ledge; PlayerArmGrab sigue siendo autoridad total igual que hang/orbit.
-func grab_ledge(ledge: ArmLedge) -> void:
-	if _player == null or ledge == null:
+func grab_ledge(ledge: LedgeProbe) -> void:
+	if _player == null or ledge == null or ledge.collider == null:
 		return
-	_begin(ledge, Mode.LEDGE, Exit.JUMP)
+	_begin(ledge.collider, Mode.LEDGE, Exit.JUMP)
 	_ledge = ledge
-	_ledge_progress = ledge.closest_progress(_player.global_position)
 	_snap_from = _player.global_position
 	_snap_elapsed = 0.0
-	_snap_duration = maxf(0.0, ledge.snap_duration)
+	_snap_duration = maxf(0.0, _player.arm.tuning.ledge_snap_duration)
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
@@ -332,8 +333,8 @@ func _update_tether() -> void:
 	var origin := _center
 	if _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		origin = _hang_pivot.global_position
-	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB) and is_instance_valid(_ledge):
-		origin = _ledge.anchor_at(_ledge_progress)
+	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB) and _ledge != null:
+		origin = _ledge.anchor
 	var target := _player.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
 	_tether.update_tether(origin, target, 1.0)
 
@@ -389,17 +390,23 @@ func _advance_swing(delta: float) -> void:
 func _rope_length() -> float:
 	return maxf(0.05, _rest_offset.length())
 
-## Recorre el borde usando la proyeccion del input de camara sobre su tangente. La posicion queda
-## clampeada entre puntas; el propio ArmLedge decide velocidad, pose y margen de extremo.
+## Recorre el borde proyectando el input de camara sobre su tangente. Sin largo declarado: cada paso
+## vuelve a sondear el filo un poco mas alla (`LedgeProbe.step_along`), asi que el recorrido sigue las
+## esquinas y los escalones de la geometria real. Cuando el sondeo falla, ese punto ES el extremo:
+## el cuerpo simplemente no avanza mas, sin margen que configurar.
 func _tick_ledge(delta: float) -> void:
-	if not is_instance_valid(_ledge):
+	if _ledge == null:
 		release()
 		return
+	var tuning: ArmTuning = _player.arm.tuning
 	var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
 	if _snap_elapsed >= _snap_duration and aim.length_squared() > 0.0001:
-		_ledge_progress += aim.normalized().dot(_ledge.tangent()) * _ledge.traverse_speed * delta
-		_ledge_progress = _ledge.closest_progress(_ledge.anchor_at(_ledge_progress))
-	var target := _ledge.hang_position(_ledge_progress)
+		var step := aim.normalized().dot(_ledge.tangent) * tuning.ledge_traverse_speed * delta
+		var moved := _ledge.step_along(_player.get_world_3d().direct_space_state, step, tuning,
+				[_player.get_rid()])
+		if moved != null:
+			_ledge = moved
+	var target := _ledge.hang_position(tuning)
 	_snap_elapsed += delta
 	if _snap_duration > 0.0 and _snap_elapsed < _snap_duration:
 		target = _snap_from.lerp(target, _snap_elapsed / _snap_duration)
@@ -411,12 +418,12 @@ func _start_ledge_climb() -> void:
 	_mode = Mode.LEDGE_CLIMB
 	_exit = Exit.AUTO
 	_ledge_climb_from = _player.global_position
-	_ledge_climb_to = _ledge.climb_position(_ledge_progress)
+	_ledge_climb_to = _ledge.climb_position(_player.arm.tuning)
 	_ledge_climb_elapsed = 0.0
-	_ledge_climb_duration = maxf(0.01, _ledge.climb_duration)
+	_ledge_climb_duration = maxf(0.01, _player.arm.tuning.ledge_climb_duration)
 
 func _tick_ledge_climb(delta: float) -> void:
-	if not is_instance_valid(_ledge):
+	if _ledge == null:
 		release()
 		return
 	_ledge_climb_elapsed += delta
@@ -554,10 +561,13 @@ func release_into_jump() -> bool:
 		return false
 	if _mode == Mode.LEDGE:
 		var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
-		if _ledge.wants_climb(_ledge_progress, aim):
+		# Se trepa desde CUALQUIER punto del borde, no solo desde una punta: sin largo declarado no
+		# existe un "final del recorrido" al que el jugador pueda apuntar. Lo que decide es el stick
+		# contra la pared, que es lo que el jugador ya hace para trepar.
+		if _ledge.wants_climb(aim, _player.arm.tuning):
 			_start_ledge_climb()
 			return true
-		var ledge_outward := _ledge.outward()
+		var ledge_outward := _ledge.outward
 		release()
 		_player.wall_slide.launch_from_support(ledge_outward, aim,
 				_player.arm.tuning.ledge_wall_jump_power_percent)

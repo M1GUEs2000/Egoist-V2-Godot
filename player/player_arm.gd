@@ -13,8 +13,9 @@ class_name PlayerArm extends Node
 ## - Interaccion: si no hay enemigo pero el jugador esta dentro del AREA de un objeto interactuable
 ##   (fucsia, `ArmInteractable`), lo marca y el tap lo usa desde donde este parado — el brazo va y
 ##   vuelve, no hay viaje ni cargas gastadas. El cooldown lo pone el objeto, no el brazo.
-## - Ledge: si no hay enemigo ni objeto en area, marca la cornisa visible mas centrada dentro de
-##   3 m. El tap acerca al jugador, lo deja colgado y conserva el tether durante el recorrido.
+## - Ledge: si no hay enemigo ni objeto en area, marca el borde mas centrado dentro de 3 m. Los
+##   bordes NO se colocan a mano: se detectan en la geometria del nivel (ver LedgeProbe). El tap
+##   acerca al jugador, lo deja colgado y conserva el tether durante el recorrido.
 ## - Traversal: si tampoco hay cornisa, marca el bloque de dash (verde) mas cercano en su propio
 ##   cono/rango (`tuning.traversal_lock_*`) y, al tap, teletransporta al jugador encima y lo activa.
 ##   No gasta tap ni entra en el cooldown de combate, pero tiene su propio cooldown corto.
@@ -93,7 +94,7 @@ func _process(_delta: float) -> void:
 	var ledge := _nearest_ledge()
 	if ledge != null:
 		_ledge_marker.visible = true
-		_ledge_marker.global_position = ledge.marker_position(_player.global_position)
+		_ledge_marker.global_position = ledge.marker_position(tuning)
 		return
 	var block := _nearest_dash_block()
 	if block != null:
@@ -368,42 +369,15 @@ func _use_interactable(interactable: ArmInteractable) -> void:
 		return  # en cooldown: el apreton no hace nada
 	_spawn_hit_vfx_at(interactable, interactable.activation_point())
 
-func _grab_ledge(ledge: ArmLedge) -> void:
-	var impact_point := ledge.closest_anchor(_player.global_position)
+func _grab_ledge(ledge: LedgeProbe) -> void:
 	_player.arm_grab.grab_ledge(ledge)
-	_spawn_hit_vfx_at(ledge, impact_point)
+	_spawn_hit_vfx_at(ledge.collider, ledge.anchor)
 
-## Ledge mas centrado hacia donde mira el jugador, siempre dentro del rango 3D. A diferencia de
-## ArmInteractable, el rango y el cono pertenecen al Brazo: la pieza solo describe el recorrido.
-func _nearest_ledge() -> ArmLedge:
-	var forward := _player.forward()
-	var best: ArmLedge = null
-	var best_angle := INF
-	var best_distance := INF
-	for node in get_tree().get_nodes_in_group("arm_ledge"):
-		var ledge := node as ArmLedge
-		if ledge == null or not ledge.is_visible_in_tree():
-			continue
-		var to := ledge.closest_anchor(_player.global_position) - _player.global_position
-		var distance := to.length()
-		if distance < 0.01 or distance > tuning.ledge_lock_max_range:
-			continue
-		var horizontal := Vector3(to.x, 0.0, to.z)
-		var horizontal_distance := horizontal.length()
-		if horizontal_distance < 0.01:
-			continue
-		var horizontal_angle := rad_to_deg(forward.angle_to(horizontal))
-		if horizontal_angle > tuning.ledge_lock_half_angle:
-			continue
-		var vertical_angle := absf(rad_to_deg(atan2(to.y, horizontal_distance)))
-		if vertical_angle > tuning.ledge_lock_vertical_half_angle:
-			continue
-		if horizontal_angle < best_angle or (is_equal_approx(horizontal_angle, best_angle) \
-				and distance < best_distance):
-			best = ledge
-			best_angle = horizontal_angle
-			best_distance = distance
-	return best
+## Borde mas centrado hacia donde mira el jugador, dentro del rango 3D. NO hay nodos colocados a
+## mano: `LedgeProbe` lee la geometria del nivel, asi que cualquier filo del mundo es agarrable sin
+## que nadie lo declare. El rango y el cono siguen siendo del Brazo (`ledge_lock_*`).
+func _nearest_ledge() -> LedgeProbe:
+	return LedgeProbe.scan(_player, tuning)
 
 ## Bloque de dash (verde) más cercano dentro del cono/rango propio del brazo para traversal
 ## (`tuning.traversal_lock_*`, separado del rango de combate para no atarlos entre sí).
