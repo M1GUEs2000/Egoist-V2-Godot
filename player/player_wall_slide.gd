@@ -1,7 +1,26 @@
 class_name PlayerWallSlide extends Node
 ## Deslizamiento de pared por momentum: requiere input hacia la pared y contacto real.
 
-var is_sliding := false
+## Las fases del slide, mutuamente excluyentes. Antes vivian como tres booleanos sueltos
+## (`is_sliding`, `_falling`, `is_impulsing`) que en la practica solo formaban estas cuatro
+## combinaciones de las ocho que el tipo permitia: el enum vuelve imposibles las otras cuatro
+## (impulsar sin enganche, caer sin enganche) y junta las transiciones en un puñado de lugares
+## en vez de tres flags mutando por separado en media docena de funciones.
+enum Phase {
+	NONE,  ## Sin enganche.
+	RAMP,  ## Fase 1: acelera hacia el techo y la pared SOSTIENE (la gravedad no corre).
+	FALLING,  ## Fase 2: toco el techo o freno; corre la gravedad y la rapidez se drena.
+	IMPULSING,  ## Carril Wall Impulse: manda entero y la rampa no interviene.
+}
+
+## Fase actual. Se lee desde afuera (animacion, camara, probes); las transiciones son de adentro.
+var phase := Phase.NONE
+## True en cualquier fase con enganche vivo. Sigue existiendo como propiedad porque medio proyecto
+## la lee (camara, sprint, Player, Brazo, probes) y su significado no cambio: solo cambio quien la
+## respalda. Es de SOLO LECTURA — para forzarla, mover `phase`.
+var is_sliding: bool:
+	get:
+		return phase != Phase.NONE
 var wall_normal := Vector3.ZERO
 ## True cuando se cumplen TODAS las condiciones del enganche menos apretar el botón: pared válida,
 ## en el aire, empuje real contra ella y sin cooldown. Es lo que lee la animación — la pose contra
@@ -11,8 +30,11 @@ var can_attach := false
 ## Normal de la pared que se está tocando, haya slide o no. Deslizando es la misma que `wall_normal`;
 ## sin slide es lo único que orienta la pose de contacto, porque `wall_normal` solo vive con el slide.
 var contact_normal := Vector3.ZERO
-## True mientras el slide esta usando una WallImpulseSurface y ya capturo direccion.
-var is_impulsing := false
+## True mientras el slide esta usando una WallImpulseSurface y ya capturo direccion. Solo lectura,
+## igual que `is_sliding`.
+var is_impulsing: bool:
+	get:
+		return phase == Phase.IMPULSING
 ## Direccion horizontal fija tomada del primer input tangencial valido en la pared actual.
 var impulse_direction := Vector3.ZERO
 
@@ -35,8 +57,6 @@ var _slide_speed := 0.0
 var _fall_velocity := 0.0
 ## Techo al que apunta la rampa en ESTE enganche (sale del rango final según qué tan rasante llegaste).
 var _slide_final_speed := 0.0
-## False mientras la rampa acelera (la pared te sostiene, no caés); true una vez que tocó el techo.
-var _falling := false
 var _fall_hold_until := -999.0
 var _impulse_velocity := Vector3.ZERO
 var _impulse_surface: WallImpulseSurface
@@ -93,15 +113,21 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 ## y mientras tanto la pared te SOSTIENE: la gravedad no corre (_fall_velocity queda en cero), así
 ## que si el rumbo apunta hacia arriba subís limpio. Al tocar el techo se abre la fase 2.
 func _tick_ramp(delta: float) -> void:
-	if _falling:
+	if phase != Phase.RAMP:
 		return
 	var t := _body.tuning
 	var accel := t.wall_slide_acceleration * _body.sprint_scale(PlayerSprint.WALL_SLIDE_ACCEL)
 	_slide_speed = move_toward(_slide_speed, _slide_final_speed, accel * delta)
 	if _slide_speed >= _slide_final_speed - 0.001:
 		_slide_speed = _slide_final_speed
-		_falling = true
-		_fall_hold_until = World.now() + t.wall_slide_fall_hold_time
+		_open_fall()
+
+## Transicion RAMP → FALLING. La ventana de hold se arma SIEMPRE junto con el cambio de fase: antes
+## los dos lugares que abren la caida (tocar el techo y frenar) repetian el par a mano, y ese par es
+## justo lo que decide si el rebote todavia sale pleno.
+func _open_fall() -> void:
+	phase = Phase.FALLING
+	_fall_hold_until = World.now() + _body.tuning.wall_slide_fall_hold_time
 
 ## FASE 2 — la caída. Arranca la gravedad y el slide NO se corta de golpe: aguanta
 ## `wall_slide_fall_hold_time` al 100% (ahí el wall jump sale pleno) y recién después se drena
@@ -109,7 +135,7 @@ func _tick_ramp(delta: float) -> void:
 ## desplomarse al mínimo en dos frames. Si venías trepando, el mismo drenaje te apaga la subida:
 ## la trepada se agota sola y el arco se da vuelta sin ningún caso especial.
 func _tick_fall(delta: float) -> void:
-	if not _falling:
+	if phase != Phase.FALLING:
 		return
 	var t := _body.tuning
 	# `gravity` ya viene negativa; gravity_scale 1 = caída normal, 0 = no caés.
@@ -130,9 +156,9 @@ func _tick_fall(delta: float) -> void:
 ## normal del muro nuevo y frenaba a fondo sin que el jugador pidiera nada. Contra el rumbo, cada
 ## dirección del stick significa lo mismo en todas las paredes de la cadena.
 ##
-## Frenar CIERRA la rampa (marca `_falling`) aunque no haya llegado al techo. Si no lo hiciera, la
-## fase 1 te seguiría sosteniendo en el aire y frenar te dejaría flotando pegado al muro en vez de
-## caer — justo lo contrario de lo que el freno promete.
+## Frenar CIERRA la rampa (pasa a `Phase.FALLING`) aunque no haya llegado al techo. Si no lo
+## hiciera, la fase 1 te seguiría sosteniendo en el aire y frenar te dejaría flotando pegado al muro
+## en vez de caer — justo lo contrario de lo que el freno promete.
 func _tick_input_brake(input_dir: Vector3, delta: float) -> void:
 	var flat := input_dir
 	flat.y = 0.0
@@ -155,9 +181,8 @@ func _tick_input_brake(input_dir: Vector3, delta: float) -> void:
 		return
 	var authority := (against - edge) / maxf(0.001, 1.0 - edge)
 	_slide_speed = maxf(0.0, _slide_speed - t.wall_slide_brake_back * authority * delta)
-	if not _falling:
-		_falling = true
-		_fall_hold_until = World.now() + t.wall_slide_fall_hold_time
+	if phase == Phase.RAMP:
+		_open_fall()
 
 ## El input solo REDIRIGE el rumbo a lo largo de la pared, con la autoridad de
 ## `wall_slide_steer_control`; la rapidez la manda la rampa (y se la come el freno). Ese es el punto
@@ -279,10 +304,11 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 		return
 
 	var was_sliding := is_sliding
-	is_sliding = true
 	wall_normal = normal
 	_grace_until = World.now() + _body.tuning.wall_slide_release_grace
 	if not was_sliding:
+		# La fase la siembra _begin_slide (RAMP, o FALLING directo si la llegada no dejo rumbo):
+		# es el unico camino de entrada al enganche, asi que no hay un "prender el slide" aparte.
 		_begin_slide(horizontal_velocity)
 		_set_smoke(true)
 	_set_impulse_surface(_find_wall_impulse_surface())
@@ -300,7 +326,13 @@ func _begin_slide(horizontal_velocity: Vector3) -> void:
 	# contra la pared ya no sube — el slide no trepa.
 	var entry := _wall_tangent_vector(horizontal_velocity, wall_normal)
 	var entry_speed := entry.length()
-	_falling = false
+	# Re-sembrar la rampa NO saca del carril: `apply_sprint_boost_entry` puede caer aca con el Wall
+	# Impulse activo (un bloque de sprint pegado a una pared marcada), y ahi la fase la manda el
+	# riel. Los numeros de la rampa se recalculan igual, pero quedan dormidos hasta que el carril
+	# muera con el enganche — que es exactamente lo que pasaba cuando esto eran tres booleanos.
+	var keeps_rail := phase == Phase.IMPULSING
+	if not keeps_rail:
+		phase = Phase.RAMP
 	_fall_hold_until = -999.0
 	_fall_velocity = 0.0
 	if entry_speed <= 0.1:
@@ -309,8 +341,8 @@ func _begin_slide(horizontal_velocity: Vector3) -> void:
 		_slide_direction = Vector3.ZERO
 		_slide_speed = 0.0
 		_slide_final_speed = 0.0
-		_falling = true
-		_fall_hold_until = World.now() + t.wall_slide_fall_hold_time
+		if not keeps_rail:
+			_open_fall()
 		return
 	var frac := clampf(entry_speed / maxf(0.001, t.move_speed), 0.0, 1.0)
 	# El rumbo sale inclinado hacia arriba `wall_slide_start_angle`: es el "poquito para arriba" de
@@ -387,9 +419,8 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	cancel()
 	return true
 
-## Rebote de wall jump desde un apoyo que no es la pared misma: hoy el agarre del Brazo (ver
-## PlayerArmGrab, potencia plena) y el salto de soltarse del ledge grab (ver PlayerLedgeGrabber,
-## `power_percent` recortado). Rapidez y subida salen de los `max` del tuning escalados por
+## Rebote de wall jump desde un apoyo que no es la pared misma: hoy el agarre del Brazo
+## (ver PlayerArmGrab, potencia plena). Rapidez y subida salen de los `max` del tuning escalados por
 ## `power_percent` (con sprint encima), pero el RUMBO lo elige el jugador: `aim` es el stick ya
 ## relativo a camara. Sin stick sale hacia `outward`, la direccion en la que el apoyo sale del muro.
 ##
@@ -473,16 +504,17 @@ func _wall_jump_power_frac(normal: Vector3) -> float:
 	var full := _slide_power_ceiling() \
 			* _body.tuning.wall_slide_wall_jump_full_power_percent * 0.01
 	var speed := 0.0
-	if is_impulsing:
-		# En el carril la rampa del slide está apagada (_slide_speed = 0): la velocidad real es la
-		# del riel. Sin esto el rebote desde un Wall Impulse saldría siempre al mínimo.
-		speed = _impulse_velocity.length()
-	elif is_sliding:
-		speed = _slide_speed
-	else:
-		# Re-agarre: el slide ya se cortó este frame y no hay rampa que leer, así que se cae a la
-		# velocidad real sobre el plano del muro.
-		speed = _along_wall_velocity(normal).length()
+	match phase:
+		Phase.IMPULSING:
+			# En el carril la rampa del slide está apagada (_slide_speed = 0): la velocidad real es la
+			# del riel. Sin esto el rebote desde un Wall Impulse saldría siempre al mínimo.
+			speed = _impulse_velocity.length()
+		Phase.RAMP, Phase.FALLING:
+			speed = _slide_speed
+		_:
+			# Re-agarre: el slide ya se cortó este frame y no hay rampa que leer, así que se cae a la
+			# velocidad real sobre el plano del muro.
+			speed = _along_wall_velocity(normal).length()
 	return clampf(speed / maxf(0.001, full), 0.0, 1.0)
 
 ## Techo AHORA MISMO de la velocidad a lo largo del muro: el destino más alto al que puede llegar la
@@ -513,20 +545,20 @@ func blocks_move_input() -> bool:
 	return _body != null and World.now() < _move_lock_until and not _body.is_on_floor()
 
 func cancel() -> void:
-	is_sliding = false
+	# Una sola linea apaga las tres fases: antes habia que acordarse de bajar is_sliding, _falling
+	# e is_impulsing por separado, y olvidarse de una dejaba un estado imposible.
+	phase = Phase.NONE
 	wall_normal = Vector3.ZERO
 	can_attach = false
 	contact_normal = Vector3.ZERO
 	_slide_direction = Vector3.ZERO
 	_slide_speed = 0.0
 	_slide_final_speed = 0.0
-	_falling = false
 	_fall_hold_until = -999.0
 	_fall_velocity = 0.0
 	impulse_direction = Vector3.ZERO
 	_impulse_velocity = Vector3.ZERO
 	_impulse_tuning = null
-	is_impulsing = false
 	_set_impulse_surface(null)
 	_set_smoke(false)
 	_update_arrow()
@@ -703,10 +735,12 @@ func _set_impulse_surface(surface: WallImpulseSurface) -> void:
 			_impulse_tuning = surface.tuning
 			surface.set_impulse_active(true)
 		return
+	# Solo se llega aca con el carril apagado (el `if is_impulsing` de arriba retorna siempre), asi
+	# que no hay fase que bajar: el `is_impulsing = false` que habia era una escritura muerta que
+	# solo parecia significar algo.
 	impulse_direction = Vector3.ZERO
 	_impulse_velocity = Vector3.ZERO
 	_impulse_tuning = null
-	is_impulsing = false
 
 func _update_wall_impulse(input_dir: Vector3, normal: Vector3, delta: float) -> void:
 	# La pared toma SOLO el primer input que tenga componente a lo largo del muro.
@@ -720,7 +754,7 @@ func _update_wall_impulse(input_dir: Vector3, normal: Vector3, delta: float) -> 
 		if tangent_input.length_squared() < 0.0001:
 			return
 		impulse_direction = tangent_input.normalized()
-		is_impulsing = true
+		phase = Phase.IMPULSING
 		captured_now = true
 		_impulse_tuning = _impulse_surface.tuning
 		# El carril manda: la rampa del slide se apaga para que no curve el rumbo capturado.
