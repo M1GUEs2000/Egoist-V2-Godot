@@ -387,15 +387,16 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	cancel()
 	return true
 
-## Rebote de wall jump a POTENCIA PLENA desde un apoyo que no es la pared misma: hoy el agarre del
-## Brazo (ver PlayerArmGrab). Rapidez y subida son las del rebote pleno (los `max` del tuning, con
-## sprint), pero el RUMBO lo elige el jugador: `aim` es el stick ya relativo a camara. Sin stick sale
-## hacia `outward`, la direccion en la que el apoyo sale del muro.
+## Rebote de wall jump desde un apoyo que no es la pared misma: hoy el agarre del Brazo (ver
+## PlayerArmGrab, potencia plena) y el salto de soltarse del ledge grab (ver PlayerLedgeGrabber,
+## `power_percent` recortado). Rapidez y subida salen de los `max` del tuning escalados por
+## `power_percent` (con sprint encima), pero el RUMBO lo elige el jugador: `aim` es el stick ya
+## relativo a camara. Sin stick sale hacia `outward`, la direccion en la que el apoyo sale del muro.
 ##
 ## No reusa `_wall_jump_velocity` a proposito: ese reparte la salida entre alejarse del muro y seguir
 ## tu rumbo lateral, que es lo correcto deslizando. Colgado de un punto no hay rampa ni rumbo previo,
 ## y esa mezcla terminaba empujando contra la pared en vez de hacia donde apunta el jugador.
-func launch_from_support(outward: Vector3, aim := Vector3.ZERO) -> void:
+func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent := 100.0) -> void:
 	if _body == null:
 		return
 	var normal := outward.normalized() if outward.length_squared() > 0.0001 else Vector3.ZERO
@@ -406,8 +407,9 @@ func launch_from_support(outward: Vector3, aim := Vector3.ZERO) -> void:
 		direction = _body.forward()
 	direction = direction.normalized()
 	var t := _body.tuning
-	var h_speed := t.wall_slide_wall_jump_h_max * _body.sprint_scale(PlayerSprint.WALL_JUMP_H)
-	var v_speed := t.wall_slide_wall_jump_v_max * _body.sprint_scale(PlayerSprint.WALL_JUMP_V)
+	var power_frac := clampf(power_percent, 0.0, 100.0) * 0.01
+	var h_speed := t.wall_slide_wall_jump_h_max * power_frac * _body.sprint_scale(PlayerSprint.WALL_JUMP_H)
+	var v_speed := t.wall_slide_wall_jump_v_max * power_frac * _body.sprint_scale(PlayerSprint.WALL_JUMP_V)
 	_body.set_momentum(direction * h_speed, true)
 	_body.vertical_velocity = v_speed
 	_body.spawn_traversal_bounce_vfx(_body.global_position - direction * 0.35, direction)
@@ -665,7 +667,6 @@ func _find_wall_normal() -> Vector3:
 		if normal.length_squared() >= 0.0001:
 			return normal.normalized()
 	return Vector3.ZERO
-
 func _find_wall_impulse_surface() -> WallImpulseSurface:
 	for index in range(_body.get_slide_collision_count()):
 		var collision := _body.get_slide_collision(index)

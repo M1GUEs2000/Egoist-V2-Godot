@@ -143,4 +143,5 @@ Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27), sobre la base apro
 - [[Momentum y Bump]]
 - [[Camara]]
 - [[Afterimages]] — siluetas mientras desliza; le gana al sprint si se dan los dos
+- [[Ledge Grab y Trepada]] — cada wall slide contra una tapa alcanzable termina en su trepada directa
 - [[Traversal]]

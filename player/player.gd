@@ -82,6 +82,8 @@ var pusher: PlayerPusher
 ## Agarre del Brazo a un punto del mundo (ver ArmGrabPoint). Se instancia por codigo en _ready,
 ## igual que Floater/Mover/Pusher.
 var arm_grab: PlayerArmGrab
+## Agarre automático de cornisas. Se instancia igual que los otros módulos sin escena propia.
+var ledge_grabber: PlayerLedgeGrabber
 @onready var _run_smoke: SmokeStylizedVFX = get_node_or_null("RunSmoke") as SmokeStylizedVFX
 @onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
 ## Puffs one-shot de traversal: la pisada al correr y el polvo del aterrizaje. Opcionales igual que
@@ -151,6 +153,10 @@ func _ready() -> void:
 	arm_grab.name = "ArmGrab"
 	add_child(arm_grab)
 	arm_grab.setup(self)
+	ledge_grabber = PlayerLedgeGrabber.new()
+	ledge_grabber.name = "LedgeGrabber"
+	add_child(ledge_grabber)
+	ledge_grabber.setup(self)
 	dash.setup(self, locomotion, _cancel_controlled_movement)
 	combat.setup(self)
 	arm.setup(self)
@@ -215,6 +221,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# doble salto. Solo si no habia agarre sigue el camino normal.
 		if arm_grab.release_into_jump():
 			return
+		if ledge_grabber.try_climb(locomotion.read_move_input()):
+			return
 		_begin_jump_charge()
 	elif event.is_action_released("jump"):
 		_release_jump_charge()
@@ -247,6 +255,7 @@ func return_to_spawn() -> void:
 	pusher.cancel()
 	floater.cancel_float()
 	arm_grab.release()
+	ledge_grabber.release()
 	_cancel_jump_impulse()
 	_cancel_launch_arc()
 	locomotion.cancel_lunge()
@@ -370,6 +379,15 @@ func _physics_process(delta: float) -> void:
 		_stop_movement_fx()
 		_tick_stunned(delta)
 		return
+	# Colgado de una cornisa: autoridad total sobre el cuerpo mientras espera el salto o trepa.
+	if ledge_grabber.is_grabbing():
+		_stop_movement_fx()
+		wall_slide.cancel()
+		floor_slide.cancel()
+		enemy_bounce.cancel()
+		ledge_grabber.tick(delta)
+		air_state = AirState.GROUNDED if World.on_solid_floor(self) else AirState.AIRBORNE
+		return
 	# Colgado de un punto del Brazo: autoridad total sobre el cuerpo, igual que el Pusher. Se corta
 	# antes de locomocion, gravedad y momentum — el agarre los suspende en vez de pelearlos.
 	if arm_grab.is_grabbing():
@@ -467,6 +485,22 @@ func _physics_process(delta: float) -> void:
 	var before_move := global_position
 	move_and_slide()
 	floor_snap_length = base_snap_length
+	var wall_slide_ledge_normal: Vector3 = (
+			wall_slide.wall_normal if wall_slide.is_sliding else Vector3.ZERO)
+	if ledge_grabber.try_grab(
+			horizontal_with_momentum, wall_slide_ledge_normal, wall_slide.is_sliding):
+		_stop_movement_fx()
+		wall_slide.cancel()
+		floor_slide.cancel()
+		enemy_bounce.cancel()
+		mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
+		floater.cancel_float()
+		locomotion.cancel_lunge()
+		locomotion.set_air_velocity(Vector3.ZERO)
+		bump_velocity = Vector3.ZERO
+		_cancel_jump_impulse()
+		air_state = AirState.AIRBORNE
+		return
 	mover.finish_partial_vertical(before_move)
 	wall_slide.update_after_move(horizontal + bump_velocity)
 	floor_slide.update_after_move(horizontal + bump_velocity, input_dir)
@@ -836,6 +870,7 @@ func _on_dodge() -> void:
 	# el tubo es dueño del recorrido hasta que termina, asi que el dodge se descarta entero.
 	if arm_grab.is_grabbing() and not arm_grab.release_into_dash():
 		return
+	ledge_grabber.release()
 	_cancel_jump_charge()
 	# Golpe casi completo (pasado el umbral): no lo cortamos, se buferea y sale al terminar.
 	# Golpe temprano o sin golpe: dashea ya (cancela el ataque).
@@ -920,6 +955,7 @@ func apply_stun(duration: float = -1.0, mode := PlayerStun.Mode.STILL,
 	_stun_feedback_color = feedback_color if feedback_color.a > 0.0 else tuning.stun_color
 	_dodge_queued = false
 	locomotion.cancel_lunge()
+	ledge_grabber.release()
 	wall_slide.cancel()
 	floor_slide.cancel()
 	enemy_bounce.cancel()
@@ -985,6 +1021,7 @@ func request_mover(settings: MoverSettings) -> void:
 	# dependia de si su .tres arrastraba un `mode = 1` de cuando tenia recorrido real (el paso 2 del
 	# combo aereo de la Espada lo cortaba; el paso 1, identico en efecto, no).
 	if settings.mode == MoverSettings.Mode.TOTAL and not settings.only_floater:
+		ledge_grabber.release()
 		wall_slide.cancel()
 		floor_slide.cancel()
 		enemy_bounce.cancel()
@@ -1035,6 +1072,7 @@ func request_pusher(settings: PushSettings, direction: Vector3) -> void:
 		return
 	_dodge_queued = false
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
+	ledge_grabber.release()
 	wall_slide.cancel()
 	floor_slide.cancel()
 	enemy_bounce.cancel()
