@@ -67,6 +67,22 @@ class_name ArmCurvePrism extends ArmBar
 @export_range(-89.0, 89.0, 1.0) var camera_side_offset_degrees := 70.0
 
 @export_group("Cajas de entrada")
+## Largo de las cajas de entrada sobre el eje X del prisma, en metros del mundo. 0 = usar
+## `bar_length`, para que por defecto el alcance siga exactamente el largo visible de la pieza.
+## Se puede separar por instancia cuando una esquina necesite una hitbox mas corta o mas larga.
+@export_range(0.0, 100.0, 0.01, "or_greater") var entry_hitbox_length := 0.0:
+	set(value):
+		entry_hitbox_length = maxf(0.0, value)
+		if is_node_ready():
+			_apply_bar_length()
+## Ancho de las cajas de entrada sobre el eje Z local del prisma, en metros del mundo. 0 conserva
+## el ancho que trae cada forma de la escena; un valor mayor lo aplica a ambos lados de esta
+## instancia sin cambiar su altura.
+@export_range(0.0, 100.0, 0.01, "or_greater") var entry_hitbox_width := 0.0:
+	set(value):
+		entry_hitbox_width = maxf(0.0, value)
+		if is_node_ready():
+			_apply_bar_length()
 ## Caja de la punta de ATRAS del codo: el jugador que la toca entra por ahi y sale por -Z (la flecha
 ## de la otra punta). Es el Area3D `EntryBack` de la escena; se mueve y se escala a ojo en el editor.
 @export_node_path("Area3D") var entry_area_back := NodePath("EntryBack"):
@@ -124,6 +140,7 @@ const ENTRY_BOX_PREVIEW_NAME := "EntryBoxPreview"
 var _arrow: Node3D
 var _arrow_dirty := false
 var _entry_boxes_dirty := false
+var _entry_shape_local_bases: Dictionary[CollisionShape3D, Basis] = {}
 
 func _ready() -> void:
 	super()
@@ -400,7 +417,7 @@ func _apply_bar_length() -> void:
 	_stretch_entry_area(entry_box(entry_area_back))
 	_stretch_entry_area(entry_box(entry_area_front))
 
-## Deja TODAS las formas del lado midiendo `bar_length` a lo largo del eje. Todas, no solo la
+## Deja TODAS las formas del lado midiendo el largo de hitbox elegido a lo largo del eje. Todas, no solo la
 ## primera: el test de entrada tambien las mira a todas (ver `_touches_area`), asi que una que no se
 ## estirara seria un tramo del prisma sin entrada.
 func _stretch_entry_area(area: Area3D) -> void:
@@ -419,12 +436,12 @@ func _stretch_entry_area(area: Area3D) -> void:
 ## Cual de los tres ejes locales de la forma es el del largo se resuelve por ORIENTACION, igual que
 ## con el mesh, porque las cajas y los cilindros del codo entran rotados distinto.
 func _stretch_shape_along_bar(collision: CollisionShape3D) -> void:
-	var basis := collision.global_basis
-	if basis.x.length_squared() < 0.000001 or basis.y.length_squared() < 0.000001 			or basis.z.length_squared() < 0.000001:
+	var shape_basis := _entry_shape_global_basis(collision)
+	if shape_basis.x.length_squared() < 0.000001 or shape_basis.y.length_squared() < 0.000001 			or shape_basis.z.length_squared() < 0.000001:
 		return
 	var bar_axis := axis()
-	var directions: Array[Vector3] = [basis.x.normalized(), basis.y.normalized(),
-			basis.z.normalized()]
+	var directions: Array[Vector3] = [shape_basis.x.normalized(), shape_basis.y.normalized(),
+			shape_basis.z.normalized()]
 	var index := 0
 	var best := -1.0
 	for i in directions.size():
@@ -435,12 +452,57 @@ func _stretch_shape_along_bar(collision: CollisionShape3D) -> void:
 	var size := _shape_size_along(collision.shape, index)
 	if size < 0.0001:
 		return
-	var stretched := directions[index] * (bar_length / size)
+	var stretched := directions[index] * (_entry_length() / size)
 	match index:
-		0: basis.x = stretched
-		1: basis.y = stretched
-		_: basis.z = stretched
-	collision.global_basis = basis
+		0: shape_basis.x = stretched
+		1: shape_basis.y = stretched
+		_: shape_basis.z = stretched
+	_apply_entry_width(collision.shape, shape_basis, index)
+	collision.global_basis = shape_basis
+
+## La longitud por defecto sigue al cuerpo visible. Cero es deliberado: mantiene compatibles las
+## escenas existentes y deja que el nivel separe la hitbox solo cuando lo necesita.
+func _entry_length() -> float:
+	return entry_hitbox_length if entry_hitbox_length > 0.0 else bar_length
+
+## Reconstruye la base desde el espacio local del `CollisionShape3D`, en vez de reescalar la base
+## ya modificada. Asi cambiar largo/ancho varias veces no acumula escala y rotar el prisma conserva
+## correctamente la orientacion de sus cajas.
+func _entry_shape_global_basis(collision: CollisionShape3D) -> Basis:
+	if not _entry_shape_local_bases.has(collision):
+		_entry_shape_local_bases[collision] = collision.transform.basis
+	var parent := collision.get_parent() as Node3D
+	if parent == null:
+		return collision.global_basis
+	return parent.global_basis * _entry_shape_local_bases[collision]
+
+## Ajusta solamente el eje Z local del prisma, la profundidad de entrada/salida del codo. La altura
+## de cada forma se conserva tal como fue compuesta en la escena. Cero deja intacto el ancho autoral.
+func _apply_entry_width(shape: Shape3D, shape_basis: Basis, length_index: int) -> void:
+	if entry_hitbox_width <= 0.0:
+		return
+	var width_axis := global_basis.z.normalized()
+	var directions: Array[Vector3] = [shape_basis.x.normalized(), shape_basis.y.normalized(),
+			shape_basis.z.normalized()]
+	var width_index := -1
+	var best := -1.0
+	for i in directions.size():
+		if i == length_index:
+			continue
+		var alignment := absf(directions[i].dot(width_axis))
+		if alignment > best:
+			best = alignment
+			width_index = i
+	if width_index < 0:
+		return
+	var size := _shape_size_along(shape, width_index)
+	if size < 0.0001:
+		return
+	var stretched := directions[width_index] * (entry_hitbox_width / size)
+	match width_index:
+		0: shape_basis.x = stretched
+		1: shape_basis.y = stretched
+		_: shape_basis.z = stretched
 
 ## Metros que mide `shape` a lo largo de su propio eje (0 = X, 1 = Y, 2 = Z) SIN contar la escala.
 ## Son las mismas tres formas que sabe medir el test de entrada (ver `_point_touches_shape`);
