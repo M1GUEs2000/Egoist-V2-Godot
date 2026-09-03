@@ -132,49 +132,6 @@ class_name PlayerTuning extends Resource
 ## Lado de cada mota del estallido en metros.
 @export_range(0.01, 0.5, 0.01) var double_jump_burst_size := 0.12
 
-@export_group("Ledge grab")
-## Activa el agarre automático al caer hacia una cornisa válida.
-@export var ledge_grab_enabled := true
-## Fracción de la velocidad planar de llegada que sale de una trepada directa baja.
-@export_range(0.0, 1.0, 0.05) var ledge_auto_climb_momentum_scale := 0.5
-## Duración de la trepada directa de una tapa en la mitad inferior de la cápsula (s).
-@export_range(0.05, 0.5, 0.01) var ledge_auto_climb_duration := 0.14
-## Arco extra sobre la tapa durante esa trepada directa (m).
-@export_range(0.0, 0.6, 0.01) var ledge_auto_climb_arc_height := 0.12
-## Alcance horizontal desde el centro de la hitbox hasta la pared (m).
-@export_range(0.1, 1.5, 0.01) var ledge_grab_forward_probe_distance := 0.55
-## Qué tan vertical debe ser una pared para aceptar el agarre; 0 = vertical exacta.
-@export_range(0.0, 1.0, 0.01) var ledge_grab_max_wall_normal_y := 0.2
-## Margen vertical del raycast que busca la tapa, fuera de la mitad superior de la hitbox (m).
-@export_range(0.01, 0.5, 0.01) var ledge_grab_top_probe_margin := 0.05
-## Penetración horizontal del raycast de superficie dentro de la plataforma (m).
-@export_range(0.01, 1.0, 0.01) var ledge_grab_top_inset := 0.12
-## Inclinación mínima de la superficie superior; 1 = completamente plana hacia arriba.
-@export_range(0.0, 1.0, 0.01) var ledge_grab_min_top_normal_y := 0.7
-## Altura mínima entre la tapa y el suelo bajo ella. A 1 m o menos no se agarra (m).
-@export_range(0.0, 3.0, 0.05) var ledge_grab_min_height_from_ground := 1.0
-## Altura desde la tapa para iniciar el raycast que busca el suelo (m).
-@export_range(0.01, 0.5, 0.01) var ledge_grab_ground_probe_start_offset := 0.05
-## Alcance hacia abajo del raycast que mide la altura de la pared (m).
-@export_range(1.0, 30.0, 0.5) var ledge_grab_ground_probe_depth := 12.0
-## Separación horizontal entre el cuerpo suspendido y la pared (m).
-@export_range(0.1, 1.0, 0.01) var ledge_grab_hang_wall_offset := 0.45
-## Distancia vertical entre los pies del Player y la superficie mientras cuelga (m).
-@export_range(0.1, 3.0, 0.05) var ledge_grab_hang_body_offset := 1.1
-## Duración de la trepada al pulsar salto, en segundos.
-@export_range(0.01, 1.0, 0.01) var ledge_climb_duration := 0.18
-## Cuánto se mete el cuerpo dentro de la plataforma al completar la trepada (m).
-@export_range(0.1, 1.5, 0.01) var ledge_climb_forward_offset := 0.55
-## Elevación de los pies sobre la superficie al acabar la trepada (m).
-@export_range(0.0, 0.5, 0.01) var ledge_climb_body_height := 0.15
-## Rapidez del desplazamiento lateral colgado de una cornisa (m/s).
-@export_range(0.5, 5.0, 0.1) var ledge_shimmy_speed := 2.5
-## Cono, medido desde encarar la pared, dentro del cual pedir salto trepa en vez de saltar
-## alejandose (°). Sin input tambien trepa.
-@export_range(10.0, 90.0, 1.0) var ledge_climb_forward_cone_angle := 60.0
-## Potencia del salto al soltarse con input hacia un lado, como % del wall jump pleno.
-@export_range(0.0, 100.0, 1.0) var ledge_jump_away_power_percent := 80.0
-
 @export_group("Wall slide")
 ## Cuánto vale un toque del botón de wall slide (LT) para engancharse, en segundos. El enganche ya
 ## no es automático: hace falta pedirlo. La ventana existe para no exigir el frame exacto — se puede
