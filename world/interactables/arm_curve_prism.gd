@@ -83,6 +83,14 @@ class_name ArmCurvePrism extends ArmBar
 		entry_hitbox_width = maxf(0.0, value)
 		if is_node_ready():
 			_apply_bar_length()
+## Alto de las cajas de entrada sobre el eje que queda (ni el largo ni el ancho), en metros del
+## mundo. 0 conserva el alto que trae cada forma de la escena; un valor mayor lo aplica creciendo
+## SOLO hacia el lado por el que entra el jugador: la cara pegada al prisma no se mueve.
+@export_range(0.0, 100.0, 0.01, "or_greater") var entry_hitbox_height := 0.0:
+	set(value):
+		entry_hitbox_height = maxf(0.0, value)
+		if is_node_ready():
+			_apply_bar_length()
 ## Caja de la punta de ATRAS del codo: el jugador que la toca entra por ahi y sale por -Z (la flecha
 ## de la otra punta). Es el Area3D `EntryBack` de la escena; se mueve y se escala a ojo en el editor.
 @export_node_path("Area3D") var entry_area_back := NodePath("EntryBack"):
@@ -136,6 +144,9 @@ class_name ArmCurvePrism extends ArmBar
 @export var arrow_segments := 20
 
 const ENTRY_BOX_PREVIEW_NAME := "EntryBoxPreview"
+const ENTRY_AUTHORED_POSITION_META := "arm_prism_authored_position"
+
+
 
 var _arrow: Node3D
 var _arrow_dirty := false
@@ -410,8 +421,9 @@ func _player_body() -> Node3D:
 ## eje: alargar la pieza ensancha por donde se entra. Aca el alcance no es el area redonda sino las
 ## cajas, asi que una pieza mas larga con la caja vieja dejaba medio prisma al que no se llegaba.
 ##
-## Solo se toca el eje del LARGO. Lo que la caja mide de alto y de fondo —cuanto adelanta la entrada,
-## a que altura agarra— es tuning propio de cada lado y se queda como esta.
+## El largo sigue al cuerpo (o a `entry_hitbox_length`); `entry_hitbox_width` y `entry_hitbox_height`
+## pisan el ancho y el alto de la instancia cuando el nivel lo necesita, y el alto ancla su cara
+## interna al prisma. El resto del offset de la caja se queda como lo dejo la escena.
 func _apply_bar_length() -> void:
 	super()
 	_stretch_entry_area(entry_box(entry_area_back))
@@ -457,8 +469,7 @@ func _stretch_shape_along_bar(collision: CollisionShape3D) -> void:
 		0: shape_basis.x = stretched
 		1: shape_basis.y = stretched
 		_: shape_basis.z = stretched
-	_apply_entry_width(collision.shape, shape_basis, index)
-	collision.global_basis = shape_basis
+	collision.global_transform = _apply_entry_cross_section(collision, shape_basis, index)
 
 ## La longitud por defecto sigue al cuerpo visible. Cero es deliberado: mantiene compatibles las
 ## escenas existentes y deja que el nivel separe la hitbox solo cuando lo necesita.
@@ -476,14 +487,26 @@ func _entry_shape_global_basis(collision: CollisionShape3D) -> Basis:
 		return collision.global_basis
 	return parent.global_basis * _entry_shape_local_bases[collision]
 
-## Ajusta solamente el eje Z local del prisma, la profundidad de entrada/salida del codo. La altura
-## de cada forma se conserva tal como fue compuesta en la escena. Cero deja intacto el ancho autoral.
-func _apply_entry_width(shape: Shape3D, shape_basis: Basis, length_index: int) -> void:
-	if entry_hitbox_width <= 0.0:
-		return
-	var width_axis := global_basis.z.normalized()
+## Ajusta la seccion transversal de la caja y devuelve su transform final.
+##
+## El ANCHO va sobre el eje Z local del prisma (la profundidad de entrada/salida del codo) y crece
+## simetrico, como cualquier escala.
+##
+## El ALTO no: la caja crece DESDE EL PRISMA. El borde de adentro queda pegado al eje de la pieza y
+## los metros se cuentan desde ahi hacia el lado por el que entra el jugador, asi que el centro cae
+## exactamente a media altura del prisma. NO se ancla en la cara propia de la caja: varias entran
+## atravesando la pieza (la de EntryBack mide 8.92 con el centro a 3.23, o sea que su cara de abajo
+## arranca por DEBAJO del prisma), y anclar ahi hacia cualquiera de los dos lados hace que el alto
+## crezca desde un borde que no tiene nada que ver con el codo.
+##
+## La cuenta sale entera de la posicion del prisma y del alto pedido — no de donde quedo la caja la
+## pasada anterior — asi que aplicarla mil veces da siempre lo mismo y no hay deriva posible.
+func _apply_entry_cross_section(collision: CollisionShape3D, shape_basis: Basis, length_index: int) -> Transform3D:
+	var origin := collision.global_position
+	var shape := collision.shape
 	var directions: Array[Vector3] = [shape_basis.x.normalized(), shape_basis.y.normalized(),
 			shape_basis.z.normalized()]
+	var width_axis := global_basis.z.normalized()
 	var width_index := -1
 	var best := -1.0
 	for i in directions.size():
@@ -494,15 +517,58 @@ func _apply_entry_width(shape: Shape3D, shape_basis: Basis, length_index: int) -
 			best = alignment
 			width_index = i
 	if width_index < 0:
-		return
-	var size := _shape_size_along(shape, width_index)
+		return Transform3D(shape_basis, origin)
+	shape_basis = _resize_shape_axis(shape, shape_basis, directions, width_index, entry_hitbox_width)
+	var height_index := 3 - length_index - width_index
+	if entry_hitbox_height <= 0.0:
+		# Sin alto propio no se escribe metadata: la escena que nunca toco el knob queda intacta. Si
+		# alguna vez lo uso, el dato ya esta y la caja vuelve exacto a donde la dejo la escena.
+		if collision.has_meta(ENTRY_AUTHORED_POSITION_META):
+			origin = _entry_shape_authored_origin(collision)
+		return Transform3D(shape_basis, origin)
+	if _shape_size_along(shape, height_index) < 0.0001:
+		return Transform3D(shape_basis, origin)
+	var authored := _entry_shape_authored_origin(collision)
+	# Hacia donde se entra: el lado del eje del prisma en el que la escena puso esta caja.
+	var out_dir := directions[height_index]
+	if (authored - global_position).dot(out_dir) < 0.0:
+		out_dir = -out_dir
+	# El borde de adentro arranca en el prisma, asi que el centro va a media altura. Lo perpendicular
+	# al alto (lo que la caja adelanta y su corrimiento lateral) se respeta como esta en la escena.
+	var sideways := authored - global_position
+	sideways -= out_dir * sideways.dot(out_dir)
+	origin = global_position + sideways + out_dir * (entry_hitbox_height * 0.5)
+	shape_basis = _resize_shape_axis(shape, shape_basis, directions, height_index, entry_hitbox_height)
+	return Transform3D(shape_basis, origin)
+
+## La posicion GLOBAL que la escena le dio a la forma, sin el corrimiento que le mete el alto.
+##
+## Se guarda en metadata del NODO y no en un Dictionary del script a proposito: un miembro nuevo de
+## un script `@tool` queda en Nil en las instancias que ya estaban vivas hasta recargar la escena, y
+## desde ahi todo revienta. La metadata sobrevive la recarga en caliente, se captura una sola vez —de
+## los valores autorales, en la primera pasada tras cargar la escena— y despues ya no cambia.
+func _entry_shape_authored_origin(collision: CollisionShape3D) -> Vector3:
+	if not collision.has_meta(ENTRY_AUTHORED_POSITION_META):
+		collision.set_meta(ENTRY_AUTHORED_POSITION_META, collision.position)
+	var local: Vector3 = collision.get_meta(ENTRY_AUTHORED_POSITION_META)
+	var parent := collision.get_parent() as Node3D
+	return parent.global_transform * local if parent != null else local
+
+## Estira el eje `index` de la forma hasta que MIDA `target` metros del mundo, escribiendo sobre la
+## base global igual que el largo. `target` en 0 —o una forma que no mide en ese eje— la deja igual.
+func _resize_shape_axis(shape: Shape3D, shape_basis: Basis, directions: Array[Vector3],
+		index: int, target: float) -> Basis:
+	if target <= 0.0:
+		return shape_basis
+	var size := _shape_size_along(shape, index)
 	if size < 0.0001:
-		return
-	var stretched := directions[width_index] * (entry_hitbox_width / size)
-	match width_index:
+		return shape_basis
+	var stretched := directions[index] * (target / size)
+	match index:
 		0: shape_basis.x = stretched
 		1: shape_basis.y = stretched
 		_: shape_basis.z = stretched
+	return shape_basis
 
 ## Metros que mide `shape` a lo largo de su propio eje (0 = X, 1 = Y, 2 = Z) SIN contar la escala.
 ## Son las mismas tres formas que sabe medir el test de entrada (ver `_point_touches_shape`);
