@@ -81,45 +81,36 @@ slide, el columpio** (ver [[#Columpio desde el wall slide]]).
 La prioridad del tap queda: enemigo -> `ArmInteractable` en area -> borde en cono/rango ->
 bloque verde de traversal.
 
-## Al filo que esta ABAJO no te colgas: le caes encima
+## Al filo que esta ABAJO no te colgas: te empuja
 
 Colgarse es para los filos a los que hay que **subir**. Si el borde esta por debajo tuyo ya lo estas
-sobrevolando, y bajar a colgarte de el para despues trepar es deshacer el camino que ya tenias
-hecho. Asi que ahi el agarre hace otra cosa: el brazo te **empuja en arco** y te deja **parado
-adelante del borde**, sobre la plataforma. Sin cuelgue, sin shimmy y sin trepada — llegaste.
+sobrevolando, y bajar a colgarte para despues trepar deshace el camino que ya tenias hecho.
 
-Lo decide la geometria y no un knob: si el destino de la trepada (`climb_position`, arriba del filo
-y hacia adentro) queda **por debajo de tus pies**, es un filo de abajo y va el arco. Si queda por
-encima, es el cuelgue de siempre.
+Ahi el agarre no es un agarre: es un **empujon**. El brazo te tira UNA vez, en el momento del
+apreton, y desde ahi volas por tu cuenta con la gravedad y el control de siempre. No hay modo, no
+hay autoridad, no hay cuerda y no hay trayecto —por eso tampoco hay tether que dibujar—. Es un
+jalon, no un teleport: **el aterrizaje no esta garantizado**, y quedarse corto o pasarse de largo
+son resultados validos y no bugs.
 
-### El arco sale siempre con el mismo angulo
+Lo decide la geometria y no un knob: si el filo esta por debajo de tus pies, va el empujon; si esta
+por encima, es el cuelgue de siempre.
 
-La salida es a `ledge_hop_angle` grados **hacia arriba**, vengas de donde vengas: es el gesto del
-empujon, no una consecuencia de la distancia. Con el angulo y la gravedad fijos, lo unico que queda
-libre para clavar el destino es la **rapidez**, y sale de despejar el tiro parabolico — un filo
-lejano sale mas fuerte y uno cercano mas suave, pero los dos salen con la misma inclinacion.
+### La fuerza sale de la distancia
 
-El tiro **siempre tiene solucion**: el destino esta por debajo por definicion (es la condicion para
-entrar), asi que la cuenta nunca se queda sin raiz y no hay caso de "no llego" que atender.
-
-La parabola se **evalua**, no se integra: la posicion es una funcion del tiempo transcurrido desde
-la salida, asi que el ultimo frame cae exacto sobre el borde sin acumular deriva.
-
-### El arco no se sostiene y no se corta
-
-Es `Exit.AUTO`, igual que la trepada: **una vez que el empujon salio, salio**. El boton deja de
-importar apenas arranca —no hay que mantenerlo— y ni el salto ni el dodge lo interrumpen. Es lo
-contrario de las dos formas de viajar al filo, y por una razon concreta: cortar el arco a mitad te
-deja tirado en el vacio que acabas de cruzar, sin el borde y sin el piso del que saliste. El
-recorrido es corto de todas formas.
+Sale a `ledge_hop_angle` grados hacia arriba, siempre, vengas de donde vengas: la inclinacion es el
+gesto y no depende de nada. Lo que cambia es la FUERZA, que crece con la distancia al filo — un
+borde lejano jala mas que uno cercano, y eso es lo que hace que se lea como tirar de una cuerda.
 
 | Knob (`ArmTuning`) | Que decide |
 |---|---|
-| `ledge_hop_angle` | Con cuantos grados hacia arriba sale el arco. Fijo, no depende de la distancia. |
-| `ledge_hop_gravity` | La FORMA del arco: mas alta lo aplasta y lo hace tenso, mas baja lo estira y lo hace flotado. La rapidez se recalcula sola, asi que tocarlo no descentra el borde. |
+| `ledge_hop_angle` | Con cuantos grados hacia arriba sale el jalon. Fijo. |
+| `ledge_hop_pull` | Cuanta fuerza por METRO de distancia. Subilo si el jalon no alcanza a cruzar. |
 
-Un filo que cae justo debajo de los pies no tiene distancia horizontal y por lo tanto no tiene arco
-que trazar: ese caso lo atiende el viaje recto de siempre.
+Es una escala **lineal** y no un tiro parabolico apuntado al borde. La cuenta exacta existe y clava
+el aterrizaje, pero clavarlo es justo lo que no se quiere: el empujon es impreciso a proposito.
+
+Un filo que cae justo debajo de los pies no tiene distancia horizontal y por lo tanto no tiene hacia
+donde empujar: ese caso lo atiende el viaje recto de siempre.
 
 ## El viaje al filo, y como se corta
 
@@ -259,11 +250,11 @@ corta el trayecto conservando la direccion:
 | Columpio | Corta el eje: salis por la tangente en la que ibas girando, con el tope de salida puesto si habias saltado. |
 | Viaje recto | `cancel_ledge_snap`: salis con el trayecto puesto como impulso. |
 | **Colgado del filo** | **Nada.** Ya te agarraste; el boton deja de importar. |
-| **Arco al filo de abajo** | **Nada.** Sale entero solo, como la trepada (ver [[#El arco no se sostiene y no se corta]]). |
+| **Empujon al filo de abajo** | **Nada.** Es un impulso instantaneo: cuando soltas ya paso. |
 
 Que el cuelgue NO se sostenga es a proposito: agarrarse es la ejecucion, quedarse agarrado no tiene
-por que cobrar un boton apretado. La trepada tampoco entra — una vez que arranco es automatica, y el
-arco al filo de abajo se comporta igual que ella.
+por que cobrar un boton apretado. La trepada tampoco entra — una vez que arranco es automatica. El
+empujon al filo de abajo no entra por otra razon: no dura, asi que no hay nada que sostener.
 
 ## El recorrido no tiene largo
 
@@ -280,7 +271,7 @@ que el jugador ya hace.
 
 ## Autoridad y salida
 
-`PlayerArmGrab` incorpora `LEDGE`, `LEDGE_CLIMB` y `LEDGE_HOP`; no existe un segundo motor de agarre. Mientras
+`PlayerArmGrab` incorpora `LEDGE` y `LEDGE_CLIMB`; no existe un segundo motor de agarre. Mientras
 uno de esos modos corre, `Player._physics_process` suspende locomocion, gravedad, dash y wall slide
 por el mismo gate que ya usan cuelgue y orbita. El nodo del que se cuelga es el **collider de la
 pared**: si desaparece, el agarre se suelta. Stun y respawn llaman `release()` y cortan el tether.
