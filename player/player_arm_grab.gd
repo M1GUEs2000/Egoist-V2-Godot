@@ -133,6 +133,13 @@ func setup(player: Player) -> void:
 	_tether.configure_arm(tuning)
 	_tether.set_colors(World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION)
 
+## Refresca la cinta cuando NO hay agarre — con uno vivo `tick` ya la actualizó este frame. Existe
+## solo por el columpio al filo, que cuelga de la misma cuerda pero no pasa por `tick`. Lo llama el
+## Brazo cada frame (ver PlayerArm._process).
+func sync_tether() -> void:
+	if _mode == Mode.NONE:
+		_update_tether()
+
 func is_grabbing() -> bool:
 	return _mode != Mode.NONE
 
@@ -337,14 +344,22 @@ func tick(delta: float) -> void:
 ## Dibuja la cinta con las posiciones que el agarre acaba de resolver ESTE frame. El cuelgue nace
 ## del pivote real (que puede viajar con una plataforma); los tubos y prismas nacen del punto del eje
 ## donde el jugador se engancho. Asi la cuerda siempre dice de que objeto estas sostenido.
+##
+## Sin agarre la cinta no siempre se apaga: el columpio al filo vive en PlayerWallSlide y no pasa por
+## acá, pero cuelga de la misma cuerda y tiene que verse igual.
 func _update_tether() -> void:
 	if _tether == null:
 		return
-	if _mode == Mode.NONE or _player == null:
+	if _player == null:
 		_tether.clear_tether()
 		return
 	var origin := _center
-	if _mode == Mode.HANG and is_instance_valid(_hang_pivot):
+	if _mode == Mode.NONE:
+		if not _player.wall_slide.is_ledge_swinging:
+			_tether.clear_tether()
+			return
+		origin = _player.wall_slide.ledge_swing_anchor
+	elif _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		origin = _hang_pivot.global_position
 	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB) and _ledge != null:
 		origin = _ledge.anchor

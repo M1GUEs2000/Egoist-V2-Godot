@@ -110,6 +110,24 @@ class_name ArmTuning extends Resource
 ## Con qué rapidez de entrada el columpio ya cuenta como CORRIENDO y sale al máximo, en metros por
 ## segundo. Por debajo se interpola hacia el mínimo: eso es llegar deslizándose.
 @export_range(1.0, 60.0, 0.5) var ledge_swing_speed_threshold := 14.0
+## Cuanto te quedas CLAVADO contra el muro al saltar del columpio, en segundos. Es la pausa que deja
+## leer el despegue antes de salir disparado: la cuerda ya se tenso, pero todavia no te llevo. En
+## cero el salto sale instantaneo y se pierde el golpe de lectura.
+@export_range(0.0, 2.0, 0.01) var ledge_swing_jump_pause := 1.0
+## Cuanto tenes que PASARTE del filo, en metros horizontales, para que la cuerda se suelte sola. Se
+## mide recien cuando ya estas mas alto que el filo: cruzar su vertical por abajo es el fondo del
+## arco y no cuenta. En cero se suelta apenas cruzas, que corta la vuelta demasiado temprano.
+@export_range(0.0, 4.0, 0.05) var ledge_swing_release_margin := 0.5
+## Angulo con el que salis disparado al soltarte, en grados DESDE LA HORIZONTAL: 0 sale recto, -30
+## sale un poco picando hacia abajo, positivo sale hacia arriba. Solo manda si llegaste ahi usando el
+## salto — sin salto la salida sigue siendo la tangente cruda del arco, que es la de siempre.
+##
+## Se fija el angulo y NO la direccion: el rumbo horizontal lo sigue eligiendo el arco, esto solo
+## decide cuanto sube o baja. Asi el columpio manda hacia donde salis y el tuning con que inclinacion.
+@export_range(-90.0, 90.0, 1.0) var ledge_swing_exit_angle := 0.0
+## Techo de la rapidez de salida del salto, en metros por segundo. El arco puede juntar mucho mas de
+## lo que conviene soltar: esto lo recorta al salir sin tocar el vuelo mientras seguis colgado.
+@export_range(1.0, 80.0, 0.5) var ledge_swing_exit_speed_max := 30.0
 ## Cuanto puede DOBLAR el filo de un paso del shimmy al siguiente. Mas grados = las esquinas se
 ## siguen solas; menos = una esquina corta el recorrido como si fuera un extremo.
 @export_range(0.0, 89.0, 1.0) var ledge_shimmy_max_turn_degrees := 60.0

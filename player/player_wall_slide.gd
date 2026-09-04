@@ -18,9 +18,15 @@ var phase := Phase.NONE
 ## True en cualquier fase con enganche vivo. Sigue existiendo como propiedad porque medio proyecto
 ## la lee (camara, sprint, Player, Brazo, probes) y su significado no cambio: solo cambio quien la
 ## respalda. Es de SOLO LECTURA — para forzarla, mover `phase`.
+##
+## EXCEPCIÓN: saltar del columpio te despega del muro, y ahí adentro la maquinaria sigue corriendo
+## (el arco vive en `phase`) pero hacia afuera ya NO estás deslizando: estás en el aire colgado de
+## una cuerda. Todo lo que consulta esto —cámara, sprint, animación, sangrado de momentum— tiene que
+## verte aéreo. Adentro de este script se pregunta por `phase` cuando lo que importa es si la
+## maquinaria está viva.
 var is_sliding: bool:
 	get:
-		return phase != Phase.NONE
+		return phase != Phase.NONE and not _swing_free
 var wall_normal := Vector3.ZERO
 ## True cuando se cumplen TODAS las condiciones del enganche menos apretar el botón: pared válida,
 ## en el aire, empuje real contra ella y sin cooldown. Es lo que lee la animación — la pose contra
@@ -40,6 +46,12 @@ var is_impulsing: bool:
 var is_ledge_swinging: bool:
 	get:
 		return _swing_ledge != null
+
+## Punto del que cuelga la cuerda mientras dura el columpio. Solo lectura: lo mira el tether del
+## Brazo para dibujar de dónde estás sostenido (el arco no es un agarre, pero se ve como uno).
+var ledge_swing_anchor: Vector3:
+	get:
+		return _swing_center
 ## Direccion horizontal fija tomada del primer input tangencial valido en la pared actual.
 var impulse_direction := Vector3.ZERO
 
@@ -68,6 +80,23 @@ var _swing_ledge: LedgeProbe
 var _swing_center := Vector3.ZERO
 ## Piso de rapidez del columpio: lo que la cuerda sostiene mientras estés POR DEBAJO del filo.
 var _swing_speed := 0.0
+## Eje del giro = normal del PLANO en el que vive el arco. Arranca siendo la normal de la pared (el
+## arco raspa el muro), y el salto lo inclina hacia donde saltaste: ahí el columpio deja de ser
+## plano contra la pared y pasa a ser un péndulo de verdad en el aire.
+var _swing_axis := Vector3.ZERO
+## De qué lado del filo arrancó el arco, en HORIZONTAL. Cruzar al otro lado estando por arriba del
+## punto es lo que suelta la cuerda sola: ahí dejaste de colgar del filo y le estás pasando por
+## encima. Cruzar por debajo es el fondo del arco y no cuenta.
+var _swing_side := Vector3.ZERO
+## True cuando el arco ya NO se apoya en el muro: pasó a colgar solo de la cuerda. Lo prende el
+## salto. Mientras dure no se presiona contra la pared, no se pide que haya pared, y no hay piso de
+## rapidez — la única cosa que te sostiene es el eje.
+var _swing_free := false
+## Hasta cuándo el salto te deja clavado contra el muro, y con qué rapidez salís cuando termina. La
+## rapidez se guarda aparte porque durante la pausa `_slide_speed` va a cero: es la única forma de
+## que el arco no avance ni entregue velocidad sin apagar medio sistema.
+var _swing_hold_until := -999.0
+var _swing_launch_speed := 0.0
 ## Techo al que apunta la rampa en ESTE enganche (sale del rango final según qué tan rasante llegaste).
 var _slide_final_speed := 0.0
 var _fall_hold_until := -999.0
@@ -93,7 +122,9 @@ func setup(body: Player) -> void:
 	_build_arrow()
 
 func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delta: float) -> Vector3:
-	if _body == null or not is_sliding:
+	# `phase` y no `is_sliding`: saltando del columpio ya no contás como deslizando hacia afuera,
+	# pero el arco sigue vivo acá adentro y necesita su tick.
+	if _body == null or phase == Phase.NONE:
 		return horizontal_velocity
 	if World.now() < _ignore_until or _body.is_on_floor():
 		cancel()
@@ -110,11 +141,19 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 		return impulse_horizontal - wall_normal * t.wall_slide_press_speed
 
 	_tick_ramp(delta)
-	_tick_input_brake(input_dir, delta)
 	_tick_fall(delta)
-	_steer_direction(input_dir, delta)
+	# Colgado de la cuerda el stick NO manda: el rumbo y la rapidez los decide el arco. Frenar le
+	# comería el vuelo, y peor, `_steer_direction` empieza reproyectando el rumbo contra el PLANO DE
+	# LA PARED — que después del salto es justo el plano al que el rumbo es perpendicular, así que lo
+	# aplastaba a casi nada. Durante la pausa del salto el tick vuelve temprano y no lo reescribe,
+	# así que ese destrozo se acumulaba y era lo que terminaba saliendo disparado.
+	if not is_ledge_swinging:
+		_tick_input_brake(input_dir, delta)
+		_steer_direction(input_dir, delta)
 	if _tick_ledge_swing():
-		return Vector3.ZERO  # el columpio terminó en agarre: el cuerpo ya es de PlayerArmGrab
+		# El columpio se hizo cargo del cuerpo: o terminó en agarre (es de PlayerArmGrab), o se soltó
+		# y le dejó el vuelo puesto como momentum. En los dos casos el slide no suma nada acá.
+		return Vector3.ZERO
 	# El rumbo sale inclinado hacia arriba (wall_slide_start_angle), así que tiene componente vertical:
 	# se entrega al motor por separado, más la caída acumulada. Acá vuelve solo la parte horizontal,
 	# más la presión contra la pared — sin ella el movimiento queda paralelo al muro, se pierde el
@@ -122,6 +161,8 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 	_body.vertical_velocity = _slide_direction.y * _slide_speed + _fall_velocity
 	var horizontal := _slide_direction * _slide_speed
 	horizontal.y = 0.0
+	if _swing_free:
+		return horizontal  # despegado por el salto: presionar contra el muro anularía el despegue
 	return horizontal - wall_normal * t.wall_slide_press_speed
 
 ## FASE 1 — la rampa. Acelerás desde la velocidad inicial hacia la final a `wall_slide_acceleration`,
@@ -277,8 +318,10 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	# decide, y el plano de giro se queda con la última normal conocida. Lo que sí lo corta son
 	# acciones del jugador (soltar el botón, saltar, dashear) y llegar a la cornisa.
 	if is_ledge_swinging:
-		can_attach = true
-		contact_normal = wall_normal
+		# Saltando ya no hay contacto que anunciar: te despegaste, así que la pose contra la pared
+		# tiene que apagarse igual que el resto del estado de slide.
+		can_attach = not _swing_free
+		contact_normal = wall_normal if can_attach else Vector3.ZERO
 		return
 	if World.now() < _ignore_until or _body.is_on_floor():
 		cancel()
@@ -422,6 +465,41 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	if _body == null:
 		return false
 	var normal := wall_normal
+	if is_ledge_swinging:
+		# Colgado de la cuerda el salto es el wall jump de siempre —te DESPEGA del muro— pero sin
+		# soltar el eje. Es la diferencia con el rebote normal: ahí salías disparado y listo, acá la
+		# cuerda te retiene, convierte ese empuje hacia afuera en giro, y por eso terminás pasando
+		# POR ENCIMA del punto en vez de alejarte de él.
+		#
+		# El plano del arco deja de ser la pared y pasa a contener el salto: eso es todo el truco.
+		var radial := _body.global_position - _swing_center
+		if radial.length_squared() < 0.0001:
+			return true  # encima del eje no hay cuerda que tensar: el salto no tiene de qué agarrarse
+		var rope := radial.normalized()
+		# La cuerda NO SE ESTIRA: de la velocidad resultante se descarta lo que va a lo largo de ella
+		# y sobrevive solo lo que gira. Lo de afuera del muro no se pierde, cambia de plano.
+		# A 90° y no a 45°: el salto del columpio sale SIEMPRE perpendicular al muro, vengas como
+		# vengas. La rapidez del arco decide con cuánta FUERZA salís, nunca hacia dónde: se suma a la
+		# potencia del tuning SOBRE LA MISMA DIRECCIÓN. Antes se sumaba como vector y el giro te
+		# torcía la salida, así que el ángulo terminaba dependiendo de la velocidad.
+		var power := _wall_jump_velocity(normal, -1.0, PI * 0.5).length() + _slide_speed
+		var vel := normal * power
+		vel -= rope * vel.dot(rope)
+		if vel.length_squared() < 0.0001:
+			return true  # salto puramente radial: se lo comió la tensión entera
+		_slide_speed = vel.length()
+		_slide_direction = vel.normalized()
+		# La salida queda EN ESPERA: el arco ya está resuelto (rumbo, eje, rapidez) pero no corre
+		# hasta que la pausa termine. Así lo que sale después de la pausa es exactamente lo que el
+		# salto decidió, y no algo recalculado con el estado de un segundo más tarde.
+		_swing_launch_speed = _slide_speed
+		_swing_hold_until = World.now() + _body.arm.tuning.ledge_swing_jump_pause
+		_swing_axis = rope.cross(_slide_direction).normalized()
+		_swing_free = true
+		_refresh_swing_side()  # el salto cambió el plano: el lado desde el que venís también cambia
+		_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
+		# Sin `cancel()` ni locks a propósito: no salís del slide, seguís colgado del mismo filo.
+		return true
 	if not is_sliding:
 		# El slide puede haberse cortado justo este frame: si sigue habiendo pared
 		# real, el salto igual es rebote hacia afuera, nunca un impulso vertical puro.
@@ -482,7 +560,10 @@ func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent :=
 ## `forced_frac` 0-1 saltea la medicion de la rampa y usa esa potencia tal cual. Lo pide el agarre
 ## del Brazo, que sale SIEMPRE a rebote pleno (ver launch_from_support): colgado no hay rampa que
 ## medir, y medirla daria el minimo justo cuando el salto tiene que ser el mas fuerte.
-func _wall_jump_velocity(normal: Vector3, forced_frac := -1.0) -> Vector3:
+## `forced_angle` en radianes fuerza el ángulo de salida y saltea el lerp. Lo pide el salto del
+## columpio, que sale SIEMPRE perpendicular (90°) sin importar la potencia: ahí el ángulo no es una
+## lectura de qué tan rasante venías, es lo que despega el arco del muro.
+func _wall_jump_velocity(normal: Vector3, forced_frac := -1.0, forced_angle := -1.0) -> Vector3:
 	var t := _body.tuning
 	var frac := _wall_jump_power_frac(normal) if forced_frac < 0.0 else clampf(forced_frac, 0.0, 1.0)
 	var along := _along_wall_velocity(normal)
@@ -490,6 +571,8 @@ func _wall_jump_velocity(normal: Vector3, forced_frac := -1.0) -> Vector3:
 	# Ángulo de salida medido DESDE LA CARA de la pared: a rebote pleno salís al `min_angle` (rasante,
 	# nunca menos, para no rozar el muro); sin velocidad lateral salís perpendicular (90°, para atrás).
 	var angle := lerpf(PI * 0.5, deg_to_rad(t.wall_slide_wall_jump_min_angle), frac)
+	if forced_angle >= 0.0:
+		angle = forced_angle
 	var exit_dir := normal
 	if along.length() > 0.001:
 		# sin(angle) = componente hacia afuera del muro; cos(angle) = componente hacia tu rumbo.
@@ -580,6 +663,9 @@ func start_ledge_swing(ledge: LedgeProbe) -> void:
 	var frac := clampf(_slide_speed / maxf(0.001, t.ledge_swing_speed_threshold), 0.0, 1.0)
 	_swing_ledge = ledge
 	_swing_center = ledge.anchor
+	_swing_axis = wall_normal  # el arco arranca EN el plano de la pared; el salto lo inclina
+	_swing_free = false
+	_refresh_swing_side()
 	_swing_speed = lerpf(t.ledge_swing_speed_min, t.ledge_swing_speed_max, frac)
 	_slide_speed = _swing_speed
 
@@ -594,6 +680,15 @@ func _tick_ledge_swing() -> bool:
 	if _swing_ledge == null:
 		return false
 	var tuning: ArmTuning = _body.arm.tuning
+	# PAUSA del salto: clavado contra el muro, sin arco, sin caída y sin buscar cornisa. Va antes que
+	# todo lo demás justo por eso — durante la pausa el columpio existe pero no avanza.
+	if World.now() < _swing_hold_until:
+		_slide_speed = 0.0
+		_fall_velocity = 0.0
+		return false
+	if _swing_launch_speed > 0.0:
+		_slide_speed = _swing_launch_speed  # se acabó: salís con todo lo que el salto había guardado
+		_swing_launch_speed = 0.0
 	var exclude: Array[RID] = [_body.get_rid()]
 	# ¿Hay filo justo donde llegarían las manos? Ese es el agarre: el punto NO es el que se apuntó,
 	# es donde el arco terminó dejándote sobre la cornisa.
@@ -603,17 +698,33 @@ func _tick_ledge_swing() -> bool:
 	if reached != null:
 		_finish_swing(reached)
 		return true
+	# Te pasaste POR ARRIBA del filo: cruzaste su vertical estando más alto que él. Ahí ya no colgás
+	# del punto, le estás pasando por encima, y no queda nada que te sostenga — la cuerda se suelta
+	# sola aunque sigas apretando y salís por la tangente que traías.
+	#
+	# La vertical se cruza DOS veces por vuelta, y la de abajo no cuenta a propósito: ese es el fondo
+	# del arco, justo el tramo donde la cuerda sí tira para arriba. Sin el `y >` el columpio se
+	# moriría en el primer medio arco.
+	if _body.global_position.y > _swing_center.y \
+			and _horizontal_offset().dot(_swing_side) < -tuning.ledge_swing_release_margin:
+		_release_swing_at_exit()
+		# true = el slide ya no entrega velocidad este frame: la soltada le pasó el vuelo al cuerpo.
+		return true
 	# El arco es PURO: lo dibuja la cuerda y nada más. La caída acumulada se descarta en vez de
 	# sumarse encima — con un radio grande el arco dura mucho, y esa caída crecía hasta arrancarte
 	# del círculo antes de completar la vuelta. Es lo que se leía como "en los arcos grandes me
 	# suelto y no llego nunca".
 	_fall_velocity = 0.0
-	if _body.global_position.y < _swing_center.y:
-		# Se acabó el MURO: la cuerda te sostiene contra una pared, no en el aire. Acá sí se suelta
-		# aunque sigas apretando, y salís con el rumbo que el arco te dejó puesto.
-		if not _has_swing_wall():
-			release_ledge_swing()
-			return false
+	# Se acabó el MURO, o el que quedó ya no es el mismo: mientras el arco se apoye en la pared, te
+	# sostiene esa pared y en el ÁNGULO en el que te agarraste. Vale también arriba del filo: pasado
+	# el borde no hay muro y salís por la tangente. Acá se suelta aunque sigas apretando.
+	#
+	# Saltando (`_swing_free`) esto no corre: ahí ya te despegaste a propósito y lo único que te
+	# sostiene es la cuerda, así que perder el muro es el objetivo y no el final.
+	if not _swing_free and not _has_swing_wall():
+		_release_swing_at_exit()
+		return true
+	if not _swing_free and _body.global_position.y < _swing_center.y:
 		# Con pared, la cuerda SOSTIENE: la rapidez no baja del piso, así que la vuelta no se muere
 		# a mitad de camino y podés recorrer todo lo que el muro dé.
 		_slide_speed = maxf(_slide_speed, _swing_speed)
@@ -623,11 +734,11 @@ func _tick_ledge_swing() -> bool:
 		# poder caer para que el drenaje llegue al piso y entregue el agarre.
 		_open_fall()
 	var radial := _body.global_position - _swing_center
-	radial -= wall_normal * radial.dot(wall_normal)  # el giro vive en el plano de la pared
+	radial -= _swing_axis * radial.dot(_swing_axis)  # el giro vive en el plano del eje
 	if _slide_speed < 0.5 or radial.length_squared() < 0.04:
 		_finish_swing(_swing_ledge)  # sin vuelo (o encima del eje): el viaje recto de siempre
 		return true
-	var tangent := wall_normal.cross(radial.normalized())
+	var tangent := _swing_axis.cross(radial.normalized())
 	if tangent.dot(_slide_direction) < 0.0:
 		tangent = -tangent  # se sigue girando para el lado que ya se iba
 	_slide_direction = tangent
@@ -637,26 +748,100 @@ func _tick_ledge_swing() -> bool:
 ## arco se despega y vuelve a acercarse todo el tiempo, así que medirlo por contacto lo cortaría en
 ## cada micro-separación. Lo que importa es si el muro TODAVÍA ESTÁ, no si lo estás tocando.
 func _has_swing_wall() -> bool:
-	# ponytail: alcance fijo — es "hay muro acá al lado", no un tuneable de feel. Si alguna pared
-	# curva pide más, sale a ArmTuning.
+	# ponytail: alcance y tolerancia fijos — son "hay muro acá al lado" y "mira para el mismo lado",
+	# no tuneables de feel. Si alguna pared curva pide más, salen a ArmTuning.
 	const REACH := 1.0
+	const MIN_ALIGN := 0.5  # ~60° de tolerancia contra la normal del agarre
 	var exclude: Array[RID] = [_body.get_rid()]
 	var from := _body.global_position
 	var params := PhysicsRayQueryParameters3D.create(from, from - wall_normal * REACH,
 			World.LAYER_WORLD, exclude)
-	return not _body.get_world_3d().direct_space_state.intersect_ray(params).is_empty()
+	var hit := _body.get_world_3d().direct_space_state.intersect_ray(params)
+	if hit.is_empty():
+		return false
+	# El ÁNGULO cuenta igual que el muro: doblar a una cara que mira para otro lado pierde el agarre.
+	# Sin esto el arco seguiría vivo pegado a una pared perpendicular a la que te agarraste.
+	return (hit.normal as Vector3).dot(wall_normal) >= MIN_ALIGN
 
-## Soltar el botón suelta la cuerda: el slide sigue vivo con el rumbo que el arco le dejó puesto,
-## así que salís por la tangente en la que ibas girando. No hay agarre que deshacer, solo el eje.
+## Soltar el botón suelta la cuerda CONSERVANDO el rumbo: salís exactamente por donde ibas girando,
+## sin que el ángulo de salida del tuning te corrija nada. Bajarse a mano es una decisión de timing
+## —elegís el instante del arco— y torcerte la trayectoria después le sacaría el sentido.
 func release_ledge_swing() -> void:
+	_release_swing(_slide_direction)
+
+## Soltada AUTOMÁTICA, la de pasarte del filo: ahí sí manda el ángulo del tuning, porque no la
+## elegiste vos. Es la salida diseñada del columpio y tiene que ser repetible.
+func _release_swing_at_exit() -> void:
+	_release_swing(_swing_exit_direction() if _swing_free else _slide_direction)
+
+## El traspaso en sí. `dir` es el rumbo con el que salís; la rapidez sale del arco y solo la recorta
+## el techo de salida, y solo si llegaste hasta acá saltando.
+func _release_swing(dir: Vector3) -> void:
+	if _swing_ledge == null:
+		return
+	if _swing_free or not _has_swing_wall():
+		# El slide NO va a sobrevivir a esto: estás en el aire, o se acabó el muro, y en cuanto
+		# termine el frame `update_after_move` lo corta. Así que el vuelo se le entrega al CUERPO
+		# como momentum. Sin esto la velocidad del arco moría junto con el slide y la soltada se
+		# leía como haber soltado el botón: te quedabas sin nada justo al salir.
+		var speed := _slide_speed
+		if _swing_free:
+			speed = minf(speed, _body.arm.tuning.ledge_swing_exit_speed_max)
+		var launch := dir.normalized() * speed if dir.length_squared() > 0.0001 else Vector3.ZERO
+		_body.set_momentum(Vector3(launch.x, 0.0, launch.z), true)
+		_body.vertical_velocity = launch.y + _fall_velocity
+		cancel()  # el columpio se limpia acá adentro (ver cancel)
+		return
+	# Con pared el slide sigue vivo y ya lleva puesto el rumbo que el arco dejó: no hay nada que
+	# traspasar, entregarle momentum encima sería contar el vuelo dos veces.
+	_clear_swing()
+
+func _clear_swing() -> void:
 	_swing_ledge = null
 	_swing_center = Vector3.ZERO
+	_swing_axis = Vector3.ZERO
+	_swing_side = Vector3.ZERO
 	_swing_speed = 0.0
+	_swing_free = false
+	_swing_hold_until = -999.0
+	_swing_launch_speed = 0.0
+
+## Con qué velocidad salís disparado del columpio DESPUÉS DE HABER SALTADO. El arco elige hacia
+## dónde (rumbo horizontal) y el tuning elige con qué inclinación y hasta qué rapidez: dos decisiones
+## separadas a propósito, porque la de arriba es del jugador y la de abajo es de diseño.
+##
+## El ángulo se mide DESDE LA TANGENTE, no desde la horizontal: en 0 salís exactamente por donde
+## venías girando y la soltada es invisible, en -30 salís treinta grados por debajo de eso. Medirlo
+## desde la horizontal metía un salto — cruzás el filo con el margen puesto, así que la tangente ya
+## viene subiendo unos grados, y aplastarla a horizontal tiraba toda esa vertical de un frame al otro.
+func _swing_exit_direction() -> Vector3:
+	var flat := _slide_direction
+	flat.y = 0.0
+	if flat.length_squared() < 0.0001:
+		return wall_normal  # subiendo o bajando en vertical puro no hay rumbo: salís alejándote
+	var pitch := deg_to_rad(_body.arm.tuning.ledge_swing_exit_angle)
+	if is_zero_approx(pitch):
+		return _slide_direction
+	return _slide_direction.rotated(flat.normalized().cross(Vector3.UP), pitch).normalized()
+
+## Dónde estás parado respecto del filo, ignorando la altura. Es la medida de "de qué lado" y la
+## única que define el cruce.
+func _horizontal_offset() -> Vector3:
+	var offset := _body.global_position - _swing_center
+	offset.y = 0.0
+	return offset
+
+## Fija el lado del que venís AHORA. Se llama al enganchar y otra vez al saltar: el salto inclina el
+## plano del arco, así que el lado contra el que se mide el cruce también se muda.
+func _refresh_swing_side() -> void:
+	var side := _horizontal_offset()
+	if side.length_squared() < 0.0001:
+		# Justo debajo del filo no hay lado que leer: lo elige el rumbo que llevás.
+		side = Vector3(_slide_direction.x, 0.0, _slide_direction.z)
+	_swing_side = side.normalized() if side.length_squared() > 0.0001 else Vector3.ZERO
 
 func _finish_swing(ledge: LedgeProbe) -> void:
-	_swing_ledge = null
-	_swing_center = Vector3.ZERO
-	_swing_speed = 0.0
+	_clear_swing()  # el agarre se hace cargo del cuerpo: no hay vuelo que traspasar
 	_body.arm_grab.grab_ledge(ledge)
 
 func cancel() -> void:
@@ -671,8 +856,7 @@ func cancel() -> void:
 	_slide_final_speed = 0.0
 	_fall_hold_until = -999.0
 	_fall_velocity = 0.0
-	_swing_ledge = null
-	_swing_speed = 0.0
+	_clear_swing()
 	impulse_direction = Vector3.ZERO
 	_impulse_velocity = Vector3.ZERO
 	_impulse_tuning = null

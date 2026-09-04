@@ -79,6 +79,7 @@ func _process(_delta: float) -> void:
 	if not Input.is_action_pressed("arm_attack"):
 		_player.wall_slide.release_ledge_swing()
 		_player.arm_grab.cancel_ledge_snap()
+	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
 	_flush_tap_buffer()
 	_marker.visible = false
 	_ledge_marker.visible = false
