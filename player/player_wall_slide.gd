@@ -59,6 +59,12 @@ var is_ledge_swing_launched: bool:
 	get:
 		return _swing_ledge != null and _swing_free
 
+## Grados que el arco lleva girados desde el salto. Solo lectura: lo mira la cámara para saber por
+## dónde va el recorrido, que es lo único que se puede preguntar de un arco sin largo conocido.
+var ledge_swing_jump_turn: float:
+	get:
+		return _swing_jump_turn
+
 ## El filo del que estás colgado. Lo mira el marcador del Brazo para quedarse clavado ahí en vez de
 ## seguir escaneando: una vez que te agarraste, el candidato dejó de ser una pregunta.
 var ledge_swing_target: LedgeProbe:
@@ -109,6 +115,11 @@ var _swing_free := false
 ## que el arco no avance ni entregue velocidad sin apagar medio sistema.
 var _swing_hold_until := -999.0
 var _swing_launch_speed := 0.0
+## Grados que el arco lleva girados desde el salto, y el radial contra el que se miden. La cámara los
+## usa para no engancharse al rumbo hasta pasada la mitad del recorrido: al principio la salida ya
+## está encuadrada por el `snap_behind` y seguir el giro desde el frame uno tapa el despegue.
+var _swing_jump_turn := 0.0
+var _swing_turn_reference := Vector3.ZERO
 ## Techo al que apunta la rampa en ESTE enganche (sale del rango final según qué tan rasante llegaste).
 var _slide_final_speed := 0.0
 var _fall_hold_until := -999.0
@@ -524,6 +535,8 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 					t.ledge_swing_jump_pause, true)
 		_swing_axis = rope.cross(_slide_direction).normalized()
 		_swing_free = true
+		_swing_jump_turn = 0.0  # el recorrido que la cámara mide empieza acá, no en el enganche
+		_swing_turn_reference = Vector3.ZERO
 		_refresh_swing_side()  # el salto cambió el plano: el lado desde el que venís también cambia
 		_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 		# Sin `cancel()` ni locks a propósito: no salís del slide, seguís colgado del mismo filo.
@@ -766,7 +779,17 @@ func _tick_ledge_swing() -> bool:
 	if _slide_speed < 0.5 or radial.length_squared() < 0.04:
 		_finish_swing(_swing_ledge)  # sin vuelo (o encima del eje): el viaje recto de siempre
 		return true
-	var tangent := _swing_axis.cross(radial.normalized())
+	var radial_dir := radial.normalized()
+	# Cuánto lleva girado el arco DESDE EL SALTO. Se acumula acá y no se deriva de la posición
+	# porque el arco no tiene largo conocido: cuánto vas a girar depende de cuándo cruces la vertical
+	# del filo o de cuándo sueltes. Es la única medida de "por dónde voy del recorrido" que existe.
+	if _swing_free:
+		if _swing_turn_reference.length_squared() < 0.0001:
+			_swing_turn_reference = radial_dir
+		else:
+			_swing_jump_turn += rad_to_deg(_swing_turn_reference.angle_to(radial_dir))
+			_swing_turn_reference = radial_dir
+	var tangent := _swing_axis.cross(radial_dir)
 	if tangent.dot(_slide_direction) < 0.0:
 		tangent = -tangent  # se sigue girando para el lado que ya se iba
 	_slide_direction = tangent
@@ -824,6 +847,8 @@ func _clear_swing() -> void:
 	_swing_free = false
 	_swing_hold_until = -999.0
 	_swing_launch_speed = 0.0
+	_swing_jump_turn = 0.0
+	_swing_turn_reference = Vector3.ZERO
 
 ## Dónde estás parado respecto del filo, ignorando la altura. Es la medida de "de qué lado" y la
 ## única que define el cruce.

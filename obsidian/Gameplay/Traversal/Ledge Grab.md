@@ -159,6 +159,13 @@ detras del rumbo, corrida `ledge_swing_jump_camera_offset` grados para no quedar
 dejando— y lo sigue frame a frame hasta que sueltes. Es el mismo encuadre del viaje colgado, con
 otra fuente de rumbo (ver [[Camara]]).
 
+Pero el seguimiento **no arranca con el salto**: la primera parte del arco se mira desde el encuadre
+que dejo el despegue, y recien pasados `ledge_swing_jump_camera_follow_turn` grados de giro la camara
+sale a buscar el rumbo. El principio del recorrido es el que muestra de DONDE saliste —la pared, el
+filo, el envion— y engancharse al rumbo desde el frame uno lo tapaba. La medida es el **giro
+acumulado desde el salto** y no una fraccion del arco porque el arco no tiene largo conocido: cuanto
+vas a girar depende de cuando cruces la vertical del filo o de cuando sueltes.
+
 Lo que **no** puede compartir con el viaje colgado es la firmeza del seguimiento: una plataforma
 viaja derecho y el arco **gira**, asi que la camara se queda atrasada tantos grados como velocidad
 angular tenga el arco dividida por el damping. Con el del viaje colgado ese atraso era de decenas de
@@ -265,6 +272,7 @@ El salto del columpio agrega cuatro:
 |---|---|
 | `ledge_swing_jump_angle` | Angulo de salida, en grados desde la cara de la pared. 90 = perpendicular puro; por debajo reparte entre alejarse y seguir el rumbo. |
 | `ledge_swing_jump_camera_offset` | Cuanto le FALTA a la camara para quedar exactamente atras. El giro dura lo que dure la pausa. |
+| `ledge_swing_jump_camera_follow_turn` | Cuanto tiene que girar el arco, en grados desde el salto, antes de que la camara empiece a seguir el rumbo. Hasta ahi se queda en el encuadre del despegue. En 0 sigue desde el principio. |
 | `ledge_swing_jump_camera_damping` | Con que firmeza la camara sigue el rumbo del arco. Es el suyo y no el del viaje colgado porque el arco gira: bajo, la camara queda atrasada y nunca llega a ponerse detras. |
 | `ledge_swing_jump_power_percent` | Con cuanta fuerza salis. Escala la trayectoria ENTERA —empuje del wall jump y velocidad del arco por igual— asi que baja la potencia sin torcer el angulo. |
 | `ledge_swing_jump_pause` | Cuanto te quedas clavado contra el muro antes de salir. |

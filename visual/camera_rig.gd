@@ -940,10 +940,16 @@ func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 	# velocidad angular del arco dividida por el damping) y nunca llega a ponerse detrás. Por eso el
 	# seguimiento del arco tiene el suyo, igual que tiene su propio lateral.
 	var yaw_damping := tuning.grab_travel_yaw_damping
+	# El arco no engancha el rumbo desde el frame uno: la primera parte del recorrido se mira desde
+	# el encuadre que dejó el despegue (ver `ledge_swing_jump_camera_follow_turn`), y recién pasado
+	# ese giro la cámara sale a buscarlo.
+	var holding_frame := false
 	if player.wall_slide.is_ledge_swing_launched:
 		travel = player.velocity
 		side_degrees = player.arm.tuning.ledge_swing_jump_camera_offset
 		yaw_damping = player.arm.tuning.ledge_swing_jump_camera_damping
+		holding_frame = player.wall_slide.ledge_swing_jump_turn \
+				< player.arm.tuning.ledge_swing_jump_camera_follow_turn
 	elif player.arm_grab.is_hanging():
 		travel = player.arm_grab.hang_travel_velocity()
 	else:
@@ -958,7 +964,7 @@ func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 		_grab_travel_override_timer = 0.0
 		return false
 	var travel_dir := travel.normalized()
-	if _grab_travel_side == 0.0:
+	if _grab_travel_side == 0.0 and not holding_frame:
 		# Se elige el lado que menos giro exige desde donde está la cámara, así el encuadre entra sin
 		# latigazo. Una vez elegido no se revisa: el lado se conserva todo el viaje, o un tramo de ida
 		# y vuelta haría saltar la cámara de un lado al otro en cada extremo.
@@ -973,6 +979,11 @@ func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 		return true
 	if _grab_travel_override_timer > 0.0:
 		_grab_travel_override_timer = maxf(0.0, _grab_travel_override_timer - delta)
+		return true
+	if holding_frame:
+		# Todavía es la primera parte del arco: la cámara se queda quieta donde la dejó el despegue.
+		# Devuelve true igual —el encuadre sigue siendo del arco, no del stick— así el yaw no se cae
+		# al libre y vuelve con un tirón cuando el seguimiento arranque.
 		return true
 	# La cámara se para DETRÁS del rumbo (así el viaje se aleja de ella) y de ahí se abre hacia el
 	# costado por el ángulo pedido, que es lo que lo pone en diagonal.

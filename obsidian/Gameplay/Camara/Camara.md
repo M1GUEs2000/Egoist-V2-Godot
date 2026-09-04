@@ -95,7 +95,11 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   llevando y quiero ver a donde*— asi que es la misma funcion con dos fuentes, no dos encuadres.
   La entrada la da un `snap_behind` hacia la salida del salto, que dura lo que dure la pausa del
   salto; el seguimiento toma el control despues y suelta al soltarse la cuerda.
-  Lo unico que NO comparte con el viaje colgado es el damping: el arco **gira**, y con
+  El seguimiento **entra tarde a proposito**: hasta `ledge_swing_jump_camera_follow_turn` grados de
+  giro la camara se queda en el encuadre que dejo el despegue (el yaw sigue siendo del arco, no
+  vuelve al stick), y recien ahi engancha el rumbo. El principio del arco muestra de donde saliste;
+  seguir el giro desde el frame uno lo tapaba.
+  Lo otro que NO comparte con el viaje colgado es el damping: el arco **gira**, y con
   `grab_travel_yaw_damping` —pensado para una plataforma que viaja derecho— la camara quedaba
   atrasada tantos grados como velocidad angular tuviera el arco dividida por el damping, asi que
   nunca terminaba de ponerse detras del rumbo. El arco usa `ledge_swing_jump_camera_damping`

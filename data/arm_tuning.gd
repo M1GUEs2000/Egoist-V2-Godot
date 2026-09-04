@@ -106,6 +106,10 @@ class_name ArmTuning extends Resource
 @export_range(0.5, 60.0, 0.5) var ledge_snap_speed := 15.0
 ## Cuanto acelera el viaje mientras dura, en metros por segundo al cuadrado. 0 = velocidad constante.
 @export_range(0.0, 100.0, 0.5) var ledge_snap_acceleration := 10.0
+## Con cuantos grados por debajo de la horizontal ARRANCA el viaje hacia un filo que esta ABAJO.
+## En 0 sale plano del todo; en 90 se tira en picada, que es como iba antes de existir el knob.
+## Solo toca el arranque: el rumbo se vuelca hacia el destino a lo largo del trayecto y llega igual.
+@export_range(0.0, 90.0, 1.0) var ledge_snap_dive_angle := 15.0
 ## Rapidez del COLUMPIO llegando lento (ver Ledge Grab > Columpio desde el wall slide). Es el PISO:
 ## por debajo del filo la cuerda te sostiene a esta rapidez y el arco no se muere a mitad de vuelta.
 @export_range(0.5, 60.0, 0.5) var ledge_swing_speed_min := 8.0
@@ -134,6 +138,11 @@ class_name ArmTuning extends Resource
 ## como velocidad angular tenga el arco dividida por este numero, asi que con el valor de una
 ## plataforma la camara nunca llega a ponerse detras. Mas alto = mas pegada al rumbo.
 @export_range(0.1, 40.0, 0.1) var ledge_swing_jump_camera_damping := 20.0
+## Cuanto tiene que girar el arco, en grados desde el salto, ANTES de que la camara empiece a seguir
+## el rumbo. Hasta ahi se queda en el encuadre que dejo el despegue: la primera mitad del recorrido
+## es la que muestra de donde saliste, y seguir el giro desde el frame uno la tapa. Pasado el umbral
+## la camara engancha el rumbo y lo acompaña hasta que sueltes. En 0 sigue desde el principio.
+@export_range(0.0, 360.0, 5.0) var ledge_swing_jump_camera_follow_turn := 90.0
 ## Con cuanta fuerza sale el salto del columpio, en porcentaje. Escala la trayectoria ENTERA —el
 ## empuje del wall jump y la velocidad que traias del arco por igual— asi que baja la potencia sin
 ## torcer el angulo: a 100 sale con todo, a 50 el mismo arco pero la mitad de lejos.
