@@ -110,6 +110,21 @@ class_name ArmTuning extends Resource
 ## Con qué rapidez de entrada el columpio ya cuenta como CORRIENDO y sale al máximo, en metros por
 ## segundo. Por debajo se interpola hacia el mínimo: eso es llegar deslizándose.
 @export_range(1.0, 60.0, 0.5) var ledge_swing_speed_threshold := 14.0
+## Angulo del salto del columpio, en grados DESDE LA CARA de la pared: 90 sale perpendicular, para
+## atras y nada mas; por debajo reparte la salida entre alejarse del muro y seguir el rumbo que
+## llevabas, asi que sale mas rasante y el arco queda mas volcado hacia donde ibas.
+##
+## Es fijo a proposito: la rapidez del arco decide con cuanta FUERZA salis, nunca hacia donde. Si
+## dependiera de la velocidad, el mismo salto daria un angulo distinto cada vez.
+@export_range(0.0, 90.0, 1.0) var ledge_swing_jump_angle := 60.0
+## Cuanto le FALTA a la camara para quedar exactamente atras tuyo al saltar del columpio, en grados.
+## En 0 se pone justo detras y la salida se ve de frente, plana; abriendola se ve el cuerpo de
+## costado contra la pared que estas dejando, que es lo que hace legible el despegue. Se abre hacia
+## el lado que la camara ya tenia cerca, asi que nunca cruza de largo para mostrar lo mismo espejado.
+##
+## El giro dura lo que dure `ledge_swing_jump_pause`: con pausa la camara acompaña el clavado, sin
+## pausa entra de golpe junto con el salto.
+@export_range(0.0, 90.0, 1.0) var ledge_swing_jump_camera_offset := 30.0
 ## Con cuanta fuerza sale el salto del columpio, en porcentaje. Escala la trayectoria ENTERA —el
 ## empuje del wall jump y la velocidad que traias del arco por igual— asi que baja la potencia sin
 ## torcer el angulo: a 100 sale con todo, a 50 el mismo arco pero la mitad de lejos.

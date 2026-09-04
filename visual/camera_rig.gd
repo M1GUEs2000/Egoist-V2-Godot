@@ -922,18 +922,28 @@ func _apply_event_focus_yaw(yaw: float, from: Vector3) -> float:
 ## Funciona **en cualquier dirección**: el rumbo sale de la velocidad real del punto, así que un
 ## tramo en diagonal encuadra su diagonal.
 ##
-## Devuelve false si no aplica (yaw normal, stick libre). Sólo el CUELGUE: girando de un tubo o una
-## esquina el recorrido dura décimas y lo resuelve el `snap_behind` de la pieza.
+## Devuelve false si no aplica (yaw normal, stick libre). Cuelgue y columpio saltado nada mas:
+## girando de un tubo o una esquina el recorrido dura décimas y lo resuelve el `snap_behind` de la
+## pieza.
 func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 	if player == null or tuning == null or not tuning.grab_travel_frame_enabled:
 		_grab_travel_side = 0.0
 		_grab_travel_override_timer = 0.0
 		return false
-	if not player.arm_grab.is_hanging():
+	# Dos recorridos con el mismo encuadre: el viaje colgado de una pieza, y el arco del columpio
+	# DESPUES DE SALTAR. Los dos son "me estan llevando y quiero ver a donde"; la diferencia es de
+	# donde sale el rumbo y cuanto se abre el lateral.
+	var travel := Vector3.ZERO
+	var side_degrees := tuning.grab_travel_yaw_offset
+	if player.wall_slide.is_ledge_swing_launched:
+		travel = player.velocity
+		side_degrees = player.arm.tuning.ledge_swing_jump_camera_offset
+	elif player.arm_grab.is_hanging():
+		travel = player.arm_grab.hang_travel_velocity()
+	else:
 		_grab_travel_side = 0.0
 		_grab_travel_override_timer = 0.0
 		return false
-	var travel := player.arm_grab.hang_travel_velocity()
 	travel.y = 0.0
 	# Plataforma pausada (o viaje vertical a plomo, sin rumbo horizontal): la cámara queda libre,
 	# como si el cuelgue no encuadrara nada. El lado se olvida para elegirse de nuevo cuando arranque.
@@ -961,7 +971,7 @@ func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 	# La cámara se para DETRÁS del rumbo (así el viaje se aleja de ella) y de ahí se abre hacia el
 	# costado por el ángulo pedido, que es lo que lo pone en diagonal.
 	var camera_dir := (-travel_dir).rotated(Vector3.UP,
-			deg_to_rad(tuning.grab_travel_yaw_offset) * _grab_travel_side)
+			deg_to_rad(side_degrees) * _grab_travel_side)
 	var target_offset := wrapf(rad_to_deg(atan2(camera_dir.x, camera_dir.z)) - tuning.center_yaw,
 			-180.0, 180.0)
 	# Por el camino corto, igual que el encuadre de pared: sin envolver la diferencia, un cruce por

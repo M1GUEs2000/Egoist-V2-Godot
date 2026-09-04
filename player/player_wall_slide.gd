@@ -53,6 +53,12 @@ var ledge_swing_anchor: Vector3:
 	get:
 		return _swing_center
 
+## Estás colgado Y ya saltaste: el arco corre despegado del muro. Lo mira la cámara, que en ese tramo
+## acompaña el recorrido en vez de encuadrar la pared — ya no hay pared que encuadrar.
+var is_ledge_swing_launched: bool:
+	get:
+		return _swing_ledge != null and _swing_free
+
 ## El filo del que estás colgado. Lo mira el marcador del Brazo para quedarse clavado ahí en vez de
 ## seguir escaneando: una vez que te agarraste, el candidato dejó de ser una pregunta.
 var ledge_swing_target: LedgeProbe:
@@ -484,13 +490,21 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		var rope := radial.normalized()
 		# La cuerda NO SE ESTIRA: de la velocidad resultante se descarta lo que va a lo largo de ella
 		# y sobrevive solo lo que gira. Lo de afuera del muro no se pierde, cambia de plano.
-		# A 90° y no a 45°: el salto del columpio sale SIEMPRE perpendicular al muro, vengas como
-		# vengas. La rapidez del arco decide con cuánta FUERZA salís, nunca hacia dónde: se suma a la
-		# potencia del tuning SOBRE LA MISMA DIRECCIÓN. Antes se sumaba como vector y el giro te
-		# torcía la salida, así que el ángulo terminaba dependiendo de la velocidad.
-		var power := _wall_jump_velocity(normal, -1.0, PI * 0.5).length() + _slide_speed
-		power *= _body.arm.tuning.ledge_swing_jump_power_percent * 0.01
-		var vel := normal * power
+		# El ángulo es FIJO (`ledge_swing_jump_angle`), no el del rebote normal: salís igual vengas
+		# como vengas. La rapidez del arco decide con cuánta FUERZA salís, nunca hacia dónde: se suma
+		# a la potencia del tuning SOBRE LA MISMA DIRECCIÓN. Antes se sumaba como vector y el giro
+		# te torcía la salida, así que el ángulo terminaba dependiendo de la velocidad.
+		var t: ArmTuning = _body.arm.tuning
+		var jump := _wall_jump_velocity(normal, -1.0, deg_to_rad(t.ledge_swing_jump_angle))
+		var power := jump.length() + _slide_speed
+		power *= t.ledge_swing_jump_power_percent * 0.01
+		# El rumbo sale HORIZONTAL: la vertical del wall jump ya entro en la magnitud, y sumarla
+		# tambien como direccion la contaria dos veces. A 90 grados esto es la normal exacta.
+		var dir := jump
+		dir.y = 0.0
+		if dir.length_squared() < 0.0001:
+			dir = normal
+		var vel := dir.normalized() * power
 		vel -= rope * vel.dot(rope)
 		if vel.length_squared() < 0.0001:
 			return true  # salto puramente radial: se lo comió la tensión entera
@@ -500,7 +514,14 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		# hasta que la pausa termine. Así lo que sale después de la pausa es exactamente lo que el
 		# salto decidió, y no algo recalculado con el estado de un segundo más tarde.
 		_swing_launch_speed = _slide_speed
-		_swing_hold_until = World.now() + _body.arm.tuning.ledge_swing_jump_pause
+		_swing_hold_until = World.now() + t.ledge_swing_jump_pause
+		# La camara se acomoda a la SALIDA, no a la pared: el slide la tenia mirando a lo largo del
+		# muro y el salto ya no va para ahi. Queda corta a proposito — de frente exacto la salida se
+		# ve plana; de costado se ve el cuerpo contra la pared que estas dejando.
+		var camera_rig := _body.get_tree().get_first_node_in_group("camera_rig") as CameraRig
+		if camera_rig != null:
+			camera_rig.snap_behind(_slide_direction, t.ledge_swing_jump_camera_offset,
+					t.ledge_swing_jump_pause, true)
 		_swing_axis = rope.cross(_slide_direction).normalized()
 		_swing_free = true
 		_refresh_swing_side()  # el salto cambió el plano: el lado desde el que venís también cambia

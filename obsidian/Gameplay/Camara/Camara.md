@@ -85,8 +85,16 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   de una plataforma que va y vuelve. Por debajo de `grab_travel_min_speed` el angulo se sostiene, asi
   que las pausas en los extremos no devuelven la camara al stick. Al soltarse el stick vuelve a
   mandar desde donde la camara quedo, sin salto.
-  Solo en el **cuelgue**: girando de un tubo o una esquina el recorrido dura decimas y lo resuelve el
-  `snap_behind` de la pieza. *(aprobado jugando, 2026-08-24)*
+  Cuelgue y **columpio saltado** nada mas: girando de un tubo o una esquina el recorrido dura
+  decimas y lo resuelve el `snap_behind` de la pieza. *(aprobado jugando, 2026-08-24)*
+- **El arco del columpio usa ese mismo encuadre**: al saltar colgado de la cuerda (ver
+  [[Ledge Grab]] > Saltar sin soltar la cuerda) la camara deja de encuadrar la pared —el salto ya no
+  va para ahi— y pasa a acompañar el recorrido, con el rumbo saliendo de la velocidad del jugador y
+  el lateral de `ledge_swing_jump_camera_offset` (`ArmTuning`, no `CameraTuning`: es el angulo de esa
+  mecanica y no del encuadre generico). Es la misma situacion que el viaje colgado —*me estan
+  llevando y quiero ver a donde*— asi que es la misma funcion con dos fuentes, no dos encuadres.
+  La entrada la da un `snap_behind` hacia la salida del salto, que dura lo que dure la pausa del
+  salto; el seguimiento toma el control despues y suelta al soltarse la cuerda.
 - **Encuadre de wall slide**: mientras el jugador esta pegado a una pared (ver
   [[Wall Slide y Wall Jump]]) el stick deja de rotar la camara y el yaw se calcula desde la
   normal del muro, corrido `wall_slide_yaw_offset` grados hacia el lado que el jugador va

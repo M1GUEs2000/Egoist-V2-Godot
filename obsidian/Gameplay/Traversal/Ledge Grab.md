@@ -125,14 +125,24 @@ en giro — **el plano del arco deja de ser la pared y pasa a contener el salto*
 pasando POR ENCIMA del punto en vez de alejarte de el. La cuerda no se estira: de la velocidad
 resultante se descarta lo que va a lo largo de ella y sobrevive solo lo que gira.
 
-El salto sale **siempre a 90 grados**, perpendicular al muro, vengas como vengas. La rapidez del
-arco decide con cuanta FUERZA salis, **nunca hacia donde**: se suma a la potencia del tuning sobre
-la misma direccion, y `ledge_swing_jump_power_percent` escala el total. Sumarla como vector hacia
-que el giro te torciera la salida y el angulo terminaba dependiendo de la velocidad.
+El angulo es **fijo** (`ledge_swing_jump_angle`, 60 grados), no el del rebote normal: salis igual
+vengas como vengas. Se mide desde la cara de la pared igual que el wall jump — 90 es perpendicular
+puro, para atras y nada mas; por debajo la salida se reparte entre alejarse del muro y seguir el
+rumbo que llevabas, asi que sale mas rasante y el arco queda mas volcado hacia donde ibas.
+
+La rapidez del arco decide con cuanta FUERZA salis, **nunca hacia donde**: se suma a la potencia del
+tuning sobre la misma direccion, y `ledge_swing_jump_power_percent` escala el total. Sumarla como
+vector hacia que el giro te torciera la salida y el angulo terminaba dependiendo de la velocidad.
 
 Antes de salir hay una **pausa clavado contra el muro** (`ledge_swing_jump_pause`): la cuerda ya se
 tenso pero todavia no te llevo. Es el golpe de lectura del despegue; en cero el salto sale
 instantaneo y se pierde.
+
+La **camara acompaña el arco** de punta a punta: al saltar deja de encuadrar la pared y se planta
+detras del rumbo, corrida `ledge_swing_jump_camera_offset` grados para no quedar exactamente atras
+—de frente exacto la salida se ve plana, de costado se ve el cuerpo contra la pared que estas
+dejando— y lo sigue frame a frame hasta que sueltes. Es el mismo encuadre del viaje colgado, con
+otra fuente de rumbo (ver [[Camara]]).
 
 Saltar **te saca del estado de wall slide**: pasas a contar como aereo aunque el arco siga corriendo
 (la camara y todo lo que consulta `is_sliding` lo necesitan). El arco es la maquinaria, no el estado.
@@ -231,6 +241,8 @@ El salto del columpio agrega cuatro:
 
 | Knob (`ArmTuning`) | Que decide |
 |---|---|
+| `ledge_swing_jump_angle` | Angulo de salida, en grados desde la cara de la pared. 90 = perpendicular puro; por debajo reparte entre alejarse y seguir el rumbo. |
+| `ledge_swing_jump_camera_offset` | Cuanto le FALTA a la camara para quedar exactamente atras. El giro dura lo que dure la pausa. |
 | `ledge_swing_jump_power_percent` | Con cuanta fuerza salis. Escala la trayectoria ENTERA —empuje del wall jump y velocidad del arco por igual— asi que baja la potencia sin torcer el angulo. |
 | `ledge_swing_jump_pause` | Cuanto te quedas clavado contra el muro antes de salir. |
 | `ledge_swing_release_margin` | Cuanto tenes que pasarte del filo, en metros horizontales, para que se suelte sola. |
@@ -259,6 +271,7 @@ hasta validar el viaje y su cancelacion, el recorrido lateral, las esquinas y la
 ## Relacionado
 
 - [[Traversal]]
+- [[Camara]] — el arco saltado usa el encuadre del viaje colgado
 - [[brazo-traversal|Brazo Traversal]]
 - [[Wall Slide y Wall Jump]] — el columpio es un rumbo suyo, y su wall jump es el que sale colgado
 - [[Plataformas Moviles]] y [[Plataformas Caedizas]] — filos que se mueven, y por eso no agarrables
