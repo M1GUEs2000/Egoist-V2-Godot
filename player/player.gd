@@ -493,7 +493,8 @@ func _physics_process(delta: float) -> void:
 		dash.restore_airdash()
 		_set_double_jump_available(true)
 		floater.cancel_float()  # aterrizar corta el hang del Floater igual que el air stall viejo
-		wall_slide.cancel()
+		if not wall_slide.is_ledge_swinging:
+			wall_slide.cancel()  # el columpio es la excepción: la cuerda te sostiene, el piso no manda
 		_cancel_jump_impulse()  # corta también el arco del bloque: aterrizar lo termina
 	else:
 		_arm_coyote_window()  # antes de pisar air_state: necesita saber si venía del suelo

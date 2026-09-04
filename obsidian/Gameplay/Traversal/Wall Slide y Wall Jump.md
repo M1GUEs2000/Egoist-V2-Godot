@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -97,6 +97,25 @@ Se puede golpear deslizando, pero la pared **no es donde se cierra un combo**:
 La condición de las dos cosas es el **contacto** (`can_attach`), la misma que enciende la pose contra
 la pared: lo que el maniquí muestra y lo que el combo deja hacer no se contradicen. *(2026-08-16)*
 
+## El columpio al filo
+
+Enganchar un borde con el Brazo **deslizando** no corta el slide: el rumbo pasa a girar alrededor del
+filo como una cuerda. Es un rumbo distinto del mismo sistema — rampa, freno y wall jump siguen
+intactos — asi que vive aca y no en `PlayerArmGrab`. La regla completa esta en [[Ledge Grab]] >
+Columpio desde el wall slide.
+
+Lo que el columpio le pide al slide, y por que:
+
+- **`update_after_move` no corta nada mientras el eje viva.** Ni perder el contacto, ni el piso. El
+  arco se despega y vuelve todo el tiempo, y cortarlo por contacto lo mataba a mitad de vuelta. El
+  aterrizaje de `Player` respeta la misma excepcion.
+- **La caida acumulada se descarta.** Sumada encima deformaba el circulo, y en los arcos largos
+  terminaba arrancandote de la vuelta.
+- **Por debajo del filo la rapidez tiene piso; por encima se abre la fase de caida.** Sin abrirla, la
+  rampa seguiria acelerando y el columpio no terminaria nunca.
+- **Quedarse sin muro por debajo del filo es lo unico que lo suelta** aunque se siga apretando, y se
+  pregunta con un rayo, no con `is_on_wall()`.
+
 ## Feedback visual
 
 - Humo mientras se desliza: emisor `WallSlideSmoke` (`SmokeStylizedVFX`) hijo del player, que `PlayerWallSlide` prende/apaga al entrar y salir del slide. Sus nubes usan coordenadas de mundo, por lo que terminan de disolverse en la pared cuando el player se despega.
@@ -132,8 +151,10 @@ Chequeos de regresion: `world/wall_slide_probe.tscn` (cae pegado a una pared pid
 
 Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`.
 
-Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27), sobre la base aprobada el
-2026-08-17 (rampa, rangos absolutos, angulo de arranque, freno hacia atras y rebote por rangos).
+Estado **E3**: regresa de E4 por el columpio al filo (2026-09-03) — el modulo cambio, asi que la
+aprobacion de feel del codigo anterior no se hereda. La base sigue aprobada por Tutupa jugando
+(2026-08-27 y 2026-08-17: rampa, rangos absolutos, angulo de arranque, freno hacia atras y rebote por
+rangos); lo que falta re-aprobar es el slide con el columpio encima.
 
 ## Relacionado
 
@@ -142,5 +163,6 @@ Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27), sobre la base apro
 - [[Launcher y Aire]]
 - [[Momentum y Bump]]
 - [[Camara]]
+- [[Ledge Grab]] — el columpio al filo es un rumbo de este sistema
 - [[Afterimages]] — siluetas mientras desliza; le gana al sprint si se dan los dos
 - [[Traversal]]

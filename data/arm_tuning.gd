@@ -102,6 +102,14 @@ class_name ArmTuning extends Resource
 @export_range(0.5, 60.0, 0.5) var ledge_snap_speed := 15.0
 ## Cuanto acelera el viaje mientras dura, en metros por segundo al cuadrado. 0 = velocidad constante.
 @export_range(0.0, 100.0, 0.5) var ledge_snap_acceleration := 10.0
+## Rapidez del COLUMPIO llegando lento (ver Ledge Grab > Columpio desde el wall slide). Es el PISO:
+## por debajo del filo la cuerda te sostiene a esta rapidez y el arco no se muere a mitad de vuelta.
+@export_range(0.5, 60.0, 0.5) var ledge_swing_speed_min := 8.0
+## Rapidez del columpio llegando a tope. Llegar corriendo te da la vuelta larga.
+@export_range(0.5, 60.0, 0.5) var ledge_swing_speed_max := 22.0
+## Con qué rapidez de entrada el columpio ya cuenta como CORRIENDO y sale al máximo, en metros por
+## segundo. Por debajo se interpola hacia el mínimo: eso es llegar deslizándose.
+@export_range(1.0, 60.0, 0.5) var ledge_swing_speed_threshold := 14.0
 ## Cuanto puede DOBLAR el filo de un paso del shimmy al siguiente. Mas grados = las esquinas se
 ## siguen solas; menos = una esquina corta el recorrido como si fuera un extremo.
 @export_range(0.0, 89.0, 1.0) var ledge_shimmy_max_turn_degrees := 60.0

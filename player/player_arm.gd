@@ -72,6 +72,13 @@ func _process(_delta: float) -> void:
 	_refresh_regen()
 	if _player == null:
 		return
+	# La CUERDA se sostiene con L1 — las dos formas de viajar al filo. Soltar corta el trayecto y te
+	# larga con la dirección que llevabas: por la tangente en el columpio, con el impulso del viaje
+	# en el recto (`cancel_ledge_snap`). El agarre en sí no se sostiene: una vez colgado del filo ya
+	# te agarraste, y `cancel_ledge_snap` no toca el cuelgue, solo el viaje.
+	if not Input.is_action_pressed("arm_attack"):
+		_player.wall_slide.release_ledge_swing()
+		_player.arm_grab.cancel_ledge_snap()
 	_flush_tap_buffer()
 	_marker.visible = false
 	_ledge_marker.visible = false
@@ -372,7 +379,13 @@ func _use_interactable(interactable: ArmInteractable) -> void:
 	_spawn_hit_vfx_at(interactable, interactable.activation_point())
 
 func _grab_ledge(ledge: LedgeProbe) -> void:
-	_player.arm_grab.grab_ledge(ledge)
+	# Deslizando, el filo es EJE y no destino: el slide sigue corriendo y su rumbo pasa a girar
+	# alrededor del punto (ver Ledge Grab > Columpio desde el wall slide). Desde el aire, el viaje
+	# recto de siempre.
+	if _player.wall_slide.is_sliding:
+		_player.wall_slide.start_ledge_swing(ledge)
+	else:
+		_player.arm_grab.grab_ledge(ledge)
 	_spawn_hit_vfx_at(ledge.collider, ledge.anchor)
 
 ## Borde mas centrado hacia donde mira el jugador, dentro del rango 3D. NO hay nodos colocados a
