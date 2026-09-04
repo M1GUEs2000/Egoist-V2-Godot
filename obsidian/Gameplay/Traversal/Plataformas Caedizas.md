@@ -92,6 +92,7 @@ Vale la tabla de [[Plataformas]]. Una caediza **intermitente y con `returns`** t
 
 - [[Plataformas]]
 - [[Plataformas Moviles]]
+- [[Ledge Grab]] — sus filos no son agarrables: el agarre congela un punto y esto se mueve
 - [[World Switch]]
 - [[Bloques]]
 - [[Colores de mundo]]

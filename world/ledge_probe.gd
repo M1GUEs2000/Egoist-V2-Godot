@@ -183,11 +183,30 @@ static func _resolve_lip(space: PhysicsDirectSpaceState3D, wall_hit: Dictionary,
 	probe.outward = wall_outward
 	probe.tangent = Vector3.UP.cross(wall_outward).normalized()
 	probe.collider = wall_hit.get("collider") as Node3D
+	if not _is_anchorable(probe.collider):
+		return null
 	if not probe._has_hanging_wall(space, tuning, exclude):
 		return null
 	if not probe._has_body_clearance(space, tuning, exclude):
 		return null
 	return probe
+
+## Un filo sirve solo si va a SEGUIR ESTANDO AHI. El agarre congela un punto del espacio, asi que
+## todo lo que se mueva o desaparezca miente: colgarte de una plataforma que viaja te deja pegado al
+## aire que ella dejo atras, y de algo que vive en un solo mundo te deja colgado de nada apenas
+## cambia. No se corrige el agarre para que siga al cuerpo — directamente no es candidato.
+static func _is_anchorable(body: Node3D) -> bool:
+	if body == null:
+		return false
+	if body is RigidBody3D:
+		return false  # cualquier cosa que la fisica pueda empujar
+	var platform := body as Platform
+	if platform != null and (platform.enable_move or platform.enable_spin or platform.enable_fall):
+		return false
+	# ponytail: se busca el hijo por nombre, que es como esta puesto en todo el proyecto. Si alguna
+	# escena lo renombra, sale a un grupo o a una interfaz.
+	var membership := body.get_node_or_null(^"WorldMembership") as WorldMembership
+	return membership == null or membership.mode == WorldMembership.Mode.BOTH
 
 ## Bajo el filo tiene que seguir habiendo pared: sin eso no es una cornisa, es el canto de una
 ## repisa flotante y el cuerpo quedaria colgado del aire.

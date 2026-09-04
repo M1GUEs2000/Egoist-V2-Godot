@@ -73,6 +73,7 @@ Mientras te lleva, la cámara encuadra el viaje: el yaw se planta a 30 grados en
 
 - [[Plataformas]]
 - [[Plataformas Caedizas]]
+- [[Ledge Grab]] — sus filos no son agarrables: el agarre congela un punto y esto se mueve
 - [[Movimiento Base]]
 - [[Momentum y Bump]]
 - [[brazo-interactuables|Interactuables del Brazo]]

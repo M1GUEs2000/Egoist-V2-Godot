@@ -115,6 +115,15 @@ Lo que el columpio le pide al slide, y por que:
   rampa seguiria acelerando y el columpio no terminaria nunca.
 - **Quedarse sin muro por debajo del filo es lo unico que lo suelta** aunque se siga apretando, y se
   pregunta con un rayo, no con `is_on_wall()`.
+- **El wall jump se puede usar colgado, y no suelta la cuerda.** Te despega del muro igual que
+  siempre, pero el eje aguanta y convierte ese empuje en giro: el plano del arco deja de ser la
+  pared. Sale a 90 grados y no a 45, y la rapidez del arco solo le suma modulo.
+- **Saltar te saca del estado.** `is_sliding` pasa a false apenas te despegas, aunque el arco siga
+  corriendo: contas como aereo. El slide es la maquinaria del columpio, no su estado — sin esa
+  division la camara seguia tratandote como pegado a la pared en pleno vuelo.
+- **El stick no manda mientras el eje viva.** Ni el freno ni el volanteo corren: el rumbo y la
+  rapidez los decide el arco. Volantear reproyecta el rumbo contra el plano de la PARED, que
+  despues del salto es justo el plano al que el rumbo es perpendicular — lo aplastaba a nada.
 
 ## Feedback visual
 

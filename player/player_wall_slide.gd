@@ -52,6 +52,12 @@ var is_ledge_swinging: bool:
 var ledge_swing_anchor: Vector3:
 	get:
 		return _swing_center
+
+## El filo del que estás colgado. Lo mira el marcador del Brazo para quedarse clavado ahí en vez de
+## seguir escaneando: una vez que te agarraste, el candidato dejó de ser una pregunta.
+var ledge_swing_target: LedgeProbe:
+	get:
+		return _swing_ledge
 ## Direccion horizontal fija tomada del primer input tangencial valido en la pared actual.
 var impulse_direction := Vector3.ZERO
 
@@ -483,6 +489,7 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		# potencia del tuning SOBRE LA MISMA DIRECCIÓN. Antes se sumaba como vector y el giro te
 		# torcía la salida, así que el ángulo terminaba dependiendo de la velocidad.
 		var power := _wall_jump_velocity(normal, -1.0, PI * 0.5).length() + _slide_speed
+		power *= _body.arm.tuning.ledge_swing_jump_power_percent * 0.01
 		var vel := normal * power
 		vel -= rope * vel.dot(rope)
 		if vel.length_squared() < 0.0001:
@@ -707,7 +714,7 @@ func _tick_ledge_swing() -> bool:
 	# moriría en el primer medio arco.
 	if _body.global_position.y > _swing_center.y \
 			and _horizontal_offset().dot(_swing_side) < -tuning.ledge_swing_release_margin:
-		_release_swing_at_exit()
+		release_ledge_swing()
 		# true = el slide ya no entrega velocidad este frame: la soltada le pasó el vuelo al cuerpo.
 		return true
 	# El arco es PURO: lo dibuja la cuerda y nada más. La caída acumulada se descarta en vez de
@@ -722,7 +729,7 @@ func _tick_ledge_swing() -> bool:
 	# Saltando (`_swing_free`) esto no corre: ahí ya te despegaste a propósito y lo único que te
 	# sostiene es la cuerda, así que perder el muro es el objetivo y no el final.
 	if not _swing_free and not _has_swing_wall():
-		_release_swing_at_exit()
+		release_ledge_swing()
 		return true
 	if not _swing_free and _body.global_position.y < _swing_center.y:
 		# Con pared, la cuerda SOSTIENE: la rapidez no baja del piso, así que la vuelta no se muere
@@ -763,20 +770,11 @@ func _has_swing_wall() -> bool:
 	# Sin esto el arco seguiría vivo pegado a una pared perpendicular a la que te agarraste.
 	return (hit.normal as Vector3).dot(wall_normal) >= MIN_ALIGN
 
-## Soltar el botón suelta la cuerda CONSERVANDO el rumbo: salís exactamente por donde ibas girando,
-## sin que el ángulo de salida del tuning te corrija nada. Bajarse a mano es una decisión de timing
-## —elegís el instante del arco— y torcerte la trayectoria después le sacaría el sentido.
+## Soltar la cuerda CONSERVA el rumbo, la suelte el botón o el propio arco al pasarte del filo:
+## salís exactamente por donde ibas girando. No hay ángulo de salida que te corrija — la tangente ya
+## es la trayectoria que veías, y torcerla se leía como un tirón justo al salir.
+## La rapidez sale del arco y solo la recorta el techo de salida, y solo si saliste saltando.
 func release_ledge_swing() -> void:
-	_release_swing(_slide_direction)
-
-## Soltada AUTOMÁTICA, la de pasarte del filo: ahí sí manda el ángulo del tuning, porque no la
-## elegiste vos. Es la salida diseñada del columpio y tiene que ser repetible.
-func _release_swing_at_exit() -> void:
-	_release_swing(_swing_exit_direction() if _swing_free else _slide_direction)
-
-## El traspaso en sí. `dir` es el rumbo con el que salís; la rapidez sale del arco y solo la recorta
-## el techo de salida, y solo si llegaste hasta acá saltando.
-func _release_swing(dir: Vector3) -> void:
 	if _swing_ledge == null:
 		return
 	if _swing_free or not _has_swing_wall():
@@ -787,7 +785,7 @@ func _release_swing(dir: Vector3) -> void:
 		var speed := _slide_speed
 		if _swing_free:
 			speed = minf(speed, _body.arm.tuning.ledge_swing_exit_speed_max)
-		var launch := dir.normalized() * speed if dir.length_squared() > 0.0001 else Vector3.ZERO
+		var launch := _slide_direction.normalized() * speed if _slide_direction.length_squared() > 0.0001 else Vector3.ZERO
 		_body.set_momentum(Vector3(launch.x, 0.0, launch.z), true)
 		_body.vertical_velocity = launch.y + _fall_velocity
 		cancel()  # el columpio se limpia acá adentro (ver cancel)
@@ -805,24 +803,6 @@ func _clear_swing() -> void:
 	_swing_free = false
 	_swing_hold_until = -999.0
 	_swing_launch_speed = 0.0
-
-## Con qué velocidad salís disparado del columpio DESPUÉS DE HABER SALTADO. El arco elige hacia
-## dónde (rumbo horizontal) y el tuning elige con qué inclinación y hasta qué rapidez: dos decisiones
-## separadas a propósito, porque la de arriba es del jugador y la de abajo es de diseño.
-##
-## El ángulo se mide DESDE LA TANGENTE, no desde la horizontal: en 0 salís exactamente por donde
-## venías girando y la soltada es invisible, en -30 salís treinta grados por debajo de eso. Medirlo
-## desde la horizontal metía un salto — cruzás el filo con el margen puesto, así que la tangente ya
-## viene subiendo unos grados, y aplastarla a horizontal tiraba toda esa vertical de un frame al otro.
-func _swing_exit_direction() -> Vector3:
-	var flat := _slide_direction
-	flat.y = 0.0
-	if flat.length_squared() < 0.0001:
-		return wall_normal  # subiendo o bajando en vertical puro no hay rumbo: salís alejándote
-	var pitch := deg_to_rad(_body.arm.tuning.ledge_swing_exit_angle)
-	if is_zero_approx(pitch):
-		return _slide_direction
-	return _slide_direction.rotated(flat.normalized().cross(Vector3.UP), pitch).normalized()
 
 ## Dónde estás parado respecto del filo, ignorando la altura. Es la medida de "de qué lado" y la
 ## única que define el cruce.

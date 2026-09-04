@@ -99,7 +99,12 @@ func _process(_delta: float) -> void:
 		_set_ready_motes(interactable)
 		return
 	_set_ready_motes(null)
-	var ledge := _nearest_ledge()
+	# Colgado de la cuerda el marcador NO se reescanea: se queda en el filo que agarraste hasta que
+	# lo sueltes. Si no, mientras el arco te pasea por medio nivel el candidato salta de cornisa en
+	# cornisa y el marcador señala una que no es la tuya.
+	var ledge := _player.wall_slide.ledge_swing_target
+	if ledge == null:
+		ledge = _nearest_ledge()
 	if ledge != null:
 		_ledge_marker.visible = true
 		_ledge_marker.global_position = ledge.marker_position(tuning)
@@ -282,7 +287,12 @@ func _try_tap() -> void:
 	if interactable != null:
 		_use_interactable(interactable)
 		return
-	var ledge := _nearest_ledge()
+	# Colgado de la cuerda el marcador NO se reescanea: se queda en el filo que agarraste hasta que
+	# lo sueltes. Si no, mientras el arco te pasea por medio nivel el candidato salta de cornisa en
+	# cornisa y el marcador señala una que no es la tuya.
+	var ledge := _player.wall_slide.ledge_swing_target
+	if ledge == null:
+		ledge = _nearest_ledge()
 	if ledge != null:
 		_grab_ledge(ledge)
 		return

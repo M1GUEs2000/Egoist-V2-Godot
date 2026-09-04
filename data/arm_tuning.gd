@@ -110,6 +110,10 @@ class_name ArmTuning extends Resource
 ## Con qué rapidez de entrada el columpio ya cuenta como CORRIENDO y sale al máximo, en metros por
 ## segundo. Por debajo se interpola hacia el mínimo: eso es llegar deslizándose.
 @export_range(1.0, 60.0, 0.5) var ledge_swing_speed_threshold := 14.0
+## Con cuanta fuerza sale el salto del columpio, en porcentaje. Escala la trayectoria ENTERA —el
+## empuje del wall jump y la velocidad que traias del arco por igual— asi que baja la potencia sin
+## torcer el angulo: a 100 sale con todo, a 50 el mismo arco pero la mitad de lejos.
+@export_range(0.0, 150.0, 1.0) var ledge_swing_jump_power_percent := 75.0
 ## Cuanto te quedas CLAVADO contra el muro al saltar del columpio, en segundos. Es la pausa que deja
 ## leer el despegue antes de salir disparado: la cuerda ya se tenso, pero todavia no te llevo. En
 ## cero el salto sale instantaneo y se pierde el golpe de lectura.
@@ -118,13 +122,6 @@ class_name ArmTuning extends Resource
 ## mide recien cuando ya estas mas alto que el filo: cruzar su vertical por abajo es el fondo del
 ## arco y no cuenta. En cero se suelta apenas cruzas, que corta la vuelta demasiado temprano.
 @export_range(0.0, 4.0, 0.05) var ledge_swing_release_margin := 0.5
-## Angulo con el que salis disparado al soltarte, en grados DESDE LA HORIZONTAL: 0 sale recto, -30
-## sale un poco picando hacia abajo, positivo sale hacia arriba. Solo manda si llegaste ahi usando el
-## salto — sin salto la salida sigue siendo la tangente cruda del arco, que es la de siempre.
-##
-## Se fija el angulo y NO la direccion: el rumbo horizontal lo sigue eligiendo el arco, esto solo
-## decide cuanto sube o baja. Asi el columpio manda hacia donde salis y el tuning con que inclinacion.
-@export_range(-90.0, 90.0, 1.0) var ledge_swing_exit_angle := 0.0
 ## Techo de la rapidez de salida del salto, en metros por segundo. El arco puede juntar mucho mas de
 ## lo que conviene soltar: esto lo recorta al salir sin tocar el vuelo mientras seguis colgado.
 @export_range(1.0, 80.0, 0.5) var ledge_swing_exit_speed_max := 30.0
