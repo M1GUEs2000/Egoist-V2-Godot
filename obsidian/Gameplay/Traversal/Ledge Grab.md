@@ -144,6 +144,13 @@ detras del rumbo, corrida `ledge_swing_jump_camera_offset` grados para no quedar
 dejando— y lo sigue frame a frame hasta que sueltes. Es el mismo encuadre del viaje colgado, con
 otra fuente de rumbo (ver [[Camara]]).
 
+Lo que **no** puede compartir con el viaje colgado es la firmeza del seguimiento: una plataforma
+viaja derecho y el arco **gira**, asi que la camara se queda atrasada tantos grados como velocidad
+angular tenga el arco dividida por el damping. Con el del viaje colgado ese atraso era de decenas de
+grados y la camara no llegaba nunca a ponerse detras del rumbo: acompañaba el arco desde el costado
+y se leia como que no encuadraba nada. Por eso el arco tiene el suyo
+(`ledge_swing_jump_camera_damping`), igual que ya tenia su propio lateral.
+
 Saltar **te saca del estado de wall slide**: pasas a contar como aereo aunque el arco siga corriendo
 (la camara y todo lo que consulta `is_sliding` lo necesitan). El arco es la maquinaria, no el estado.
 
@@ -243,6 +250,7 @@ El salto del columpio agrega cuatro:
 |---|---|
 | `ledge_swing_jump_angle` | Angulo de salida, en grados desde la cara de la pared. 90 = perpendicular puro; por debajo reparte entre alejarse y seguir el rumbo. |
 | `ledge_swing_jump_camera_offset` | Cuanto le FALTA a la camara para quedar exactamente atras. El giro dura lo que dure la pausa. |
+| `ledge_swing_jump_camera_damping` | Con que firmeza la camara sigue el rumbo del arco. Es el suyo y no el del viaje colgado porque el arco gira: bajo, la camara queda atrasada y nunca llega a ponerse detras. |
 | `ledge_swing_jump_power_percent` | Con cuanta fuerza salis. Escala la trayectoria ENTERA —empuje del wall jump y velocidad del arco por igual— asi que baja la potencia sin torcer el angulo. |
 | `ledge_swing_jump_pause` | Cuanto te quedas clavado contra el muro antes de salir. |
 | `ledge_swing_release_margin` | Cuanto tenes que pasarte del filo, en metros horizontales, para que se suelte sola. |

@@ -95,6 +95,11 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   llevando y quiero ver a donde*— asi que es la misma funcion con dos fuentes, no dos encuadres.
   La entrada la da un `snap_behind` hacia la salida del salto, que dura lo que dure la pausa del
   salto; el seguimiento toma el control despues y suelta al soltarse la cuerda.
+  Lo unico que NO comparte con el viaje colgado es el damping: el arco **gira**, y con
+  `grab_travel_yaw_damping` —pensado para una plataforma que viaja derecho— la camara quedaba
+  atrasada tantos grados como velocidad angular tuviera el arco dividida por el damping, asi que
+  nunca terminaba de ponerse detras del rumbo. El arco usa `ledge_swing_jump_camera_damping`
+  (`ArmTuning`), por la misma razon por la que ya tenia su propio lateral. *(2026-09-04)*
 - **Encuadre de wall slide**: mientras el jugador esta pegado a una pared (ver
   [[Wall Slide y Wall Jump]]) el stick deja de rotar la camara y el yaw se calcula desde la
   normal del muro, corrido `wall_slide_yaw_offset` grados hacia el lado que el jugador va

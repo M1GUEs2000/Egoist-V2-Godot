@@ -65,15 +65,19 @@ class_name ArmTuning extends Resource
 @export_range(0.01, 0.5, 0.01) var ledge_marker_outward_offset := 0.12
 
 @export_group("Ledges: que cuenta como borde")
-## Altura minima del filo sobre los pies del jugador. Sube esto para que los escalones bajos dejen
-## de ofrecerse como cornisa.
-@export_range(0.1, 4.0, 0.05) var ledge_probe_min_height := 0.9
+## Altura minima del filo respecto de los pies del jugador. En NEGATIVO la banda baja por debajo
+## de los pies y se pueden agarrar los filos que quedan abajo, no solo los de arriba. Subilo hacia
+## cero para que los escalones bajos dejen de ofrecerse como cornisa; bajalo para alcanzar mas
+## abajo.
+@export_range(-6.0, 4.0, 0.05) var ledge_probe_min_height := 0.9
 ## Altura maxima del filo sobre los pies. Un muro mas alto que esto no es un borde agarrable: es
 ## pared, y le toca al wall slide.
 @export_range(0.2, 6.0, 0.05) var ledge_probe_max_height := 2.4
 ## Alturas distintas que se prueban entre el minimo y el maximo. Un solo rayo solo encuentra las
-## paredes que existen a ESA altura; mas muestras encuentran mas filos y cuestan mas.
-@export_range(1, 12, 1) var ledge_probe_samples := 5
+## paredes que existen a ESA altura; mas muestras encuentran mas filos y cuestan mas. Lo que
+## importa es la SEPARACION entre muestras: al ensanchar la banda hay que subir esto o los filos
+## finos se cuelan entre dos rayos.
+@export_range(1, 16, 1) var ledge_probe_samples := 5
 ## Cuanto se mete el rayo del filo adentro de la pared para buscar el tope. Demasiado poco roza la
 ## arista y falla; demasiado se pasa al otro lado de una repisa fina.
 @export_range(0.02, 1.0, 0.01) var ledge_lip_depth := 0.25
@@ -125,6 +129,11 @@ class_name ArmTuning extends Resource
 ## El giro dura lo que dure `ledge_swing_jump_pause`: con pausa la camara acompaña el clavado, sin
 ## pausa entra de golpe junto con el salto.
 @export_range(0.0, 90.0, 1.0) var ledge_swing_jump_camera_offset := 30.0
+## Con que firmeza la camara sigue el rumbo del arco una vez saltado. Es el suyo y no el del viaje
+## colgado (`grab_travel_yaw_damping`) porque el arco GIRA: la camara se queda atrasada tantos grados
+## como velocidad angular tenga el arco dividida por este numero, asi que con el valor de una
+## plataforma la camara nunca llega a ponerse detras. Mas alto = mas pegada al rumbo.
+@export_range(0.1, 40.0, 0.1) var ledge_swing_jump_camera_damping := 20.0
 ## Con cuanta fuerza sale el salto del columpio, en porcentaje. Escala la trayectoria ENTERA —el
 ## empuje del wall jump y la velocidad que traias del arco por igual— asi que baja la potencia sin
 ## torcer el angulo: a 100 sale con todo, a 50 el mismo arco pero la mitad de lejos.

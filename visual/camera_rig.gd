@@ -935,9 +935,15 @@ func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 	# donde sale el rumbo y cuanto se abre el lateral.
 	var travel := Vector3.ZERO
 	var side_degrees := tuning.grab_travel_yaw_offset
+	# El arco del columpio gira mucho más rápido que una plataforma: con el damping del viaje colgado
+	# la cámara queda permanentemente atrasada respecto del rumbo (el error de régimen es la
+	# velocidad angular del arco dividida por el damping) y nunca llega a ponerse detrás. Por eso el
+	# seguimiento del arco tiene el suyo, igual que tiene su propio lateral.
+	var yaw_damping := tuning.grab_travel_yaw_damping
 	if player.wall_slide.is_ledge_swing_launched:
 		travel = player.velocity
 		side_degrees = player.arm.tuning.ledge_swing_jump_camera_offset
+		yaw_damping = player.arm.tuning.ledge_swing_jump_camera_damping
 	elif player.arm_grab.is_hanging():
 		travel = player.arm_grab.hang_travel_velocity()
 	else:
@@ -977,7 +983,7 @@ func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 	# Por el camino corto, igual que el encuadre de pared: sin envolver la diferencia, un cruce por
 	# ±180 manda la cámara a dar la vuelta larga alrededor del jugador.
 	var diff := wrapf(target_offset - _yaw_offset, -180.0, 180.0)
-	_yaw_offset = wrapf(_yaw_offset + diff * clampf(tuning.grab_travel_yaw_damping * delta, 0.0, 1.0),
+	_yaw_offset = wrapf(_yaw_offset + diff * clampf(yaw_damping * delta, 0.0, 1.0),
 			-180.0, 180.0)
 	return true
 
