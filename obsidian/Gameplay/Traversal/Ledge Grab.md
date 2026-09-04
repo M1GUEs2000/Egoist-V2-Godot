@@ -172,7 +172,8 @@ Colgado, el rumbo cambia todo el tiempo y no hay una direccion que valga la pena
 
 Esa direccion recien existe **al soltarte**, y ahi la camara hace su unico movimiento del columpio:
 se planta en el lado opuesto a la tangente con la que salis (`ledge_swing_exit_camera_offset` decide
-cuanto le falta para quedar exactamente atras, y `ledge_swing_exit_camera_seconds` en cuanto llega),
+cuanto le falta para quedar exactamente atras, y `ledge_swing_exit_camera_seconds` en cuanto llega —
+el giro es **gradual**, se reparte a lo largo del vuelo en vez de plantarse de golpe),
 asi ves el vuelo alejarse. Despues no sigue nada: el stick vuelve a mandar de inmediato (ver
 [[Camara]]).
 
@@ -275,7 +276,7 @@ El salto del columpio agrega cuatro:
 |---|---|
 | `ledge_swing_jump_angle` | Angulo de salida, en grados desde la cara de la pared. 90 = perpendicular puro; por debajo reparte entre alejarse y seguir el rumbo. |
 | `ledge_swing_exit_camera_offset` | Cuanto le FALTA a la camara para quedar exactamente en el lado opuesto al rumbo, al SOLTARTE. En 0 queda justo atras. Es lo unico que la camara hace por el columpio. |
-| `ledge_swing_exit_camera_seconds` | En cuantos segundos llega a ese encuadre. En 0 se planta de una. |
+| `ledge_swing_exit_camera_seconds` | En cuantos segundos llega a ese encuadre. Es lo unico que separa el acompañamiento del corte: en 0 se planta de una y se lee como un tiron. |
 | `ledge_swing_jump_power_percent` | Con cuanta fuerza salis. Escala la trayectoria ENTERA —empuje del wall jump y velocidad del arco por igual— asi que baja la potencia sin torcer el angulo. |
 | `ledge_swing_jump_pause` | Cuanto te quedas clavado contra el muro antes de salir. |
 | `ledge_swing_release_margin` | Cuanto tenes que pasarte del filo, en metros horizontales, para que se suelte sola. |

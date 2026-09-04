@@ -134,9 +134,11 @@ class_name ArmTuning extends Resource
 ## existe al soltarse. Se planta hacia el lado que la camara ya tenia cerca, asi que nunca cruza de
 ## largo para mostrar lo mismo espejado.
 @export_range(0.0, 90.0, 1.0) var ledge_swing_exit_camera_offset := 0.0
-## En cuantos segundos la camara llega a ese encuadre al soltarte. En 0 se planta de una; un valor
-## corto reparte el giro y se lee como un acompañamiento en vez de un corte.
-@export_range(0.0, 1.5, 0.01) var ledge_swing_exit_camera_seconds := 0.15
+## En cuantos segundos la camara llega a ese encuadre al soltarte. El giro se reparte parejo en ese
+## tiempo, asi que esto es lo unico que separa un acompañamiento de un corte: en 0 se planta de una y
+## se lee como un tirón, y valores cortos siguen leyendose como un salto porque el vuelo dura mucho
+## mas que el giro. Alto = la camara viaja con vos mientras salis.
+@export_range(0.0, 3.0, 0.05) var ledge_swing_exit_camera_seconds := 0.6
 ## Con cuanta fuerza sale el salto del columpio, en porcentaje. Escala la trayectoria ENTERA —el
 ## empuje del wall jump y la velocidad que traias del arco por igual— asi que baja la potencia sin
 ## torcer el angulo: a 100 sale con todo, a 50 el mismo arco pero la mitad de lejos.
