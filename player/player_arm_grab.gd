@@ -475,19 +475,27 @@ func _travel_to_ledge(delta: float, tuning: ArmTuning) -> void:
 ## parado. Por eso no usa `Player.bump`, que pisa el momentum a proposito — ese contrato es de los
 ## bloques, que prometen una distancia y tienen que entregarla vengas como vengas.
 ##
-## ponytail: lineal y no un tiro parabolico apuntado al borde. La cuenta exacta existe y clava el
-## aterrizaje, pero clavarlo es justo lo que NO se quiere aca; si algun dia hace falta llegar
-## siempre, es despejar la velocidad del tiro con la gravedad del player.
+## La fuerza es la que SUPERA el borde y nada mas: se despeja del tiro parabolico que aterrizaria
+## justo pasando el filo, con la gravedad real del player, y `ledge_hop_overshoot_percent` le suma
+## el margen para pasarlo en vez de rozarlo. El objetivo del empujon es cruzar; DONDE caes no lo
+## decide esta cuenta sino lo que traias encima, que se suma sin corregirse despues.
 func _push_toward_ledge(ledge: LedgeProbe) -> bool:
-	var offset := ledge.anchor - _player.global_position
+	var tuning: ArmTuning = _player.arm.tuning
+	var offset := ledge.climb_position(tuning) - _player.global_position
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	var distance := horizontal.length()
 	if distance < 0.0001:
 		return false  # justo debajo de los pies: no hay hacia donde empujar
-	var tuning: ArmTuning = _player.arm.tuning
-	var speed := distance * tuning.ledge_hop_pull
-	_player.add_momentum(horizontal / distance * speed)
-	_player.vertical_velocity += speed * tan(deg_to_rad(tuning.ledge_hop_angle))
+	var angle := deg_to_rad(clampf(tuning.ledge_hop_angle, 1.0, 89.0))
+	# Cuanto CAE el tiro respecto de la recta que sale con este angulo. Como el borde esta siempre
+	# por debajo (es la condicion para entrar aca) nunca se anula ni cambia de signo: la raiz existe
+	# siempre y no hay tiro imposible que contemplar.
+	var drop := distance * tan(angle) - offset.y
+	var speed := sqrt(absf(_player.tuning.gravity) * distance * distance
+			/ (2.0 * pow(cos(angle), 2.0) * drop))
+	speed *= maxf(0.0, tuning.ledge_hop_overshoot_percent) * 0.01
+	_player.add_momentum(horizontal / distance * (speed * cos(angle)))
+	_player.vertical_velocity += speed * sin(angle)
 	# Sin esto el piso se come el tirón vertical cuando el jalón sale estando parado en un borde.
 	_player.air_state = Player.AirState.AIRBORNE
 	return true

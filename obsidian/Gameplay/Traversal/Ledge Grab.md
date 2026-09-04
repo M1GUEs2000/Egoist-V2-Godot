@@ -95,24 +95,29 @@ son resultados validos y no bugs.
 Lo decide la geometria y no un knob: si el filo esta por debajo de tus pies, va el empujon; si esta
 por encima, es el cuelgue de siempre.
 
-### La fuerza sale de la distancia
+### La fuerza es la que SUPERA el borde, no la que aterriza en el
 
 Sale a `ledge_hop_angle` grados hacia arriba, siempre, vengas de donde vengas: la inclinacion es el
-gesto y no depende de nada. Lo que cambia es la FUERZA, que crece con la distancia al filo — un
-borde lejano jala mas que uno cercano, y eso es lo que hace que se lea como tirar de una cuerda.
+gesto y no depende de nada. La FUERZA se despeja del tiro parabolico que aterrizaria justo pasando
+el filo, con la gravedad real del jugador, y `ledge_hop_overshoot_percent` le suma el margen para
+**pasarlo en vez de rozarlo**. Por eso escala sola con la distancia sin que nadie la calibre: un
+borde lejano jala mas que uno cercano porque cruzarlo cuesta mas.
 
 | Knob (`ArmTuning`) | Que decide |
 |---|---|
 | `ledge_hop_angle` | Con cuantos grados hacia arriba sale el jalon. Fijo. |
-| `ledge_hop_pull` | Cuanta fuerza por METRO de distancia. Subilo si el jalon no alcanza a cruzar. |
+| `ledge_hop_overshoot_percent` | Cuanto se pasa del minimo que alcanza el borde. 100 lo roza —te podes quedar colgando del canto—; de ahi para arriba lo supera con margen. |
 
-El jalon **se suma** a lo que ya traias, no lo pisa: llegar con viada y jalar da mas que jalar
-parado. Por eso no pasa por `Player.bump`, que pisa el momentum a proposito — ese contrato es de los
-[[Bloques]], que prometen una distancia y tienen que entregarla vengas como vengas. El techo global
-del momentum sigue mandando, asi que encadenar jalones no acumula infinito.
+> [!important] El objetivo es cruzar, no aterrizar en un punto
+> La cuenta apunta a **superar el borde**. No decide donde caes, y no hay que confundir las dos
+> cosas: es la diferencia entre un empujon con intencion y un riel.
 
-Es una escala **lineal** y no un tiro parabolico apuntado al borde. La cuenta exacta existe y clava
-el aterrizaje, pero clavarlo es justo lo que no se quiere: el empujon es impreciso a proposito.
+De donde sale la imprecision, entonces: el jalon **se suma** a lo que ya traias y despues nadie lo
+corrige. Llegar con viada y jalar da mas que jalar parado, asi que el mismo borde desde el mismo
+lugar te deja en sitios distintos segun como llegaste. Por eso no pasa por `Player.bump`, que pisa
+el momentum a proposito — ese contrato es de los [[Bloques]], que prometen una distancia y tienen
+que entregarla vengas como vengas. El techo global del momentum sigue mandando, asi que encadenar
+jalones no acumula infinito.
 
 Un filo que cae justo debajo de los pies no tiene distancia horizontal y por lo tanto no tiene hacia
 donde empujar: ese caso lo atiende el viaje recto de siempre.
