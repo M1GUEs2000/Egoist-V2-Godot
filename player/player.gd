@@ -98,6 +98,11 @@ var _launch_gravity := 0.0
 var _launch_until := -999.0
 var _launch_lock_until := -999.0
 
+# Momentum con rumbo ya decidido por otro sistema (hoy: cortar el viaje al ledge, ver
+# PlayerArmGrab.cancel_ledge_snap). Mientras dura, el stick no redirige: la direccion la puso el
+# recorrido que el jugador acaba de cortar, no el input de este frame.
+var _momentum_lock_until := -999.0
+
 var _stun_material: StandardMaterial3D
 var _stun_feedback_color := Color.WHITE
 var _chip_material: StandardMaterial3D
@@ -432,7 +437,7 @@ func _physics_process(delta: float) -> void:
 	if air_state == AirState.AIRBORNE and not jump_locked and not arm_grab.is_grabbing():
 		horizontal += _landing_help_velocity()
 	if wall_slide.blocks_move_input() or enemy_bounce.blocks_move_input() \
-			or launch_blocks_move_input():
+			or launch_blocks_move_input() or momentum_blocks_move_input():
 		horizontal = Vector3.ZERO
 		# El impulso del wall jump/rebote vive en bump_velocity: la inercia aérea del input
 		# se borra para que al soltarse el lock no reaparezca el rumbo previo al salto.
@@ -615,11 +620,14 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 ## aire (hoy el agarre del Brazo, ver PlayerArmGrab). No entra en la cadena de _on_jump — o sea que
 ## no consume el doble salto ni depende del coyote: mientras estabas agarrado tenias piso, y al
 ## soltarte el impulso sale como si despegaras de el. `hold_ratio` 1.0 = potencia maxima.
-func jump_from_support(hold_ratio := 1.0) -> void:
+## `forced_direction` (horizontal, ya en coordenadas de mundo) pisa el rumbo del stick: lo usa el
+## salto que CORTA un recorrido en curso, donde la direccion la eligio el recorrido y no el input.
+func jump_from_support(hold_ratio := 1.0, forced_direction := Vector3.ZERO) -> void:
 	_dodge_queued = false
 	pusher.cancel()
 	_cancel_jump_charge()
-	_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
+	var direction := forced_direction if forced_direction.length_squared() > 0.0001 			else _jump_direction_from_input()
+	_start_jump_impulse(direction, hold_ratio, true)
 	air_state = AirState.AIRBORNE
 
 ## Salto base y doble salto comparten una parabola dirigida definida por altura, distancia y
@@ -834,6 +842,9 @@ func _cancel_jump_impulse() -> void:
 func _on_dodge() -> void:
 	# Colgado, el dash es la otra salida (y tampoco cuesta airdash). Girando en un tubo NO hay dash:
 	# el tubo es dueño del recorrido hasta que termina, asi que el dodge se descarta entero.
+	# El rumbo del viaje al ledge se lee ANTES de soltar: si el dodge corta el trayecto, sale hacia
+	# donde ibas y no hacia donde apunta el stick.
+	var forced_dodge_dir := arm_grab.ledge_snap_direction()
 	if arm_grab.is_grabbing() and not arm_grab.release_into_dash():
 		return
 	_cancel_jump_charge()
@@ -846,7 +857,7 @@ func _on_dodge() -> void:
 	combat.cancel_attack_routines()
 	mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
 	pusher.cancel()
-	dash.dodge()
+	dash.dodge(forced_dodge_dir)
 
 # ---- API pública (armas, pickups, combate, traversal) ----
 
@@ -1115,6 +1126,17 @@ func _launch_air_time(v_speed: float, arc_gravity: float) -> float:
 ## dashear siguen disponibles y cancelan el arco por su cuenta.
 func launch_blocks_move_input() -> bool:
 	return World.now() < _launch_lock_until and not is_on_floor()
+
+## Apaga el input de movimiento por unos segundos, sin tocar la vertical ni el momentum: lo pide
+## quien ya eligio la direccion del cuerpo y no quiere que el stick se la corrija (hoy, cortar el
+## viaje al ledge). Mismo criterio que los otros locks: saltar y dashear siguen disponibles.
+func lock_move_input(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	_momentum_lock_until = World.now() + seconds
+
+func momentum_blocks_move_input() -> bool:
+	return World.now() < _momentum_lock_until and not is_on_floor()
 
 func _cancel_launch_arc() -> void:
 	_launch_gravity = 0.0

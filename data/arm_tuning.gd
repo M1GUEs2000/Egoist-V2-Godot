@@ -96,8 +96,12 @@ class_name ArmTuning extends Resource
 @export_range(0.0, 2.0, 0.05) var ledge_hang_wall_clearance := 0.45
 ## Velocidad del desplazamiento lateral sobre el borde, en metros por segundo.
 @export_range(0.1, 20.0, 0.1) var ledge_traverse_speed := 4.0
-## Duracion del viaje inicial desde donde estaba el jugador hasta la pose colgada.
-@export_range(0.01, 1.0, 0.01) var ledge_snap_duration := 0.12
+## Rapidez a la que ARRANCA el viaje hacia la pose colgada, en metros por segundo. El viaje se mide
+## por velocidad y no por tiempo: un borde lejano tarda mas que uno cercano, y lo que te llevas al
+## cortar el trayecto es esta rapidez y no una que dependa de la distancia.
+@export_range(0.5, 60.0, 0.5) var ledge_snap_speed := 15.0
+## Cuanto acelera el viaje mientras dura, en metros por segundo al cuadrado. 0 = velocidad constante.
+@export_range(0.0, 100.0, 0.5) var ledge_snap_acceleration := 10.0
 ## Cuanto puede DOBLAR el filo de un paso del shimmy al siguiente. Mas grados = las esquinas se
 ## siguen solas; menos = una esquina corta el recorrido como si fuera un extremo.
 @export_range(0.0, 89.0, 1.0) var ledge_shimmy_max_turn_degrees := 60.0
@@ -106,6 +110,14 @@ class_name ArmTuning extends Resource
 @export_range(0.01, 1.0, 0.01) var ledge_shimmy_height_tolerance := 0.35
 ## Porcentaje de la potencia maxima de wall jump usado al saltar desde el ledge sin trepar.
 @export_range(0.0, 100.0, 1.0) var ledge_wall_jump_power_percent := 80.0
+
+@export_group("Ledges: cancelar el viaje")
+## Que porcentaje de la velocidad del VIAJE al borde te llevas puesta al cancelarlo (salto, dodge o
+## L1 de nuevo). 100 = salis exactamente con el trayecto que ibas haciendo; 0 = te soltas en seco.
+@export_range(0.0, 200.0, 5.0) var ledge_snap_cancel_speed_percent := 100.0
+## Segundos que el stick NO redirige despues de cancelar el viaje. La direccion ya la puso el
+## trayecto, asi que durante este rato las demas direcciones no cuentan. 0 = control aereo inmediato.
+@export_range(0.0, 1.0, 0.01) var ledge_snap_cancel_lock_time := 0.18
 
 @export_group("Ledges: trepada")
 ## Cuanto debe apuntar el stick hacia la pared para que el salto trepe en vez de rebotar.

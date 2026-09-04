@@ -103,7 +103,9 @@ func cancel() -> void:
 		_end_dash()
 
 ## Esquiva del jugador (el dueño ya soltó el swing si lo había).
-func dodge() -> void:
+## `forced_dir` (horizontal, en coordenadas de mundo) pisa la lectura del stick: lo pide el dodge que
+## CORTA un recorrido en curso (hoy, el viaje al ledge), donde la direccion ya la eligio el recorrido.
+func dodge(forced_dir := Vector3.ZERO) -> void:
 	# En el aire: un solo airdash por salto. En el piso: pool de `dash_max_charges` seguidos,
 	# sin cooldown entre ellos, que se recarga entero tras `dash_charge_refill_delay` sin dodgear.
 	# Los dos gates van ANTES del world switch: un dodge que no sale no dispara el modificador.
@@ -124,7 +126,9 @@ func dodge() -> void:
 
 	var input := _loco.read_move_input()
 	var camera_dir := _loco.camera_relative(input)
-	if _loco.has_move_input(input):
+	if forced_dir.length_squared() > 0.0001:
+		_dash_dir = forced_dir.normalized()
+	elif _loco.has_move_input(input):
 		_dash_dir = _loco.movement_direction(input, camera_dir).normalized()
 	else:
 		_dash_dir = _body.forward()

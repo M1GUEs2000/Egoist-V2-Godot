@@ -105,6 +105,14 @@ var _spin_reference_speed := 0.0
 ## Lectura del borde de ESTE frame: no es un nodo, se re-sondea a cada paso del shimmy. El nodo del
 ## que cuelga el jugador (para `is_instance_valid`) es `_point`, el collider de la pared.
 var _ledge: LedgeProbe
+## Velocidad del VIAJE de entrada al borde (metros por segundo, en 3D): rumbo hacia el filo por la
+## rapidez de este frame. Es lo que el jugador se lleva puesto si corta el trayecto: cancelar no te
+## frena, te devuelve el cuerpo con el recorrido que ibas haciendo (ver cancel_ledge_snap).
+var _snap_velocity := Vector3.ZERO
+## Rapidez del viaje al borde. Arranca en `ledge_snap_speed` y crece con `ledge_snap_acceleration`;
+## vale 0 cuando el viaje termino, y es el unico gate de "todavia estoy yendo" (el viaje se mide por
+## velocidad, no por tiempo: sin duracion no hay reloj que consultar).
+var _snap_speed := 0.0
 var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
 var _ledge_climb_elapsed := 0.0
@@ -262,7 +270,12 @@ func grab_ledge(ledge: LedgeProbe) -> void:
 	_ledge = ledge
 	_snap_from = _player.global_position
 	_snap_elapsed = 0.0
-	_snap_duration = maxf(0.0, _player.arm.tuning.ledge_snap_duration)
+	_snap_duration = 0.0  # el viaje al borde no se mide por tiempo, ver _travel_to_ledge
+	_snap_speed = maxf(0.0, _player.arm.tuning.ledge_snap_speed)
+	var to_ledge := ledge.hang_position(_player.arm.tuning) - _snap_from
+	_snap_velocity = Vector3.ZERO
+	if to_ledge.length_squared() > 0.0001:
+		_snap_velocity = to_ledge.normalized() * _snap_speed
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
@@ -399,18 +412,35 @@ func _tick_ledge(delta: float) -> void:
 		release()
 		return
 	var tuning: ArmTuning = _player.arm.tuning
+	if _snap_speed > 0.0:
+		_travel_to_ledge(delta, tuning)
+		return
 	var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
-	if _snap_elapsed >= _snap_duration and aim.length_squared() > 0.0001:
+	if aim.length_squared() > 0.0001:
 		var step := aim.normalized().dot(_ledge.tangent) * tuning.ledge_traverse_speed * delta
 		var moved := _ledge.step_along(_player.get_world_3d().direct_space_state, step, tuning,
 				[_player.get_rid()])
 		if moved != null:
 			_ledge = moved
+	_player.global_position = _ledge.hang_position(tuning)
+
+## Viaje hasta la pose colgada, por VELOCIDAD: arranca a `ledge_snap_speed` y acelera mientras dura,
+## asi que el tiempo lo pone la distancia al filo y no un reloj. Llega cuando el paso de este frame
+## se pasaria del destino; ahi la rapidez se apaga y el borde toma el mando (el shimmy).
+func _travel_to_ledge(delta: float, tuning: ArmTuning) -> void:
+	_snap_speed += maxf(0.0, tuning.ledge_snap_acceleration) * delta
 	var target := _ledge.hang_position(tuning)
-	_snap_elapsed += delta
-	if _snap_duration > 0.0 and _snap_elapsed < _snap_duration:
-		target = _snap_from.lerp(target, _snap_elapsed / _snap_duration)
-	_player.global_position = target
+	var to_target := target - _player.global_position
+	var distance := to_target.length()
+	var step := _snap_speed * delta
+	if distance <= step or distance < 0.0001:
+		_snap_speed = 0.0
+		_snap_velocity = Vector3.ZERO
+		_player.global_position = target
+		return
+	var direction := to_target / distance
+	_snap_velocity = direction * _snap_speed
+	_player.global_position += direction * step
 
 ## Trepada corta al final del recorrido. Sigue bajo la misma autoridad total para que gravedad,
 ## locomocion y wall slide no peleen el desplazamiento; la cuerda se retrae hasta soltar arriba.
@@ -532,6 +562,8 @@ func release() -> void:
 	_point = null
 	_hang_pivot = null
 	_ledge = null
+	_snap_velocity = Vector3.ZERO
+	_snap_speed = 0.0
 	_swing_velocity = Vector3.ZERO
 	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF
@@ -539,10 +571,43 @@ func release() -> void:
 		_tether.clear_tether()
 	released.emit(point)
 
+## Direccion HORIZONTAL del viaje al borde mientras dure, o Vector3.ZERO si no hay viaje en curso.
+## La pide el dodge antes de cancelar, para salir hacia donde ibas en vez de hacia donde apunta el
+## stick: el trayecto ya eligio la direccion.
+func ledge_snap_direction() -> Vector3:
+	if not _is_snapping_to_ledge():
+		return Vector3.ZERO
+	var flat := Vector3(_snap_velocity.x, 0.0, _snap_velocity.z)
+	return flat.normalized() if flat.length_squared() > 0.0001 else Vector3.ZERO
+
+## Corta el VIAJE de entrada al borde y te devuelve el cuerpo con el trayecto puesto. Cancelar no es
+## frenar: ya no vas al filo, pero la velocidad y la direccion con las que ibas hacia el pasan a ser
+## tu impulso (horizontal por el canal de momentum, vertical por la autoridad del player), y el stick
+## queda bloqueado un rato para que las demas direcciones no puedan redirigir lo que el trayecto
+## acaba de decidir.
+##
+## Solo aplica al viaje: una vez colgado, el borde manda y saltar sigue siendo trepar o rebotar.
+func cancel_ledge_snap() -> bool:
+	if not _is_snapping_to_ledge():
+		return false
+	var tuning: ArmTuning = _player.arm.tuning
+	var travel := _snap_velocity * (clampf(tuning.ledge_snap_cancel_speed_percent, 0.0, 200.0) * 0.01)
+	release()
+	_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
+	_player.vertical_velocity = travel.y
+	_player.lock_move_input(tuning.ledge_snap_cancel_lock_time)
+	return true
+
+## Hay viaje al borde en curso: enganchado a un filo pero todavia no llegado a la pose colgada.
+func _is_snapping_to_ledge() -> bool:
+	return _mode == Mode.LEDGE and _snap_speed > 0.0
+
 ## Salida por dash: solo desde el CUELGUE. Girando (spin o curva) el dash esta prohibido — el tubo
 ## es dueño del recorrido hasta que termina, asi que devuelve false y el dodge se descarta.
 ## Al soltarse, los recursos aereos quedan exactamente como estaban antes del agarre.
 func release_into_dash() -> bool:
+	if cancel_ledge_snap():
+		return true  # el dodge corta el viaje al borde y sale con el trayecto puesto
 	if _mode != Mode.HANG:
 		return false
 	release()
@@ -559,6 +624,12 @@ func release_into_dash() -> bool:
 func release_into_jump() -> bool:
 	if _mode == Mode.NONE or _exit == Exit.AUTO:
 		return false
+	# Todavia viajando al filo: el salto CORTA el trayecto en vez de llegar. El rumbo del salto es el
+	# del viaje (no el del stick), asi que saltar a mitad de camino te impulsa hacia donde ibas.
+	var travel_direction := ledge_snap_direction()
+	if cancel_ledge_snap():
+		_player.jump_from_support(1.0, travel_direction)
+		return true
 	if _mode == Mode.LEDGE:
 		var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
 		# Se trepa desde CUALQUIER punto del borde, no solo desde una punta: sin largo declarado no

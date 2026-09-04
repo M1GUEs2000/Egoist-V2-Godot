@@ -255,6 +255,8 @@ func _find_skeleton(root: Node) -> Skeleton3D:
 ## Un tap de combate no pega mas rapido que `tuning.tap_cadence`: solo un segundo press puede
 ## quedar bufferizado y vence en `tap_buffer_duration`. El traversal no se bufferiza.
 func _try_tap() -> void:
+	if _player.arm_grab.cancel_ledge_snap():
+		return  # el mismo L1 a mitad del viaje lo corta: te soltas con el trayecto puesto
 	if _player.arm_grab.is_on_ledge():
 		return  # el mismo L1 no vuelve a enganchar el tramo mientras ya lo estas recorriendo
 	var target := _resolve_target()
