@@ -176,6 +176,20 @@ class_name ArmTuning extends Resource
 ## Porcentaje de la potencia maxima de wall jump usado al saltar desde el ledge sin trepar.
 @export_range(0.0, 100.0, 1.0) var ledge_wall_jump_power_percent := 80.0
 
+@export_group("Ledges: alcance de la cuerda")
+## Rapidez a la que ARRANCA la cuerda hacia el filo, en metros por segundo. El agarre no es
+## instantaneo: al apretar sale la cuerda y hasta que su punta NO toca el borde no pasa nada de lo
+## que el filo dispara (ni cuelgue, ni columpio, ni empujon). Un filo lejano tarda mas que uno
+## cercano, igual que el viaje del cuerpo.
+@export_range(0.5, 120.0, 0.5) var ledge_reach_speed := 15.0
+## Cuanto acelera la cuerda mientras vuela, en metros por segundo al cuadrado. 0 = rapidez constante.
+@export_range(0.0, 200.0, 0.5) var ledge_reach_acceleration := 5.0
+## Segundos que la caida queda suspendida al lanzar la cuerda ESTANDO EN EL AIRE. Es el instante de
+## lectura mientras la cuerda vuela; al conectar se corta aunque le sobre tiempo. 0 = sin flote.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var ledge_reach_air_float_duration := 0.1
+## Cuanta gravedad conservas durante ese flote. 0 = suspension total; 1 = caida normal.
+@export_range(0.0, 1.0, 0.01) var ledge_reach_air_float_fall_scale := 0.3
+
 @export_group("Ledges: cancelar el viaje")
 ## Que porcentaje de la velocidad del VIAJE al borde te llevas puesta al cancelarlo (salto, dodge o
 ## L1 de nuevo). 100 = salis exactamente con el trayecto que ibas haciendo; 0 = te soltas en seco.

@@ -113,6 +113,20 @@ var _snap_velocity := Vector3.ZERO
 ## vale 0 cuando el viaje termino, y es el unico gate de "todavia estoy yendo" (el viaje se mide por
 ## velocidad, no por tiempo: sin duracion no hay reloj que consultar).
 var _snap_speed := 0.0
+# --- LEDGE REACH ---
+## Filo al que la cuerda esta VIAJANDO (null = no hay cuerda en vuelo). Mientras vive, el jugador
+## sigue siendo dueno de su cuerpo: la cuerda todavia no lo agarro, asi que gravedad, locomocion y
+## momentum siguen corriendo como si nada. Nada de lo que el filo dispara pasa hasta que llegue.
+var _reach_ledge: LedgeProbe
+## Rapidez de la punta de la cuerda. Arranca en `ledge_reach_speed` y crece con
+## `ledge_reach_acceleration`, igual que el viaje del cuerpo.
+var _reach_speed := 0.0
+## Metros que la punta ya recorrio, y los que tenia que recorrer. La distancia se congela al soltar
+## la cuerda: el jugador se sigue moviendo mientras vuela, y remedirla cada frame haria que alejarse
+## del filo alargara el vuelo para siempre.
+var _reach_travelled := 0.0
+var _reach_distance := 0.0
+
 var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
 var _ledge_climb_elapsed := 0.0
@@ -268,6 +282,66 @@ func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_
 	_spin_max_speed = maxf(0.0, max_speed)
 	_spin_reference_speed = absf(angular_speed)
 
+## Lanza la cuerda hacia el filo. Es lo UNICO que hace el apreton: la cuerda vuela y, recien cuando
+## su punta toca el borde, se resuelve que pasa (cuelgue, columpio o empujon — ver
+## PlayerArm.connect_ledge). Hasta entonces el jugador cae y se mueve como si no hubiera apretado.
+##
+## Lanzarla desde el AIRE suspende la caida un instante (`ledge_reach_air_float_*`): es el tiempo de
+## leer que la cuerda salio. Al conectar se corta, aunque le sobrara.
+func start_ledge_reach(ledge: LedgeProbe) -> void:
+	if _player == null or ledge == null or ledge.collider == null:
+		return
+	var tuning: ArmTuning = _player.arm.tuning
+	_reach_ledge = ledge
+	_reach_speed = maxf(0.0, tuning.ledge_reach_speed)
+	_reach_travelled = 0.0
+	_reach_distance = _tether_anchor_on_player().distance_to(ledge.anchor)
+	if _player.is_airborne():
+		_player.floater.start_float(tuning.ledge_reach_air_float_duration,
+				tuning.ledge_reach_air_float_fall_scale)
+
+## Hay cuerda en vuelo: ya apretaste, pero todavia no se agarro nada.
+func is_reaching() -> bool:
+	return _reach_ledge != null
+
+## El filo al que apunta la cuerda en vuelo, para que el marcador no se re-escanee mientras viaja.
+func ledge_reach_target() -> LedgeProbe:
+	return _reach_ledge
+
+## Avanza la punta de la cuerda. Lo llama Player._physics_process ANTES del gate del agarre, asi el
+## frame en el que conecta ya corre con el agarre puesto en vez de perder uno.
+func tick_reach(delta: float) -> void:
+	if _reach_ledge == null:
+		return
+	if not is_instance_valid(_reach_ledge.collider):
+		_clear_reach()
+		return
+	var tuning: ArmTuning = _player.arm.tuning
+	_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * delta
+	_reach_travelled += _reach_speed * delta
+	if _reach_travelled < _reach_distance:
+		return
+	var ledge := _reach_ledge
+	_clear_reach()
+	# El flote era para el vuelo de la cuerda: agarrado ya no hace falta y estorbaria al empujon,
+	# que impone su propia vertical.
+	_player.floater.cancel_float()
+	_player.arm.connect_ledge(ledge)
+
+## Corta la cuerda antes de que llegue (soltar L1, otro L1, stun, respawn). No hay trayecto que
+## devolver ni impulso que dar: nunca llego a agarrarse nada.
+func cancel_ledge_reach() -> bool:
+	if _reach_ledge == null:
+		return false
+	_clear_reach()
+	return true
+
+func _clear_reach() -> void:
+	_reach_ledge = null
+	_reach_speed = 0.0
+	_reach_travelled = 0.0
+	_reach_distance = 0.0
+
 ## Engancha el punto mas cercano del tramo y viaja rapido hasta la pose de cuelgue. Desde ahi el
 ## stick recorre el eje del ledge; PlayerArmGrab sigue siendo autoridad total igual que hang/orbit.
 func grab_ledge(ledge: LedgeProbe) -> void:
@@ -363,6 +437,9 @@ func _update_tether() -> void:
 		return
 	var origin := _center
 	if _mode == Mode.NONE:
+		if _reach_ledge != null:
+			_draw_reach_tether()
+			return
 		if not _player.wall_slide.is_ledge_swinging:
 			_tether.clear_tether()
 			return
@@ -371,8 +448,21 @@ func _update_tether() -> void:
 		origin = _hang_pivot.global_position
 	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB) and _ledge != null:
 		origin = _ledge.anchor
-	var target := _player.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
-	_tether.update_tether(origin, target, 1.0)
+	_tether.update_tether(origin, _tether_anchor_on_player(), 1.0)
+
+## La cuerda EN VUELO: nace en el torso y solo se dibuja el tramo que su punta ya recorrio. El
+## vinculo con el filo recien existe cuando llega — antes seria mentir sobre un agarre que no hay.
+func _draw_reach_tether() -> void:
+	var body := _tether_anchor_on_player()
+	var progress := 1.0
+	if _reach_distance > 0.0:
+		progress = clampf(_reach_travelled / _reach_distance, 0.0, 1.0)
+	_tether.update_tether(body.lerp(_reach_ledge.anchor, progress), body, 1.0)
+
+## Donde la cinta llega al cuerpo. Es tambien de donde SALE la cuerda al lanzarla, asi que la
+## distancia que tiene que volar se mide desde el mismo punto que se dibuja.
+func _tether_anchor_on_player() -> Vector3:
+	return _player.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
 
 func _tick_hang(delta: float) -> void:
 	if World.now() >= _expires_at or not is_instance_valid(_hang_pivot):
@@ -620,6 +710,7 @@ func _release_along_tangent() -> void:
 ## Suelta sin darle nada al jugador: la vertical queda en 0 y cae. La usan el vencimiento del
 ## cuelgue y cualquier cancelacion externa (stun, respawn).
 func release() -> void:
+	_clear_reach()  # una cuerda en vuelo tampoco sobrevive al stun ni al respawn
 	if _mode == Mode.NONE:
 		return
 	var point := _point

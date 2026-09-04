@@ -375,6 +375,9 @@ func _physics_process(delta: float) -> void:
 		_stop_movement_fx()
 		_tick_stunned(delta)
 		return
+	# La cuerda al filo VIAJA antes de agarrar nada (ver PlayerArmGrab.start_ledge_reach). Se avanza
+	# ANTES del gate del agarre: si conecta en este frame, el frame ya corre con el agarre puesto.
+	arm_grab.tick_reach(delta)
 	# Colgado de un punto del Brazo: autoridad total sobre el cuerpo, igual que el Pusher. Se corta
 	# antes de locomocion, gravedad y momentum — el agarre los suspende en vez de pelearlos.
 	if arm_grab.is_grabbing():

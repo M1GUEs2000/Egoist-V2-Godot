@@ -79,6 +79,7 @@ func _process(_delta: float) -> void:
 	if not Input.is_action_pressed("arm_attack"):
 		_player.wall_slide.release_ledge_swing()
 		_player.arm_grab.cancel_ledge_snap()
+		_player.arm_grab.cancel_ledge_reach()  # la cuerda en vuelo tampoco sobrevive a soltar L1
 	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
 	_flush_tap_buffer()
 	_marker.visible = false
@@ -103,6 +104,8 @@ func _process(_delta: float) -> void:
 	# lo sueltes. Si no, mientras el arco te pasea por medio nivel el candidato salta de cornisa en
 	# cornisa y el marcador señala una que no es la tuya.
 	var ledge := _player.wall_slide.ledge_swing_target
+	if ledge == null:
+		ledge = _player.arm_grab.ledge_reach_target()
 	if ledge == null:
 		ledge = _nearest_ledge()
 	if ledge != null:
@@ -270,6 +273,8 @@ func _find_skeleton(root: Node) -> Skeleton3D:
 func _try_tap() -> void:
 	if _player.arm_grab.cancel_ledge_snap():
 		return  # el mismo L1 a mitad del viaje lo corta: te soltas con el trayecto puesto
+	if _player.arm_grab.cancel_ledge_reach():
+		return  # el mismo L1 con la cuerda en vuelo la corta: nunca llego a agarrar nada
 	if _player.arm_grab.is_on_ledge():
 		return  # el mismo L1 no vuelve a enganchar el tramo mientras ya lo estas recorriendo
 	var target := _resolve_target()
@@ -389,7 +394,16 @@ func _use_interactable(interactable: ArmInteractable) -> void:
 		return  # en cooldown: el apreton no hace nada
 	_spawn_hit_vfx_at(interactable, interactable.activation_point())
 
+## El apreton solo LANZA la cuerda. Que hace el filo se decide cuando la punta llega
+## (ver connect_ledge): hasta entonces no pasa nada.
 func _grab_ledge(ledge: LedgeProbe) -> void:
+	_player.arm_grab.start_ledge_reach(ledge)
+
+## La cuerda toco el filo: recien ACA se decide que pasa. Lo llama PlayerArmGrab.tick_reach.
+##
+## La decision se toma al conectar y no al apretar a proposito: mientras la cuerda vuela el jugador
+## se sigue moviendo, asi que lo que vale es como llega, no como salio.
+func connect_ledge(ledge: LedgeProbe) -> void:
 	# Deslizando, el filo es EJE y no destino: el slide sigue corriendo y su rumbo pasa a girar
 	# alrededor del punto (ver Ledge Grab > Columpio desde el wall slide). Desde el aire, el viaje
 	# recto de siempre.
