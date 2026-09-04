@@ -33,6 +33,21 @@ no colisiona, asi que sin ese chequeo el jugador entraria en la geometria.
 
 El tope tiene que ser plano (`ledge_top_min_flatness`): una rampa no es un borde.
 
+### La banda va para los dos lados
+
+La banda de altura se mide **respecto de los pies**, y su piso (`ledge_probe_min_height`) puede ser
+**negativo**: ahi baja por debajo del jugador y los filos que quedan ABAJO son tan agarrables como
+los de arriba. Es lo que deja engancharse a una cornisa mientras la sobrevolas en vez de tener que
+mirarla desde el pozo. El cono vertical del lock-on ya era simetrico, asi que no habia nada mas que
+abrir.
+
+El filo propio no se ofrece solo: parado al borde de un acantilado, los rayos que salen por debajo
+de los pies arrancan DENTRO de la plataforma y no ven su propia cara (los rayos ignoran las caras
+traseras). Lo que se detecta abajo es siempre otra geometria.
+
+Ensanchar la banda pide subir `ledge_probe_samples`: lo que decide si un filo fino se engancha o se
+cuela entre dos rayos es la **separacion** entre muestras, no cuantas son.
+
 ### Y tiene que seguir estando ahi
 
 El agarre **congela un punto del espacio**, asi que todo lo que se mueva o desaparezca miente. Un
@@ -239,7 +254,7 @@ Todo vive en `ArmTuning`, en cuatro grupos:
 | Grupo | Que decide |
 |---|---|
 | Ledges: lock-on | Rango de 3 m, conos, rayos del abanico, tamaño/brillo/offset del circulo. |
-| Ledges: que cuenta como borde | Banda de altura del filo sobre los pies, muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
+| Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
 | Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
 | Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |
 | Ledges: trepada | Umbral del stick, destino (adentro y arriba) y duracion. |
