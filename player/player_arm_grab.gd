@@ -494,6 +494,9 @@ func _push_toward_ledge(ledge: LedgeProbe) -> bool:
 	var speed := sqrt(absf(_player.tuning.gravity) * distance * distance
 			/ (2.0 * pow(cos(angle), 2.0) * drop))
 	speed *= maxf(0.0, tuning.ledge_hop_overshoot_percent) * 0.01
+	# El tope recorta el JALON, no el resultado: lo que traias encima se suma despues y lo vuelve a
+	# pasar. Es a proposito — el techo es de la fuerza del brazo, no de que tan rapido podes ir.
+	speed = minf(speed, maxf(0.0, tuning.ledge_hop_max_speed))
 	_player.add_momentum(horizontal / distance * (speed * cos(angle)))
 	_player.vertical_velocity += speed * sin(angle)
 	# Sin esto el piso se come el tirón vertical cuando el jalón sale estando parado en un borde.

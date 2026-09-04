@@ -107,6 +107,7 @@ borde lejano jala mas que uno cercano porque cruzarlo cuesta mas.
 |---|---|
 | `ledge_hop_angle` | Con cuantos grados hacia arriba sale el jalon. Fijo. |
 | `ledge_hop_overshoot_percent` | Cuanto se pasa del minimo que alcanza el borde. 100 lo roza —te podes quedar colgando del canto—; de ahi para arriba lo supera con margen. |
+| `ledge_hop_max_speed` | Techo de la rapidez del jalon. Recorta la FUERZA DEL BRAZO antes de sumarla, no el resultado: pasado cierto punto el borde deja de cruzarse de una, y eso es lo que le pone un limite util al alcance. |
 
 > [!important] El objetivo es cruzar, no aterrizar en un punto
 > La cuenta apunta a **superar el borde**. No decide donde caes, y no hay que confundir las dos

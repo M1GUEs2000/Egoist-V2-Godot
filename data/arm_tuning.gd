@@ -114,6 +114,11 @@ class_name ArmTuning extends Resource
 ## —o sea lo roza y te podes quedar colgando del canto—, y de ahi para arriba lo supera con margen.
 ## No decide DONDE caes: eso lo pone la viada que traias, que se suma encima y no se corrige.
 @export_range(100.0, 250.0, 1.0, "suffix:%") var ledge_hop_overshoot_percent := 115.0
+## Techo de la rapidez del jalon, en m/s. La fuerza crece con la distancia al borde, asi que sin
+## tope un filo lejano te dispara; con el tope, a partir de cierta distancia el jalon deja de crecer
+## y el borde simplemente no se cruza de una. Recorta el jalon ANTES de sumarlo, asi que es distinto
+## del techo global del momentum, que recorta el total ya sumado.
+@export_range(1.0, 60.0, 0.5) var ledge_hop_max_speed := 25.0
 ## Rapidez del COLUMPIO llegando lento (ver Ledge Grab > Columpio desde el wall slide). Es el PISO:
 ## por debajo del filo la cuerda te sostiene a esta rapidez y el arco no se muere a mitad de vuelta.
 @export_range(0.5, 60.0, 0.5) var ledge_swing_speed_min := 8.0
