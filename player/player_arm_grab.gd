@@ -158,7 +158,7 @@ func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
 
 func is_on_ledge() -> bool:
-	return _mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB
+	return _mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB or _mode == Mode.LEDGE_HOP
 
 ## El eje del tubo mientras das vueltas en uno (ArmSpinBar), o Vector3.INF si el foco de la camara
 ## sigue siendo el jugador. Girando, la camara mira el TUBO y el jugador da vueltas dentro del cuadro:
@@ -380,7 +380,8 @@ func _update_tether() -> void:
 		origin = _player.wall_slide.ledge_swing_anchor
 	elif _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		origin = _hang_pivot.global_position
-	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB) and _ledge != null:
+	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB or _mode == Mode.LEDGE_HOP) \
+			and _ledge != null:
 		origin = _ledge.anchor
 	var target := _player.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
 	_tether.update_tether(origin, target, 1.0)
@@ -502,7 +503,10 @@ func _start_ledge_hop(ledge: LedgeProbe) -> bool:
 	# siempre y no hay tiro imposible que contemplar.
 	var drop := distance * tan(angle) - offset.y
 	var speed := sqrt(gravity * distance * distance / (2.0 * pow(cos(angle), 2.0) * drop))
-	_begin(ledge.collider, Mode.LEDGE_HOP, Exit.JUMP)
+	# AUTO igual que la trepada: una vez que el empujon salio, salio. No se sostiene con el boton y
+	# no se corta con salto ni dodge — cortarlo a mitad del arco te dejaba tirado en el vacio que
+	# acabas de cruzar, y el recorrido es corto de todas formas.
+	_begin(ledge.collider, Mode.LEDGE_HOP, Exit.AUTO)
 	_ledge = ledge
 	_hop_from = from
 	_hop_to = to
@@ -684,7 +688,7 @@ func cancel_ledge_snap() -> bool:
 
 ## Hay viaje al borde en curso: enganchado a un filo pero todavia no llegado a la pose colgada.
 func _is_snapping_to_ledge() -> bool:
-	return _mode == Mode.LEDGE_HOP or (_mode == Mode.LEDGE and _snap_speed > 0.0)
+	return _mode == Mode.LEDGE and _snap_speed > 0.0
 
 ## Salida por dash: solo desde el CUELGUE. Girando (spin o curva) el dash esta prohibido — el tubo
 ## es dueño del recorrido hasta que termina, asi que devuelve false y el dodge se descarta.

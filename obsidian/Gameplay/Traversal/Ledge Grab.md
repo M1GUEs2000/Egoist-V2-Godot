@@ -103,9 +103,15 @@ El tiro **siempre tiene solucion**: el destino esta por debajo por definicion (e
 entrar), asi que la cuenta nunca se queda sin raiz y no hay caso de "no llego" que atender.
 
 La parabola se **evalua**, no se integra: la posicion es una funcion del tiempo transcurrido desde
-la salida, asi que el ultimo frame cae exacto sobre el borde sin acumular deriva. La velocidad se
-mantiene al dia igual, porque es lo que te llevas si cortas el arco a mitad de camino — cortarlo
-usa la misma puerta que cortar el viaje recto (salto, dodge o `arm_attack` de nuevo).
+la salida, asi que el ultimo frame cae exacto sobre el borde sin acumular deriva.
+
+### El arco no se sostiene y no se corta
+
+Es `Exit.AUTO`, igual que la trepada: **una vez que el empujon salio, salio**. El boton deja de
+importar apenas arranca —no hay que mantenerlo— y ni el salto ni el dodge lo interrumpen. Es lo
+contrario de las dos formas de viajar al filo, y por una razon concreta: cortar el arco a mitad te
+deja tirado en el vacio que acabas de cruzar, sin el borde y sin el piso del que saliste. El
+recorrido es corto de todas formas.
 
 | Knob (`ArmTuning`) | Que decide |
 |---|---|
@@ -253,9 +259,11 @@ corta el trayecto conservando la direccion:
 | Columpio | Corta el eje: salis por la tangente en la que ibas girando, con el tope de salida puesto si habias saltado. |
 | Viaje recto | `cancel_ledge_snap`: salis con el trayecto puesto como impulso. |
 | **Colgado del filo** | **Nada.** Ya te agarraste; el boton deja de importar. |
+| **Arco al filo de abajo** | **Nada.** Sale entero solo, como la trepada (ver [[#El arco no se sostiene y no se corta]]). |
 
 Que el cuelgue NO se sostenga es a proposito: agarrarse es la ejecucion, quedarse agarrado no tiene
-por que cobrar un boton apretado. La trepada tampoco entra — una vez que arranco es automatica.
+por que cobrar un boton apretado. La trepada tampoco entra — una vez que arranco es automatica, y el
+arco al filo de abajo se comporta igual que ella.
 
 ## El recorrido no tiene largo
 
