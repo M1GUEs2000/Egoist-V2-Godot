@@ -81,24 +81,46 @@ slide, el columpio** (ver [[#Columpio desde el wall slide]]).
 La prioridad del tap queda: enemigo -> `ArmInteractable` en area -> borde en cono/rango ->
 bloque verde de traversal.
 
+## Al filo que esta ABAJO no te colgas: le caes encima
+
+Colgarse es para los filos a los que hay que **subir**. Si el borde esta por debajo tuyo ya lo estas
+sobrevolando, y bajar a colgarte de el para despues trepar es deshacer el camino que ya tenias
+hecho. Asi que ahi el agarre hace otra cosa: el brazo te **empuja en arco** y te deja **parado
+adelante del borde**, sobre la plataforma. Sin cuelgue, sin shimmy y sin trepada — llegaste.
+
+Lo decide la geometria y no un knob: si el destino de la trepada (`climb_position`, arriba del filo
+y hacia adentro) queda **por debajo de tus pies**, es un filo de abajo y va el arco. Si queda por
+encima, es el cuelgue de siempre.
+
+### El arco sale siempre con el mismo angulo
+
+La salida es a `ledge_hop_angle` grados **hacia arriba**, vengas de donde vengas: es el gesto del
+empujon, no una consecuencia de la distancia. Con el angulo y la gravedad fijos, lo unico que queda
+libre para clavar el destino es la **rapidez**, y sale de despejar el tiro parabolico — un filo
+lejano sale mas fuerte y uno cercano mas suave, pero los dos salen con la misma inclinacion.
+
+El tiro **siempre tiene solucion**: el destino esta por debajo por definicion (es la condicion para
+entrar), asi que la cuenta nunca se queda sin raiz y no hay caso de "no llego" que atender.
+
+La parabola se **evalua**, no se integra: la posicion es una funcion del tiempo transcurrido desde
+la salida, asi que el ultimo frame cae exacto sobre el borde sin acumular deriva. La velocidad se
+mantiene al dia igual, porque es lo que te llevas si cortas el arco a mitad de camino — cortarlo
+usa la misma puerta que cortar el viaje recto (salto, dodge o `arm_attack` de nuevo).
+
+| Knob (`ArmTuning`) | Que decide |
+|---|---|
+| `ledge_hop_angle` | Con cuantos grados hacia arriba sale el arco. Fijo, no depende de la distancia. |
+| `ledge_hop_gravity` | La FORMA del arco: mas alta lo aplasta y lo hace tenso, mas baja lo estira y lo hace flotado. La rapidez se recalcula sola, asi que tocarlo no descentra el borde. |
+
+Un filo que cae justo debajo de los pies no tiene distancia horizontal y por lo tanto no tiene arco
+que trazar: ese caso lo atiende el viaje recto de siempre.
+
 ## El viaje al filo, y como se corta
 
 El viaje se mide por **velocidad**, no por tiempo: arranca a `ledge_snap_speed` y acelera con
 `ledge_snap_acceleration` hasta que el paso del frame se pasaria del destino. Por eso un filo lejano
 tarda mas que uno cercano en vez de llegar todo en el mismo tiempo, y la rapidez con la que llegas
 es la misma sin importar de donde saliste.
-
-### Al filo de abajo se sale rasante
-
-Hacia arriba el viaje apunta al filo desde el primer frame. Hacia **abajo** no: tirarse en picada se
-leia como una caida y no como un jalon, asi que el arranque se aplana a `ledge_snap_dive_angle`
-grados bajo la horizontal y el rumbo se vuelca hacia el destino a medida que se recorre el trayecto.
-El peso es cuanto se avanzo, no un reloj, asi que el rumbo termina de apuntar al filo justo al
-llegar y el borde se toma igual de limpio que viniendo de arriba.
-
-Es solo el ARRANQUE: no hay desvio que puedas quedarte, el destino es el mismo. Un filo justo debajo
-de los pies no tiene hacia donde salir rasante y conserva el rumbo directo, y con el knob en 90 el
-viaje vuelve a ser la linea recta de siempre.
 
 Mientras el viaje dura se puede **cortar** con salto, dodge o `arm_attack` de nuevo. Cortar no es
 frenar: ya no vas al filo, pero la velocidad y la direccion con las que ibas hacia el pasan a ser tu
@@ -250,7 +272,7 @@ que el jugador ya hace.
 
 ## Autoridad y salida
 
-`PlayerArmGrab` incorpora `LEDGE` y `LEDGE_CLIMB`; no existe un segundo motor de agarre. Mientras
+`PlayerArmGrab` incorpora `LEDGE`, `LEDGE_CLIMB` y `LEDGE_HOP`; no existe un segundo motor de agarre. Mientras
 uno de esos modos corre, `Player._physics_process` suspende locomocion, gravedad, dash y wall slide
 por el mismo gate que ya usan cuelgue y orbita. El nodo del que se cuelga es el **collider de la
 pared**: si desaparece, el agarre se suelta. Stun y respawn llaman `release()` y cortan el tether.
@@ -266,7 +288,7 @@ Todo vive en `ArmTuning`, en cuatro grupos:
 |---|---|
 | Ledges: lock-on | Rango de 3 m, conos, rayos del abanico, tamaño/brillo/offset del circulo. |
 | Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
-| Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo rasante de salida hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
+| Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo y gravedad del arco hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
 | Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |
 | Ledges: trepada | Umbral del stick, destino (adentro y arriba) y duracion. |
 

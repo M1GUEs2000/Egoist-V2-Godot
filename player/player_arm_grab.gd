@@ -24,7 +24,7 @@ class_name PlayerArmGrab extends Node
 signal grabbed(point: Node3D)
 signal released(point: Node3D)
 
-enum Mode { NONE, HANG, ORBIT, LEDGE, LEDGE_CLIMB }
+enum Mode { NONE, HANG, ORBIT, LEDGE, LEDGE_CLIMB, LEDGE_HOP }
 ## Como termina la sujecion: por salto del jugador, o sola al agotar el angulo (la curva blanca).
 enum Exit { JUMP, AUTO }
 
@@ -113,12 +113,17 @@ var _snap_velocity := Vector3.ZERO
 ## vale 0 cuando el viaje termino, y es el unico gate de "todavia estoy yendo" (el viaje se mide por
 ## velocidad, no por tiempo: sin duracion no hay reloj que consultar).
 var _snap_speed := 0.0
-## Rumbo con el que ARRANCA el viaje al filo. Contra un filo de abajo no es el rumbo directo: sale
-## rasante y el viaje se vuelca hacia el destino a medida que avanza (ver `_travel_to_ledge`).
-var _snap_launch := Vector3.ZERO
-## Distancia que habia al filo al enganchar. Es el denominador del avance del viaje: con ella se
-## sabe cuanto se recorrio, y por lo tanto cuanto ya se volco el rumbo hacia el destino.
-var _snap_launch_distance := 0.0
+## --- LEDGE_HOP: el filo que esta ABAJO no se cuelga, se sobrevuela ---
+## Punto de salida del arco. La parabola se EVALUA cerrada desde aca (posicion en funcion del
+## tiempo) y no se integra frame a frame: asi el aterrizaje cae exacto en el destino, sin deriva.
+var _hop_from := Vector3.ZERO
+## Donde termina el arco: el `climb_position` del filo, o sea parado sobre la plataforma y adentro.
+var _hop_to := Vector3.ZERO
+## Velocidad de salida, ya con el angulo puesto.
+var _hop_launch := Vector3.ZERO
+var _hop_gravity := 0.0
+var _hop_elapsed := 0.0
+var _hop_duration := 0.0
 var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
 var _ledge_climb_elapsed := 0.0
@@ -279,19 +284,22 @@ func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_
 func grab_ledge(ledge: LedgeProbe) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
+	var tuning: ArmTuning = _player.arm.tuning
+	# Un filo que esta POR DEBAJO no se cuelga: si podes caerle encima, le caes encima. El brazo te
+	# tira en arco y te deja parado adelante del borde (ver _start_ledge_hop). Colgarse es para los
+	# filos a los que hay que SUBIR; a los de abajo ya los estas sobrevolando.
+	if ledge.climb_position(tuning).y < _player.global_position.y and _start_ledge_hop(ledge):
+		return
 	_begin(ledge.collider, Mode.LEDGE, Exit.JUMP)
 	_ledge = ledge
 	_snap_from = _player.global_position
 	_snap_elapsed = 0.0
 	_snap_duration = 0.0  # el viaje al borde no se mide por tiempo, ver _travel_to_ledge
-	_snap_speed = maxf(0.0, _player.arm.tuning.ledge_snap_speed)
-	var to_ledge := ledge.hang_position(_player.arm.tuning) - _snap_from
-	_snap_launch_distance = to_ledge.length()
-	_snap_launch = Vector3.ZERO
+	_snap_speed = maxf(0.0, tuning.ledge_snap_speed)
+	var to_ledge := ledge.hang_position(tuning) - _snap_from
 	_snap_velocity = Vector3.ZERO
-	if _snap_launch_distance > 0.0001:
-		_snap_launch = _launch_direction(to_ledge / _snap_launch_distance, _player.arm.tuning)
-		_snap_velocity = _snap_launch * _snap_speed
+	if to_ledge.length_squared() > 0.0001:
+		_snap_velocity = to_ledge.normalized() * _snap_speed
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
@@ -346,6 +354,8 @@ func tick(delta: float) -> void:
 			_tick_orbit(delta)
 		Mode.LEDGE:
 			_tick_ledge(delta)
+		Mode.LEDGE_HOP:
+			_tick_ledge_hop(delta)
 		Mode.LEDGE_CLIMB:
 			_tick_ledge_climb(delta)
 	_update_tether()
@@ -463,30 +473,58 @@ func _travel_to_ledge(delta: float, tuning: ArmTuning) -> void:
 		_player.global_position = target
 		return
 	var direction := to_target / distance
-	# El rumbo directo es el DESTINO del viaje, no su arranque: contra un filo de abajo se sale
-	# rasante y se cae hacia el a medida que se avanza. El peso es cuanto se recorrio del trayecto,
-	# asi que el rumbo termina de volcarse justo al llegar y el filo se toma igual de limpio.
-	if _snap_launch_distance > 0.0001 and not _snap_launch.is_zero_approx():
-		var progress := clampf(1.0 - distance / _snap_launch_distance, 0.0, 1.0)
-		direction = _snap_launch.slerp(direction, progress).normalized()
 	_snap_velocity = direction * _snap_speed
 	_player.global_position += direction * step
 
-## Con que rumbo ARRANCA el viaje al filo. Hacia arriba es el rumbo directo de siempre; hacia abajo
-## se aplana a `ledge_snap_dive_angle` grados bajo la horizontal. Tirarse en picada a un filo que
-## esta abajo se leia como una caida y no como un jalon: el brazo te tira HACIA el borde, y eso se
-## ve saliendo para adelante primero. Un filo justo debajo de los pies no tiene hacia donde salir,
-## asi que conserva el rumbo directo.
-static func _launch_direction(direct: Vector3, tuning: ArmTuning) -> Vector3:
-	if direct.y >= 0.0:
-		return direct
-	var horizontal := Vector3(direct.x, 0.0, direct.z)
-	if horizontal.length_squared() < 0.0001:
-		return direct
-	var dive := deg_to_rad(clampf(tuning.ledge_snap_dive_angle, 0.0, 90.0))
-	if atan2(-direct.y, horizontal.length()) <= dive:
-		return direct  # ya venia mas plano que el limite: no hay nada que aplanar
-	return (horizontal.normalized() * cos(dive) + Vector3.DOWN * sin(dive)).normalized()
+## Arco hasta ARRIBA del filo que esta abajo: el brazo te empuja para adelante y te deja parado
+## adelante del borde, en vez de bajarte a colgar de el.
+##
+## La salida es a `ledge_hop_angle` grados HACIA ARRIBA, siempre, vengas de donde vengas: es el gesto
+## del empujon y no una consecuencia de la distancia. Con el angulo y la gravedad fijos, lo unico
+## que queda libre para clavar el destino es la RAPIDEZ, y sale de despejar el tiro parabolico: un
+## filo lejano sale mas fuerte y uno cercano mas suave, pero los dos salen con el mismo angulo.
+##
+## Devuelve false si el filo cae justo debajo de los pies: sin distancia horizontal no hay arco que
+## trazar, y ese caso lo atiende el viaje recto de siempre.
+func _start_ledge_hop(ledge: LedgeProbe) -> bool:
+	var tuning: ArmTuning = _player.arm.tuning
+	var from := _player.global_position
+	var to := ledge.climb_position(tuning)
+	var offset := to - from
+	var horizontal := Vector3(offset.x, 0.0, offset.z)
+	var distance := horizontal.length()
+	if distance < 0.0001:
+		return false
+	var angle := deg_to_rad(clampf(tuning.ledge_hop_angle, 1.0, 89.0))
+	var gravity := maxf(0.1, tuning.ledge_hop_gravity)
+	# Cuanto CAE el tiro respecto de la recta que sale con este angulo. Como el destino esta siempre
+	# por debajo (es la condicion para entrar aca) nunca se anula ni cambia de signo: la raiz existe
+	# siempre y no hay tiro imposible que contemplar.
+	var drop := distance * tan(angle) - offset.y
+	var speed := sqrt(gravity * distance * distance / (2.0 * pow(cos(angle), 2.0) * drop))
+	_begin(ledge.collider, Mode.LEDGE_HOP, Exit.JUMP)
+	_ledge = ledge
+	_hop_from = from
+	_hop_to = to
+	_hop_gravity = gravity
+	_hop_launch = horizontal / distance * (speed * cos(angle)) + Vector3.UP * (speed * sin(angle))
+	_hop_elapsed = 0.0
+	_hop_duration = distance / (speed * cos(angle))
+	_snap_velocity = _hop_launch
+	return true
+
+## Avanza el arco. La posicion se EVALUA y no se integra, para que el ultimo frame caiga exacto en el
+## destino; `_snap_velocity` se mantiene al dia igual, porque es lo que te llevas si cortas el arco.
+## Al aterrizar suelta y listo: quedas parado sobre la plataforma, sin cuelgue ni trepada.
+func _tick_ledge_hop(delta: float) -> void:
+	_hop_elapsed += delta
+	if _hop_elapsed >= _hop_duration:
+		_player.global_position = _hop_to
+		release()
+		return
+	var t := _hop_elapsed
+	_player.global_position = _hop_from + _hop_launch * t + Vector3.DOWN * (0.5 * _hop_gravity * t * t)
+	_snap_velocity = _hop_launch + Vector3.DOWN * (_hop_gravity * t)
 
 ## Trepada corta al final del recorrido. Sigue bajo la misma autoridad total para que gravedad,
 ## locomocion y wall slide no peleen el desplazamiento; la cuerda se retrae hasta soltar arriba.
@@ -646,7 +684,7 @@ func cancel_ledge_snap() -> bool:
 
 ## Hay viaje al borde en curso: enganchado a un filo pero todavia no llegado a la pose colgada.
 func _is_snapping_to_ledge() -> bool:
-	return _mode == Mode.LEDGE and _snap_speed > 0.0
+	return _mode == Mode.LEDGE_HOP or (_mode == Mode.LEDGE and _snap_speed > 0.0)
 
 ## Salida por dash: solo desde el CUELGUE. Girando (spin o curva) el dash esta prohibido — el tubo
 ## es dueño del recorrido hasta que termina, asi que devuelve false y el dodge se descarta.

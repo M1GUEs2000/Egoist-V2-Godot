@@ -106,10 +106,14 @@ class_name ArmTuning extends Resource
 @export_range(0.5, 60.0, 0.5) var ledge_snap_speed := 15.0
 ## Cuanto acelera el viaje mientras dura, en metros por segundo al cuadrado. 0 = velocidad constante.
 @export_range(0.0, 100.0, 0.5) var ledge_snap_acceleration := 10.0
-## Con cuantos grados por debajo de la horizontal ARRANCA el viaje hacia un filo que esta ABAJO.
-## En 0 sale plano del todo; en 90 se tira en picada, que es como iba antes de existir el knob.
-## Solo toca el arranque: el rumbo se vuelca hacia el destino a lo largo del trayecto y llega igual.
-@export_range(0.0, 90.0, 1.0) var ledge_snap_dive_angle := 15.0
+## Con cuantos grados HACIA ARRIBA sale el arco contra un filo que esta ABAJO. A ese filo no se
+## cuelga: el brazo te empuja para adelante y te deja parado adelante del borde. El angulo es fijo,
+## salgas de donde salgas — lo que se ajusta a la distancia es la fuerza, no la inclinacion.
+@export_range(1.0, 89.0, 1.0) var ledge_hop_angle := 15.0
+## Con cuanta gravedad cae ese arco, en metros por segundo al cuadrado. Es la que decide la FORMA:
+## mas alta lo aplasta y lo hace rapido y tenso, mas baja lo estira y lo hace flotado. La rapidez de
+## salida se recalcula sola para clavar el borde igual, asi que tocar esto no descentra el destino.
+@export_range(1.0, 120.0, 0.5) var ledge_hop_gravity := 30.0
 ## Rapidez del COLUMPIO llegando lento (ver Ledge Grab > Columpio desde el wall slide). Es el PISO:
 ## por debajo del filo la cuerda te sostiene a esta rapidez y el arco no se muere a mitad de vuelta.
 @export_range(0.5, 60.0, 0.5) var ledge_swing_speed_min := 8.0
