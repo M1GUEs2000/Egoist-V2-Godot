@@ -113,6 +113,12 @@ var _snap_velocity := Vector3.ZERO
 ## vale 0 cuando el viaje termino, y es el unico gate de "todavia estoy yendo" (el viaje se mide por
 ## velocidad, no por tiempo: sin duracion no hay reloj que consultar).
 var _snap_speed := 0.0
+## Rumbo con el que ARRANCA el viaje al filo. Contra un filo de abajo no es el rumbo directo: sale
+## rasante y el viaje se vuelca hacia el destino a medida que avanza (ver `_travel_to_ledge`).
+var _snap_launch := Vector3.ZERO
+## Distancia que habia al filo al enganchar. Es el denominador del avance del viaje: con ella se
+## sabe cuanto se recorrio, y por lo tanto cuanto ya se volco el rumbo hacia el destino.
+var _snap_launch_distance := 0.0
 var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
 var _ledge_climb_elapsed := 0.0
@@ -280,9 +286,12 @@ func grab_ledge(ledge: LedgeProbe) -> void:
 	_snap_duration = 0.0  # el viaje al borde no se mide por tiempo, ver _travel_to_ledge
 	_snap_speed = maxf(0.0, _player.arm.tuning.ledge_snap_speed)
 	var to_ledge := ledge.hang_position(_player.arm.tuning) - _snap_from
+	_snap_launch_distance = to_ledge.length()
+	_snap_launch = Vector3.ZERO
 	_snap_velocity = Vector3.ZERO
-	if to_ledge.length_squared() > 0.0001:
-		_snap_velocity = to_ledge.normalized() * _snap_speed
+	if _snap_launch_distance > 0.0001:
+		_snap_launch = _launch_direction(to_ledge / _snap_launch_distance, _player.arm.tuning)
+		_snap_velocity = _snap_launch * _snap_speed
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
@@ -454,8 +463,30 @@ func _travel_to_ledge(delta: float, tuning: ArmTuning) -> void:
 		_player.global_position = target
 		return
 	var direction := to_target / distance
+	# El rumbo directo es el DESTINO del viaje, no su arranque: contra un filo de abajo se sale
+	# rasante y se cae hacia el a medida que se avanza. El peso es cuanto se recorrio del trayecto,
+	# asi que el rumbo termina de volcarse justo al llegar y el filo se toma igual de limpio.
+	if _snap_launch_distance > 0.0001 and not _snap_launch.is_zero_approx():
+		var progress := clampf(1.0 - distance / _snap_launch_distance, 0.0, 1.0)
+		direction = _snap_launch.slerp(direction, progress).normalized()
 	_snap_velocity = direction * _snap_speed
 	_player.global_position += direction * step
+
+## Con que rumbo ARRANCA el viaje al filo. Hacia arriba es el rumbo directo de siempre; hacia abajo
+## se aplana a `ledge_snap_dive_angle` grados bajo la horizontal. Tirarse en picada a un filo que
+## esta abajo se leia como una caida y no como un jalon: el brazo te tira HACIA el borde, y eso se
+## ve saliendo para adelante primero. Un filo justo debajo de los pies no tiene hacia donde salir,
+## asi que conserva el rumbo directo.
+static func _launch_direction(direct: Vector3, tuning: ArmTuning) -> Vector3:
+	if direct.y >= 0.0:
+		return direct
+	var horizontal := Vector3(direct.x, 0.0, direct.z)
+	if horizontal.length_squared() < 0.0001:
+		return direct
+	var dive := deg_to_rad(clampf(tuning.ledge_snap_dive_angle, 0.0, 90.0))
+	if atan2(-direct.y, horizontal.length()) <= dive:
+		return direct  # ya venia mas plano que el limite: no hay nada que aplanar
+	return (horizontal.normalized() * cos(dive) + Vector3.DOWN * sin(dive)).normalized()
 
 ## Trepada corta al final del recorrido. Sigue bajo la misma autoridad total para que gravedad,
 ## locomocion y wall slide no peleen el desplazamiento; la cuerda se retrae hasta soltar arriba.

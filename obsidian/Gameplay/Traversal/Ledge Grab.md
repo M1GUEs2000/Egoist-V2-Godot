@@ -88,6 +88,18 @@ El viaje se mide por **velocidad**, no por tiempo: arranca a `ledge_snap_speed` 
 tarda mas que uno cercano en vez de llegar todo en el mismo tiempo, y la rapidez con la que llegas
 es la misma sin importar de donde saliste.
 
+### Al filo de abajo se sale rasante
+
+Hacia arriba el viaje apunta al filo desde el primer frame. Hacia **abajo** no: tirarse en picada se
+leia como una caida y no como un jalon, asi que el arranque se aplana a `ledge_snap_dive_angle`
+grados bajo la horizontal y el rumbo se vuelca hacia el destino a medida que se recorre el trayecto.
+El peso es cuanto se avanzo, no un reloj, asi que el rumbo termina de apuntar al filo justo al
+llegar y el borde se toma igual de limpio que viniendo de arriba.
+
+Es solo el ARRANQUE: no hay desvio que puedas quedarte, el destino es el mismo. Un filo justo debajo
+de los pies no tiene hacia donde salir rasante y conserva el rumbo directo, y con el knob en 90 el
+viaje vuelve a ser la linea recta de siempre.
+
 Mientras el viaje dura se puede **cortar** con salto, dodge o `arm_attack` de nuevo. Cortar no es
 frenar: ya no vas al filo, pero la velocidad y la direccion con las que ibas hacia el pasan a ser tu
 impulso (`cancel_ledge_snap`). Saltar y dodgear salen **hacia donde ibas** y no hacia donde apunta el
@@ -262,7 +274,7 @@ Todo vive en `ArmTuning`, en cuatro grupos:
 |---|---|
 | Ledges: lock-on | Rango de 3 m, conos, rayos del abanico, tamaño/brillo/offset del circulo. |
 | Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
-| Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
+| Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo rasante de salida hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
 | Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |
 | Ledges: trepada | Umbral del stick, destino (adentro y arriba) y duracion. |
 
