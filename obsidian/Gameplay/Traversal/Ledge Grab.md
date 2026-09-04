@@ -92,8 +92,9 @@ hay autoridad, no hay cuerda y no hay trayecto —por eso tampoco hay tether que
 jalon, no un teleport: **el aterrizaje no esta garantizado**, y quedarse corto o pasarse de largo
 son resultados validos y no bugs.
 
-Lo decide la geometria y no un knob: si el filo esta por debajo de tus pies, va el empujon; si esta
-por encima, es el cuelgue de siempre.
+Va el empujon si el filo esta **a tu altura o por debajo**. `ledge_hop_max_rise` decide cuanto puede
+asomar sobre tus pies y todavia contar como "a tu altura": hasta ahi le pasas por encima, y mas
+arriba que eso hay que subir de verdad y vuelve a ser el cuelgue de siempre.
 
 ### La fuerza es la que SUPERA el borde, no la que aterriza en el
 
@@ -107,7 +108,13 @@ borde lejano jala mas que uno cercano porque cruzarlo cuesta mas.
 |---|---|
 | `ledge_hop_angle` | Con cuantos grados hacia arriba sale el jalon. Fijo. |
 | `ledge_hop_overshoot_percent` | Cuanto se pasa del minimo que alcanza el borde. 100 lo roza —te podes quedar colgando del canto—; de ahi para arriba lo supera con margen. |
+| `ledge_hop_max_rise` | Cuanto puede asomar el filo sobre tus pies y todavia contar como "a tu altura". En 0 solo cuentan los estrictamente por debajo. |
 | `ledge_hop_max_speed` | Techo de la rapidez del jalon. Recorta la FUERZA DEL BRAZO antes de sumarla, no el resultado: pasado cierto punto el borde deja de cruzarse de una, y eso es lo que le pone un limite util al alcance. |
+
+Un borde **a tu altura y pegado** puede quedar por encima de la recta que sale con el angulo: ahi la
+inclinacion no da para alcanzarlo y la cuenta se iria a infinito. Ese caso sale como **jalon a
+fondo** —con todo, y el techo de rapidez decide cuanto es todo—, que es la respuesta honesta: el
+brazo tira lo que puede.
 
 > [!important] El objetivo es cruzar, no aterrizar en un punto
 > La cuenta apunta a **superar el borde**. No decide donde caes, y no hay que confundir las dos

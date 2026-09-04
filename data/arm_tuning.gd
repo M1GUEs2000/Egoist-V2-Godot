@@ -119,6 +119,10 @@ class_name ArmTuning extends Resource
 ## y el borde simplemente no se cruza de una. Recorta el jalon ANTES de sumarlo, asi que es distinto
 ## del techo global del momentum, que recorta el total ya sumado.
 @export_range(1.0, 60.0, 0.5) var ledge_hop_max_speed := 25.0
+## Cuanto puede asomar el filo POR ENCIMA de tus pies y todavia contar como "a tu altura", en
+## metros. Hasta ahi el brazo te empuja para pasarle por encima; mas arriba que eso hay que subir de
+## verdad y vuelve a ser el cuelgue de siempre. En 0 solo cuentan los filos estrictamente por debajo.
+@export_range(0.0, 4.0, 0.05) var ledge_hop_max_rise := 1.0
 ## Rapidez del COLUMPIO llegando lento (ver Ledge Grab > Columpio desde el wall slide). Es el PISO:
 ## por debajo del filo la cuerda te sostiene a esta rapidez y el arco no se muere a mitad de vuelta.
 @export_range(0.5, 60.0, 0.5) var ledge_swing_speed_min := 8.0

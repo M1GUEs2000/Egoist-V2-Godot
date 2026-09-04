@@ -274,10 +274,12 @@ func grab_ledge(ledge: LedgeProbe) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
 	var tuning: ArmTuning = _player.arm.tuning
-	# Un filo que esta POR DEBAJO no se cuelga: si podes caerle encima, le caes encima. El brazo te
-	# tira en arco y te deja parado adelante del borde (ver _start_ledge_hop). Colgarse es para los
-	# filos a los que hay que SUBIR; a los de abajo ya los estas sobrevolando.
-	if ledge.anchor.y < _player.global_position.y and _push_toward_ledge(ledge):
+	# Un filo que esta a tu altura o POR DEBAJO no se cuelga: si podes pasarle por encima, le pasas
+	# por encima y el brazo te empuja para eso (ver _push_toward_ledge). Colgarse es para los filos a
+	# los que hay que SUBIR de verdad. `ledge_hop_max_rise` es cuanto puede asomar sobre tus pies y
+	# todavia contar como "a tu altura".
+	if ledge.anchor.y <= _player.global_position.y + tuning.ledge_hop_max_rise \
+			and _push_toward_ledge(ledge):
 		return
 	_begin(ledge.collider, Mode.LEDGE, Exit.JUMP)
 	_ledge = ledge
@@ -487,10 +489,12 @@ func _push_toward_ledge(ledge: LedgeProbe) -> bool:
 	if distance < 0.0001:
 		return false  # justo debajo de los pies: no hay hacia donde empujar
 	var angle := deg_to_rad(clampf(tuning.ledge_hop_angle, 1.0, 89.0))
-	# Cuanto CAE el tiro respecto de la recta que sale con este angulo. Como el borde esta siempre
-	# por debajo (es la condicion para entrar aca) nunca se anula ni cambia de signo: la raiz existe
-	# siempre y no hay tiro imposible que contemplar.
-	var drop := distance * tan(angle) - offset.y
+	# Cuanto CAE el tiro respecto de la recta que sale con este angulo. Con el borde por debajo
+	# siempre es positivo, pero un borde a tu altura y pegado puede quedar POR ENCIMA de esa recta:
+	# ahi el angulo no da para alcanzarlo y la cuenta se iria a infinito o a raiz negativa. El piso
+	# lo convierte en "jalon a fondo", que es la respuesta honesta — sale con todo y el techo de
+	# rapidez decide cuanto es todo.
+	var drop := maxf(distance * tan(angle) - offset.y, 0.01)
 	var speed := sqrt(absf(_player.tuning.gravity) * distance * distance
 			/ (2.0 * pow(cos(angle), 2.0) * drop))
 	speed *= maxf(0.0, tuning.ledge_hop_overshoot_percent) * 0.01
