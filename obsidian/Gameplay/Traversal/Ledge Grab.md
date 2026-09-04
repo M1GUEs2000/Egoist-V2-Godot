@@ -165,25 +165,16 @@ Antes de salir hay una **pausa clavado contra el muro** (`ledge_swing_jump_pause
 tenso pero todavia no te llevo. Es el golpe de lectura del despegue; en cero el salto sale
 instantaneo y se pierde.
 
-La **camara acompaña el arco** de punta a punta: al saltar deja de encuadrar la pared y se planta
-detras del rumbo, corrida `ledge_swing_jump_camera_offset` grados para no quedar exactamente atras
-—de frente exacto la salida se ve plana, de costado se ve el cuerpo contra la pared que estas
-dejando— y lo sigue frame a frame hasta que sueltes. Es el mismo encuadre del viaje colgado, con
-otra fuente de rumbo (ver [[Camara]]).
+La **camara no acompaña el arco**. Mientras la cuerda te sostenga se queda donde estaba: el arco da
+vueltas, y cualquier encuadre que lo persiga gira con el — seguirlo se leia como que la camara nunca
+terminaba de encuadrar nada, y plantarla en la salida del salto tapaba el resto del recorrido.
+Colgado, el rumbo cambia todo el tiempo y no hay una direccion que valga la pena mostrar.
 
-Pero el seguimiento **no arranca con el salto**: la primera parte del arco se mira desde el encuadre
-que dejo el despegue, y recien pasados `ledge_swing_jump_camera_follow_turn` grados de giro la camara
-sale a buscar el rumbo. El principio del recorrido es el que muestra de DONDE saliste —la pared, el
-filo, el envion— y engancharse al rumbo desde el frame uno lo tapaba. La medida es el **giro
-acumulado desde el salto** y no una fraccion del arco porque el arco no tiene largo conocido: cuanto
-vas a girar depende de cuando cruces la vertical del filo o de cuando sueltes.
-
-Lo que **no** puede compartir con el viaje colgado es la firmeza del seguimiento: una plataforma
-viaja derecho y el arco **gira**, asi que la camara se queda atrasada tantos grados como velocidad
-angular tenga el arco dividida por el damping. Con el del viaje colgado ese atraso era de decenas de
-grados y la camara no llegaba nunca a ponerse detras del rumbo: acompañaba el arco desde el costado
-y se leia como que no encuadraba nada. Por eso el arco tiene el suyo
-(`ledge_swing_jump_camera_damping`), igual que ya tenia su propio lateral.
+Esa direccion recien existe **al soltarte**, y ahi la camara hace su unico movimiento del columpio:
+se planta en el lado opuesto a la tangente con la que salis (`ledge_swing_exit_camera_offset` decide
+cuanto le falta para quedar exactamente atras, y `ledge_swing_exit_camera_seconds` en cuanto llega),
+asi ves el vuelo alejarse. Despues no sigue nada: el stick vuelve a mandar de inmediato (ver
+[[Camara]]).
 
 Saltar **te saca del estado de wall slide**: pasas a contar como aereo aunque el arco siga corriendo
 (la camara y todo lo que consulta `is_sliding` lo necesitan). El arco es la maquinaria, no el estado.
@@ -283,9 +274,8 @@ El salto del columpio agrega cuatro:
 | Knob (`ArmTuning`) | Que decide |
 |---|---|
 | `ledge_swing_jump_angle` | Angulo de salida, en grados desde la cara de la pared. 90 = perpendicular puro; por debajo reparte entre alejarse y seguir el rumbo. |
-| `ledge_swing_jump_camera_offset` | Cuanto le FALTA a la camara para quedar exactamente atras. El giro dura lo que dure la pausa. |
-| `ledge_swing_jump_camera_follow_turn` | Cuanto tiene que girar el arco, en grados desde el salto, antes de que la camara empiece a seguir el rumbo. Hasta ahi se queda en el encuadre del despegue. En 0 sigue desde el principio. |
-| `ledge_swing_jump_camera_damping` | Con que firmeza la camara sigue el rumbo del arco. Es el suyo y no el del viaje colgado porque el arco gira: bajo, la camara queda atrasada y nunca llega a ponerse detras. |
+| `ledge_swing_exit_camera_offset` | Cuanto le FALTA a la camara para quedar exactamente en el lado opuesto al rumbo, al SOLTARTE. En 0 queda justo atras. Es lo unico que la camara hace por el columpio. |
+| `ledge_swing_exit_camera_seconds` | En cuantos segundos llega a ese encuadre. En 0 se planta de una. |
 | `ledge_swing_jump_power_percent` | Con cuanta fuerza salis. Escala la trayectoria ENTERA —empuje del wall jump y velocidad del arco por igual— asi que baja la potencia sin torcer el angulo. |
 | `ledge_swing_jump_pause` | Cuanto te quedas clavado contra el muro antes de salir. |
 | `ledge_swing_release_margin` | Cuanto tenes que pasarte del filo, en metros horizontales, para que se suelte sola. |

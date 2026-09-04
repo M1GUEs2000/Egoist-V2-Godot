@@ -85,25 +85,19 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   de una plataforma que va y vuelve. Por debajo de `grab_travel_min_speed` el angulo se sostiene, asi
   que las pausas en los extremos no devuelven la camara al stick. Al soltarse el stick vuelve a
   mandar desde donde la camara quedo, sin salto.
-  Cuelgue y **columpio saltado** nada mas: girando de un tubo o una esquina el recorrido dura
-  decimas y lo resuelve el `snap_behind` de la pieza. *(aprobado jugando, 2026-08-24)*
-- **El arco del columpio usa ese mismo encuadre**: al saltar colgado de la cuerda (ver
-  [[Ledge Grab]] > Saltar sin soltar la cuerda) la camara deja de encuadrar la pared —el salto ya no
-  va para ahi— y pasa a acompañar el recorrido, con el rumbo saliendo de la velocidad del jugador y
-  el lateral de `ledge_swing_jump_camera_offset` (`ArmTuning`, no `CameraTuning`: es el angulo de esa
-  mecanica y no del encuadre generico). Es la misma situacion que el viaje colgado —*me estan
-  llevando y quiero ver a donde*— asi que es la misma funcion con dos fuentes, no dos encuadres.
-  La entrada la da un `snap_behind` hacia la salida del salto, que dura lo que dure la pausa del
-  salto; el seguimiento toma el control despues y suelta al soltarse la cuerda.
-  El seguimiento **entra tarde a proposito**: hasta `ledge_swing_jump_camera_follow_turn` grados de
-  giro la camara se queda en el encuadre que dejo el despegue (el yaw sigue siendo del arco, no
-  vuelve al stick), y recien ahi engancha el rumbo. El principio del arco muestra de donde saliste;
-  seguir el giro desde el frame uno lo tapaba.
-  Lo otro que NO comparte con el viaje colgado es el damping: el arco **gira**, y con
-  `grab_travel_yaw_damping` —pensado para una plataforma que viaja derecho— la camara quedaba
-  atrasada tantos grados como velocidad angular tuviera el arco dividida por el damping, asi que
-  nunca terminaba de ponerse detras del rumbo. El arco usa `ledge_swing_jump_camera_damping`
-  (`ArmTuning`), por la misma razon por la que ya tenia su propio lateral. *(2026-09-04)*
+  **Solo el cuelgue**: girando de un tubo, de una esquina o de la cuerda del columpio, el recorrido
+  lo resuelve el `snap_behind` de la pieza y la camara no persigue nada mientras dura.
+  *(aprobado jugando, 2026-08-24)*
+- **El columpio no se sigue, se despide**: colgado de la cuerda (ver [[Ledge Grab]] > Saltar sin
+  soltar la cuerda) la camara no encuadra nada — se queda donde estaba y el stick sigue mandando. El
+  arco DA VUELTAS: cualquier encuadre que persiga su rumbo gira con el y se lee como que la camara
+  nunca termina de mostrar nada, y plantarla en la salida del salto tapa el resto del recorrido.
+  Colgado no hay una direccion que valga la pena mostrar.
+  Esa direccion recien existe **al soltarse**, y ahi va el unico movimiento: un `snap_behind` hacia
+  la tangente con la que salis, corrido `ledge_swing_exit_camera_offset` y repartido en
+  `ledge_swing_exit_camera_seconds` (los dos en `ArmTuning`, no en `CameraTuning`: son de esa
+  mecanica y no del encuadre generico). Con el offset en 0 queda justo en el lado opuesto al rumbo.
+  Despues no sigue nada. *(2026-09-04)*
 - **Encuadre de wall slide**: mientras el jugador esta pegado a una pared (ver
   [[Wall Slide y Wall Jump]]) el stick deja de rotar la camara y el yaw se calcula desde la
   normal del muro, corrido `wall_slide_yaw_offset` grados hacia el lado que el jugador va

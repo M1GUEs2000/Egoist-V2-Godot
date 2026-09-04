@@ -125,24 +125,18 @@ class_name ArmTuning extends Resource
 ## Es fijo a proposito: la rapidez del arco decide con cuanta FUERZA salis, nunca hacia donde. Si
 ## dependiera de la velocidad, el mismo salto daria un angulo distinto cada vez.
 @export_range(0.0, 90.0, 1.0) var ledge_swing_jump_angle := 60.0
-## Cuanto le FALTA a la camara para quedar exactamente atras tuyo al saltar del columpio, en grados.
-## En 0 se pone justo detras y la salida se ve de frente, plana; abriendola se ve el cuerpo de
-## costado contra la pared que estas dejando, que es lo que hace legible el despegue. Se abre hacia
-## el lado que la camara ya tenia cerca, asi que nunca cruza de largo para mostrar lo mismo espejado.
+## Cuanto le FALTA a la camara para quedar exactamente atras tuyo al SOLTARTE de la cuerda, en
+## grados. En 0 queda justo en el lado opuesto al rumbo con el que salis, que es lo que muestra el
+## vuelo alejandose; abriendola lo ves mas de costado.
 ##
-## El giro dura lo que dure `ledge_swing_jump_pause`: con pausa la camara acompaña el clavado, sin
-## pausa entra de golpe junto con el salto.
-@export_range(0.0, 90.0, 1.0) var ledge_swing_jump_camera_offset := 30.0
-## Con que firmeza la camara sigue el rumbo del arco una vez saltado. Es el suyo y no el del viaje
-## colgado (`grab_travel_yaw_damping`) porque el arco GIRA: la camara se queda atrasada tantos grados
-## como velocidad angular tenga el arco dividida por este numero, asi que con el valor de una
-## plataforma la camara nunca llega a ponerse detras. Mas alto = mas pegada al rumbo.
-@export_range(0.1, 40.0, 0.1) var ledge_swing_jump_camera_damping := 20.0
-## Cuanto tiene que girar el arco, en grados desde el salto, ANTES de que la camara empiece a seguir
-## el rumbo. Hasta ahi se queda en el encuadre que dejo el despegue: la primera mitad del recorrido
-## es la que muestra de donde saliste, y seguir el giro desde el frame uno la tapa. Pasado el umbral
-## la camara engancha el rumbo y lo acompaña hasta que sueltes. En 0 sigue desde el principio.
-@export_range(0.0, 360.0, 5.0) var ledge_swing_jump_camera_follow_turn := 90.0
+## Es lo UNICO que la camara hace por el columpio, y pasa una sola vez. Mientras colgas no encuadra
+## nada: el arco da vueltas y cualquier encuadre que lo persiga gira con el. La direccion recien
+## existe al soltarse. Se planta hacia el lado que la camara ya tenia cerca, asi que nunca cruza de
+## largo para mostrar lo mismo espejado.
+@export_range(0.0, 90.0, 1.0) var ledge_swing_exit_camera_offset := 0.0
+## En cuantos segundos la camara llega a ese encuadre al soltarte. En 0 se planta de una; un valor
+## corto reparte el giro y se lee como un acompañamiento en vez de un corte.
+@export_range(0.0, 1.5, 0.01) var ledge_swing_exit_camera_seconds := 0.15
 ## Con cuanta fuerza sale el salto del columpio, en porcentaje. Escala la trayectoria ENTERA —el
 ## empuje del wall jump y la velocidad que traias del arco por igual— asi que baja la potencia sin
 ## torcer el angulo: a 100 sale con todo, a 50 el mismo arco pero la mitad de lejos.
