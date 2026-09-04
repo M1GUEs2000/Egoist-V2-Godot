@@ -106,6 +106,11 @@ borde lejano jala mas que uno cercano, y eso es lo que hace que se lea como tira
 | `ledge_hop_angle` | Con cuantos grados hacia arriba sale el jalon. Fijo. |
 | `ledge_hop_pull` | Cuanta fuerza por METRO de distancia. Subilo si el jalon no alcanza a cruzar. |
 
+El jalon **se suma** a lo que ya traias, no lo pisa: llegar con viada y jalar da mas que jalar
+parado. Por eso no pasa por `Player.bump`, que pisa el momentum a proposito — ese contrato es de los
+[[Bloques]], que prometen una distancia y tienen que entregarla vengas como vengas. El techo global
+del momentum sigue mandando, asi que encadenar jalones no acumula infinito.
+
 Es una escala **lineal** y no un tiro parabolico apuntado al borde. La cuenta exacta existe y clava
 el aterrizaje, pero clavarlo es justo lo que no se quiere: el empujon es impreciso a proposito.
 

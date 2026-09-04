@@ -471,6 +471,10 @@ func _travel_to_ledge(delta: float, tuning: ArmTuning) -> void:
 ## Sale a `ledge_hop_angle` grados hacia arriba y la fuerza crece con la DISTANCIA: un filo lejano
 ## jala mas que uno cercano, que es lo que hace que el gesto se sienta como tirar de una cuerda.
 ##
+## SE SUMA a lo que ya traias, no lo pisa: llegar con viada y jalar tiene que dar mas que jalar
+## parado. Por eso no usa `Player.bump`, que pisa el momentum a proposito — ese contrato es de los
+## bloques, que prometen una distancia y tienen que entregarla vengas como vengas.
+##
 ## ponytail: lineal y no un tiro parabolico apuntado al borde. La cuenta exacta existe y clava el
 ## aterrizaje, pero clavarlo es justo lo que NO se quiere aca; si algun dia hace falta llegar
 ## siempre, es despejar la velocidad del tiro con la gravedad del player.
@@ -482,7 +486,10 @@ func _push_toward_ledge(ledge: LedgeProbe) -> bool:
 		return false  # justo debajo de los pies: no hay hacia donde empujar
 	var tuning: ArmTuning = _player.arm.tuning
 	var speed := distance * tuning.ledge_hop_pull
-	_player.bump(horizontal / distance, speed, speed * tan(deg_to_rad(tuning.ledge_hop_angle)))
+	_player.add_momentum(horizontal / distance * speed)
+	_player.vertical_velocity += speed * tan(deg_to_rad(tuning.ledge_hop_angle))
+	# Sin esto el piso se come el tirón vertical cuando el jalón sale estando parado en un borde.
+	_player.air_state = Player.AirState.AIRBORNE
 	return true
 
 ## Trepada corta al final del recorrido. Sigue bajo la misma autoridad total para que gravedad,
