@@ -63,6 +63,10 @@ class_name ArmTuning extends Resource
 @export_range(0.0, 8.0, 0.1) var ledge_marker_brightness := 2.4
 ## Separacion del circulo respecto de la pared para evitar z-fighting sin verlo a traves del mundo.
 @export_range(0.01, 0.5, 0.01) var ledge_marker_outward_offset := 0.12
+## Cuanto se agranda el circulo cuando lo que marca es un INTERACTUABLE y no un filo. El circulo es
+## el mismo para los dos —es "el brazo llega hasta aca"—, y el tamaño es lo que los distingue: un
+## objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
+@export_range(0.5, 5.0, 0.1) var ledge_marker_interactable_scale := 2.0
 
 @export_group("Ledges: que cuenta como borde")
 ## Altura minima del filo respecto de los pies del jugador. En NEGATIVO la banda baja por debajo

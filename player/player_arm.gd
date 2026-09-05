@@ -86,6 +86,9 @@ func _process(_delta: float) -> void:
 	_flush_tap_buffer()
 	_marker.visible = false
 	_ledge_marker.visible = false
+	# El circulo vuelve a su tamaño de filo cada frame; la rama del interactuable es la unica que lo
+	# agranda, asi que no hace falta devolverlo en todas las demas salidas.
+	_ledge_marker.scale = Vector3.ONE
 	if _player.arm_grab.is_grabbing():
 		_set_ready_motes(null)
 		return
@@ -101,8 +104,13 @@ func _process(_delta: float) -> void:
 	if interactable == null:
 		interactable = _nearest_interactable()
 	if interactable != null:
-		_marker.visible = true
-		_marker.global_position = interactable.marker_position()
+		# El CIRCULO, no el punto morado: el circulo significa "el brazo llega hasta aca y te podes
+		# enganchar", y desde que el alcance del objeto es el mismo lock-on del filo, un interactuable
+		# es exactamente eso. El punto morado queda para el enemigo y el bloque verde, que son otra
+		# cosa. Agrandado para que un objeto no se lea como un filo.
+		_ledge_marker.visible = true
+		_ledge_marker.global_position = interactable.marker_position()
+		_ledge_marker.scale = Vector3.ONE * tuning.ledge_marker_interactable_scale
 		_set_ready_motes(interactable)
 		return
 	_set_ready_motes(null)
