@@ -350,10 +350,9 @@ func grab_ledge(ledge: LedgeProbe) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	# Un filo que esta a tu altura o POR DEBAJO no se cuelga: si podes pasarle por encima, le pasas
 	# por encima y el brazo te empuja para eso (ver _push_toward_ledge). Colgarse es para los filos a
-	# los que hay que SUBIR de verdad. `ledge_hop_max_rise` es cuanto puede asomar sobre tus pies y
-	# todavia contar como "a tu altura".
-	if ledge.anchor.y <= _player.global_position.y + tuning.ledge_hop_max_rise \
-			and _push_toward_ledge(ledge):
+	# los que hay que SUBIR de verdad. Estando en el piso estos filos ni se ofrecen, asi que aca solo
+	# llegan por aire (ver LedgeProbe.scan).
+	if ledge.is_below(_player.global_position.y, tuning) and _push_toward_ledge(ledge):
 		return
 	_begin(ledge.collider, Mode.LEDGE, Exit.JUMP)
 	_ledge = ledge

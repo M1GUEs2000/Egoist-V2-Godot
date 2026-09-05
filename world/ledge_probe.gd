@@ -57,6 +57,12 @@ func wants_climb(aim: Vector3, tuning: ArmTuning) -> bool:
 		return false
 	return planar.normalized().dot(inward()) >= tuning.ledge_climb_input_threshold
 
+## Este filo esta "a tu altura o por debajo", o sea que se le puede pasar POR ENCIMA en vez de tener
+## que subirlo. Es la pregunta que decide las dos cosas del filo de abajo: si el brazo empuja en vez
+## de colgar, y si el filo se ofrece siquiera estando parado en el piso.
+func is_below(feet_y: float, tuning: ArmTuning) -> bool:
+	return anchor.y <= feet_y + tuning.ledge_hop_max_rise
+
 ## Paso lateral del shimmy: vuelve a sondear el filo `distance` metros mas alla sobre la tangente.
 ## Devuelve null cuando ahi ya no hay borde — ESE es el extremo del recorrido, y por eso no hace
 ## falta que nadie declare cuanto mide. Un filo que dobla se sigue mientras el giro entre en
@@ -88,6 +94,7 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 		return null
 	forward = forward.normalized()
 	var feet := player.global_position
+	var grounded := player.air_state != Player.AirState.AIRBORNE
 	var best: LedgeProbe = null
 	var best_angle := INF
 	var rays := maxi(1, tuning.ledge_scan_rays)
@@ -99,6 +106,12 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 		var direction := forward.rotated(Vector3.UP, deg_to_rad(offset))
 		var found := probe_forward(space, feet, direction, tuning, exclude)
 		if found == null:
+			continue
+		# Con los pies en el piso, un filo a tu altura o mas abajo no se ofrece: el brazo lo
+		# resolveria empujandote a cruzarlo (ver PlayerArmGrab._push_toward_ledge) y eso es un gesto
+		# aereo — tirarte de un borde estando parado al lado no es traversal, es caerte. Ni marcador
+		# ni agarre, asi que el filtro va aca y no en el agarre.
+		if grounded and found.is_below(feet.y, tuning):
 			continue
 		var to := found.anchor - feet
 		var horizontal := Vector3(to.x, 0.0, to.z)

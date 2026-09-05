@@ -92,7 +92,13 @@ hay autoridad, no hay cuerda y no hay trayecto —por eso tampoco hay tether que
 jalon, no un teleport: **el aterrizaje no esta garantizado**, y quedarse corto o pasarse de largo
 son resultados validos y no bugs.
 
-Va el empujon si el filo esta **a tu altura o por debajo**. `ledge_hop_max_rise` decide cuanto puede
+> [!important] Es un gesto AEREO
+> Con los pies en el piso, un filo a tu altura o mas abajo **ni se ofrece**: no lo marca el circulo y
+> no se agarra. Tirarte de un borde estando parado al lado no es traversal, es caerte. El filtro
+> vive en `LedgeProbe.scan`, o sea en el barrido del lock-on, justamente para que el marcador y el
+> agarre digan lo mismo.
+
+Estando en el aire, va el empujon si el filo esta **a tu altura o por debajo**. `ledge_hop_max_rise` decide cuanto puede
 asomar sobre tus pies y todavia contar como "a tu altura": hasta ahi le pasas por encima, y mas
 arriba que eso hay que subir de verdad y vuelve a ser el cuelgue de siempre.
 
