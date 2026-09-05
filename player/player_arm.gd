@@ -509,18 +509,27 @@ func _nearest_interactable() -> ArmInteractable:
 		var interactable := node as ArmInteractable
 		if interactable == null or not interactable.can_interact():
 			continue
-		# Se mide contra el MARCADOR y no contra el centro del cuerpo: donde sale el circulo es a lo
-		# que le apuntas. Sin eso, un objeto podia marcarse arriba y seleccionarse por abajo.
+		# Alcanza con TOPARLO: el cono se mide contra el CUERPO y no contra un punto suyo, asi que un
+		# objeto se prende apenas el borde del cono lo roza. Midiendo el punto habia que cubrirlo
+		# entero para que respondiera, que no es lo que se ve.
 		#
 		# Y sin cono vertical, a diferencia de los filos: un interruptor a tus pies queda a 80 grados
 		# por debajo del hombro aunque lo tengas tocando, asi que el cono vertical lo descartaba justo
 		# cuando estabas encima. Para un objeto "esta hacia donde miro" es una pregunta horizontal; el
 		# rango 3D ya se encarga de lo que esta demasiado arriba o abajo.
-		var to := interactable.marker_position() - from
+		var radius: float = interactable.bounds_radius()
+		var to := interactable.activation_point() - from
+		var distance := to.length()
+		if distance - radius > tuning.ledge_lock_max_range:
+			continue  # ni el borde mas cercano del cuerpo llega
+		# Cuanto ANGULO ocupa el cuerpo desde aca: es lo que se le descuenta al angulo del centro
+		# para que el test sea contra el borde. Metido adentro del objeto vale 90 y siempre entra.
+		var spread := rad_to_deg(asin(clampf(radius / maxf(distance, 0.0001), 0.0, 1.0)))
 		var horizontal := Vector3(to.x, 0.0, to.z)
-		if horizontal.length_squared() < 0.0001 or to.length() > tuning.ledge_lock_max_range:
-			continue
-		var angle := rad_to_deg(forward.angle_to(horizontal))
+		# Justo en tu vertical no hay angulo horizontal que medir; sin cono vertical, eso cuenta.
+		var angle := 0.0
+		if horizontal.length_squared() > 0.0001:
+			angle = maxf(0.0, rad_to_deg(forward.angle_to(horizontal)) - spread)
 		if angle > tuning.ledge_lock_half_angle or angle >= best_angle:
 			continue
 		best = interactable
@@ -531,7 +540,7 @@ func _nearest_interactable() -> ArmInteractable:
 	# ponytail: solo se prueba el mejor. Si queda tapado no hay interactuable, en vez de ir bajando
 	# por la lista — con objetos sueltos por el nivel el segundo candidato casi nunca es el que el
 	# jugador queria.
-	if best != null and _tether_blocked(from, best.marker_position(), best):
+	if best != null and _tether_blocked(from, best.activation_point(), best):
 		return null
 	return best
 

@@ -72,6 +72,18 @@ func _ready() -> void:
 func marker_position() -> Vector3:
 	return global_position + marker_offset
 
+## Radio de la esfera que envuelve al cuerpo. Con el, el lock-on pregunta si el cono TOCA al objeto
+## en vez de si le pasa por el centro: un objeto grande se prende apenas lo rozas con el borde del
+## cono, que es como se lee mirandolo.
+##
+## ponytail: la esfera envolvente sobreestima en las esquinas, asi que una barra larga se ofrece un
+## poco antes de tocarla de verdad. Pecar de generoso es el lado correcto del error aca; si algun dia
+## molesta, es medir el punto mas cercano del AABB al eje del cono en vez de la esfera.
+func bounds_radius() -> float:
+	if _body == null:
+		return 0.0
+	return (_body.global_transform * _body.get_aabb()).size.length() * 0.5
+
 ## Donde nace el VFX del brazo al usarlo: el centro visible del cuerpo, no el pie del objeto.
 func activation_point() -> Vector3:
 	if _body == null:

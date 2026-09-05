@@ -31,6 +31,11 @@ Ese color es suyo aunque viajen montados sobre otra cosa: `WorldBurnPaint` no vi
 > cono y el mismo rango que usan los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`,
 > `ledge_lock_vertical_half_angle`). Ahora hay que **apuntarle**.
 
+**Alcanza con TOPARLO.** El cono se mide contra el CUERPO del objeto y no contra un punto suyo: se
+prende apenas el borde del cono lo roza, sin tener que cubrirlo entero. Se resuelve descontandole al
+angulo del centro cuanto angulo OCUPA el cuerpo desde donde estas (su esfera envolvente); metido
+adentro del objeto, ese descuento vale 90 grados y siempre entra.
+
 Gana el mas **centrado** respecto de hacia donde mira el jugador, igual que entre filos. Un objeto
 que te queda al costado o detras no responde por cerca que estes, y uno en cooldown no cuenta ni se
 marca.
@@ -88,8 +93,8 @@ El marcador de un interactuable es el **circulo del lock-on**, el mismo de los f
 
 El offset es de **mundo y no local** a proposito: varios de estos nodos estan rotados 90 grados en la escena —el grab point mira hacia afuera de su pared—, asi que un offset local mandaria el circulo de costado en vez de arriba.
 
-> [!important] El marcador es tambien el punto al que le apuntas
-> El lock-on mide su cono y su rango contra `marker_position()`, y la cuerda vuela hasta ahi. Mover el circulo mueve las tres cosas a la vez, que es la unica forma de que no se contradigan. El fogonazo de la activacion si sale del cuerpo del objeto (`activation_point`), que es otra cosa: donde te enganchas y donde revienta el efecto no tienen por que coincidir.
+> [!important] Que se mide contra que
+> El lock-on y la linea de vista se miden contra el **cuerpo** (`activation_point` + `bounds_radius`): la pregunta es si lo tocas, y eso lo decide el objeto, no donde elegiste dibujarle el circulo. La **cuerda** vuela hasta el `marker_position`, que es donde el jugador vio el circulo. Y el fogonazo sale del cuerpo otra vez. Mover el marcador cambia donde ves el circulo y adonde va la punta, pero no desde donde el objeto responde.
 
 ### Ver el cono mientras jugas
 
