@@ -110,7 +110,8 @@ func _process(_delta: float) -> void:
 		# cosa. Agrandado para que un objeto no se lea como un filo.
 		_ledge_marker.visible = true
 		_ledge_marker.global_position = interactable.marker_position()
-		_ledge_marker.scale = Vector3.ONE * tuning.ledge_marker_interactable_scale
+		_ledge_marker.scale = Vector3.ONE * tuning.ledge_marker_interactable_scale \
+				* interactable.marker_scale
 		_set_ready_motes(interactable)
 		return
 	_set_ready_motes(null)
@@ -418,11 +419,16 @@ func _nearest_interactable() -> ArmInteractable:
 			continue
 		if not interactable.uses_arm_lock_on():
 			return interactable  # alcance propio: no se le apunta, se entra
-		var to := interactable.activation_point() - from
+		# Se mide contra el MARCADOR y no contra el centro del cuerpo: donde sale el circulo es a lo
+		# que le apuntas. Sin eso, un objeto podia marcarse arriba y seleccionarse por abajo.
+		#
+		# Y sin cono vertical, a diferencia de los filos: un interruptor a tus pies queda a 80 grados
+		# por debajo del hombro aunque lo tengas tocando, asi que el cono vertical lo descartaba justo
+		# cuando estabas encima. Para un objeto "esta hacia donde miro" es una pregunta horizontal; el
+		# rango 3D ya se encarga de lo que esta demasiado arriba o abajo.
+		var to := interactable.marker_position() - from
 		var horizontal := Vector3(to.x, 0.0, to.z)
 		if horizontal.length_squared() < 0.0001 or to.length() > tuning.ledge_lock_max_range:
-			continue
-		if absf(rad_to_deg(atan2(to.y, horizontal.length()))) > tuning.ledge_lock_vertical_half_angle:
 			continue
 		var angle := rad_to_deg(forward.angle_to(horizontal))
 		if angle > tuning.ledge_lock_half_angle or angle >= best_angle:
@@ -435,7 +441,7 @@ func _nearest_interactable() -> ArmInteractable:
 	# ponytail: solo se prueba el mejor. Si queda tapado no hay interactuable, en vez de ir bajando
 	# por la lista — con objetos sueltos por el nivel el segundo candidato casi nunca es el que el
 	# jugador queria.
-	if best != null and _tether_blocked(from, best.activation_point()):
+	if best != null and _tether_blocked(from, best.marker_position(), best):
 		return null
 	return best
 
@@ -444,10 +450,18 @@ func _nearest_interactable() -> ArmInteractable:
 func _tether_origin() -> Vector3:
 	return _player.global_position + Vector3.UP * tuning.grab_tether_player_offset_y
 
-## Hay mundo solido entre el brazo y el punto.
-func _tether_blocked(from: Vector3, to: Vector3) -> bool:
-	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD,
-			[_player.get_rid()])
+## Hay mundo solido entre el brazo y el punto. Se excluyen los cuerpos de los que CUELGA el objeto:
+## un interruptor va montado sobre su plataforma y el marcador le queda pegado, asi que el propio
+## cuerpo que lo lleva tapaba la linea siempre y el objeto no se ofrecia nunca.
+func _tether_blocked(from: Vector3, to: Vector3, target: Node3D) -> bool:
+	var exclude: Array[RID] = [_player.get_rid()]
+	var node: Node = target
+	while node != null:
+		var body := node as CollisionObject3D
+		if body != null:
+			exclude.append(body.get_rid())
+		node = node.get_parent()
+	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, exclude)
 	params.hit_back_faces = false
 	return not _player.get_world_3d().direct_space_state.intersect_ray(params).is_empty()
 

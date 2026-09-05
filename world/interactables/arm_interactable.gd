@@ -23,8 +23,23 @@ signal interacted(by: Node)
 ## Segundos entre dos usos de ESTE objeto. Un tap durante el cooldown no hace nada (y el objeto se
 ## apaga mientras dura, igual que el bloque de traversal en `hit_cooldown`).
 @export var interaction_cooldown := 0.6
-## Metros sobre el origen donde flota el punto morado del brazo (ver PlayerArm._process).
-@export var marker_height := 1.6
+@export_group("Marcador")
+## DONDE sale el circulo del brazo, en metros desde el origen del objeto. Se pone por instancia, en
+## la escena de cada uno: el circulo tiene que caer donde el jugador lee que se engancha, y eso no
+## es lo mismo en un interruptor de pared que en uno tirado en el piso.
+##
+## Es tambien el punto contra el que el lock-on mide el cono y el rango (ver
+## PlayerArm._nearest_interactable): donde sale el circulo es a lo que le apuntas, no dos cosas
+## distintas.
+##
+## El offset es de MUNDO y no local a proposito: media docena de estos nodos estan rotados 90 grados
+## en la escena (el grab point mira hacia afuera de su pared), asi que un offset local mandaria el
+## circulo de costado en vez de arriba. Y es la altura sobre el objeto, que es lo que se quiere
+## ajustar, lo unico que sale mal si el nodo esta girado.
+@export var marker_offset := Vector3(0.0, 1.6, 0.0)
+## Cuanto se agranda o achica el circulo en ESTE objeto. Multiplica al tamaño que ya trae el brazo
+## para los interactuables (`ledge_marker_interactable_scale`), asi que 1 deja el de siempre.
+@export_range(0.1, 6.0, 0.1) var marker_scale := 1.0
 
 @export_group("Presentacion")
 ## Energia de emision del cuerpo SIN estar marcado por el brazo.
@@ -53,9 +68,10 @@ func _ready() -> void:
 	_setup_light()
 	add_to_group("arm_interactable")  # PlayerArm me encuentra por aca
 
-## Punto morado del brazo sobre este objeto.
+## Donde sale el circulo del brazo sobre este objeto. El objeto se lleva su marcador a donde vaya
+## (una plataforma movil incluida) porque parte de `global_position`, pero sin heredarle la rotacion.
 func marker_position() -> Vector3:
-	return global_position + Vector3.UP * marker_height
+	return global_position + marker_offset
 
 ## Donde nace el VFX del brazo al usarlo: el centro visible del cuerpo, no el pie del objeto.
 func activation_point() -> Vector3:
@@ -125,7 +141,7 @@ func _paint_body() -> void:
 
 func _setup_light() -> void:
 	_light = OmniLight3D.new()
-	_light.position = Vector3.UP * marker_height * 0.5
+	_light.position = Vector3.UP * marker_offset.y * 0.5
 	_light.light_color = World.COLOR_ARM_INTERACT_EMISSION
 	_light.shadow_enabled = false
 	_light.omni_range = 6.0

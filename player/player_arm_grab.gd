@@ -320,7 +320,9 @@ func _reach_target_position() -> Vector3:
 	if _reach_ledge != null:
 		return _reach_ledge.anchor
 	if is_instance_valid(_reach_interactable):
-		return _reach_interactable.activation_point()
+		# Al MARCADOR y no al centro del cuerpo: la punta tiene que llegar donde el jugador vio el
+		# circulo. El fogonazo de la activacion si sale del cuerpo, que es otra cosa.
+		return _reach_interactable.marker_position()
 	return _tether_anchor_on_player()
 
 ## Hay cuerda en vuelo: ya apretaste, pero todavia no se agarro nada.

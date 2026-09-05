@@ -84,7 +84,16 @@ El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
 2. **Interactuable** en el cono/rango del lock-on — el mas centrado; uno en cooldown no cuenta ni se marca. Siempre le gana al filo que tenga detras.
 3. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
 
-El marcador de un interactuable es el **circulo del lock-on**, el mismo de los filos, y no el punto morado. El circulo significa "el brazo llega hasta aca y te podes enganchar", y desde que el alcance del objeto es el mismo lock-on del filo, un interactuable es exactamente eso; el punto morado queda para el enemigo y el bloque verde, que son otra cosa. Sobre un objeto va **agrandado** (`ledge_marker_interactable_scale`, x2) para que no se lea como un filo: un objeto es una cosa concreta a la que le apuntas, un filo es una linea larga. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
+El marcador de un interactuable es el **circulo del lock-on**, el mismo de los filos, y no el punto morado. El circulo significa "el brazo llega hasta aca y te podes enganchar", y desde que el alcance del objeto es el mismo lock-on del filo, un interactuable es exactamente eso; el punto morado queda para el enemigo y el bloque verde, que son otra cosa. Sobre un objeto va **agrandado** (`ledge_marker_interactable_scale`, x2) para que no se lea como un filo: un objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
+
+**Donde sale y de que tamaño se ponen POR INSTANCIA**, en la escena de cada objeto: `marker_offset` (metros desde el origen) y `marker_scale` (multiplica al x2 del brazo). El circulo tiene que caer donde el jugador lee que se engancha, y eso no es lo mismo en un interruptor de pared que en uno tirado en el piso.
+
+El offset es de **mundo y no local** a proposito: varios de estos nodos estan rotados 90 grados en la escena —el grab point mira hacia afuera de su pared—, asi que un offset local mandaria el circulo de costado en vez de arriba.
+
+> [!important] El marcador es tambien el punto al que le apuntas
+> El lock-on mide su cono y su rango contra `marker_position()`, y la cuerda vuela hasta ahi. Mover el circulo mueve las tres cosas a la vez, que es la unica forma de que no se contradigan. El fogonazo de la activacion si sale del cuerpo del objeto (`activation_point`), que es otra cosa: donde te enganchas y donde revienta el efecto no tienen por que coincidir.
+
+**No hay cono vertical**, a diferencia de los filos: un interruptor a tus pies queda a 80 grados por debajo del hombro aunque lo tengas tocando, asi que el cono vertical lo descartaba justo cuando estabas encima. Para un objeto "esta hacia donde miro" es una pregunta horizontal; el rango 3D ya se encarga de lo que esta demasiado arriba o abajo. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
 
 ## El aviso de "desde ahora podes"
 
