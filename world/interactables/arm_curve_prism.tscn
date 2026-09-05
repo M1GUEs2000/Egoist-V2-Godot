@@ -40,7 +40,6 @@ sweep_degrees = 50.0
 curve_speed_max = 50.0
 camera_side_offset_degrees = 60.0
 entry_box_alpha = 0.04
-show_entry_boxes_in_game = true
 arrow_tail_length = 3.105
 bar_length = 8.0
 min_orbit_radius = 3.0
@@ -49,6 +48,8 @@ entry_speed_min = 10.0
 entry_speed_max = 40.0
 exit_speed_min = 20.0
 exit_speed_max = 40.0
+marker_offset = Vector3(0, 0, 0)
+marker_scale = 3.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=132643744]
 transform = Transform3D(0, 0, -8, -0.7071067, -0.7071068, 0, -0.7071068, 0.7071067, 0, 0, -0.12420988, 0.12015289)

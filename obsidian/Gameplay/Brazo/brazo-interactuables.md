@@ -53,13 +53,11 @@ dejo de significar nada y lo unico que vale la pena leer es si te responde o no.
 que le permite a un dueño apagar un interactuable entero con solo esconderlo, sin sacarlo de la
 escena — asi lo usa la [[Plataformas Moviles|plataforma movil]] con el interruptor que trae pegado.
 
-> [!warning] La esquina es la excepcion
-> `ArmCurvePrism` **no pasa por el lock-on** (`uses_arm_lock_on` en false): su alcance son sus cajas
-> de entrada. Una esquina no se dobla desde cualquier lado —hay que llegar por uno de sus dos
-> tramos— y ademas, estando DENTRO de una caja, el origen de la pieza te puede quedar al costado o
-> atras: pedirle mira la volveria imposible de enganchar justo cuando llegas bien. Se ofrece apenas
-> sus cajas dicen que si, y gana sobre cualquier otro candidato. El cooldown funciona igual que en
-> todos.
+> [!note] La esquina tampoco es una excepcion
+> `ArmCurvePrism` pasa por el mismo lock-on que el resto. Sus **cajas de entrada** siguen ahi, pero
+> ya no deciden si la alcanzas sino por que **LADO** la recorres (`_entry_side`), que es lo que
+> siempre fueron en realidad: el color de cada caja es el de la flecha de su punta. Si no estas en
+> ninguna caja, el lado sale de la punta mas cercana, que es de donde venis.
 
 ## La cuerda viaja hasta el objeto
 

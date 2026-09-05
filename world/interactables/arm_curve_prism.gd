@@ -11,10 +11,10 @@ class_name ArmCurvePrism extends ArmBar
 ## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
 ## ESTE PRISMA NO USA EL AREA REDONDA. Es la excepcion de los interactuables: el resto se alcanza
-## desde donde el brazo alcance, pero una esquina no se dobla desde
+## desde donde el brazo alcance, y la esquina no es distinta en eso; lo suyo es que no se dobla desde
 ## cualquier lado — hay que llegar por uno de sus dos tramos. Asi que el alcance son las CAJAS DE
 ## ENTRADA (`EntryBack` y `EntryFront` en la escena), y el area redonda no se dibuja ni decide nada
-## (ver `can_interact` y `uses_arm_lock_on`). El alcance del resto queda solo como la distancia con
+## (ver `_entry_side`): las cajas deciden el LADO, no el alcance. El resto queda como la distancia con
 ## la que el cuerpo se enciende al acercarse.
 ##
 ## La esquina es de DOBLE MANO: se recorre en los dos sentidos, y la caja en la que estas parado es
@@ -232,25 +232,6 @@ func back_direction() -> Vector3:
 	if radial == Vector3.ZERO:
 		return Vector3.ZERO
 	return -axis().cross(radial).normalized()
-
-## El alcance de la esquina son SUS CAJAS: el brazo la agarra estando parado adentro de una y no la
-## agarra desde ningun otro lado, por cerca que estes. Es lo que la separa del resto de los
-## interactuables, cuyo alcance es el cono de mira del brazo.
-##
-## El cooldown se respeta igual que en la base — lo unico que cambia es la forma del alcance.
-func can_interact() -> bool:
-	if World.now() < _cooldown_until:
-		return false
-	var player := _player_body()
-	if _touches_area(entry_box(entry_area_back), player):
-		return true
-	return bidirectional and _touches_area(entry_box(entry_area_front), player)
-
-## La esquina NO pasa por el cono de mira: se dobla estando dentro de la caja, y adentro de una caja
-## el origen de la pieza te puede quedar al costado o atras. Pedir que le apuntes ademas la volveria
-## imposible de enganchar justo cuando llegas bien.
-func uses_arm_lock_on() -> bool:
-	return false
 
 func interact(by: Node) -> bool:
 	if not super.interact(by):

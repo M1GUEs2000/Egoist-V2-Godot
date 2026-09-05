@@ -401,9 +401,8 @@ func _teleport_and_activate(block: TraversalBlock) -> void:
 ## mires donde mires; ahora hay que apuntarle, y por eso un objeto puede quedar detras tuyo sin
 ## responder aunque lo tengas al lado.
 ##
-## La esquina es la excepcion declarada (`uses_arm_lock_on`): su alcance son sus cajas de entrada y
-## gana apenas dice que si, porque adentro de una caja el origen de la pieza te puede quedar al
-## costado.
+## No hay excepciones: la esquina tambien pasa por aca. Sus cajas de entrada siguen existiendo, pero
+## deciden por que LADO la recorres (ver ArmCurvePrism._entry_side), no si la alcanzas.
 func _nearest_interactable() -> ArmInteractable:
 	var from := _tether_origin()
 	var forward := _player.forward()
@@ -417,8 +416,6 @@ func _nearest_interactable() -> ArmInteractable:
 		var interactable := node as ArmInteractable
 		if interactable == null or not interactable.can_interact():
 			continue
-		if not interactable.uses_arm_lock_on():
-			return interactable  # alcance propio: no se le apunta, se entra
 		# Se mide contra el MARCADOR y no contra el centro del cuerpo: donde sale el circulo es a lo
 		# que le apuntas. Sin eso, un objeto podia marcarse arriba y seleccionarse por abajo.
 		#

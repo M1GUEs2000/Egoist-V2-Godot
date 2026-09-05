@@ -87,12 +87,6 @@ func activation_point() -> Vector3:
 func can_interact() -> bool:
 	return is_visible_in_tree() and World.now() >= _cooldown_until
 
-## El alcance de este objeto lo pone el LOCK-ON del brazo: cono de mira y rango, los mismos que los
-## filos. Un objeto con alcance PROPIO —la esquina, cuyo alcance son sus cajas de entrada— devuelve
-## false y se ofrece con solo decir que si en `can_interact`, sin pedir que le apuntes.
-func uses_arm_lock_on() -> bool:
-	return true
-
 ## Lo llama PlayerArm con el objeto que el lock-on tiene marcado este frame.
 func set_marked(marked: bool) -> void:
 	_marked = marked
