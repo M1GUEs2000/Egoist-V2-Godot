@@ -41,6 +41,10 @@ class_name CameraRig extends Node3D
 ## `wall_focus_settle_fraction` de camino todavia por delante, para que el encuadre de llegada dure
 ## un tramo y no un frame. Ver `_pick_wall_focus`.
 ##
+## Ese recorrido es SOLO de camara: el marco con el que se lee el stick se queda en el angulo del
+## carril (ver `control_forward`), asi el rumbo y el encare del jugador siguen siendo los del wall
+## slide mientras la camara se va a mostrar el agarre.
+##
 ## Shake: `add_trauma(strength)` acumula trauma (0-1) que decae solo; el temblor se aplica a la
 ## POSICIÓN LOCAL de la Camera3D hija, nunca al rig — `_move_to` lerpea la posición del rig, así que
 ## un offset ahí se realimentaría en el damping (desviaría la cámara en vez de sacudirla) y el
@@ -64,6 +68,17 @@ var _sprint_fov_phase_elapsed := 0.0
 var _sprint_fov_phase_from := 1.0
 var _sprint_fov_signal_connected := false
 var _yaw_offset := 0.0
+## Yaw con el que se LEE EL STICK de movimiento, en grados. Es el mismo `_yaw_offset` salvo mientras
+## el encuadre de pared se desvía hacia un agarre: ese desvío es puramente de cámara, así que acá se
+## queda el ángulo del carril. Ver `control_forward`.
+var _control_yaw_offset := 0.0
+## El encuadre de pared corrió el yaw este frame y por eso lleva su propio yaw de control. Fuera de
+## ahí el marco de control ES el de la cámara y los dos se vuelven a igualar.
+var _wall_yaw_active := false
+## Grados que el foco de evento le torció al yaw este frame. Se guarda porque ese giro no vive en
+## `_yaw_offset` (se aplica sobre el yaw final) y el marco de control sí lo sigue: el control gira
+## con él como siempre, y lo único que queda afuera es el desvío del encuadre de pared.
+var _event_yaw_delta := 0.0
 ## Giro GRADUAL hacia la salida de una pieza (ver snap_behind con `seconds`): grados que le faltan,
 ## con signo, y a cuantos grados por segundo se gastan. En 0 no hay giro pendiente y el yaw es del
 ## stick como siempre.
@@ -219,10 +234,16 @@ func _physics_process(delta: float) -> void:
 	var enemy: EnemyBase = null
 	if player != null and player.lock_on.is_locked:
 		enemy = player.lock_on.current_target
+	_wall_yaw_active = false
+	_event_yaw_delta = 0.0
 	if enemy != null:
 		_update_locked(delta, enemy)
 	else:
 		_update_free(delta, player)
+	# Fuera del encuadre de pared el marco de control ES el de la cámara: se vuelven a igualar acá
+	# y no en cada camino que escribe el yaw, que son varios (stick, behind, viaje colgado, lock).
+	if not _wall_yaw_active:
+		_control_yaw_offset = _yaw_offset
 	_update_shake(delta)
 
 ## El FOV es feedback visual del nivel de sprint, no una propiedad permanente del CameraTuning ni
@@ -340,6 +361,7 @@ func _update_free(delta: float, player: Player) -> void:
 	# El foco de evento entra DESPUES del yaw normal y lo tuerce: la camara no se va del jugador, orbita
 	# a su alrededor hasta ponerse de espaldas al objeto que hay que mirar.
 	var yaw := _apply_event_focus_yaw(tuning.center_yaw + _yaw_offset, follow_point)
+	_event_yaw_delta = wrapf(yaw - (tuning.center_yaw + _yaw_offset), -180.0, 180.0)
 	var focus_amount := _wall_focus_proximity * _wall_focus_blend
 	var distance := lerpf(tuning.distance, tuning.wall_focus_distance, focus_amount)
 	# El zoom del tubo, por las dos vias: en ortogonal el encuadre lo manda `size` y moverse no
@@ -1013,14 +1035,29 @@ func _update_wall_yaw(delta: float, player: Player) -> bool:
 		_wall_side = -signf(alignment) if not is_zero_approx(alignment) else 1.0
 
 	# Ángulo de partida: el del wall slide, abierto o cerrado según cuán vertical sea tu movimiento.
-	var offset_angle := lerpf(tuning.wall_slide_yaw_offset,
+	var slide_angle := lerpf(tuning.wall_slide_yaw_offset,
 			tuning.wall_slide_vertical_yaw_offset, _wall_vertical_blend)
 	# Y rota hacia `wall_focus_yaw_offset` a medida que llegás al agarre. El destino es 0 por default:
 	# la cámara PERPENDICULAR al carril, de frente a la pared. Junto con el punto de mira, que para
 	# entonces está en el medio entre los dos, eso la deja plantada sobre ambos — que es el final del
 	# recorrido. Un destino negativo la haría cruzar al otro lado del carril.
-	offset_angle = deg_to_rad(lerpf(offset_angle, tuning.wall_focus_yaw_offset,
-			_wall_focus_proximity * _wall_focus_blend))
+	var focus_angle := lerpf(slide_angle, tuning.wall_focus_yaw_offset,
+			_wall_focus_proximity * _wall_focus_blend)
+	_yaw_offset = _approach_wall_yaw(_yaw_offset, focus_angle, normal, wall_tangent, delta)
+	# El yaw de CONTROL se persigue igual pero contra el ángulo del carril, sin el desvío del foco:
+	# ese recorrido es de cámara y nada más. Si entrara acá, el mismo stick pasaría a significar otra
+	# dirección de mundo a medida que la cámara gira, el jugador giraría solo, y con él el cono del
+	# Brazo — que es lo que dejaba de ver el filo justo cuando la cámara te mostraba el agarre.
+	_control_yaw_offset = _approach_wall_yaw(_control_yaw_offset, slide_angle, normal, wall_tangent,
+			delta)
+	_wall_yaw_active = true
+	return true
+
+## Un paso del yaw de pared hacia `offset_degrees` grados de apertura sobre la normal del muro. Lo
+## comparten el yaw de la cámara y el de control: son el mismo movimiento contra dos ángulos.
+func _approach_wall_yaw(current: float, offset_degrees: float, normal: Vector3,
+		wall_tangent: Vector3, delta: float) -> float:
+	var offset_angle := deg_to_rad(offset_degrees)
 	# La cámara se para sobre la normal, corrida a lo largo del muro por el seno del ángulo: en 0 el
 	# corrimiento desaparece y queda justo sobre la normal, mirando la pared de frente.
 	var camera_dir := (normal * cos(offset_angle)
@@ -1029,10 +1066,17 @@ func _update_wall_yaw(delta: float, player: Player) -> bool:
 			-180.0, 180.0)
 	# Por el camino corto: la diferencia se envuelve antes de interpolar, si no un cruce por ±180
 	# manda la cámara a dar la vuelta larga alrededor del jugador.
-	var diff := wrapf(target_offset - _yaw_offset, -180.0, 180.0)
-	_yaw_offset = wrapf(_yaw_offset + diff * clampf(tuning.wall_slide_yaw_damping * delta, 0.0, 1.0),
+	var diff := wrapf(target_offset - current, -180.0, 180.0)
+	return wrapf(current + diff * clampf(tuning.wall_slide_yaw_damping * delta, 0.0, 1.0),
 			-180.0, 180.0)
-	return true
+
+## Hacia dónde es "adelante" PARA EL STICK, en el plano del suelo. Es el forward de la cámara salvo
+## mientras el encuadre de pared se desvía hacia un agarre: ahí se queda en el ángulo del carril, así
+## el foco mueve la cámara sin torcer ni el rumbo ni el encare del jugador (ver `_update_wall_yaw`).
+## Lo consume PlayerLocomotion.camera_relative.
+func control_forward() -> Vector3:
+	var yaw := deg_to_rad(tuning.center_yaw + _control_yaw_offset + _event_yaw_delta)
+	return -Vector3(sin(yaw), 0.0, cos(yaw))
 
 ## Dirección horizontal en la que está parada la cámara respecto al target, según el yaw actual.
 func _camera_direction() -> Vector3:

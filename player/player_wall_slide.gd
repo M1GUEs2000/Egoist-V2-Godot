@@ -69,6 +69,11 @@ var _body: Player
 var _request_until := -999.0
 var _ignore_until := -999.0
 var _move_lock_until := -999.0
+## Rumbo que el REBOTE le impone al encare, y hasta cuándo. Se guarda al saltar porque el salto
+## termina en `cancel()` y ahí ya no queda rastro de hacia dónde saliste: durante el lock el jugador
+## apunta a donde salta, pase lo que pase con el stick.
+var _jump_facing := Vector3.ZERO
+var _jump_facing_until := -999.0
 var _grace_until := -999.0
 ## Rumbo unitario SOBRE EL PLANO DE LA PARED (puede tener componente vertical: deslizar de lado,
 ## trepar y todo lo intermedio son el mismo rumbo apuntando distinto). La RAPIDEZ va aparte
@@ -536,6 +541,7 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 	_ignore_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_move_lock_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_hold_jump_facing(launch)
 	cancel()
 	return true
 
@@ -566,6 +572,7 @@ func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent :=
 	_body.spawn_traversal_bounce_vfx(_body.global_position - direction * 0.35, direction)
 	_ignore_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_move_lock_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_hold_jump_facing(direction * h_speed + Vector3.UP * v_speed)
 	cancel()
 
 ## Velocidad de lanzamiento del wall jump para una normal de pared dada: xz = empuje horizontal
@@ -668,6 +675,48 @@ func _along_wall_velocity(normal: Vector3) -> Vector3:
 ## bloqueado un instante para que aplastar hacia el muro no cancele el empuje.
 func blocks_move_input() -> bool:
 	return _body != null and World.now() < _move_lock_until and not _body.is_on_floor()
+
+## El encare lo manda el slide (o el rebote que acaba de salir de él) y NO el stick. Va aparte del
+## rumbo (`facing_direction`) porque el estado puede mandar sin tener rumbo nuevo que dar: pegado al
+## muro sin rapidez seguís sin poder girar con el stick — lo único que el stick hace acá es frenarte.
+func controls_facing() -> bool:
+	return _body != null and (phase != Phase.NONE or World.now() < _jump_facing_until)
+
+## Hacia dónde te dirigís de verdad, con su INCLINACIÓN puesta: es lo que encara el jugador mientras
+## el slide manda. No es `_slide_direction` a secas — en la fase 2 el rumbo sigue apuntando hacia
+## arriba y lo que baja es `_fall_velocity`, así que hay que sumarla: eso es lo que hace que el
+## encare se vaya yendo hacia abajo solo, a medida que la caída se come la trepada.
+##
+## ZERO = no hay rumbo utilizable este frame (llegada sin velocidad, arco en pausa): el encare se
+## queda donde está en vez de saltar a cualquier lado.
+func facing_direction() -> Vector3:
+	if _body == null:
+		return Vector3.ZERO
+	# El rebote gana mientras dure su lock: saliste hacia ahí y hacia ahí apuntás, aunque el slide ya
+	# esté cancelado y el stick pida otra cosa.
+	if World.now() < _jump_facing_until:
+		return _jump_facing
+	if phase == Phase.NONE:
+		return Vector3.ZERO
+	# Wall Impulse es un carril con su propia velocidad: ahí el rumbo real es el del riel.
+	if is_impulsing:
+		if _impulse_velocity.length_squared() < 0.0001:
+			return Vector3.ZERO
+		return _impulse_velocity.normalized()
+	var aim := _slide_direction * _slide_speed
+	aim.y = _slide_direction.y * _slide_speed + _fall_velocity
+	if aim.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return aim.normalized()
+
+## Fija el rumbo que el encare va a sostener mientras dure el lock del rebote. Lo llaman los dos
+## saltos (el de pared y el de un apoyo del Brazo) con la velocidad de salida entera, inclinación
+## incluida: apuntás hacia donde saltás, no hacia donde apunta el stick.
+func _hold_jump_facing(launch: Vector3) -> void:
+	if launch.length_squared() < 0.0001:
+		return
+	_jump_facing = launch.normalized()
+	_jump_facing_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
 
 ## Engancha el filo como EJE en vez de como destino: el slide no se corta, el rumbo pasa a girar
 ## alrededor del punto igual que una cuerda. Lo llama el Brazo cuando el L1 sobre un ledge llega

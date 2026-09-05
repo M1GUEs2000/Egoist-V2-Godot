@@ -88,11 +88,26 @@ func step_along(space: PhysicsDirectSpaceState3D, distance: float, tuning: ArmTu
 static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	var space := player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
-	var forward := player.forward()
-	forward.y = 0.0
-	if forward.length_squared() < 0.0001:
+	# La MIRA y no el forward del cuerpo: deslizando una pared el rumbo se va hacia abajo y el
+	# abanico tiene que irse con el (ver Player.aim_forward). El cuerpo no puede inclinarse, la mira
+	# si. Fuera del slide las dos son lo mismo y esto se comporta igual que antes.
+	var aim := player.aim_forward()
+	if aim.length_squared() < 0.0001:
 		return null
-	forward = forward.normalized()
+	aim = aim.normalized()
+	# El marco del cono: `side` es su eje lateral y `up_axis` su vertical. El volumen es SIEMPRE el
+	# mismo (media apertura horizontal y vertical del tuning) y lo unico que cambia es hacia donde
+	# apunta — se lo rota rigido con la mira en vez de deformarlo.
+	#
+	# Girar el abanico alrededor de Vector3.UP, que es lo obvio, NO hace eso: con la mira inclinada
+	# describe un cono alrededor de la vertical, asi que los rayos de los bordes quedan a otra altura
+	# que el central y la apertura real se encoge por el coseno de la inclinacion. Ahi es donde el
+	# area se ladeaba y se angostaba en vez de simplemente mirar hacia abajo.
+	var side := aim.cross(Vector3.UP)
+	if side.length_squared() < 0.0001:
+		return null  # mira a plomo: no hay lateral que definir, ni pared vertical que sondear
+	side = side.normalized()
+	var up_axis := side.cross(aim).normalized()
 	var feet := player.global_position
 	var grounded := player.air_state != Player.AirState.AIRBORNE
 	var best: LedgeProbe = null
@@ -100,10 +115,12 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	var rays := maxi(1, tuning.ledge_scan_rays)
 	for index in range(rays):
 		# Abanico simetrico: el rayo 0 es el centro, los demas se abren de a pares hacia los lados.
+		# Se abre alrededor de `up_axis`, o sea DENTRO del cono: todos los rayos comparten la
+		# inclinacion de la mira y la separacion entre ellos es exactamente la del tuning.
 		var offset := 0.0
 		if rays > 1:
 			offset = (float(index) / float(rays - 1) * 2.0 - 1.0) * tuning.ledge_lock_half_angle
-		var direction := forward.rotated(Vector3.UP, deg_to_rad(offset))
+		var direction := aim.rotated(up_axis, deg_to_rad(offset))
 		var found := probe_forward(space, feet, direction, tuning, exclude)
 		if found == null:
 			continue
@@ -114,13 +131,22 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 		if grounded and found.is_below(feet.y, tuning):
 			continue
 		var to := found.anchor - feet
-		var horizontal := Vector3(to.x, 0.0, to.z)
-		if horizontal.length_squared() < 0.0001 or to.length() > tuning.ledge_lock_max_range:
+		if to.length_squared() < 0.0001 or to.length() > tuning.ledge_lock_max_range:
 			continue
-		var vertical_angle := absf(rad_to_deg(atan2(to.y, horizontal.length())))
+		# El filo, LEIDO EN EL MARCO DEL CONO: cuanto se va a los costados, cuanto se va arriba o
+		# abajo, y cuanto avanza hacia adelante. Con la mira horizontal esto da exactamente el angulo
+		# en planta y la elevacion de siempre — el marco colapsa a (derecha, arriba, adelante).
+		var lateral := to.dot(side)
+		var vertical := to.dot(up_axis)
+		var depth := to.dot(aim)
+		if depth <= 0.0:
+			continue  # detras del cono
+		var angle := absf(rad_to_deg(atan2(lateral, depth)))
+		if angle > tuning.ledge_lock_half_angle:
+			continue
+		var vertical_angle := absf(rad_to_deg(atan2(vertical, Vector2(lateral, depth).length())))
 		if vertical_angle > tuning.ledge_lock_vertical_half_angle:
 			continue
-		var angle := rad_to_deg(forward.angle_to(horizontal))
 		if angle < best_angle:
 			best = found
 			best_angle = angle
@@ -129,6 +155,11 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 ## Busca un filo mirando hacia `direction` desde los pies. Muestrea varias alturas porque un solo
 ## rayo solo encuentra las paredes que existen a ESA altura: un escalon bajo y una cornisa alta
 ## necesitan origenes distintos.
+##
+## La banda de altura VIAJA CON EL RAYO: se mide desde donde el rayo tocó la pared, no desde los
+## pies. Con la mira horizontal el rayo no sube ni baja y la banda es la de siempre; con la mira
+## inclinada baja junto con él, que es lo que deja alcanzar un filo por debajo tuyo sin ensanchar la
+## banda ni deformar el alcance.
 static func probe_forward(space: PhysicsDirectSpaceState3D, feet: Vector3, direction: Vector3,
 		tuning: ArmTuning, exclude: Array[RID]) -> LedgeProbe:
 	var samples := maxi(1, tuning.ledge_probe_samples)
@@ -140,8 +171,11 @@ static func probe_forward(space: PhysicsDirectSpaceState3D, feet: Vector3, direc
 				exclude))
 		if hit.is_empty():
 			continue
-		var found := _resolve_lip(space, hit, feet.y + tuning.ledge_probe_min_height,
-				feet.y + tuning.ledge_probe_max_height, tuning, exclude)
+		# Cuanto bajo (o subio) el rayo hasta tocar la pared. Es 0 exacto con la mira horizontal, asi
+		# que el caso de siempre no cambia en nada.
+		var shift: float = (hit.get("position", origin) as Vector3).y - origin.y
+		var found := _resolve_lip(space, hit, feet.y + tuning.ledge_probe_min_height + shift,
+				feet.y + tuning.ledge_probe_max_height + shift, tuning, exclude)
 		if found != null:
 			return found
 	return null

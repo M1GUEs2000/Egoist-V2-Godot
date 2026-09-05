@@ -233,8 +233,9 @@ func _update_lock_cone() -> void:
 	_lock_cone.visible = tuning.debug_lock_cone
 	if not tuning.debug_lock_cone:
 		return
-	var forward := _player.forward()
-	forward.y = 0.0
+	# La MIRA, igual que el scan: deslizando una pared se va hacia abajo, y el cono tiene que bajar
+	# con ella o deja de dibujar lo que el lock-on esta midiendo (ver Player.aim_forward).
+	var forward := _player.aim_forward()
 	if forward.length_squared() < 0.0001:
 		return
 	forward = forward.normalized()
@@ -248,29 +249,34 @@ func _update_lock_cone() -> void:
 	var origin := _tether_origin()
 	var reach := tuning.ledge_lock_max_range
 	var half := deg_to_rad(tuning.ledge_lock_half_angle)
-	var left := forward.rotated(Vector3.UP, half)
-	var right := forward.rotated(Vector3.UP, -half)
+	# El MISMO marco que arma el scan (ver LedgeProbe.scan): `side` es el eje lateral del cono y
+	# `up_axis` su vertical. Todo se dibuja contra ellos y no contra Vector3.UP, para que el cono se
+	# incline entero con la mira en vez de deformarse.
+	var side := forward.cross(Vector3.UP)
+	if side.length_squared() < 0.0001:
+		return
+	side = side.normalized()
+	var up_axis := side.cross(forward).normalized()
+	var left := forward.rotated(up_axis, half)
+	var right := forward.rotated(up_axis, -half)
 
-	# EN PLANTA: los dos bordes del cono y el arco del alcance que los cierra.
+	# A LO ANCHO: los dos bordes del cono y el arco del alcance que los cierra.
 	_add_segment(mesh, origin, origin + left * reach)
 	_add_segment(mesh, origin, origin + right * reach)
-	_add_arc(mesh, origin, right, Vector3.UP, tuning.ledge_lock_half_angle * 2.0, reach)
+	_add_arc(mesh, origin, right, up_axis, tuning.ledge_lock_half_angle * 2.0, reach)
 
-	# EN ALTURA: los interactuables NO tienen cono vertical, asi que lo que los limita arriba y abajo
+	# A LO ALTO: los interactuables NO tienen cono vertical, asi que lo que los limita arriba y abajo
 	# es la esfera del alcance y nada mas. Se dibujan los meridianos de los bordes y del centro para
 	# que eso se vea: el volumen es una cuña que sube y baja hasta el rango, no una tajada plana.
-	_add_meridian(mesh, origin, left, reach)
-	_add_meridian(mesh, origin, forward, reach)
-	_add_meridian(mesh, origin, right, reach)
+	_add_meridian(mesh, origin, left, up_axis, reach)
+	_add_meridian(mesh, origin, forward, up_axis, reach)
+	_add_meridian(mesh, origin, right, up_axis, reach)
 
 	# Y las dos rectas del cono VERTICAL, que es el limite que si tienen los filos. Entre ellas vale
 	# para todo; por fuera, solo para interactuables.
-	var pitch := forward.cross(Vector3.UP)
-	if pitch.length_squared() > 0.0001:
-		pitch = pitch.normalized()
-		var vertical := deg_to_rad(tuning.ledge_lock_vertical_half_angle)
-		_add_segment(mesh, origin, origin + forward.rotated(pitch, vertical) * reach)
-		_add_segment(mesh, origin, origin + forward.rotated(pitch, -vertical) * reach)
+	var vertical := deg_to_rad(tuning.ledge_lock_vertical_half_angle)
+	_add_segment(mesh, origin, origin + forward.rotated(side, vertical) * reach)
+	_add_segment(mesh, origin, origin + forward.rotated(side, -vertical) * reach)
 	mesh.surface_end()
 
 func _add_segment(mesh: ImmediateMesh, from: Vector3, to: Vector3) -> void:
@@ -290,8 +296,11 @@ func _add_arc(mesh: ImmediateMesh, origin: Vector3, start: Vector3, axis: Vector
 
 ## Medio circulo vertical en la direccion `dir`: de un polo al otro, mostrando cuanto sube y cuanto
 ## baja el alcance en ese rumbo.
-func _add_meridian(mesh: ImmediateMesh, origin: Vector3, dir: Vector3, radius: float) -> void:
-	var axis := dir.cross(Vector3.UP)
+func _add_meridian(mesh: ImmediateMesh, origin: Vector3, dir: Vector3, up_axis: Vector3,
+		radius: float) -> void:
+	# El eje sale de la VERTICAL DEL CONO y no de Vector3.UP: con la mira inclinada el meridiano
+	# tiene que acompañarla, o el dibujo deja de coincidir con el volumen que se mide.
+	var axis := dir.cross(up_axis)
 	if axis.length_squared() < 0.0001:
 		return
 	_add_arc(mesh, origin, dir.rotated(axis.normalized(), -PI * 0.5), axis.normalized(), 180.0,

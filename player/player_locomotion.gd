@@ -12,6 +12,9 @@ var _air_velocity := Vector3.ZERO
 
 var _body: Player
 var _cam: Camera3D
+## Rig de la cámara, si la Camera3D cuelga de uno. Solo se usa para leer el marco de CONTROL, que no
+## siempre es el de la cámara (ver camera_relative). Null en probes con una Camera3D suelta.
+var _rig: CameraRig
 var _lunge_velocity := Vector3.ZERO
 var _lunge_start := 0.0
 var _lunge_until := 0.0
@@ -23,6 +26,7 @@ var _movement_lock_until := 0.0
 func setup(body: Player, cam: Camera3D) -> void:
 	_body = body
 	_cam = cam
+	_rig = cam.get_parent() as CameraRig if cam != null else null
 
 ## Hay un golpe terrestre en curso (ventana de lunge activa) y qué tan avanzado está (0-1).
 ## Lo usa el glue para decidir si el dodge cancela el ataque o se buferea hasta que termine.
@@ -65,16 +69,20 @@ func input_is_toward_locked_target(input: Vector2) -> bool:
 	return input_dir.normalized().dot(to_target) >= 0.7
 
 ## Dirección de input relativa a la cámara, proyectada al plano del suelo.
+##
+## El marco lo dicta el RIG y no la Camera3D: los desvíos puramente cinemáticos (hoy, el encuadre de
+## pared corriéndose hacia un agarre del Brazo) mueven la cámara pero no el control. Si se leyera la
+## basis real, mientras la cámara gira hacia el agarre el mismo stick significaría otra dirección de
+## mundo, el jugador se iría girando solo y el cono del Brazo dejaría de mirar el filo que estabas
+## por agarrar. Ver CameraRig.control_forward.
 func camera_relative(input: Vector2) -> Vector3:
 	if _cam == null:
 		# ponytail: fallback a isométrico fijo 45° si no hay cámara
 		return Vector3(input.x, 0.0, -input.y).rotated(Vector3.UP, deg_to_rad(-45.0))
-	var fwd := -_cam.global_basis.z
+	var fwd := _rig.control_forward() if _rig != null else -_cam.global_basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
-	var right := _cam.global_basis.x
-	right.y = 0.0
-	right = right.normalized()
+	var right := fwd.rotated(Vector3.UP, -PI * 0.5)
 	return fwd * input.y + right * input.x
 
 func movement_direction(input: Vector2, camera_dir: Vector3) -> Vector3:
@@ -101,8 +109,11 @@ func tick(delta: float, air_acceleration_scale := 1.0,
 	if World.now() < _movement_lock_until:
 		_air_velocity = Vector3.ZERO
 		return Vector3.ZERO
-	# Durante un ataque que fijó su mira, el input puede mover pero no cambia el facing.
-	if dir != Vector3.ZERO and World.now() >= maxf(_lunge_until, _facing_lock_until):
+	# Durante un ataque que fijó su mira, el input puede mover pero no cambia el facing. Y con un
+	# estado a cargo del encare (wall slide, rebote) el stick tampoco gira: ese encare lo aplica el
+	# glue con el rumbo real, acá solo hay que no pisarlo (ver Player._apply_state_facing).
+	if dir != Vector3.ZERO and not _body.facing_is_locked() \
+			and World.now() >= maxf(_lunge_until, _facing_lock_until):
 		set_facing(dir)
 	# El sprint escala la velocidad acá, en el consumidor, y nunca sobre el Resource: `move_speed`
 	# tiene que seguir valiendo lo mismo para quien la usa como unidad de medida (ver PlayerSprint).
@@ -192,6 +203,7 @@ func set_facing(dir: Vector3) -> void:
 	flat = flat.normalized()
 	_body.look_at(_body.global_position + flat, Vector3.UP)
 	last_move_dir = flat
+
 
 func _lock_target() -> EnemyBase:
 	if not _body.lock_on.has_visible_target():

@@ -192,6 +192,42 @@ func on_hurtbox_hit(_from: Node, _damage: float, hit_direction: Vector3, stun: S
 func forward() -> Vector3:
 	return -global_basis.z
 
+## Hacia dónde APUNTA la mira del Brazo, con su inclinación puesta. Es `forward()` salvo deslizando
+## una pared: ahí es el rumbo real del slide, que se va yendo hacia abajo a medida que la caída se
+## come la trepada.
+##
+## Existe separada de `forward()` porque esa es la orientación del CUERPO y tiene que seguir siendo
+## horizontal — la cápsula de colisión y el Hurtbox cuelgan de él, así que inclinarlo los acuesta.
+## La mira es solo una dirección: no rota nada, y por eso sí puede apuntar abajo.
+func aim_forward() -> Vector3:
+	if not wall_slide.is_sliding:
+		return forward()
+	var aim := wall_slide.facing_direction()
+	return aim if aim.length_squared() > 0.0001 else forward()
+
+## Hay un estado a cargo del encare y el stick no debe girarte. Lo consulta PlayerLocomotion para no
+## pisar lo que el estado dicta; quien lo aplica es `_apply_state_facing`.
+func facing_is_locked() -> bool:
+	return wall_slide.controls_facing()
+
+## Encara hacia donde el estado activo dice que te dirigís. Hoy lo dictan el wall slide (el rumbo
+## real sobre la pared) y el lock del rebote (hacia dónde saltaste).
+##
+## El encare sale HORIZONTAL aunque el rumbo venga inclinado: la cápsula de colisión y el Hurtbox
+## cuelgan del cuerpo, así que un pitch acá los acostaría. Cuando el rumbo se va a plomo contra el
+## muro no queda componente horizontal y `set_facing` no toca nada — el jugador conserva el lado que
+## venía llevando en vez de quedar apuntando a ninguna parte.
+##
+## Va en el glue y no adentro de `locomotion.tick` porque el tick no corre en todos los frames (un
+## impulso de salto en curso lo saltea) y el encare del estado no puede depender de eso.
+func _apply_state_facing() -> void:
+	if not facing_is_locked():
+		return
+	var aim := wall_slide.facing_direction()
+	if aim == Vector3.ZERO:
+		return  # el estado manda pero no tiene rumbo nuevo: se conserva el que ya tenías
+	locomotion.set_facing(aim)
+
 ## Multiplicador del sprint para un canal (ver PlayerSprint). Único punto de acceso: los módulos
 ## de movimiento lo llaman sobre su propio valor de tuning en vez de leer el nivel a mano, y la
 ## guarda de null deja que un Player armado por código corra sin el nodo Sprint.
@@ -478,6 +514,9 @@ func _physics_process(delta: float) -> void:
 	mover.finish_partial_vertical(before_move)
 	wall_slide.update_after_move(horizontal + bump_velocity)
 	floor_slide.update_after_move(horizontal + bump_velocity, input_dir)
+	# Después del move: acá el estado del slide ya está resuelto para el frame, así que el encare
+	# sale del rumbo definitivo y no de uno a medio calcular.
+	_apply_state_facing()
 	# El bloque se conoce por la colisión de este move. En pared es el único apoyo que recarga los
 	# recursos aéreos; un wall slide común conserva lo que le quedaba al jugador.
 	if sprint.update_after_move() and wall_slide.is_sliding:
