@@ -24,19 +24,14 @@ signal interacted(by: Node)
 ## apaga mientras dura, igual que el bloque de traversal en `hit_cooldown`).
 @export var interaction_cooldown := 0.6
 @export_group("Marcador")
-## DONDE sale el circulo del brazo, en metros desde el origen del objeto. Se pone por instancia, en
-## la escena de cada uno: el circulo tiene que caer donde el jugador lee que se engancha, y eso no
-## es lo mismo en un interruptor de pared que en uno tirado en el piso.
+## Corrimiento fino del circulo, en metros y en ejes de MUNDO. Se pone por instancia, en la escena
+## de cada uno.
 ##
-## Es tambien el punto contra el que el lock-on mide el cono y el rango (ver
-## PlayerArm._nearest_interactable): donde sale el circulo es a lo que le apuntas, no dos cosas
-## distintas.
-##
-## El offset es de MUNDO y no local a proposito: media docena de estos nodos estan rotados 90 grados
-## en la escena (el grab point mira hacia afuera de su pared), asi que un offset local mandaria el
-## circulo de costado en vez de arriba. Y es la altura sobre el objeto, que es lo que se quiere
-## ajustar, lo unico que sale mal si el nodo esta girado.
-@export var marker_offset := Vector3(0.0, 1.6, 0.0)
+## En cero el circulo ya cae solo donde corresponde —sobre el cuerpo, del lado en el que estas—, asi
+## que esto es para corregir un caso puntual, no para colocarlo. Es de mundo y no local porque
+## varios de estos nodos estan rotados 90 grados (el grab point mira hacia afuera de su pared) y un
+## offset local saldria de costado.
+@export var marker_offset := Vector3.ZERO
 ## Cuanto se agranda o achica el circulo en ESTE objeto. Multiplica al tamaño que ya trae el brazo
 ## para los interactuables (`ledge_marker_interactable_scale`), asi que 1 deja el de siempre.
 @export_range(0.1, 6.0, 0.1) var marker_scale := 1.0
@@ -67,22 +62,40 @@ func _ready() -> void:
 	_setup_light()
 	add_to_group("arm_interactable")  # PlayerArm me encuentra por aca
 
-## Donde sale el circulo del brazo sobre este objeto. El objeto se lleva su marcador a donde vaya
-## (una plataforma movil incluida) porque parte de `global_position`, pero sin heredarle la rotacion.
-func marker_position() -> Vector3:
-	return global_position + marker_offset
-
-## Radio de la esfera que envuelve al cuerpo. Con el, el lock-on pregunta si el cono TOCA al objeto
-## en vez de si le pasa por el centro: un objeto grande se prende apenas lo rozas con el borde del
-## cono, que es como se lee mirandolo.
+## Donde sale el circulo del brazo sobre este objeto, visto desde `from`.
 ##
-## ponytail: la esfera envolvente sobreestima en las esquinas, asi que una barra larga se ofrece un
-## poco antes de tocarla de verdad. Pecar de generoso es el lado correcto del error aca; si algun dia
-## molesta, es medir el punto mas cercano del AABB al eje del cono en vez de la esfera.
-func bounds_radius() -> float:
+## NO es un punto fijo: es el punto del CUERPO mas cercano a quien mira, asi que el circulo se
+## desliza por el objeto siguiendo la altura y el costado del jugador en vez de quedarse clavado en
+## un rincon. En una barra larga te acompaña a lo largo de la barra; en un cubo salta al borde que
+## tenes enfrente. Es lo mismo que hacen los filos con su `closest_anchor`.
+##
+## Se resuelve encajando `from` dentro del AABB del cuerpo: eso da el punto de la caja mas cercano
+## y garantiza que el circulo nunca se despegue del objeto.
+## ponytail: el AABB alcanza porque estas piezas son cajas y barras. Una forma concreta pediria el
+## punto mas cercano de la malla, que es otro precio.
+func marker_position(from: Vector3) -> Vector3:
 	if _body == null:
-		return 0.0
-	return (_body.global_transform * _body.get_aabb()).size.length() * 0.5
+		return global_position + marker_offset
+	return closest_bounds_point(from) + marker_offset
+
+## La caja del cuerpo, en coordenadas de mundo. Es la FORMA que el lock-on mide para saber si el
+## cono lo toca (ver PlayerArm._nearest_interactable) y de la que sale el punto del circulo.
+##
+## Se devuelve la caja y no un radio: una esfera envolvente exagera muchisimo en una pieza larga
+## —la semidiagonal de una barra no tiene nada que ver con su grosor— y esas se ofrecian bastante
+## antes de que el cono las rozara.
+func world_bounds() -> AABB:
+	if _body == null:
+		return AABB(global_position, Vector3.ZERO)
+	return _body.global_transform * _body.get_aabb()
+
+## El punto de la caja mas cercano a `point`.
+func closest_bounds_point(point: Vector3) -> Vector3:
+	var bounds := world_bounds()
+	return Vector3(
+			clampf(point.x, bounds.position.x, bounds.end.x),
+			clampf(point.y, bounds.position.y, bounds.end.y),
+			clampf(point.z, bounds.position.z, bounds.end.z))
 
 ## Donde nace el VFX del brazo al usarlo: el centro visible del cuerpo, no el pie del objeto.
 func activation_point() -> Vector3:
@@ -131,7 +144,9 @@ func _paint_body() -> void:
 
 func _setup_light() -> void:
 	_light = OmniLight3D.new()
-	_light.position = Vector3.UP * marker_offset.y * 0.5
+	# Altura fija y no atada al marcador: el marcador ahora se mueve con el jugador y la luz del
+	# objeto no tiene por que perseguirlo.
+	_light.position = Vector3.UP * 0.8
 	_light.light_color = World.COLOR_ARM_INTERACT_EMISSION
 	_light.shadow_enabled = false
 	_light.omni_range = 6.0

@@ -31,10 +31,16 @@ Ese color es suyo aunque viajen montados sobre otra cosa: `WorldBurnPaint` no vi
 > cono y el mismo rango que usan los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`,
 > `ledge_lock_vertical_half_angle`). Ahora hay que **apuntarle**.
 
-**Alcanza con TOPARLO.** El cono se mide contra el CUERPO del objeto y no contra un punto suyo: se
-prende apenas el borde del cono lo roza, sin tener que cubrirlo entero. Se resuelve descontandole al
-angulo del centro cuanto angulo OCUPA el cuerpo desde donde estas (su esfera envolvente); metido
-adentro del objeto, ese descuento vale 90 grados y siempre entra.
+**Alcanza con TOPARLO.** El cono se mide contra la CAJA del cuerpo y no contra un punto suyo: se
+prende apenas el borde del cono la roza, sin tener que cubrirla entera. El angulo que se compara es
+el **minimo** desde el jugador a esa caja, probando sus cuatro esquinas en planta y el punto mas
+cercano; parado encima de ella el angulo es cero y siempre entra.
+
+> [!warning] Nada de esferas envolventes
+> El primer intento descontaba el angulo que abarcaba una **esfera** envolvente. Con un cubo va
+> bien, pero en una pieza LARGA —el prisma, la barra giratoria— la semidiagonal no tiene nada que
+> ver con el grosor, y esas se ofrecian mucho antes de que el cono las rozara. La caja es la forma
+> real de estas piezas y el minimo sale exacto.
 
 Gana el mas **centrado** respecto de hacia donde mira el jugador, igual que entre filos. Un objeto
 que te queda al costado o detras no responde por cerca que estes, y uno en cooldown no cuenta ni se
@@ -89,12 +95,16 @@ El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
 
 El marcador de un interactuable es el **circulo del lock-on**, el mismo de los filos, y no el punto morado. El circulo significa "el brazo llega hasta aca y te podes enganchar", y desde que el alcance del objeto es el mismo lock-on del filo, un interactuable es exactamente eso; el punto morado queda para el enemigo y el bloque verde, que son otra cosa. Sobre un objeto va **agrandado** (`ledge_marker_interactable_scale`, x2) para que no se lea como un filo: un objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
 
-**Donde sale y de que tamaño se ponen POR INSTANCIA**, en la escena de cada objeto: `marker_offset` (metros desde el origen) y `marker_scale` (multiplica al x2 del brazo). El circulo tiene que caer donde el jugador lee que se engancha, y eso no es lo mismo en un interruptor de pared que en uno tirado en el piso.
+**El circulo no esta clavado en un punto: se desliza por el cuerpo siguiendote.** Cae siempre en el
+punto de la caja mas cercano a vos, asi que acompaña tu altura y tu costado — en una barra larga te
+sigue a lo largo de la barra, en un cubo salta al borde que tenes enfrente. Es lo mismo que hacen
+los filos con su `closest_anchor`. Se despega hacia el jugador `ledge_marker_outward_offset` para no
+pelear el z-buffer con la cara que lo sostiene.
 
-El offset es de **mundo y no local** a proposito: varios de estos nodos estan rotados 90 grados en la escena —el grab point mira hacia afuera de su pared—, asi que un offset local mandaria el circulo de costado en vez de arriba.
+**Se ajustan POR INSTANCIA**, en la escena de cada objeto: `marker_offset` (corrimiento fino, en ejes de mundo) y `marker_scale` (multiplica al x2 del brazo). En cero el circulo ya cae donde corresponde, asi que el offset es para corregir un caso puntual y no para colocarlo. Es de mundo y no local porque varios de estos nodos estan rotados 90 grados —el grab point mira hacia afuera de su pared— y un offset local saldria de costado.
 
 > [!important] Que se mide contra que
-> El lock-on y la linea de vista se miden contra el **cuerpo** (`activation_point` + `bounds_radius`): la pregunta es si lo tocas, y eso lo decide el objeto, no donde elegiste dibujarle el circulo. La **cuerda** vuela hasta el `marker_position`, que es donde el jugador vio el circulo. Y el fogonazo sale del cuerpo otra vez. Mover el marcador cambia donde ves el circulo y adonde va la punta, pero no desde donde el objeto responde.
+> El lock-on y la linea de vista se miden contra el **cuerpo** (`world_bounds`): la pregunta es si lo tocas, y eso lo decide la forma del objeto, no donde elegiste dibujarle el circulo. La **cuerda** vuela hasta el `marker_position`, que es donde el jugador vio el circulo. Y el fogonazo sale del cuerpo otra vez. Mover el marcador cambia donde ves el circulo y adonde va la punta, pero no desde donde el objeto responde.
 
 ### Ver el cono mientras jugas
 

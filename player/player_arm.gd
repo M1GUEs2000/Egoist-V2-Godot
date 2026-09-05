@@ -113,7 +113,14 @@ func _process(_delta: float) -> void:
 		# es exactamente eso. El punto morado queda para el enemigo y el bloque verde, que son otra
 		# cosa. Agrandado para que un objeto no se lea como un filo.
 		_ledge_marker.visible = true
-		_ledge_marker.global_position = interactable.marker_position()
+		# Despegado hacia el jugador: el punto cae SOBRE la superficie del cuerpo, y ahi el quad
+		# pelearia el z-buffer con la cara que lo sostiene. Es el mismo knob con el que el filo se
+		# separa de su pared.
+		var marker_at := interactable.marker_position(_tether_origin())
+		var away := _tether_origin() - marker_at
+		if away.length_squared() > 0.0001:
+			marker_at += away.normalized() * tuning.ledge_marker_outward_offset
+		_ledge_marker.global_position = marker_at
 		_ledge_marker.scale = Vector3.ONE * tuning.ledge_marker_interactable_scale \
 				* interactable.marker_scale
 		_set_ready_motes(interactable)
@@ -509,27 +516,19 @@ func _nearest_interactable() -> ArmInteractable:
 		var interactable := node as ArmInteractable
 		if interactable == null or not interactable.can_interact():
 			continue
-		# Alcanza con TOPARLO: el cono se mide contra el CUERPO y no contra un punto suyo, asi que un
-		# objeto se prende apenas el borde del cono lo roza. Midiendo el punto habia que cubrirlo
-		# entero para que respondiera, que no es lo que se ve.
+		# Alcanza con TOPARLO: el cono se mide contra la CAJA del cuerpo y no contra un punto suyo, asi
+		# que un objeto se prende apenas el borde del cono lo roza. Midiendo el punto habia que
+		# cubrirlo entero para que respondiera, que no es lo que se ve.
 		#
 		# Y sin cono vertical, a diferencia de los filos: un interruptor a tus pies queda a 80 grados
 		# por debajo del hombro aunque lo tengas tocando, asi que el cono vertical lo descartaba justo
 		# cuando estabas encima. Para un objeto "esta hacia donde miro" es una pregunta horizontal; el
 		# rango 3D ya se encarga de lo que esta demasiado arriba o abajo.
-		var radius: float = interactable.bounds_radius()
-		var to := interactable.activation_point() - from
-		var distance := to.length()
-		if distance - radius > tuning.ledge_lock_max_range:
-			continue  # ni el borde mas cercano del cuerpo llega
-		# Cuanto ANGULO ocupa el cuerpo desde aca: es lo que se le descuenta al angulo del centro
-		# para que el test sea contra el borde. Metido adentro del objeto vale 90 y siempre entra.
-		var spread := rad_to_deg(asin(clampf(radius / maxf(distance, 0.0001), 0.0, 1.0)))
-		var horizontal := Vector3(to.x, 0.0, to.z)
-		# Justo en tu vertical no hay angulo horizontal que medir; sin cono vertical, eso cuenta.
-		var angle := 0.0
-		if horizontal.length_squared() > 0.0001:
-			angle = maxf(0.0, rad_to_deg(forward.angle_to(horizontal)) - spread)
+		var bounds: AABB = interactable.world_bounds()
+		var closest: Vector3 = interactable.closest_bounds_point(from)
+		if from.distance_to(closest) > tuning.ledge_lock_max_range:
+			continue  # ni el punto mas cercano del cuerpo llega
+		var angle := _bounds_aim_angle(bounds, from, forward)
 		if angle > tuning.ledge_lock_half_angle or angle >= best_angle:
 			continue
 		best = interactable
@@ -542,6 +541,32 @@ func _nearest_interactable() -> ArmInteractable:
 	# jugador queria.
 	if best != null and _tether_blocked(from, best.activation_point(), best):
 		return null
+	return best
+
+## El angulo horizontal MINIMO desde `from` hasta la caja: lo que hay que mirar para decir si el cono
+## la TOCA. Se prueban las cuatro esquinas en planta y el punto mas cercano — con cajas y barras, que
+## es lo que son estas piezas, ese es el minimo de verdad.
+##
+## Antes esto era el angulo al centro menos el que abarcaba una esfera envolvente, y en una pieza
+## larga la esfera es enorme comparada con el grosor: el prisma y la barra giratoria se ofrecian
+## mucho antes de que el cono las rozara.
+static func _bounds_aim_angle(bounds: AABB, from: Vector3, forward: Vector3) -> float:
+	var flat_from := Vector2(from.x, from.z)
+	var flat_forward := Vector2(forward.x, forward.z)
+	var corners: Array[Vector2] = [
+		Vector2(bounds.position.x, bounds.position.z),
+		Vector2(bounds.position.x, bounds.end.z),
+		Vector2(bounds.end.x, bounds.position.z),
+		Vector2(bounds.end.x, bounds.end.z),
+		Vector2(clampf(from.x, bounds.position.x, bounds.end.x),
+				clampf(from.z, bounds.position.z, bounds.end.z)),
+	]
+	var best := INF
+	for corner in corners:
+		var to := corner - flat_from
+		if to.length_squared() < 0.0001:
+			return 0.0  # parado justo sobre la caja: no hay angulo que medir
+		best = minf(best, absf(rad_to_deg(flat_forward.angle_to(to))))
 	return best
 
 ## De donde sale la cuerda, en coordenadas de mundo. Es el mismo ancla que dibuja el tether, asi que

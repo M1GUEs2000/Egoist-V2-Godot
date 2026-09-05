@@ -393,7 +393,7 @@ func _apply_wall_focus(delta: float, player: Player, follow_point: Vector3) -> V
 	var previous := _wall_focus_target
 	_wall_focus_target = _pick_wall_focus(player) if on_wall else null
 	if _wall_focus_target != null:
-		_wall_focus_point = _wall_focus_target.marker_position()
+		_wall_focus_point = _wall_focus_target.marker_position(player.global_position)
 		_wall_focus_point_set = true
 		# Al enganchar un agarre NUEVO se congela lo que te separa de él: esa es la vara contra la que se
 		# mide el avance, y es lo que hace que el recorrido salga entero sin importar si lo enganchaste
