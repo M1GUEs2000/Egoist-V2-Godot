@@ -67,6 +67,12 @@ class_name ArmTuning extends Resource
 ## el mismo para los dos —es "el brazo llega hasta aca"—, y el tamaño es lo que los distingue: un
 ## objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
 @export_range(0.5, 5.0, 0.1) var ledge_marker_interactable_scale := 2.0
+## Dibuja el cono del lock-on mientras jugas: el abanico horizontal hacia donde apuntas, con el
+## rango como radio. Es lo que decide que filo y que interactuable se marcan, asi que sirve para
+## tunear `ledge_lock_half_angle` y `ledge_lock_max_range` viendolos en vez de a ciegas.
+##
+## Es una ayuda de tuning, no algo que el jugador tenga que ver.
+@export var debug_lock_cone := false
 
 @export_group("Ledges: que cuenta como borde")
 ## Altura minima del filo respecto de los pies del jugador. En NEGATIVO la banda baja por debajo

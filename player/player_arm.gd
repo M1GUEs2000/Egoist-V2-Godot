@@ -10,10 +10,10 @@ class_name PlayerArm extends Node
 ##   La reserva se regenera ENTERA de una sola vez, `cooldown_duration` segundos despues de gastar
 ##   la ultima carga (ver _refresh_regen). No pega mas rapido que `tuning.tap_cadence`: mashear no
 ##   acelera, encola los taps de mas en vez de perderlos (hasta agotar max_taps).
-## - Interaccion: si no hay enemigo pero el jugador esta dentro del AREA de un objeto interactuable
-##   (fucsia, `ArmInteractable`), lo marca y el tap lo usa desde donde este parado — el brazo va y
-##   vuelve, no hay viaje ni cargas gastadas. El cooldown lo pone el objeto, no el brazo.
-## - Ledge: si no hay enemigo ni objeto en area, marca el borde mas centrado dentro de 3 m. Los
+## - Interaccion: si no hay enemigo, marca el objeto interactuable (fucsia, `ArmInteractable`) mas
+##   centrado dentro del MISMO cono y rango que los filos. El tap le tira la cuerda y el objeto se
+##   activa cuando la punta llega; no gasta cargas. El cooldown lo pone el objeto, no el brazo.
+## - Ledge: si no hay enemigo ni objeto marcado, marca el borde mas centrado dentro de 3 m. Los
 ##   bordes NO se colocan a mano: se detectan en la geometria del nivel (ver LedgeProbe). El tap
 ##   acerca al jugador, lo deja colgado y conserva el tether durante el recorrido.
 ## - Traversal: si tampoco hay cornisa, marca el bloque de dash (verde) mas cercano en su propio
@@ -47,6 +47,9 @@ var _next_tap_ready_at := -999.0
 var _ledge_marker: MeshInstance3D
 ## El interactuable que el lock-on tiene marcado, para poder apagarlo cuando deje de estarlo.
 var _marked_interactable: ArmInteractable
+## Abanico de debug del cono del lock-on. Se redibuja entero cada frame en vez de cachearse: asi
+## refleja el tuning en vivo sin tener que invalidar nada cuando movés un angulo en el inspector.
+var _lock_cone: MeshInstance3D
 
 ## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
@@ -82,6 +85,7 @@ func _process(_delta: float) -> void:
 		_player.wall_slide.release_ledge_swing()
 		_player.arm_grab.cancel_ledge_snap()
 		_player.arm_grab.cancel_ledge_reach()  # la cuerda en vuelo tampoco sobrevive a soltar L1
+	_update_lock_cone()
 	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
 	_flush_tap_buffer()
 	_marker.visible = false
@@ -191,7 +195,97 @@ func setup(player: Player) -> void:
 	_hitbox.stun = tuning.stun
 	_hitbox.landed.connect(_on_hit)
 	_setup_ledge_marker()
+	_setup_lock_cone()
 	_setup_aura()
+
+## El abanico del cono del lock-on. `ImmediateMesh` porque son treinta lineas por frame y no vale la
+## pena una malla cacheada que despues haya que rehacer cada vez que se toca un knob.
+func _setup_lock_cone() -> void:
+	_lock_cone = MeshInstance3D.new()
+	_lock_cone.name = "LockCone"
+	_lock_cone.top_level = true  # los vertices se escriben ya en coordenadas de mundo
+	_lock_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lock_cone.mesh = ImmediateMesh.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = World.COLOR_ARM_INTERACT
+	material.emission_enabled = true
+	material.emission = World.COLOR_ARM_INTERACT_EMISSION
+	# Se ve a traves del mundo a proposito: es una ayuda para tunear, y un cono que se esconde detras
+	# de la pared que estas midiendo no sirve para lo unico que se dibuja.
+	material.no_depth_test = true
+	_lock_cone.material_override = material
+	_lock_cone.visible = false
+	add_child(_lock_cone)
+	_lock_cone.global_position = Vector3.ZERO
+
+## Redibuja el abanico. Sale del MISMO forward y los MISMOS knobs que usa la seleccion, asi que lo
+## que se ve dibujado es literalmente lo que el lock-on mide — si el cono miente, es un bug del cono.
+func _update_lock_cone() -> void:
+	if _lock_cone == null:
+		return
+	_lock_cone.visible = tuning.debug_lock_cone
+	if not tuning.debug_lock_cone:
+		return
+	var forward := _player.forward()
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return
+	forward = forward.normalized()
+	var mesh := _lock_cone.mesh as ImmediateMesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	var origin := _tether_origin()
+	var reach := tuning.ledge_lock_max_range
+	var half := deg_to_rad(tuning.ledge_lock_half_angle)
+	var left := forward.rotated(Vector3.UP, half)
+	var right := forward.rotated(Vector3.UP, -half)
+
+	# EN PLANTA: los dos bordes del cono y el arco del alcance que los cierra.
+	_add_segment(mesh, origin, origin + left * reach)
+	_add_segment(mesh, origin, origin + right * reach)
+	_add_arc(mesh, origin, right, Vector3.UP, tuning.ledge_lock_half_angle * 2.0, reach)
+
+	# EN ALTURA: los interactuables NO tienen cono vertical, asi que lo que los limita arriba y abajo
+	# es la esfera del alcance y nada mas. Se dibujan los meridianos de los bordes y del centro para
+	# que eso se vea: el volumen es una cuña que sube y baja hasta el rango, no una tajada plana.
+	_add_meridian(mesh, origin, left, reach)
+	_add_meridian(mesh, origin, forward, reach)
+	_add_meridian(mesh, origin, right, reach)
+
+	# Y las dos rectas del cono VERTICAL, que es el limite que si tienen los filos. Entre ellas vale
+	# para todo; por fuera, solo para interactuables.
+	var pitch := forward.cross(Vector3.UP)
+	if pitch.length_squared() > 0.0001:
+		pitch = pitch.normalized()
+		var vertical := deg_to_rad(tuning.ledge_lock_vertical_half_angle)
+		_add_segment(mesh, origin, origin + forward.rotated(pitch, vertical) * reach)
+		_add_segment(mesh, origin, origin + forward.rotated(pitch, -vertical) * reach)
+	mesh.surface_end()
+
+func _add_segment(mesh: ImmediateMesh, from: Vector3, to: Vector3) -> void:
+	mesh.surface_add_vertex(from)
+	mesh.surface_add_vertex(to)
+
+## Arco de `degrees` grados girando `start` alrededor de `axis`, a `radius` del origen.
+func _add_arc(mesh: ImmediateMesh, origin: Vector3, start: Vector3, axis: Vector3, degrees: float,
+		radius: float) -> void:
+	const STEPS := 16
+	var previous := origin + start * radius
+	for index in range(1, STEPS + 1):
+		var angle: float = deg_to_rad(degrees) * (float(index) / float(STEPS))
+		var point := origin + start.rotated(axis, angle) * radius
+		_add_segment(mesh, previous, point)
+		previous = point
+
+## Medio circulo vertical en la direccion `dir`: de un polo al otro, mostrando cuanto sube y cuanto
+## baja el alcance en ese rumbo.
+func _add_meridian(mesh: ImmediateMesh, origin: Vector3, dir: Vector3, radius: float) -> void:
+	var axis := dir.cross(Vector3.UP)
+	if axis.length_squared() < 0.0001:
+		return
+	_add_arc(mesh, origin, dir.rotated(axis.normalized(), -PI * 0.5), axis.normalized(), 180.0,
+			radius)
 
 ## Circulo procedural exclusivo del ledge. Base y highlight viven en un solo quad billboard para
 ## que siga legible desde la camara isometrica sin sumar texturas, luces ni varias transparencias.
@@ -392,10 +486,6 @@ func _teleport_and_activate(block: TraversalBlock) -> void:
 	if is_instance_valid(block):  # el bloque puede morir durante el viaje
 		block.activate(_player)
 
-## Objeto interactuable (fucsia) mas cercano cuya AREA contiene al jugador (ver ArmInteractable).
-## No filtra por cono de mira a proposito: el area es la regla del objeto — si declara 20 metros,
-## se alcanza desde cualquier lado. Un objeto en cooldown no cuenta, asi que el marcador tampoco
-## lo señala mientras no responde.
 ## Interactuable marcado por el LOCK-ON del brazo: el mismo cono y el mismo rango que los filos
 ## (`ledge_lock_*`), y gana el mas centrado. Antes cada objeto traia su propia esfera y se usaba
 ## mires donde mires; ahora hay que apuntarle, y por eso un objeto puede quedar detras tuyo sin

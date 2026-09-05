@@ -91,6 +91,14 @@ El offset es de **mundo y no local** a proposito: varios de estos nodos estan ro
 > [!important] El marcador es tambien el punto al que le apuntas
 > El lock-on mide su cono y su rango contra `marker_position()`, y la cuerda vuela hasta ahi. Mover el circulo mueve las tres cosas a la vez, que es la unica forma de que no se contradigan. El fogonazo de la activacion si sale del cuerpo del objeto (`activation_point`), que es otra cosa: donde te enganchas y donde revienta el efecto no tienen por que coincidir.
 
+### Ver el cono mientras jugas
+
+`ArmTuning.debug_lock_cone` dibuja el volumen del lock-on en vivo, para tunear `ledge_lock_half_angle` y `ledge_lock_max_range` viendolos en vez de a ciegas. Sale del **mismo forward y los mismos knobs** que usa la seleccion, asi que lo dibujado es literalmente lo que se mide: si el cono miente, es un bug del cono.
+
+Dibuja tres cosas: el sector **en planta** (los dos bordes y el arco del alcance), los **meridianos** de los bordes y el centro —que muestran que el volumen sube y baja hasta la esfera del rango, porque un interactuable no tiene techo ni piso angular— y las dos rectas del **cono vertical**, que es el limite que si tienen los filos. Entre esas dos rectas vale para todo; por fuera, solo para interactuables.
+
+Va con `no_depth_test`: un cono que se esconde detras de la pared que estas midiendo no sirve para lo unico que se dibuja.
+
 **No hay cono vertical**, a diferencia de los filos: un interruptor a tus pies queda a 80 grados por debajo del hombro aunque lo tengas tocando, asi que el cono vertical lo descartaba justo cuando estabas encima. Para un objeto "esta hacia donde miro" es una pregunta horizontal; el rango 3D ya se encarga de lo que esta demasiado arriba o abajo. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
 
 ## El aviso de "desde ahora podes"
