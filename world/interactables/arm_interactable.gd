@@ -1,31 +1,25 @@
 @tool
 class_name ArmInteractable extends Node3D
 ## Objeto que se usa con el Brazo (ver obsidian/Gameplay/Brazo). No es un bloque de traversal: no
-## teletransporta al jugador ni lo empuja — el brazo llega SOLO, desde donde estes parado, mientras
-## estes dentro del AREA del objeto.
+## teletransporta al jugador ni lo empuja — el brazo tira la cuerda y el objeto se activa cuando la
+## punta llega.
 ##
-## El area es la regla del objeto, no del brazo: cada instancia declara su propio
-## `interaction_radius` (1 a 20 m). Adentro, el brazo lo marca con el punto morado y el tap lo usa;
-## afuera no existe para el brazo. Por eso el area no filtra por cono de mira: si el objeto pide 20
-## metros a la redonda, es alcanzable desde cualquier lado.
+## EL ALCANCE NO ES SUYO: lo pone el lock-on del Brazo, el mismo cono y rango que los filos
+## (`ledge_lock_*`), y lo resuelve `PlayerArm._nearest_interactable`. El objeto solo dice si esta
+## disponible —visible y sin cooldown—; donde y hacia donde hay que estar para usarlo es del brazo.
+## Antes cada instancia declaraba su propia esfera de 1 a 20 m y por eso se usaba mires donde mires;
+## ahora hay que apuntarle, y un interactuable siempre le gana al filo que tenga detras.
 ##
 ## Que HACE la interaccion no lo decide este nodo: emite `interacted(by)` y quien escuche (puerta,
 ## palanca, plataforma, ascensor...) hace lo suyo. Esta primera pasada es el objeto de prueba: el
 ## bloque fucsia que solo hace el fogonazo de su propia activacion.
 ##
-## @tool solo para previsualizar el anillo del area en el viewport del editor (asi el radio se tunea
-## viendolo, sin entrar a jugar); el gameplay corre normal (ver la guarda `Engine.is_editor_hint()`).
+## @tool para que el cuerpo se vea pintado en el viewport del editor; el gameplay corre normal (ver
+## la guarda `Engine.is_editor_hint()`).
 
 ## Alguien uso el brazo sobre este objeto. `by` es el Player que lo activo.
 signal interacted(by: Node)
 
-## Radio del area de interaccion, en metros. Es la distancia horizontal+vertical (esfera) desde el
-## origen del objeto hasta el jugador. Al tocarlo en el editor, el anillo de preview lo sigue.
-@export_range(1.0, 20.0, 0.5, "or_greater") var interaction_radius := 6.0:
-	set(value):
-		interaction_radius = value
-		if is_node_ready():
-			_rebuild_area_ring()
 ## Segundos entre dos usos de ESTE objeto. Un tap durante el cooldown no hace nada (y el objeto se
 ## apaga mientras dura, igual que el bloque de traversal en `hit_cooldown`).
 @export var interaction_cooldown := 0.6
@@ -33,31 +27,20 @@ signal interacted(by: Node)
 @export var marker_height := 1.6
 
 @export_group("Presentacion")
-## Energia de emision del cuerpo con el jugador FUERA del area.
+## Energia de emision del cuerpo SIN estar marcado por el brazo.
 @export var glow_min_energy := 0.6
-## Energia de emision del cuerpo con el jugador encima. Entre los dos extremos interpola por
-## distancia dentro del area: acercarse enciende el objeto, que es como se lee "esto se puede usar".
+## Energia de emision del cuerpo MARCADO. Ya no interpola por distancia: con el alcance puesto en un
+## cono, estar cerca no quiere decir nada — lo que hay que leer es "el brazo esta apuntando a esto".
 @export var glow_max_energy := 3.5
 ## Pico de emision del fogonazo al usarse, y cuanto tarda en volver al brillo normal.
 @export var flash_energy := 9.0
 @export var flash_duration := 0.25
-## Alto del anillo que dibuja el area sobre el piso, en metros sobre el origen del objeto.
-@export var ring_height := 0.05
-## Grosor del anillo, en metros.
-@export var ring_thickness := 0.12
-## Opacidad del anillo con el jugador afuera / adentro del area.
-@export var ring_min_alpha := 0.15
-@export var ring_max_alpha := 0.75
-
-const RING_SEGMENTS := 64
 
 var _cooldown_until := -999.0
 var _flash_until := -999.0
+## Lo pone PlayerArm cada frame: este es el objeto que el lock-on tiene marcado.
+var _marked := false
 var _body_material: StandardMaterial3D
-var _ring_material: StandardMaterial3D
-## Dos anillos del MISMO radio: uno acostado sobre el piso y otro parado. El area es una esfera, y
-## con el anillo horizontal solo no habia forma de leer cuanto sube ni cuanto baja.
-var _rings: Array[MeshInstance3D] = []
 var _light: OmniLight3D
 var _player_capsule_node: CollisionShape3D
 
@@ -65,7 +48,6 @@ var _player_capsule_node: CollisionShape3D
 
 func _ready() -> void:
 	_paint_body()
-	_rebuild_area_ring()
 	if Engine.is_editor_hint():
 		return
 	_setup_light()
@@ -82,31 +64,26 @@ func activation_point() -> Vector3:
 	var aabb := _body.global_transform * _body.get_aabb()
 	return aabb.get_center()
 
-## True si el brazo puede usar este objeto AHORA desde `from` (visible, dentro del area y sin
-## cooldown). Lo invisible no existe para el brazo: si no se ve, no se marca ni se puede usar. Es lo
-## que le permite a un dueño (la MovingPlatform con su interruptor pegado) apagar un interactuable
-## entero con solo esconderlo.
-func can_interact(from: Vector3) -> bool:
-	if not is_visible_in_tree() or World.now() < _cooldown_until:
-		return false
-	return body_distance(from) <= interaction_radius
+## True si el brazo puede usar este objeto AHORA: visible y sin cooldown. El alcance NO se pregunta
+## aca — es del lock-on del brazo (ver PlayerArm._nearest_interactable). Lo invisible no existe para
+## el brazo: es lo que le permite a un dueño (la MovingPlatform con su interruptor pegado) apagar un
+## interactuable entero con solo esconderlo.
+func can_interact() -> bool:
+	return is_visible_in_tree() and World.now() >= _cooldown_until
 
-## Distancia del objeto al CUERPO del jugador (su capsula), no al punto de sus pies: alcanza con que
-## la capsula TOQUE el area. Con el punto pelado, un objeto colgado a la altura del pecho pedia meter
-## al jugador entero adentro de la esfera antes de responder.
-## ponytail: la capsula sale del CollisionShape3D del player; si no es una capsula, cae al punto de
-## siempre y el area vuelve a comportarse como antes.
-func body_distance(from: Vector3) -> float:
-	var shape := _player_capsule()
-	if shape == null:
-		return global_position.distance_to(from)
-	var capsule := shape.shape as CapsuleShape3D
-	var half := maxf(0.0, capsule.height * 0.5 - capsule.radius)
-	var center := shape.global_position
-	var closest := Geometry3D.get_closest_point_to_segment(global_position,
-			center - Vector3.UP * half, center + Vector3.UP * half)
-	return maxf(0.0, global_position.distance_to(closest) - capsule.radius)
+## El alcance de este objeto lo pone el LOCK-ON del brazo: cono de mira y rango, los mismos que los
+## filos. Un objeto con alcance PROPIO —la esquina, cuyo alcance son sus cajas de entrada— devuelve
+## false y se ofrece con solo decir que si en `can_interact`, sin pedir que le apuntes.
+func uses_arm_lock_on() -> bool:
+	return true
 
+## Lo llama PlayerArm con el objeto que el lock-on tiene marcado este frame.
+func set_marked(marked: bool) -> void:
+	_marked = marked
+
+## La capsula del jugador. La usa la esquina para medir sus cajas de entrada contra el cuerpo y no
+## contra el punto de los pies.
+## ponytail: si no es una capsula devuelve null y quien la pida cae a su propio fallback.
 func _player_capsule() -> CollisionShape3D:
 	if is_instance_valid(_player_capsule_node):
 		return _player_capsule_node
@@ -154,50 +131,12 @@ func _setup_light() -> void:
 	_light.omni_range = 6.0
 	add_child(_light)
 
-## Los dos anillos del area, del mismo radio: uno ACOSTADO sobre el piso (cuanto alcanza a lo ancho)
-## y otro PARADO (cuanto sube y cuanto baja). El area es una esfera; con el horizontal solo no habia
-## forma de leer el alcance vertical. Se reconstruyen al cambiar el radio, tambien en el editor.
-func _rebuild_area_ring() -> void:
-	for ring in _rings:
-		ring.queue_free()
-	_rings.clear()
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = maxf(0.01, interaction_radius - ring_thickness)
-	mesh.outer_radius = maxf(0.02, interaction_radius)
-	mesh.rings = RING_SEGMENTS
-	mesh.ring_segments = 6
-	_ring_material = StandardMaterial3D.new()
-	_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ring_material.albedo_color = Color(World.COLOR_ARM_INTERACT, ring_min_alpha)
-	_ring_material.emission_enabled = true
-	_ring_material.emission = World.COLOR_ARM_INTERACT_EMISSION
-	_ring_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# El horizontal se apoya en el piso (ring_height sobre el origen); el vertical va centrado en el
-	# objeto, que es el centro real de la esfera de alcance.
-	_rings.append(_make_ring(mesh, Vector3(0.0, ring_height, 0.0), Vector3.ZERO))
-	_rings.append(_make_ring(mesh, Vector3.ZERO, Vector3(90.0, 0.0, 0.0)))
-
-func _make_ring(mesh: Mesh, offset: Vector3, rotation_deg: Vector3) -> MeshInstance3D:
-	var ring := MeshInstance3D.new()
-	ring.mesh = mesh
-	ring.position = offset
-	ring.rotation_degrees = rotation_deg
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.set_surface_override_material(0, _ring_material)
-	add_child(ring)
-	return ring
-
-## El objeto se enciende con la cercania del jugador DENTRO de su area (0 justo en el borde, 1
-## encima) y se apaga del todo mientras esta en cooldown, igual que el bloque de traversal.
+## El objeto se enciende cuando el brazo lo tiene MARCADO y se apaga del todo en cooldown, igual que
+## el bloque de traversal. Antes era un gradiente por cercania; con el alcance en un cono la
+## distancia dejo de significar nada, y lo unico que vale la pena leer es si te responde o no.
 func _update_glow() -> void:
 	var in_cooldown := World.now() < _cooldown_until
-	var player := get_tree().get_first_node_in_group("player") as Node3D
-	var proximity := 0.0
-	if player != null and interaction_radius > 0.0:
-		# La misma distancia que decide el alcance, para que el brillo no prometa antes ni despues.
-		proximity = clampf(1.0 - body_distance(player.global_position) / interaction_radius, 0.0, 1.0)
-	var energy := lerpf(glow_min_energy, glow_max_energy, proximity)
+	var energy := glow_max_energy if _marked else glow_min_energy
 	if World.now() < _flash_until:
 		energy = flash_energy
 	elif in_cooldown:
@@ -205,7 +144,4 @@ func _update_glow() -> void:
 	if _body_material != null:
 		_body_material.emission_energy_multiplier = energy
 	if _light != null:
-		_light.light_energy = 0.0 if in_cooldown else lerpf(0.0, 2.0, proximity)
-	if _ring_material != null:
-		var alpha := 0.0 if in_cooldown else lerpf(ring_min_alpha, ring_max_alpha, proximity)
-		_ring_material.albedo_color = Color(World.COLOR_ARM_INTERACT, alpha)
+		_light.light_energy = 0.0 if in_cooldown or not _marked else 2.0

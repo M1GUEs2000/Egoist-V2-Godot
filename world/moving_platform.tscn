@@ -35,4 +35,3 @@ mode = 1
 
 [node name="ArmGrabPoint3" parent="." unique_id=1608118238 instance=ExtResource("2_t5ymh")]
 transform = Transform3D(0.99999994, -7.45057e-09, 1.5994439e-07, -1.7484554e-07, 1.589326e-08, 1, 7.450589e-09, -1, -7.351371e-08, 0.11530113, 0.5519047, 0.3095193)
-interaction_radius = 4.0

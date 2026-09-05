@@ -203,7 +203,6 @@ exit_speed_max = 30.0
 
 [node name="ArmGrabPoint2" parent="." unique_id=1608118238 instance=ExtResource("2_l5t57")]
 transform = Transform3D(-0.99999994, 7.4505753e-09, -7.2521615e-08, -7.450581e-09, 1, 2.9802322e-08, 8.742277e-08, -5.9604645e-08, -1, 102.81888, 137.99991, 234.48242)
-interaction_radius = 4.0
 
 [node name="wall_curve" parent="." unique_id=782399111 instance=ExtResource("3_2v0iw")]
 transform = Transform3D(-2.5849743, 0.011468336, 9.520701e-05, 0.011468343, 2.5846198, 0.042802483, 9.4699884e-05, 0.042802487, -2.5846455, 76.93155, 132.70186, 166.82544)

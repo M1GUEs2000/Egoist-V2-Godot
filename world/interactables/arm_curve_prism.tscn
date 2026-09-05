@@ -49,7 +49,6 @@ entry_speed_min = 10.0
 entry_speed_max = 40.0
 exit_speed_min = 20.0
 exit_speed_max = 40.0
-interaction_radius = 8.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=132643744]
 transform = Transform3D(0, 0, -8, -0.7071067, -0.7071068, 0, -0.7071068, 0.7071067, 0, 0, -0.12420988, 0.12015289)

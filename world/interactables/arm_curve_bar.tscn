@@ -42,7 +42,6 @@ bar_length = 8.0
 orbit_radius = 1.5
 exit_speed_min = 15.0
 exit_speed_max = 25.0
-interaction_radius = 4.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=132643744]
 transform = Transform3D(1.9106853e-15, -4.3711385e-08, -7.895, -0.7071067, -0.7071068, 2.440235e-07, -0.7071068, 0.7071067, -2.4402354e-07, 0.042547226, -0.12420988, 0.12015289)

@@ -45,6 +45,8 @@ var _next_tap_ready_at := -999.0
 @onready var _hitbox: Hitbox = $ArmHitbox
 @onready var _marker: MeshInstance3D = $ArmMarker
 var _ledge_marker: MeshInstance3D
+## El interactuable que el lock-on tiene marcado, para poder apagarlo cuando deje de estarlo.
+var _marked_interactable: ArmInteractable
 
 ## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
@@ -93,7 +95,11 @@ func _process(_delta: float) -> void:
 		_marker.global_position = _player.lock_on.head_position(target)
 		_set_ready_motes(null)
 		return
-	var interactable := _nearest_interactable()
+	# Con la cuerda en vuelo el marcador se queda en el objeto al que va, igual que con el filo: si
+	# se re-escanea, salta a otro candidato mientras la punta viaja hacia el primero.
+	var interactable := _player.arm_grab.interactable_reach_target()
+	if interactable == null:
+		interactable = _nearest_interactable()
 	if interactable != null:
 		_marker.visible = true
 		_marker.global_position = interactable.marker_position()
@@ -237,6 +243,13 @@ func _set_ready_motes(marked: ArmInteractable) -> void:
 	var id := marked.get_instance_id() if marked != null else 0
 	if id == _ready_vfx_for:
 		return  # mismo objeto que el frame pasado (o ninguno): el estallido ya salio
+	# El objeto se enciende por estar MARCADO y no por tenerte cerca (ver ArmInteractable), asi que
+	# el encendido y el apagado viajan por el mismo cambio que el estallido.
+	if is_instance_valid(_marked_interactable):
+		_marked_interactable.set_marked(false)
+	_marked_interactable = marked
+	if marked != null:
+		marked.set_marked(true)
 	_ready_vfx_for = id
 	if marked == null or not tuning.ready_vfx_enabled or tuning.ready_vfx_scene == null:
 		return
@@ -290,7 +303,9 @@ func _try_tap() -> void:
 		return
 	var interactable := _nearest_interactable()
 	if interactable != null:
-		_use_interactable(interactable)
+		# El apreton solo LANZA la cuerda; el objeto se activa cuando la punta llega, igual que el
+		# filo (ver connect_interactable).
+		_player.arm_grab.start_interactable_reach(interactable)
 		return
 	# Colgado de la cuerda el marcador NO se reescanea: se queda en el filo que agarraste hasta que
 	# lo sueltes. Si no, mientras el arco te pasea por medio nivel el candidato salta de cornisa en
@@ -372,19 +387,68 @@ func _teleport_and_activate(block: TraversalBlock) -> void:
 ## No filtra por cono de mira a proposito: el area es la regla del objeto — si declara 20 metros,
 ## se alcanza desde cualquier lado. Un objeto en cooldown no cuenta, asi que el marcador tampoco
 ## lo señala mientras no responde.
+## Interactuable marcado por el LOCK-ON del brazo: el mismo cono y el mismo rango que los filos
+## (`ledge_lock_*`), y gana el mas centrado. Antes cada objeto traia su propia esfera y se usaba
+## mires donde mires; ahora hay que apuntarle, y por eso un objeto puede quedar detras tuyo sin
+## responder aunque lo tengas al lado.
+##
+## La esquina es la excepcion declarada (`uses_arm_lock_on`): su alcance son sus cajas de entrada y
+## gana apenas dice que si, porque adentro de una caja el origen de la pieza te puede quedar al
+## costado.
 func _nearest_interactable() -> ArmInteractable:
-	var from := _player.global_position
+	var from := _tether_origin()
+	var forward := _player.forward()
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return null
+	forward = forward.normalized()
 	var best: ArmInteractable = null
-	var best_dist := INF
+	var best_angle := INF
 	for node in get_tree().get_nodes_in_group("arm_interactable"):
 		var interactable := node as ArmInteractable
-		if interactable == null or not interactable.can_interact(from):
+		if interactable == null or not interactable.can_interact():
 			continue
-		var dist := interactable.global_position.distance_to(from)
-		if dist < best_dist:
-			best_dist = dist
-			best = interactable
+		if not interactable.uses_arm_lock_on():
+			return interactable  # alcance propio: no se le apunta, se entra
+		var to := interactable.activation_point() - from
+		var horizontal := Vector3(to.x, 0.0, to.z)
+		if horizontal.length_squared() < 0.0001 or to.length() > tuning.ledge_lock_max_range:
+			continue
+		if absf(rad_to_deg(atan2(to.y, horizontal.length()))) > tuning.ledge_lock_vertical_half_angle:
+			continue
+		var angle := rad_to_deg(forward.angle_to(horizontal))
+		if angle > tuning.ledge_lock_half_angle or angle >= best_angle:
+			continue
+		best = interactable
+		best_angle = angle
+	# Si la cuerda no puede llegar, el objeto no se ofrece. Antes daba igual porque el area no
+	# dibujaba nada; ahora la cuerda VIAJA, y verla atravesar una pared para encender algo del otro
+	# lado es peor que no poder usarlo.
+	# ponytail: solo se prueba el mejor. Si queda tapado no hay interactuable, en vez de ir bajando
+	# por la lista — con objetos sueltos por el nivel el segundo candidato casi nunca es el que el
+	# jugador queria.
+	if best != null and _tether_blocked(from, best.activation_point()):
+		return null
 	return best
+
+## De donde sale la cuerda, en coordenadas de mundo. Es el mismo ancla que dibuja el tether, asi que
+## el alcance se mide desde donde el jugador VE que nace la cuerda y no desde sus pies.
+func _tether_origin() -> Vector3:
+	return _player.global_position + Vector3.UP * tuning.grab_tether_player_offset_y
+
+## Hay mundo solido entre el brazo y el punto.
+func _tether_blocked(from: Vector3, to: Vector3) -> bool:
+	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD,
+			[_player.get_rid()])
+	params.hit_back_faces = false
+	return not _player.get_world_3d().direct_space_state.intersect_ray(params).is_empty()
+
+## La cuerda toco el objeto: recien ACA se activa. Gemelo de `connect_ledge` — lo llama
+## PlayerArmGrab.tick_reach cuando la punta llega.
+func connect_interactable(interactable: ArmInteractable) -> void:
+	if not is_instance_valid(interactable) or not interactable.can_interact():
+		return  # se escondio o entro en cooldown mientras la cuerda volaba
+	_use_interactable(interactable)
 
 ## Usa el brazo sobre el objeto marcado, sin moverse ni gastar cargas de combate: el puño va y
 ## vuelve solo. El limite de repeticion es el `interaction_cooldown` del objeto, no un cooldown del

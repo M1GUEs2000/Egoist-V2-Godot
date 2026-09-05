@@ -118,6 +118,8 @@ var _snap_speed := 0.0
 ## sigue siendo dueno de su cuerpo: la cuerda todavia no lo agarro, asi que gravedad, locomocion y
 ## momentum siguen corriendo como si nada. Nada de lo que el filo dispara pasa hasta que llegue.
 var _reach_ledge: LedgeProbe
+## El interactuable al que vuela la cuerda. Excluyente con `_reach_ledge`: la cuerda va a UNA cosa.
+var _reach_interactable: ArmInteractable
 ## Rapidez de la punta de la cuerda. Arranca en `ledge_reach_speed` y crece con
 ## `ledge_reach_acceleration`, igual que el viaje del cuerpo.
 var _reach_speed := 0.0
@@ -293,27 +295,57 @@ func start_ledge_reach(ledge: LedgeProbe) -> void:
 		return
 	var tuning: ArmTuning = _player.arm.tuning
 	_reach_ledge = ledge
+	_begin_reach()
+
+## Lo mismo hacia un interactuable: el objeto no se activa al apretar sino cuando la punta lo toca.
+## Mismo vuelo y mismo corte que el filo — para el brazo son la misma cuerda.
+func start_interactable_reach(interactable: ArmInteractable) -> void:
+	if _player == null or interactable == null:
+		return
+	_reach_interactable = interactable
+	_begin_reach()
+
+func _begin_reach() -> void:
+	var tuning: ArmTuning = _player.arm.tuning
 	_reach_speed = maxf(0.0, tuning.ledge_reach_speed)
 	_reach_travelled = 0.0
-	_reach_distance = _tether_anchor_on_player().distance_to(ledge.anchor)
+	_reach_distance = _tether_anchor_on_player().distance_to(_reach_target_position())
 	if _player.is_airborne():
 		_player.floater.start_float(tuning.ledge_reach_air_float_duration,
 				tuning.ledge_reach_air_float_fall_scale)
 
+## Adonde apunta la punta AHORA. Se recalcula cada frame en vez de congelarse al lanzar: un
+## interruptor montado sobre una plataforma se mueve mientras la cuerda vuela.
+func _reach_target_position() -> Vector3:
+	if _reach_ledge != null:
+		return _reach_ledge.anchor
+	if is_instance_valid(_reach_interactable):
+		return _reach_interactable.activation_point()
+	return _tether_anchor_on_player()
+
 ## Hay cuerda en vuelo: ya apretaste, pero todavia no se agarro nada.
 func is_reaching() -> bool:
-	return _reach_ledge != null
+	return _reach_ledge != null or _reach_interactable != null
 
 ## El filo al que apunta la cuerda en vuelo, para que el marcador no se re-escanee mientras viaja.
 func ledge_reach_target() -> LedgeProbe:
 	return _reach_ledge
 
+## El interactuable al que vuela la cuerda, para que el marcador tampoco se re-escanee mientras viaja.
+func interactable_reach_target() -> ArmInteractable:
+	return _reach_interactable
+
 ## Avanza la punta de la cuerda. Lo llama Player._physics_process ANTES del gate del agarre, asi el
 ## frame en el que conecta ya corre con el agarre puesto en vez de perder uno.
 func tick_reach(delta: float) -> void:
-	if _reach_ledge == null:
+	if not is_reaching():
 		return
-	if not is_instance_valid(_reach_ledge.collider):
+	# Lo que la cuerda persigue puede irse mientras vuela (el filo se descarga, el interruptor se
+	# esconde o entra en cooldown). Sin destino no hay a que llegar: la cuerda se cae.
+	if _reach_ledge != null and not is_instance_valid(_reach_ledge.collider):
+		_clear_reach()
+		return
+	if _reach_interactable != null and not is_instance_valid(_reach_interactable):
 		_clear_reach()
 		return
 	var tuning: ArmTuning = _player.arm.tuning
@@ -322,22 +354,27 @@ func tick_reach(delta: float) -> void:
 	if _reach_travelled < _reach_distance:
 		return
 	var ledge := _reach_ledge
+	var interactable := _reach_interactable
 	_clear_reach()
-	# El flote era para el vuelo de la cuerda: agarrado ya no hace falta y estorbaria al empujon,
+	# El flote era para el vuelo de la cuerda: llegando ya no hace falta y estorbaria al empujon,
 	# que impone su propia vertical.
 	_player.floater.cancel_float()
-	_player.arm.connect_ledge(ledge)
+	if ledge != null:
+		_player.arm.connect_ledge(ledge)
+	else:
+		_player.arm.connect_interactable(interactable)
 
 ## Corta la cuerda antes de que llegue (soltar L1, otro L1, stun, respawn). No hay trayecto que
 ## devolver ni impulso que dar: nunca llego a agarrarse nada.
 func cancel_ledge_reach() -> bool:
-	if _reach_ledge == null:
+	if not is_reaching():
 		return false
 	_clear_reach()
 	return true
 
 func _clear_reach() -> void:
 	_reach_ledge = null
+	_reach_interactable = null
 	_reach_speed = 0.0
 	_reach_travelled = 0.0
 	_reach_distance = 0.0
@@ -436,7 +473,7 @@ func _update_tether() -> void:
 		return
 	var origin := _center
 	if _mode == Mode.NONE:
-		if _reach_ledge != null:
+		if is_reaching():
 			_draw_reach_tether()
 			return
 		if not _player.wall_slide.is_ledge_swinging:
@@ -456,7 +493,7 @@ func _draw_reach_tether() -> void:
 	var progress := 1.0
 	if _reach_distance > 0.0:
 		progress = clampf(_reach_travelled / _reach_distance, 0.0, 1.0)
-	_tether.update_tether(body.lerp(_reach_ledge.anchor, progress), body, 1.0)
+	_tether.update_tether(body.lerp(_reach_target_position(), progress), body, 1.0)
 
 ## Donde la cinta llega al cuerpo. Es tambien de donde SALE la cuerda al lanzarla, asi que la
 ## distancia que tiene que volar se mide desde el mismo punto que se dibuja.

@@ -1214,7 +1214,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.78, 125.97, -9.66)
 
 [node name="ArmGrabPoint2" parent="Traversal Brazo" unique_id=1608118238 instance=ExtResource("44_eycmg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2199993, 125.97, 6.3839483)
-interaction_radius = 4.0
 
 [node name="ArmSpinBar" parent="Traversal Brazo" unique_id=1573834109 instance=ExtResource("45_4ggny")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.379999, 128.17, -21.86)

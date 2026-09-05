@@ -11,10 +11,10 @@ class_name ArmCurvePrism extends ArmBar
 ## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
 ## ESTE PRISMA NO USA EL AREA REDONDA. Es la excepcion de los interactuables: el resto se alcanza
-## desde cualquier lado dentro de su `interaction_radius`, pero una esquina no se dobla desde
+## desde donde el brazo alcance, pero una esquina no se dobla desde
 ## cualquier lado — hay que llegar por uno de sus dos tramos. Asi que el alcance son las CAJAS DE
 ## ENTRADA (`EntryBack` y `EntryFront` en la escena), y el area redonda no se dibuja ni decide nada
-## (ver `can_interact` y `_rebuild_area_ring`). `interaction_radius` queda solo como la distancia con
+## (ver `can_interact` y `uses_arm_lock_on`). El alcance del resto queda solo como la distancia con
 ## la que el cuerpo se enciende al acercarse.
 ##
 ## La esquina es de DOBLE MANO: se recorre en los dos sentidos, y la caja en la que estas parado es
@@ -233,12 +233,12 @@ func back_direction() -> Vector3:
 		return Vector3.ZERO
 	return -axis().cross(radial).normalized()
 
-## El alcance de la esquina son SUS CAJAS, no la esfera de `interaction_radius`: el brazo la agarra
-## estando parado adentro de una y no la agarra desde ningun otro lado, por cerca que estes. Es lo
-## que la separa del resto de los interactuables, donde el area redonda es la regla.
+## El alcance de la esquina son SUS CAJAS: el brazo la agarra estando parado adentro de una y no la
+## agarra desde ningun otro lado, por cerca que estes. Es lo que la separa del resto de los
+## interactuables, cuyo alcance es el cono de mira del brazo.
 ##
 ## El cooldown se respeta igual que en la base — lo unico que cambia es la forma del alcance.
-func can_interact(_from: Vector3) -> bool:
+func can_interact() -> bool:
 	if World.now() < _cooldown_until:
 		return false
 	var player := _player_body()
@@ -246,12 +246,11 @@ func can_interact(_from: Vector3) -> bool:
 		return true
 	return bidirectional and _touches_area(entry_box(entry_area_front), player)
 
-## Los anillos del area redonda no se dibujan: aca el area no decide nada, y dibujar un alcance que
-## no existe es peor que no dibujar ninguno. El alcance real se ve en las cajas de entrada.
-func _rebuild_area_ring() -> void:
-	for ring in _rings:
-		ring.queue_free()
-	_rings.clear()
+## La esquina NO pasa por el cono de mira: se dobla estando dentro de la caja, y adentro de una caja
+## el origen de la pieza te puede quedar al costado o atras. Pedir que le apuntes ademas la volveria
+## imposible de enganchar justo cuando llegas bien.
+func uses_arm_lock_on() -> bool:
+	return false
 
 func interact(by: Node) -> bool:
 	if not super.interact(by):
@@ -357,7 +356,7 @@ func entry_box(path: NodePath) -> Area3D:
 ## metro de golpe (ver PlayerWallSlide._snap_to_box_wall). Preguntandole a la fisica, el prisma seguia
 ## ubicando al jugador donde estaba ANTES del tiron y tardaba en responder justo llegando por la
 ## pared. Con `global_position` la respuesta es la de este frame, igual que en el resto de los
-## interactuables (ver ArmInteractable.body_distance). Sin capsula que leer cae a la fisica, que es
+## interactuables. Sin capsula que leer cae a la fisica, que es
 ## lo que habia antes.
 func _touches_area(area: Area3D, player: Node3D) -> bool:
 	if area == null or player == null:
@@ -412,8 +411,8 @@ func _point_touches_shape(shape: Shape3D, local: Vector3, shape_scale: Vector3, 
 		return local.length() <= radius + margin
 	return false
 
-## El cuerpo del jugador, para preguntarle a las cajas si lo tocan. Sale del grupo, igual que hace
-## `ArmInteractable._update_glow` — `can_interact` recibe una posicion, no el nodo.
+## El cuerpo del jugador, para preguntarle a las cajas si lo tocan. Sale del grupo porque
+## `can_interact` no recibe nada: el alcance de esta pieza se resuelve entero de este lado.
 func _player_body() -> Node3D:
 	return get_tree().get_first_node_in_group("player") as Node3D
 

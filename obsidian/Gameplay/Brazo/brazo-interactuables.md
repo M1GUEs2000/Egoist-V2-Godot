@@ -16,40 +16,79 @@ hito: H2
 
 # Interactuables del Brazo
 
-Objetos del mundo que responden al tap del [[Brazo]]. No son [[Bloques|bloques de traversal]]: no se golpean, no se rompen y no viven en `world/blocks/`. Cada uno declara **su propia area** y adentro de ella el brazo lo marca y lo usa.
+Objetos del mundo que responden al tap del [[Brazo]]. No son [[Bloques|bloques de traversal]]: no se golpean, no se rompen y no viven en `world/blocks/`. El brazo los marca con el mismo lock-on que los filos y les tira la cuerda; el objeto se activa cuando la punta llega.
 
 Todos son **fucsia** (`World.COLOR_ARM_INTERACT`), el color que en el juego significa "esto responde al brazo".
 
 Ese color es suyo aunque viajen montados sobre otra cosa: `WorldBurnPaint` no viste las meshes que cuelgan de un `ArmInteractable`, así que una pieza vestida de world burn —una [[Plataformas|plataforma]], por ejemplo— no le repinta encima su tono ni el color del mundo. El mismo interruptor se ve igual en el suelo que sobre una plataforma.
 
-## El area manda
+## El alcance es del BRAZO, no del objeto
 
-El area es la regla del OBJETO, no del brazo: cada instancia declara `interaction_radius` (metros, esfera alrededor de su origen) y el brazo lo alcanza desde cualquier lado dentro de ella. No hay filtro de cono de mira ni de linea de vision — un interruptor que pide 20 metros se usa desde 20 metros, mires donde mires.
+> [!important] Esto cambio
+> Antes cada instancia declaraba su propia esfera (`interaction_radius`, 1 a 20 m) y el brazo la
+> alcanzaba desde cualquier lado: "un interruptor que pide 20 metros se usa desde 20 metros, mires
+> donde mires". Ya no. **El objeto no tiene alcance propio**: lo pone el lock-on del brazo, el mismo
+> cono y el mismo rango que usan los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`,
+> `ledge_lock_vertical_half_angle`). Ahora hay que **apuntarle**.
 
-**Alcanza con TOCARLA**: lo que se mide contra el area es la capsula de colision del jugador, no el punto de sus pies. Rozarla con un hombro ya habilita el tap; no hay que meterse entero adentro. Es lo que hace usable un objeto colgado alto — con el punto pelado, un radio de 4 m sobre la cabeza pedia pararse casi debajo. El glow usa la misma medida, asi que el brillo no promete antes ni despues de lo que responde.
+Gana el mas **centrado** respecto de hacia donde mira el jugador, igual que entre filos. Un objeto
+que te queda al costado o detras no responde por cerca que estes, y uno en cooldown no cuenta ni se
+marca.
 
-Dos anillos del mismo radio dibujan el area en el viewport y en el juego: uno acostado sobre el piso (alcance horizontal) y otro parado (cuanto sube y cuanto baja). Se reconstruyen al mover el radio en el editor.
+El rango se mide **desde donde nace la cuerda** (el torso, `grab_tether_player_offset_y`) y no desde
+los pies: es la distancia que el jugador ve, no la que tiene el nodo.
 
-El objeto se enciende con la cercania del jugador dentro del area y se apaga del todo mientras corre su `interaction_cooldown`, mismo lenguaje visual que el [[Bloques|bloque de traversal]] en su `hit_cooldown`.
+**Hace falta linea de vista.** Si hay mundo solido entre el brazo y el objeto, no se ofrece. Antes
+daba igual porque nada se dibujaba entre los dos; ahora la cuerda **viaja**, y verla atravesar una
+pared para encender algo del otro lado es peor que no poder usarlo. Se prueba con un rayo contra el
+mejor candidato: si queda tapado no hay interactuable, en vez de ir bajando por la lista — con
+objetos sueltos por el nivel, el segundo candidato casi nunca es el que el jugador queria.
 
-**Lo invisible no existe para el brazo**: un interactuable oculto no se marca ni se puede usar, por mucho que estes dentro de su area. Es lo que le permite a un dueño apagar un interactuable entero con solo esconderlo, sin sacarlo de la escena — asi lo usa la [[Plataformas Moviles|plataforma movil]] con el interruptor que trae pegado.
+El objeto se enciende por estar **marcado** y se apaga del todo mientras corre su
+`interaction_cooldown`, mismo lenguaje visual que el [[Bloques|bloque de traversal]] en su
+`hit_cooldown`. Antes el glow era un gradiente por cercania; con el alcance en un cono la distancia
+dejo de significar nada y lo unico que vale la pena leer es si te responde o no.
+
+**Lo invisible no existe para el brazo**: un interactuable oculto no se marca ni se puede usar. Es lo
+que le permite a un dueño apagar un interactuable entero con solo esconderlo, sin sacarlo de la
+escena — asi lo usa la [[Plataformas Moviles|plataforma movil]] con el interruptor que trae pegado.
 
 > [!warning] La esquina es la excepcion
-> `ArmCurvePrism` **no usa el area redonda**: su alcance son sus cajas de entrada, y no dibuja anillos. Una esquina no se dobla desde cualquier lado — hay que llegar por uno de sus dos tramos, y una esfera no sabe expresar eso. En ese nodo `interaction_radius` queda solo como la distancia a la que el cuerpo se enciende. El cooldown funciona igual que en todos.
+> `ArmCurvePrism` **no pasa por el lock-on** (`uses_arm_lock_on` en false): su alcance son sus cajas
+> de entrada. Una esquina no se dobla desde cualquier lado —hay que llegar por uno de sus dos
+> tramos— y ademas, estando DENTRO de una caja, el origen de la pieza te puede quedar al costado o
+> atras: pedirle mira la volveria imposible de enganchar justo cuando llegas bien. Se ofrece apenas
+> sus cajas dicen que si, y gana sobre cualquier otro candidato. El cooldown funciona igual que en
+> todos.
+
+## La cuerda viaja hasta el objeto
+
+El apreton **solo lanza la cuerda**; el objeto se activa cuando la punta lo toca, exactamente como el
+filo (ver [[Ledge Grab]] > El viaje al filo). Es la misma cuerda y el mismo vuelo: `ledge_reach_speed`
+y `ledge_reach_acceleration`, con el flote de lectura si salis desde el aire.
+
+El destino se **recalcula cada frame** en vez de congelarse al lanzar, porque un interruptor montado
+sobre una plataforma se mueve mientras la cuerda vuela.
+
+Si lo que persigue desaparece a mitad de vuelo —el objeto se esconde, se libera o entra en
+cooldown— la cuerda se cae sin activar nada. Y al llegar se vuelve a preguntar si el objeto sigue
+disponible: entre el apreton y el toque pasa tiempo, y en ese tiempo puede haber cambiado.
+
+Soltar L1 o apretarlo de nuevo corta la cuerda en vuelo, igual que con el filo.
 
 ## Prioridad del tap
 
 El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
 
 1. **Enemigo** en el cono de combate.
-2. **Interactuable** cuya area toca al jugador — el mas cercano; uno en cooldown no cuenta ni se marca.
+2. **Interactuable** en el cono/rango del lock-on — el mas centrado; uno en cooldown no cuenta ni se marca. Siempre le gana al filo que tenga detras.
 3. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
 
 El marcador es el mismo punto morado (`ArmMarker`) de los otros dos usos. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
 
 ## El aviso de "desde ahora podes"
 
-El glow del objeto sube con la cercania, y eso es un **gradiente**: dice que te estas acercando, no en que momento el objeto empieza a responder. El escalon lo marca un estallido que sale **una sola vez**, en el instante en que el brazo lo marca.
+El glow dice **si el objeto responde**, y el estallido marca el instante en que empieza a hacerlo: sale **una sola vez**, cuando el brazo lo marca.
 
 Es el **mismo estallido de aros de los [[Sweet Spots]]** (`visual/vfx_sweetspot_activate.tscn`), recoloreado entero con `VfxInjector.spawn_impact_recolored`, asi que no arrastra el amarillo de la ventana de carga. Sale de las **dos puntas del gesto** para que se lea de donde a donde va: **fucsia** sobre el objeto y **morado** en el hombro del jugador (el mismo hueso del que cuelga el aura permanente).
 
@@ -57,7 +96,7 @@ Lo dispara `PlayerArm`, **no** el `ArmInteractable`. El aviso es del BRAZO —di
 
 > [!important] Sale al ENTRAR, no mientras estas adentro
 > El efecto es one-shot y el aviso permanente ya lo llevan el glow y el marcador. Dos reglas lo sostienen:
-> - **El mismo objeto no se re-anuncia**: mientras siga siendo el marcado, no vuelve a salir por mucho que te quedes en su area. Se rearma cuando el marcado pasa a otro objeto o a ninguno.
+> - **El mismo objeto no se re-anuncia**: mientras siga siendo el marcado, no vuelve a salir por mucho que le sigas apuntando. Se rearma cuando el marcado pasa a otro objeto o a ninguno.
 > - **`ready_vfx_cooldown` (1 s)** corta el parpadeo del otro caso: varios objetos juntos y el marcado saltando de uno a otro mientras caminas. Un aviso que cae dentro del cooldown se pierde, no se encola.
 
 | Knob (`ArmTuning`) | Default | Que es |
@@ -74,7 +113,7 @@ Lo dispara `PlayerArm`, **no** el `ArmInteractable`. El aviso es del BRAZO —di
 
 ## Contrato
 
-`ArmInteractable` (`world/interactables/arm_interactable.gd`) es la base: area, marcado, fucsia, cooldown y fogonazo. **Que hace la interaccion no lo decide el nodo**: emite `interacted(by)` y lo escucha quien tenga que abrirse o moverse. Los que sujetan al jugador extienden `interact()` y le hablan a `PlayerArmGrab`.
+`ArmInteractable` (`world/interactables/arm_interactable.gd`) es la base: disponibilidad, marcado, fucsia, cooldown y fogonazo. **Que hace la interaccion no lo decide el nodo**: emite `interacted(by)` y lo escucha quien tenga que abrirse o moverse. Los que sujetan al jugador extienden `interact()` y le hablan a `PlayerArmGrab`.
 
 | Nodo | Que es | Rango tipico |
 |---|---|---|
