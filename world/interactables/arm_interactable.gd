@@ -57,7 +57,6 @@ var _flash_until := -999.0
 var _marked := false
 var _body_material: StandardMaterial3D
 var _light: OmniLight3D
-var _player_capsule_node: CollisionShape3D
 
 @onready var _body: MeshInstance3D = $Body
 
@@ -90,21 +89,6 @@ func can_interact() -> bool:
 ## Lo llama PlayerArm con el objeto que el lock-on tiene marcado este frame.
 func set_marked(marked: bool) -> void:
 	_marked = marked
-
-## La capsula del jugador. La usa la esquina para medir sus cajas de entrada contra el cuerpo y no
-## contra el punto de los pies.
-## ponytail: si no es una capsula devuelve null y quien la pida cae a su propio fallback.
-func _player_capsule() -> CollisionShape3D:
-	if is_instance_valid(_player_capsule_node):
-		return _player_capsule_node
-	var player := get_tree().get_first_node_in_group("player") as Node3D
-	if player == null:
-		return null
-	var shape := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if shape == null or not shape.shape is CapsuleShape3D:
-		return null
-	_player_capsule_node = shape
-	return shape
 
 ## Usa el objeto. Devuelve false si estaba en cooldown (el apreton se pierde, como en TraversalBlock).
 ## El efecto real lo decide quien escuche `interacted`; aca solo vive el feedback propio del objeto.

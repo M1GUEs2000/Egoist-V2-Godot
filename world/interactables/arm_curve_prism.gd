@@ -392,6 +392,24 @@ func _point_touches_shape(shape: Shape3D, local: Vector3, shape_scale: Vector3, 
 		return local.length() <= radius + margin
 	return false
 
+## La capsula del jugador, para medir las cajas contra el CUERPO y no contra el punto de sus pies.
+## Vive aca y no en la base porque la base ya no mide nada contra el jugador: su alcance es el del
+## brazo. Las cajas de esta pieza no son alcance, son el LADO por el que entras.
+## ponytail: si no es una capsula devuelve null y `_touches_area` cae a la fisica.
+var _player_capsule_node: CollisionShape3D
+
+func _player_capsule() -> CollisionShape3D:
+	if is_instance_valid(_player_capsule_node):
+		return _player_capsule_node
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return null
+	var shape := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape == null or not shape.shape is CapsuleShape3D:
+		return null
+	_player_capsule_node = shape
+	return shape
+
 ## El cuerpo del jugador, para preguntarle a las cajas si lo tocan. Sale del grupo porque
 ## `can_interact` no recibe nada: el alcance de esta pieza se resuelve entero de este lado.
 func _player_body() -> Node3D:
