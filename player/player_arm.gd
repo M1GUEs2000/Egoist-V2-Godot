@@ -217,7 +217,6 @@ func _setup_lock_cone() -> void:
 	_lock_cone.material_override = material
 	_lock_cone.visible = false
 	add_child(_lock_cone)
-	_lock_cone.global_position = Vector3.ZERO
 
 ## Redibuja el abanico. Sale del MISMO forward y los MISMOS knobs que usa la seleccion, asi que lo
 ## que se ve dibujado es literalmente lo que el lock-on mide — si el cono miente, es un bug del cono.
@@ -232,6 +231,10 @@ func _update_lock_cone() -> void:
 	if forward.length_squared() < 0.0001:
 		return
 	forward = forward.normalized()
+	# Los vertices se escriben en coordenadas de MUNDO, asi que el nodo tiene que estar clavado en el
+	# origen. Se reafirma cada frame y no una vez al crearlo: PlayerArm es un Node pelado y el
+	# transform de un hijo Node3D suyo no siempre esta resuelto todavia cuando corre `_ready`.
+	_lock_cone.global_position = Vector3.ZERO
 	var mesh := _lock_cone.mesh as ImmediateMesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
