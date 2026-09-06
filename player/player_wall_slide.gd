@@ -41,6 +41,22 @@ var contact_normal := Vector3.ZERO
 var is_impulsing: bool:
 	get:
 		return phase == Phase.IMPULSING
+## True cuando el muro esta RINDIENDO DE MAS: impulsando por una superficie, o deslizando con el
+## sprint puesto. Es la condicion que le agranda el alcance al Brazo y le acelera la cuerda (ver
+## ArmTuning `wall_boost_bonus_percent`), y la que pinta de verde su volumen de debug.
+##
+## Las dos cosas cuentan lo mismo desde el punto de vista del Brazo: venis LANZADO, tenes menos
+## tiempo para elegir a que engancharte y menos todavia para que la cuerda llegue. Por eso es una
+## sola condicion y no dos casos con numeros propios.
+##
+## Implica `is_sliding` a proposito: despegado del muro no hay nada que potenciar, y sin esa base el
+## salto del columpio (que deja la maquinaria viva pero ya te tiene en el aire) seguiria contando.
+var is_boosted: bool:
+	get:
+		if not is_sliding or _body == null:
+			return false
+		return is_impulsing or _body.sprint.level > 0.0
+
 ## True mientras el columpio al filo esté vivo. Solo lectura: quien lo mira es el que decide NO
 ## cortar el slide por el entorno (ver update_after_move y el aterrizaje en Player).
 var is_ledge_swinging: bool:

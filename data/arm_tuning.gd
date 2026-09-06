@@ -75,6 +75,17 @@ class_name ArmTuning extends Resource
 @export var debug_lock_cone := false
 
 @export_group("Ledges: lock-on en pared")
+## Cuanto RINDE DE MAS el brazo mientras el muro te empuja: impulsando por una WallImpulseSurface, o
+## deslizando con el sprint puesto (ver PlayerWallSlide.is_boosted). Se le suma a TRES cosas a la vez:
+## el alcance del volumen de pared, la velocidad de la cuerda y su aceleracion.
+##
+## Es un solo knob y no tres porque las tres cuentan lo mismo: viniendo lanzado tenes menos tiempo
+## para elegir y menos todavia para que la cuerda llegue, asi que el brazo tiene que estirarse y
+## salir mas rapido en la misma proporcion. Si alguna vez hace falta separarlas, se separan.
+##
+## Con el volumen de debug prendido (`debug_wall_lock_dome`) la semiesfera se pinta VERDE mientras
+## el bono esta activo, asi se ve cuando entra sin tener que adivinarlo.
+@export_range(0.0, 200.0, 5.0, "suffix:%") var wall_boost_bonus_percent := 50.0
 ## Alcance 3D del volumen que busca filos MIENTRAS DESLIZAS una pared. Es propio: pegado al muro el
 ## brazo alcanza distinto que corriendo por el piso, y atarlos hacia que tunear uno rompiera el otro.
 @export_range(0.5, 12.0, 0.1) var wall_ledge_lock_max_range := 4.0
@@ -93,6 +104,14 @@ class_name ArmTuning extends Resource
 ## justo encima pierde contra el que tenes en diagonal al frente. No cambia QUE filos entran —eso lo
 ## deciden las aperturas—, solo cual gana.
 @export_range(0.1, 6.0, 0.1) var wall_ledge_lock_vertical_bias := 1.0
+
+## Lo que multiplica al alcance de pared y a la cuerda cuando el muro esta rindiendo de mas. 1.0
+## cuando no. Vive aca y no en cada llamador para que las tres cuentas salgan del MISMO numero.
+func wall_boost_scale(boosted: bool) -> float:
+	if not boosted:
+		return 1.0
+	return 1.0 + maxf(0.0, wall_boost_bonus_percent) * 0.01
+
 ## Rayos a lo ANCHO del volumen de pared. Ojo que lo que encuentra filos no es la apertura sino la
 ## DENSIDAD: estos rayos se reparten sobre toda la apertura, asi que al abrirla hay que subirlos o
 ## los filos angostos se cuelan entre dos rayos y abrir el volumen termina detectando menos.

@@ -53,11 +53,17 @@ var _lock_cone: MeshInstance3D
 ## Semiesfera de debug del lock-on de PARED, en azul. Es el volumen que manda mientras deslizas, con
 ## su alcance y su apertura propios (ver ArmTuning "Ledges: lock-on en pared").
 var _wall_dome: MeshInstance3D
+## El material del domo, para poder recolorearlo por frame sin rearmarlo.
+var _wall_dome_material: StandardMaterial3D
 
-## Azul del volumen de pared. Vive aca y no en World porque es exclusivo de esta ayuda de tuning: no
-## lo usa ninguna pieza del juego, a diferencia del fucsia del Brazo.
+## Azul del volumen de pared, y el VERDE con el que se pinta cuando el muro esta rindiendo de mas
+## (ver PlayerWallSlide.is_boosted): asi se ve de un vistazo cuando el bono esta entrando y cuanto
+## crecio el alcance. Viven aca y no en World porque son exclusivos de esta ayuda de tuning: no los
+## usa ninguna pieza del juego, a diferencia del fucsia del Brazo.
 const DOME_COLOR := Color(0.2, 0.55, 1.0)
 const DOME_EMISSION := Color(0.1, 0.35, 0.85)
+const DOME_BOOST_COLOR := Color(0.25, 1.0, 0.4)
+const DOME_BOOST_EMISSION := Color(0.1, 0.7, 0.25)
 
 ## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
@@ -244,13 +250,13 @@ func _setup_lock_cone() -> void:
 	_wall_dome.top_level = true
 	_wall_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wall_dome.mesh = ImmediateMesh.new()
-	var dome_material := StandardMaterial3D.new()
-	dome_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dome_material.albedo_color = DOME_COLOR
-	dome_material.emission_enabled = true
-	dome_material.emission = DOME_EMISSION
-	dome_material.no_depth_test = true
-	_wall_dome.material_override = dome_material
+	_wall_dome_material = StandardMaterial3D.new()
+	_wall_dome_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wall_dome_material.albedo_color = DOME_COLOR
+	_wall_dome_material.emission_enabled = true
+	_wall_dome_material.emission = DOME_EMISSION
+	_wall_dome_material.no_depth_test = true
+	_wall_dome.material_override = _wall_dome_material
 	_wall_dome.visible = false
 	add_child(_wall_dome)
 
@@ -343,7 +349,12 @@ func _draw_wall_dome() -> void:
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	var origin := _tether_origin()
-	var reach := tuning.wall_ledge_lock_max_range
+	# Verde y mas grande mientras el muro rinde de mas, con el MISMO factor que usa la seleccion: lo
+	# que se ve es el volumen que de verdad esta midiendo.
+	var boosted := _player.wall_slide.is_boosted
+	_wall_dome_material.albedo_color = DOME_BOOST_COLOR if boosted else DOME_COLOR
+	_wall_dome_material.emission = DOME_BOOST_EMISSION if boosted else DOME_EMISSION
+	var reach := tuning.wall_ledge_lock_max_range * tuning.wall_boost_scale(boosted)
 	var half := tuning.wall_ledge_lock_half_angle
 	var vertical := tuning.wall_ledge_lock_vertical_half_angle
 
@@ -610,6 +621,8 @@ func _nearest_interactable() -> ArmInteractable:
 	# mide en planta, asi que la mira inclinada da la misma sombra que el forward.
 	var on_wall := _player.wall_slide.is_sliding
 	var reach: float = tuning.wall_ledge_lock_max_range if on_wall else tuning.ledge_lock_max_range
+	# Con el muro empujando el volumen se estira, igual que para los filos.
+	reach *= tuning.wall_boost_scale(_player.wall_slide.is_boosted)
 	var half_angle: float = tuning.wall_ledge_lock_half_angle if on_wall \
 			else tuning.ledge_lock_half_angle
 	var best: ArmInteractable = null

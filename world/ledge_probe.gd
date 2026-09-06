@@ -116,6 +116,9 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	var half_angle: float = tuning.wall_ledge_lock_half_angle if on_wall \
 			else tuning.ledge_lock_half_angle
 	var reach: float = tuning.wall_ledge_lock_max_range if on_wall else tuning.ledge_lock_max_range
+	# Y con el muro empujando el volumen se estira: venis lanzado y el filo que servia ya te quedo
+	# atras para cuando lo tenes a tiro (ver PlayerWallSlide.is_boosted).
+	reach *= tuning.wall_boost_scale(player.wall_slide.is_boosted)
 	var vertical_half: float = tuning.wall_ledge_lock_vertical_half_angle
 	var feet := player.global_position
 	var grounded := player.air_state != Player.AirState.AIRBORNE

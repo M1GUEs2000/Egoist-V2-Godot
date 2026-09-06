@@ -104,9 +104,33 @@ las aperturas—, solo cual gana.
 > `wall_ledge_lock_half_angle` pide mover `wall_ledge_scan_rays` con el. Referencia: el cono normal
 > barre con un rayo cada 9 grados. El costo es el producto ancho x alto.
 
+### Con el muro empujando, el brazo rinde mas
+
+Mientras el muro te esta LANZANDO —impulsando por una `WallImpulseSurface`, o deslizando con el
+sprint puesto— el Brazo se estira. `PlayerWallSlide.is_boosted` es la condicion, y
+`wall_boost_bonus_percent` (50% por default) le entra a **tres cosas a la vez**:
+
+- el **alcance** de la semiesfera de pared, tanto para filos como para [[brazo-interactuables|interactuables]];
+- la **velocidad** de la cuerda;
+- su **aceleracion**.
+
+Las tres cuentan lo mismo desde el lado del jugador: venis lanzado, tenes menos tiempo para elegir a
+que engancharte y menos todavia para que la cuerda llegue. Por eso es **un solo knob** y no tres con
+numeros propios, y por eso las dos situaciones (impulso y sprint) son una sola condicion.
+
+`is_boosted` implica estar deslizando: despegado del muro no hay nada que potenciar, y sin esa base
+el salto del columpio —que deja la maquinaria viva pero ya te tiene en el aire— seguiria contando.
+
+> [!note] El bono de la cuerda se CONGELA al lanzarla
+> `_reach_boost` se captura en `_begin_reach` y no se recalcula. La cuerda salio rapida, llega
+> rapida: recalcularla la haria frenar en pleno vuelo al despegarte del muro, justo cuando el
+> jugador ya no puede hacer nada al respecto.
+
 `debug_wall_lock_dome` dibuja la semiesfera en azul y `debug_lock_cone` el cono en fucsia, los dos
-con sus aperturas y su alcance. El de pared se ve **siempre**, tambien fuera del slide, para poder
-tunearlo sin estar pegado a un muro; ojo entonces con que solo MIDE deslizando.
+con sus aperturas y su alcance. La semiesfera se pinta **VERDE** mientras el bono esta activo, y con
+el alcance ya multiplicado: lo que se ve es el volumen que de verdad esta midiendo. El de pared se ve
+**siempre**, tambien fuera del slide, para poder tunearlo sin estar pegado a un muro; ojo entonces
+con que solo MIDE deslizando.
 
 ## Flujo jugable
 
@@ -353,7 +377,7 @@ Todo vive en `ArmTuning`, en estos grupos:
 | Grupo | Que decide |
 |---|---|
 | Ledges: lock-on | Rango de 3 m, conos, rayos del abanico, tamaño/brillo/offset del circulo. |
-| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), el sesgo vertical del desempate, los rayos de sus dos ejes y el dibujo azul. Ver [[#El cono normal y la semiesfera de pared]]. |
+| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), el sesgo vertical del desempate, los rayos de sus dos ejes, el bono con el muro empujando (`wall_boost_bonus_percent`) y el dibujo azul/verde. Ver [[#El cono normal y la semiesfera de pared]]. |
 | Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
 | Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo y gravedad del arco hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
 | Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |

@@ -133,6 +133,10 @@ var _reach_speed := 0.0
 ## del filo alargara el vuelo para siempre.
 var _reach_travelled := 0.0
 var _reach_distance := 0.0
+## Cuanto rinde de mas esta cuerda por haber salido con el muro empujando. Se CONGELA al lanzarla y
+## no se recalcula: la cuerda salio rapida, llega rapida. Recalcularla la haria frenar en el aire al
+## despegarte del muro, justo cuando ya no podes hacer nada al respecto.
+var _reach_boost := 1.0
 
 var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
@@ -311,7 +315,8 @@ func start_interactable_reach(interactable: ArmInteractable) -> void:
 
 func _begin_reach() -> void:
 	var tuning: ArmTuning = _player.arm.tuning
-	_reach_speed = maxf(0.0, tuning.ledge_reach_speed)
+	_reach_boost = tuning.wall_boost_scale(_player.wall_slide.is_boosted)
+	_reach_speed = maxf(0.0, tuning.ledge_reach_speed) * _reach_boost
 	_reach_travelled = 0.0
 	_reach_distance = _tether_anchor_on_player().distance_to(_reach_target_position())
 	if _player.is_airborne():
@@ -355,7 +360,7 @@ func tick_reach(delta: float) -> void:
 		_clear_reach()
 		return
 	var tuning: ArmTuning = _player.arm.tuning
-	_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * delta
+	_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * delta
 	_reach_travelled += _reach_speed * delta
 	if _reach_travelled < _reach_distance:
 		return
@@ -384,6 +389,7 @@ func _clear_reach() -> void:
 	_reach_speed = 0.0
 	_reach_travelled = 0.0
 	_reach_distance = 0.0
+	_reach_boost = 1.0
 
 ## Engancha el punto mas cercano del tramo y viaja rapido hasta la pose de cuelgue. Desde ahi el
 ## stick recorre el eje del ledge; PlayerArmGrab sigue siendo autoridad total igual que hang/orbit.
