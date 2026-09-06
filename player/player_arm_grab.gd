@@ -409,9 +409,7 @@ func grab_ledge(ledge: LedgeProbe) -> void:
 		_snap_velocity = to_ledge.normalized() * _snap_speed
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
-## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
-## de llamar a orbit(), para saber cuanto le falta girar hasta su direccion de salida
-## (ver ArmCurvePrism): las dos cuentas tienen que salir de la MISMA base o no coinciden.
+## parado, sin saltos al enganchar) y `v` la completa.
 static func plane_basis(axis: Vector3, center: Vector3, from: Vector3) -> Array[Vector3]:
 	var normalized_axis := axis.normalized()
 	var radial := from - center

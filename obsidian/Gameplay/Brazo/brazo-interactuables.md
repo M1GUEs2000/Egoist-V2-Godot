@@ -69,10 +69,9 @@ que le permite a un dueño apagar un interactuable entero con solo esconderlo, s
 escena — asi lo usa la [[Plataformas Moviles|plataforma movil]] con el interruptor que trae pegado.
 
 > [!note] La esquina tampoco es una excepcion
-> `ArmCurvePrism` pasa por el mismo lock-on que el resto. Sus **cajas de entrada** siguen ahi, pero
-> ya no deciden si la alcanzas sino por que **LADO** la recorres (`_entry_side`), que es lo que
-> siempre fueron en realidad: el color de cada caja es el de la flecha de su punta. Si no estas en
-> ninguna caja, el lado sale de la punta mas cercana, que es de donde venis.
+> `ArmCurvePrism` pasa por el mismo lock-on que el resto. Por que **LADO** la recorres lo decide
+> de que **cara** te agarraste (`_entry_side`), que es geometria de la propia pieza y no algo que
+> haya que colocar por instancia.
 
 ## La cuerda viaja hasta el objeto
 
@@ -156,7 +155,7 @@ Lo dispara `PlayerArm`, **no** el `ArmInteractable`. El aviso es del BRAZO —di
 | `ArmInteractable` | Base generica. Sola en escena es el bloque de prueba: solo el fogonazo. | libre |
 | `ArmGrabPoint` | Cilindro de pared del que te colgas quieto. | 1 m |
 | `ArmSpinBar` | Tubo de puntas **negras**: vueltas de gimnasta. | 4 m |
-| `ArmCurvePrism` | **Prisma**: esquina con trayectoria fija. | sus cajas de entrada, no el radio |
+| `ArmCurvePrism` | **Prisma**: esquina con trayectoria fija. | el del brazo; la cara elige el lado |
 
 El primer consumidor real de `interacted` es la [[Plataformas Moviles|plataforma movil]]: con
 `needs_activation` se queda quieta hasta que el Brazo usa su interruptor, que puede ser uno externo
@@ -244,7 +243,7 @@ Esto vale solo para el **cuelgue**. La orbita gira contra un eje resuelto al eng
 
 De estos dos te agarras del **largo**: el punto de sujecion es la proyeccion del jugador sobre el eje, clampeada a las puntas, asi que agarrarlo cerca de una punta o del medio no es lo mismo. El largo de la pieza es su **eje X local**, y `bar_length` lo manda entero: hasta donde se puede agarrar **y el mesh**, que se estira con el. Lo que se agarra es siempre lo que se ve — antes el mesh era aparte y cada instancia estirada pedia corregir `bar_length` a ojo.
 
-`bar_length` se mide en **metros del mundo**, asi que escalar la pieza desde el nivel no la desincroniza: el mesh se compensa y sigue midiendo lo que mide el agarre. Los meshes se declaran de **un metro** en su eje del largo (el cilindro del tubo, el prisma de la esquina), y `ArmBar` resuelve por orientacion cual de los tres ejes locales es ese. Las **cajas de entrada** del prisma tambien siguen: cada forma del lado se estira hasta medir `bar_length` a lo largo del eje, asi que alargar el prisma ensancha por donde se entra — que aca es lo que decide el alcance, no el radio. Solo se estira ese eje: lo que la caja mide de alto y de fondo sigue siendo tuning propio de cada lado.
+`bar_length` se mide en **metros del mundo**, asi que escalar la pieza desde el nivel no la desincroniza: el mesh se compensa y sigue midiendo lo que mide el agarre. Los meshes se declaran de **un metro** en su eje del largo (el cilindro del tubo, el prisma de la esquina), y `ArmBar` resuelve por orientacion cual de los tres ejes locales es ese.
 
 **El radio de la orbita lo pone tu agarre, no la pieza.** Es tu distancia perpendicular al eje en el instante de enganchar, encerrada entre `min_orbit_radius` y `max_orbit_radius`. Agarrarse a medio metro y agarrarse a cuatro no son la misma vuelta, y enganchar **no te acerca ni te aleja** del eje: el giro arranca donde estabas. Los dos topes existen porque pegado al eje el giro seria infinito, y muy largo barreria terreno que la orbita no chequea. `orbit_radius` ya no decide el recorrido — queda como referencia del preview y del lado de entrada.
 
@@ -288,7 +287,18 @@ La orientacion se lee asi:
 | **Salida** | la cara **-Z local** del nodo |
 | **Entrada** | esa direccion rotada `sweep_degrees` hacia atras — con los 90 de default, entras perpendicular a como salis |
 
-`sweep_degrees` mueve la ENTRADA, nunca la salida — y ademas es el umbral por debajo del cual el presupuesto de angulo se completa con una vuelta entera (ver mas abajo).
+`sweep_degrees` mueve la ENTRADA, nunca la salida — y **es el recorrido entero**, siempre.
+
+### Siempre es una esquina
+
+El presupuesto de angulo es `sweep_degrees` y nada mas, arrancando donde te agarraste. **Doblar es doblar**: no hay caso en el que la pieza te haga dar una vuelta.
+
+Lo que no se negocia es **cuanto giras**, no donde terminas — eso sale de donde entraste mas el barrido. La esquina es el gesto, no un riel que te acomoda.
+
+> [!warning] Las vueltas de 360 que se sacaron
+> El presupuesto era "lo que falte hasta el radial de salida de tu lado", y de ahi salian vueltas completas por **dos** caminos. Medido en el sentido del giro, engancharse apenas **pasado** la salida son casi 360 grados. Y encima habia un `+= TAU` explicito para cuando te agarrabas en linea con ella —pensado para el wall slide que baja por la misma pared donde termina el prisma— que convertia el codo en una vuelta entera a proposito.
+>
+> Las dos daban vueltas donde el jugador esperaba un codo. El precio de sacarlas es que la pieza ya no garantiza la direccion exacta en la que te suelta, y esta bien pagado.
 
 El ritmo sale de **lo rapido que llegas**, entre `curve_speed_min` y `curve_speed_max`, igual que la velocidad de salida. Se declara en **metros por segundo, no en grados**: el prisma saca los grados dividiendo por el radio de tu agarre, y el radio entra ahi y en ningun otro lado. En grados, agarrarse en el borde de la caja recorria un arco tres veces mas largo en el mismo tiempo — quedarse **quieto** y enganchar de lejos te disparaba a 50 m/s. Medido en metros, agarrarse lejos solo compra **recorrido**: el arco es mas ancho y por eso **tarda** mas, pero se viaja igual de rapido que pegado a la pieza. Como `orbit_radius_for` nunca baja de `min_orbit_radius`, el giro tampoco se dispara pegado al eje.
 
@@ -312,10 +322,7 @@ El preview dibuja la **trayectoria exacta**: el arco del codo en blanco y, en ca
 Deslizando una pared (ver [[Wall Slide y Wall Jump]]) el tap ejecuta la esquina **igual que desde el piso**: no hay un modo aparte. Lo que cambia es lo que ya cambia siempre — el radio sale de donde te agarraste — mas dos cosas propias del muro:
 
 - **Rebote de wall slide.** Enganchar desde un slide dispara el golpe visual del wall jump hacia afuera de la pared (`Player.spawn_traversal_bounce_vfx`) y corta el slide. **El impulso no se toca**: el recorrido sigue siendo el de la pieza, lo unico que se agrega es que se LEA como que rebotaste el muro. El arco ya te despega solo.
-- **Vuelta extra si venis en linea con la salida.** Bajando por la MISMA pared donde termina el prisma, tu radial ya es el de salida y el presupuesto de angulo daria casi cero: sin arco que gastar, la pieza te escupiria en una recta pegada al muro. Cuando el presupuesto sale menor que `sweep_degrees` se le suma una vuelta entera, asi que el codo te despega perpendicular, barre ancho y recien ahi te suelta.
-  **Menos pegado al prisma**: por dentro de `min_orbit_radius` no hay vuelta que valga la pena — de tan cerca ya estas practicamente en la salida — y la pieza vuelve a lo de siempre, te lleva a su radio y te manda por lo que quede.
-
-Para que se pueda pedir, las **cajas de entrada tienen que cubrir el tramo de pared** por el que se desliza, no solo la boca del codo. Varias cajas por lado es lo normal.
+- **El barrido es el mismo.** Bajando por la MISMA pared donde termina el prisma tambien te toca la esquina completa, no un recorte: `sweep_degrees` no depende de con que angulo llegaste.
 
 > [!warning] La cuerda no existe
 > Esta nota describia una **cuerda**: el tap desde un wall slide tendia un riel hacia el prisma, el salto elegia el radio y todo eso tenia su propio `tether_max_radius`. **Nunca se construyo** — `PlayerArmGrab` solo tiene cuelgue y orbita, y no hay ningun `tether_*` en el codigo del Brazo. Lo que si quedo es la mitad que importaba, y para todos los agarres: el radio lo pone tu enganche, no la pieza.
