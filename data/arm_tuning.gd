@@ -87,6 +87,12 @@ class_name ArmTuning extends Resource
 ## pasa de 90, asi que puede llegar hasta lo que tenes justo arriba o justo abajo y mas atras.
 ## Junto con la apertura horizontal en 90 las dos dan la semiesfera de adelante.
 @export_range(1.0, 180.0, 1.0) var wall_ledge_lock_vertical_half_angle := 90.0
+## Cuanto pesa la ALTURA al elegir entre dos filos que entran los dos en el volumen. El ganador es
+## el mas alineado con tu rumbo, y esto multiplica lo que un candidato se aparta hacia arriba o hacia
+## abajo antes de medir: en 1 pesa igual que apartarse a los costados, y subiendolo el que tenes
+## justo encima pierde contra el que tenes en diagonal al frente. No cambia QUE filos entran —eso lo
+## deciden las aperturas—, solo cual gana.
+@export_range(0.1, 6.0, 0.1) var wall_ledge_lock_vertical_bias := 1.0
 ## Rayos a lo ANCHO del volumen de pared. Ojo que lo que encuentra filos no es la apertura sino la
 ## DENSIDAD: estos rayos se reparten sobre toda la apertura, asi que al abrirla hay que subirlos o
 ## los filos angostos se cuelan entre dos rayos y abrir el volumen termina detectando menos.

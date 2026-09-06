@@ -602,6 +602,16 @@ func _nearest_interactable() -> ArmInteractable:
 	if forward.length_squared() < 0.0001:
 		return null
 	forward = forward.normalized()
+	# Deslizando manda el volumen de PARED, igual que con los filos: su alcance y su apertura. Pegado
+	# al muro el brazo llega distinto, y dejar los objetos con el cono de a pie hacia que un agarre
+	# que la camara ya te esta mostrando no respondiera hasta tenerlo a tres metros.
+	#
+	# La apertura VERTICAL no entra: los objetos siguen sin cono vertical (ver abajo). Y el angulo se
+	# mide en planta, asi que la mira inclinada da la misma sombra que el forward.
+	var on_wall := _player.wall_slide.is_sliding
+	var reach: float = tuning.wall_ledge_lock_max_range if on_wall else tuning.ledge_lock_max_range
+	var half_angle: float = tuning.wall_ledge_lock_half_angle if on_wall \
+			else tuning.ledge_lock_half_angle
 	var best: ArmInteractable = null
 	var best_angle := INF
 	for node in get_tree().get_nodes_in_group("arm_interactable"):
@@ -618,10 +628,10 @@ func _nearest_interactable() -> ArmInteractable:
 		# rango 3D ya se encarga de lo que esta demasiado arriba o abajo.
 		var bounds: AABB = interactable.world_bounds()
 		var closest: Vector3 = interactable.closest_bounds_point(from)
-		if from.distance_to(closest) > tuning.ledge_lock_max_range:
+		if from.distance_to(closest) > reach:
 			continue  # ni el punto mas cercano del cuerpo llega
 		var angle := _bounds_aim_angle(bounds, from, forward)
-		if angle > tuning.ledge_lock_half_angle or angle >= best_angle:
+		if angle > half_angle or angle >= best_angle:
 			continue
 		best = interactable
 		best_angle = angle
@@ -636,30 +646,42 @@ func _nearest_interactable() -> ArmInteractable:
 	return best
 
 ## El angulo horizontal MINIMO desde `from` hasta la caja: lo que hay que mirar para decir si el cono
-## la TOCA. Se prueban las cuatro esquinas en planta y el punto mas cercano — con cajas y barras, que
-## es lo que son estas piezas, ese es el minimo de verdad.
+## la TOCA. Cero significa que la mira la atraviesa.
 ##
-## Antes esto era el angulo al centro menos el que abarcaba una esfera envolvente, y en una pieza
-## larga la esfera es enorme comparada con el grosor: el prisma y la barra giratoria se ofrecian
-## mucho antes de que el cono las rozara.
+## La caja en planta es convexa, asi que desde afuera abarca un ARCO, y ese arco lo definen sus
+## esquinas. Por eso se resuelve por intervalo y no probando puntos sueltos: probar las esquinas y
+## quedarse con la menor da de mas cuando la mira entra por el MEDIO de un lado — ahi ninguna esquina
+## esta alineada, el minimo verdadero es cero y el muestreo devolvia el angulo a la esquina mas
+## proxima. Una barra larga cruzada delante tuyo caia justo en ese caso: el cono la tocaba y no se
+## ofrecia hasta que la tenias bastante mas adentro.
 static func _bounds_aim_angle(bounds: AABB, from: Vector3, forward: Vector3) -> float:
 	var flat_from := Vector2(from.x, from.z)
+	# Parado sobre la caja no hay arco que medir: te responde mires donde mires.
+	if flat_from.x >= bounds.position.x and flat_from.x <= bounds.end.x \
+			and flat_from.y >= bounds.position.z and flat_from.y <= bounds.end.z:
+		return 0.0
 	var flat_forward := Vector2(forward.x, forward.z)
 	var corners: Array[Vector2] = [
 		Vector2(bounds.position.x, bounds.position.z),
 		Vector2(bounds.position.x, bounds.end.z),
 		Vector2(bounds.end.x, bounds.position.z),
 		Vector2(bounds.end.x, bounds.end.z),
-		Vector2(clampf(from.x, bounds.position.x, bounds.end.x),
-				clampf(from.z, bounds.position.z, bounds.end.z)),
 	]
-	var best := INF
+	# Los angulos de las esquinas RESPECTO DE LA MIRA, con signo. Desde afuera la caja abarca menos
+	# de media vuelta, asi que su arco es simplemente [el menor, el mayor].
+	var lowest := INF
+	var highest := -INF
 	for corner in corners:
 		var to := corner - flat_from
 		if to.length_squared() < 0.0001:
-			return 0.0  # parado justo sobre la caja: no hay angulo que medir
-		best = minf(best, absf(rad_to_deg(flat_forward.angle_to(to))))
-	return best
+			return 0.0
+		var signed := rad_to_deg(flat_forward.angle_to(to))
+		lowest = minf(lowest, signed)
+		highest = maxf(highest, signed)
+	# La mira cae dentro del arco: lo atraviesa.
+	if lowest <= 0.0 and highest >= 0.0:
+		return 0.0
+	return minf(absf(lowest), absf(highest))
 
 ## De donde sale la cuerda, en coordenadas de mundo. Es el mismo ancla que dibuja el tether, asi que
 ## el alcance se mide desde donde el jugador VE que nace la cuerda y no desde sus pies.

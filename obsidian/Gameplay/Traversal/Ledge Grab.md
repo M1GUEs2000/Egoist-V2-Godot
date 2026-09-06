@@ -90,6 +90,14 @@ La semiesfera existe porque pegado al muro el rumbo cambia rapido y el filo que 
 muy abierto respecto de donde apuntas. Cada apertura se lee en su propio plano contra la profundidad
 de la mira, que es lo que la deja pasar del cuarto de vuelta.
 
+Y no eligen igual. En el cono gana el mas centrado **en horizontal**; en la pared gana el mas
+alineado con tu rumbo, medido en **3D**. La diferencia importa porque un filo justo encima no se
+aparta nada a los costados: con la medida horizontal da casi cero por mas que este a 90 grados de
+elevacion, y le gana siempre al que tenes en diagonal al frente, que es el que ibas a agarrar.
+`wall_ledge_lock_vertical_bias` estira lo que un candidato se aparta en vertical antes de medir, asi
+que subirlo hunde todavia mas a los de arriba y abajo. No cambia QUE filos entran —eso lo deciden
+las aperturas—, solo cual gana.
+
 > [!important] Lo que encuentra filos es la DENSIDAD, no la apertura
 > Los rayos se reparten sobre TODA la apertura, asi que abrirla sin subir los rayos deja huecos de
 > decenas de grados y termina detectando **menos** que un volumen chico. Mover
@@ -345,7 +353,7 @@ Todo vive en `ArmTuning`, en estos grupos:
 | Grupo | Que decide |
 |---|---|
 | Ledges: lock-on | Rango de 3 m, conos, rayos del abanico, tamaño/brillo/offset del circulo. |
-| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), los rayos de sus dos ejes y el dibujo azul. Ver [[#El cono normal y la semiesfera de pared]]. |
+| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), el sesgo vertical del desempate, los rayos de sus dos ejes y el dibujo azul. Ver [[#El cono normal y la semiesfera de pared]]. |
 | Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
 | Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo y gravedad del arco hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
 | Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |

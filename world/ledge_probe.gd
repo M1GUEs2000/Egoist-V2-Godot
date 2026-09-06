@@ -169,11 +169,20 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 				var lateral := to.dot(side)
 				var vertical := to.dot(up_axis)
 				var depth := to.dot(aim)
-				angle = absf(rad_to_deg(atan2(lateral, depth)))
-				if angle > tuning.wall_ledge_lock_half_angle:
+				if absf(rad_to_deg(atan2(lateral, depth))) > tuning.wall_ledge_lock_half_angle:
 					continue
 				if absf(rad_to_deg(atan2(vertical, depth))) > tuning.wall_ledge_lock_vertical_half_angle:
 					continue
+				# Gana el mas alineado con TU RUMBO, medido en 3D. Rankear por el angulo horizontal
+				# solo —como hace el cono— elige siempre el filo que tenes justo encima: ese no se
+				# aparta nada a los costados, asi que da casi cero por mas que este a 90 grados de
+				# elevacion, y le gana al que tenes en diagonal al frente.
+				#
+				# `wall_ledge_lock_vertical_bias` estira lo que el candidato se aparta en vertical
+				# antes de medir, asi que subirlo hunde todavia mas a los de arriba y abajo.
+				var biased := aim * depth + side * lateral \
+						+ up_axis * (vertical * tuning.wall_ledge_lock_vertical_bias)
+				angle = rad_to_deg(aim.angle_to(biased)) if biased.length_squared() > 0.0001 else 0.0
 			else:
 				# El filo, LEIDO EN EL MARCO DEL CONO: cuanto se va a los costados, cuanto se va arriba o
 				# abajo, y cuanto avanza hacia adelante. Con la mira horizontal esto da exactamente el
