@@ -50,6 +50,14 @@ var _marked_interactable: ArmInteractable
 ## Abanico de debug del cono del lock-on. Se redibuja entero cada frame en vez de cachearse: asi
 ## refleja el tuning en vivo sin tener que invalidar nada cuando movés un angulo en el inspector.
 var _lock_cone: MeshInstance3D
+## Semiesfera de debug del lock-on de PARED, en azul. Es el volumen que manda mientras deslizas, con
+## su alcance y su apertura propios (ver ArmTuning "Ledges: lock-on en pared").
+var _wall_dome: MeshInstance3D
+
+## Azul del volumen de pared. Vive aca y no en World porque es exclusivo de esta ayuda de tuning: no
+## lo usa ninguna pieza del juego, a diferencia del fucsia del Brazo.
+const DOME_COLOR := Color(0.2, 0.55, 1.0)
+const DOME_EMISSION := Color(0.1, 0.35, 0.85)
 
 ## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
@@ -225,17 +233,42 @@ func _setup_lock_cone() -> void:
 	_lock_cone.visible = false
 	add_child(_lock_cone)
 
-## Redibuja el abanico. Sale del MISMO forward y los MISMOS knobs que usa la seleccion, asi que lo
-## que se ve dibujado es literalmente lo que el lock-on mide — si el cono miente, es un bug del cono.
+	# La semiesfera de pared va en su propia malla y su propio color: son dos volumenes distintos, con
+	# knobs distintos, y se prenden por separado. Compartir la malla obligaria a redibujar los dos
+	# juntos y no se podria mirar uno solo.
+	_wall_dome = MeshInstance3D.new()
+	_wall_dome.name = "WallLockDome"
+	_wall_dome.top_level = true
+	_wall_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wall_dome.mesh = ImmediateMesh.new()
+	var dome_material := StandardMaterial3D.new()
+	dome_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dome_material.albedo_color = DOME_COLOR
+	dome_material.emission_enabled = true
+	dome_material.emission = DOME_EMISSION
+	dome_material.no_depth_test = true
+	_wall_dome.material_override = dome_material
+	_wall_dome.visible = false
+	add_child(_wall_dome)
+
+## Redibuja los dos volumenes del lock-on. Cada uno sale de los MISMOS knobs que usa la seleccion,
+## asi que lo dibujado es literalmente lo que se mide — si un volumen miente, es un bug del dibujo.
 func _update_lock_cone() -> void:
+	var on_wall := _player.wall_slide.is_sliding
+	_draw_lock_cone(on_wall)
+	_draw_wall_dome()
+
+## El cono de siempre. Deslizando sigue dibujandose (con su interruptor prendido) porque los
+## INTERACTUABLES lo siguen usando pase lo que pase; los filos, en cambio, ahi pasan a la semiesfera.
+## Por eso en pared se dibuja contra el forward horizontal, que es como los interactuables miden, y
+## fuera de ella contra la mira, que es lo que mide el scan de filos.
+func _draw_lock_cone(on_wall: bool) -> void:
 	if _lock_cone == null:
 		return
 	_lock_cone.visible = tuning.debug_lock_cone
 	if not tuning.debug_lock_cone:
 		return
-	# La MIRA, igual que el scan: deslizando una pared se va hacia abajo, y el cono tiene que bajar
-	# con ella o deja de dibujar lo que el lock-on esta midiendo (ver Player.aim_forward).
-	var forward := _player.aim_forward()
+	var forward := _player.forward() if on_wall else _player.aim_forward()
 	if forward.length_squared() < 0.0001:
 		return
 	forward = forward.normalized()
@@ -277,6 +310,53 @@ func _update_lock_cone() -> void:
 	var vertical := deg_to_rad(tuning.ledge_lock_vertical_half_angle)
 	_add_segment(mesh, origin, origin + forward.rotated(side, vertical) * reach)
 	_add_segment(mesh, origin, origin + forward.rotated(side, -vertical) * reach)
+	mesh.surface_end()
+
+## La semiesfera del lock-on de pared. Se dibuja SIEMPRE que el interruptor este prendido, tambien
+## fuera del slide: es el unico modo de tunear su alcance y sus aperturas sin tener que estar pegado
+## a un muro. Ojo entonces con lo que muestra — el volumen solo MIDE deslizando; en el piso o en el
+## aire los filos siguen saliendo del cono normal.
+##
+## Se dibuja igual de simple que el cono: las DOS aperturas que se miden y nada mas. La de a lo
+## ancho como un abanico alrededor de la vertical de la mira, la de a lo alto como otro abanico de
+## costado. Con las dos en 90 los dos abanicos son medios circulos y entre ellos queda la semiesfera.
+func _draw_wall_dome() -> void:
+	if _wall_dome == null:
+		return
+	_wall_dome.visible = tuning.debug_wall_lock_dome
+	if not _wall_dome.visible:
+		return
+	var aim := _player.aim_forward()
+	if aim.length_squared() < 0.0001:
+		return
+	aim = aim.normalized()
+	var side := aim.cross(Vector3.UP)
+	if side.length_squared() < 0.0001:
+		return
+	side = side.normalized()
+	var up_axis := side.cross(aim).normalized()
+	_wall_dome.global_position = Vector3.ZERO
+	var mesh := _wall_dome.mesh as ImmediateMesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	var origin := _tether_origin()
+	var reach := tuning.wall_ledge_lock_max_range
+	var half := tuning.wall_ledge_lock_half_angle
+	var vertical := tuning.wall_ledge_lock_vertical_half_angle
+
+	# A LO ANCHO: los dos bordes y el arco que los cierra, girando sobre la vertical de la mira.
+	var left := aim.rotated(up_axis, deg_to_rad(half))
+	var right := aim.rotated(up_axis, deg_to_rad(-half))
+	_add_segment(mesh, origin, origin + left * reach)
+	_add_segment(mesh, origin, origin + right * reach)
+	_add_arc(mesh, origin, right, up_axis, half * 2.0, reach)
+
+	# A LO ALTO: lo mismo de costado, girando sobre el lateral. Es el limite que antes no existia.
+	var up := aim.rotated(side, deg_to_rad(vertical))
+	var down := aim.rotated(side, deg_to_rad(-vertical))
+	_add_segment(mesh, origin, origin + up * reach)
+	_add_segment(mesh, origin, origin + down * reach)
+	_add_arc(mesh, origin, down, side, vertical * 2.0, reach)
 	mesh.surface_end()
 
 func _add_segment(mesh: ImmediateMesh, from: Vector3, to: Vector3) -> void:

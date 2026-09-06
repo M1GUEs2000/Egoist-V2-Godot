@@ -141,6 +141,12 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   pared el jugador quedaria fuera del tope con el ancla ya congelada. El foco se resuelve **antes**
   que el yaw de pared, porque el yaw depende de la proximidad; al reves iria un frame atrasado.
   El lock-on sigue teniendo prioridad. *(2026-08-18)*
+  **Este recorrido es solo de camara**: el rig lleva un yaw de CONTROL aparte del suyo
+  (`CameraRig.control_forward`), que se queda en el angulo del carril mientras el foco se desvia. El
+  stick de movimiento se lee contra ese, no contra la orientacion real de la camara — si no, girar
+  hacia el agarre cambiaria lo que significa cada direccion del stick y el jugador se iria girando
+  solo, arrastrando con el la mira del [[Brazo]]. Fuera del encuadre de pared los dos yaws son el
+  mismo. El foco de evento si mueve el control, como cualquier giro normal.
 - **Seguimiento vertical con tope**: la camara sigue al target en Y solo dentro de
   `vertical_follow_limit` metros desde la ultima altura "asentada" (`CameraRig._vertical_anchor`,
   que se re-ancla mientras el target esta dentro del tope). Pasado el tope el jugador sale de cuadro

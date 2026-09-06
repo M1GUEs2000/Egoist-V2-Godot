@@ -20,7 +20,8 @@ Uso del [[Brazo]] fuera del combate o durante plataformeo. Es una herramienta pa
 ## Implementado en Godot
 
 El agarre remoto a bordes se documenta en [[Ledge Grab]]. Entra entre interactuables y bloques
-verdes en la prioridad del tap; usa cono de mirada y un rango 3D fijo de 3 m.
+verdes en la prioridad del tap. Busca dentro de un cono de 3 m hacia donde mira, y **deslizando una
+pared** dentro de un volumen aparte, mas abierto y con su propio alcance.
 
 Esta nota cubre **los bloques de dash verdes**. Los puntos de agarre, tubos y mecanismos fucsia
 tienen su propio nodo: [[brazo-interactuables|Interactuables del Brazo]]. Los dos usos conviven en

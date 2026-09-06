@@ -24,12 +24,11 @@ Ese color es suyo aunque viajen montados sobre otra cosa: `WorldBurnPaint` no vi
 
 ## El alcance es del BRAZO, no del objeto
 
-> [!important] Esto cambio
-> Antes cada instancia declaraba su propia esfera (`interaction_radius`, 1 a 20 m) y el brazo la
-> alcanzaba desde cualquier lado: "un interruptor que pide 20 metros se usa desde 20 metros, mires
-> donde mires". Ya no. **El objeto no tiene alcance propio**: lo pone el lock-on del brazo, el mismo
-> cono y el mismo rango que usan los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`,
-> `ledge_lock_vertical_half_angle`). Ahora hay que **apuntarle**.
+> [!important] Hay que apuntarle
+> **El objeto no tiene alcance propio**: lo pone el lock-on del brazo, con el rango y el cono
+> horizontal de los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`) — y esos knobs, no los
+> del volumen de pared, mande el estado que mande. Sin cono vertical, a diferencia de los filos (ver
+> el final de esta nota).
 
 **Alcanza con TOPARLO.** El cono se mide contra la CAJA del cuerpo y no contra un punto suyo: se
 prende apenas el borde del cono la roza, sin tener que cubrirla entera. El angulo que se compara es
@@ -108,9 +107,11 @@ pelear el z-buffer con la cara que lo sostiene.
 
 ### Ver el cono mientras jugas
 
-`ArmTuning.debug_lock_cone` dibuja el volumen del lock-on en vivo, para tunear `ledge_lock_half_angle` y `ledge_lock_max_range` viendolos en vez de a ciegas. Sale del **mismo forward y los mismos knobs** que usa la seleccion, asi que lo dibujado es literalmente lo que se mide: si el cono miente, es un bug del cono.
+`ArmTuning.debug_lock_cone` dibuja el volumen del lock-on en vivo, para tunear `ledge_lock_half_angle` y `ledge_lock_max_range` viendolos en vez de a ciegas. Sale de los **mismos knobs** que usa la seleccion, asi que lo dibujado es literalmente lo que se mide: si el cono miente, es un bug del cono.
 
-Dibuja tres cosas: el sector **en planta** (los dos bordes y el arco del alcance), los **meridianos** de los bordes y el centro —que muestran que el volumen sube y baja hasta la esfera del rango, porque un interactuable no tiene techo ni piso angular— y las dos rectas del **cono vertical**, que es el limite que si tienen los filos. Entre esas dos rectas vale para todo; por fuera, solo para interactuables.
+Dibuja tres cosas: los dos bordes **a lo ancho** con el arco del alcance que los cierra, los **meridianos** de los bordes y el centro —que muestran que el volumen sube y baja hasta la esfera del rango, porque un interactuable no tiene techo ni piso angular— y las dos rectas del **cono vertical**, que es el limite que si tienen los filos. Entre esas dos rectas vale para todo; por fuera, solo para interactuables.
+
+El cono acompaña a la **mira**, que se inclina con el rumbo; deslizando una pared se dibuja contra el forward horizontal, porque ahi los filos pasan a otro volumen y el cono solo describe interactuables. Ese otro volumen tiene su propio dibujo azul: ver [[Ledge Grab]] > El cono normal y la semiesfera de pared.
 
 Va con `no_depth_test`: un cono que se esconde detras de la pared que estas midiendo no sirve para lo unico que se dibuja.
 

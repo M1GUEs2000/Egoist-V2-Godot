@@ -64,13 +64,48 @@ filo asi no se corrige para que el agarre lo siga: directamente **no es candidat
 El filtro vive en `_resolve_lip`, que es por donde pasan **todos** los caminos: el barrido del
 marcador, el sondeo del columpio y cada paso del shimmy.
 
+## Hacia donde se busca
+
+El barrido no sale del forward del cuerpo sino de la **mira** (`Player.aim_forward`), que se inclina
+con el rumbo: deslizando una pared apunta hacia donde te dirigis de verdad, caida incluida, asi que
+al bajar el volumen baja con vos. El cuerpo no puede inclinarse —la capsula de colision y el
+`Hurtbox` cuelgan de el— y por eso la mira existe aparte: es una direccion, no una rotacion. Fuera
+del slide la mira y el forward son lo mismo.
+
+El volumen se **rota rigido** con ella: se arma un marco pegado a la mira, con su lateral y su
+vertical propios, y tanto los rayos como los filtros se miden ahi. Asi conserva su forma en vez de
+ladearse o angostarse al inclinarse. La banda de altura del filo **viaja con el rayo** —se mide desde
+donde el rayo toco la pared y no desde los pies—, de modo que baja junto con la mira sin ensancharse.
+
+### El cono normal y la semiesfera de pared
+
+Son **dos volumenes distintos**, cada uno con sus knobs en `ArmTuning`:
+
+| | Cuando manda | Forma |
+|---|---|---|
+| **Cono** (`ledge_lock_*`) | En el piso y en el aire. Y **siempre** para los [[brazo-interactuables\|interactuables]]. | Aperturas horizontal y vertical topadas en 90 grados. Abanico de `ledge_scan_rays` en un solo eje, con `ledge_probe_samples` alturas de origen. |
+| **Semiesfera** (`wall_ledge_lock_*`) | Deslizando una pared. | Aperturas que **pasan de 90** y llegan a 180: en 90/90 es todo lo que tenes por delante, mas alla se cierra hacia atras. Abanico en **los dos ejes** (`wall_ledge_scan_rays` x `wall_ledge_scan_rings`) y una sola altura de origen, porque el barrido vertical ya cubre ese trabajo. |
+
+La semiesfera existe porque pegado al muro el rumbo cambia rapido y el filo que queres suele quedar
+muy abierto respecto de donde apuntas. Cada apertura se lee en su propio plano contra la profundidad
+de la mira, que es lo que la deja pasar del cuarto de vuelta.
+
+> [!important] Lo que encuentra filos es la DENSIDAD, no la apertura
+> Los rayos se reparten sobre TODA la apertura, asi que abrirla sin subir los rayos deja huecos de
+> decenas de grados y termina detectando **menos** que un volumen chico. Mover
+> `wall_ledge_lock_half_angle` pide mover `wall_ledge_scan_rays` con el. Referencia: el cono normal
+> barre con un rayo cada 9 grados. El costo es el producto ancho x alto.
+
+`debug_wall_lock_dome` dibuja la semiesfera en azul y `debug_lock_cone` el cono en fucsia, los dos
+con sus aperturas y su alcance. El de pared se ve **siempre**, tambien fuera del slide, para poder
+tunearlo sin estar pegado a un muro; ojo entonces con que solo MIDE deslizando.
+
 ## Flujo jugable
 
 Hay **dos entradas** y dan cosas distintas: desde el aire, el viaje recto de abajo; **desde un wall
 slide, el columpio** (ver [[#Columpio desde el wall slide]]).
 
-1. `PlayerArm` barre el cono de mira con un abanico de `ledge_scan_rays` rayos, a un maximo 3D de
-   3 m, y se queda con el filo mas centrado.
+1. `PlayerArm` barre el volumen que corresponda y se queda con el filo mas centrado.
 2. Un circulo fucsia procedural marca el punto de agarre.
 3. Al pulsar `arm_attack` (L1), `PlayerArmGrab` toma autoridad total y te lleva hasta la pose
    colgada. El `VfxTether` del Brazo une el borde con el torso durante todo el agarre.
@@ -305,11 +340,12 @@ tienen `Mover` y los otros agarres del Brazo.
 
 ## Tuning
 
-Todo vive en `ArmTuning`, en cuatro grupos:
+Todo vive en `ArmTuning`, en estos grupos:
 
 | Grupo | Que decide |
 |---|---|
 | Ledges: lock-on | Rango de 3 m, conos, rayos del abanico, tamaño/brillo/offset del circulo. |
+| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), los rayos de sus dos ejes y el dibujo azul. Ver [[#El cono normal y la semiesfera de pared]]. |
 | Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
 | Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo y gravedad del arco hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
 | Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |

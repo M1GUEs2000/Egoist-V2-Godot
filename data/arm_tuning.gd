@@ -74,6 +74,36 @@ class_name ArmTuning extends Resource
 ## Es una ayuda de tuning, no algo que el jugador tenga que ver.
 @export var debug_lock_cone := false
 
+@export_group("Ledges: lock-on en pared")
+## Alcance 3D del volumen que busca filos MIENTRAS DESLIZAS una pared. Es propio: pegado al muro el
+## brazo alcanza distinto que corriendo por el piso, y atarlos hacia que tunear uno rompiera el otro.
+@export_range(0.5, 12.0, 0.1) var wall_ledge_lock_max_range := 4.0
+## Apertura del volumen de pared respecto de la mira, en grados desde el centro. A diferencia del
+## cono normal esto PASA DE 90: en 90 es una semiesfera exacta (todo lo que tengas por delante del
+## plano de la mira), y hasta 180 es la esfera entera. Deslizando el rumbo cambia rapido y hace
+## falta poder enganchar cosas muy abiertas respecto de donde apuntas.
+@export_range(1.0, 180.0, 1.0) var wall_ledge_lock_half_angle := 90.0
+## Lo mismo pero a lo alto: cuanto se abre el volumen por encima y por debajo de la mira. Tambien
+## pasa de 90, asi que puede llegar hasta lo que tenes justo arriba o justo abajo y mas atras.
+## Junto con la apertura horizontal en 90 las dos dan la semiesfera de adelante.
+@export_range(1.0, 180.0, 1.0) var wall_ledge_lock_vertical_half_angle := 90.0
+## Rayos a lo ANCHO del volumen de pared. Ojo que lo que encuentra filos no es la apertura sino la
+## DENSIDAD: estos rayos se reparten sobre toda la apertura, asi que al abrirla hay que subirlos o
+## los filos angostos se cuelan entre dos rayos y abrir el volumen termina detectando menos.
+## Referencia: el cono normal barre con un rayo cada 9 grados mas o menos.
+@export_range(3, 41, 2) var wall_ledge_scan_rays := 17
+## Rayos a lo ALTO del volumen de pared, repartidos sobre la apertura vertical. Existen porque el
+## abanico de pared barre en los dos ejes; el cono normal cubre la altura de otra forma (muestrea
+## varias alturas de origen, ver `ledge_probe_samples`).
+##
+## El costo es el producto: ancho x alto consultas de fisica por frame.
+@export_range(1, 15, 2) var wall_ledge_scan_rings := 5
+## Dibuja la semiesfera del lock-on de pared mientras jugas, en azul. Solo aparece deslizando, que
+## es cuando ese volumen manda; el cono normal tiene su propio interruptor (`debug_lock_cone`).
+##
+## Es una ayuda de tuning, no algo que el jugador tenga que ver.
+@export var debug_wall_lock_dome := false
+
 @export_group("Ledges: que cuenta como borde")
 ## Altura minima del filo respecto de los pies del jugador. En NEGATIVO la banda baja por debajo
 ## de los pies y se pueden agarrar los filos que quedan abajo, no solo los de arriba. Subilo hacia

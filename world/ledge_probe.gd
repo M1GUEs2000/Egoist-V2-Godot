@@ -108,48 +108,91 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 		return null  # mira a plomo: no hay lateral que definir, ni pared vertical que sondear
 	side = side.normalized()
 	var up_axis := side.cross(aim).normalized()
+	# Deslizando manda un volumen APARTE: una semiesfera con su propio alcance y su propia apertura,
+	# que puede pasar de 90 grados (ver ArmTuning "Ledges: lock-on en pared"). Es otro volumen y no
+	# el cono agrandado porque en la pared el rumbo cambia rapido y el filo que queres suele quedar
+	# muy abierto respecto de donde apuntas. En el resto del juego sigue mandando el cono de siempre.
+	var on_wall := player.wall_slide.is_sliding
+	var half_angle: float = tuning.wall_ledge_lock_half_angle if on_wall \
+			else tuning.ledge_lock_half_angle
+	var reach: float = tuning.wall_ledge_lock_max_range if on_wall else tuning.ledge_lock_max_range
+	var vertical_half: float = tuning.wall_ledge_lock_vertical_half_angle
 	var feet := player.global_position
 	var grounded := player.air_state != Player.AirState.AIRBORNE
 	var best: LedgeProbe = null
 	var best_angle := INF
-	var rays := maxi(1, tuning.ledge_scan_rays)
-	for index in range(rays):
-		# Abanico simetrico: el rayo 0 es el centro, los demas se abren de a pares hacia los lados.
-		# Se abre alrededor de `up_axis`, o sea DENTRO del cono: todos los rayos comparten la
-		# inclinacion de la mira y la separacion entre ellos es exactamente la del tuning.
-		var offset := 0.0
-		if rays > 1:
-			offset = (float(index) / float(rays - 1) * 2.0 - 1.0) * tuning.ledge_lock_half_angle
-		var direction := aim.rotated(up_axis, deg_to_rad(offset))
-		var found := probe_forward(space, feet, direction, tuning, exclude)
-		if found == null:
-			continue
-		# Con los pies en el piso, un filo a tu altura o mas abajo no se ofrece: el brazo lo
-		# resolveria empujandote a cruzarlo (ver PlayerArmGrab._push_toward_ledge) y eso es un gesto
-		# aereo — tirarte de un borde estando parado al lado no es traversal, es caerte. Ni marcador
-		# ni agarre, asi que el filtro va aca y no en el agarre.
-		if grounded and found.is_below(feet.y, tuning):
-			continue
-		var to := found.anchor - feet
-		if to.length_squared() < 0.0001 or to.length() > tuning.ledge_lock_max_range:
-			continue
-		# El filo, LEIDO EN EL MARCO DEL CONO: cuanto se va a los costados, cuanto se va arriba o
-		# abajo, y cuanto avanza hacia adelante. Con la mira horizontal esto da exactamente el angulo
-		# en planta y la elevacion de siempre — el marco colapsa a (derecha, arriba, adelante).
-		var lateral := to.dot(side)
-		var vertical := to.dot(up_axis)
-		var depth := to.dot(aim)
-		if depth <= 0.0:
-			continue  # detras del cono
-		var angle := absf(rad_to_deg(atan2(lateral, depth)))
-		if angle > tuning.ledge_lock_half_angle:
-			continue
-		var vertical_angle := absf(rad_to_deg(atan2(vertical, Vector2(lateral, depth).length())))
-		if vertical_angle > tuning.ledge_lock_vertical_half_angle:
-			continue
-		if angle < best_angle:
-			best = found
-			best_angle = angle
+	# El volumen de pared barre en LOS DOS EJES y con su propia densidad. Es la diferencia que hace
+	# que abrirlo sirva: los rayos se reparten sobre la apertura, asi que un volumen ancho barrido con
+	# los rayos del cono chico deja huecos de decenas de grados y termina encontrando MENOS filos que
+	# el cono. El cono normal se queda con su abanico de un solo eje, que es lo que siempre fue.
+	var rays := maxi(1, tuning.wall_ledge_scan_rays if on_wall else tuning.ledge_scan_rays)
+	var rings := maxi(1, tuning.wall_ledge_scan_rings) if on_wall else 1
+	# En pared el barrido vertical ya cubre las alturas, asi que cada rayo sale de UNA sola altura (el
+	# centro de la banda) en vez de repetirse por cada muestra: si no, el costo seria el producto de
+	# los tres. Fuera de la pared manda `ledge_probe_samples`, como siempre.
+	var samples := 1 if on_wall else 0
+	for ring in range(rings):
+		var pitch_offset := 0.0
+		if rings > 1:
+			pitch_offset = (float(ring) / float(rings - 1) * 2.0 - 1.0) * vertical_half
+		for index in range(rays):
+			# Abanico simetrico: el rayo 0 es el centro, los demas se abren de a pares hacia los
+			# lados. Se abre alrededor de `up_axis`, o sea DENTRO del volumen: todos los rayos
+			# comparten la inclinacion de la mira y la separacion entre ellos es exactamente la del
+			# tuning. Con una apertura mayor a 90 los rayos de los extremos salen hacia atras, que es
+			# justo lo que un volumen asi tiene que barrer.
+			var offset := 0.0
+			if rays > 1:
+				offset = (float(index) / float(rays - 1) * 2.0 - 1.0) * half_angle
+			var direction := aim.rotated(up_axis, deg_to_rad(offset))
+			if not is_zero_approx(pitch_offset):
+				direction = direction.rotated(side, deg_to_rad(pitch_offset))
+			var found := probe_forward(space, feet, direction, tuning, exclude, reach, samples)
+			if found == null:
+				continue
+			# Con los pies en el piso, un filo a tu altura o mas abajo no se ofrece: el brazo lo
+			# resolveria empujandote a cruzarlo (ver PlayerArmGrab._push_toward_ledge) y eso es un gesto
+			# aereo — tirarte de un borde estando parado al lado no es traversal, es caerte. Ni marcador
+			# ni agarre, asi que el filtro va aca y no en el agarre.
+			if grounded and found.is_below(feet.y, tuning):
+				continue
+			var to := found.anchor - feet
+			if to.length_squared() < 0.0001 or to.length() > reach:
+				continue
+			var angle := 0.0
+			if on_wall:
+				# El volumen de pared tiene sus DOS aperturas, igual que el cono, pero medidas de una
+				# forma que puede pasar de 90: cada angulo se lee en su propio plano contra la mira
+				# (`atan2` contra la profundidad, no contra la distancia), asi que va de -180 a 180 en vez
+				# de quedar topado en el cuarto de vuelta. Con las dos en 90 esto es exactamente la
+				# semiesfera de adelante.
+				var lateral := to.dot(side)
+				var vertical := to.dot(up_axis)
+				var depth := to.dot(aim)
+				angle = absf(rad_to_deg(atan2(lateral, depth)))
+				if angle > tuning.wall_ledge_lock_half_angle:
+					continue
+				if absf(rad_to_deg(atan2(vertical, depth))) > tuning.wall_ledge_lock_vertical_half_angle:
+					continue
+			else:
+				# El filo, LEIDO EN EL MARCO DEL CONO: cuanto se va a los costados, cuanto se va arriba o
+				# abajo, y cuanto avanza hacia adelante. Con la mira horizontal esto da exactamente el
+				# angulo en planta y la elevacion de siempre — el marco colapsa a (derecha, arriba,
+				# adelante).
+				var lateral := to.dot(side)
+				var vertical := to.dot(up_axis)
+				var depth := to.dot(aim)
+				if depth <= 0.0:
+					continue  # detras del cono
+				angle = absf(rad_to_deg(atan2(lateral, depth)))
+				if angle > tuning.ledge_lock_half_angle:
+					continue
+				var vertical_angle := absf(rad_to_deg(atan2(vertical, Vector2(lateral, depth).length())))
+				if vertical_angle > tuning.ledge_lock_vertical_half_angle:
+					continue
+			if angle < best_angle:
+				best = found
+				best_angle = angle
 	return best
 
 ## Busca un filo mirando hacia `direction` desde los pies. Muestrea varias alturas porque un solo
@@ -160,15 +203,27 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 ## pies. Con la mira horizontal el rayo no sube ni baja y la banda es la de siempre; con la mira
 ## inclinada baja junto con él, que es lo que deja alcanzar un filo por debajo tuyo sin ensanchar la
 ## banda ni deformar el alcance.
+##
+## `reach` es el largo de los rayos. Se pasa desde afuera porque el alcance depende del volumen que
+## esta mandando (el cono normal o la semiesfera de pared, ver `scan`); en 0 cae al del cono normal.
+##
+## `samples` son las alturas de origen a probar; en 0 manda `ledge_probe_samples`. El volumen de
+## pared pasa 1 porque su abanico ya barre en vertical: repetir cada rayo por cada altura haria que
+## el costo fuera el producto de los tres numeros.
 static func probe_forward(space: PhysicsDirectSpaceState3D, feet: Vector3, direction: Vector3,
-		tuning: ArmTuning, exclude: Array[RID]) -> LedgeProbe:
-	var samples := maxi(1, tuning.ledge_probe_samples)
+		tuning: ArmTuning, exclude: Array[RID], reach := 0.0, samples := 0) -> LedgeProbe:
+	if reach <= 0.0:
+		reach = tuning.ledge_lock_max_range
+	if samples <= 0:
+		samples = tuning.ledge_probe_samples
+	samples = maxi(1, samples)
 	for index in range(samples):
-		var weight := float(index) / float(maxi(1, samples - 1)) if samples > 1 else 0.0
+		# Con una sola muestra se sale del MEDIO de la banda y no de su piso: es la altura que mejor
+		# representa "de donde sale el brazo" cuando no hay barrido de alturas que hacer.
+		var weight := float(index) / float(maxi(1, samples - 1)) if samples > 1 else 0.5
 		var height: float = lerpf(tuning.ledge_probe_min_height, tuning.ledge_probe_max_height, weight)
 		var origin := feet + Vector3.UP * height
-		var hit := space.intersect_ray(_ray(origin, origin + direction * tuning.ledge_lock_max_range,
-				exclude))
+		var hit := space.intersect_ray(_ray(origin, origin + direction * reach, exclude))
 		if hit.is_empty():
 			continue
 		# Cuanto bajo (o subio) el rayo hasta tocar la pared. Es 0 exacto con la mira horizontal, asi

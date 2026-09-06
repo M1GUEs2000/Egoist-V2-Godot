@@ -47,6 +47,28 @@ Los dos extremos salen de **rangos**, y el punto dentro del rango lo elige un so
 
 *(2026-08-17)*
 
+## El encare lo dicta el rumbo
+
+Pegado al muro el stick **no gira al jugador**: el encare sale de hacia donde te dirigis de verdad —
+el rumbo por su rapidez, con la caida acumulada sumada, asi que se va acomodando solo a medida que la
+fase 2 se come la trepada. En el carril de [[#Wall Impulse]] manda el rumbo del riel. Lo unico que el
+stick hace con el encare es lo mismo que hace con el rumbo: elegir el lado y frenar.
+
+Tras el **rebote**, el encare se queda en la direccion del salto mientras dura
+`wall_slide_wall_jump_lock_time`, el mismo lock que corta el input de movimiento. Vale para los dos
+saltos, el de pared y el de un apoyo del Brazo (`launch_from_support`). Terminado el lock, el encare
+vuelve al stick.
+
+El encare sale **horizontal** aunque el rumbo venga inclinado: la capsula de colision y el `Hurtbox`
+cuelgan del cuerpo, y un pitch ahi los acostaria. Cuando el rumbo se va a plomo contra el muro no
+queda componente horizontal y el jugador conserva el lado que llevaba. Lo que si se inclina es la
+**mira** del Brazo, que es una direccion aparte y no rota nada (ver [[Ledge Grab]] > Hacia donde se
+busca).
+
+El maniqui no sigue este encare: durante el slide se acuesta contra la normal de la pared por su
+cuenta (ver [[#Feedback visual]]). El encare es el eje logico — lo que leen el lock-on del [[Brazo]],
+el scan de filos y los movers.
+
 ## Enganche y despegue
 
 - Engancharse requiere estar en el aire + empuje real contra la pared (`wall_slide_min_push_speed`) + pedirlo con el boton (`wall_slide_request_buffer` deja pedirlo un instante antes de llegar). La pared se detecta con las colisiones de `CharacterBody3D` tras `move_and_slide`, filtrando `World.LAYER_WORLD`.
