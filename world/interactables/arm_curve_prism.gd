@@ -8,13 +8,11 @@ class_name ArmCurvePrism extends ArmBar
 ## la tangente y con `exit_speed_*`. Es la unica forma de bajarse antes de tiempo, y cortar a mitad
 ## del arco sale hacia donde ibas — no hacia la salida de la pieza, que todavia no alcanzaste.
 ##
-## SIEMPRE ES UNA ESQUINA. El recorrido es `sweep_degrees` —90 grados por default— y nada mas,
-## arrancando DONDE VOS ENTRAS y con el radio de TU AGARRE (ver `interact`). Doblar es doblar: la
-## pieza nunca te hace dar una vuelta para llegar a una direccion. Lo que no se negocia es CUANTO
-## giras, no donde terminas: eso sale de donde entraste mas el barrido.
-##
-## Por eso sirve para esquinas — una que va de subir a avanzar recto, o de avanzar a bajar — y no
-## para cualquier lado. Se rota el nodo hasta que la curva del preview sea la que necesita el nivel.
+## LA CURVA ES FIJA, PERO EMPIEZA DONDE VOS ENTRAS. El prisma declara el recorrido y la salida, no
+## desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el
+## principio (ver `interact`). Lo unico que no se negocia es donde te suelta. Por eso sirve para
+## esquinas — una que va de subir a avanzar recto, o de avanzar a bajar — y no para cualquier lado.
+## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
 ## EL ALCANCE ES EL DEL BRAZO, como en cualquier interactuable: el mismo cono y rango del lock-on
 ## (`ledge_lock_*`, ver PlayerArm._nearest_interactable).
@@ -152,21 +150,24 @@ func interact(by: Node) -> bool:
 		return true  # el prisma esta orientado de forma degenerada: no hay codo que recorrer
 	var center := grab_center(player.global_position)
 	var side := _entry_side(player.global_position)
-	# SIEMPRE UNA ESQUINA: el recorrido es `sweep_degrees` y nada mas, arrancando donde te agarraste.
-	# Doblar es doblar — no hay caso en el que la pieza te haga dar una vuelta.
-	#
+	var target := exit_radial() if side > 0.0 else entry_radial()
 	# El arco arranca DONDE ESTAS y con el radio de TU AGARRE, y lo MANTIENE: enganchar lejos del eje
-	# da un recorrido ancho, y enganchar pegado uno corto. Lo que ya no depende de donde enganchaste es
-	# CUANTO giras. Sin start_radial ni snap, orbit() arma el plano desde el cuerpo y no te mueve al
-	# enganchar.
+	# da un recorrido ancho que tambien te suelta lejos, y enganchar pegado uno corto que te suelta
+	# cerca. La direccion de salida es la de la pieza; el punto, el tuyo. El presupuesto es todo lo que
+	# falte hasta esa direccion, sin recortarlo a sweep_degrees: enganchar lejos y atras da el arco
+	# amplio, no un viaje a la punta del codo.
+	# Sin start_radial ni snap, orbit() arma el plano desde el cuerpo y no te mueve al enganchar.
+	var remaining := _angle_to_exit(center, player.global_position, target, side)
+	# Agarrarse EN LINEA con la salida (el wall slide que baja por la MISMA pared que termina en el
+	# prisma) deja un presupuesto de casi nada: sin angulo que gastar la pieza te escupe en el acto, en
+	# una recta pegada al muro en vez de doblarte. Ahi el recorrido es la vuelta entera: te despega
+	# perpendicular, barre ancho y recien despues te suelta.
 	#
-	# Antes el presupuesto era "lo que falte hasta el radial de salida de tu lado", y de ahi salian las
-	# vueltas completas por dos caminos: medido en el sentido del giro, engancharse apenas pasado la
-	# salida son casi 360 grados; y encima habia un `+= TAU` explicito para cuando te agarrabas en linea
-	# con ella. El precio de sacarlo es que la pieza ya no garantiza la direccion exacta en la que te
-	# suelta —sale de donde entraste mas el barrido— y eso es lo correcto: la esquina es el gesto, no un
-	# riel que te acomoda.
-	var remaining := deg_to_rad(maxf(1.0, sweep_degrees))
+	# Salvo PEGADO AL PRISMA. Adentro de `min_orbit_radius` no hay arco que valga la pena — una vuelta
+	# entera a un metro del eje es una licuadora, y de tan cerca ya estas practicamente en la salida —
+	# asi que la pieza vuelve a lo de siempre: te lleva a su radio y te manda por lo que quede.
+	if grab_radius(player.global_position) >= min_orbit_radius 			and remaining < deg_to_rad(maxf(1.0, sweep_degrees)):
+		remaining += TAU
 	var ratio := entry_ratio(player.velocity.length())
 	var radius := orbit_radius_for(player.global_position)
 	# De metros por segundo a radianes por segundo: el radio entra ACA y en ningun otro lado. Como
@@ -193,6 +194,20 @@ func _snap_camera_behind(direction: Vector3, seconds: float) -> void:
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig != null:
 		camera_rig.snap_behind(direction, camera_side_offset_degrees, seconds)
+
+## Cuantos radianes le faltan al jugador, desde donde esta parado, hasta el radial de SALIDA de su
+## lado, medidos en el sentido en el que va a girar. Siempre positivo: es un presupuesto, y el signo
+## del giro lo pone `side`.
+##
+## Sale de la MISMA base que despues arma `orbit()` — por eso `plane_basis` es static. Si las dos
+## cuentas no partieran de la misma base, el presupuesto no coincidiria con el recorrido y el prisma
+## soltaria antes o despues de su salida.
+func _angle_to_exit(center: Vector3, from: Vector3, target: Vector3, side: float) -> float:
+	var plane := PlayerArmGrab.plane_basis(axis(), center, from)
+	var angle := atan2(target.dot(plane[1]), target.dot(plane[0]))
+	if side > 0.0:
+		return angle if angle >= 0.0 else angle + TAU
+	return -angle if angle <= 0.0 else TAU - angle
 
 ## De cual de las TRES caras del prisma te agarraste, traducido al sentido en el que vas a recorrer
 ## el codo: +1 sale por -Z (la flecha de adelante), -1 lo recorre al reves y sale por la de atras.
