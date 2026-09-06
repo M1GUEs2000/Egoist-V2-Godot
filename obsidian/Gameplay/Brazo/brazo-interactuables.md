@@ -59,6 +59,19 @@ pared para encender algo del otro lado es peor que no poder usarlo. Se prueba co
 mejor candidato: si queda tapado no hay interactuable, en vez de ir bajando por la lista — con
 objetos sueltos por el nivel, el segundo candidato casi nunca es el que el jugador queria.
 
+El rayo va **hasta el marcador**, que es adonde la cuerda vuela de verdad, y se corta un poco antes
+de tocarlo.
+
+> [!warning] Los agarres metidos en la pared
+> El rayo apuntaba al **centro** del cuerpo y se estiraba hasta tocarlo. Un
+> [[#Agarre de pared — `ArmGrabPoint`|grab point]] sale de un muro con la base adentro: su centro cae del otro lado y la linea choca siempre,
+> asi que el agarre **no se ofrecia nunca** por mas que el cilindro estuviera entero a la vista. Y
+> aunque no lo estuviera, el ultimo tramo raspaba el muro del que sale y lo tapaba su propio soporte.
+>
+> La pregunta correcta es si se puede llegar **a donde el jugador ve el circulo**, no si el centro
+> del nodo esta despejado. Lo que importa es una pared **en el camino**, no la pared en la que el
+> objeto esta apoyado.
+
 El objeto se enciende por estar **marcado** y se apaga del todo mientras corre su
 `interaction_cooldown`, mismo lenguaje visual que el [[Bloques|bloque de traversal]] en su
 `hit_cooldown`. Antes el glow era un gradiente por cercania; con el alcance en un cono la distancia

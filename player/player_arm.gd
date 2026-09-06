@@ -654,7 +654,13 @@ func _nearest_interactable() -> ArmInteractable:
 	# ponytail: solo se prueba el mejor. Si queda tapado no hay interactuable, en vez de ir bajando
 	# por la lista — con objetos sueltos por el nivel el segundo candidato casi nunca es el que el
 	# jugador queria.
-	if best != null and _tether_blocked(from, best.activation_point(), best):
+	#
+	# Se prueba contra el MARCADOR, que es adonde la cuerda va de verdad (ver
+	# PlayerArmGrab._reach_target_position), y no contra el centro del cuerpo. Un grab point sale de
+	# una pared con la base metida adentro: su centro puede quedar del otro lado del muro y la linea
+	# hasta ahi choca siempre, asi que el agarre no se ofrecia nunca aunque el cilindro estuviera
+	# entero a la vista. La pregunta correcta es si se puede llegar a donde el jugador ve el circulo.
+	if best != null and _tether_blocked(from, best.marker_position(from), best):
 		return null
 	return best
 
@@ -701,6 +707,11 @@ static func _bounds_aim_angle(bounds: AABB, from: Vector3, forward: Vector3) -> 
 func _tether_origin() -> Vector3:
 	return _player.global_position + Vector3.UP * tuning.grab_tether_player_offset_y
 
+## Cuanto ANTES del objeto se corta la linea de vision. El punto de llegada esta sobre la SUPERFICIE
+## del cuerpo, y un objeto montado en una pared la toca: sin este margen el ultimo tramo raspa el
+## muro del que sale y el propio soporte lo tapa.
+const TETHER_SIGHT_MARGIN := 0.25
+
 ## Hay mundo solido entre el brazo y el punto. Se excluyen los cuerpos de los que CUELGA el objeto:
 ## un interruptor va montado sobre su plataforma y el marcador le queda pegado, asi que el propio
 ## cuerpo que lo lleva tapaba la linea siempre y el objeto no se ofrecia nunca.
@@ -712,6 +723,13 @@ func _tether_blocked(from: Vector3, to: Vector3, target: Node3D) -> bool:
 		if body != null:
 			exclude.append(body.get_rid())
 		node = node.get_parent()
+	# La linea se corta justo antes de tocar el objeto: lo que interesa es si hay una pared EN EL
+	# CAMINO, no la pared en la que el objeto esta apoyado.
+	var span := to - from
+	var distance := span.length()
+	if distance <= TETHER_SIGHT_MARGIN:
+		return false  # lo tenes encima: no hay tramo donde meter un muro
+	to = from + span / distance * (distance - TETHER_SIGHT_MARGIN)
 	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, exclude)
 	params.hit_back_faces = false
 	return not _player.get_world_3d().direct_space_state.intersect_ray(params).is_empty()
