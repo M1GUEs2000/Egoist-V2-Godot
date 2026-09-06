@@ -26,20 +26,25 @@ Ese color es suyo aunque viajen montados sobre otra cosa: `WorldBurnPaint` no vi
 
 > [!important] Hay que apuntarle
 > **El objeto no tiene alcance propio**: lo pone el lock-on del brazo, con el rango y el cono
-> horizontal de los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`) — y esos knobs, no los
-> del volumen de pared, mande el estado que mande. Sin cono vertical, a diferencia de los filos (ver
-> el final de esta nota).
+> horizontal de los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`). Deslizando una pared
+> pasa a los del volumen de pared (`wall_ledge_lock_max_range`, `wall_ledge_lock_half_angle`), igual
+> que los filos: pegado al muro el brazo llega distinto. La apertura VERTICAL nunca entra — los
+> objetos no tienen cono vertical, a diferencia de los filos (ver el final de esta nota).
 
 **Alcanza con TOPARLO.** El cono se mide contra la CAJA del cuerpo y no contra un punto suyo: se
-prende apenas el borde del cono la roza, sin tener que cubrirla entera. El angulo que se compara es
-el **minimo** desde el jugador a esa caja, probando sus cuatro esquinas en planta y el punto mas
-cercano; parado encima de ella el angulo es cero y siempre entra.
+prende apenas el borde del cono la roza, sin tener que cubrirla entera.
+
+El angulo se resuelve **por arco**: en planta la caja es convexa, asi que desde afuera abarca un
+intervalo angular que definen sus cuatro esquinas. Si la mira cae dentro de ese arco el angulo es
+cero —la atraviesa—, y si no, es lo que falta hasta el borde del arco mas cercano. Parado sobre la
+caja tambien es cero. Probar puntos sueltos en vez del arco da de mas justo cuando la mira entra por
+el MEDIO de un lado: ahi ninguna esquina esta alineada y una pieza larga cruzada delante tuyo pide
+tenerla bastante mas adentro para responder.
 
 > [!warning] Nada de esferas envolventes
-> El primer intento descontaba el angulo que abarcaba una **esfera** envolvente. Con un cubo va
-> bien, pero en una pieza LARGA —el prisma, la barra giratoria— la semidiagonal no tiene nada que
-> ver con el grosor, y esas se ofrecian mucho antes de que el cono las rozara. La caja es la forma
-> real de estas piezas y el minimo sale exacto.
+> Descontar el angulo que abarca una **esfera** envolvente va bien con un cubo, pero en una pieza
+> LARGA —el prisma, la barra giratoria— la semidiagonal no tiene nada que ver con el grosor, y esas
+> se ofrecerian mucho antes de que el cono las roce. La caja es la forma real de estas piezas.
 
 Gana el mas **centrado** respecto de hacia donde mira el jugador, igual que entre filos. Un objeto
 que te queda al costado o detras no responde por cerca que estes, y uno en cooldown no cuenta ni se
@@ -287,13 +292,18 @@ La orientacion se lee asi:
 
 El ritmo sale de **lo rapido que llegas**, entre `curve_speed_min` y `curve_speed_max`, igual que la velocidad de salida. Se declara en **metros por segundo, no en grados**: el prisma saca los grados dividiendo por el radio de tu agarre, y el radio entra ahi y en ningun otro lado. En grados, agarrarse en el borde de la caja recorria un arco tres veces mas largo en el mismo tiempo — quedarse **quieto** y enganchar de lejos te disparaba a 50 m/s. Medido en metros, agarrarse lejos solo compra **recorrido**: el arco es mas ancho y por eso **tarda** mas, pero se viaja igual de rapido que pegado a la pieza. Como `orbit_radius_for` nunca baja de `min_orbit_radius`, el giro tampoco se dispara pegado al eje.
 
-La esquina es de **doble mano**: se recorre en los dos sentidos, y las **cajas de entrada** deciden el **lado** por el que entras — no el alcance, que es el del lock-on del brazo como en cualquier interactuable. Son los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven, se rotan y se escalan a mano en el editor. Si estas en las dos, decide la punta mas cercana. Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
+### La mano la elige la CARA
 
-**Cada lado admite varias cajas**: todo `CollisionShape3D` colgado de esa `Area3D` cuenta y se pinta, asi que un tramo largo o en L se cubre con dos o tres cajas en vez de estirar una sola. Las que trae la escena son dos por lado.
+La esquina es de **doble mano**, y de que lado te lleve lo decide **de que cara del prisma te agarraste**. Nada mas: no hay nada que colocar por instancia.
 
-El test de las cajas es **matematico, no fisico**: la capsula del jugador contra las formas del area, resuelto sobre `global_position` en el mismo frame (cubre caja, cilindro y esfera, y respeta la escala del nodo). `Area3D.overlaps_body` costaba un tick de retraso, y el **enganche asistido del wall slide teletransporta hasta un metro** (`PlayerWallSlide._snap_to_box_wall`): con la lista de la fisica el prisma seguia ubicandote donde estabas antes del tiron y tardaba en responder justo llegando por la pared.
+El prisma es un triangulo, o sea **tres caras largas — la base y las dos iguales** — y esas tres parten el aire a su alrededor **sin huecos ni solapes**. Cada cara igual es un tramo del codo. La **base cae al lado mas cercano** (se parte por su bisectriz), asi que agarrarse por atras siempre responde, y siempre hacia el tramo que tenias mas a mano.
 
-Cada caja se pinta, **solo en el viewport del editor**, del **mismo color que la flecha de su propia punta** (`entry_color_back` / `entry_color_front`): parado en la caja verde entras por la punta verde y salis por la flecha del otro color. Es la forma de armar la esquina sin confundir los lados.
+Se resuelve con una sola pregunta (`_entry_side`): de las dos caras del recorrido, **cual mira mas hacia vos**. Eso reparte las tres solo, para cualquier `sweep_degrees` y con la pieza rotada como sea.
+
+Las caras salen de la **malla** (`_face_normals`), no de `sweep_degrees`: el jugador elige su lado **mirando** la pieza, asi que lo que tiene que mandar es la cara que ve. Las tapas de las puntas se descartan por ser **las unicas dos caras antiparalelas** — se dan la espalda una a la otra, y las tres caras de un triangulo nunca lo son. Es un criterio de la propia malla porque el eje de la barra no sirve para distinguirlas: nada garantiza que el cuerpo entre alineado con el, y en las escenas actuales viene bastante torcido.
+
+> [!warning] Lo que se borro
+> Antes el lado lo decidian dos `Area3D` (`EntryBack` / `EntryFront`) colocadas a ojo por instancia, con su propio estirado en los tres ejes, su pintado en el viewport y un test capsula-contra-forma escrito a mano. **Colocarlas mal era la forma normal de que la esquina respondiera para el lado equivocado**, y la pieza ya tenia la respuesta encima: sus caras. Se fue todo eso, y con el el flag `bidirectional` — un interruptor que anulaba las caras contradice la pieza.
 
 El preview dibuja la **trayectoria exacta**: el arco del codo en blanco y, en cada punta, su tramo recto de salida con la punta de flecha ya coloreada. Se rota el nodo hasta que esa curva sea la esquina que pide el nivel, sin tener que probarla jugando.
 

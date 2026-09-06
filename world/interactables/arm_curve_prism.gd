@@ -15,16 +15,13 @@ class_name ArmCurvePrism extends ArmBar
 ## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
 ## EL ALCANCE ES EL DEL BRAZO, como en cualquier interactuable: el mismo cono y rango del lock-on
-## (`ledge_lock_*`, ver PlayerArm._nearest_interactable). Las CAJAS DE ENTRADA (`EntryBack` y
-## `EntryFront` en la escena) siguen existiendo pero ya no son alcance: deciden por cual de las dos
-## puntas entras, o sea el LADO del recorrido (ver `_entry_side`).
+## (`ledge_lock_*`, ver PlayerArm._nearest_interactable).
 ##
-## La esquina es de DOBLE MANO: se recorre en los dos sentidos, y la caja en la que estas parado es
-## la que decide por cual de las dos puntas entras. Cada caja esta pintada del color de la flecha de
-## SU punta: parado en la caja verde entras por la punta verde y salis por la flecha opuesta.
-##
-## Cada lado admite VARIAS cajas: todo `CollisionShape3D` colgado de esa `Area3D` cuenta, y se pinta.
-## Es la forma de cubrir un tramo largo o en L sin estirar una sola caja gigante.
+## LA ESQUINA ES DE DOBLE MANO Y LA MANO LA ELIGE LA CARA. El prisma tiene tres caras largas —la base
+## y las dos iguales— y esas tres parten el aire a su alrededor sin huecos ni solapes: de la que te
+## agarres decide en que sentido te lleva el codo. Cada cara igual es un tramo; la base cae al lado
+## mas cercano (ver `_entry_side`). No hay nada que colocar por instancia: la pieza ya trae su
+## respuesta encima.
 ##
 ## Como se lee la orientacion:
 ## - El largo del prisma es su eje **X local** (heredado de ArmBar): la curva vive en el plano
@@ -34,20 +31,13 @@ class_name ArmCurvePrism extends ArmBar
 ##   entras perpendicular a como salis: eso es la esquina.
 ##
 ## La flecha del viewport dibuja la CURVA ENTERA — el arco blanco que va a recorrer el jugador y las
-## dos ramas rectas de salida, cada una del color de su caja — asi que muestra la trayectoria exacta
+## dos ramas rectas de salida, cada una del color de su punta — asi que muestra la trayectoria exacta
 ## antes de probarla.
 ##
 ## Lo unico que cambia segun tu velocidad de llegada es con cuanta salis despedido (ver ArmBar:
 ## exit_speed_min/max).
 
 @export_group("Esquina")
-## Si la esquina se recorre en los dos sentidos. Apagarlo la vuelve de una sola mano: se entra
-## siempre por la punta de atras y se sale siempre por -Z, vengas de donde vengas (y la caja de
-## entrada de adelante deja de contar).
-@export var bidirectional := true:
-	set(value):
-		bidirectional = value
-		_queue_arrow_rebuild()
 ## Cuanto barre el codo, en grados. 90 = esquina recta (el caso normal). Cambiarlo mueve la ENTRADA,
 ## nunca la salida: la salida siempre es -Z local.
 @export var sweep_degrees := 90.0:
@@ -68,67 +58,19 @@ class_name ArmCurvePrism extends ArmBar
 ## encuadre bien abierto hacia el lado de la trayectoria de salida.
 @export_range(-89.0, 89.0, 1.0) var camera_side_offset_degrees := 70.0
 
-@export_group("Cajas de entrada")
-## Largo de las cajas de entrada sobre el eje X del prisma, en metros del mundo. 0 = usar
-## `bar_length`, para que por defecto el alcance siga exactamente el largo visible de la pieza.
-## Se puede separar por instancia cuando una esquina necesite una hitbox mas corta o mas larga.
-@export_range(0.0, 100.0, 0.01, "or_greater") var entry_hitbox_length := 0.0:
-	set(value):
-		entry_hitbox_length = maxf(0.0, value)
-		if is_node_ready():
-			_apply_bar_length()
-## Ancho de las cajas de entrada sobre el eje Z local del prisma, en metros del mundo. 0 conserva
-## el ancho que trae cada forma de la escena; un valor mayor lo aplica a ambos lados de esta
-## instancia sin cambiar su altura.
-@export_range(0.0, 100.0, 0.01, "or_greater") var entry_hitbox_width := 0.0:
-	set(value):
-		entry_hitbox_width = maxf(0.0, value)
-		if is_node_ready():
-			_apply_bar_length()
-## Alto de las cajas de entrada sobre el eje que queda (ni el largo ni el ancho), en metros del
-## mundo. 0 conserva el alto que trae cada forma de la escena; un valor mayor lo aplica creciendo
-## SOLO hacia el lado por el que entra el jugador: la cara pegada al prisma no se mueve.
-@export_range(0.0, 100.0, 0.01, "or_greater") var entry_hitbox_height := 0.0:
-	set(value):
-		entry_hitbox_height = maxf(0.0, value)
-		if is_node_ready():
-			_apply_bar_length()
-## Caja de la punta de ATRAS del codo: el jugador que la toca entra por ahi y sale por -Z (la flecha
-## de la otra punta). Es el Area3D `EntryBack` de la escena; se mueve y se escala a ojo en el editor.
-@export_node_path("Area3D") var entry_area_back := NodePath("EntryBack"):
-	set(value):
-		entry_area_back = value
-		_queue_arrow_rebuild()
-## Caja de la punta de ADELANTE (la de -Z): el jugador que la toca recorre el codo al reves y sale
-## por la flecha de atras. Solo cuenta con `bidirectional` prendido.
-@export_node_path("Area3D") var entry_area_front := NodePath("EntryFront"):
-	set(value):
-		entry_area_front = value
-		_queue_arrow_rebuild()
-## Color de la caja de atras y de la flecha de su misma punta. Los dos comparten color a proposito:
-## es como se sabe, mirando el prisma, por donde se entra y por donde se sale.
+@export_group("Puntas")
+## Color de la flecha de la punta de ATRAS del codo, la que dibuja por donde sale el que entro por la
+## cara de adelante. Cada punta tiene el suyo: es como se sabe, mirando el prisma, en que sentido te
+## va a llevar cada cara.
 @export var entry_color_back := Color(0.25, 1.0, 0.45):
 	set(value):
 		entry_color_back = value
 		_queue_arrow_rebuild()
-## Color de la caja de adelante y de la flecha de su misma punta.
+## Color de la flecha de la punta de ADELANTE (la de -Z).
 @export var entry_color_front := Color(0.35, 0.6, 1.0):
 	set(value):
 		entry_color_front = value
 		_queue_arrow_rebuild()
-## Opacidad con la que se pintan las cajas. En el editor siempre se ven; en el juego dependen de
-## `show_entry_boxes_in_game`.
-@export_range(0.0, 1.0, 0.01) var entry_box_alpha := 0.18:
-	set(value):
-		entry_box_alpha = value
-		_queue_arrow_rebuild()
-## Mostrar las cajas TAMBIEN jugando. Es una ayuda para tunearlas viendo desde donde agarra de
-## verdad, no algo que el jugador deba ver: se apaga antes de dar la esquina por terminada.
-@export var show_entry_boxes_in_game := false:
-	set(value):
-		show_entry_boxes_in_game = value
-		_queue_arrow_rebuild()
-
 @export_group("Preview de la curva")
 ## Grosor de la linea de la trayectoria, en metros. Solo presentacion.
 @export var arrow_radius := 0.07:
@@ -145,36 +87,13 @@ class_name ArmCurvePrism extends ArmBar
 ## Segmentos con los que se dibuja el arco. Mas alto = curva mas suave, mas nodos.
 @export var arrow_segments := 20
 
-const ENTRY_BOX_PREVIEW_NAME := "EntryBoxPreview"
-const ENTRY_AUTHORED_POSITION_META := "arm_prism_authored_position"
-
-
-
 var _arrow: Node3D
 var _arrow_dirty := false
-var _entry_boxes_dirty := false
-var _entry_shape_local_bases: Dictionary[CollisionShape3D, Basis] = {}
 
 func _ready() -> void:
 	super()
 	_rebuild_exit_arrow()
-	_rebuild_entry_boxes()
 	set_notify_transform(true)  # rotar el nodo en el editor tiene que redibujar la curva
-	if not Engine.is_editor_hint():
-		_arm_entry_area(entry_box(entry_area_back))
-		_arm_entry_area(entry_box(entry_area_front))
-
-## Deja una caja de entrada lista para detectar al jugador POR VOLUMEN. Las capas se escriben por
-## codigo desde `World.LAYER_*`, como en todo el proyecto, no a mano en el editor.
-##
-## `monitorable` queda apagado: nadie tiene que detectar a la caja, es ella la que detecta.
-func _arm_entry_area(area: Area3D) -> void:
-	if area == null:
-		return
-	area.collision_layer = 0
-	area.collision_mask = World.LAYER_PLAYER
-	area.monitoring = true
-	area.monitorable = false
 
 func _notification(what: int) -> void:
 	super(what)  # ArmBar re-estira el mesh al escalar la pieza
@@ -194,20 +113,6 @@ func _queue_arrow_rebuild() -> void:
 func _apply_arrow_rebuild() -> void:
 	_arrow_dirty = false
 	_rebuild_exit_arrow()
-	_rebuild_entry_boxes()
-
-## Redibuja SOLO las cajas. Es lo que dispara el resize de un shape en el editor: arrastrar un
-## handle emite `changed` por frame, y reconstruir tambien el arco entero en cada uno seria tirar
-## veinte nodos a la basura por nada.
-func _queue_entry_boxes_rebuild() -> void:
-	if not is_node_ready() or _entry_boxes_dirty:
-		return
-	_entry_boxes_dirty = true
-	_apply_entry_boxes_rebuild.call_deferred()
-
-func _apply_entry_boxes_rebuild() -> void:
-	_entry_boxes_dirty = false
-	_rebuild_entry_boxes()
 
 ## La UNICA direccion en la que este prisma dispara: su -Z local.
 func exit_direction() -> Vector3:
@@ -244,7 +149,7 @@ func interact(by: Node) -> bool:
 	if entry_radial() == Vector3.ZERO:
 		return true  # el prisma esta orientado de forma degenerada: no hay codo que recorrer
 	var center := grab_center(player.global_position)
-	var side := _entry_side(center, player.global_position)
+	var side := _entry_side(player.global_position)
 	var target := exit_radial() if side > 0.0 else entry_radial()
 	# El arco arranca DONDE ESTAS y con el radio de TU AGARRE, y lo MANTIENE: enganchar lejos del eje
 	# da un recorrido ancho que tambien te suelta lejos, y enganchar pegado uno corto que te suelta
@@ -304,345 +209,104 @@ func _angle_to_exit(center: Vector3, from: Vector3, target: Vector3, side: float
 		return angle if angle >= 0.0 else angle + TAU
 	return -angle if angle <= 0.0 else TAU - angle
 
-## Por cual de las dos puntas del codo entra el jugador: +1 por la de atras (sale por -Z, el sentido
-## que dibuja la flecha de adelante), -1 por la de adelante (recorre el codo al reves y sale por la
-## flecha de atras).
+## De cual de las TRES caras del prisma te agarraste, traducido al sentido en el que vas a recorrer
+## el codo: +1 sale por -Z (la flecha de adelante), -1 lo recorre al reves y sale por la de atras.
 ##
-## Manda la CAJA en la que este parado: cada caja es el lado que le corresponde, y por eso se pinta
-## del mismo color que la flecha de su punta. Si esta en las dos, o en ninguna, cae al criterio
-## viejo: la punta mas cercana, que es de donde venis.
-func _entry_side(center: Vector3, from: Vector3) -> float:
-	if not bidirectional:
-		return 1.0
-	var player := _player_body()
-	var in_back := _touches_area(entry_box(entry_area_back), player)
-	var in_front := _touches_area(entry_box(entry_area_front), player)
-	if in_back != in_front:
-		return 1.0 if in_back else -1.0
-	var back := center + entry_radial() * orbit_radius
-	var front := center + exit_radial() * orbit_radius
-	return 1.0 if from.distance_squared_to(back) <= from.distance_squared_to(front) else -1.0
-
-## La caja de entrada de un lado, o null si el nodo no esta (se borro, o el path quedo viejo). Se
-## resuelve al vuelo y no se cachea: es una consulta por tap, y asi mover o reemplazar la caja en el
-## editor se ve al toque.
-func entry_box(path: NodePath) -> Area3D:
-	if path.is_empty():
-		return null
-	return get_node_or_null(path) as Area3D
-
-## True si el CUERPO del jugador toca la caja: su capsula contra las formas del area, asi que
-## **rozarla ya cuenta**. Una caja a la altura del pecho agarra al que pasa caminando por debajo.
+## MANDA LA CARA QUE ESTAS MIRANDO, y nada mas. El prisma es un triangulo: sus tres caras parten el
+## aire a su alrededor sin huecos ni solapes, y cada una de las dos caras iguales es un tramo del
+## codo. La BASE cae al lado mas cercano —se parte por su bisectriz— asi que agarrarse por atras
+## siempre responde, y siempre hacia el tramo que tenias mas a mano.
 ##
-## La cuenta se hace A MANO y no con `Area3D.overlaps_body`: esa lista se arma en el paso de fisica y
-## llega un tick tarde, y el wall slide TELETRANSPORTA — su enganche asistido tira del cuerpo hasta un
-## metro de golpe (ver PlayerWallSlide._snap_to_box_wall). Preguntandole a la fisica, el prisma seguia
-## ubicando al jugador donde estaba ANTES del tiron y tardaba en responder justo llegando por la
-## pared. Con `global_position` la respuesta es la de este frame, igual que en el resto de los
-## interactuables. Sin capsula que leer cae a la fisica, que es
-## lo que habia antes.
-func _touches_area(area: Area3D, player: Node3D) -> bool:
-	if area == null or player == null:
-		return false
-	var capsule_node := _player_capsule()
-	if capsule_node == null:
-		return area.overlaps_body(player)
-	var capsule := capsule_node.shape as CapsuleShape3D
-	var half := maxf(0.0, capsule.height * 0.5 - capsule.radius)
-	var center := capsule_node.global_position
-	# La capsula es la union de esferas sobre su segmento, asi que probar puntos separados por menos de
-	# un radio la cubre con centimetros de error y ahorra el test capsula-contra-forma entero.
-	# ponytail: si una caja de entrada se hiciera mas fina que el radio del jugador, subir la densidad.
-	var steps := maxi(1, ceili(half * 2.0 / maxf(0.05, capsule.radius)))
-	for child in area.get_children():
-		var collision := child as CollisionShape3D
-		if collision == null or collision.disabled or collision.shape == null:
+## Las dos preguntas son la misma: de las dos caras del recorrido, cual mira mas hacia vos. Eso
+## reparte las tres solo, para cualquier `sweep_degrees` y con la pieza rotada como sea.
+##
+## Antes esto eran dos `Area3D` colocadas a ojo por instancia, con su propio estirado, su pintado y
+## un test capsula-contra-forma escrito a mano. Colocarlas mal era la forma normal de que la esquina
+## respondiera para el lado equivocado, y la pieza ya tenia la respuesta encima: sus caras.
+func _entry_side(from: Vector3) -> float:
+	var radial := _radial_toward(from)
+	if radial == Vector3.ZERO:
+		return 1.0  # parado en el eje: no hay cara que estes mirando
+	var normals := _face_normals()
+	var back := _face_toward(normals, entry_radial())
+	var front := _face_toward(normals, exit_radial(), back)
+	return 1.0 if radial.dot(back) >= radial.dot(front) else -1.0
+
+## Direccion del eje de la pieza hacia `from`, sin la componente a lo largo del eje: es "desde que
+## lado estas mirando el prisma".
+func _radial_toward(from: Vector3) -> Vector3:
+	var radial := from - grab_center(from)
+	radial -= axis() * radial.dot(axis())
+	return radial.normalized() if radial.length_squared() > 0.0001 else Vector3.ZERO
+
+## Las normales de las tres caras LARGAS del prisma, en mundo y apuntando hacia AFUERA: la base y las
+## dos iguales. Son las caras que se pueden agarrar.
+##
+## Salen de la MALLA y no de `sweep_degrees` porque el jugador elige su lado MIRANDO la pieza: lo que
+## tiene que mandar es la cara que ve, no una direccion que solo existe en el inspector.
+##
+## Las TAPAS de las puntas se descartan por ser las unicas dos caras ANTIPARALELAS —se dan la espalda
+## una a la otra—, y las tres caras de un triangulo nunca lo son. Es un criterio de la propia malla:
+## el eje de la barra no sirve para distinguirlas porque nada garantiza que el prisma entre alineado
+## con el (en las escenas actuales el cuerpo viene bastante torcido).
+##
+## Todo se mide con los vertices YA en mundo: el cuerpo va estirado ocho a uno sobre un eje, y una
+## escala asi inclina cualquier normal que se transforme de la forma facil.
+func _face_normals() -> Array[Vector3]:
+	var normals: Array[Vector3] = []
+	if _body == null or _body.mesh == null:
+		return normals
+	var xform := _body.global_transform
+	var center := xform * _body.get_aabb().get_center()
+	var faces := _body.mesh.get_faces()
+	for i in range(0, faces.size() - 2, 3):
+		var a := xform * faces[i]
+		var b := xform * faces[i + 1]
+		var c := xform * faces[i + 2]
+		var normal := (b - a).cross(c - a)
+		if normal.length_squared() < 0.000001:
 			continue
-		# La escala va aparte de la rotacion: adentro del espacio de la forma las distancias tienen que
-		# seguir siendo metros o el radio de la capsula no querria decir nada. Las cajas de entrada se
-		# escalan a ojo en el editor, asi que esto no es un caso raro.
-		var shape_transform := collision.global_transform
-		var shape_scale := shape_transform.basis.get_scale()
-		var into_shape := Transform3D(shape_transform.basis.orthonormalized(),
-				shape_transform.origin).affine_inverse()
-		for i in range(steps + 1):
-			var point := center + Vector3.UP * lerpf(-half, half, float(i) / float(steps))
-			if _point_touches_shape(collision.shape, into_shape * point, shape_scale, capsule.radius):
-				return true
-	return false
+		normal = normal.normalized()
+		# Hacia afuera del centro de la pieza, sin confiar en el orden de los vertices: una escala con
+		# determinante negativo —la pieza entra espejada desde la escena— da vuelta todas las normales
+		# de una sola vez, y ahi las caras se leerian cruzadas.
+		if normal.dot((a + b + c) / 3.0 - center) < 0.0:
+			normal = -normal
+		var known := false
+		for seen in normals:
+			if seen.dot(normal) > 0.99:
+				known = true
+				break
+		if not known:
+			normals.append(normal)
+	var sides: Array[Vector3] = []
+	for normal in normals:
+		var is_cap := false
+		for other in normals:
+			if normal.dot(other) < -0.99:
+				is_cap = true
+				break
+		if not is_cap:
+			sides.append(normal)
+	return sides
 
-## True si `local` — el punto ya llevado al espacio de la forma, sin la escala aplicada — esta a
-## `margin` metros o menos de ella. Cubre las mismas tres formas que sabe dibujar `_mesh_for_shape`;
-## cualquier otra no agarra, igual que hoy no se pinta.
-func _point_touches_shape(shape: Shape3D, local: Vector3, shape_scale: Vector3, margin: float) -> bool:
-	var box := shape as BoxShape3D
-	if box != null:
-		var half := box.size * 0.5 * shape_scale.abs()
-		var closest := Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y),
-				clampf(local.z, -half.z, half.z))
-		return local.distance_to(closest) <= margin
-	var cylinder := shape as CylinderShape3D
-	if cylinder != null:
-		var radius := cylinder.radius * maxf(absf(shape_scale.x), absf(shape_scale.z))
-		var radial := Vector2(local.x, local.z).limit_length(radius)
-		var half_height := cylinder.height * 0.5 * absf(shape_scale.y)
-		var closest := Vector3(radial.x, clampf(local.y, -half_height, half_height), radial.y)
-		return local.distance_to(closest) <= margin
-	var sphere := shape as SphereShape3D
-	if sphere != null:
-		var radius := sphere.radius * maxf(absf(shape_scale.x), maxf(absf(shape_scale.y), absf(shape_scale.z)))
-		return local.length() <= radius + margin
-	return false
-
-## La capsula del jugador, para medir las cajas contra el CUERPO y no contra el punto de sus pies.
-## Vive aca y no en la base porque la base ya no mide nada contra el jugador: su alcance es el del
-## brazo. Las cajas de esta pieza no son alcance, son el LADO por el que entras.
-## ponytail: si no es una capsula devuelve null y `_touches_area` cae a la fisica.
-var _player_capsule_node: CollisionShape3D
-
-func _player_capsule() -> CollisionShape3D:
-	if is_instance_valid(_player_capsule_node):
-		return _player_capsule_node
-	var player := get_tree().get_first_node_in_group("player") as Node3D
-	if player == null:
-		return null
-	var shape := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if shape == null or not shape.shape is CapsuleShape3D:
-		return null
-	_player_capsule_node = shape
-	return shape
-
-## El cuerpo del jugador, para preguntarle a las cajas si lo tocan. Sale del grupo porque
-## `can_interact` no recibe nada: el alcance de esta pieza se resuelve entero de este lado.
-func _player_body() -> Node3D:
-	return get_tree().get_first_node_in_group("player") as Node3D
-
-## Ademas del cuerpo y las tapas (ver ArmBar), el prisma estira sus CAJAS DE ENTRADA a lo largo del
-## eje: alargar la pieza ensancha por donde se entra. Aca el alcance no es el area redonda sino las
-## cajas, asi que una pieza mas larga con la caja vieja dejaba medio prisma al que no se llegaba.
+## La cara que mas mira hacia `direction`. Sin malla que leer devuelve la propia `direction`: el codo
+## sigue funcionando, solo que el lado lo decide la geometria del recorrido en vez de las caras.
 ##
-## El largo sigue al cuerpo (o a `entry_hitbox_length`); `entry_hitbox_width` y `entry_hitbox_height`
-## pisan el ancho y el alto de la instancia cuando el nivel lo necesita, y el alto ancla su cara
-## interna al prisma. El resto del offset de la caja se queda como lo dejo la escena.
-func _apply_bar_length() -> void:
-	super()
-	_stretch_entry_area(entry_box(entry_area_back))
-	_stretch_entry_area(entry_box(entry_area_front))
-
-## Deja TODAS las formas del lado midiendo el largo de hitbox elegido a lo largo del eje. Todas, no solo la
-## primera: el test de entrada tambien las mira a todas (ver `_touches_area`), asi que una que no se
-## estirara seria un tramo del prisma sin entrada.
-func _stretch_entry_area(area: Area3D) -> void:
-	if area == null:
-		return
-	for child in area.get_children():
-		var collision := child as CollisionShape3D
-		if collision != null and collision.shape != null:
-			_stretch_shape_along_bar(collision)
-
-## Estira una forma de entrada hasta que MIDA `bar_length` metros del mundo a lo largo del eje de la
-## pieza. Se escribe en global —no en la escala local— para que la cadena de escalas de arriba (la
-## pieza estirada desde el nivel, un area con escala propia) ya este contada: lo que importa es
-## cuantos metros mide la caja donde el jugador la toca.
-##
-## Cual de los tres ejes locales de la forma es el del largo se resuelve por ORIENTACION, igual que
-## con el mesh, porque las cajas y los cilindros del codo entran rotados distinto.
-func _stretch_shape_along_bar(collision: CollisionShape3D) -> void:
-	var shape_basis := _entry_shape_global_basis(collision)
-	if shape_basis.x.length_squared() < 0.000001 or shape_basis.y.length_squared() < 0.000001 			or shape_basis.z.length_squared() < 0.000001:
-		return
-	var bar_axis := axis()
-	var directions: Array[Vector3] = [shape_basis.x.normalized(), shape_basis.y.normalized(),
-			shape_basis.z.normalized()]
-	var index := 0
-	var best := -1.0
-	for i in directions.size():
-		var alignment := absf(directions[i].dot(bar_axis))
-		if alignment > best:
-			best = alignment
-			index = i
-	var size := _shape_size_along(collision.shape, index)
-	if size < 0.0001:
-		return
-	var stretched := directions[index] * (_entry_length() / size)
-	match index:
-		0: shape_basis.x = stretched
-		1: shape_basis.y = stretched
-		_: shape_basis.z = stretched
-	collision.global_transform = _apply_entry_cross_section(collision, shape_basis, index)
-
-## La longitud por defecto sigue al cuerpo visible. Cero es deliberado: mantiene compatibles las
-## escenas existentes y deja que el nivel separe la hitbox solo cuando lo necesita.
-func _entry_length() -> float:
-	return entry_hitbox_length if entry_hitbox_length > 0.0 else bar_length
-
-## Reconstruye la base desde el espacio local del `CollisionShape3D`, en vez de reescalar la base
-## ya modificada. Asi cambiar largo/ancho varias veces no acumula escala y rotar el prisma conserva
-## correctamente la orientacion de sus cajas.
-func _entry_shape_global_basis(collision: CollisionShape3D) -> Basis:
-	if not _entry_shape_local_bases.has(collision):
-		_entry_shape_local_bases[collision] = collision.transform.basis
-	var parent := collision.get_parent() as Node3D
-	if parent == null:
-		return collision.global_basis
-	return parent.global_basis * _entry_shape_local_bases[collision]
-
-## Ajusta la seccion transversal de la caja y devuelve su transform final.
-##
-## El ANCHO va sobre el eje Z local del prisma (la profundidad de entrada/salida del codo) y crece
-## simetrico, como cualquier escala.
-##
-## El ALTO no: la caja crece DESDE EL PRISMA. El borde de adentro queda pegado al eje de la pieza y
-## los metros se cuentan desde ahi hacia el lado por el que entra el jugador, asi que el centro cae
-## exactamente a media altura del prisma. NO se ancla en la cara propia de la caja: varias entran
-## atravesando la pieza (la de EntryBack mide 8.92 con el centro a 3.23, o sea que su cara de abajo
-## arranca por DEBAJO del prisma), y anclar ahi hacia cualquiera de los dos lados hace que el alto
-## crezca desde un borde que no tiene nada que ver con el codo.
-##
-## La cuenta sale entera de la posicion del prisma y del alto pedido — no de donde quedo la caja la
-## pasada anterior — asi que aplicarla mil veces da siempre lo mismo y no hay deriva posible.
-func _apply_entry_cross_section(collision: CollisionShape3D, shape_basis: Basis, length_index: int) -> Transform3D:
-	var origin := collision.global_position
-	var shape := collision.shape
-	var directions: Array[Vector3] = [shape_basis.x.normalized(), shape_basis.y.normalized(),
-			shape_basis.z.normalized()]
-	var width_axis := global_basis.z.normalized()
-	var width_index := -1
-	var best := -1.0
-	for i in directions.size():
-		if i == length_index:
+## `exclude` es la cara que ya se llevo la otra direccion: con un barrido angosto las dos pueden caer
+## sobre la misma, y ahi el prisma dejaria de tener dos lados.
+func _face_toward(normals: Array[Vector3], direction: Vector3,
+		exclude := Vector3.ZERO) -> Vector3:
+	var best := direction
+	var best_alignment := -INF
+	for normal in normals:
+		if normal.dot(exclude) > 0.99:
 			continue
-		var alignment := absf(directions[i].dot(width_axis))
-		if alignment > best:
-			best = alignment
-			width_index = i
-	if width_index < 0:
-		return Transform3D(shape_basis, origin)
-	shape_basis = _resize_shape_axis(shape, shape_basis, directions, width_index, entry_hitbox_width)
-	var height_index := 3 - length_index - width_index
-	if entry_hitbox_height <= 0.0:
-		# Sin alto propio no se escribe metadata: la escena que nunca toco el knob queda intacta. Si
-		# alguna vez lo uso, el dato ya esta y la caja vuelve exacto a donde la dejo la escena.
-		if collision.has_meta(ENTRY_AUTHORED_POSITION_META):
-			origin = _entry_shape_authored_origin(collision)
-		return Transform3D(shape_basis, origin)
-	if _shape_size_along(shape, height_index) < 0.0001:
-		return Transform3D(shape_basis, origin)
-	var authored := _entry_shape_authored_origin(collision)
-	# Hacia donde se entra: el lado del eje del prisma en el que la escena puso esta caja.
-	var out_dir := directions[height_index]
-	if (authored - global_position).dot(out_dir) < 0.0:
-		out_dir = -out_dir
-	# El borde de adentro arranca en el prisma, asi que el centro va a media altura. Lo perpendicular
-	# al alto (lo que la caja adelanta y su corrimiento lateral) se respeta como esta en la escena.
-	var sideways := authored - global_position
-	sideways -= out_dir * sideways.dot(out_dir)
-	origin = global_position + sideways + out_dir * (entry_hitbox_height * 0.5)
-	shape_basis = _resize_shape_axis(shape, shape_basis, directions, height_index, entry_hitbox_height)
-	return Transform3D(shape_basis, origin)
-
-## La posicion GLOBAL que la escena le dio a la forma, sin el corrimiento que le mete el alto.
-##
-## Se guarda en metadata del NODO y no en un Dictionary del script a proposito: un miembro nuevo de
-## un script `@tool` queda en Nil en las instancias que ya estaban vivas hasta recargar la escena, y
-## desde ahi todo revienta. La metadata sobrevive la recarga en caliente, se captura una sola vez —de
-## los valores autorales, en la primera pasada tras cargar la escena— y despues ya no cambia.
-func _entry_shape_authored_origin(collision: CollisionShape3D) -> Vector3:
-	if not collision.has_meta(ENTRY_AUTHORED_POSITION_META):
-		collision.set_meta(ENTRY_AUTHORED_POSITION_META, collision.position)
-	var local: Vector3 = collision.get_meta(ENTRY_AUTHORED_POSITION_META)
-	var parent := collision.get_parent() as Node3D
-	return parent.global_transform * local if parent != null else local
-
-## Estira el eje `index` de la forma hasta que MIDA `target` metros del mundo, escribiendo sobre la
-## base global igual que el largo. `target` en 0 —o una forma que no mide en ese eje— la deja igual.
-func _resize_shape_axis(shape: Shape3D, shape_basis: Basis, directions: Array[Vector3],
-		index: int, target: float) -> Basis:
-	if target <= 0.0:
-		return shape_basis
-	var size := _shape_size_along(shape, index)
-	if size < 0.0001:
-		return shape_basis
-	var stretched := directions[index] * (target / size)
-	match index:
-		0: shape_basis.x = stretched
-		1: shape_basis.y = stretched
-		_: shape_basis.z = stretched
-	return shape_basis
-
-## Metros que mide `shape` a lo largo de su propio eje (0 = X, 1 = Y, 2 = Z) SIN contar la escala.
-## Son las mismas tres formas que sabe medir el test de entrada (ver `_point_touches_shape`);
-## cualquier otra devuelve 0 y no se estira, igual que hoy tampoco se dibuja ni agarra.
-static func _shape_size_along(shape: Shape3D, index: int) -> float:
-	var box := shape as BoxShape3D
-	if box != null:
-		if index == 0:
-			return box.size.x
-		return box.size.y if index == 1 else box.size.z
-	var cylinder := shape as CylinderShape3D
-	if cylinder != null:
-		return cylinder.height if index == 1 else cylinder.radius * 2.0
-	var sphere := shape as SphereShape3D
-	if sphere != null:
-		return sphere.radius * 2.0
-	return 0.0
-
-## Pinta cada caja de entrada de su color. En el editor siempre; jugando, solo con
-## `show_entry_boxes_in_game` — es una ayuda para tunearlas, no algo que el jugador deba ver.
-##
-## El mesh cuelga del PROPIO CollisionShape3D, no del Area3D: asi moverlo, rotarlo o escalarlo lo
-## arrastra solo, sin reconstruir nada ni tener que escuchar transforms. Lo unico que queda por
-## avisar es el TAMANO del shape, y de eso se encarga su senal `changed`.
-func _rebuild_entry_boxes() -> void:
-	_paint_entry_box(entry_box(entry_area_back), entry_color_back, false)
-	_paint_entry_box(entry_box(entry_area_front), entry_color_front, not bidirectional)
-
-## Pinta TODAS las formas del lado, no solo la primera: el test de entrada tambien las mira a todas,
-## asi que una que no se pintara seria una caja invisible que igual te agarra.
-func _paint_entry_box(area: Area3D, color: Color, hidden: bool) -> void:
-	if area == null:
-		return
-	var material := _preview_material(color, entry_box_alpha)
-	for child in area.get_children():
-		var collision := child as CollisionShape3D
-		if collision == null:
-			continue
-		var previous := collision.get_node_or_null(NodePath(ENTRY_BOX_PREVIEW_NAME))
-		if previous != null:
-			previous.free()
-		if hidden or collision.disabled or collision.shape == null:
-			continue
-		if not Engine.is_editor_hint() and not show_entry_boxes_in_game:
-			continue
-		# Arrastrar un handle de tamano en el editor cambia el Shape3D, no el nodo: sin esto el mesh
-		# se queda con la forma vieja hasta reabrir la escena.
-		if not collision.shape.changed.is_connected(_queue_entry_boxes_rebuild):
-			collision.shape.changed.connect(_queue_entry_boxes_rebuild)
-		var mesh := _mesh_for_shape(collision.shape)
-		if mesh == null:
-			continue
-		var preview := MeshInstance3D.new()
-		preview.name = ENTRY_BOX_PREVIEW_NAME
-		preview.mesh = mesh
-		preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		preview.set_surface_override_material(0, material)
-		collision.add_child(preview)
-
-## El mesh que calca la forma del shape. Detectar las detecta la fisica (cualquier forma sirve); esto
-## es solo el pintado, y cubre caja y esfera. Una capsula funcionaria pero se veria invisible.
-func _mesh_for_shape(shape: Shape3D) -> Mesh:
-	var box := shape as BoxShape3D
-	if box != null:
-		var box_mesh := BoxMesh.new()
-		box_mesh.size = box.size
-		return box_mesh
-	var sphere := shape as SphereShape3D
-	if sphere != null:
-		var sphere_mesh := SphereMesh.new()
-		sphere_mesh.radius = sphere.radius
-		sphere_mesh.height = sphere.radius * 2.0
-		return sphere_mesh
-	return null
+		var alignment := normal.dot(direction)
+		if alignment > best_alignment:
+			best_alignment = alignment
+			best = normal
+	return best
 
 ## Trayectoria exacta del jugador dibujada en el viewport (y en el juego): el arco blanco del codo y,
 ## en cada punta, la rama recta con su punta de flecha pintada del color de la caja de ese lado. Es
@@ -670,18 +334,16 @@ func _rebuild_exit_arrow() -> void:
 	for i in range(points.size() - 1):
 		_add_tube_segment(points[i], points[i + 1], arc_material)
 
-	# Rama de ADELANTE: la salida del que entro por la caja de atras. Lleva el color de la caja de
-	# adelante porque es la flecha de ESA punta.
+	# Rama de ADELANTE: la salida del que se agarro de la cara de atras. Lleva el color de la punta
+	# de adelante porque es la flecha de ESA punta.
 	var front_material := _preview_material(entry_color_front, 0.85)
 	var exit_point := points[points.size() - 1]
 	var front_tip := exit_point + exit_direction() * arrow_tail_length
 	_add_tube_segment(exit_point, front_tip, front_material)
 	_add_arrow_head(front_tip, exit_direction(), front_material)
 
-	# Doble mano: la punta de atras tambien es una salida, con su tramo recto y su flecha, porque el
-	# codo se recorre igual al reves.
-	if not bidirectional:
-		return
+	# La punta de atras tambien es una salida, con su tramo recto y su flecha: el codo se recorre
+	# igual al reves, y de que cara te agarres decide cual de las dos te toca.
 	var back := back_direction()
 	if back == Vector3.ZERO:
 		return
