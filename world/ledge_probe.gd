@@ -33,6 +33,11 @@ var collider: Node3D
 ## y no hay razon para alocar una forma nueva en cada consulta.
 static var _clearance_shape := SphereShape3D.new()
 
+## En cuantos pasos se camina el filo al correr el agarre hacia adelante (ver `_slide_toward_reach`).
+## Es la RESOLUCION del paseo, no su largo: hasta donde llega lo deciden el borde y el alcance del
+## brazo. Subirlo solo gasta rayos.
+const REACH_WALK_STEPS := 12
+
 func inward() -> Vector3:
 	return -outward
 
@@ -123,7 +128,7 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	var feet := player.global_position
 	var grounded := player.air_state != Player.AirState.AIRBORNE
 	var best: LedgeProbe = null
-	var best_angle := INF
+	var best_score := INF
 	# El volumen de pared barre en LOS DOS EJES y con su propia densidad. Es la diferencia que hace
 	# que abrirlo sirva: los rayos se reparten sobre la apertura, asi que un volumen ancho barrido con
 	# los rayos del cono chico deja huecos de decenas de grados y termina encontrando MENOS filos que
@@ -162,7 +167,7 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 			var to := found.anchor - feet
 			if to.length_squared() < 0.0001 or to.length() > reach:
 				continue
-			var angle := 0.0
+			var score := 0.0
 			if on_wall:
 				# El volumen de pared tiene sus DOS aperturas, igual que el cono, pero medidas de una
 				# forma que puede pasar de 90: cada angulo se lee en su propio plano contra la mira
@@ -176,16 +181,16 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 					continue
 				if absf(rad_to_deg(atan2(vertical, depth))) > tuning.wall_ledge_lock_vertical_half_angle:
 					continue
-				# Gana el mas alineado con TU RUMBO, medido en 3D. Rankear por el angulo horizontal
-				# solo —como hace el cono— elige siempre el filo que tenes justo encima: ese no se
-				# aparta nada a los costados, asi que da casi cero por mas que este a 90 grados de
+				# Por default gana el mas alineado con TU RUMBO, medido en 3D. Rankear por el angulo
+				# horizontal solo —como hace el cono— elige siempre el filo que tenes justo encima: ese
+				# no se aparta nada a los costados, asi que da casi cero por mas que este a 90 grados de
 				# elevacion, y le gana al que tenes en diagonal al frente.
 				#
 				# `wall_ledge_lock_vertical_bias` estira lo que el candidato se aparta en vertical
 				# antes de medir, asi que subirlo hunde todavia mas a los de arriba y abajo.
 				var biased := aim * depth + side * lateral \
 						+ up_axis * (vertical * tuning.wall_ledge_lock_vertical_bias)
-				angle = rad_to_deg(aim.angle_to(biased)) if biased.length_squared() > 0.0001 else 0.0
+				score = rad_to_deg(aim.angle_to(biased)) if biased.length_squared() > 0.0001 else 0.0
 			else:
 				# El filo, LEIDO EN EL MARCO DEL CONO: cuanto se va a los costados, cuanto se va arriba o
 				# abajo, y cuanto avanza hacia adelante. Con la mira horizontal esto da exactamente el
@@ -196,16 +201,65 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 				var depth := to.dot(aim)
 				if depth <= 0.0:
 					continue  # detras del cono
-				angle = absf(rad_to_deg(atan2(lateral, depth)))
+				var angle := absf(rad_to_deg(atan2(lateral, depth)))
 				if angle > tuning.ledge_lock_half_angle:
 					continue
 				var vertical_angle := absf(rad_to_deg(atan2(vertical, Vector2(lateral, depth).length())))
 				if vertical_angle > tuning.ledge_lock_vertical_half_angle:
 					continue
-			if angle < best_angle:
+				score = angle
+			if score < best_score:
 				best = found
-				best_angle = angle
-	return best
+				best_score = score
+	# Deslizando, los rayos no pueden traer un filo lejano de la pared que estas tocando: `side` es
+	# exactamente su normal (la mira vive en el plano del muro, asi que `aim.cross(UP)` da la normal),
+	# o sea que el abanico tiene sus POLOS sobre ella y lo que un rayo entra al muro es `|sin θ|`, con
+	# θ moviendose de a un paso angular. Alcanzar un filo a `reach` sobre esa misma pared pide un rayo
+	# a menos de `asin(radio / reach)` grados del paralelo, y con la apertura ABIERTA —que es para lo
+	# que existe la semiesfera— ningun rayo de la grilla cae ahi: todos entran de golpe y mueren contra
+	# el muro a un metro tuyo, devolviendo una y otra vez el filo que tenes justo encima.
+	#
+	# Por eso el alcance NO se busca con mas rayos: se CAMINA el filo que ya tenemos, con el mismo
+	# `step_along` del shimmy, que re-sondea la geometria real y sabe donde se termina el borde.
+	return _slide_toward_reach(space, best, feet, aim, tuning, exclude, reach, on_wall)
+
+## Corre el agarre a lo largo del filo, hacia donde vas, hasta donde el brazo todavia llega.
+##
+## `wall_ledge_lock_reach_bias` es CUANTO de ese recorrido se toma: en 0% el agarre queda donde lo
+## dejo el barrido (el filo de encima tuyo) y en 100% se va al punto mas lejano del borde que siga
+## dentro del alcance. Es un punto sobre el MISMO filo, no otro candidato: caminarlo es la unica forma
+## de llegar lejos pegado a un muro, porque ahi los rayos no pueden (ver `scan`).
+##
+## Cada paso pasa por `step_along`, asi que hereda todo lo del shimmy: sigue la geometria de verdad,
+## dobla esquinas mientras el giro entre en `ledge_shimmy_max_turn_degrees` y devuelve null en el
+## extremo del borde. El recorrido se corta ahi o cuando el punto siguiente ya no entra en `reach`.
+static func _slide_toward_reach(space: PhysicsDirectSpaceState3D, seed: LedgeProbe, feet: Vector3,
+		aim: Vector3, tuning: ArmTuning, exclude: Array[RID], reach: float,
+		on_wall: bool) -> LedgeProbe:
+	if seed == null or not on_wall:
+		return seed
+	var bias := clampf(tuning.wall_ledge_lock_reach_bias * 0.01, 0.0, 1.0)
+	if is_zero_approx(bias):
+		return seed
+	# El lado hacia el que se camina es el que coincide con tu rumbo: "el mas lejano" es el mas lejano
+	# HACIA DONDE VAS, no el mas lejano a secas — el de atras esta igual de lejos y no te sirve.
+	var direction := 1.0 if seed.tangent.dot(aim) >= 0.0 else -1.0
+	# La resolucion del paseo. Mas fino solo cuesta rayos: lo que decide hasta donde se llega es el
+	# borde y el alcance, no esto.
+	var step: float = reach / float(REACH_WALK_STEPS)
+	var chain: Array[LedgeProbe] = [seed]
+	var walker := seed
+	for _index in range(REACH_WALK_STEPS):
+		# `step_along` ya deja la tangente del paso nuevo alineada con la del anterior, asi que el
+		# sentido se conserva solo al doblar una esquina y no hay que recalcularlo.
+		var next := walker.step_along(space, direction * step, tuning, exclude)
+		if next == null:
+			break  # extremo del filo
+		if (next.anchor - feet).length() > reach:
+			break  # el brazo ya no llega hasta ahi
+		chain.append(next)
+		walker = next
+	return chain[int(round(bias * float(chain.size() - 1)))]
 
 ## Busca un filo mirando hacia `direction` desde los pies. Muestrea varias alturas porque un solo
 ## rayo solo encuentra las paredes que existen a ESA altura: un escalon bajo y una cornisa alta

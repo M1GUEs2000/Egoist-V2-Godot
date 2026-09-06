@@ -104,6 +104,15 @@ class_name ArmTuning extends Resource
 ## justo encima pierde contra el que tenes en diagonal al frente. No cambia QUE filos entran —eso lo
 ## deciden las aperturas—, solo cual gana.
 @export_range(0.1, 6.0, 0.1) var wall_ledge_lock_vertical_bias := 1.0
+## Cuanto CORRE el agarre a lo largo del filo, hacia donde vas, mientras deslizas una pared. En 0% se
+## agarra donde lo dejo el barrido, que pegado a un muro es siempre el filo de justo encima tuyo; en
+## 100% se va al punto mas lejano de ese mismo borde que el brazo todavia alcance.
+##
+## Es un paseo por el filo y no una eleccion entre candidatos: pegado a la pared los rayos del
+## barrido no pueden encontrar nada lejano (todos entran al muro a un metro tuyo o corren paralelos
+## sin tocarlo), asi que el alcance se camina con el mismo sondeo del shimmy. Por eso sigue la
+## geometria real, dobla esquinas y se planta donde el borde se termina.
+@export_range(0.0, 100.0, 5.0, "suffix:%") var wall_ledge_lock_reach_bias := 0.0
 
 ## Lo que multiplica al alcance de pared y a la cuerda cuando el muro esta rindiendo de mas. 1.0
 ## cuando no. Vive aca y no en cada llamador para que las tres cuentas salgan del MISMO numero.

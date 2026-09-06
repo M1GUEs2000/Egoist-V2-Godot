@@ -90,13 +90,34 @@ La semiesfera existe porque pegado al muro el rumbo cambia rapido y el filo que 
 muy abierto respecto de donde apuntas. Cada apertura se lee en su propio plano contra la profundidad
 de la mira, que es lo que la deja pasar del cuarto de vuelta.
 
-Y no eligen igual. En el cono gana el mas centrado **en horizontal**; en la pared gana el mas
-alineado con tu rumbo, medido en **3D**. La diferencia importa porque un filo justo encima no se
-aparta nada a los costados: con la medida horizontal da casi cero por mas que este a 90 grados de
+Y no eligen igual. En el cono gana el mas centrado **en horizontal**; en la pared gana, por default,
+el mas alineado con tu rumbo, medido en **3D**. La diferencia importa porque un filo justo encima no
+se aparta nada a los costados: con la medida horizontal da casi cero por mas que este a 90 grados de
 elevacion, y le gana siempre al que tenes en diagonal al frente, que es el que ibas a agarrar.
 `wall_ledge_lock_vertical_bias` estira lo que un candidato se aparta en vertical antes de medir, asi
 que subirlo hunde todavia mas a los de arriba y abajo. No cambia QUE filos entran —eso lo deciden
 las aperturas—, solo cual gana.
+
+### Pegado al muro el alcance se CAMINA
+
+Los rayos del barrido no pueden traer un filo lejano de la pared que estas deslizando, y no es
+cuestion de subirlos: `side` es **exactamente la normal del muro** (la mira vive en el plano de la
+pared, asi que `aim × UP` da la normal), o sea que el abanico tiene sus polos sobre ella y lo que un
+rayo entra al muro es `|sin θ|`, con θ moviendose de a un paso angular. Llegar a un filo a `reach`
+sobre esa misma pared pide un rayo a menos de `asin(radio / reach)` grados del paralelo, y con la
+apertura **abierta** —que es justamente para lo que existe la semiesfera— ninguno cae ahi: todos
+entran de golpe y mueren contra el muro a un metro tuyo, devolviendo siempre el filo de encima.
+
+Por eso el alcance se **camina**: `wall_ledge_lock_reach_bias` corre el agarre a lo largo del filo
+que el barrido encontro, en pasos de `LedgeProbe.step_along` —el mismo sondeo del shimmy—. En 0% el
+agarre se queda donde lo dejo el barrido, que pegado a un muro es siempre el filo de justo encima; en
+100% se va al punto mas lejano de ese borde que el brazo todavia alcance.
+
+Se camina **hacia donde vas**: el lado lo elige la tangente del filo contra tu rumbo, porque el borde
+de atras esta igual de lejos y no te sirve. Al heredar `step_along` hereda el shimmy entero — sigue
+la geometria real, dobla esquinas dentro de `ledge_shimmy_max_turn_degrees` y se planta donde el
+borde se termina. El recorrido corta ahi o cuando el paso siguiente ya se sale de
+`wall_ledge_lock_max_range`.
 
 > [!important] Lo que encuentra filos es la DENSIDAD, no la apertura
 > Los rayos se reparten sobre TODA la apertura, asi que abrirla sin subir los rayos deja huecos de
@@ -376,8 +397,8 @@ Todo vive en `ArmTuning`, en estos grupos:
 
 | Grupo | Que decide |
 |---|---|
-| Ledges: lock-on | Rango de 3 m, conos, rayos del abanico, tamaño/brillo/offset del circulo. |
-| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), el sesgo vertical del desempate, los rayos de sus dos ejes, el bono con el muro empujando (`wall_boost_bonus_percent`) y el dibujo azul/verde. Ver [[#El cono normal y la semiesfera de pared]]. |
+| Ledges: lock-on | Alcance del cono (`ledge_lock_max_range`), sus dos aperturas, rayos del abanico, tamaño/brillo/offset del circulo. |
+| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), el sesgo vertical del desempate, los rayos de sus dos ejes, cuanto corre el agarre por el filo hacia adelante (`wall_ledge_lock_reach_bias`), el bono con el muro empujando (`wall_boost_bonus_percent`) y el dibujo azul/verde. Ver [[#El cono normal y la semiesfera de pared]] y [[#Pegado al muro el alcance se CAMINA]]. |
 | Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
 | Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo y gravedad del arco hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
 | Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |
@@ -406,14 +427,13 @@ con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo.
 El columpio vive en `PlayerWallSlide` y no en `PlayerArmGrab`, justamente porque el slide no se
 corta: es un rumbo distinto del mismo sistema, no un modo de agarre nuevo.
 
-El salto colgado, la soltada automatica al pasarte del filo y el filtro de filos inestables se
-agregaron **despues** de esa verificacion y ninguno esta cubierto por el script: los tres piden
-fisica, nivel cargado y ojo. Se aprueban jugando.
-
 `tools/check_arm_ledge.gd` vigila la geometria que el agarre deriva del filo (pose colgada, circulo,
-trepada, tangente), el rango de 3 m, la salida al 80% y que el shimmy siga re-sondeando. La
-deteccion contra el mundo real pide fisica y nivel cargado: se aprueba jugando. El sistema queda E2
-hasta validar el viaje y su cancelacion, el recorrido lateral, las esquinas y la trepada.
+trepada, tangente), el alcance del cono, la salida al 80% y que el shimmy siga re-sondeando.
+
+Fuera del script quedan el salto colgado, la soltada automatica al pasarte del filo, el filtro de
+filos inestables y el paseo del agarre por el borde (`wall_ledge_lock_reach_bias`): todos piden
+fisica, nivel cargado y ojo, asi que se aprueban jugando. El sistema queda E2 hasta validar el viaje
+y su cancelacion, el recorrido lateral, las esquinas y la trepada.
 
 ## Relacionado
 

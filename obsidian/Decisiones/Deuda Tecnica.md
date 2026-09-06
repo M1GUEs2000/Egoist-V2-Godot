@@ -11,6 +11,7 @@ status: active
 
 | Deuda | Cuando pagar |
 |---|---|
+| Abanico de pared del lock-on de filos con direcciones repetidas: `(θ, φ)` y `(180−θ, φ+180)` son el mismo rayo, asi que `wall_ledge_scan_rays` x `wall_ledge_scan_rings` en 15x15 gasta 225 consultas de fisica en ~98 direcciones, con la densidad apelotonada en dos casquetes sobre la normal del muro (ver [[Ledge Grab]]). | Cuando el costo del barrido moleste, o al tocar la deteccion de filos por otra razon: rehacerlo cambia que filos se enganchan en todo el sistema. |
 | `PlayerSwing` stub | H1. |
 | `WorldVisual` stub | H1. |
 | HUD placeholder | H1, despues de confirmar senales necesarias. |
