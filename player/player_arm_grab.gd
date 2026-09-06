@@ -16,9 +16,14 @@ class_name PlayerArmGrab extends Node
 ##   colocados a mano), con desplazamiento lateral, trepada o wall jump direccional. LEDGE_CLIMB
 ##   conserva la autoridad durante la subida corta.
 ##
-## Salidas: saltar (HANG y el spin) o automatica al terminar el angulo (la curva). Saltar desde un
-## agarre rinde el salto de piso completo (ver Player.jump_from_support), pero conserva los recursos
-## aereos que el jugador tenia al engancharse.
+## El GIRO SE SOSTIENE con el boton: mientras mantengas L1 seguis en la pieza, y soltarlo te larga.
+## Es la misma mano que la cuerda —la tiraste y la estas sosteniendo—, asi que quedarse en un tubo
+## dejo de ser gratis. El cuelgue y el filo NO: de esos te bajas cuando vos quieras (ver
+## `release_on_input_release`).
+##
+## Salidas: soltar el boton (el spin y la curva), saltar (HANG y el spin) o automatica al terminar el
+## angulo (la curva). Saltar desde un agarre rinde el salto de piso completo (ver
+## Player.jump_from_support), pero conserva los recursos aereos que el jugador tenia al engancharse.
 
 ## Se agarro / se solto. `point` es el nodo involucrado (util para VFX o HUD mas adelante).
 signal grabbed(point: Node3D)
@@ -293,7 +298,6 @@ func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_
 func start_ledge_reach(ledge: LedgeProbe) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
-	var tuning: ArmTuning = _player.arm.tuning
 	_reach_ledge = ledge
 	_begin_reach()
 
@@ -744,6 +748,19 @@ func _release_along_tangent() -> void:
 	var exit_velocity := tangent * _exit_speed * intensity
 	_player.bump_velocity = Vector3(exit_velocity.x, 0.0, exit_velocity.z)
 	_player.vertical_velocity = exit_velocity.y
+
+## Soltaste el boton con un agarre puesto. Del GIRO te larga —por la tangente y con la velocidad que
+## declare la pieza, exactamente la misma salida que si se hubiera agotado el angulo (ver
+## `_release_along_tangent`)—, asi que cuanto rinde soltarse es cosa del prisma o del tubo y no de
+## este codigo.
+##
+## El cuelgue y el filo se quedan: son agarres para PARARSE a leer la ruta, y perderlos por dejar de
+## apretar convertiria "mirar a donde sigo" en una cuenta regresiva. De esos se sale saltando.
+func release_on_input_release() -> bool:
+	if _mode != Mode.ORBIT:
+		return false
+	_release_along_tangent()
+	return true
 
 ## Suelta sin darle nada al jugador: la vertical queda en 0 y cae. La usan el vencimiento del
 ## cuelgue y cualquier cancelacion externa (stun, respawn).

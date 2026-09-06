@@ -4,18 +4,20 @@ class_name ArmCurvePrism extends ArmBar
 ## para doblar de un tramo al siguiente. Te agarras del largo con el Brazo, el prisma te dobla y te
 ## escupe. No se salta ni se dashea para salir.
 ##
+## SE SOSTIENE CON EL BOTON: mientras mantengas L1 el codo te lleva; soltarlo te larga ahi mismo, por
+## la tangente y con `exit_speed_*`. Es la unica forma de bajarse antes de tiempo, y cortar a mitad
+## del arco sale hacia donde ibas — no hacia la salida de la pieza, que todavia no alcanzaste.
+##
 ## LA CURVA ES FIJA, PERO EMPIEZA DONDE VOS ENTRAS. El prisma declara el recorrido y la salida, no
 ## desde donde arranca: enganchar tarde te hace el tramo que queda, no el codo entero desde el
 ## principio (ver `interact`). Lo unico que no se negocia es donde te suelta. Por eso sirve para
 ## esquinas — una que va de subir a avanzar recto, o de avanzar a bajar — y no para cualquier lado.
 ## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
-## ESTE PRISMA NO USA EL AREA REDONDA. Es la excepcion de los interactuables: el resto se alcanza
-## desde donde el brazo alcance, y la esquina no es distinta en eso; lo suyo es que no se dobla desde
-## cualquier lado — hay que llegar por uno de sus dos tramos. Asi que el alcance son las CAJAS DE
-## ENTRADA (`EntryBack` y `EntryFront` en la escena), y el area redonda no se dibuja ni decide nada
-## (ver `_entry_side`): las cajas deciden el LADO, no el alcance. El resto queda como la distancia con
-## la que el cuerpo se enciende al acercarse.
+## EL ALCANCE ES EL DEL BRAZO, como en cualquier interactuable: el mismo cono y rango del lock-on
+## (`ledge_lock_*`, ver PlayerArm._nearest_interactable). Las CAJAS DE ENTRADA (`EntryBack` y
+## `EntryFront` en la escena) siguen existiendo pero ya no son alcance: deciden por cual de las dos
+## puntas entras, o sea el LADO del recorrido (ver `_entry_side`).
 ##
 ## La esquina es de DOBLE MANO: se recorre en los dos sentidos, y la caja en la que estas parado es
 ## la que decide por cual de las dos puntas entras. Cada caja esta pintada del color de la flecha de

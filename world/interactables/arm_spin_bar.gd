@@ -12,9 +12,13 @@ class_name ArmSpinBar extends ArmBar
 ## `min_spins` son vueltas garantizadas: hasta cumplirlas ni el rozamiento ni la gravedad pueden
 ## frenarte por debajo de `spin_speed_min`.
 ##
-## Salis SALTANDO en cualquier momento, y el salto conserva la tangente como momentum horizontal —
-## escalada por la intensidad que le quede al giro. Dejar que se apague CUESTA el impulso: esa es la
-## razon para saltar a tiempo o volver a bombear. Sin animacion todavia.
+## EL TUBO SE SOSTIENE CON EL BOTON: mientras mantengas L1 seguis girando, y soltarlo te larga por la
+## tangente. Estar en el tubo es sostener la cuerda, no quedarse.
+##
+## Salir es entonces de dos formas, y no rinden lo mismo: SOLTAR te da la tangente sola, SALTAR te da
+## la tangente MAS el salto de piso completo. Las dos conservan el momentum horizontal escalado por la
+## intensidad que le quede al giro, asi que dejar que se apague CUESTA el impulso: esa es la razon
+## para salir a tiempo o volver a bombear. Sin animacion todavia.
 ##
 ## La tangente no sale cruda: el tubo SOLO te escupe hacia adelante o hacia atras, elevado
 ## `exit_assist_degrees`. De donde del arco te sueltes decide cual de las dos, nunca si salis a plomo:

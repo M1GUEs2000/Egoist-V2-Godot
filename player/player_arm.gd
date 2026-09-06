@@ -93,6 +93,9 @@ func _process(_delta: float) -> void:
 		_player.wall_slide.release_ledge_swing()
 		_player.arm_grab.cancel_ledge_snap()
 		_player.arm_grab.cancel_ledge_reach()  # la cuerda en vuelo tampoco sobrevive a soltar L1
+		# Y el GIRO tampoco: el prisma y el tubo se sostienen con el boton, y soltarlo te larga con la
+		# salida que declare la pieza. El cuelgue y el filo no se caen (ver release_on_input_release).
+		_player.arm_grab.release_on_input_release()
 	_update_lock_cone()
 	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
 	_flush_tap_buffer()

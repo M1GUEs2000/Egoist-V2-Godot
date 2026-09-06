@@ -172,11 +172,19 @@ Que las dos sean el mismo estado es lo que hace que ninguna tenga que bloquear n
 
 **Ninguna salida cuesta recursos aereos**: soltarse devuelve doble salto y airdash. Estar agarrado cuenta como tener apoyo.
 
+### El giro se SOSTIENE con el boton
+
+Girando —tubo o prisma— seguis en la pieza **mientras mantengas L1**, y soltarlo te larga. Es la misma mano que la cuerda: la tiraste y la estas sosteniendo, asi que quedarse en un tubo dejo de ser gratis. Lo resuelve `PlayerArmGrab.release_on_input_release`, llamado desde el mismo gate de `PlayerArm._process` que ya cortaba la cuerda en vuelo y el viaje al filo al soltar.
+
+**El cuelgue y el filo NO se sueltan solos.** Son agarres para PARARSE a leer la ruta, y perderlos por dejar de apretar convertiria "mirar a donde sigo" en una cuenta regresiva. De esos se sale saltando.
+
+**Soltar no es una salida aparte**: entrega exactamente la misma tangente que la salida automatica del prisma (`_release_along_tangent`), con el `exit_speed_min` / `exit_speed_max` que declara la pieza y escalada por la intensidad que le quede al giro. Cuanto rinde soltarse es entonces cosa del tubo o del prisma, no del brazo. Cortar a mitad del codo te manda **hacia donde ibas**, no hacia la salida del prisma — que todavia no alcanzaste.
+
 | Objeto | Sale con | Que impulso da |
 |---|---|---|
-| `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. |
-| `ArmSpinBar` | Salto | Girando: una de las dos salidas del tubo como momentum horizontal, mas el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
-| `ArmCurvePrism` | Sale solo | La tangente al terminar el codo, o sea su direccion de salida. |
+| `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. Soltar el boton no lo baja. |
+| `ArmSpinBar` | Soltar o saltar | Soltar: una de las dos salidas del tubo como momentum horizontal, y nada mas. Saltar: eso mismo **mas** el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
+| `ArmCurvePrism` | Soltar, o sale solo | La tangente: al terminar el codo es su direccion de salida; soltando antes, la del punto del arco en el que estabas. |
 
 ### La cuerda dice que estas sujeto
 
@@ -279,7 +287,7 @@ La orientacion se lee asi:
 
 El ritmo sale de **lo rapido que llegas**, entre `curve_speed_min` y `curve_speed_max`, igual que la velocidad de salida. Se declara en **metros por segundo, no en grados**: el prisma saca los grados dividiendo por el radio de tu agarre, y el radio entra ahi y en ningun otro lado. En grados, agarrarse en el borde de la caja recorria un arco tres veces mas largo en el mismo tiempo — quedarse **quieto** y enganchar de lejos te disparaba a 50 m/s. Medido en metros, agarrarse lejos solo compra **recorrido**: el arco es mas ancho y por eso **tarda** mas, pero se viaja igual de rapido que pegado a la pieza. Como `orbit_radius_for` nunca baja de `min_orbit_radius`, el giro tampoco se dispara pegado al eje.
 
-La esquina es de **doble mano**: se recorre en los dos sentidos, y las **cajas de entrada** son a la vez su alcance y el lado por el que entras. Son los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven, se rotan y se escalan a mano en el editor. Estar parado en una es lo unico que habilita el tap; si estas en las dos, decide la punta mas cercana. Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
+La esquina es de **doble mano**: se recorre en los dos sentidos, y las **cajas de entrada** deciden el **lado** por el que entras — no el alcance, que es el del lock-on del brazo como en cualquier interactuable. Son los `Area3D` `EntryBack` y `EntryFront` de la escena, que se mueven, se rotan y se escalan a mano en el editor. Si estas en las dos, decide la punta mas cercana. Apagar `bidirectional` la vuelve de una sola mano y la caja de adelante deja de contar.
 
 **Cada lado admite varias cajas**: todo `CollisionShape3D` colgado de esa `Area3D` cuenta y se pinta, asi que un tramo largo o en L se cubre con dos o tres cajas en vez de estirar una sola. Las que trae la escena son dos por lado.
 
