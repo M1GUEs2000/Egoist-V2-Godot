@@ -23,11 +23,19 @@ uniform float light_dither_pixel_size : hint_range(1.0, 4.0, 1.0) = 1.0;
 // del pixel art clasico; 2x2 es la misma idea con el cuadruple de grano (se lee como damero);
 // Ruido rompe la regularidad y da un grano sucio, sin patron reconocible.
 uniform int light_dither_pattern : hint_enum("Bayer 4x4", "Bayer 2x2", "Ruido") = 0;
+// Sin overrides en el proyecto, queda en 0: las sombras direccionales conservan bandas limpias.
+uniform float toon_dither_width : hint_range(0.0, 1.0, 0.05) = 0.0;
+// El gemelo de toon_dither_width para las luces PUNTUALES, con la misma semantica: ancho de la
+// ventana, medido en escalones de light_dither_steps, dentro de la cual la trama decide el pixel.
+// 1.0 = la trama cubre el escalon entero, que es como se comportaban las puntuales desde siempre —
+// por eso ese es el default y agregarlo no mueve el look de ninguna escena. Bajarlo cierra la
+// trama hacia el umbral y las puntuales van quedando en escalones limpios; 0 = corte duro, sin
+// trama, igual que toon_dither_width en 0 para la direccional.
+uniform float light_dither_width : hint_range(0.0, 1.0, 0.05) = 1.0;
 // POTENCIA del dither en la luz DIRECCIONAL, medido en anchos de banda toon. 0 = borde limpio
 // entre bandas (el comportamiento historico); 1 = la trama ocupa la banda entera y el degradado
 // se disuelve por completo en pixeles. La transicion se centra en el umbral de la banda, asi que
 // subirlo engorda la franja tramada hacia los dos lados sin mover donde cae el escalon.
-uniform float toon_dither_width : hint_range(0.0, 1.0, 0.05) = 0.0;
 // Extra relativo a la luz que ya recibe el fragmento: 5.0 equivale a 600%.
 uniform float rim_light_boost : hint_range(0.0, 6.0, 0.1) = 5.0;
 uniform float rim_light_power : hint_range(1.0, 8.0, 0.1) = 2.0;
@@ -232,7 +240,17 @@ void light() {
 		float levels = float(light_dither_steps);
 		float quantized = floor(direct_light * levels);
 		float remainder = fract(direct_light * levels);
-		direct_light = (quantized + step(threshold, remainder)) / levels;
+		// Misma ventana que la rama direccional, pero sobre el escalon de la puntual. Con width en 1
+		// el remapeo es la identidad y esto colapsa al step(threshold, remainder) historico.
+		float crossed;
+		if (light_dither_width > 0.0) {
+			float ramp = clamp((remainder - (0.5 - light_dither_width * 0.5)) / light_dither_width,
+					0.0, 1.0);
+			crossed = step(threshold, ramp);
+		} else {
+			crossed = step(0.5, remainder);
+		}
+		direct_light = (quantized + crossed) / levels;
 	}
 
 	// Halftone, DESPUES de las bandas y de la nube — mismo orden que el original, que corre su

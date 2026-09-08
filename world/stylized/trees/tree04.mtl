@@ -1,0 +1,5 @@
+newmtl tree04
+Kd 1.000000 1.000000 1.000000
+d 0.980000
+illum 1
+map_Kd tree04_summer.png

@@ -198,6 +198,7 @@ Subirlo recupera rango bajo a costa de despegarse del grano de dithering del res
 
 ## Relacionado
 
+- [[Stylized Scene]]
 - [[Viraje de Mundo]]
 - [[Paleta Mundo Vivo]]
 - [[Paleta Mundo Muerto]]

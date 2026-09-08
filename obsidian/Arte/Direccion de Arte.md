@@ -86,8 +86,16 @@ para no traer un segundo modelo de luz al mismo frame. Revisar ese punto cuando 
 H3. El rim light contextual del jugador queda como pendiente H3: requiere integrar de forma fiable el
 outline de postproceso con las luces y los materiales del personaje final. Ver [[backlog]].
 
+## Sandbox de evaluacion (2026-09-08)
+
+Existe una escena aislada, [[Stylized Scene]], para mirar este look completo antes de H3 con todo
+tuneable en vivo desde un solo panel: toon, rim, halftone, pixelado, luces, cesped, cielo AllSky y
+arboles del retro_nature_pack. No toca el juego — escribe solo sobre materiales propios de
+`world/stylized/`. Es la herramienta para decidir la tabla de arriba mirandola, en vez de discutirla.
+
 ## Relacionado
 
+- [[Stylized Scene]]
 - [[Blender Pipeline]]
 - [[Camara]]
 - [[Colores de mundo]]

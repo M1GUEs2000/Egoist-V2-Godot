@@ -6,9 +6,29 @@ class_name PixelArtViewport extends SubViewport
 ## Cámara real del CameraRig que sigue usando el gameplay.
 @export_node_path("Camera3D") var source_camera_path: NodePath
 ## Cada píxel del render interno ocupa esta cantidad de píxeles de pantalla en la resolución base.
-@export_range(1, 4, 1) var pixel_scale := 2
+## El setter re-dimensiona el render target en el acto: sin él el valor solo se leía en `_ready` y
+## al cambiar el tamaño de la ventana, así que moverlo con el juego corriendo no hacía nada.
+@export_range(1, 4, 1) var pixel_scale: int = 2:
+	set(value):
+		pixel_scale = value
+		if is_node_ready():
+			_resize_render_target()
+## Apagado, el mundo vuelve a dibujarlo la cámara de gameplay a resolución completa y este viewport
+## deja de renderizar. OJO: el toon está tuneado CONTRA esta resolución baja — `light_dither_pixel_size`
+## y el halftone razonan en píxeles reales del render target, así que sin el pixelado el grano se
+## calcula sobre cuatro veces más píxeles y casi desaparece. Sirve para mirar geometría y luces, no
+## para juzgar el look.
+@export var enabled: bool = true:
+	set(value):
+		enabled = value
+		if is_node_ready():
+			_apply_enabled()
+## CanvasLayer que presenta este viewport en pantalla; se esconde junto con el pixelado. El default
+## cubre las siete escenas que ya usan el componente, donde el canvas es hermano y se llama así.
+@export_node_path("CanvasLayer") var output_path: NodePath = ^"../PixelArtCanvas"
 
 var _source_camera: Camera3D
+var _output: CanvasLayer
 @onready var _render_camera: Camera3D = $Camera3D
 
 func _ready() -> void:
@@ -17,15 +37,30 @@ func _ready() -> void:
 	if _source_camera == null:
 		push_error("PixelArtViewport: source_camera_path no resuelve una Camera3D")
 		return
-	# El viewport raíz deja de dibujar el mundo; su HUD se mantiene por encima del TextureRect.
-	_source_camera.current = false
-	_render_camera.current = true
+	_output = get_node_or_null(output_path) as CanvasLayer
 	get_tree().root.size_changed.connect(_resize_render_target)
 	_resize_render_target()
-	_sync_camera()
+	_apply_enabled()
 
 func _process(_delta: float) -> void:
-	_sync_camera()
+	if enabled:
+		_sync_camera()
+
+## Prende o apaga el camino del pixelado completo: quién se queda con la cámara, si el viewport
+## dibuja y si su salida se ve. Vive aparte de `_ready` para que el setter de `enabled` pueda
+## llamarlo y el toggle funcione también con el juego corriendo, desde el inspector remoto.
+func _apply_enabled() -> void:
+	if _source_camera == null:
+		return
+	# Con el pixelado prendido el viewport raíz deja de dibujar el mundo; su HUD se mantiene por
+	# encima del TextureRect.
+	_source_camera.current = not enabled
+	_render_camera.current = enabled
+	render_target_update_mode = UPDATE_ALWAYS if enabled else UPDATE_DISABLED
+	if _output != null:
+		_output.visible = enabled
+	if enabled:
+		_sync_camera()
 
 func _resize_render_target() -> void:
 	var window_size := get_tree().root.get_visible_rect().size
