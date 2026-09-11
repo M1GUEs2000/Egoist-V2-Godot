@@ -8,7 +8,7 @@ class_name PixelArtViewport extends SubViewport
 ## Cada píxel del render interno ocupa esta cantidad de píxeles de pantalla en la resolución base.
 ## El setter re-dimensiona el render target en el acto: sin él el valor solo se leía en `_ready` y
 ## al cambiar el tamaño de la ventana, así que moverlo con el juego corriendo no hacía nada.
-@export_range(1, 4, 1) var pixel_scale: int = 2:
+@export_range(1.0, 4.0, 0.5) var pixel_scale: float = 2.0:
 	set(value):
 		pixel_scale = value
 		if is_node_ready():
@@ -64,7 +64,7 @@ func _apply_enabled() -> void:
 
 func _resize_render_target() -> void:
 	var window_size := get_tree().root.get_visible_rect().size
-	var scale := maxi(pixel_scale, 1)
+	var scale := maxf(pixel_scale, 1.0)
 	size = Vector2i(
 		maxi(1, floori(window_size.x / scale)),
 		maxi(1, floori(window_size.y / scale))

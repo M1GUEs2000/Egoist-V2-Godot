@@ -1,10 +1,11 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://world/stylized/trees/tree01_summer.png" id="1_tex"]
+[ext_resource type="Shader" path="res://world/stylized/stylized_tree.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://world/stylized/trees/tree01_summer.png" id="2_tex"]
 
 [resource]
-transparency = 2
-alpha_scissor_threshold = 0.5
-cull_mode = 2
-albedo_texture = ExtResource("1_tex")
-texture_filter = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_tex")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/alpha_scissor = 0.5
+shader_parameter/light_dither_pixel_size = 1.0

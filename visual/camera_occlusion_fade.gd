@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	_push_globals(from, to)
 
 func _is_occluded(from: Vector3, to: Vector3) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD)
+	var query := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD | World.LAYER_OCCLUDER)
 	# Si la camara queda DENTRO del muro, el rayo nace adentro del colisionador: sin esto no lo
 	# reporta y el agujero titila segun el vaiven del follow.
 	query.hit_from_inside = true

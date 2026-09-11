@@ -1,21 +1,25 @@
 [gd_scene format=3 uid="uid://g4pgd2uhrinm"]
 
-[ext_resource type="Texture2D" uid="uid://cjx2l35vsij7i" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/AllSky_Night_MoonBurst Equirect.png" id="1_54h7g"]
+[ext_resource type="Texture2D" uid="uid://coqx0rt1juudj" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Sky_Day_BlueSky_Equirect.png" id="1_54h7g"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="1_rig"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="2_camtuning"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
+[ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
 [ext_resource type="Script" uid="uid://csoo25a6nbrli" path="res://world/stylized/stylized_controls.gd" id="4_controls"]
 [ext_resource type="Material" uid="uid://gnfct4mp56sa" path="res://world/stylized/stylized_toon_ground.tres" id="5_ground"]
 [ext_resource type="Material" uid="uid://bjduvybg1her8" path="res://world/stylized/stylized_toon_props.tres" id="6_props"]
 [ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="7_8pf5j"]
 [ext_resource type="Material" uid="uid://d1lp3msuy50kt" path="res://world/stylized/stylized_grass_material.tres" id="7_h5vdf"]
+[ext_resource type="Script" uid="uid://brv8rbt3fwed4" path="res://data/world_visual_tuning.gd" id="8_3nq48"]
 [ext_resource type="PackedScene" path="res://world/stylized/stylized_island.tscn" id="9_typts"]
 [ext_resource type="Script" uid="uid://7viwhexpn0tg" path="res://world/stylized/stylized_grass.gd" id="10_54h7g"]
-[ext_resource type="MeshLibrary" path="res://world/stylized/arboles_retro.meshlib.tres" id="11_typts"]
+[ext_resource type="MeshLibrary" uid="uid://dyaiaw0uaxaxo" path="res://world/stylized/arboles_retro.meshlib.tres" id="11_typts"]
+[ext_resource type="Script" uid="uid://c8f5turf5grg8" path="res://world/stylized/stylized_fireflies.gd" id="13_2rn0j"]
+[ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="16_fopmk"]
+[ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_m2sgr"]
 panorama = ExtResource("1_54h7g")
-energy_multiplier = 1.8
 
 [sub_resource type="Sky" id="Sky_sky"]
 sky_material = SubResource("PanoramaSkyMaterial_m2sgr")
@@ -24,12 +28,15 @@ sky_material = SubResource("PanoramaSkyMaterial_m2sgr")
 background_mode = 2
 background_energy_multiplier = 1.04
 sky = SubResource("Sky_sky")
-sky_rotation = Vector3(0, 1.7523105, 0)
+sky_rotation = Vector3(0, 1.727876, 0)
 ambient_light_source = 2
 ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
-ambient_light_energy = 3.15
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_8ijn6"]
+[sub_resource type="Resource" id="Resource_54h7g"]
+script = ExtResource("8_3nq48")
+metadata/_custom_type_script = "uid://brv8rbt3fwed4"
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_xqsj7"]
 viewport_path = NodePath("PixelArtViewport")
 
 [node name="StylizedScene" type="Node3D" unique_id=1484758651]
@@ -39,8 +46,7 @@ environment = SubResource("Environment_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=277055947]
 transform = Transform3D(0.038648374, -0.61028725, -0.7912369, -0.16258991, -0.78511703, 0.5976252, -0.9859365, 0.1055499, -0.12957005, 0, 14.726322, 0)
-light_color = Color(0.99861604, 0.952624, 0.95419747, 1)
-light_energy = 0.35
+light_energy = 0.3
 light_angular_distance = 0.1
 shadow_enabled = true
 shadow_blur = 0.61
@@ -70,6 +76,9 @@ current = true
 fov = 60.0
 far = 400.0
 
+[node name="OcclusionFade" type="Node" parent="CameraRig" unique_id=284171904]
+script = ExtResource("4_34c5r")
+
 [node name="Player" parent="." unique_id=765608023 instance=ExtResource("3_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.726322, 0)
 collision_layer = 2
@@ -79,33 +88,29 @@ slide_on_ceiling = false
 [node name="Controls" type="Node" parent="." unique_id=1569492011 node_paths=PackedStringArray("sun", "fill_light", "rim_light")]
 script = ExtResource("4_controls")
 materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
+light_dither_width = 0.8
+light_dither_pattern = 0
 ground_material = ExtResource("5_ground")
 props_material = ExtResource("6_props")
+grass_tuning = SubResource("Resource_54h7g")
 grass_material = ExtResource("7_h5vdf")
-grass_count = 48000
-grass_area = 57.0
-grass_blade_size = Vector2(0.65, 0.55)
-grass_size_variation = 0.35
-grass_wind = Vector2(1, 0.6)
-grass_billboard = false
-grass_root_darkness = 0.6
-grass_tip_brightness = 0.35
-grass_tip_color = Color(0.90, 0.94, 0.55, 1)
-grass_wind_strength = 0.18
-grass_light_steps = 4
-grass_light_wrap = 0.5
-grass_random_variation = 0.015
-grass_player_strength = 0.65
-grass_player_radius = 1.4
-sun_energy = 0.35
-sun_color = Color(0.99861604, 0.952624, 0.95419747, 1)
+grass_blade_size = Vector2(0.9, 1)
+grass_flower_threshold = 0.74
+grass_flower_patch_size = 3.5
+grass_flower_color = Color(1, 1, 1, 1)
+grass_flower_color_dead = Color(0.69162786, 0.022134237, 0.06614702, 1)
+grass_tip_glow = 2.0
+grass_tip_glow_start = 0.25
+grass_tip_glow_threshold = 0.48
+grass_root_darkness = 0.25
+grass_tip_brightness = 0.3
+grass_player_strength = 1.05
+grass_player_radius = 2.0
+grass_player_falloff = 4.0
+sun_color = Color(1, 1, 1, 1)
 sun = NodePath("../Sun")
 fill_light = NodePath("../FillLight")
 rim_light = NodePath("../RimLight")
-sky_preset = 8
-sky_energy = 1.8
-sky_rotation = 103.0
-ambient_energy = 1.2
 
 [node name="PixelArtViewport" type="SubViewport" parent="." unique_id=976666032]
 handle_input_locally = false
@@ -113,6 +118,7 @@ gui_disable_input = true
 render_target_update_mode = 3
 script = ExtResource("7_8pf5j")
 source_camera_path = NodePath("../CameraRig/Camera3D")
+pixel_scale = 1.5
 
 [node name="Camera3D" type="Camera3D" parent="PixelArtViewport" unique_id=546571289]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7263222, 0)
@@ -130,7 +136,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("ViewportTexture_8ijn6")
+texture = SubResource("ViewportTexture_xqsj7")
 expand_mode = 1
 
 [node name="IslandPlain" parent="." unique_id=12717979 instance=ExtResource("9_typts")]
@@ -142,10 +148,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2.7263222, 0)
 [node name="Grass" type="MultiMeshInstance3D" parent="IslandGrass" unique_id=1374615921]
 script = ExtResource("10_54h7g")
 blade_material = ExtResource("7_h5vdf")
-count = 48000
-area = 57.0
-blade_size = Vector2(0.65, 0.55)
-size_variation = 0.35
+count = 100000
+area = 90.0
+blade_size = Vector2(0.9, 1)
+size_variation = 0.8
+flower_threshold = 0.74
+flower_patch_size = 3.5
+
+[node name="Fireflies" type="Node3D" parent="IslandGrass" unique_id=1066594097]
+script = ExtResource("13_2rn0j")
+height = 1.2
+wander_radius = 8.0
+speed = 0.15
+bob = 0.32
+light_energy = 0.2
+light_range = 7.2
+dot_size = 0.049999999999999996
+blink_speed = 0.3
+blink_depth = 0.35
+color_living = Color(0.70267856, 0.99999994, 0.54651624, 1)
+color_dead = Color(1, 0.28427836, 0.4890657, 1)
 
 [node name="arboles_retro" type="GridMap" parent="." unique_id=471392583]
 mesh_library = ExtResource("11_typts")
@@ -153,6 +175,15 @@ cell_size = Vector3(5, 5, 5)
 cell_center_x = false
 cell_center_z = false
 cell_scale = 3.3
+collision_layer = 16
+collision_mask = 0
 data = {
-"cells": PackedInt32Array(65525, 65532, 0, 65526, 65535, 1441793, 65525, 2, 655362, 65526, 4, 1048579, 65528, 5, 4, 65531, 5, 1441797, 65533, 4, 655366, 65535, 2, 1048583, 65535, 65535, 8, 65534, 65532, 1441802, 65531, 65531, 655372, 65528, 65531, 1048577, 1, 65532, 0, 2, 65535, 1441793, 1, 2, 655362, 2, 4, 3, 4, 5, 7, 7, 5, 1441797, 9, 4, 655366, 11, 2, 1048583, 11, 65535, 8, 10, 65532, 1441802, 7, 65531, 655372, 4, 65531, 1048577, 0, 0, 3, 0, 1, 3, 2, 65534, 3, 3, 4, 4, 5, 5, 7, 3, 3, 7, 4, 3, 7, 7, 65533, 7, 9, 2, 7, 3, 0, 7, 4, 0, 7)
+"cells": PackedInt32Array(65525, 65532, 0, 65526, 65535, 1441793, 65525, 2, 655362, 65526, 4, 1048579, 65528, 5, 4, 65531, 5, 1441797, 65533, 4, 655366, 65535, 2, 1048583, 65535, 65535, 8, 65534, 65532, 1441802, 65531, 65531, 655372, 65528, 65531, 1048577, 1, 65532, 0, 2, 65535, 1441793, 1, 2, 655362, 2, 4, 3, 4, 5, 7, 7, 5, 1441797, 9, 4, 655366, 11, 2, 1048583, 11, 65535, 8, 10, 65532, 1441802, 7, 65531, 655372, 4, 65531, 1048577, 0, 0, 3, 0, 1, 3, 2, 65534, 3, 3, 4, 4, 5, 5, 7, 3, 3, 7, 4, 3, 7, 7, 65533, 7, 9, 2, 7, 3, 0, 7, 4, 0, 7, 2, 65531, 9, 3, 65532, 9, 2, 65533, 9, 3, 2, 9)
 }
+
+[node name="TraversalBlock" parent="." unique_id=441635832 instance=ExtResource("16_fopmk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.140742, 2.8272562, 4.3551373)
+enable_world_switch = true
+
+[node name="WorldScan" type="Node3D" parent="." unique_id=1313907934]
+script = ExtResource("16_i8tcy")

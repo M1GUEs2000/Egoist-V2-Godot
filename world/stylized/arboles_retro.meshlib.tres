@@ -1,6 +1,6 @@
 [gd_resource type="MeshLibrary" format=3 uid="uid://dyaiaw0uaxaxo"]
 
-[ext_resource type="ArrayMesh" uid="uid://clom4tckvcgxc" path="res://world/stylized/trees/meshes/tree01.res" id="1_tree01"]
+[ext_resource type="ArrayMesh" uid="uid://dywprvfgn6bxa" path="res://world/stylized/trees/meshes/tree01.res" id="1_tree01"]
 [ext_resource type="ArrayMesh" uid="uid://c273k3sg6u5gl" path="res://world/stylized/trees/meshes/tree02.res" id="2_tree02"]
 [ext_resource type="ArrayMesh" uid="uid://bj8pjxm6hcui0" path="res://world/stylized/trees/meshes/tree03.res" id="3_tree03"]
 [ext_resource type="ArrayMesh" uid="uid://k3ykt4v61p7k" path="res://world/stylized/trees/meshes/tree04.res" id="4_tree04"]
@@ -15,102 +15,144 @@
 [ext_resource type="ArrayMesh" uid="uid://58a4qygnirsk" path="res://world/stylized/trees/meshes/tree05_winter.res" id="13_tree05_winter"]
 [ext_resource type="ArrayMesh" uid="uid://c0hgjtr6suokg" path="res://world/stylized/trees/meshes/tree06_winter.res" id="14_tree06_winter"]
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_0"]
+size = Vector3(3.360, 4.037, 3.360)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_1"]
+size = Vector3(2.400, 3.876, 2.400)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_2"]
+size = Vector3(3.360, 3.936, 3.360)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_3"]
+size = Vector3(2.960, 4.321, 2.960)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_4"]
+size = Vector3(3.360, 4.195, 3.360)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_5"]
+size = Vector3(3.160, 4.132, 3.160)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_6"]
+size = Vector3(2.400, 5.746, 2.400)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_7"]
+size = Vector3(2.100, 5.090, 2.100)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_8"]
+size = Vector3(3.360, 4.037, 3.360)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_9"]
+size = Vector3(2.400, 3.876, 2.400)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_10"]
+size = Vector3(3.360, 3.936, 3.360)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_11"]
+size = Vector3(2.960, 4.321, 2.960)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_12"]
+size = Vector3(3.360, 4.195, 3.360)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oclusion_13"]
+size = Vector3(3.160, 4.132, 3.160)
+
 [resource]
 item/0/name = "tree01"
 item/0/mesh = ExtResource("1_tree01")
 item/0/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/0/mesh_cast_shadow = 1
-item/0/shapes = []
+item/0/shapes = [SubResource("BoxShape3D_oclusion_0"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.781, 0.000)]
 item/0/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/0/navigation_layers = 1
 item/1/name = "tree02"
 item/1/mesh = ExtResource("2_tree02")
 item/1/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/1/mesh_cast_shadow = 1
-item/1/shapes = []
+item/1/shapes = [SubResource("BoxShape3D_oclusion_1"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.762, 0.000)]
 item/1/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/1/navigation_layers = 1
 item/2/name = "tree03"
 item/2/mesh = ExtResource("3_tree03")
 item/2/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/2/mesh_cast_shadow = 1
-item/2/shapes = []
+item/2/shapes = [SubResource("BoxShape3D_oclusion_2"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.832, 0.000)]
 item/2/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/2/navigation_layers = 1
 item/3/name = "tree04"
 item/3/mesh = ExtResource("4_tree04")
 item/3/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/3/mesh_cast_shadow = 1
-item/3/shapes = []
+item/3/shapes = [SubResource("BoxShape3D_oclusion_3"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 2.039, -0.000)]
 item/3/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/3/navigation_layers = 1
 item/4/name = "tree05"
 item/4/mesh = ExtResource("5_tree05")
 item/4/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/4/mesh_cast_shadow = 1
-item/4/shapes = []
+item/4/shapes = [SubResource("BoxShape3D_oclusion_4"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.903, 0.000)]
 item/4/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/4/navigation_layers = 1
 item/5/name = "tree06"
 item/5/mesh = ExtResource("6_tree06")
 item/5/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/5/mesh_cast_shadow = 1
-item/5/shapes = []
+item/5/shapes = [SubResource("BoxShape3D_oclusion_5"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.934, 0.000)]
 item/5/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/5/navigation_layers = 1
 item/6/name = "tree07"
 item/6/mesh = ExtResource("7_tree07")
 item/6/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/6/mesh_cast_shadow = 1
-item/6/shapes = []
+item/6/shapes = [SubResource("BoxShape3D_oclusion_6"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 2.347, 0.000)]
 item/6/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/6/navigation_layers = 1
 item/7/name = "tree08"
 item/7/mesh = ExtResource("8_tree08")
 item/7/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/7/mesh_cast_shadow = 1
-item/7/shapes = []
+item/7/shapes = [SubResource("BoxShape3D_oclusion_7"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.000, 2.160, 0.000)]
 item/7/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/7/navigation_layers = 1
 item/8/name = "tree01_winter"
 item/8/mesh = ExtResource("9_tree01_winter")
 item/8/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/8/mesh_cast_shadow = 1
-item/8/shapes = []
+item/8/shapes = [SubResource("BoxShape3D_oclusion_8"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.781, 0.000)]
 item/8/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/8/navigation_layers = 1
 item/9/name = "tree02_winter"
 item/9/mesh = ExtResource("10_tree02_winter")
 item/9/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/9/mesh_cast_shadow = 1
-item/9/shapes = []
+item/9/shapes = [SubResource("BoxShape3D_oclusion_9"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.762, 0.000)]
 item/9/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/9/navigation_layers = 1
 item/10/name = "tree03_winter"
 item/10/mesh = ExtResource("11_tree03_winter")
 item/10/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/10/mesh_cast_shadow = 1
-item/10/shapes = []
+item/10/shapes = [SubResource("BoxShape3D_oclusion_10"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.832, 0.000)]
 item/10/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/10/navigation_layers = 1
 item/11/name = "tree04_winter"
 item/11/mesh = ExtResource("12_tree04_winter")
 item/11/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/11/mesh_cast_shadow = 1
-item/11/shapes = []
+item/11/shapes = [SubResource("BoxShape3D_oclusion_11"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 2.039, -0.000)]
 item/11/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/11/navigation_layers = 1
 item/12/name = "tree05_winter"
 item/12/mesh = ExtResource("13_tree05_winter")
 item/12/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/12/mesh_cast_shadow = 1
-item/12/shapes = []
+item/12/shapes = [SubResource("BoxShape3D_oclusion_12"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.903, 0.000)]
 item/12/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/12/navigation_layers = 1
 item/13/name = "tree06_winter"
 item/13/mesh = ExtResource("14_tree06_winter")
 item/13/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/13/mesh_cast_shadow = 1
-item/13/shapes = []
+item/13/shapes = [SubResource("BoxShape3D_oclusion_13"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.934, 0.000)]
 item/13/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/13/navigation_layers = 1

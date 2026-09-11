@@ -31,18 +31,50 @@ class_name StylizedGrass extends MultiMeshInstance3D
 	set(value):
 		blades_cast_shadows = value
 		_queue_rebuild()
+## Cartas billboard en vez de los mechones 3D. Las briznas finas median menos de un pixel a
+## distancia y titilaban: la geometria no se puede filtrar, la textura del atlas si (mipmaps).
+## Cuesta 2 triangulos por mechon en vez de ~84. Empuja sus dos uniforms al material para que el
+## toggle sea uno solo y el shader no quede a mitad de camino.
+## Cuantas matas se reemplazan por una flor. Es un piso sobre el ruido: MAS BAJO = mas flores.
+## En 1.0 no sale ninguna.
+@export_range(0.0, 1.0, 0.01) var flower_threshold: float = 0.72:
+	set(value):
+		flower_threshold = value
+		_queue_rebuild()
+## Ancho del manchon de flores, en metros. Chico = flores sueltas repartidas; grande = ramos.
+@export_range(0.5, 60.0, 0.5) var flower_patch_size: float = 6.0:
+	set(value):
+		flower_patch_size = value
+		_queue_rebuild()
+@export var billboard_cards: bool = true:
+	set(value):
+		billboard_cards = value
+		_queue_rebuild()
 
 const MESHES: Array[Mesh] = [
 	preload("res://assets/models/cesped_referencia/grass_short_mesh.tres"),
 	preload("res://assets/models/cesped_referencia/grass_medium_mesh.tres"),
 	preload("res://assets/models/cesped_referencia/grass_tall_mesh.tres"),
 ]
+## Atlas horneado desde los tres mechones de MESHES, una celda por variante.
+const BLADE_ATLAS: Texture2D = preload("res://assets/models/cesped_referencia/billboard/cesped_atlas.png")
+## Celda del atlas, en metros. Es el tamano real con el que se horneo: 160 px/m.
+const CARD_SIZE: Vector2 = Vector2(0.40, 0.60)
+## Filas del atlas, de arriba hacia abajo: 0=tall, 1=medium, 2=short, 3=flor. La variante que maneja
+## el resto del script va 0=short, 1=medium, 2=tall, 3=flor, asi que hace falta la tabla: no es una
+## simple inversion desde que la flor se sumo como cuarta fila.
+const ATLAS_ROWS: int = 4
+const VARIANT_ROW: Array[int] = [2, 1, 0, 3]
+## Indice de variante de la flor. Solo existe con cartas billboard: no hay malla 3D de flor.
+const FLOWER_VARIANT: int = 3
 const SECTOR_SIZE: float = 8.0
 ## Tope del desplazamiento combinado en el shader.
 const MAX_DISPLACEMENT: float = 2.5
 
 var _player: Node3D
 var _rebuild_pending: bool = false
+var _card_meshes: Array[Mesh] = []
+var _flower_noise: FastNoiseLite = FastNoiseLite.new()
 
 func _ready() -> void:
 	_queue_rebuild()
@@ -62,6 +94,16 @@ func _queue_rebuild() -> void:
 
 func _rebuild() -> void:
 	_rebuild_pending = false
+	if blade_material != null:
+		blade_material.set_shader_parameter(&"use_blade_mask", billboard_cards)
+		blade_material.set_shader_parameter(&"billboard", billboard_cards)
+		if billboard_cards:
+			blade_material.set_shader_parameter(&"blade_mask", BLADE_ATLAS)
+	if billboard_cards and _card_meshes.is_empty():
+		for variant: int in range(VARIANT_ROW.size()):
+			_card_meshes.append(_build_card(variant))
+	_flower_noise.seed = random_seed + 977
+	_flower_noise.frequency = 1.0 / maxf(flower_patch_size, 0.01)
 	for child: Node in get_children():
 		if child is MultiMeshInstance3D:
 			remove_child(child)
@@ -72,7 +114,7 @@ func _rebuild() -> void:
 	var half_area: float = area * 0.5
 	var sectors: int = ceili(area / SECTOR_SIZE)
 	var buckets: Dictionary[Vector3i, Array] = {}
-	var medium_bounds: Vector3 = MESHES[1].get_aabb().size
+	var medium_bounds: Vector3 = Vector3(CARD_SIZE.x, CARD_SIZE.y, CARD_SIZE.x) if billboard_cards else MESHES[1].get_aabb().size
 	var width_scale: float = maxf(blade_size.x, 0.01) / maxf(medium_bounds.x, medium_bounds.z)
 	var mesh_scale: Vector3 = Vector3(width_scale, maxf(blade_size.y, 0.01) / medium_bounds.y, width_scale)
 	for index: int in range(count):
@@ -81,6 +123,13 @@ func _rebuild() -> void:
 		var cell_z: int = mini(int((position.z + half_area) / SECTOR_SIZE), sectors - 1)
 		var choice: float = rng.randf()
 		var variant: int = 0 if choice < 0.40 else (1 if choice < 0.90 else 2)
+		# La flor se decide por RUIDO y no por dado suelto: asi flower_patch_size controla si salen
+		# desperdigadas o en manchones, y flower_threshold cuantas. Con un dado por mata solo se
+		# podria elegir la cantidad, nunca la agrupacion. Sin cartas no hay flor: no existe malla 3D.
+		if billboard_cards:
+			var flower_n: float = _flower_noise.get_noise_2d(position.x, position.z) * 0.5 + 0.5
+			if flower_n > flower_threshold:
+				variant = FLOWER_VARIANT
 		var key: Vector3i = Vector3i(cell_x, cell_z, variant)
 		var center: Vector3 = Vector3(-half_area + (cell_x + 0.5) * SECTOR_SIZE, 0, -half_area + (cell_z + 0.5) * SECTOR_SIZE)
 		var factor: float = maxf(0.1, 1.0 + rng.randf_range(-size_variation, size_variation))
@@ -92,7 +141,7 @@ func _rebuild() -> void:
 		var transforms: Array = buckets[key]
 		var instances: MultiMesh = MultiMesh.new()
 		instances.transform_format = MultiMesh.TRANSFORM_3D
-		instances.mesh = MESHES[key.z]
+		instances.mesh = _card_meshes[key.z] if billboard_cards else MESHES[key.z]
 		instances.instance_count = transforms.size()
 		for index: int in range(transforms.size()):
 			instances.set_instance_transform(index, transforms[index])
@@ -105,3 +154,30 @@ func _rebuild() -> void:
 		sector.material_override = blade_material
 		sector.cast_shadow = SHADOW_CASTING_SETTING_ON if blades_cast_shadows else SHADOW_CASTING_SETTING_OFF
 		add_child(sector)
+
+## Carta de una variante: un quad con la base en y=0 y las UV apuntando a su celda del atlas.
+## UV recorre la celda, asi que la altura local del mechon (que el shader usa para el degrade de
+## raiz a punta) viaja aparte en UV2, con v=1 en la raiz igual que la geometria importada.
+func _build_card(variant: int) -> ArrayMesh:
+	var row: int = VARIANT_ROW[variant]
+	var v0: float = float(row) / float(ATLAS_ROWS)
+	var v1: float = float(row + 1) / float(ATLAS_ROWS)
+	var half_width: float = CARD_SIZE.x * 0.5
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([
+		Vector3(-half_width, 0.0, 0.0), Vector3(half_width, 0.0, 0.0),
+		Vector3(half_width, CARD_SIZE.y, 0.0), Vector3(-half_width, CARD_SIZE.y, 0.0),
+	])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([
+		Vector2(0.0, v1), Vector2(1.0, v1), Vector2(1.0, v0), Vector2(0.0, v0),
+	])
+	arrays[Mesh.ARRAY_TEX_UV2] = PackedVector2Array([
+		Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, 0.0), Vector2(0.0, 0.0),
+	])
+	# El shader pisa NORMAL con (0,1,0), pero Godot exige el array para armar la superficie.
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var card: ArrayMesh = ArrayMesh.new()
+	card.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return card

@@ -10,6 +10,10 @@ const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_ENEMY := 4
 const LAYER_HURTBOX := 8
+## Solo tapa la VISTA, no el paso. La usa la geometria decorativa que tiene que abrir el
+## agujero de CameraOcclusionFade sin volverse solida: el mask del jugador no la incluye,
+## asi que se le puede caminar a traves mientras el raycast de oclusion si la ve.
+const LAYER_OCCLUDER := 16
 
 ## Tiempo que tarda en subir un launch (jugador y enemigos comparten el mismo feel).
 const LAUNCH_RISE_TIME := 0.15
@@ -101,7 +105,6 @@ static func prototype_material_v3(color: Color) -> ShaderMaterial:
 	# alla hay que tunearlos aca, o una pieza suelta y el tile del GridMap a su lado ditherean
 	# distinto en el mismo frame — exactamente el problema que motivo el include compartido.
 	material.set_shader_parameter("light_dither_pattern", 0)
-	material.set_shader_parameter("toon_dither_width", 0.5)
 	# Halftone apagado, igual que el default del shader: se enciende desde el GridMap para probarlo
 	# y, si convence, se sube aca al mismo valor para que las piezas sueltas no queden atras.
 	material.set_shader_parameter("pattern_blend", 0.0)

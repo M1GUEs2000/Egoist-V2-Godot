@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Egoist v2"
-run/main_scene="uid://dnv3xdnf207l6"
+run/main_scene="uid://cec60ejieww80"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -177,6 +177,7 @@ debug_undo_spawn={
 3d_physics/layer_2="player"
 3d_physics/layer_3="enemy"
 3d_physics/layer_4="hurtbox"
+3d_physics/layer_5="occluder"
 
 [physics]
 

@@ -1,0 +1,219 @@
+class_name StylizedFireflies extends Node3D
+## Luciernagas: puntos de luz diminutos que vagan sobre el cesped.
+##
+## Son luces REALES (OmniLight3D), no particulas, porque tienen que iluminar el cesped que tienen
+## debajo. Esa decision fija el techo: GPUParticles3D dibuja puntos brillantes pero no emite una
+## sola unidad de luz, y un OmniLight3D por bicho cuesta de verdad, asi que esto se mide en
+## DECENAS y no en cientos. `count` esta topeado en 64 a proposito.
+##
+## Cada luciernaga lleva ademas un quad emisivo minusculo, todos en un solo MultiMesh: sin el, de
+## lejos solo se veria el halo sobre el pasto y no el bicho. Es un draw call para todas.
+##
+## El color lo manda el mundo: verde en el vivo, fucsia en el muerto. Se lee del global
+## `burn_world` que setea WorldScan, el mismo contrato que usa el cesped, asi que el viraje ya
+## viene gratis sin cablear nada. En el sandbox, donde no hay WorldScan, manda `dead_blend`.
+
+## Cuantas luciernagas se intentan plantar. Las que caen fuera de un manchon no se crean.
+@export_range(0, 64, 1) var count: int = 28:
+	set(value):
+		count = value
+		_queue_rebuild()
+## Piso sobre el ruido de posicion. MAS BAJO = mas luciernagas sobreviven. En 1.0 no queda ninguna.
+## Mismo criterio que flower_threshold en StylizedGrass.
+@export_range(0.0, 1.0, 0.01) var threshold: float = 0.45:
+	set(value):
+		threshold = value
+		_queue_rebuild()
+## Ancho del enjambre, en metros. Chico = se juntan en grupitos; grande = repartidas parejo.
+@export_range(0.5, 60.0, 0.5) var patch_size: float = 9.0:
+	set(value):
+		patch_size = value
+		_queue_rebuild()
+## Lado del cuadrado donde se siembran, centrado en este nodo.
+@export_range(1.0, 200.0, 1.0) var area: float = 90.0:
+	set(value):
+		area = value
+		_queue_rebuild()
+@export var random_seed: int = 3:
+	set(value):
+		random_seed = value
+		_queue_rebuild()
+
+@export_group("Vuelo")
+## Altura media sobre el suelo, en metros.
+@export_range(0.0, 6.0, 0.05) var height: float = 0.55
+## Cuanto se alejan de su punto base. Es un vagabundeo, no un recorrido: cada una orbita lo suyo.
+@export_range(0.0, 8.0, 0.1) var wander_radius: float = 1.6
+## Que tan rapido vagan. Bajo = flotan; alto = nerviosas.
+@export_range(0.0, 2.0, 0.01) var speed: float = 0.22
+## Amplitud del sube-y-baja vertical.
+@export_range(0.0, 2.0, 0.01) var bob: float = 0.35
+
+@export_group("Luz")
+## Energia de cada OmniLight3D. Es lo que hace que ILUMINEN el cesped, no solo que brillen.
+@export_range(0.0, 16.0, 0.1) var light_energy: float = 3.2:
+	set(value):
+		light_energy = value
+		_apply_light_settings()
+## Radio de alcance en metros. Chico a proposito: son bichos, no faroles, y el costo de una luz
+## escala con lo que toca en pantalla.
+@export_range(0.2, 12.0, 0.1) var light_range: float = 2.6:
+	set(value):
+		light_range = value
+		_apply_light_settings()
+## Lado del punto emisivo, en metros. Diminuto: es el bicho, no el halo.
+@export_range(0.005, 0.3, 0.005) var dot_size: float = 0.045:
+	set(value):
+		dot_size = value
+		_queue_rebuild()
+## Cada cuanto parpadea, en pulsos por segundo. 0 las deja fijas.
+@export_range(0.0, 4.0, 0.05) var blink_speed: float = 0.7
+## Cuanto baja la luz en el valle del parpadeo. 0 = no parpadea; 1 = se apaga del todo.
+@export_range(0.0, 1.0, 0.05) var blink_depth: float = 0.55
+
+@export_group("Mundo")
+@export var color_living: Color = Color(0.45, 1.0, 0.35):
+	set(value):
+		color_living = value
+		_apply_light_settings()
+@export var color_dead: Color = Color(1.0, 0.15, 0.75):
+	set(value):
+		color_dead = value
+		_apply_light_settings()
+## Viraje manual, para el sandbox donde no corre WorldScan. Con `follow_world_burn` prendido este
+## valor se pisa solo con el global `burn_world`.
+@export_range(0.0, 1.0, 0.01) var dead_blend: float = 0.0:
+	set(value):
+		dead_blend = value
+		_apply_light_settings()
+## Leer el mundo del global `burn_world` en vez de `dead_blend`.
+@export var follow_world_burn: bool = true
+
+var _lights: Array[OmniLight3D] = []
+var _bases: PackedVector3Array = PackedVector3Array()
+var _phases: PackedFloat32Array = PackedFloat32Array()
+var _dots: MultiMeshInstance3D
+var _rebuild_pending: bool = false
+var _noise: FastNoiseLite = FastNoiseLite.new()
+
+func _ready() -> void:
+	_queue_rebuild()
+
+func _queue_rebuild() -> void:
+	if not is_node_ready() or _rebuild_pending:
+		return
+	_rebuild_pending = true
+	_rebuild.call_deferred()
+
+func _rebuild() -> void:
+	_rebuild_pending = false
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	_lights.clear()
+	_bases = PackedVector3Array()
+	_phases = PackedFloat32Array()
+
+	_noise.seed = random_seed
+	_noise.frequency = 1.0 / maxf(patch_size, 0.01)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = random_seed
+	var half: float = area * 0.5
+
+	for index: int in range(count):
+		var x: float = rng.randf_range(-half, half)
+		var z: float = rng.randf_range(-half, half)
+		# Mismo truco que las flores: el ruido decide, no un dado suelto. Asi `patch_size` controla
+		# si se juntan en enjambres y `threshold` cuantas sobreviven, que son dos cosas distintas.
+		if _noise.get_noise_2d(x, z) * 0.5 + 0.5 < threshold:
+			continue
+		_bases.append(Vector3(x, height, z))
+		_phases.append(rng.randf() * TAU)
+		var light: OmniLight3D = OmniLight3D.new()
+		light.shadow_enabled = false  # 28 luces con sombra funden cualquier GPU
+		_lights.append(light)
+		add_child(light)
+
+	# Los puntos van en UN MultiMesh: un draw call para todos, por chicos que sean.
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(dot_size, dot_size)
+	var dot_material: StandardMaterial3D = StandardMaterial3D.new()
+	dot_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dot_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	dot_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	dot_material.vertex_color_use_as_albedo = true
+	quad.material = dot_material
+
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = quad
+	mm.instance_count = _lights.size()
+	_dots = MultiMeshInstance3D.new()
+	_dots.name = "Dots"
+	_dots.multimesh = mm
+	# El billboard del material saca los quads del AABB que Godot calcula: sin margen parpadean.
+	_dots.extra_cull_margin = wander_radius + light_range
+	add_child(_dots)
+
+	_apply_light_settings()
+
+func _apply_light_settings() -> void:
+	# Los setters de los exports llaman aca durante la carga de la escena, cuando el nodo todavia no
+	# esta en el arbol: sin esto, leer global_position o el autoload tira error por cada set.
+	if not is_inside_tree():
+		return
+	for light: OmniLight3D in _lights:
+		if is_instance_valid(light):
+			light.light_color = color_living.lerp(color_dead, _world_blend(light.global_position))
+			light.light_energy = light_energy
+			light.omni_range = light_range
+
+## 0 = mundo vivo, 1 = muerto.
+##
+## NO se lee del global `burn_world` aunque sea lo que usa el shader del cesped:
+## `RenderingServer.global_shader_parameter_get()` es SOLO de editor y en runtime Godot lo rechaza
+## con un error por llamada -- llamandolo desde `_process` escupia cientos de errores por segundo.
+## La fuente correcta en runtime es el autoload WorldManager, que es quien decide el mundo; el
+## global es su consecuencia, no su origen.
+## Toma una posicion global porque el cambio de mundo NO cae de golpe: la onda del WorldScan lo va
+## barriendo por posicion, igual que el cesped. WorldManager.scan_delay_for() dice cuantos segundos
+## le faltan al frente para llegar a ese punto; 0 = ya paso por ahi. Asi cada luciernaga vira
+## cuando la onda la alcanza y no antes, en vez de darse vuelta el enjambre entero de golpe.
+func _world_blend(at: Vector3) -> float:
+	if follow_world_burn and is_inside_tree():
+		var manager: Node = get_node_or_null(^"/root/WorldManager")
+		if manager != null:
+			var target: int = int(manager.current)
+			var shown: int = target if float(manager.scan_delay_for(at)) <= 0.0 else 1 - target
+			return 1.0 if shown == 1 else 0.0
+	return dead_blend
+
+func _process(_delta: float) -> void:
+	if _lights.is_empty() or _dots == null:
+		return
+	var time: float = Time.get_ticks_msec() / 1000.0
+	var mm: MultiMesh = _dots.multimesh
+	for index: int in range(_lights.size()):
+		var light: OmniLight3D = _lights[index]
+		if not is_instance_valid(light):
+			continue
+		var base: Vector3 = _bases[index]
+		var phase: float = _phases[index]
+		# Vagabundeo: dos senos de periodo distinto por eje, para que no dibuje un circulo limpio.
+		var t: float = time * speed + phase
+		var offset: Vector3 = Vector3(
+			(sin(t * 1.0) + sin(t * 2.3) * 0.5) * wander_radius * 0.5,
+			sin(t * 1.7 + phase) * bob,
+			(cos(t * 1.3) + cos(t * 1.9) * 0.5) * wander_radius * 0.5
+		)
+		var pos: Vector3 = base + offset
+		light.position = pos
+		var tint: Color = color_living.lerp(color_dead, _world_blend(global_position + pos))
+		var pulse: float = 1.0
+		if blink_speed > 0.0:
+			# Cada una con su fase: un enjambre que parpadea al unisono se lee como un error.
+			pulse = 1.0 - blink_depth * (0.5 - 0.5 * cos(time * blink_speed * TAU + phase))
+		light.light_energy = light_energy * pulse
+		mm.set_instance_transform(index, Transform3D(Basis.IDENTITY, pos))
+		mm.set_instance_color(index, tint * pulse)

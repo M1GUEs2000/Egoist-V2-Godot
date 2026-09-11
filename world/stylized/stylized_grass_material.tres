@@ -1,22 +1,8 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://d1lp3msuy50kt"]
 
 [ext_resource type="Shader" uid="uid://c4amm30edr2bt" path="res://world/stylized/stylized_grass.gdshader" id="1_grass"]
-
-[sub_resource type="Gradient" id="Gradient_jnctc"]
-offsets = PackedFloat32Array(0.166667, 0.5, 0.833333)
-colors = PackedColorArray(0.658824, 0.792157, 0.345098, 1, 0.458824, 0.654902, 0.262745, 1, 0.27451, 0.509804, 0.196078, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_8fs4x"]
-gradient = SubResource("Gradient_jnctc")
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_color"]
-seed = 6
-frequency = 0.008
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_color"]
-noise = SubResource("FastNoiseLite_color")
-seamless = true
-seamless_blend_skirt = 0.2
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="2_jnctc"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="3_8fs4x"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_wind"]
 noise_type = 0
@@ -32,20 +18,48 @@ seamless_blend_skirt = 0.2
 [resource]
 render_priority = 0
 shader = ExtResource("1_grass")
-shader_parameter/billboard = false
-shader_parameter/noise_texture = SubResource("NoiseTexture2D_color")
-shader_parameter/color_gradient = SubResource("GradientTexture2D_8fs4x")
-shader_parameter/random_variation = 0.015
+shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo2_noise = ExtResource("2_jnctc")
+shader_parameter/albedo3_noise = ExtResource("3_8fs4x")
+shader_parameter/albedo2_patch_size = 1.76
+shader_parameter/albedo3_patch_size = 23.3
+shader_parameter/albedo2_threshold = 0.45
+shader_parameter/albedo3_threshold = 0.65
+shader_parameter/random_variation = 0.303
+shader_parameter/root_darkness = 0.1
+shader_parameter/tip_color = Color(1, 1, 1, 1)
+shader_parameter/tip_brightness = 0.2
+shader_parameter/billboard = true
+shader_parameter/use_blade_mask = false
+shader_parameter/mask_threshold = 0.13
+shader_parameter/mask_dither_width = 0.22
+shader_parameter/flower_color = Color(0.95, 0.95, 0.92, 1)
+shader_parameter/dead_flower_color = Color(0.78, 0.1, 0.16, 1)
 shader_parameter/wind_texture = SubResource("NoiseTexture2D_wind")
-shader_parameter/wind_velocity = Vector2(1, 0.6)
+shader_parameter/wind_velocity = Vector2(0.965, 0.665)
+shader_parameter/wind_strength = 0.41
+shader_parameter/wind_quantised = true
+shader_parameter/wind_framerate = 5.0
 shader_parameter/player_position = Vector3(100000, 100000, 100000)
-shader_parameter/player_radius = 1.4
-shader_parameter/player_falloff_power = 2.0
+shader_parameter/player_radius = 1.3
+shader_parameter/player_falloff_power = 2.3
 shader_parameter/player_strength = 0.65
 shader_parameter/light_color_amount = 1.0
-shader_parameter/light_wrap = 0.5
-shader_parameter/root_darkness = 0.6
-shader_parameter/tip_brightness = 0.35
-shader_parameter/tip_color = Color(0.90, 0.94, 0.55, 1)
-shader_parameter/wind_strength = 0.18
+shader_parameter/light_wrap = 1.0
 shader_parameter/light_steps = 4.0
+shader_parameter/toon_dither_width = 0.8
+shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/light_dither_pattern = 1
+shader_parameter/tip_glow = 0.6
+shader_parameter/tip_glow_start = 0.55
+shader_parameter/tip_glow_threshold = 0.6
+shader_parameter/dead_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
+shader_parameter/dead_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
+shader_parameter/dead_albedo3 = Color(0.0627451, 0.4392157, 0.4862745, 1)
+shader_parameter/dead_tip_color = Color(0.35, 0.42, 0.55, 1)
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
