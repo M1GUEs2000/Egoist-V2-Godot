@@ -14,7 +14,8 @@ de hierba fina vertical con puntas claras. No reemplaza el sistema [[Cesped]].
 
 Tres GLB de una malla y un material: short (75 tris, 27 cm), medium (95 tris,
 43 cm), tall (65 tris, 56 cm). Geometría opaca de dos caras, color por vértice,
-origen a ras del suelo y UV.v raíz 0 / punta 1. Fuente editable en
+origen a ras del suelo. UV.v en Blender: raíz 0 / punta 1; en Godot tras glTF:
+raíz 1 / punta 0. Fuente editable en
 `source/grass_mechones.blend`; generadores reproducibles en la misma carpeta.
 
 Los tres `grass_*_mesh.tres` son ArrayMesh directamente asignables a MultiMesh.
@@ -30,7 +31,8 @@ captura del viewport confirmó el parche visible. Apariencia en juego pendiente.
 El generador rechaza `--headless`: el renderer dummy omitía los buffers de
 transformaciones al serializar MultiMesh, aunque el PackedScene cargaba sin error.
 
-Material estático: sin viento, viraje de mundo, flores ni integración toon.
-Esas integraciones pertenecen a una pasada posterior sobre el asset aprobado.
+El paquete original conserva material estático, sin flores ni viraje de mundo.
+[[Stylized Scene]] usa estas mallas con viento, empuje del jugador, paleta editable,
+billboard cilíndrico opcional y sectores MultiMesh. El parche independiente sigue estático.
 
 Relacionado: [[Cesped]], [[Blender Pipeline]], [[Direccion de Arte]].

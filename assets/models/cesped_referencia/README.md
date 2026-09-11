@@ -18,7 +18,8 @@ escenas de origen del instancer. Cada GLB contiene una sola malla y un material.
 
 Origen a ras del suelo, escala en metros, +Y vertical al importar en Godot.
 Material opaco de dos caras con color por vértice; no requiere texturas.
-UV.v va de 0 en la raíz a 1 en la punta para una futura deformación por viento.
+En Blender UV.v va de 0 en la raíz a 1 en la punta; glTF invierte V:
+en Godot la máscara de flexión es `1.0 - UV.y` (raíz 0, punta 1).
 El material actual es estático: todavía no integra viento, viraje de mundo ni
 el shader toon del terreno. Flores no incluidas en esta primera versión.
 

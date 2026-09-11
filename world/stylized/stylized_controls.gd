@@ -134,8 +134,7 @@ class_name StylizedControls extends Node
 
 @export_group("Cesped")
 ## Los tres colores del cesped. El shader elige entre ellos con un ruido por posicion, asi que este
-## trio es TODA su paleta. Se arman en un degrade y se empujan como textura; no hay que tocar el
-## palette_01.tres del pack, que queda intacto.
+## trio define la paleta por parche; raiz y punta tienen sus controles de contraste.
 @export var grass_color_low: Color = Color(0.658824, 0.792157, 0.345098):
 	set(value):
 		grass_color_low = value
@@ -149,13 +148,13 @@ class_name StylizedControls extends Node
 		grass_color_high = value
 		_apply_grass_palette()
 ## Material del cesped de la isla derecha. Va aparte de `materials` porque NO usa el shader toon:
-## es el del pack BinbunGrass, con su propio modelo de luz.
+## usa el shader de los mechones, con su propio modelo de luz.
 @export var grass_material: ShaderMaterial:
 	set(value):
 		grass_material = value
 		_apply_grass_material()
-## Cuantas hojas. Es lo que cuesta la escena: son quads con alpha, o sea overdraw puro.
-@export_range(0, 120000, 500) var grass_count: int = 24000:
+## Numero de mechones de geometria, repartidos en sectores para culling.
+@export_range(0, 120000, 500) var grass_count: int = 48000:
 	set(value):
 		grass_count = value
 		if _grass != null:
@@ -167,7 +166,7 @@ class_name StylizedControls extends Node
 		if _grass != null:
 			_grass.area = value
 ## Tamaño de cada hoja.
-@export var grass_blade_size: Vector2 = Vector2(0.4, 0.4):
+@export var grass_blade_size: Vector2 = Vector2(0.65, 0.55):
 	set(value):
 		grass_blade_size = value
 		if _grass != null:
@@ -183,24 +182,34 @@ class_name StylizedControls extends Node
 	set(value):
 		grass_wind = value
 		_push_grass(&"wind_velocity", value)
-## Las hojas siempre miran a camara. Apagado se ven como quads planos girados al azar.
-@export var grass_billboard: bool = true:
+## Opcional: orientacion cilindrica hacia camara conservando la escala.
+## Apagado conserva la orientacion natural de los mechones tridimensionales.
+@export var grass_billboard: bool = false:
 	set(value):
 		grass_billboard = value
 		_push_grass(&"billboard", value)
-## Como se recorta el alpha de la hoja. Dithered es el que va con el look de pixel art.
-@export_enum("Smooth", "Dithered", "Cut") var grass_alpha_mode: int = 1:
+## Contraste entre raiz y punta; no altera los colores de los otros materiales.
+@export_range(0.0, 1.0, 0.05) var grass_root_darkness: float = 0.60:
 	set(value):
-		grass_alpha_mode = value
-		_push_grass(&"alpha_mode", value)
-@export_range(0.0, 1.0, 0.05) var grass_alpha_cut_start: float = 0.4:
+		grass_root_darkness = value
+		_push_grass(&"root_darkness", value)
+@export_range(0.0, 1.0, 0.05) var grass_tip_brightness: float = 0.35:
 	set(value):
-		grass_alpha_cut_start = value
-		_push_grass(&"alpha_cut_start", value)
-@export_range(0.0, 1.0, 0.05) var grass_alpha_cut_end: float = 0.6:
+		grass_tip_brightness = value
+		_push_grass(&"tip_brightness", value)
+@export var grass_tip_color: Color = Color(0.90, 0.94, 0.55):
 	set(value):
-		grass_alpha_cut_end = value
-		_push_grass(&"alpha_cut_end", value)
+		grass_tip_color = value
+		_push_grass(&"tip_color", value)
+## Amplitud del viento, separada de direccion/velocidad.
+@export_range(0.0, 1.0, 0.01) var grass_wind_strength: float = 0.18:
+	set(value):
+		grass_wind_strength = value
+		_push_grass(&"wind_strength", value)
+@export_range(2, 8, 1) var grass_light_steps: int = 4:
+	set(value):
+		grass_light_steps = value
+		_push_grass(&"light_steps", float(value))
 ## Cuanto del COLOR de cada luz se traslada al cesped. En 0 es el pack original: toda luz suma
 ## blanco y el cesped se aclara cerca del rim light pero nunca toma su naranja. En 1 se tiñe con el
 ## color de la luz (y con su energia, asi que sube el brillo). Esta es la perilla del "quiero que
@@ -221,9 +230,7 @@ class_name StylizedControls extends Node
 	set(value):
 		grass_random_variation = value
 		_push_grass(&"random_variation", value)
-## Lo mas caro del parche: en la pasada de sombra las hojas se dibujan de nuevo por cada split de
-## la direccional. Ademas salen mal, porque el billboard las orienta a la camara tambien cuando
-## quien mira es el sol. Prendelo solo para ver cuanto cuesta.
+## Las sombras propias agregan una pasada por split de la direccional. Apagadas por coste.
 @export var grass_cast_shadows: bool = false:
 	set(value):
 		grass_cast_shadows = value
@@ -462,9 +469,11 @@ func _apply_grass_uniforms() -> void:
 	_apply_grass_palette()
 	_push_grass(&"wind_velocity", grass_wind)
 	_push_grass(&"billboard", grass_billboard)
-	_push_grass(&"alpha_mode", grass_alpha_mode)
-	_push_grass(&"alpha_cut_start", grass_alpha_cut_start)
-	_push_grass(&"alpha_cut_end", grass_alpha_cut_end)
+	_push_grass(&"root_darkness", grass_root_darkness)
+	_push_grass(&"tip_brightness", grass_tip_brightness)
+	_push_grass(&"tip_color", grass_tip_color)
+	_push_grass(&"wind_strength", grass_wind_strength)
+	_push_grass(&"light_steps", float(grass_light_steps))
 	_push_grass(&"random_variation", grass_random_variation)
 	_push_grass(&"light_wrap", grass_light_wrap)
 	_push_grass(&"light_color_amount", grass_light_color_amount)

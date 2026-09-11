@@ -50,47 +50,56 @@ Las referencias a nodos son `@export_node_path` con un default que ya apunta bie
 (`^"../PixelArtViewport"`, `^"../IslandGrass/Grass"`, `^"../WorldEnvironment"`) en vez de exports
 tipados: asi no hay que arrastrar nada en el inspector a mano.
 
-## Cesped: BinbunGrass, con su propio modelo de luz
+## Cesped: mechones de geometria de referencia
 
-`stylized_grass.gd` siembra un MultiMesh de quads billboard sobre un cuadrado, con posiciones
-deterministas por semilla.
+`stylized_grass.gd` usa las tres mallas de [[Cesped de referencia]], con su propio
+`stylized_grass.gdshader`. Sustituye los quads con atlas de BinbunGrass en este
+sandbox. El cesped de Terrain3D sigue siendo [[Cesped]].
 
-> [!important] `StylizedGrass` NO es `@tool`, a proposito
-> Un MultiMesh construido en el editor **se serializa dentro del `.tscn`**: con 120k hojas la escena
-> paso de 30 KB a 11 MB de floats, y ese buffer se regenera igual en cada `_ready`. Sin `@tool` el
-> editor nunca lo arma, la escena queda liviana y el tuneo en vivo sigue andando — que es donde
-> importa, porque el pixelado tampoco se ve sin correr el juego.
+- 48 000 mechones sobre 57 ? 57 m, mezclados 40% short / 50% medium / 10% tall.
+- Sectores de 8 m, un MultiMesh por variante presente: 192 nodos con este preset.
+  El culler puede descartar sectores fuera de camara. Los AABB incluyen la flexion.
+- `StylizedGrass` sigue sin `@tool`: solo genera buffers en runtime. Los setters
+  agrupan cambios en una sola reconstruccion diferida, sin guardar floats en el TSCN.
+- `grass_blade_size` ahora indica ancho y altura del mechon medio, en metros:
+  `(0.65, 0.55)` con variacion `0.35`; las otras variantes conservan sus proporciones.
 
-Dos bugs reales que aparecieron y su causa:
+### Forma, color y pixelado
 
-- **"Se rompe el cesped en ciertos angulos"** — `custom_aabb` en cero mientras el shader reemplaza la
-  orientacion en `vertex()` para billboardear y encima desplaza por viento y por jugador. Nada de eso
-  existe para el culler, asi que las hojas del borde se salen del AABB y el motor las descarta. Se
-  arregla calculando un `custom_aabb` que cubra el barrido del billboard, el viento y el empuje.
-- **Caida de FPS** — las hojas tenian `cast_shadow` prendido: 24k billboards con alpha se redibujan
-  por cada split de la direccional. Apagado por default; ademas la sombra sale mal, porque el
-  billboard orienta la hoja hacia la camara tambien cuando quien mira es el sol.
+Geometria opaca de dos caras, sin atlas ni transparencia. Las hojas se orientan en
+varias direcciones dentro de cada mechon: hay volumen incluso con billboard apagado.
+El billboard opcional es cilindrico (solo gira alrededor de Y), conserva la escala
+y no inclina las raices al mover la camara. El preset usa orientacion natural.
 
-### Luz del cesped
+`Controls` conserva los tres colores de paleta y la variacion por parche. Suma:
 
-El shader vive en `world/stylized/stylized_grass.gdshader`, copia del original del pack para que el
-pack quede intacto. **Lo unico que cambia es `light()`**, y arregla dos sintomas de la misma linea
-(`ndotl = dot(LIGHT, NORMAL) * ATTENUATION`, sin clampear y sin `LIGHT_COLOR`):
+- `grass_root_darkness`: oscurece la base.
+- `grass_tip_color` / `grass_tip_brightness`: color e intensidad del aclarado en puntas.
+- `grass_light_steps`: bandas de iluminacion del follaje.
+- `grass_wind_strength`: amplitud separada de `grass_wind` (direccion/velocidad).
 
-- **Mancha negra alrededor del jugador**: `NORMAL` esta forzada a `(0,1,0)`, asi que una luz puntual a
-  ras del piso queda por debajo del plano de la hoja y el producto punto sale **negativo**. Sumar un
-  negativo a `DIFFUSE_LIGHT` **resta** luz, justo donde mas deberia haber.
-- **El cesped no se dejaba iluminar por las luces de color**: el original ignora `LIGHT_COLOR`, asi
-  que aunque iluminara salia blanco.
+Los controles de corte alpha se retiraron: no corresponden a estas mallas opacas.
+El pixelado sigue en `PixelArtViewport` con filtro nearest y `pixel_scale = 2`.
+No se modifica el shader compartido ni el pipeline de pixelado.
 
-`light_color_amount` es la perilla: en `0` colapsa exactamente al comportamiento del pack, en `1` el
-cesped toma el color de la luz. Ojo — `LIGHT_COLOR` trae **la energia ademas del color**, asi que con
-esto en `1` subir el sol amarillea y brilla el pasto. Si el cesped quedo prendido, la palanca es
-`Sun Energy`, no el shader.
+### Viento, jugador y luz
 
-> [!warning] `size_variation` no hace nada con `billboard` prendido
-> El billboard reemplaza la base de la instancia por la de la camara, y eso descarta la rotacion
-> **y la escala** por instancia. Pendiente: reinyectar la escala en la matriz del billboard.
+El shader desplaza en coordenadas mundo, independiente del giro de cada instancia.
+Usa una rafaga de ruido y una oscilacion pequena. La raiz queda fija: la UV importada
+por glTF tiene V=1 en la raiz y V=0 en la punta; la mascara es `(1.0 - UV.y)^2`.
+
+`grass_player_strength`, `grass_player_radius` y `grass_player_falloff` siguen
+controlando el empuje. Se reduce por distancia vertical para que saltar alto o pasar
+por debajo de la isla no doble las hojas. Sin jugador, la posicion vuelve al valor
+lejano. El desplazamiento lateral combinado tiene tope de 2.5 m para respetar el AABB.
+
+Normal de follaje hacia arriba, wrap ajustable para luces bajas, luz coloreada y
+sombras recibidas. No emite luz ni usa especular. Cast shadows sigue apagado por coste.
+
+Validado en Godot 4.7: tres variantes, 48 000 instancias con buffers y escalas validas;
+controles de paleta/viento/billboard; UV de raiz; posicion del jugador; vaciar y
+regenerar sin duplicados. Captura del juego con pixelado revisada. Una lectura local
+marco 144 FPS en RTX 3050, no un benchmark general. Aprobacion visual jugando pendiente.
 
 ## Cielo: AllSky Free
 
@@ -159,10 +168,8 @@ cualquier edicion hecha adentro.
 
 - Anda y se tunea en vivo entero. No esta aprobado jugando: es una herramienta para mirar, no una
   feature.
-- El cesped del sandbox **no comparte modelo de luz con el toon** — usa el `light()` del pack. Es una
-  decision abierta a proposito (ver la misma tension en [[Cesped]]: dos modelos de luz en el mismo
-  frame no matchean).
-- Pendientes: `size_variation` bajo billboard; colision de los arboles si se decide que la necesitan.
+- El cesped usa su propio modelo de luz de follaje; el toon de los props no cambia.
+- Pendientes: aprobar el look del cesped jugando; colision de arboles si se necesita.
 
 ## Relacionado
 
