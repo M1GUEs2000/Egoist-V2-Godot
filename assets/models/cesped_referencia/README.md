@@ -28,4 +28,5 @@ los GLB se exportan individualmente con origen cero antes de separarlas.
 `source/.gdignore` evita que Godot importe el archivo Blender y los generadores.
 
 Regenerar: Blender en segundo plano con `--python source/generate.py`;
-después Godot con `--headless --path source --script build_godot.gd`.
+después Godot con `--path source --script build_godot.gd` (sin `--headless`:
+el renderer dummy no conserva el buffer de transformaciones del MultiMesh).

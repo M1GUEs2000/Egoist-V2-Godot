@@ -22,9 +22,13 @@ Los tres `grass_*_mesh.tres` son ArrayMesh directamente asignables a MultiMesh.
 en un óvalo de 3,3 × 2,2 m. No tiene lógica de ejecución ni suelo propio.
 `preview.png` es una presentación renderizada en Blender.
 
-Validación: Godot 4.7 cargó los GLB, generó las mallas y guardó/reabrió el
-PackedScene con sus tres nodos. El MCP del editor confirmó la carga del
-ArrayMesh medium dentro del proyecto. Apariencia en juego pendiente de revisión.
+Validación: Godot 4.7 con renderer OpenGL cargó los GLB y guardó/reabrió el
+PackedScene desde disco sin caché, verificando los buffers de las 760 instancias,
+escalas no degeneradas y posiciones distintas. El MCP recargó la escena y una
+captura del viewport confirmó el parche visible. Apariencia en juego pendiente.
+
+El generador rechaza `--headless`: el renderer dummy omitía los buffers de
+transformaciones al serializar MultiMesh, aunque el PackedScene cargaba sin error.
 
 Material estático: sin viento, viraje de mundo, flores ni integración toon.
 Esas integraciones pertenecen a una pasada posterior sobre el asset aprobado.

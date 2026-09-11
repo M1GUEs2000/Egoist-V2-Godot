@@ -1,7 +1,11 @@
 extends SceneTree
-## Asset conversion only. Run with --headless --path this directory --script build_godot.gd.
+## Asset conversion only. Requires a real renderer: do not use --headless.
 
 func _init() -> void:
+	if DisplayServer.get_name() == "headless":
+		push_error("MultiMesh serialization requires a real renderer; omit --headless.")
+		quit(1)
+		return
 	var output: String = ProjectSettings.globalize_path("res://").path_join("..")
 	var patch: Node3D = Node3D.new()
 	patch.name = "GrassReferencePatch"
@@ -44,6 +48,8 @@ func _init() -> void:
 			mm.set_instance_transform(i, Transform3D(basis, position))
 			var tone: float = rng.randf_range(0.8, 1.0)
 			mm.set_instance_color(i, Color(tone, tone, tone, 1))
+		assert(mm.buffer.size() == mm.instance_count * 16)
+		assert(mm.get_instance_transform(0).basis.determinant() > 0.01)
 		var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		node.name = "Grass_" + variant
 		node.multimesh = mm
@@ -56,10 +62,15 @@ func _init() -> void:
 	assert(scene.pack(patch) == OK)
 	var destination: String = output.path_join("grass_multimesh_patch.tscn")
 	assert(ResourceSaver.save(scene, destination) == OK)
-	var reloaded: PackedScene = load(destination) as PackedScene
+	var reloaded: PackedScene = ResourceLoader.load(destination, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	assert(reloaded != null)
 	var instance: Node = reloaded.instantiate()
 	assert(instance.get_child_count() == 3)
+	for child: Node in instance.get_children():
+		var saved_mm: MultiMesh = (child as MultiMeshInstance3D).multimesh
+		assert(saved_mm.buffer.size() == saved_mm.instance_count * 16)
+		assert(saved_mm.get_instance_transform(0).basis.determinant() > 0.01)
+		assert(saved_mm.get_instance_transform(0).origin.distance_to(saved_mm.get_instance_transform(1).origin) > 0.01)
 	instance.free()
 	patch.free()
 	print("GRASS_GODOT_OK: 760 instances, 3 MultiMeshes; saved and reloaded.")
