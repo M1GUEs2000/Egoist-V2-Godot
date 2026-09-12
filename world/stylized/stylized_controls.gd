@@ -17,6 +17,12 @@ class_name StylizedControls extends Node
 		materials = value
 		_apply_all()
 
+## Follaje que recibe la misma paleta y distribucion de parches que el cesped.
+@export var tree_materials: Array[ShaderMaterial] = []:
+	set(value):
+		tree_materials = value
+		_apply_grass_uniforms()
+
 ## Ruidos por defecto de los parches de color. Viven como const y no solo como default del export
 ## para poder volver a ellos cuando la escena guarda un null.
 const DEFAULT_PATCH_NOISE2: Texture2D = preload("res://visual/grass_new/textures/albedo2_noise.tres")
@@ -601,6 +607,13 @@ func _apply_sky() -> void:
 func _push_grass(name: StringName, value: Variant) -> void:
 	if grass_material != null:
 		grass_material.set_shader_parameter(name, value)
+	# Comparte paleta/parches; forma y amplitud del arbol son propias.
+	if name in [&"albedo1", &"albedo2", &"albedo3", &"dead_albedo1", &"dead_albedo2", &"dead_albedo3",
+			&"albedo2_noise", &"albedo3_noise", &"albedo2_threshold", &"albedo3_threshold",
+			&"albedo2_patch_size", &"albedo3_patch_size", &"random_variation", &"wind_velocity"]:
+		for tree_material: ShaderMaterial in tree_materials:
+			if tree_material != null:
+				tree_material.set_shader_parameter(name, value)
 
 func _apply_grass_material() -> void:
 	if _grass != null:

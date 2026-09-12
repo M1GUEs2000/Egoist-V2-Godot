@@ -56,6 +56,7 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[Paleta Mundo Vivo]] | Todos los colores del mundo vivo: cielo, mar, cesped, luz. |
 | [[Paleta Mundo Muerto]] | Todos los colores del mundo muerto: cielo, mar, cesped, luz. |
 | [[Cesped]] | Sistema tecnico del cesped: forma, viento, billboard, color por parche e interaccion con la luz del toon shader. |
+| [[Arboles estilizados]] | Tres variantes de Blender para stylized_scene, follaje con viento y paleta/barrido compartidos con el cesped. |
 | [[tareas]] | Hub del kanban: subtareas por estado (pendientes, en progreso, completadas). |
 | [[hitos]] | Los hitos H0-H5 en un solo nodo: metas, puerta de salida y roadmap. |
 | [[ideas]] | Ideas potenciales, no comprometidas. |

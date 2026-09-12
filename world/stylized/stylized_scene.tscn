@@ -18,6 +18,13 @@
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="16_fopmk"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 
+[ext_resource type="PackedScene" path="res://world/stylized/trees/broadleaf.tscn" id="tree_0"]
+[ext_resource type="ShaderMaterial" path="res://world/stylized/trees/broadleaf_leaves.tres" id="leaves_0"]
+[ext_resource type="PackedScene" path="res://world/stylized/trees/spire.tscn" id="tree_1"]
+[ext_resource type="ShaderMaterial" path="res://world/stylized/trees/spire_leaves.tres" id="leaves_1"]
+[ext_resource type="PackedScene" path="res://world/stylized/trees/windswept.tscn" id="tree_2"]
+[ext_resource type="ShaderMaterial" path="res://world/stylized/trees/windswept_leaves.tres" id="leaves_2"]
+
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_m2sgr"]
 panorama = ExtResource("1_54h7g")
 
@@ -87,6 +94,7 @@ slide_on_ceiling = false
 
 [node name="Controls" type="Node" parent="." unique_id=1569492011 node_paths=PackedStringArray("sun", "fill_light", "rim_light")]
 script = ExtResource("4_controls")
+tree_materials = Array[ShaderMaterial]([ExtResource("leaves_0"), ExtResource("leaves_1"), ExtResource("leaves_2")])
 materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
 light_dither_width = 0.8
 light_dither_pattern = 0
@@ -187,3 +195,23 @@ enable_world_switch = true
 
 [node name="WorldScan" type="Node3D" parent="." unique_id=1313907934]
 script = ExtResource("16_i8tcy")
+
+[node name="StylizedTrees" type="Node3D" parent="."]
+
+[node name="Broadleaf1" parent="StylizedTrees" instance=ExtResource("tree_0")]
+position = Vector3(-45, 2.7263222, -10)
+
+[node name="Spire1" parent="StylizedTrees" instance=ExtResource("tree_1")]
+position = Vector3(-33, 2.7263222, -10)
+
+[node name="Windswept1" parent="StylizedTrees" instance=ExtResource("tree_2")]
+position = Vector3(-21, 2.7263222, -10)
+
+[node name="Broadleaf2" parent="StylizedTrees" instance=ExtResource("tree_0")]
+position = Vector3(12, 2.7263222, 14)
+
+[node name="Spire2" parent="StylizedTrees" instance=ExtResource("tree_1")]
+position = Vector3(25, 2.7263222, 16)
+
+[node name="Windswept2" parent="StylizedTrees" instance=ExtResource("tree_2")]
+position = Vector3(38, 2.7263222, 12)
