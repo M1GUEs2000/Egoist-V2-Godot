@@ -16,6 +16,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://visual/camera_occlusion.gdshaderinc"
+#include "res://visual/pixel_art/shaders/clouds.gdshaderinc"
 
 uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
 uniform vec4 albedo_color : source_color = vec4(1.0);
@@ -23,6 +24,12 @@ uniform float alpha_scissor : hint_range(0.0, 1.0, 0.01) = 0.5;
 // Tamano de la celda del dither del borde del agujero, en pixeles del render target. Mismo nombre
 // y mismo default que en pixel_toon_light.gdshaderinc para que el borde trame igual que el resto.
 uniform float light_dither_pixel_size : hint_range(1.0, 4.0, 1.0) = 1.0;
+// Sombra de nubes. Aca se multiplica sobre el ALBEDO y no dentro de un light() como hace el piso,
+// porque este shader A PROPOSITO no define light() -- usa la iluminacion normal de Godot para que
+// los arboles se vean igual que con el StandardMaterial3D que tenian. Sobre el albedo la nube
+// tambien oscurece el ambiente, no solo el sol, asi que a igual valor se lee un poco mas fuerte
+// que en el piso; es el precio de no tocarles el modelo de luz.
+uniform float cloud_shadow_strength : hint_range(0.0, 1.0, 0.05) = 0.0;
 
 varying vec3 v_world;
 
@@ -61,7 +68,13 @@ void fragment() {
 	if (tex.a < alpha_scissor) {
 		discard;
 	}
-	ALBEDO = tex.rgb * albedo_color.rgb;
+	// Guarda por uniform: sin ella los dos fetches de textura de get_cloud_noise() se pagan en cada
+	// fragmento aunque la nube este en 0. La condicion es igual para todos, asi que no diverge.
+	float cloud = 1.0;
+	if (cloud_shadow_strength > 0.0) {
+		cloud = mix(1.0, get_cloud_noise(v_world), cloud_shadow_strength);
+	}
+	ALBEDO = tex.rgb * albedo_color.rgb * cloud;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.5;
 }

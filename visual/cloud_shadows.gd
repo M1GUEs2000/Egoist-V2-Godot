@@ -87,6 +87,15 @@ func _update_godrays(delta: float) -> void:
 	sun.light_volumetric_fog_energy = lerpf(
 			sun.light_volumetric_fog_energy, _target_volumetric_energy, smoothing)
 
+## Vuelve a tomar la energia volumetrica actual del sol como TECHO de los godrays. _ready la cachea
+## una sola vez, asi que quien la cambie despues -- el panel del sandbox, por ejemplo -- tiene que
+## avisar por aca o los godrays se quedan clavados en el valor viejo.
+func rebase_godrays() -> void:
+	if sun == null:
+		return
+	_base_volumetric_energy = sun.light_volumetric_fog_energy
+	_target_volumetric_energy = _base_volumetric_energy
+
 func _sample_godray_energy() -> float:
 	if tuning.godray_shadow_strength <= 0.0:
 		return _base_volumetric_energy

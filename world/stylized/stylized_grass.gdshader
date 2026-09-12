@@ -1,10 +1,15 @@
-// Cartas billboard del cesped estilizado. UV recorre la CELDA del atlas y la altura local vive en
-// UV2. La paleta ya NO es un degradado: son tres colores planos elegidos por UMBRAL contra dos
+// Cartas billboard del cesped estilizado. UV recorre una celda NORMALIZADA (0..1) y de ahi sale
+// tanto la altura local de la brizna como -- corrida por INSTANCE_CUSTOM -- la fila del atlas.
+// La paleta ya NO es un degradado: son tres colores planos elegidos por UMBRAL contra dos
 // ruidos, igual que visual/grass_new/grass_new.gdshader, para que los tres se vean de verdad. Con
 // un degradado el ruido casi nunca llegaba a los extremos y en pantalla mandaba siempre el del
 // medio; con umbrales cada color ocupa su parche y ninguno queda escondido.
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
+
+// Sombra de nubes global, la misma que el piso y los props. Declara `global uniform`, asi que va
+// ANTES del primer group_uniforms: las globales no pertenecen a ningun grupo del inspector.
+#include "res://visual/pixel_art/shaders/clouds.gdshaderinc"
 
 group_uniforms Colors;
 // Color de FONDO: el que se ve donde no cae ningun parche.
@@ -42,9 +47,9 @@ uniform float mask_threshold : hint_range(0.0, 1.0, 0.01) = 0.4;
 // cruza el umbral y el texel se dibuja macizo. 0 = corte duro.
 uniform float mask_dither_width : hint_range(0.0, 1.0, 0.01) = 0.0;
 group_uniforms Shape.flower;
-// La flor vive en la ULTIMA fila del atlas (4 celdas: tall, medium, short, flor). Se detecta por
-// UV.y en vez de por un flag por instancia: el atlas tiene filas fijas, asi que la coordenada ya
-// lo dice y no hace falta gastar INSTANCE_CUSTOM.
+// La flor vive en la ULTIMA fila del atlas (4 celdas: tall, medium, short, flor). Cual fila le toca
+// a cada mata llega por INSTANCE_CUSTOM, no horneada en la UV: asi las cuatro variantes comparten
+// UNA malla y el sector entero sale en un draw call en vez de uno por variante.
 uniform vec4 flower_color : source_color = vec4(0.95, 0.95, 0.92, 1.0);
 uniform vec4 dead_flower_color : source_color = vec4(0.78, 0.10, 0.16, 1.0);
 group_uniforms Wind;
@@ -69,6 +74,9 @@ uniform float light_steps : hint_range(2.0, 8.0, 1.0) = 4.0;
 uniform float toon_dither_width : hint_range(0.0, 1.0, 0.05) = 0.0;
 uniform float light_dither_pixel_size : hint_range(1.0, 4.0, 1.0) = 1.0;
 uniform int light_dither_pattern : hint_enum("Bayer 4x4", "Bayer 2x2", "Ruido") = 0;
+// Cuanto oscurece la nube al cesped. Mismo nombre y mismo default que en el piso y los props, y lo
+// empuja el mismo slider del panel, para que la mancha de nube cruce del suelo al pasto sin costura.
+uniform float cloud_shadow_strength : hint_range(0.0, 1.0, 0.05) = 0.0;
 group_uniforms Light.tip_glow;
 // Brillo de punta cuando le pega el sol. Es 1 bit a proposito: o prende o no, y el borde lo decide
 // la MISMA trama que el resto, asi que el brillo sale pixelado y tramado en vez de un degradado
@@ -100,9 +108,14 @@ varying float blade_height;
 // Posicion global por fragmento. El barrido vira por POSICION, no por tiempo: el frente tiene que
 // poder cruzar una carta por el medio, no voltearla entera de golpe.
 varying vec3 v_world;
+// UV ya corrida a la celda del atlas que le toca a esta instancia.
+varying vec2 v_atlas_uv;
+// flat porque es constante por instancia: interpolarla no tendria sentido y costaria precision.
+varying flat float v_is_flower;
 
-// Borde inferior de la celda de la flor: 3 de 4 filas.
-const float FLOWER_ROW_V = 0.75;
+// Cuantas filas tiene el atlas y cual es la de la flor (la ultima).
+const float ATLAS_ROWS = 4.0;
+const float FLOWER_ROW = 3.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -165,7 +178,17 @@ float world_sweep_blend(vec3 world_pos, out float signed_edge) {
 
 void vertex() {
 	tuft_origin = MODEL_MATRIX[3].xyz;
-	float height = use_blade_mask ? clamp(1.0 - UV2.y, 0.0, 1.0) : clamp(1.0 - UV.y, 0.0, 1.0);
+	// La fila viaja dividida por 255 para sobrevivir a un buffer de custom data de 8 bits; round()
+	// la recupera exacta en los dos casos. Sin cartas no hay atlas ni custom data que leer.
+	if (use_blade_mask) {
+		float row = floor(INSTANCE_CUSTOM.r * 255.0 + 0.5);
+		v_atlas_uv = vec2(UV.x, (row + UV.y) / ATLAS_ROWS);
+		v_is_flower = step(FLOWER_ROW - 0.5, row);
+	} else {
+		v_atlas_uv = UV;
+		v_is_flower = 0.0;
+	}
+	float height = clamp(1.0 - UV.y, 0.0, 1.0);
 	blade_height = height;
 	float bend = height * height;
 	leaf_tone = clamp(COLOR.g / max(0.095 + 0.51 * height, 0.095), 0.8, 1.2);
@@ -208,7 +231,7 @@ void fragment() {
 	float tone = leaf_tone;
 	vec4 mask = vec4(1.0);
 	if (use_blade_mask) {
-		mask = texture(blade_mask, UV);
+		mask = texture(blade_mask, v_atlas_uv);
 		if (mask_dither_width > 0.0) {
 			// Ventana [t - w/2, t + w/2] remapeada a [0,1] y comparada contra la trama: justo en el
 			// umbral la decision es 50/50 y el patron se ve entero; en los bordes ya gana un lado.
@@ -236,7 +259,7 @@ void fragment() {
 	// La mata rara de random_variation salta al parche de mas arriba, para que no quede escondida.
 	if (hash(tuft_origin.xz) < random_variation) { live = albedo3.rgb; dead = dead_albedo3.rgb; }
 	vec3 palette = mix(live, dead, world_blend_local);
-	if (use_blade_mask && UV.y > FLOWER_ROW_V) {
+	if (use_blade_mask && v_is_flower > 0.5) {
 		// El tallo se horneo en NEGRO PURO justamente para poder separarlo aca: ningun pixel de
 		// petalo se acerca a negro, asi que el step no tiene zona gris. El tallo se pinta con
 		// albedo2 -- el color del parche 2 -- para que se funda con el cesped que lo rodea en vez
@@ -277,6 +300,19 @@ void light() {
 	// El clamp cubre el borde de arriba: con el patron de Ruido el umbral puede valer 0, y
 	// step(0.0, 0.0) da 1, asi que un fragmento a plena luz se pasaria de 1.0 y quemaria pixeles.
 	float stepped = clamp((base + crossed) / light_steps, 0.0, 1.0);
+	// Sombra de nubes, SOLO para el sol: las luciernagas son OmniLight3D y ninguna nube las tapa.
+	// Se multiplica DESPUES de cuantizar y no antes. Restando luz cruda, la nube solo aparece donde
+	// N.L cae justo sobre el umbral de una banda -- sobre el cesped, que tiene la normal forzada a
+	// (0,1,0), eso significa que no se veria nunca. Es la misma razon que pixel_toon_light deja
+	// escrita para el piso.
+	// El if no es cosmetico: get_cloud_noise() son DOS fetches de textura mas su matematica, y sin
+	// esta guarda se pagaban en cada fragmento aunque la nube estuviera apagada. La condicion es un
+	// uniform, o sea igual para todos los fragmentos, asi que la GPU la resuelve sin divergencia.
+	float cloud = 1.0;
+	if (LIGHT_IS_DIRECTIONAL && cloud_shadow_strength > 0.0) {
+		cloud = mix(1.0, get_cloud_noise(v_world), cloud_shadow_strength);
+	}
+	stepped *= cloud;
 	vec3 tint = mix(vec3(1.0), LIGHT_COLOR, light_color_amount);
 	DIFFUSE_LIGHT += tint * stepped * ATTENUATION;
 
@@ -286,6 +322,6 @@ void light() {
 		float tip_mask = smoothstep(tip_glow_start, 1.0, blade_height);
 		float lit = clamp((wrapped - tip_glow_threshold) / max(1.0 - tip_glow_threshold, 0.001), 0.0, 1.0);
 		float spark = step(grass_dither_threshold(FRAGCOORD.xy, light_dither_pixel_size), lit * tip_mask);
-		DIFFUSE_LIGHT += tint * spark * tip_glow * ATTENUATION;
+		DIFFUSE_LIGHT += tint * spark * tip_glow * ATTENUATION * cloud;
 	}
 }

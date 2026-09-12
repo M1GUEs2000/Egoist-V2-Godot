@@ -22,6 +22,15 @@ class_name StylizedControls extends Node
 	set(value):
 		tree_materials = value
 		_apply_grass_uniforms()
+		_apply_tree_uniforms()
+
+## Arboles RETRO: los del GridMap `arboles_retro`, que usan stylized_tree.gdshader. Van aparte de
+## `tree_materials` porque son otro shader -- esos son las copas de los arboles estilizados. De
+## estos solo se maneja la sombra de nubes; su look sale de la textura, no de sliders.
+@export var retro_tree_materials: Array[ShaderMaterial] = []:
+	set(value):
+		retro_tree_materials = value
+		_apply_clouds_strength()
 
 ## Ruidos por defecto de los parches de color. Viven como const y no solo como default del export
 ## para poder volver a ellos cuando la escena guarda un null.
@@ -397,6 +406,315 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 ## Nodo sembrador. Default a la isla con cesped, asi no hay que cablear nada.
 @export_node_path("MultiMeshInstance3D") var grass_path: NodePath = ^"../IslandGrass/Grass"
 
+@export_group("Arboles")
+## Controles propios del follaje. La PALETA no esta aca: los colores, los ruidos de parche y los
+## umbrales le llegan al arbol desde el grupo Cesped, por la lista compartida de _push_grass, para
+## que la copa y el pasto no se vayan de tono. Lo de aca es forma, viento y densidad de la copa.
+##
+## `crown_height` NO tiene slider a proposito: vale 4.2, 5.2 y 3.5 segun el arbol y es lo que le da
+## la silueta a cada uno. Un slider global los aplanaria a los tres al mismo valor.
+## Cuantas veces se repite la textura de spray dentro de la carta. Subirlo mete mas hojas chicas en
+## el mismo cartel; bajarlo agranda el dibujo. La textura se importa con repeat, asi que no recorta.
+@export var tree_texture_scale: Vector2 = Vector2(1.0, 1.0):
+	set(value):
+		tree_texture_scale = value
+		_push_tree(&"texture_scale", value)
+## Corte del alfa del spray. Mas alto = copa mas rala y con huecos; mas bajo = mancha maciza.
+@export_range(0.0, 1.0, 0.01) var tree_alpha_threshold: float = 0.35:
+	set(value):
+		tree_alpha_threshold = value
+		_push_tree(&"alpha_threshold", value)
+## Tinte sobre la paleta que le llega del cesped. BLANCO la deja tal cual: sirve para desaturar o
+## virar la copa sin romper el match con el pasto, y afecta a los dos mundos por igual.
+@export var tree_foliage_color: Color = Color.WHITE:
+	set(value):
+		tree_foliage_color = value
+		_push_tree(&"foliage_colour", value)
+## Brillo general de la copa. 1.0 es neutro; el default de la escena es 0.85 para que el follaje
+## quede un escalon por debajo del cesped y los arboles no se coman la lectura.
+@export_range(0.0, 2.0, 0.01) var tree_color_strength: float = 0.85:
+	set(value):
+		tree_color_strength = value
+		_push_tree(&"color_strength", value)
+## Color del filo de fresnel, el que enciende el borde de la copa contra el cielo.
+@export var tree_fresnel_color: Color = Color.WHITE:
+	set(value):
+		tree_fresnel_color = value
+		_push_tree(&"fresnel_colour", value)
+@export_range(0.0, 1.0, 0.01) var tree_fresnel_strength: float = 0.28:
+	set(value):
+		tree_fresnel_strength = value
+		_push_tree(&"fresnel_strength", value)
+## Cuanto se cierra el fresnel hacia el borde. Alto = solo la silueta; bajo = toda la copa se lava.
+@export_range(0.1, 5.0, 0.05) var tree_fresnel_power: float = 1.5:
+	set(value):
+		tree_fresnel_power = value
+		_push_tree(&"fresnel_power", value)
+## Cuanto se gira la carta hacia la camara. 1 = billboard puro; 0 = la carta se queda como esta en
+## la malla. Los valores del medio sirven para que la copa no rote entera cuando orbitas.
+@export_range(0.0, 1.0, 0.01) var tree_billboard_strength: float = 1.0:
+	set(value):
+		tree_billboard_strength = value
+		_push_tree(&"billboard_strength", value)
+## Escala de la carta en el vertex, sin tocar la malla: agranda o achica cada spray de hojas.
+@export var tree_card_scale: Vector2 = Vector2(1.0, 1.0):
+	set(value):
+		tree_card_scale = value
+		_push_tree(&"vertex_offset_scale", value)
+## Da vuelta la normal de la copa despues de orientarla hacia el que mira. Cambia de que lado cae la
+## luz en el follaje: es un toggle de look, no un arreglo de un bug.
+@export var tree_flip_normal: bool = false:
+	set(value):
+		tree_flip_normal = value
+		_push_tree(&"flip_normal", value)
+@export var tree_wind_enabled: bool = true:
+	set(value):
+		tree_wind_enabled = value
+		_push_tree(&"use_wind", value)
+## Amplitud del vaiven. Es SUYA, no la del cesped: la copa se mueve mucho menos que una brizna, y
+## por eso `wind_velocity` del grupo Cesped ya no se le empuja al arbol.
+@export_range(0.0, 1.0, 0.01) var tree_wind_strength: float = 0.1:
+	set(value):
+		tree_wind_strength = value
+		_push_tree(&"wind_strength", value)
+@export_range(0.1, 5.0, 0.05) var tree_wind_speed: float = 1.0:
+	set(value):
+		tree_wind_speed = value
+		_push_tree(&"wind_speed", value)
+## Hacia donde sopla, en 3D: a diferencia del cesped tiene componente Y, asi que la copa puede
+## hamacarse tambien hacia arriba y abajo y no solo de costado.
+@export var tree_wind_direction: Vector3 = Vector3(0.965, 0.0, 0.665):
+	set(value):
+		tree_wind_direction = value
+		_push_tree(&"wind_direction", value)
+## Cuantos sprays de la copa sobreviven. Descarta CARTAS ENTERAS con un random estable por carta, no
+## pixeles sueltos: por eso ralear la copa no hierve ni titila al mover la camara. 1.0 = todas.
+@export_range(0.0, 1.0, 0.01) var tree_foliage_density: float = 1.0:
+	set(value):
+		tree_foliage_density = value
+		_push_tree(&"foliage_density", value)
+
+@export_group("Luciernagas")
+## Enjambre de luciernagas del sandbox. Igual que el cesped, esto no toca el material de nadie: le
+## escribe los exports al nodo StylizedFireflies, que se encarga de rearmar sus luces.
+##
+## CUIDADO al cambiar un default de aca: esta pasada corre en _ready y PISA lo que tenga el nodo en
+## la escena. Los numeros de abajo son los que la escena ya tenia guardados, no los del script de
+## las luciernagas, justamente para no borrar el tuneo al abrir.
+@export_range(0, 64, 1) var fireflies_count: int = 28:
+	set(value):
+		fireflies_count = value
+		if _fireflies != null:
+			_fireflies.count = value
+## Piso del ruido que decide donde se junta el enjambre. MAS ALTO = menos zonas con luciernagas.
+@export_range(0.0, 1.0, 0.01) var fireflies_threshold: float = 0.45:
+	set(value):
+		fireflies_threshold = value
+		if _fireflies != null:
+			_fireflies.threshold = value
+## Ancho del manchon donde se agrupan, en metros.
+@export_range(0.5, 60.0, 0.5) var fireflies_patch_size: float = 9.0:
+	set(value):
+		fireflies_patch_size = value
+		if _fireflies != null:
+			_fireflies.patch_size = value
+## Lado del cuadrado por el que se reparten, en metros.
+@export_range(1.0, 200.0, 1.0) var fireflies_area: float = 90.0:
+	set(value):
+		fireflies_area = value
+		if _fireflies != null:
+			_fireflies.area = value
+@export var fireflies_seed: int = 3:
+	set(value):
+		fireflies_seed = value
+		if _fireflies != null:
+			_fireflies.random_seed = value
+## Altura a la que vuelan sobre el piso.
+@export_range(0.0, 6.0, 0.05) var fireflies_height: float = 1.2:
+	set(value):
+		fireflies_height = value
+		if _fireflies != null:
+			_fireflies.height = value
+## Radio del paseo de cada una alrededor de su punto.
+@export_range(0.0, 8.0, 0.1) var fireflies_wander: float = 8.0:
+	set(value):
+		fireflies_wander = value
+		if _fireflies != null:
+			_fireflies.wander_radius = value
+@export_range(0.0, 2.0, 0.01) var fireflies_speed: float = 0.15:
+	set(value):
+		fireflies_speed = value
+		if _fireflies != null:
+			_fireflies.speed = value
+## Cuanto suben y bajan mientras pasean.
+@export_range(0.0, 2.0, 0.01) var fireflies_bob: float = 0.32:
+	set(value):
+		fireflies_bob = value
+		if _fireflies != null:
+			_fireflies.bob = value
+## Fuerza de cada OmniLight3D. Son luces de verdad: subirlo mucho con muchas luciernagas es de lo
+## mas caro que hay en la escena.
+@export_range(0.0, 16.0, 0.1) var fireflies_light_energy: float = 0.2:
+	set(value):
+		fireflies_light_energy = value
+		if _fireflies != null:
+			_fireflies.light_energy = value
+@export_range(0.2, 12.0, 0.1) var fireflies_light_range: float = 7.2:
+	set(value):
+		fireflies_light_range = value
+		if _fireflies != null:
+			_fireflies.light_range = value
+## Tamano del puntito visible, aparte del alcance de la luz.
+@export_range(0.005, 0.3, 0.005) var fireflies_dot_size: float = 0.05:
+	set(value):
+		fireflies_dot_size = value
+		if _fireflies != null:
+			_fireflies.dot_size = value
+@export_range(0.0, 4.0, 0.05) var fireflies_blink_speed: float = 0.3:
+	set(value):
+		fireflies_blink_speed = value
+		if _fireflies != null:
+			_fireflies.blink_speed = value
+## Cuanto se apagan en el parpadeo. 0 = quedan fijas.
+@export_range(0.0, 1.0, 0.05) var fireflies_blink_depth: float = 0.35:
+	set(value):
+		fireflies_blink_depth = value
+		if _fireflies != null:
+			_fireflies.blink_depth = value
+@export var fireflies_color_living: Color = Color(0.70267856, 0.99999994, 0.54651624):
+	set(value):
+		fireflies_color_living = value
+		if _fireflies != null:
+			_fireflies.color_living = value
+@export var fireflies_color_dead: Color = Color(1.0, 0.28427836, 0.4890657):
+	set(value):
+		fireflies_color_dead = value
+		if _fireflies != null:
+			_fireflies.color_dead = value
+## Cuanto viraron al mundo muerto cuando NO siguen el barrido. Con fireflies_follow_burn prendido
+## esto no hace nada: ahi manda la onda del WorldScan.
+@export_range(0.0, 1.0, 0.01) var fireflies_dead_blend: float = 0.0:
+	set(value):
+		fireflies_dead_blend = value
+		if _fireflies != null:
+			_fireflies.dead_blend = value
+## Cada luciernaga vira cuando la onda del cambio de mundo la alcanza a ELLA, no todas de golpe.
+@export var fireflies_follow_burn: bool = true:
+	set(value):
+		fireflies_follow_burn = value
+		if _fireflies != null:
+			_fireflies.follow_world_burn = value
+@export_node_path("Node3D") var fireflies_path: NodePath = ^"../IslandGrass/Fireflies"
+
+@export_group("Nubes")
+## Sombra de nubes y godrays, portados de lvl1-003. Son UN solo sistema: el nodo CloudShadows
+## proyecta una capa de nubes por `global uniform` y, con la misma mascara, sube y baja la energia
+## volumetrica del sol -- o sea, los rayos se cortan donde pasa una nube.
+##
+## Apunta a `world/stylized/stylized_cloud_tuning.tres`, que es una COPIA propia del sandbox. El
+## juego de verdad usa `data/cloud_tuning.tres` y no se toca desde aca, igual que con los materiales.
+##
+## Las nubes son globales del proyecto, no uniforms de material: el nodo las pisa en runtime. Por eso
+## los sliders de aca escriben en el .tres y despues fuerzan la reaplicacion.
+## Cuanto oscurece la sombra de nube. Un solo slider para piso, props, cesped y arboles retro, para
+## que la mancha cruce de una superficie a otra sin costura. 0 = no se ve la nube.
+## Los arboles retro la aplican sobre el ALBEDO en vez de dentro de un light(), asi que a igual
+## valor se leen un poco mas oscuros: ese shader no define light() a proposito.
+@export_range(0.0, 1.0, 0.05) var cloud_shadow_strength: float = 1.0:
+	set(value):
+		cloud_shadow_strength = value
+		_apply_clouds_strength()
+## Tamano de las nubes en metros. Mas alto = nubes mas grandes y mas separadas. lvl1-003 usa 299,
+## que sobre su terreno gigante esta bien; en esta isla de ~72 m eso deja menos de una cuarta parte
+## de una nube en pantalla y se lee como un degradado, no como nubes. 120 da ~una nube por isla.
+@export_range(1.0, 400.0, 0.5) var cloud_scale: float = 60.0:
+	set(value):
+		cloud_scale = value
+		_apply_clouds()
+## Altura a la que se simula la capa. Cuanto mas alta, mas se corre la sombra cuando el sol esta bajo.
+@export_range(1.0, 300.0, 0.01) var cloud_world_y: float = 98.33:
+	set(value):
+		cloud_world_y = value
+		_apply_clouds()
+## Velocidad de desplazamiento. Negativo invierte el sentido.
+@export_range(-0.2, 0.2, 0.001) var cloud_speed: float = 0.001:
+	set(value):
+		cloud_speed = value
+		_apply_clouds()
+## Dureza del borde. 1.0 = degradado suave; alto = recorte duro. El 1.57 de lvl1-003 dejaba los
+## bordes tan lavados que la nube no se leia como nube.
+@export_range(0.0, 10.0, 0.001) var cloud_contrast: float = 3.0:
+	set(value):
+		cloud_contrast = value
+		_apply_clouds()
+## Brillo general del patron: cuanta superficie queda al sol. ES EL CONTROL CRITICO, y el que hacia
+## que las nubes no se vieran. MEDIDO sobre esta isla: con el 0.118 que usa lvl1-003 el 40% queda
+## clavado en el piso de sombra y el 0% a pleno sol -- la isla entera vive debajo de una nube, asi
+## que no se ven sombras pasando sino todo uniformemente mas oscuro. En 0.24 el rango sube de 0.44 a
+## 0.63 (min 0.37, max 1.00) y recien ahi hay sol contra el que la sombra contrasta. Arriba de 0.30
+## se va al otro extremo: 0% de sombra dura.
+@export_range(-1.0, 1.0, 0.001) var cloud_threshold: float = 0.24:
+	set(value):
+		cloud_threshold = value
+		_apply_clouds()
+## Direccion XZ del viento de nubes.
+@export var cloud_direction: Vector2 = Vector2(0.0, -1.0):
+	set(value):
+		cloud_direction = value
+		_apply_clouds()
+## Angulo con el que se separan las dos muestras de ruido. Evita que el patron se repita: las dos
+## nunca vuelven a alinearse en un ciclo corto.
+@export_range(0.0, 45.0, 0.001) var cloud_diverge_angle: float = 27.546:
+	set(value):
+		cloud_diverge_angle = value
+		_apply_clouds()
+## Luz minima bajo una nube. 0 = sombra negra; 1 = sin sombra. MEDIDO: el sol aporta ~43% del brillo
+## de esta escena, asi que con el 0.325 de lvl1-003 la sombra mas oscura solo quitaba ~10% del pixel
+## -- por debajo de lo que se nota. Es el segundo motivo por el que la nube no se veia.
+@export_range(0.0, 1.0, 0.001) var cloud_shadow_min: float = 0.15:
+	set(value):
+		cloud_shadow_min = value
+		_apply_clouds()
+@export_subgroup("Godrays")
+## Prende la niebla volumetrica del Environment. Los godrays SON esa niebla iluminada por el sol:
+## sin ella los rayos no tienen en que dibujarse y los sliders de abajo no hacen nada.
+@export var godrays_enabled: bool = true:
+	set(value):
+		godrays_enabled = value
+		_apply_godrays()
+## Techo de los rayos: la energia volumetrica del sol cuando NO hay nube tapando. Es lo que el nodo
+## CloudShadows toma como 100% y despues baja segun la nube.
+@export_range(0.0, 8.0, 0.05) var godray_energy: float = 1.0:
+	set(value):
+		godray_energy = value
+		_apply_godrays()
+## Cuanta niebla hay en el aire. Subirlo hace los rayos mas densos pero lava la escena entera.
+@export_range(0.0, 0.2, 0.001) var godray_fog_density: float = 0.012:
+	set(value):
+		godray_fog_density = value
+		_apply_godrays()
+## Cuanto se concentra la luz hacia adelante. Alto = rayos marcados solo mirando hacia el sol.
+@export_range(-0.9, 0.9, 0.01) var godray_anisotropy: float = 0.6:
+	set(value):
+		godray_anisotropy = value
+		_apply_godrays()
+## Hasta que distancia se calcula la niebla, en metros. Mas lejos cuesta mas.
+@export_range(1.0, 200.0, 1.0) var godray_length: float = 32.0:
+	set(value):
+		godray_length = value
+		_apply_godrays()
+@export var godray_fog_color: Color = Color(0.5197607, 0.6888187, 0.72289366):
+	set(value):
+		godray_fog_color = value
+		_apply_godrays()
+## Cuanto corta una nube los rayos. 0 = los rayos ignoran las nubes; 1 = siguen la misma mascara que
+## la sombra del suelo, asi que el sol se apaga cuando pasa una nube por encima del jugador.
+@export_range(0.0, 1.0, 0.05) var godray_cloud_cut: float = 1.0:
+	set(value):
+		godray_cloud_cut = value
+		_apply_clouds()
+@export_node_path("Node") var cloud_shadows_path: NodePath = ^"../CloudShadows"
+
 @export_group("Pixelado")
 ## Apagado, el mundo se dibuja a resolución completa. OJO: el toon está calibrado CONTRA la
 ## resolución baja, así que sin pixelado el grano del dither casi desaparece.
@@ -509,6 +827,8 @@ const SKY_PANORAMAS: Array[String] = [
 
 var _pixel_art: PixelArtViewport
 var _grass: StylizedGrass
+var _fireflies: StylizedFireflies
+var _cloud_shadows: CloudShadows
 var _environment: WorldEnvironment
 ## El ProceduralSkyMaterial gris que trae la escena guardada. Se guarda al arrancar para poder volver
 ## a el con `sky_enabled` apagado, sin tener que reconstruirlo a mano.
@@ -531,6 +851,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ready() -> void:
 	_pixel_art = get_node_or_null(pixel_art_path) as PixelArtViewport
 	_grass = get_node_or_null(grass_path) as StylizedGrass
+	_fireflies = get_node_or_null(fireflies_path) as StylizedFireflies
+	_cloud_shadows = get_node_or_null(cloud_shadows_path) as CloudShadows
 	# Los setters corren durante la carga de la escena, cuando `materials` todavia puede estar vacio
 	# y las luces sin resolver. Esta pasada deja todo consistente una vez que el arbol existe.
 	_apply_all()
@@ -558,6 +880,8 @@ func _ready() -> void:
 		_grass.flower_threshold = grass_flower_threshold
 		_grass.flower_patch_size = grass_flower_patch_size
 	_apply_grass_uniforms()
+	_apply_tree_uniforms()
+	_apply_fireflies()
 	if ground_material != null:
 		ground_material.set_shader_parameter(&"albedo_color", ground_color)
 	if props_material != null:
@@ -569,6 +893,10 @@ func _ready() -> void:
 			and _environment.environment.sky != null:
 		_procedural_sky_material = _environment.environment.sky.sky_material
 	_apply_sky()
+	# Van DESPUES de _apply_sky porque recien ahi `_environment` esta resuelto: antes, el Environment
+	# todavia es null y la niebla de los godrays no se aplicaria a nada.
+	_apply_godrays()
+	_apply_clouds()
 
 ## Arma el cielo del Environment de la escena. No toca ningun recurso del pack: el
 ## PanoramaSkyMaterial se crea en memoria y solo apunta a la textura elegida, asi que los .tres de
@@ -610,7 +938,7 @@ func _push_grass(name: StringName, value: Variant) -> void:
 	# Comparte paleta/parches; forma y amplitud del arbol son propias.
 	if name in [&"albedo1", &"albedo2", &"albedo3", &"dead_albedo1", &"dead_albedo2", &"dead_albedo3",
 			&"albedo2_noise", &"albedo3_noise", &"albedo2_threshold", &"albedo3_threshold",
-			&"albedo2_patch_size", &"albedo3_patch_size", &"random_variation", &"wind_velocity"]:
+			&"albedo2_patch_size", &"albedo3_patch_size", &"random_variation"]:
 		for tree_material: ShaderMaterial in tree_materials:
 			if tree_material != null:
 				tree_material.set_shader_parameter(name, value)
@@ -679,6 +1007,9 @@ func _apply_grass_uniforms() -> void:
 	_push_grass(&"light_dither_pattern", light_dither_pattern)
 	_push_grass(&"root_darkness", grass_root_darkness)
 	_push_grass(&"tip_brightness", grass_tip_brightness)
+	# Aca tambien, por lo mismo que toon_dither_width: este es el unico lugar que corre DESPUES de
+	# que grass_material quedo asignado.
+	_push_grass(&"cloud_shadow_strength", cloud_shadow_strength)
 	_push_grass(&"tip_color", grass_tip_color)
 	_push_grass(&"wind_strength", grass_wind_strength)
 	_push_grass(&"light_steps", float(grass_light_steps))
@@ -688,6 +1019,101 @@ func _apply_grass_uniforms() -> void:
 	_push_grass(&"player_strength", grass_player_strength)
 	_push_grass(&"player_radius", grass_player_radius)
 	_push_grass(&"player_falloff_power", grass_player_falloff)
+
+## Escribe los knobs en el .tres PROPIO del sandbox y fuerza la reaplicacion. Hace falta forzarla
+## porque CloudTuning tiene @export pelados, sin emit_changed(): cambiarle un valor a mano NO dispara
+## la senal `changed` que CloudShadows escucha, asi que sin esta llamada el slider no hace nada.
+## La sombra de nube tiene que llegar a CUATRO shaders distintos: el toon del piso y los props, el
+## del cesped y el de los arboles retro. Cada uno declara su propio `cloud_shadow_strength`, asi que
+## un solo _push no alcanza.
+func _apply_clouds_strength() -> void:
+	_push(&"cloud_shadow_strength", cloud_shadow_strength)
+	_push_grass(&"cloud_shadow_strength", cloud_shadow_strength)
+	for retro_material: ShaderMaterial in retro_tree_materials:
+		if retro_material != null:
+			retro_material.set_shader_parameter(&"cloud_shadow_strength", cloud_shadow_strength)
+
+func _apply_clouds() -> void:
+	if _cloud_shadows == null or _cloud_shadows.tuning == null:
+		return
+	var tuning: CloudTuning = _cloud_shadows.tuning
+	tuning.scale = cloud_scale
+	tuning.world_y = cloud_world_y
+	tuning.speed = cloud_speed
+	tuning.contrast = cloud_contrast
+	tuning.threshold = cloud_threshold
+	tuning.direction = cloud_direction
+	tuning.diverge_angle = cloud_diverge_angle
+	tuning.shadow_min = cloud_shadow_min
+	tuning.godray_shadow_strength = godray_cloud_cut
+	_cloud_shadows._apply_tuning()
+
+## Niebla volumetrica del Environment mas el techo de energia del sol. Los godrays no son un efecto
+## aparte: son esa niebla atravesada por la luz, recortada por la sombra de las nubes.
+func _apply_godrays() -> void:
+	if _environment == null or _environment.environment == null:
+		return
+	var environment: Environment = _environment.environment
+	environment.volumetric_fog_enabled = godrays_enabled
+	environment.volumetric_fog_density = godray_fog_density
+	environment.volumetric_fog_anisotropy = godray_anisotropy
+	environment.volumetric_fog_length = godray_length
+	environment.fog_light_color = godray_fog_color
+	if sun != null:
+		sun.light_volumetric_fog_energy = godray_energy
+		# CloudShadows cachea este techo en su _ready y despues solo lo escala. Si no se le avisa,
+		# mover el slider no cambia nada: se queda con el valor que leyo al arrancar.
+		if _cloud_shadows != null:
+			_cloud_shadows.rebase_godrays()
+
+## Las luciernagas no son un material sino un nodo: el panel le escribe los exports y el nodo rearma
+## sus luces solo. Corre una vez en _ready porque los setters de arriba se disparan durante la carga
+## de la escena, cuando `_fireflies` todavia es null.
+func _apply_fireflies() -> void:
+	if _fireflies == null:
+		return
+	_fireflies.count = fireflies_count
+	_fireflies.threshold = fireflies_threshold
+	_fireflies.patch_size = fireflies_patch_size
+	_fireflies.area = fireflies_area
+	_fireflies.random_seed = fireflies_seed
+	_fireflies.height = fireflies_height
+	_fireflies.wander_radius = fireflies_wander
+	_fireflies.speed = fireflies_speed
+	_fireflies.bob = fireflies_bob
+	_fireflies.light_energy = fireflies_light_energy
+	_fireflies.light_range = fireflies_light_range
+	_fireflies.dot_size = fireflies_dot_size
+	_fireflies.blink_speed = fireflies_blink_speed
+	_fireflies.blink_depth = fireflies_blink_depth
+	_fireflies.color_living = fireflies_color_living
+	_fireflies.color_dead = fireflies_color_dead
+	_fireflies.dead_blend = fireflies_dead_blend
+	_fireflies.follow_world_burn = fireflies_follow_burn
+
+## El follaje tiene su propio shader: comparte la paleta con el cesped (eso lo hace _push_grass) pero
+## la forma, el viento y la densidad de la copa son suyos y van por aca.
+func _push_tree(name: StringName, value: Variant) -> void:
+	for tree_material: ShaderMaterial in tree_materials:
+		if tree_material != null:
+			tree_material.set_shader_parameter(name, value)
+
+func _apply_tree_uniforms() -> void:
+	_push_tree(&"texture_scale", tree_texture_scale)
+	_push_tree(&"alpha_threshold", tree_alpha_threshold)
+	_push_tree(&"foliage_colour", tree_foliage_color)
+	_push_tree(&"color_strength", tree_color_strength)
+	_push_tree(&"fresnel_colour", tree_fresnel_color)
+	_push_tree(&"fresnel_strength", tree_fresnel_strength)
+	_push_tree(&"fresnel_power", tree_fresnel_power)
+	_push_tree(&"billboard_strength", tree_billboard_strength)
+	_push_tree(&"vertex_offset_scale", tree_card_scale)
+	_push_tree(&"flip_normal", tree_flip_normal)
+	_push_tree(&"use_wind", tree_wind_enabled)
+	_push_tree(&"wind_strength", tree_wind_strength)
+	_push_tree(&"wind_speed", tree_wind_speed)
+	_push_tree(&"wind_direction", tree_wind_direction)
+	_push_tree(&"foliage_density", tree_foliage_density)
 
 func _push(name: StringName, value: Variant) -> void:
 	for material in materials:
@@ -712,3 +1138,6 @@ func _apply_all() -> void:
 	_push(&"pattern_tiling", pattern_tiling)
 	_push(&"pattern_amount", pattern_amount)
 	_push(&"pattern_smoothness", pattern_smoothness)
+	# El setter de este corre durante la carga, cuando las listas de materiales todavia estan vacias:
+	# sin esta linea la sombra de nube nunca llegaba a nadie y el slider parecia no hacer nada.
+	_apply_clouds_strength()

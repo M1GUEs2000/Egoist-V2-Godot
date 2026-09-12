@@ -215,5 +215,10 @@ func _process(_delta: float) -> void:
 			# Cada una con su fase: un enjambre que parpadea al unisono se lee como un error.
 			pulse = 1.0 - blink_depth * (0.5 - 0.5 * cos(time * blink_speed * TAU + phase))
 		light.light_energy = light_energy * pulse
+		# El color TAMBIEN va aca y no solo en _apply_light_settings(): esa corre una vez por rebuild,
+		# asi que al pasar el barrido del mundo el puntito viraba de color pero la LUZ que tira seguia
+		# con el color del mundo viejo. La posicion de la luciernaga cambia cada frame, y el blend se
+		# calcula sobre esa posicion, asi que el color tiene que refrescarse con la misma frecuencia.
+		light.light_color = tint
 		mm.set_instance_transform(index, Transform3D(Basis.IDENTITY, pos))
 		mm.set_instance_color(index, tint * pulse)
