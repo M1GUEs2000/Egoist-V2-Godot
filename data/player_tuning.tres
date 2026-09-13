@@ -121,4 +121,4 @@ run_dust_min_speed = 5.0
 double_jump_burst_vfx = ExtResource("5_radial_burst")
 dash_air_hit_floater = SubResource("Resource_dash_air_hit_floater")
 air_charge_floater = SubResource("Resource_air_charge_floater")
-animation_fps = 20.0
+animation_fps = 60.0

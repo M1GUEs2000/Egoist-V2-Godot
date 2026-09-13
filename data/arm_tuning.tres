@@ -35,7 +35,6 @@ wall_ledge_lock_vertical_bias = 4.0
 wall_ledge_lock_reach_bias = 80.0
 wall_ledge_scan_rays = 15
 wall_ledge_scan_rings = 15
-debug_wall_lock_dome = true
 ledge_probe_min_height = -2.05
 ledge_probe_max_height = 6.0
 ledge_probe_samples = 9

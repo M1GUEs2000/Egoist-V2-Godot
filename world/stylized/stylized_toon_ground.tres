@@ -14,12 +14,13 @@ height = 4
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/light_model = 1
 shader_parameter/toon_steps = 8
 shader_parameter/light_dither_steps = 4
 shader_parameter/light_dither_pixel_size = 1.0
 shader_parameter/light_dither_pattern = 0
 shader_parameter/toon_dither_width = 0.8
-shader_parameter/light_dither_width = 0.8
+shader_parameter/light_dither_width = 1.0
 shader_parameter/rim_light_boost = 0.8
 shader_parameter/rim_light_power = 2.0
 shader_parameter/rim_fresnel_boost = 0.0

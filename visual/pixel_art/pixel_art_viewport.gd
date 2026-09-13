@@ -62,6 +62,21 @@ func _apply_enabled() -> void:
 	if enabled:
 		_sync_camera()
 
+## Cambia la camara fuente con el juego corriendo. Existe para las escenas que tienen mas de una
+## camara de gameplay y alternan entre ellas (ver StylizedCameraSwitch): `source_camera_path` sola
+## no alcanza porque se resuelve una vez en _ready.
+##
+## La que sale pierde el `current` y la que entra queda como fuente; quien dibuja de verdad sigue
+## siendo la camara interna del viewport, que ahora copia a la nueva.
+func set_source_camera(camera: Camera3D) -> void:
+	if camera == null or camera == _source_camera:
+		return
+	if _source_camera != null:
+		_source_camera.current = false
+	_source_camera = camera
+	source_camera_path = get_path_to(camera)
+	_apply_enabled()
+
 func _resize_render_target() -> void:
 	var window_size := get_tree().root.get_visible_rect().size
 	var scale := maxf(pixel_scale, 1.0)

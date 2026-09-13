@@ -48,10 +48,11 @@ visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, World
             plantado por el Instancer de Terrain3D): ver Cesped
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
 world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
+            LedgeProbe (ledge_probe.gd): detecta bordes agarrables en la geometria, sin nodos (ver Ledge Grab)
             Platform (plataforma componible: viaje, giro y caida por exports) y sus presets
             MovingPlatform / FallingPlatform, que son la misma pieza con un toggle prendido
             interactables/    objetos que responden al Brazo: ArmInteractable (base con area propia),
-                              ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism y ArmLedge
+                              ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism
             Mesh Libraries/   MeshLibrary de prototipado de los GridMap
 tools/      checks headless enfocados: uno por contrato que NO falla en voz alta, con el nombre del
             sistema que vigila (check_attack_data, check_clash_vfx, check_sword_impact_vfx,

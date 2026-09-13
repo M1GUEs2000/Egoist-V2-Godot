@@ -13,6 +13,23 @@
 // Contrato: quien lo incluya aporta su `fragment()` (ALBEDO y lo que necesite). Este archivo
 // aporta `light()` y sus uniforms, y no toca albedo, transparencia ni geometria.
 
+// COMO se reparte la luz. Es lo primero que mira light(), y lo unico que separa un look del otro.
+//
+//   Toon  — bandas en la direccional y trama en las puntuales. Todo lo de abajo aplica.
+//   Motor — N·L por atenuacion, liso, sin cuantizar y sin trama: el reparto de siempre del motor.
+//           Todos los uniforms de bandas y trama (toon_steps, light_dither_*, toon_dither_width)
+//           dejan de hacer nada. El rim, la sombra de nubes y el halftone siguen corriendo: no son
+//           parte del modelo de luz y cada uno tiene su propia perilla en 0 para apagarse.
+//
+// Por que Motor no es simplemente borrar light(): el brillo. El modelo propio del motor divide por
+// PI y este no, asi que una escena tuneada con este include se iria a un tercio de luz de golpe y
+// habria que reajustar cada DirectionalLight3D y cada antorcha del proyecto. Esta rama reparte la
+// luz igual que el motor pero conserva la escala de brillo que ya esta tuneada.
+//
+// Default en Toon a proposito: este archivo lo comparten los niveles del juego, y cambiarles el
+// modelo de luz no es algo que deba pasar de refilon al tunear el sandbox.
+uniform int light_model : hint_enum("Toon", "Motor") = 0;
+
 uniform int toon_steps : hint_range(2, 8, 1) = 4;
 uniform int light_dither_steps : hint_range(2, 16, 1) = 8;
 // Tamaño de celda de la trama, compartido por la direccional (bandas) y las puntuales (radio
@@ -200,7 +217,19 @@ float pixel_toon_shape_value(float value, vec2 uv, vec2 screen_size) {
 void light() {
 	vec3 normal = normalize(NORMAL);
 	float direct_light = max(dot(normal, normalize(LIGHT)), 0.0) * ATTENUATION;
-	if (LIGHT_IS_DIRECTIONAL) {
+	if (light_model == 1) {
+		// Motor: no se toca nada. direct_light ya es N·L por ATTENUATION, o sea el angulo por la
+		// caida de distancia por la sombra, que es exactamente lo que reparte el motor. La sombra
+		// de nubes sigue siendo la excepcion y se multiplica igual que en la rama toon.
+		//
+		// Aca esta la diferencia de verdad con la rama toon, y no es solo "sin bandas": alla
+		// ATTENUATION entra ANTES de cuantizar, asi que el escalonado cae tambien sobre el radio de
+		// la luz y sobre el filo de su sombra — una antorcha se lee como anillos concentricos en
+		// vez de una luz que se apaga. Aca la atenuacion se queda lisa.
+		if (LIGHT_IS_DIRECTIONAL) {
+			direct_light *= pixel_toon_cloud_shadow(v_world);
+		}
+	} else if (LIGHT_IS_DIRECTIONAL) {
 		// Bandas toon, con la frontera entre banda y banda rota en trama. El dither NO se aplica a
 		// todo el rango como en las puntuales: con toon_steps = 4 hay solo 3 escalones, y tramar el
 		// rango entero deja una franja de ruido de un tercio de N·L que ya no se lee como sombra.

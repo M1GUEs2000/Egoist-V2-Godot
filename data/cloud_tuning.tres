@@ -6,5 +6,10 @@
 [resource]
 script = ExtResource("1_tuning")
 noise = ExtResource("2_noise")
-scale = 270.5
-contrast = 5.899
+scale = 299.0
+world_y = 98.33
+speed = 0.001
+contrast = 1.5699999999999998
+threshold = 0.11799999999999988
+diverge_angle = 27.546
+shadow_min = 0.325

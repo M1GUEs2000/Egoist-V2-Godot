@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://yj0apiumrlyu"
+path="res://.godot/imported/bush03.obj-75c49bf5b7020b8858fa5f47a3cf9bde.mesh"
+
+[deps]
+
+files=["res://.godot/imported/bush03.obj-75c49bf5b7020b8858fa5f47a3cf9bde.mesh"]
+
+source_file="res://assets/models/retro_nature_pack/models/OBJ/bushes/bush03.obj"
+dest_files=["res://.godot/imported/bush03.obj-75c49bf5b7020b8858fa5f47a3cf9bde.mesh", "res://.godot/imported/bush03.obj-75c49bf5b7020b8858fa5f47a3cf9bde.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

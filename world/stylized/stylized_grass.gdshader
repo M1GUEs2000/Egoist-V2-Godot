@@ -66,6 +66,12 @@ uniform float player_radius : hint_range(0.5, 10.0) = 1.4;
 uniform float player_falloff_power : hint_range(0.5, 6.0) = 2.0;
 uniform float player_strength : hint_range(0.0, 2.0) = 0.65;
 group_uniforms Light;
+// Gemelo del light_model de pixel_toon_light.gdshaderinc, con la misma semantica: Toon cuantiza en
+// bandas y trama, Motor reparte liso. Va aparte y no por el include porque este shader trae su
+// propio modelo de luz (envolvente, sin albedo, con brillo de punta) y nunca uso el compartido.
+// Los dos tienen que moverse JUNTOS: con el piso en Motor y el cesped en Toon, el mismo sol pega
+// distinto sobre dos superficies que se tocan y la juntura canta.
+uniform int light_model : hint_enum("Toon", "Motor") = 0;
 uniform float light_color_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float light_wrap : hint_range(0.0, 1.0) = 0.5;
 uniform float light_steps : hint_range(2.0, 8.0, 1.0) = 4.0;
@@ -287,19 +293,27 @@ void light() {
 	float wrapped = mix(ndotl, ndotl * 0.5 + 0.5, light_wrap);
 	// Misma cuantizacion de siempre, abierta en base + cruce para poder meter la trama en el medio.
 	// Con toon_dither_width en 0 colapsa a floor(wrapped * light_steps + 0.5), la linea original.
-	float scaled = wrapped * light_steps;
-	float base = floor(scaled);
-	float within = scaled - base;
-	float crossed;
-	if (toon_dither_width > 0.0) {
-		float ramp = clamp((within - (0.5 - toon_dither_width * 0.5)) / toon_dither_width, 0.0, 1.0);
-		crossed = step(grass_dither_threshold(FRAGCOORD.xy, light_dither_pixel_size), ramp);
+	// En Motor no se cuantiza nada: `wrapped` pasa derecho. El wrap (light_wrap) sobrevive a
+	// proposito — no es cuantizacion sino como recibe la luz una hoja fina, y sin el el cesped se
+	// pone negro de costado en cualquiera de los dos modelos.
+	float stepped;
+	if (light_model == 1) {
+		stepped = wrapped;
 	} else {
-		crossed = step(0.5, within);
+		float scaled = wrapped * light_steps;
+		float base = floor(scaled);
+		float within = scaled - base;
+		float crossed;
+		if (toon_dither_width > 0.0) {
+			float ramp = clamp((within - (0.5 - toon_dither_width * 0.5)) / toon_dither_width, 0.0, 1.0);
+			crossed = step(grass_dither_threshold(FRAGCOORD.xy, light_dither_pixel_size), ramp);
+		} else {
+			crossed = step(0.5, within);
+		}
+		// El clamp cubre el borde de arriba: con el patron de Ruido el umbral puede valer 0, y
+		// step(0.0, 0.0) da 1, asi que un fragmento a plena luz se pasaria de 1.0 y quemaria pixeles.
+		stepped = clamp((base + crossed) / light_steps, 0.0, 1.0);
 	}
-	// El clamp cubre el borde de arriba: con el patron de Ruido el umbral puede valer 0, y
-	// step(0.0, 0.0) da 1, asi que un fragmento a plena luz se pasaria de 1.0 y quemaria pixeles.
-	float stepped = clamp((base + crossed) / light_steps, 0.0, 1.0);
 	// Sombra de nubes, SOLO para el sol: las luciernagas son OmniLight3D y ninguna nube las tapa.
 	// Se multiplica DESPUES de cuantizar y no antes. Restando luz cruda, la nube solo aparece donde
 	// N.L cae justo sobre el umbral de una banda -- sobre el cesped, que tiene la normal forzada a
@@ -321,7 +335,11 @@ void light() {
 	if (tip_glow > 0.0) {
 		float tip_mask = smoothstep(tip_glow_start, 1.0, blade_height);
 		float lit = clamp((wrapped - tip_glow_threshold) / max(1.0 - tip_glow_threshold, 0.001), 0.0, 1.0);
-		float spark = step(grass_dither_threshold(FRAGCOORD.xy, light_dither_pixel_size), lit * tip_mask);
+		// En Motor el brillo tambien deja de ser 1 bit: sin esto la escena queda lisa salvo las
+		// puntas del cesped, que seguirian tramadas y se leerian como suciedad sobre el pasto.
+		float spark = light_model == 1
+				? lit * tip_mask
+				: step(grass_dither_threshold(FRAGCOORD.xy, light_dither_pixel_size), lit * tip_mask);
 		DIFFUSE_LIGHT += tint * spark * tip_glow * ATTENUATION * cloud;
 	}
 }

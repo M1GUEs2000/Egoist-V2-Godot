@@ -83,7 +83,6 @@ const SLOTS_PER_SECOND := 60.0
 ## sombra del sol llega duro no hay nada que tramar — para que agarre trama hay que darle blur al
 ## DirectionalLight3D de la escena (shadow_blur / light_angular_distance), que es tuning de escena
 ## y no vive acá.
-@export_range(0.0, 1.0, 0.05) var toon_dither_width := 0.5
 
 @export_group("Halftone")
 ## POTENCIA del halftone (port del bloque Pattern del Ultimate Toon). 0 = apagado, y así arranca.
@@ -400,7 +399,6 @@ func _burn_material(source: Material, affiliation: int, keeps_own_color: bool = 
 	material.set_shader_parameter(&"light_dither_steps", light_dither_steps)
 	material.set_shader_parameter(&"light_dither_pixel_size", light_dither_pixel_size)
 	material.set_shader_parameter(&"light_dither_pattern", light_dither_pattern)
-	material.set_shader_parameter(&"toon_dither_width", toon_dither_width)
 	material.set_shader_parameter(&"pattern_blend", pattern_blend)
 	material.set_shader_parameter(&"pattern_tiling", pattern_tiling)
 	material.set_shader_parameter(&"pattern_amount", pattern_amount)

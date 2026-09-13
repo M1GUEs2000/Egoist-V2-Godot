@@ -7,6 +7,11 @@
 //
 // Uso: duplicar el material de un mesh y llevar sus colores/texturas a un ShaderMaterial que use
 // este shader. Desde código, `World.prototype_material_v3()` ya lo arma con los valores buenos.
+//
+// OJO al tocar el include: Godot NO recompila este shader cuando cambia un .gdshaderinc. El
+// uniform nuevo simplemente no existe y set_shader_parameter lo tira al vacio sin avisar, asi que
+// parece que el codigo no funciona cuando en realidad ni se compilo. Hay que guardar ESTE archivo
+// con un cambio real (o reiniciar el editor) para que vuelva a leer sus includes.
 shader_type spatial;
 render_mode cull_back, specular_disabled;
 

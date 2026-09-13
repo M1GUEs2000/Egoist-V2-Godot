@@ -38,6 +38,38 @@ const DEFAULT_PATCH_NOISE2: Texture2D = preload("res://visual/grass_new/textures
 const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures/albedo3_noise.tres")
 
 @export_group("Toon")
+## COMO se reparte la luz en toda la escena. Es la perilla de mas arriba del panel: manda sobre
+## todo lo que sigue en este grupo.
+##
+##   Toon  — bandas en el sol y trama en las antorchas. Todo lo de abajo aplica.
+##   Motor — el reparto de siempre del motor: N·L por atenuacion, liso. Los escalones y la trama
+##           dejan de existir, asi que TODO este grupo deja de hacer efecto (los sliders siguen
+##           visibles y guardan su valor, pero no mueven nada hasta volver a Toon).
+##
+## Lo que NO se apaga con esto, porque no es parte del modelo de luz y cada uno tiene su perilla:
+## el rim, la sombra de nubes y el halftone.
+##
+## Va al piso, a los props Y al cesped de una: son dos shaders distintos con el mismo uniform, y
+## dejarlos en modelos distintos hace que el mismo sol pegue distinto sobre superficies que se
+## tocan. La juntura piso/cesped es donde mas se nota.
+@export_enum("Toon", "Motor") var light_model: int = 0:
+	set(value):
+		light_model = value
+		_apply_light_model()
+## Interruptor general de la TRAMA de la luz: el grano que rompe la frontera entre banda y banda.
+##
+## Apagado NO quita el toon: las bandas siguen ahi, lo que se va es el granulado del borde, que
+## pasa a ser un corte limpio. Sirve para mirar la forma de la luz sin el ruido encima, y para
+## juzgar si el dither esta tapando un problema de bandas en vez de arreglarlo.
+##
+## Por dentro no hay un uniform de "apagado": pone en 0 los dos anchos de ventana a la vez
+## (`toon_dither_width` para la direccional y `light_dither_width` para las puntuales), que es como
+## los shaders colapsan al corte duro. Los valores de los sliders NO se pierden — quedan guardados
+## y vuelven tal cual al reactivarlo.
+@export var light_dither_enabled: bool = true:
+	set(value):
+		light_dither_enabled = value
+		_apply_dither()
 ## Cantidad de bandas de luz en la direccional. Menos bandas = mas contraste de poster.
 @export_range(2, 8, 1) var toon_steps: int = 8:
 	set(value):
@@ -47,10 +79,7 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 @export_range(0.0, 1.0, 0.05) var toon_dither_width: float = 0.8:
 	set(value):
 		toon_dither_width = value
-		_push(&"toon_dither_width", value)
-		# El cesped tiene su propio shader pero tramA con los MISMOS valores: un solo grano en la
-		# escena. Sin esto, subir el dither dejaba el piso tramado y el cesped con bandas limpias.
-		_push_grass(&"toon_dither_width", value)
+		_apply_dither()
 ## Escalones de la trama en las luces puntuales.
 @export_range(2, 16, 1) var light_dither_steps: int = 4:
 	set(value):
@@ -61,7 +90,7 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 @export_range(0.0, 1.0, 0.05) var light_dither_width: float = 1.0:
 	set(value):
 		light_dither_width = value
-		_push(&"light_dither_width", value)
+		_apply_dither()
 ## Tamaño de celda de la trama, en pixeles del render target.
 @export_range(1.0, 4.0, 1.0) var light_dither_pixel_size: float = 1.0:
 	set(value):
@@ -978,6 +1007,9 @@ func _apply_grass_palette() -> void:
 
 func _apply_grass_uniforms() -> void:
 	_apply_grass_palette()
+	# El cesped llega tarde: su material se asigna despues de que corrio _apply_all(), asi que sin
+	# esta linea se queda con el modelo de luz por default mientras el piso ya cambio.
+	_apply_light_model()
 	_push_grass(&"wind_velocity", grass_wind)
 	_push_grass(&"wind_quantised", grass_wind_quantised)
 	_push_grass(&"wind_framerate", grass_wind_framerate)
@@ -1001,8 +1033,9 @@ func _apply_grass_uniforms() -> void:
 	_push_grass(&"tip_glow_start", grass_tip_glow_start)
 	_push_grass(&"tip_glow_threshold", grass_tip_glow_threshold)
 	# La trama del cesped comparte los sliders del grupo Toon, asi que se re-empuja aca: este es el
-	# unico lugar que corre DESPUES de que grass_material quedo asignado.
-	_push_grass(&"toon_dither_width", toon_dither_width)
+	# unico lugar que corre DESPUES de que grass_material quedo asignado. Pasa por _apply_dither
+	# para que el interruptor tambien lo alcance.
+	_apply_dither()
 	_push_grass(&"light_dither_pixel_size", light_dither_pixel_size)
 	_push_grass(&"light_dither_pattern", light_dither_pattern)
 	_push_grass(&"root_darkness", grass_root_darkness)
@@ -1120,11 +1153,30 @@ func _push(name: StringName, value: Variant) -> void:
 		if material != null:
 			material.set_shader_parameter(name, value)
 
+## Empuja los dos anchos de trama de una, filtrados por el interruptor. Van juntos a proposito: son
+## el mismo efecto en dos ramas del shader (direccional y puntual), y apagar una sola deja la mitad
+## de la escena tramada y la otra mitad no, que se lee como un bug.
+##
+## El cesped tiene su propio shader pero trama con los MISMOS valores: un solo grano en la escena.
+## Sin eso, subir el dither dejaba el piso tramado y el cesped con bandas limpias.
+## El piso/props y el cesped tienen cada uno su `light_model`, con los mismos dos valores. Se
+## empujan juntos siempre: ver el comentario del export.
+func _apply_light_model() -> void:
+	_push(&"light_model", light_model)
+	_push_grass(&"light_model", light_model)
+
+func _apply_dither() -> void:
+	var toon_width: float = toon_dither_width if light_dither_enabled else 0.0
+	var light_width: float = light_dither_width if light_dither_enabled else 0.0
+	_push(&"toon_dither_width", toon_width)
+	_push_grass(&"toon_dither_width", toon_width)
+	_push(&"light_dither_width", light_width)
+
 func _apply_all() -> void:
+	_apply_light_model()
 	_push(&"toon_steps", toon_steps)
-	_push(&"toon_dither_width", toon_dither_width)
+	_apply_dither()
 	_push(&"light_dither_steps", light_dither_steps)
-	_push(&"light_dither_width", light_dither_width)
 	_push(&"light_dither_pixel_size", light_dither_pixel_size)
 	_push(&"light_dither_pattern", light_dither_pattern)
 	_push(&"rim_light_boost", rim_light_boost)

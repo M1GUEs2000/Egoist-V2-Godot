@@ -37,6 +37,7 @@
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="37_5pb3p"]
 [ext_resource type="Script" uid="uid://bigora80cvsii" path="res://data/parry_tuning.gd" id="37_40s7l"]
 [ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="38_respawn_zone"]
+[ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_20x10.tscn" id="39_g3t5n"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="40_q4urk"]
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
@@ -198,15 +199,11 @@ metadata/_custom_type_script = "uid://bigora80cvsii"
 [node name="Lvl1004" type="Node3D" unique_id=186495048]
 
 [node name="ArmCurvePrism" parent="." unique_id=1386659147 instance=ExtResource("1_uhucn")]
-transform = Transform3D(-0.004946908, 1.1149356, 0.010890983, 1.1149888, 0.0049467413, 4.1067542e-05, -7.2535477e-06, 0.010891162, -1.1149468, 45.574635, 139.44461, 186.55984)
-exit_speed_max = 30.0
-
-[node name="ArmCurvePrism4" parent="." unique_id=1191807677 instance=ExtResource("1_uhucn")]
-transform = Transform3D(1.1149888, 0.0049466924, 4.106603e-05, 0.0049468586, -1.1149356, -0.010890983, -7.2535436e-06, 0.010891162, -1.1149468, 53.043003, 141.19908, 396.37192)
+transform = Transform3D(-0.004946908, 1.1149356, 0.010890983, 1.1149888, 0.0049467413, 4.1067542e-05, -7.2535477e-06, 0.010891162, -1.1149468, 45.598793, 139.44461, 186.58328)
 exit_speed_max = 30.0
 
 [node name="ArmCurvePrism3" parent="." unique_id=55722315 instance=ExtResource("1_uhucn")]
-transform = Transform3D(-0.004946908, 1.1149356, 0.010890983, 1.1149888, 0.0049467413, 4.1067542e-05, -7.2535477e-06, 0.010891162, -1.1149468, -72.91408, 130.44461, 126.64384)
+transform = Transform3D(-0.004946908, 1.1149356, 0.010890983, 1.1149888, 0.0049467413, 4.1067542e-05, -7.2535477e-06, 0.010891162, -1.1149468, -72.91408, 130.44461, 125.211205)
 orbit_radius = 1.0
 max_orbit_radius = 7.0
 entry_speed_max = 20.0
@@ -221,7 +218,7 @@ transform = Transform3D(0.0035032185, -0.79607964, 0.7806855, -1.1149886, -0.004
 exit_speed_max = 30.0
 
 [node name="ArmCurvePrism6" parent="." unique_id=1196337416 instance=ExtResource("1_uhucn")]
-transform = Transform3D(-0.7884212, 0.0042032995, -0.78841513, -0.0049469415, 1.1149352, 0.010890899, 0.7884107, 0.011199095, -0.7883571, 129.51627, 167.17902, 465.01172)
+transform = Transform3D(-0.7884212, 0.0042032995, -0.78841513, -0.0049469415, 1.1149352, 0.010890899, 0.7884107, 0.011199095, -0.7883571, 122.89575, 168.81647, 457.76532)
 bar_length = 30.515
 exit_speed_max = 30.0
 
@@ -230,28 +227,21 @@ transform = Transform3D(-0.7884107, -0.011199093, 0.7883573, 0.0049470128, -1.11
 bar_length = 30.515
 exit_speed_max = 30.0
 
-[node name="ArmGrabPoint2" parent="." unique_id=1608118238 instance=ExtResource("2_vc62d")]
-transform = Transform3D(-0.99999994, 7.4505753e-09, -7.2521615e-08, -7.450581e-09, 1, 2.9802322e-08, 8.742277e-08, -5.9604645e-08, -1, 102.81888, 137.99991, 234.48242)
-interaction_radius = 5.0
-
 [node name="ArmGrabPoint3" parent="." unique_id=353561765 instance=ExtResource("2_vc62d")]
 transform = Transform3D(1.3113416e-07, -5.9604645e-08, -1, -7.450581e-09, 1, 2.9802322e-08, 0.99999994, -7.4505726e-09, 1.16233004e-07, -80.65336, 129.99991, 108.025276)
-interaction_radius = 4.0
 
 [node name="wall_curve" parent="." unique_id=782399111 instance=ExtResource("1_no7ht")]
 transform = Transform3D(-2.5849743, 0.011468336, 9.520701e-05, 0.011468343, 2.5846198, 0.042802483, 9.4699884e-05, 0.042802487, -2.5846455, 76.93155, 132.70186, 166.82544)
 
 [node name="ArmSpinBar" parent="." unique_id=7025370 instance=ExtResource("8_5mofx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.638947, 134.52586, 223.14963)
-interaction_radius = 5.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.346024, 134.52586, 204.6332)
+bar_length = 15.64
 
 [node name="ArmSpinBar3" parent="." unique_id=1564427481 instance=ExtResource("8_5mofx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.29267, 144.87428, 442.14902)
-interaction_radius = 5.0
 
 [node name="ArmSpinBar4" parent="." unique_id=1682602060 instance=ExtResource("8_5mofx")]
-transform = Transform3D(-4.371139e-08, 0, 1, 1, -4.371139e-08, 4.371139e-08, 4.371139e-08, 1, 1.9106855e-15, 104.15272, 194.26237, 477.98822)
-interaction_radius = 5.0
+transform = Transform3D(-4.371139e-08, 0, 1, 5.9604645e-08, 1, 3.5527137e-15, -1, 5.9604645e-08, -4.371139e-08, 97.074005, 194.26237, 484.5989)
 
 [node name="ArmSpinBar2" parent="." unique_id=571561290 instance=ExtResource("8_5mofx")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -82.36105, 133.52586, 119.33209)
@@ -259,9 +249,9 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -82.
 [node name="GM Paredes WallSlide" type="GridMap" parent="." unique_id=1485777008]
 mesh_library = ExtResource("2_hwfbc")
 data = {
-"cells": PackedInt32Array(4063244, 73, 12, 4063255, 83, 1441804, 4194335, 79, 1441804, 4194327, 83, 1048588, 4325407, 79, 1048588, 4325416, 117, 1441798, 4390941, 117, 1441811, 4522013, 117, 1441811, 4522043, 15, 1441804, 4784187, 15, 1441804, 4522073, 32, 0, 4522067, 46, 0, 4522073, 60, 0, 4259929, 32, 655360, 4259923, 46, 655360, 4259929, 60, 655360, 4194301, 63, 1441793, 4194287, 57, 1441793, 4194273, 63, 1441793, 4325400, 198, 1441792, 4522005, 216, 2, 4784149, 216, 2, 4587546, 207, 1048580, 6488104, 244, 1048576, 6750248, 244, 1048576, 6619178, 244, 1376256, 6619182, 244, 1376256)
+"cells": PackedInt32Array(4063244, 73, 12, 4063255, 83, 1441804, 4194335, 79, 1441804, 4194327, 83, 1048588, 4325407, 79, 1048588, 4325416, 117, 1441798, 4390941, 117, 1441811, 4522013, 117, 1441811, 4522043, 15, 1441804, 4784187, 15, 1441804, 4522073, 32, 0, 4522067, 46, 0, 4522073, 60, 0, 4259929, 32, 655360, 4259923, 46, 655360, 4259929, 60, 655360, 4194301, 63, 1441793, 4194287, 57, 1441793, 4194273, 63, 1441793, 4325400, 198, 1441792, 4522005, 216, 2, 4784149, 216, 2, 4587546, 207, 1048580, 6488104, 244, 1048576, 6750248, 244, 1048576, 6619178, 244, 1376256, 6619182, 244, 1376256, 4849642, 189, 0, 4849643, 189, 0, 4522002, 198, 1245184, 4522006, 198, 1245184)
 }
-metadata/_editor_floor_ = Vector3(0, 101, 0)
+metadata/_editor_floor_ = Vector3(0, 69, 0)
 
 [node name="SprintBoostTrigger" type="Node" parent="GM Paredes WallSlide" unique_id=349251264]
 script = ExtResource("20_sprint_boost")
@@ -275,9 +265,9 @@ cloud_shadow_strength = 1.0
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0, 0, 0)
 mesh_library = ExtResource("2_hwfbc")
 data = {
-"cells": PackedInt32Array(4522006, 115, 1441792, 4522006, 114, 1441792, 4522019, 108, 1441792, 4259862, 114, 1048576, 4259875, 108, 1048576, 4587374, 180, 2, 4849518, 180, 2, 6291326, 210, 1048576, 6553470, 210, 1048576, 5767040, 223, 589827, 6160257, 210, 1245187, 6160265, 210, 1245187, 5767048, 223, 196611, 5242752, 223, 196611, 5242760, 223, 196611)
+"cells": PackedInt32Array(4522006, 115, 1441792, 4522006, 114, 1441792, 4522019, 108, 1441792, 4259862, 114, 1048576, 4259875, 108, 1048576, 4587374, 180, 2, 4849518, 180, 2, 6291326, 210, 1048576, 6553470, 210, 1048576, 5767040, 223, 589827, 6160257, 210, 1245187, 6160265, 210, 1245187, 5767048, 223, 196611, 5242752, 223, 196611, 5242760, 223, 196611, 5242758, 213, 851968, 5242762, 213, 851968, 5177222, 212, 851968, 5177226, 212, 851968)
 }
-metadata/_editor_floor_ = Vector3(0, 79, 0)
+metadata/_editor_floor_ = Vector3(0, 78, 0)
 
 [node name="SprintBoostTrigger" type="Node" parent="GM Paredes WallSlide 45 G" unique_id=1644677714]
 script = ExtResource("20_sprint_boost")
@@ -315,15 +305,13 @@ particle_lifetime = 0.6
 particle_speed = 4.8999999999999995
 particle_size = 0.46
 
-[node name="MovingPlatform3" parent="." unique_id=601603273 node_paths=PackedStringArray("activator") instance=ExtResource("8_hwj0y")]
+[node name="MovingPlatform3" parent="." unique_id=601603273 instance=ExtResource("8_hwj0y")]
 transform = Transform3D(0.70710677, 0.70710677, 9.2725855e-08, -8.742277e-08, -4.371139e-08, 1, 0.70710677, -0.70710677, 3.0908613e-08, 43.426773, 131.48938, 487.9053)
-trip_duration = 2.0
 pause_between_trips = 3.0
 direction = Vector3(0, 0, 1)
 distance = 80.0
 needs_activation = true
 has_self_activation = true
-activator = NodePath("../ArmGrabPoint2")
 interaction_toggles = false
 show_activation_pointer = false
 world = 2
@@ -333,7 +321,7 @@ particle_lifetime = 0.6
 particle_speed = 4.8999999999999995
 particle_size = 0.46
 
-[node name="MovingPlatform2" parent="." unique_id=582098425 node_paths=PackedStringArray("activator") instance=ExtResource("8_hwj0y")]
+[node name="MovingPlatform2" parent="." unique_id=582098425 instance=ExtResource("8_hwj0y")]
 transform = Transform3D(-0.50000006, -3.7855173e-08, 0.8660254, 0.8660254, -2.1855692e-08, 0.50000006, -3.8213705e-15, 1, 4.371139e-08, 115.23591, 141.48938, 41.693268)
 trip_duration = 1.2
 pause_between_trips = 5.0
@@ -341,7 +329,6 @@ direction = Vector3(0, 0, 1)
 distance = 30.0
 needs_activation = true
 has_self_activation = true
-activator = NodePath("../ArmGrabPoint2")
 particle_color = Color(0.65315914, 0.9284895, 0, 1)
 particle_amount = 61
 particle_lifetime = 0.6
@@ -366,7 +353,7 @@ fade_alpha = 0.256
 hole_radius = 3.0
 
 [node name="Player" parent="." unique_id=1407604159 instance=ExtResource("4_ixp3y")]
-transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, 21.95261, 133.57063, 382.0749)
+transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, 24.787754, 144.4149, 384.83124)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -528,8 +515,16 @@ width = 20.0
 length = 31.25
 height = 10.5
 
+[node name="ArmGrabPoint2" parent="." unique_id=1608118238 instance=ExtResource("2_vc62d")]
+transform = Transform3D(-0.99997234, 7.3261006e-09, -0.0020849705, -7.450581e-09, 1, 2.980232e-08, 0.0020849854, -5.9618536e-08, -0.99997246, 100.092125, 137.94827, 234.44623)
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
 [node name="RespawnZone2" parent="." unique_id=738449679 instance=ExtResource("38_respawn_zone")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.185394, 93.16784, 121.49657)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.264984, 93.16784, 121.49657)
 width = 500.0
 length = 500.0
 
@@ -537,3 +532,12 @@ length = 500.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.185394, 93.16784, 621.4966)
 width = 500.0
 length = 500.0
+
+[node name="SpikeWall20x10" parent="." unique_id=99523675 instance=ExtResource("39_g3t5n")]
+transform = Transform3D(-0.7071068, 0.7071067, 6.181724e-08, 8.742278e-08, 1.9106857e-15, 1, 0.7071067, 0.7071068, -6.181724e-08, 125.86552, 168.82356, 462.2722)
+world = 0
+blink_start_world = 1
+blink_interval = 7.0
+blink_burn_speed = 50.0
+stun_duration = 0.75
+push_horizontal_speed = 14.0

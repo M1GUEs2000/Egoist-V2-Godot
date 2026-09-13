@@ -46,6 +46,7 @@ shader_parameter/player_position = Vector3(100000, 100000, 100000)
 shader_parameter/player_radius = 2.0
 shader_parameter/player_falloff_power = 4.0
 shader_parameter/player_strength = 1.05
+shader_parameter/light_model = 1
 shader_parameter/light_color_amount = 1.0
 shader_parameter/light_wrap = 0.5
 shader_parameter/light_steps = 4.0

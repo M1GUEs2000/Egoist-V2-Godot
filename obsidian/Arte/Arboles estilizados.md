@@ -22,7 +22,7 @@ Tres variantes de prototipo creadas en Blender para `world/stylized/stylized_sce
 
 ## Color y cambio de mundo
 
-`Controls.tree_materials` recibe los materiales de las tres copas. `_push_grass()` les pasa los seis colores vivo/muerto, las texturas y umbrales de parches, la variacion y la direccion del viento. Se tunean desde el mismo panel que el cesped de esta escena.
+`Controls.tree_materials` recibe los materiales de las tres copas. `_push_grass()` les pasa los seis colores vivo/muerto, las texturas y umbrales de parches y la variacion. Se tunean desde el mismo panel que el cesped de esta escena. El viento se ajusta por material de arbol.
 
 Las hojas eligen el parche por el origen del arbol. `tree_world.gdshaderinc` reproduce el frente espacial del cesped (`burn_origin`, `burn_radius`, `burn_world`, `burn_color`), incluido ruido, erosion y filo luminoso. **No usa `world_blend` temporal**: este sandbox usa barrido por posicion. `WorldScan` ya existente conduce ambos. La corteza tambien vira, entre sus dos marrones propios.
 
@@ -32,7 +32,23 @@ Las escenas reutilizables conservan colores de respaldo para poder abrirse solas
 
 Las cartas guardan ancho/alto en UV2. El shader reconstruye el centro de cada carta y la orienta hacia la camara principal, tambien durante el render de sombras. Las rotaciones individuales y el tono por racimo rompen la repeticion. Las hojas son `unshaded`, con Fresnel basado en `NORMAL` y `VIEW`; la corteza recibe luz, con rugosidad 0.8 y metalico 0.
 
-En cada material de hojas: `alpha_threshold`, `color_strength`, `fresnel_strength`, `fresnel_power`, `billboard_strength`, `use_wind`, `sway_strength`, `wind_speed` y `crown_height`. Amplitud y velocidad propias del arbol; la direccion acompaña al cesped. El recorte opaco evita ordenar cientos de transparencias. Ambos shaders incluyen el recorte de oclusion para dejar ver al jugador.
+Abrir `world/stylized/trees/broadleaf_leaves.tres`, `spire_leaves.tres` o `windswept_leaves.tres` y desplegar **Shader Parameters**. Cada material afecta a todos los ejemplares de su variante; hacerlo unico antes de ajustar un solo ejemplar.
+
+| Grupo | Controles |
+|---|---|
+| Texture | `foliage_texture`, `texture_scale`, `alpha_threshold` |
+| Color | `foliage_colour`, `color_strength` |
+| Fresnel | `fresnel_colour`, `fresnel_strength`, `fresnel_power` |
+| Billboard | `billboard_strength`, `vertex_offset_scale`, `flip_normal` |
+| Wind | `use_wind`, `wind_strength`, `wind_speed`, `wind_direction` (XYZ) |
+| Canopy | `foliage_density`, `crown_height` |
+| Grass Palette | Paletas, parches y frente de cambio de mundo |
+
+`foliage_density` va de 0 (sin hojas) a 1 (todos los racimos modelados), con descarte estable por racimo. No crea geometria adicional: para una copa mas tupida usar tambien `vertex_offset_scale`; sumar racimos por encima del modelo requiere Blender. El escalado conserva el centro de cada carta, incluso con billboard apagado.
+
+`foliage_colour` y `fresnel_colour` son tintes multiplicativos: blanco conserva los colores recibidos del cesped, otro color los tiñe en ambos mundos. Esto conserva el barrido al ajustar los controles del video. La direccion XYZ del viento es independiente del cesped. Los nombres anteriores `sway_strength` y `wind_velocity` fueron migrados a `wind_strength` y `wind_direction` conservando sus valores.
+
+El recorte opaco evita ordenar cientos de transparencias. Ambos shaders incluyen el recorte de oclusion para dejar ver al jugador.
 
 ## Verificacion
 
