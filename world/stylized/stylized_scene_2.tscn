@@ -39,6 +39,8 @@
 
 [ext_resource type="PackedScene" path="res://world/stylized_2/tutorial/tutorial_forest.tscn" id="tutorial_forest"]
 
+[ext_resource type="Material" path="res://world/stylized_2/baseline/stylized_grass_understory.tres" id="grass_understory"]
+
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_m2sgr"]
 panorama = ExtResource("1_6vnrh")
 
@@ -64,6 +66,14 @@ metadata/_custom_type_script = "uid://brv8rbt3fwed4"
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_xqsj7"]
 viewport_path = NodePath("PixelArtViewport")
+
+[sub_resource type="Gradient" id="GrassBoundsWhite"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GrassBoundsMask"]
+gradient = SubResource("GrassBoundsWhite")
+width = 2
+height = 2
 
 [node name="StylizedScene2" type="Node3D" unique_id=1484758651]
 
@@ -130,10 +140,10 @@ grass_patch3_threshold = 0.59
 grass_patch2_size = 76.0
 grass_patch3_size = 64.7
 grass_material = ExtResource("7_h5vdf")
-grass_count = 80000
+grass_count = 50000
 grass_area = 60.0
 grass_blade_size = Vector2(0.9, 1)
-grass_size_variation = 0.6
+grass_size_variation = 0.35
 grass_wind = Vector2(1.28, 0.805)
 grass_wind_framerate = 12.0
 grass_flower_threshold = 0.74
@@ -213,17 +223,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2.7263222, 0)
 [node name="Grass" type="MultiMeshInstance3D" parent="IslandGrass" unique_id=1374615921]
 script = ExtResource("10_54h7g")
 blade_material = ExtResource("7_h5vdf")
-count = 80000
+count = 50000
 area = 60.0
 blade_size = Vector2(0.9, 1)
-size_variation = 0.6
+size_variation = 0.35
 view_distance = 120.0
 view_fade = 10.0
-clump_threshold = 0.47
-clump_softness = 0.2
+clump_threshold = 0.40
+clump_softness = 0.14
 flower_threshold = 0.74
 flower_patch_size = 4.0
 sectors_per_frame = 10
+
+density_mask = SubResource("GrassBoundsMask")
+density_mask_extent = 60.0
+clump_patch_size = 6.0
 
 [node name="Fireflies" type="Node3D" parent="IslandGrass" unique_id=1066594097]
 script = ExtResource("13_2rn0j")
@@ -276,3 +290,20 @@ light_energy = 1.2
 light_cull_mask = 2
 omni_range = 32.0
 shadow_enabled = true
+
+[node name="GrassUnderstory" type="Node3D" parent="IslandGrass"]
+script = ExtResource("10_54h7g")
+blade_material = ExtResource("grass_understory")
+count = 50000
+area = 60.0
+blade_size = Vector2(0.75, 0.38)
+size_variation = 0.25
+random_seed = 37
+view_distance = 120.0
+view_fade = 10.0
+density_mask = SubResource("GrassBoundsMask")
+density_mask_extent = 60.0
+clump_threshold = 0.0
+clump_softness = 0.0
+flower_threshold = 1.0
+billboard_cards = true
