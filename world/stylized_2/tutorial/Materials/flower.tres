@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/stylized_2/tutorial/Shaders/flower.gdshader" id="1_kuus5"]
+[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/flower.png" id="2_58uos"]
+
+[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="wind_noise_local"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_kuus5")
+shader_parameter/flower_texture = ExtResource("2_58uos")
+shader_parameter/flower_bendiness = 1.2
+shader_parameter/sway_back = 0.499999988824
+shader_parameter/light_steps = 3.0
+
+shader_parameter/wind_noise = ExtResource("wind_noise_local")

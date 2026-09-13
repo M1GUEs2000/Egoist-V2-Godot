@@ -173,6 +173,7 @@ cualquier edicion hecha adentro.
 
 ## Relacionado
 
+- [[Stylized Scene 2]] — copia con bosque del tutorial al lado y dithering de luces apagado.
 - [[Direccion de Arte]]
 - [[Cesped]]
 - [[Blender Pipeline]]

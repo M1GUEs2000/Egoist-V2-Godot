@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/stylized_2/tutorial/Shaders/grass_billboard.gdshader" id="1_hcc2t"]
+[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/grass_thin.png" id="2_ulx51"]
+
+[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="wind_noise_local"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_hcc2t")
+shader_parameter/grass_color = Color(0.20546173, 0.77, 0.13090001, 1)
+shader_parameter/grass_alpha = ExtResource("2_ulx51")
+shader_parameter/grass_bend_amount = 1.0
+shader_parameter/sway_back = 0.499999988824
+shader_parameter/light_steps = 3.0
+
+shader_parameter/wind_noise = ExtResource("wind_noise_local")
