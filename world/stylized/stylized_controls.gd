@@ -744,6 +744,44 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 		_apply_clouds()
 @export_node_path("Node") var cloud_shadows_path: NodePath = ^"../CloudShadows"
 
+@export_group("Niebla de distancia")
+## Niebla de PROFUNDIDAD: lo lejano se va tapando con el color del aire. NO es la niebla volumetrica
+## de los godrays y no la toca -- en Godot son dos sistemas separados. Esta no tiene grilla 3D ni
+## cartas: es una mezcla por pixel dentro del mismo pase que ya se dibuja, asi que sale casi gratis.
+@export var distance_fog_enabled: bool = false:
+	set(value):
+		distance_fog_enabled = value
+		_apply_distance_fog()
+## A cuantos metros de la CAMARA arranca la niebla. En 0 empieza pegada al jugador, asi que el
+## propio personaje ya se tine un poco; subirlo lo deja limpio a el y empieza mas atras.
+@export_range(0.0, 200.0, 0.5) var fog_near: float = 0.0:
+	set(value):
+		fog_near = value
+		_apply_distance_fog()
+## A cuantos metros la niebla llega a su maximo. De aca en adelante no tapa mas.
+@export_range(1.0, 400.0, 1.0) var fog_far: float = 30.0:
+	set(value):
+		fog_far = value
+		_apply_distance_fog()
+## Cuanto tapa la niebla en su punto mas denso. 0.9 = a `fog_far` solo pasa el 10% de lo que hay
+## detras. En 1.0 el fondo desaparece del todo.
+@export_range(0.0, 1.0, 0.01) var fog_amount: float = 0.9:
+	set(value):
+		fog_amount = value
+		_apply_distance_fog()
+## Forma de la caida entre `fog_near` y `fog_far`. 1 = lineal. Menos de 1 mete niebla temprano;
+## mas de 1 la retrasa y la concentra al final, que es lo que suele leerse como "bruma".
+@export_range(0.1, 4.0, 0.05) var fog_curve: float = 1.0:
+	set(value):
+		fog_curve = value
+		_apply_distance_fog()
+## Cuanto se come la niebla al CIELO. En 1 el horizonte se funde con la bruma y no se ve el corte
+## donde termina el piso; en 0 el cielo queda nitido y la niebla se nota como un velo flotando.
+@export_range(0.0, 1.0, 0.01) var fog_sky_affect: float = 1.0:
+	set(value):
+		fog_sky_affect = value
+		_apply_distance_fog()
+
 @export_group("Pixelado")
 ## Apagado, el mundo se dibuja a resolución completa. OJO: el toon está calibrado CONTRA la
 ## resolución baja, así que sin pixelado el grano del dither casi desaparece.
@@ -925,6 +963,7 @@ func _ready() -> void:
 	# Van DESPUES de _apply_sky porque recien ahi `_environment` esta resuelto: antes, el Environment
 	# todavia es null y la niebla de los godrays no se aplicaria a nada.
 	_apply_godrays()
+	_apply_distance_fog()
 	_apply_clouds()
 
 ## Arma el cielo del Environment de la escena. No toca ningun recurso del pack: el
@@ -1080,6 +1119,26 @@ func _apply_clouds() -> void:
 	tuning.shadow_min = cloud_shadow_min
 	tuning.godray_shadow_strength = godray_cloud_cut
 	_cloud_shadows._apply_tuning()
+
+## Niebla de profundidad del Environment. Nada que ver con la volumetrica de los godrays: esta no
+## crea volumen, solo mezcla cada pixel hacia el color del aire segun lo lejos que este. Por eso no
+## cuesta casi nada y respeta la profundidad real (un arbol cerca no se tine como el horizonte).
+##
+## El COLOR sale de `godray_fog_color`, que escribe el mismo `fog_light_color`. Es a proposito: una
+## sola atmosfera para la escena. Si se le diera color propio, mover el slider de los godrays se lo
+## pisaria en silencio.
+func _apply_distance_fog() -> void:
+	if _environment == null or _environment.environment == null:
+		return
+	var environment: Environment = _environment.environment
+	environment.fog_enabled = distance_fog_enabled
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_depth_begin = fog_near
+	environment.fog_depth_end = maxf(fog_far, fog_near + 0.1)
+	environment.fog_depth_curve = fog_curve
+	# En modo profundidad `fog_density` es el TECHO: cuanto tapa una vez llegado a `fog_depth_end`.
+	environment.fog_density = fog_amount
+	environment.fog_sky_affect = fog_sky_affect
 
 ## Niebla volumetrica del Environment mas el techo de energia del sol. Los godrays no son un efecto
 ## aparte: son esa niebla atravesada por la luz, recortada por la sombra de las nubes.
