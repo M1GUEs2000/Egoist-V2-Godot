@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cgka2sqykyqet"]
 
-[ext_resource type="Shader" path="res://world/stylized_2/combinacion_v2/combinacion_v2_grass.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://bu5gytqu18g6c" path="res://world/stylized_2/combinacion_v2/combinacion_v2_grass.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" uid="uid://bcad0s2rdfj5h" path="res://assets/textures/grass_tall.png" id="2_alpha"]
 [ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_wind"]
 [ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="4_zone2"]
@@ -9,29 +9,29 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
-shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
-shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo1 = Color(0.7483412, 0.7712125, 0.52761763, 1)
+shader_parameter/albedo2 = Color(0.3858612, 0.82726204, 0.73675525, 1)
+shader_parameter/albedo3 = Color(0.5344029, 0.7890802, 0.5172765, 1)
 shader_parameter/albedo2_noise = ExtResource("4_zone2")
 shader_parameter/albedo3_noise = ExtResource("5_zone3")
-shader_parameter/albedo2_patch_size = 76.0
-shader_parameter/albedo3_patch_size = 64.7
-shader_parameter/albedo2_threshold = 0.53
-shader_parameter/albedo3_threshold = 0.59
-shader_parameter/albedo1_dark = Color(0.16831375, 0.4367059, 0.29568632, 1)
+shader_parameter/albedo2_patch_size = 8.400000117719479
+shader_parameter/albedo3_patch_size = 26.90000039339168
+shader_parameter/albedo2_threshold = 0.61999998614176
+shader_parameter/albedo3_threshold = 0.5499999877064
+shader_parameter/albedo1_dark = Color(0.16831376, 0.4367059, 0.29568633, 1)
 shader_parameter/albedo2_dark = Color(0.12054906, 0.43443137, 0.47992158, 1)
-shader_parameter/albedo3_dark = Color(0.10690196, 0.43443139, 0.4389804, 1)
+shader_parameter/albedo3_dark = Color(0.10690196, 0.4344314, 0.4389804, 1)
 shader_parameter/shade_noise = ExtResource("3_wind")
-shader_parameter/shade_scale = 0.04
-shader_parameter/shade_steps = 4.0
+shader_parameter/shade_scale = 0.4450000211375
+shader_parameter/shade_steps = 8.0
 shader_parameter/shade_floor = 0.7
 shader_parameter/shade_amount = 1.0
-shader_parameter/albedo1_tip = Color(0.88, 0.95, 0.8, 1)
-shader_parameter/albedo2_tip = Color(0.84, 0.96, 0.98, 1)
-shader_parameter/albedo3_tip = Color(0.8, 0.94, 0.95, 1)
+shader_parameter/albedo1_tip = Color(0.94277257, 0.97558635, 0.90776026, 1)
+shader_parameter/albedo2_tip = Color(1.0072496, 1.1618294, 1.1709996, 1)
+shader_parameter/albedo3_tip = Color(0.9242633, 0.9777326, 0.9805046, 1)
 shader_parameter/grass_alpha = ExtResource("2_alpha")
-shader_parameter/alpha_threshold = 0.35
-shader_parameter/alpha_uv_scale = 1.0
+shader_parameter/alpha_threshold = 0.05000000074506
+shader_parameter/alpha_uv_scale = 1.00999998301248
 shader_parameter/alpha_uv_offset = Vector2(0, 0)
 shader_parameter/grass_bend_amount = 1.0
 shader_parameter/wind_scale = 0.025
@@ -40,12 +40,12 @@ shader_parameter/wind_strength = 0.4
 shader_parameter/wind_direction = Vector3(0, 0, 1)
 shader_parameter/wind_noise = ExtResource("3_wind")
 shader_parameter/sway_back = 1.0
-shader_parameter/tip_start = 0.64
-shader_parameter/tip_brightness = 0.3
-shader_parameter/tip_curve = 1.0
-shader_parameter/tip_glow = 0.6
-shader_parameter/tip_glow_start = 0.0
-shader_parameter/tip_glow_threshold = 0.6
+shader_parameter/tip_start = 0.3499999921768
+shader_parameter/tip_brightness = 0.87999998033024
+shader_parameter/tip_curve = 1.1000000126660199
+shader_parameter/tip_glow = 1.87999995797824
+shader_parameter/tip_glow_start = 0.50999998860048
+shader_parameter/tip_glow_threshold = 0.2999999932944
 shader_parameter/dither_pattern = 0
-shader_parameter/dither_pixel_size = 1.0
+shader_parameter/dither_pixel_size = 2.0
 shader_parameter/outline_mask = 1.0

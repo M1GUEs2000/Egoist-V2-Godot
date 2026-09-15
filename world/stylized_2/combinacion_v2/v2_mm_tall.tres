@@ -1,4 +1,4 @@
-[gd_resource type="MultiMesh" format=3]
+[gd_resource type="MultiMesh" format=3 uid="uid://dwf7ysimjhbok"]
 
 [ext_resource type="ArrayMesh" uid="uid://psoihmhsftmi" path="res://world/stylized_2/tutorial/Assets/Meshes/grassTall_plane_mesh.tres" id="1_mesh"]
 
