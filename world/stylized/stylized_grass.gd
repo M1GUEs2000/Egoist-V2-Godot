@@ -1,5 +1,11 @@
+@tool
 class_name StylizedGrass extends Node3D
-## Mechones en sectores. Sin @tool: los buffers solo existen al jugar.
+## Mechones en sectores, visibles tambien en el editor.
+##
+## Es @tool para poder juzgar densidad y silueta sin entrar al juego. Es seguro porque los sectores
+## se cuelgan con add_child() SIN fijarles owner: Godot solo serializa los nodos que tienen owner,
+## asi que las decenas de miles de matas nunca entran al .tscn por mas que se guarde la escena con
+## el campo armado. Si algun dia alguien les pone owner, esto deja de ser seguro.
 ##
 ## Extiende Node3D y no MultiMeshInstance3D: este nodo no dibuja nada, solo cuelga un sector por
 ## celda del mundo y cada sector tiene su propio MultiMeshInstance3D. PENDIENTE: en las escenas el
@@ -164,6 +170,10 @@ func _ready() -> void:
 	_queue_rebuild()
 
 func _process(_delta: float) -> void:
+	# En el editor el campo se arma y se queda quieto: no hay jugador que empujar ni sectores que
+	# streamear, y seguir al nodo Player del editor reordenaria la grilla al moverlo en la escena.
+	if Engine.is_editor_hint():
+		return
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		# Sin jugador no hay nada que empujar ni que seguir: se apaga el _process y lo vuelve a

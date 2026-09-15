@@ -1,4 +1,4 @@
-[gd_resource type="ArrayMesh" format=4]
+[gd_resource type="ArrayMesh" format=4 uid="uid://psoihmhsftmi"]
 
 [ext_resource type="Material" path="res://world/stylized_2/tutorial/Materials/grassTall.tres" id="1_qxhyl"]
 

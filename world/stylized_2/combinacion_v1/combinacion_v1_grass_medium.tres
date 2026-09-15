@@ -1,0 +1,40 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dr32oyr68kuj3"]
+
+[ext_resource type="Shader" uid="uid://n40ixsw2r1gl" path="res://world/stylized_2/combinacion_v1/combinacion_v1_grass.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://cd52fybxnwcxm" path="res://assets/textures/grass_4.png" id="2_alpha"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_wind"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="4_zone2"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="5_zone3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo2_noise = ExtResource("4_zone2")
+shader_parameter/albedo3_noise = ExtResource("5_zone3")
+shader_parameter/albedo2_patch_size = 62.3
+shader_parameter/albedo3_patch_size = 96.9
+shader_parameter/albedo2_threshold = 0.42
+shader_parameter/albedo3_threshold = 0.715
+shader_parameter/albedo1_dark = Color(0.21512085, 0.535363, 0.36566678, 1)
+shader_parameter/albedo2_dark = Color(0.17282775, 0.5696692, 0.6244007, 1)
+shader_parameter/albedo3_dark = Color(0.15200818, 0.57786316, 0.58293504, 1)
+shader_parameter/shade_noise = ExtResource("3_wind")
+shader_parameter/shade_scale = 0.5
+shader_parameter/shade_steps = 6.0
+shader_parameter/shade_floor = 0.23
+shader_parameter/shade_amount = 0.45
+shader_parameter/grass_alpha = ExtResource("2_alpha")
+shader_parameter/alpha_threshold = 0.05000000074506
+shader_parameter/alpha_uv_scale = 2.08999995887232
+shader_parameter/alpha_uv_offset = Vector2(0, -0.085)
+shader_parameter/grass_bend_amount = 1.0
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.4
+shader_parameter/wind_direction = Vector3(0, 0, 1)
+shader_parameter/wind_noise = ExtResource("3_wind")
+shader_parameter/sway_back = 0.999999977648
+shader_parameter/outline_mask = 1.0

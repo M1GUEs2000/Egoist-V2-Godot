@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d0caglk5l5c4m"]
+
+[ext_resource type="Shader" uid="uid://byef6la7feg88" path="res://world/stylized_2/combinacion_v1/combinacion_v1_ground.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="2_zone2"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="3_zone3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo2_noise = ExtResource("2_zone2")
+shader_parameter/albedo3_noise = ExtResource("3_zone3")
+shader_parameter/albedo2_patch_size = 76.0
+shader_parameter/albedo3_patch_size = 64.7
+shader_parameter/albedo2_threshold = 0.53
+shader_parameter/albedo3_threshold = 0.59
+shader_parameter/albedo1_dark = Color(0.21512085, 0.535363, 0.36566678, 1)
+shader_parameter/albedo2_dark = Color(0.17282775, 0.5696692, 0.6244007, 1)
+shader_parameter/albedo3_dark = Color(0.15200818, 0.57786316, 0.58293504, 1)
+shader_parameter/shade_scale = 0.101
+shader_parameter/shade_steps = 5.0
+shader_parameter/shade_floor = 0.7
+shader_parameter/shade_amount = 0.0
+shader_parameter/outline_mask = 1.0

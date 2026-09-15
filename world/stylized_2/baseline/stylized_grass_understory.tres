@@ -1,8 +1,9 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cimjjes4ve2da"]
 
-[ext_resource type="Shader" path="res://world/stylized/stylized_grass.gdshader" id="1_grass"]
-[ext_resource type="Texture2D" path="res://visual/grass_new/textures/albedo2_noise.tres" id="2_jnctc"]
-[ext_resource type="Texture2D" path="res://visual/grass_new/textures/albedo3_noise.tres" id="3_8fs4x"]
+[ext_resource type="Shader" uid="uid://c4amm30edr2bt" path="res://world/stylized/stylized_grass.gdshader" id="1_grass"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="2_jnctc"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="3_8fs4x"]
+[ext_resource type="Texture2D" uid="uid://bwxjaj0gio6r1" path="res://assets/models/cesped_referencia/billboard/cesped_atlas.png" id="4_j0iwn"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_wind"]
 noise_type = 0
@@ -32,6 +33,7 @@ shader_parameter/root_darkness = 0.15
 shader_parameter/tip_color = Color(1, 1, 1, 1)
 shader_parameter/tip_brightness = 0.12
 shader_parameter/billboard = true
+shader_parameter/blade_mask = ExtResource("4_j0iwn")
 shader_parameter/use_blade_mask = true
 shader_parameter/mask_threshold = 0.25
 shader_parameter/mask_dither_width = 0.22

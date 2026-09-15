@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="CloudTuning" format=3]
+[gd_resource type="Resource" script_class="CloudTuning" format=3 uid="uid://dosjmvuj6rpdt"]
 
-[ext_resource type="Script" path="res://data/cloud_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" uid="uid://bg1aidctdwjod" path="res://data/cloud_tuning.gd" id="1_tuning"]
 [ext_resource type="Texture2D" path="res://visual/pixel_art/textures/cloud_noise.tres" id="2_noise"]
 
 [resource]
@@ -8,8 +8,8 @@ script = ExtResource("1_tuning")
 noise = ExtResource("2_noise")
 scale = 117.5
 world_y = 300.0
-speed = 0.004
+speed = 0.00399999999999997
 contrast = 3.509
-threshold = 0.227
+threshold = 0.2270000000000001
 diverge_angle = 27.546
 shadow_min = 0.148

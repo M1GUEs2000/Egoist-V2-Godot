@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dy88yuiqlx3iy"]
+
+[ext_resource type="Shader" uid="uid://btop166ts1hli" path="res://world/stylized_2/mymesh/ground_zoned.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="2_zone2"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="3_zone3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo2_noise = ExtResource("2_zone2")
+shader_parameter/albedo3_noise = ExtResource("3_zone3")
+shader_parameter/albedo2_patch_size = 76.0
+shader_parameter/albedo3_patch_size = 64.7
+shader_parameter/albedo2_threshold = 0.53
+shader_parameter/albedo3_threshold = 0.59
+shader_parameter/outline_mask = 1.0
+shader_parameter/light_color_amount = 1.0
+shader_parameter/light_wrap = 0.5
+shader_parameter/light_steps = 3.0

@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c7euyh1yd7xud"]
 
-[ext_resource type="Shader" path="res://visual/pixel_art/shaders/pixel_toon.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://cefdfrt07xvbu" path="res://visual/pixel_art/shaders/pixel_toon.gdshader" id="1_shader"]
 
 [sub_resource type="Gradient" id="Gradient_white"]
 offsets = PackedFloat32Array(0)
@@ -14,7 +14,7 @@ height = 4
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/light_model = 1
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 8
 shader_parameter/light_dither_steps = 4
 shader_parameter/light_dither_pixel_size = 1.0
@@ -34,7 +34,7 @@ shader_parameter/pattern_amount = 0.0
 shader_parameter/pattern_smoothness = 1.0
 shader_parameter/pattern_blend = 0.0
 shader_parameter/cloud_shadow_strength = 1.0
-shader_parameter/albedo_color = Color(0.6385793, 0.6297135, 0.63836825, 1)
+shader_parameter/albedo_color = Color(0.52156866, 0.7529412, 0.6313726, 1)
 shader_parameter/albedo_texture = SubResource("GradientTexture2D_white")
 shader_parameter/emission_color = Color(1, 1, 1, 1)
 shader_parameter/emission_energy = 0.0

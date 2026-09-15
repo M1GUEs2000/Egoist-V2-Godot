@@ -1,4 +1,4 @@
-[gd_resource type="ArrayMesh" format=4]
+[gd_resource type="ArrayMesh" format=4 uid="uid://cw7npfs18o6ku"]
 
 [ext_resource type="Material" path="res://world/stylized_2/tutorial/Materials/flower.tres" id="1_dpepq"]
 
