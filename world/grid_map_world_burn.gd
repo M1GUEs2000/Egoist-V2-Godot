@@ -38,7 +38,9 @@ const SMOKE_TUNING: Resource = preload("res://data/other_world_smoke_tuning.tres
 ## El GridMap emite EL MISMO humo que los cuerpos fuera de mundo, no uno propio: un piso del otro
 ## mundo y un enemigo del otro mundo tienen que leerse igual, y así se tunean juntos desde el .tres.
 const SMOKE_SHADER: Shader = preload("res://visual/other_world_smoke.gdshader")
-const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/flipbooks/wispy_smoke_01_8x8.tga")
+## Misma copia que usa WorldMembership, y por el mismo motivo: el bundle original vive bajo un
+## .gdignore, asi que un preload contra el rompe el parseo del script.
+const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/textures/vfx/wispy_smoke_01_8x8.tga")
 
 ## Valor de `affiliation` del shader que significa "existe en los dos mundos".
 const BOTH := 2

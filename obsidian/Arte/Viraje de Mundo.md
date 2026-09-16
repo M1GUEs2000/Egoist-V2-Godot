@@ -73,6 +73,7 @@ y despues no lo vuelve a tocar. El shader se encarga solo.
 | Cielo | `visual/sky/world_sky_material.tres` | 4 zonas del domo x2 + nubes x2 + estrellas |
 | Mar | `visual/water_toon_material.tres` | 4 capas de agua x2 |
 | Cesped | los que se listen en `grass_materials` | 2 extremos del degradado x2 |
+| Cesped por zonas | los que se listen en `grass_new_materials` | 3 zonas x (base + oscuro + punta) x2 |
 
 ### 2. Interpola por frame lo que no es shader
 
@@ -126,6 +127,14 @@ Cambiar un color ahi cambia los dos mundos en todas las escenas que tengan el no
 
 ## Excepciones a proposito
 
+> [!note] El cielo del campo vira con DOS panoramas, no con el domo procedural
+> `stylized_scene_3` usa un panorama equirectangular del pack AllSky, no
+> `world_sky_material.tres`. `PanoramaSkyMaterial` tiene una sola textura, asi que ahi el cielo solo
+> podia cambiar de golpe. `world/stylized_3/campo_sky.gdshader` muestrea DOS panoramas —
+> `sky_preset` y `sky_preset_dead` del panel — y los cruza con `world_blend`. El motivo de fondo es
+> el mismo que explica esta nota: el cielo se dibuja al infinito y no tiene posicion contra la que
+> medir el frente, asi que vira por tiempo.
+
 > [!warning] El disco del sol del cielo NO vira
 > `world_sky.gdshader` dibuja un sol propio a partir de `LIGHT0_DIRECTION`, y **no** lee
 > `world_blend`. La decision fue que la iluminacion se sienta nocturna en el mundo muerto, no que
@@ -140,10 +149,26 @@ Cambiar un color ahi cambia los dos mundos en todas las escenas que tengan el no
 
 ## Donde esta puesto
 
-| Escena | `WorldVisual` |
-|---|---|
-| `world/lvl1-003.tscn` | Si |
-| Resto de las escenas | No |
+| Escena | `WorldVisual` | Tuning |
+|---|---|---|
+| `world/lvl1-003.tscn` | Si | `data/world_visual_tuning.tres` |
+| `world/stylized/stylized_scene_3.tscn` | Si | `world/stylized_3/campo_world_visual_tuning.tres` |
+| Resto de las escenas | No | — |
+
+> [!important] El color del campo se toca en el tuning, NO en el panel
+> El panel `Campo/ControlsCombinado` conserva la **forma** — tamaño de manchon, umbrales, escalones
+> de sombra, donde arranca la punta, tramado — pero sus knobs de **color** quedan inertes cuando la
+> escena tiene un `WorldVisual`, igual que los del sol. Los 18 colores del campo (9 por mundo) viven
+> en `campo_world_visual_tuning.tres`, grupo *Cesped nuevo vivo* / *Cesped nuevo muerto*.
+> El gate es `WorldVisual.exists_in()`, y existe porque un panel escribe al mover un slider mientras
+> `WorldVisual` reescribe en cada viraje: sin el, el knob parecia andar y despues perdia contra el
+> primer cambio de mundo.
+
+> [!note] Por que la escena 3 tiene su propio tuning
+> El `.tres` de `data/` esta tuneado para el greybox de lvl1-003. El campo estilizado parte de otra
+> luz (ambiente verde oscuro, niebla celeste, sol calido), asi que apuntarlo al tuning compartido le
+> cambiaba el mundo VIVO — que no es lo que se queria tocar. El export `tuning` de `WorldVisual`
+> existe justamente para esto: misma maquinaria, paleta por escena.
 
 > [!warning] Escena sin el nodo = sin viraje
 > El sistema entero depende de que el nodo exista en la escena. Una escena sin `WorldVisual`

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cedtnyntq3mvu"
+path="res://.godot/imported/Arbol-Corteza.obj-df9af1861c5a9cefde076e06b0e30853.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Arbol-Corteza.obj-df9af1861c5a9cefde076e06b0e30853.mesh"]
+
+source_file="res://assets/models/arboles/Arbol-Corteza.obj"
+dest_files=["res://.godot/imported/Arbol-Corteza.obj-df9af1861c5a9cefde076e06b0e30853.mesh", "res://.godot/imported/Arbol-Corteza.obj-df9af1861c5a9cefde076e06b0e30853.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(0.01, 0.01, 0.01)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

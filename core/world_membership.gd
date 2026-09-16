@@ -37,7 +37,12 @@ const SMOKE_SHADER: Shader = preload("res://visual/other_world_smoke.gdshader")
 const SMOKE_TUNING: Resource = preload("res://data/other_world_smoke_tuning.tres")
 ## Flipbook 8x8 de humo simulado (bundle Brackeys, greybox prestado hasta H3). El sheet trae la
 ## forma Y el movimiento; el color lo pone el shader con la afiliacion.
-const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/flipbooks/wispy_smoke_01_8x8.tga")
+##
+## Vive COPIADO en assets/textures/vfx/ y no en assets_por_aprobar/, que es donde esta el bundle
+## original: esa carpeta tiene un .gdignore, o sea que Godot no la escanea ni le genera los .import.
+## Un preload contra una carpeta ignorada no es un warning, es un error de PARSEO, y como este
+## script es core el proyecto entero dejaba de arrancar -- ninguna escena, ni la main.
+const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/textures/vfx/wispy_smoke_01_8x8.tga")
 
 @export var mode := Mode.FIXED
 @export var affiliation := World.Kind.LIVING

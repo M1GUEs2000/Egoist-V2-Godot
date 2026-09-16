@@ -530,11 +530,20 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 ## CUIDADO al cambiar un default de aca: esta pasada corre en _ready y PISA lo que tenga el nodo en
 ## la escena. Los numeros de abajo son los que la escena ya tenia guardados, no los del script de
 ## las luciernagas, justamente para no borrar el tuneo al abrir.
-@export_range(0, 64, 1) var fireflies_count: int = 28:
+## El tope llega hasta donde llega el del nodo (2000) y no a 64: el campo de la escena 3 siembra 750
+## y con el rango viejo el panel no podia siquiera expresar el valor que la escena ya tenia.
+@export_range(0, 2000, 1) var fireflies_count: int = 28:
 	set(value):
 		fireflies_count = value
 		if _fireflies != null:
 			_fireflies.count = value
+## Cuantas llevan una luz de verdad a la vez. Es el numero que cuesta GPU, no `fireflies_count`: el
+## pozo de luces se reasigna a las mas cercanas a la camara y el resto son solo su punto emisivo.
+@export_range(0, 96, 1) var fireflies_lit_count: int = 40:
+	set(value):
+		fireflies_lit_count = value
+		if _fireflies != null:
+			_fireflies.lit_count = value
 ## Piso del ruido que decide donde se junta el enjambre. MAS ALTO = menos zonas con luciernagas.
 @export_range(0.0, 1.0, 0.01) var fireflies_threshold: float = 0.45:
 	set(value):
@@ -547,8 +556,9 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 		fireflies_patch_size = value
 		if _fireflies != null:
 			_fireflies.patch_size = value
-## Lado del cuadrado por el que se reparten, en metros.
-@export_range(1.0, 200.0, 1.0) var fireflies_area: float = 90.0:
+## Lado del cuadrado por el que se reparten, en metros. Llega hasta 800 como el del nodo: el campo
+## de la escena 3 mide 500 y con el tope viejo (200) el panel no podia cubrirlo.
+@export_range(1.0, 800.0, 1.0) var fireflies_area: float = 90.0:
 	set(value):
 		fireflies_area = value
 		if _fireflies != null:
@@ -819,16 +829,20 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 			rim_light.visible = value
 ## Fuerza del sol. Ojo: con `grass_light_color_amount` en 1 la energia de la luz entra al cesped,
 ## asi que subir el sol lo amarillea y lo brilla. Es la palanca directa si el pasto quedo prendido.
+##
+## Con un WorldVisual en la escena este knob queda inerte: el sol pasa a ser suyo, con un color y una
+## energia por mundo que salen de su tuning. Ver `_world_visual_owns_light()`.
 @export_range(0.0, 4.0, 0.05) var sun_energy: float = 0.3:
 	set(value):
 		sun_energy = value
-		if sun != null:
+		if sun != null and not _world_visual_owns_light():
 			sun.light_energy = value
 ## Color del sol. Arranca calido (1, 1, 0.79); enfrialo si no queres que amarillee el cesped.
+## Igual que `sun_energy`: si hay WorldVisual, manda el tuning de el y esto no hace nada.
 @export var sun_color: Color = Color(0.97926337, 0.98754364, 0.8709547):
 	set(value):
 		sun_color = value
-		if sun != null:
+		if sun != null and not _world_visual_owns_light():
 			sun.light_color = value
 @export var sun: DirectionalLight3D
 @export var fill_light: OmniLight3D
@@ -856,6 +870,24 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 		"Otro Planeta") var sky_preset: int = 0:
 	set(value):
 		sky_preset = value
+		_apply_sky()
+## El panorama del mundo MUERTO. El cielo no puede virar por barrido como el cesped -- se dibuja al
+## infinito y no tiene posicion contra la que medir el frente -- asi que los dos panoramas se cruzan
+## por tiempo, con el mismo `world_blend` que publica WorldVisual. Sin WorldVisual en la escena el
+## global queda en 0 y se ve siempre el panorama vivo.
+@export_enum(
+		"Dia Cielo Azul",
+		"Nublado",
+		"Atardecer Frio",
+		"Atardecer Azul Epico",
+		"Rosa Glorioso",
+		"Crepusculo Profundo",
+		"Noche Fria",
+		"Noche Cartoon",
+		"Luna Llena",
+		"Otro Planeta") var sky_preset_dead: int = 7:
+	set(value):
+		sky_preset_dead = value
 		_apply_sky()
 ## Brillo del panorama. Tambien manda cuanta luz ambiente aporta: el Environment toma el ambiente del
 ## cielo (ambient_light_source = Sky), asi que subirlo aclara TODA la escena, no solo el fondo.
@@ -892,6 +924,10 @@ const SKY_PANORAMAS: Array[String] = [
 	"res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/AllSky_Space_AnotherPlanet Equirect.png",
 ]
 
+## El cielo de dos panoramas. Se precarga porque es un shader chico y se usa siempre que el cielo
+## este prendido; las TEXTURAS en cambio van con load(), que es lo caro.
+const CAMPO_SKY_SHADER: Shader = preload("res://world/stylized_3/campo_sky.gdshader")
+
 var _pixel_art: PixelArtViewport
 var _grass: StylizedGrass
 var _fireflies: StylizedFireflies
@@ -915,6 +951,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key != null and key.pressed and not key.echo and key.physical_keycode == WORLD_SWITCH_KEY:
 		WorldManager.switch_world()
 
+## El panel es opcional pieza por pieza: una escena puede no tener cesped, o no tener luciernagas, y
+## el path que quedo apuntando a la nada es LEGITIMO. Lo que no es legitimo es que no se note: sin
+## este aviso, un path viejo heredado de otra escena deja los knobs de esa seccion inertes y el
+## unico sintoma es que mover el slider no hace nada. Paso exactamente eso con las luciernagas de la
+## escena 3, que seguian con el `../IslandGrass/Fireflies` del sandbox original.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings: PackedStringArray = PackedStringArray()
+	for entry: Array in [
+		[pixel_art_path, "pixel_art_path", "el SubViewport de pixel art"],
+		[grass_path, "grass_path", "el sembrador de cesped"],
+		[fireflies_path, "fireflies_path", "las luciernagas"],
+		[cloud_shadows_path, "cloud_shadows_path", "las sombras de nubes"],
+	]:
+		var path: NodePath = entry[0]
+		if not path.is_empty() and get_node_or_null(path) == null:
+			warnings.append("%s apunta a '%s', que no existe: los knobs de %s no controlan nada."
+					% [entry[1], path, entry[2]])
+	return warnings
+
 func _ready() -> void:
 	_pixel_art = get_node_or_null(pixel_art_path) as PixelArtViewport
 	_grass = get_node_or_null(grass_path) as StylizedGrass
@@ -925,8 +980,10 @@ func _ready() -> void:
 	_apply_all()
 	if sun != null:
 		sun.visible = sun_enabled
-		sun.light_energy = sun_energy
-		sun.light_color = sun_color
+		# El encendido del sol sigue siendo del panel; su color y su fuerza no, si hay WorldVisual.
+		if not _world_visual_owns_light():
+			sun.light_energy = sun_energy
+			sun.light_color = sun_color
 	if fill_light != null:
 		fill_light.visible = fill_enabled
 	if rim_light != null:
@@ -975,29 +1032,57 @@ func _apply_sky() -> void:
 	var environment := _environment.environment
 	if environment == null or environment.sky == null:
 		return
-	var texture: Texture2D = null
-	if sky_enabled:
-		var path := SKY_PANORAMAS[clampi(sky_preset, 0, SKY_PANORAMAS.size() - 1)]
-		texture = load(path) as Texture2D
-		if texture == null:
-			# Sin textura el panorama sale NEGRO, que es peor que no haber tocado nada: mejor dejar el
-			# procedural y avisar. Pasa si el pack quedo sin reimportar (los .import que trae son de
-			# Godot 3 y apuntan a .stex, un formato que 4.x ya no lee).
-			push_warning("StylizedControls: no se pudo cargar el panorama %s" % path)
+	var texture: Texture2D = _load_panorama(sky_preset) if sky_enabled else null
 	if texture != null:
-		var panorama := environment.sky.sky_material as PanoramaSkyMaterial
-		# Se reusa el material si ya es un panorama: crear uno nuevo por cada movimiento de slider
+		# Un ShaderMaterial con los DOS panoramas en vez de un PanoramaSkyMaterial: ese ultimo tiene
+		# una sola textura, asi que con el el cielo solo podria cambiar de golpe al virar el mundo.
+		var sky_shader := environment.sky.sky_material as ShaderMaterial
+		# Se reusa el material si ya es el nuestro: crear uno nuevo por cada movimiento de slider
 		# obliga a recompilar el cielo entero y el tuneo en vivo se vuelve un tironeo.
-		if panorama == null:
-			panorama = PanoramaSkyMaterial.new()
-			environment.sky.sky_material = panorama
-		if panorama.panorama != texture:
-			panorama.panorama = texture
-		panorama.energy_multiplier = sky_energy
+		if sky_shader == null or sky_shader.shader != CAMPO_SKY_SHADER:
+			sky_shader = ShaderMaterial.new()
+			sky_shader.shader = CAMPO_SKY_SHADER
+			environment.sky.sky_material = sky_shader
+		sky_shader.set_shader_parameter(&"panorama_living", texture)
+		# El muerto cae al vivo si no se pudo cargar: con la textura vacia el cielo se iria a NEGRO
+		# justo al virar, que se lee como un bug y no como un mundo.
+		var dead_texture: Texture2D = _load_panorama(sky_preset_dead)
+		sky_shader.set_shader_parameter(&"panorama_dead", dead_texture if dead_texture != null else texture)
+		sky_shader.set_shader_parameter(&"energy", sky_energy)
 	elif _procedural_sky_material != null:
 		environment.sky.sky_material = _procedural_sky_material
 	environment.sky_rotation = Vector3(0.0, deg_to_rad(sky_rotation), 0.0)
 	environment.ambient_light_energy = ambient_energy
+
+## True si la escena tiene un WorldVisual, o sea si el color del sol, el del ambiente y el de la
+## niebla ya tienen dueño.
+##
+## Existe para que no haya DOS nodos escribiendo las mismas tres propiedades. No es un empate: el
+## panel escribe solo cuando se mueve un slider, y WorldVisual reescribe en cada frame del viraje
+## desde su paleta por mundo. Sin este gate el panel parecia funcionar en el editor y despues perdia
+## contra el primer cambio de mundo, que es la peor forma de fallar — parece que el knob anda.
+##
+## Se busca entre los HERMANOS porque ahi es donde WorldVisual espera vivir (en la raiz de la
+## escena, al lado del WorldEnvironment y del Sol), el mismo criterio que usa el para encontrarlos.
+func _world_visual_owns_light() -> bool:
+	var parent := get_parent()
+	if parent == null:
+		return false
+	for sibling: Node in parent.get_children():
+		if sibling is WorldVisual:
+			return true
+	return false
+
+## Carga uno de los panoramas del pack por indice del enum.
+func _load_panorama(preset: int) -> Texture2D:
+	var path := SKY_PANORAMAS[clampi(preset, 0, SKY_PANORAMAS.size() - 1)]
+	var texture := load(path) as Texture2D
+	if texture == null:
+		# Sin textura el panorama sale NEGRO, que es peor que no haber tocado nada: mejor dejar el
+		# procedural y avisar. Pasa si el pack quedo sin reimportar (los .import que trae son de
+		# Godot 3 y apuntan a .stex, un formato que 4.x ya no lee).
+		push_warning("StylizedControls: no se pudo cargar el panorama %s" % path)
+	return texture
 
 ## El cesped no comparte el `_push` del toon: su material usa otro shader, con otros uniforms.
 func _push_grass(name: StringName, value: Variant) -> void:
@@ -1150,7 +1235,12 @@ func _apply_godrays() -> void:
 	environment.volumetric_fog_density = godray_fog_density
 	environment.volumetric_fog_anisotropy = godray_anisotropy
 	environment.volumetric_fog_length = godray_length
-	environment.fog_light_color = godray_fog_color
+	# El COLOR de la niebla lo cede el panel cuando hay un WorldVisual: ese nodo lo reescribe cada
+	# frame del viraje desde su tuning, asi que un color puesto aca sobreviviria hasta el primer
+	# cambio de mundo y despues se perderia sin explicacion. La FORMA de la niebla (densidad,
+	# anisotropia, largo) sigue siendo del panel — WorldVisual no la toca.
+	if not _world_visual_owns_light():
+		environment.fog_light_color = godray_fog_color
 	if sun != null:
 		sun.light_volumetric_fog_energy = godray_energy
 		# CloudShadows cachea este techo en su _ready y despues solo lo escala. Si no se le avisa,
@@ -1165,6 +1255,7 @@ func _apply_fireflies() -> void:
 	if _fireflies == null:
 		return
 	_fireflies.count = fireflies_count
+	_fireflies.lit_count = fireflies_lit_count
 	_fireflies.threshold = fireflies_threshold
 	_fireflies.patch_size = fireflies_patch_size
 	_fireflies.area = fireflies_area

@@ -37,32 +37,32 @@ const DEFAULT_GROUND: ShaderMaterial = preload("res://world/stylized_2/combinaci
 @export var albedo1: Color = Color(0.52156866, 0.7529412, 0.6313726):
 	set(value):
 		albedo1 = value
-		_push_medium_and_ground(&"albedo1", value)
+		_push_color_medium_and_ground(&"albedo1", value)
 ## Su oscuro. Conviene MAS SATURADO y mas bajo que el normal, no el normal apagado.
 @export var albedo1_dark: Color = Color(0.16831375, 0.4367059, 0.29568632):
 	set(value):
 		albedo1_dark = value
-		_push_medium_and_ground(&"albedo1_dark", value)
+		_push_color_medium_and_ground(&"albedo1_dark", value)
 ## El color de la PUNTA en esta area. Mas claro que el normal aclara las puntas de esta zona; mas
 ## oscuro las apaga. Solo lo usa el cesped -- el piso no tiene puntas.
 @export var albedo1_tip: Color = Color(0.88, 0.95, 0.80):
 	set(value):
 		albedo1_tip = value
-		_push_medium_and_ground(&"albedo1_tip", value)
+		_push_color_medium_and_ground(&"albedo1_tip", value)
 
 @export_group("GrassMedium - Zona 2")
 @export var albedo2: Color = Color(0.5176471, 0.7882353, 0.827451):
 	set(value):
 		albedo2 = value
-		_push_medium_and_ground(&"albedo2", value)
+		_push_color_medium_and_ground(&"albedo2", value)
 @export var albedo2_dark: Color = Color(0.12054906, 0.43443137, 0.47992158):
 	set(value):
 		albedo2_dark = value
-		_push_medium_and_ground(&"albedo2_dark", value)
+		_push_color_medium_and_ground(&"albedo2_dark", value)
 @export var albedo2_tip: Color = Color(0.84, 0.96, 0.98):
 	set(value):
 		albedo2_tip = value
-		_push_medium_and_ground(&"albedo2_tip", value)
+		_push_color_medium_and_ground(&"albedo2_tip", value)
 ## Cada cuantos METROS se repite el ruido de este parche: el ancho del manchon.
 @export_range(0.5, 200.0, 0.1) var albedo2_patch_size: float = 76.0:
 	set(value):
@@ -78,15 +78,15 @@ const DEFAULT_GROUND: ShaderMaterial = preload("res://world/stylized_2/combinaci
 @export var albedo3: Color = Color(0.47058824, 0.7529412, 0.75686276):
 	set(value):
 		albedo3 = value
-		_push_medium_and_ground(&"albedo3", value)
+		_push_color_medium_and_ground(&"albedo3", value)
 @export var albedo3_dark: Color = Color(0.10690196, 0.43443139, 0.4389804):
 	set(value):
 		albedo3_dark = value
-		_push_medium_and_ground(&"albedo3_dark", value)
+		_push_color_medium_and_ground(&"albedo3_dark", value)
 @export var albedo3_tip: Color = Color(0.80, 0.94, 0.95):
 	set(value):
 		albedo3_tip = value
-		_push_medium_and_ground(&"albedo3_tip", value)
+		_push_color_medium_and_ground(&"albedo3_tip", value)
 @export_range(0.5, 200.0, 0.1) var albedo3_patch_size: float = 64.7:
 	set(value):
 		albedo3_patch_size = value
@@ -184,29 +184,29 @@ const DEFAULT_GROUND: ShaderMaterial = preload("res://world/stylized_2/combinaci
 @export var tall_albedo1: Color = Color(0.7483412, 0.7712125, 0.52761763):
 	set(value):
 		tall_albedo1 = value
-		_push_tall(&"albedo1", value)
+		_push_color_tall(&"albedo1", value)
 @export var tall_albedo1_dark: Color = Color(0.16831376, 0.4367059, 0.29568633):
 	set(value):
 		tall_albedo1_dark = value
-		_push_tall(&"albedo1_dark", value)
+		_push_color_tall(&"albedo1_dark", value)
 @export var tall_albedo1_tip: Color = Color(0.94277257, 0.97558635, 0.90776026):
 	set(value):
 		tall_albedo1_tip = value
-		_push_tall(&"albedo1_tip", value)
+		_push_color_tall(&"albedo1_tip", value)
 
 @export_group("GrassTall - Zona 2")
 @export var tall_albedo2: Color = Color(0.3858612, 0.82726204, 0.73675525):
 	set(value):
 		tall_albedo2 = value
-		_push_tall(&"albedo2", value)
+		_push_color_tall(&"albedo2", value)
 @export var tall_albedo2_dark: Color = Color(0.12054906, 0.43443137, 0.47992158):
 	set(value):
 		tall_albedo2_dark = value
-		_push_tall(&"albedo2_dark", value)
+		_push_color_tall(&"albedo2_dark", value)
 @export var tall_albedo2_tip: Color = Color(1.0072496, 1.1618294, 1.1709996):
 	set(value):
 		tall_albedo2_tip = value
-		_push_tall(&"albedo2_tip", value)
+		_push_color_tall(&"albedo2_tip", value)
 @export_range(0.5, 200.0, 0.1) var tall_albedo2_patch_size: float = 8.4:
 	set(value):
 		tall_albedo2_patch_size = value
@@ -220,15 +220,15 @@ const DEFAULT_GROUND: ShaderMaterial = preload("res://world/stylized_2/combinaci
 @export var tall_albedo3: Color = Color(0.5344029, 0.7890802, 0.5172765):
 	set(value):
 		tall_albedo3 = value
-		_push_tall(&"albedo3", value)
+		_push_color_tall(&"albedo3", value)
 @export var tall_albedo3_dark: Color = Color(0.10690196, 0.4344314, 0.4389804):
 	set(value):
 		tall_albedo3_dark = value
-		_push_tall(&"albedo3_dark", value)
+		_push_color_tall(&"albedo3_dark", value)
 @export var tall_albedo3_tip: Color = Color(0.9242633, 0.9777326, 0.9805046):
 	set(value):
 		tall_albedo3_tip = value
-		_push_tall(&"albedo3_tip", value)
+		_push_color_tall(&"albedo3_tip", value)
 @export_range(0.5, 200.0, 0.1) var tall_albedo3_patch_size: float = 26.9:
 	set(value):
 		tall_albedo3_patch_size = value
@@ -388,18 +388,35 @@ func _push_medium_and_ground(name: StringName, value: Variant) -> void:
 	_push_medium(name, value)
 	_push_ground(name, value)
 
+## Los COLORES se ceden cuando la escena tiene un WorldVisual: ahi la paleta de los dos mundos sale
+## de su tuning, que es la fuente unica. Lo que sigue siendo del panel es la FORMA — tamaño de
+## manchon, umbrales, escalones de sombra, donde arranca la punta, tramado: nada de eso lo toca
+## WorldVisual, y es lo que de verdad se tunea mirando el campo.
+##
+## Van por funciones aparte y no por un `if` adentro de _push_*: asi se lee de un vistazo cual de los
+## treinta empujes de _apply_all es color y cual no.
+func _push_color_medium_and_ground(name: StringName, value: Variant) -> void:
+	if WorldVisual.exists_in(self):
+		return
+	_push_medium_and_ground(name, value)
+
+func _push_color_tall(name: StringName, value: Variant) -> void:
+	if WorldVisual.exists_in(self):
+		return
+	_push_tall(name, value)
+
 func _apply_all() -> void:
-	_push_medium_and_ground(&"albedo1", albedo1)
-	_push_medium_and_ground(&"albedo1_dark", albedo1_dark)
-	_push_medium_and_ground(&"albedo1_tip", albedo1_tip)
-	_push_medium_and_ground(&"albedo2", albedo2)
-	_push_medium_and_ground(&"albedo2_dark", albedo2_dark)
-	_push_medium_and_ground(&"albedo2_tip", albedo2_tip)
+	_push_color_medium_and_ground(&"albedo1", albedo1)
+	_push_color_medium_and_ground(&"albedo1_dark", albedo1_dark)
+	_push_color_medium_and_ground(&"albedo1_tip", albedo1_tip)
+	_push_color_medium_and_ground(&"albedo2", albedo2)
+	_push_color_medium_and_ground(&"albedo2_dark", albedo2_dark)
+	_push_color_medium_and_ground(&"albedo2_tip", albedo2_tip)
 	_push_medium_and_ground(&"albedo2_patch_size", albedo2_patch_size)
 	_push_medium_and_ground(&"albedo2_threshold", albedo2_threshold)
-	_push_medium_and_ground(&"albedo3", albedo3)
-	_push_medium_and_ground(&"albedo3_dark", albedo3_dark)
-	_push_medium_and_ground(&"albedo3_tip", albedo3_tip)
+	_push_color_medium_and_ground(&"albedo3", albedo3)
+	_push_color_medium_and_ground(&"albedo3_dark", albedo3_dark)
+	_push_color_medium_and_ground(&"albedo3_tip", albedo3_tip)
 	_push_medium_and_ground(&"albedo3_patch_size", albedo3_patch_size)
 	_push_medium_and_ground(&"albedo3_threshold", albedo3_threshold)
 	_push_medium_and_ground(&"shade_scale", shade_scale)
@@ -415,17 +432,17 @@ func _apply_all() -> void:
 	_push_medium(&"tip_glow_threshold", tip_glow_threshold)
 	_push_medium(&"dither_pattern", dither_pattern)
 	_push_medium(&"dither_pixel_size", dither_pixel_size)
-	_push_tall(&"albedo1", tall_albedo1)
-	_push_tall(&"albedo1_dark", tall_albedo1_dark)
-	_push_tall(&"albedo1_tip", tall_albedo1_tip)
-	_push_tall(&"albedo2", tall_albedo2)
-	_push_tall(&"albedo2_dark", tall_albedo2_dark)
-	_push_tall(&"albedo2_tip", tall_albedo2_tip)
+	_push_color_tall(&"albedo1", tall_albedo1)
+	_push_color_tall(&"albedo1_dark", tall_albedo1_dark)
+	_push_color_tall(&"albedo1_tip", tall_albedo1_tip)
+	_push_color_tall(&"albedo2", tall_albedo2)
+	_push_color_tall(&"albedo2_dark", tall_albedo2_dark)
+	_push_color_tall(&"albedo2_tip", tall_albedo2_tip)
 	_push_tall(&"albedo2_patch_size", tall_albedo2_patch_size)
 	_push_tall(&"albedo2_threshold", tall_albedo2_threshold)
-	_push_tall(&"albedo3", tall_albedo3)
-	_push_tall(&"albedo3_dark", tall_albedo3_dark)
-	_push_tall(&"albedo3_tip", tall_albedo3_tip)
+	_push_color_tall(&"albedo3", tall_albedo3)
+	_push_color_tall(&"albedo3_dark", tall_albedo3_dark)
+	_push_color_tall(&"albedo3_tip", tall_albedo3_tip)
 	_push_tall(&"albedo3_patch_size", tall_albedo3_patch_size)
 	_push_tall(&"albedo3_threshold", tall_albedo3_threshold)
 	_push_tall(&"shade_scale", tall_shade_scale)

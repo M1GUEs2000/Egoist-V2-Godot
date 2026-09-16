@@ -1,0 +1,19 @@
+// Created by Tree IT
+newmtl 
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+map_Kd 
+
+newmtl leaf_alpha
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+map_Kd leaf_alpha.png
+
+newmtl flower
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+map_Kd flower.png
+

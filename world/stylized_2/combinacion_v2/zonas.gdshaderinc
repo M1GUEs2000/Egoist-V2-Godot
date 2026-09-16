@@ -6,7 +6,19 @@
 // caiga en la misma zona que la mata. El piso ignora el color de punta (no tiene puntas), pero lee
 // los mismos umbrales y ruidos.
 //
-// v2 sigue siendo SOLO mundo vivo: no hay dead_albedo* ni world_blend.
+// Cada zona lleva ADEMAS su trio del mundo muerto, y el viraje entra por el mismo frente esferico
+// que usan los arboles (world_sweep.gdshaderinc, no una copia): si el pasto y el tronco que tiene al
+// lado midieran el frente con ruidos distintos, la onda los cruzaria con formas distintas y se veria
+// una costura justo en el borde, que es lo unico que el ojo mira mientras pasa el barrido.
+#include "res://world/stylized/trees/world_sweep.gdshaderinc"
+
+// El frente se mide SIEMPRE a la altura del origen del burn, no a la del fragmento: el pasto y el
+// piso tienen que virar como una sola superficie, y una mata de 90 cm que se diera vuelta antes que
+// la tierra que tiene debajo se leeria como que flota.
+float zone_world_blend(vec2 world_xz) {
+	float edge;
+	return world_sweep_blend(vec3(world_xz.x, burn_origin.y, world_xz.y), edge);
+}
 
 group_uniforms Zonas;
 uniform vec4 albedo1 : source_color = vec4(0.52156866, 0.7529412, 0.6313726, 1.0);
@@ -41,16 +53,50 @@ uniform vec4 albedo1_tip : source_color = vec4(0.88, 0.95, 0.80, 1.0);
 uniform vec4 albedo2_tip : source_color = vec4(0.84, 0.96, 0.98, 1.0);
 uniform vec4 albedo3_tip : source_color = vec4(0.80, 0.94, 0.95, 1.0);
 
-// Devuelve los tres colores de la zona que le toca a ese punto del mundo. El cesped le pasa el
-// origen de la mata; el piso, el punto del fragmento.
+group_uniforms MundoMuerto;
+// El mismo juego de nueve colores, del otro lado del viraje. Van COMPLETOS y no como un tinte global
+// sobre los vivos: el mundo muerto no es el vivo desaturado, tiene sus propias zonas, y un solo
+// multiplicador dejaria los tres manchones a la misma distancia relativa que en el vivo, o sea el
+// mismo campo pintado de otro color en vez de otro campo.
+// Los tres base arrancan en los valores de grass_new, que es la paleta muerta que ya usa el resto
+// del proyecto: asi el campo cae en el mismo mundo que los arboles y el greybox.
+uniform vec4 dead_albedo1 : source_color = vec4(0.023529412, 0.6431373, 0.6117647, 1.0);
+uniform vec4 dead_albedo2 : source_color = vec4(0.11372549, 0.25490198, 0.35686275, 1.0);
+uniform vec4 dead_albedo3 : source_color = vec4(0.0627451, 0.4392157, 0.4862745, 1.0);
+uniform vec4 dead_albedo1_dark : source_color = vec4(0.012, 0.33, 0.315, 1.0);
+uniform vec4 dead_albedo2_dark : source_color = vec4(0.055, 0.13, 0.185, 1.0);
+uniform vec4 dead_albedo3_dark : source_color = vec4(0.03, 0.225, 0.25, 1.0);
+uniform vec4 dead_albedo1_tip : source_color = vec4(0.45, 0.72, 0.70, 1.0);
+uniform vec4 dead_albedo2_tip : source_color = vec4(0.35, 0.42, 0.55, 1.0);
+uniform vec4 dead_albedo3_tip : source_color = vec4(0.40, 0.62, 0.66, 1.0);
+
+// Devuelve los tres colores de la zona que le toca a ese punto del mundo, ya virados al mundo que
+// corresponda. El cesped le pasa el origen de la mata; el piso, el punto del fragmento.
+//
+// La zona se elige UNA vez y despues se mezcla vivo contra muerto DENTRO de esa zona. Al reves --
+// elegir zona por mundo y mezclar -- los umbrales de los dos mundos podrian caer en zonas distintas
+// y a mitad del viraje aparecerian colores que no estan en ninguna de las dos paletas.
 void zone_colors(vec2 world_xz, out vec3 base, out vec3 dark, out vec3 tip) {
 	float n2 = texture(albedo2_noise, world_xz / max(albedo2_patch_size, 0.01)).r;
 	float n3 = texture(albedo3_noise, world_xz / max(albedo3_patch_size, 0.01)).r;
 	base = albedo1.rgb;
 	dark = albedo1_dark.rgb;
 	tip = albedo1_tip.rgb;
-	if (n2 > albedo2_threshold) { base = albedo2.rgb; dark = albedo2_dark.rgb; tip = albedo2_tip.rgb; }
-	if (n3 > albedo3_threshold) { base = albedo3.rgb; dark = albedo3_dark.rgb; tip = albedo3_tip.rgb; }
+	vec3 dead_base = dead_albedo1.rgb;
+	vec3 dead_dark = dead_albedo1_dark.rgb;
+	vec3 dead_tip = dead_albedo1_tip.rgb;
+	if (n2 > albedo2_threshold) {
+		base = albedo2.rgb; dark = albedo2_dark.rgb; tip = albedo2_tip.rgb;
+		dead_base = dead_albedo2.rgb; dead_dark = dead_albedo2_dark.rgb; dead_tip = dead_albedo2_tip.rgb;
+	}
+	if (n3 > albedo3_threshold) {
+		base = albedo3.rgb; dark = albedo3_dark.rgb; tip = albedo3_tip.rgb;
+		dead_base = dead_albedo3.rgb; dead_dark = dead_albedo3_dark.rgb; dead_tip = dead_albedo3_tip.rgb;
+	}
+	float blend = zone_world_blend(world_xz);
+	base = mix(base, dead_base, blend);
+	dark = mix(dark, dead_dark, blend);
+	tip = mix(tip, dead_tip, blend);
 }
 
 // Todo lo que el CESPED necesita de la zona, en UNA sola pasada: el color de la base ya con el

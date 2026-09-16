@@ -50,6 +50,29 @@ Abrir `world/stylized/trees/broadleaf_leaves.tres`, `spire_leaves.tres` o `winds
 
 El recorte opaco evita ordenar cientos de transparencias. Ambos shaders incluyen el recorte de oclusion para dejar ver al jugador.
 
+## Plantas de Tree It (stylized_scene_3)
+
+Aparte de las tres variantes de Blender, la `stylized_scene_3` siembra un arbol y un arbusto hechos en **Tree It** y exportados a OBJ (`assets/models/arboles/`). Los siembra `world/stylized_3/plantas_sembrador.gd` (`PlantasSembrador`), por sectores, 500 de cada uno sobre un campo de 500 m.
+
+**Una malla por capa, no la malla entera.** Tree It exporta un solo OBJ con una superficie por material, pero un `MultiMeshInstance3D` dibuja una sola superficie y su `material_override` las pisa todas por igual. Por eso el OBJ se parte en un archivo por grupo de material y cada capa se siembra con su propio MultiMesh, compartiendo un unico juego de transforms:
+
+| Origen | Capas | Triangulos |
+|---|---|---|
+| `Mediano-Poblado.obj` | `Arbol-Corteza` + `Arbol-Hojas` | 6.049 + 1.056 |
+| `Arbusto-Flores.obj` | `Arbusto-Ramas` + `Arbusto-Hojas` + `Arbusto-Flores-Petalos` | 2.327 + 320 + 240 |
+
+Los OBJ enteros se conservan como fuente; la escena ya no los referencia.
+
+**La corteza lleva LOD y las hojas no.** Es el reparto que manda: la corteza es el 85% de los triangulos y su silueta no depende del alfa, asi que decimarla no se nota. Las hojas son cartas recortadas por alfa y decimarlas borra cartas ENTERAS de golpe — ese era el popping de follaje que `lod_bias` solo tapaba a medias. Por eso las capas de hoja importan con `generate_lods=false` y `generate_shadow_mesh=false` (el shadow mesh fusiona vertices y le rompe la reconstruccion de la carta al billboard), y con `generate_tangents=true`, que el billboard necesita. La corteza es al reves: sin tangentes (su shader no usa UV) y con LOD y shadow mesh.
+
+**El corte es por sector, no por planta.** `sector_size` (64 m) es la granularidad del frustum culling: cada sector es un MultiMesh que se dibuja entero o no. Chico cullea fino pero multiplica draw calls; grande son pocos draw calls y se dibujan plantas de mas en los bordes. No tiene que coincidir con la grilla del cesped (8 m): las plantas son fijas y no se desvanecen junto a las matas. `view_distance` se elige contra la niebla de la escena — con `fog_depth_end = 80` y densidad 0.9, pasados ~100 m el objeto aporta el 10% del pixel, asi que 150 m para arboles y 90 m para arbustos cortan sin que se vea.
+
+El `custom_aabb` de cada sector se calcula a mano y no del buffer: el MultiMesh no sabe que el vertex shader empuja los vertices con viento y billboard, y sin margen (`WIND_REACH`) un sector se cullea aunque sus hojas todavia se vean.
+
+**El shader de follaje** (`world/stylized/trees/tree_it_foliage.gdshader`) es compartido por hojas de arbol, hojas de arbusto y flores. Va en `cull_back`, no `cull_disabled`: con `billboard_strength = 1.0` la carta queda siempre encarada y su dorso es coplanar con su frente, asi que dibujarlo es pagar el doble de fragment por el mismo pixel. Ademas re-afila el alfa contra el nivel de mip (`mip_alpha_sharpen`), porque el mipmap promedia la mascara, los bordes caen por debajo del umbral de recorte y la hoja adelgaza hasta desaparecer sola a distancia.
+
+Los arbustos no proyectan sombra: la de una planta de 1,7 m queda tapada por el cesped y cuesta un segundo pase de geometria.
+
 ## Verificacion
 
 Modelos importados por MCP de Godot y materiales comprobados contra el cesped. Revision GPU desde una vista auxiliar dentro del juego completo iniciado con `mode="main"`; cambio de mundo probado en ambos sentidos. E2: falta aprobacion visual de Tutupa jugando para promover a E3. La referencia guia silueta y follaje; el color final lo determina la paleta del sandbox.

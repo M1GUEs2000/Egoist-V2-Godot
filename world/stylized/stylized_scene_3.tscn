@@ -1,7 +1,9 @@
 [gd_scene format=3 uid="uid://c3trlb8xbdll2"]
 
-[ext_resource type="Texture2D" uid="uid://k2lfq7mlawds" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Cold Sunset Equirect.png" id="1_atltc"]
+[ext_resource type="Texture2D" uid="uid://cm2lijjdc04a7" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Epic_BlueSunset_EquiRect_flat.png" id="1_acn1t"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="1_rig"]
+[ext_resource type="Shader" uid="uid://bavgx8ow7lheu" path="res://world/stylized_3/campo_sky.gdshader" id="1_rn603"]
+[ext_resource type="Texture2D" uid="uid://nb1g14edm1vc" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Cartoon Base NightSky Equirect.png" id="2_5is4j"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="2_camtuning"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
@@ -14,8 +16,20 @@
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
-[ext_resource type="ArrayMesh" uid="uid://cfrvugddibjsj" path="res://assets/assets_por_aprobar/Structures/Gothic DS/FreeSample/SoulGothic_FreeSample_001-7.obj" id="38_y87n6"]
-[ext_resource type="ArrayMesh" uid="uid://bqq5pr6i66g46" path="res://assets/assets_por_aprobar/Structures/Gothic DS/FreeSample/SoulGothic_FreeSample_001-4.obj" id="39_4w4o7"]
+[ext_resource type="Script" uid="uid://c8f5turf5grg8" path="res://world/stylized/stylized_fireflies.gd" id="35_4w4o7"]
+[ext_resource type="ArrayMesh" uid="uid://dpj6805xp7pvd" path="res://assets/models/arboles/Arbol-Hojas.obj" id="39_hojas"]
+[ext_resource type="ArrayMesh" uid="uid://cedtnyntq3mvu" path="res://assets/models/arboles/Arbol-Corteza.obj" id="39_k4cxk"]
+[ext_resource type="Script" uid="uid://cbsrh6deibi5o" path="res://world/stylized_3/plantas_sembrador.gd" id="39_uao1b"]
+[ext_resource type="Material" uid="uid://dpv72jx1q4hio" path="res://world/stylized/trees/tree_bark.tres" id="40_2qi0x"]
+[ext_resource type="Material" uid="uid://npg7v1g0s28c" path="res://world/stylized/trees/arbol_hojas.tres" id="41_0b8sp"]
+[ext_resource type="ArrayMesh" uid="uid://p1l8s7w42vp6" path="res://assets/models/arboles/Arbusto-Ramas.obj" id="42_0b8sp"]
+[ext_resource type="ArrayMesh" uid="uid://b21r4nrsfo00i" path="res://assets/models/arboles/Arbusto-Hojas.obj" id="42_hojas"]
+[ext_resource type="ArrayMesh" uid="uid://dnxe1lpghe0dl" path="res://assets/models/arboles/Arbusto-Flores-Petalos.obj" id="42_petalos"]
+[ext_resource type="Material" uid="uid://b8d2lfbo2563r" path="res://world/stylized/trees/arbusto_hojas.tres" id="43_uao1b"]
+[ext_resource type="Material" uid="uid://bs1h8nlpf47md" path="res://world/stylized/trees/arbusto_flores.tres" id="44_2o54c"]
+[ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
+[ext_resource type="Resource" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
+[ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="55_ulmm2"]
 [ext_resource type="Script" uid="uid://sghwpclfy12m" path="res://world/stylized_3/controls_area.gd" id="campo_area"]
 [ext_resource type="Script" uid="uid://lr85m4bdrg14" path="res://world/stylized_3/controls_campo.gd" id="campo_controls"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -40,11 +54,14 @@
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree07_material.tres" id="retro_12"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree08_material.tres" id="retro_13"]
 
-[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_m2sgr"]
-panorama = ExtResource("1_atltc")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fmdk8"]
+shader = ExtResource("1_rn603")
+shader_parameter/panorama_living = ExtResource("1_acn1t")
+shader_parameter/panorama_dead = ExtResource("2_5is4j")
+shader_parameter/energy = 1.0
 
 [sub_resource type="Sky" id="Sky_sky"]
-sky_material = SubResource("PanoramaSkyMaterial_m2sgr")
+sky_material = SubResource("ShaderMaterial_fmdk8")
 
 [sub_resource type="Environment" id="Environment_env"]
 background_mode = 2
@@ -56,10 +73,11 @@ ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
-fog_density = 0.9
-fog_sky_affect = 0.2
+fog_density = 0.94
+fog_sky_affect = 0.0
+fog_depth_curve = 1.05
 fog_depth_begin = 0.0
-fog_depth_end = 80.0
+fog_depth_end = 79.0
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.02
 volumetric_fog_anisotropy = 0.62
@@ -67,9 +85,21 @@ volumetric_fog_length = 32.0
 
 [sub_resource type="Resource" id="Resource_54h7g"]
 script = ExtResource("8_3nq48")
+living_grass_new_dark1 = null
+living_grass_new_dark2 = null
+living_grass_new_dark3 = null
+living_grass_new_tip1 = null
+living_grass_new_tip2 = null
+living_grass_new_tip3 = null
+dead_grass_new_dark1 = null
+dead_grass_new_dark2 = null
+dead_grass_new_dark3 = null
+dead_grass_new_tip1 = null
+dead_grass_new_tip2 = null
+dead_grass_new_tip3 = null
 metadata/_custom_type_script = "uid://brv8rbt3fwed4"
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_xqsj7"]
+[sub_resource type="ViewportTexture" id="ViewportTexture_4ty4q"]
 viewport_path = NodePath("PixelArtViewport")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_campo"]
@@ -85,24 +115,13 @@ environment = SubResource("Environment_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=954192539]
 transform = Transform3D(0.038648374, -0.61028725, -0.7912369, -0.16258991, -0.78511703, 0.5976252, -0.9859365, 0.1055499, -0.12957005, 0, 14.726322, 0)
+light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 light_angular_distance = 0.1
 light_cull_mask = 1
 shadow_enabled = true
 shadow_blur = 0.61
 directional_shadow_mode = 0
 directional_shadow_max_distance = 120.0
-
-[node name="FillLight" type="OmniLight3D" parent="." unique_id=367521209]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.638756, 6.726322, 6.8824463)
-light_color = Color(0.9194724, 5.8719515e-06, 0.5701039, 1)
-light_energy = 2.0
-omni_range = 18.0
-
-[node name="RimLight" type="OmniLight3D" parent="." unique_id=287135622]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.70156, 5.378666, 5.7190533)
-light_color = Color(0.67517984, 0.9999998, 0.29399517, 1)
-light_energy = 1.332
-omni_range = 20.0
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=937599994 node_paths=PackedStringArray("target")]
 transform = Transform3D(0.9831791, 0.120874606, -0.13602254, 0, 0.74742484, 0.6641921, 0.1819653, -0.6530991, 0.7349451, 0, 1.5, 0)
@@ -125,7 +144,7 @@ collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
 
-[node name="Controls" type="Node" parent="." unique_id=822280822 node_paths=PackedStringArray("sun", "fill_light", "rim_light")]
+[node name="Controls" type="Node" parent="." unique_id=822280822 node_paths=PackedStringArray("sun")]
 script = ExtResource("4_controls")
 materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
 tree_materials = Array[ShaderMaterial]([ExtResource("leaves_0"), ExtResource("leaves_1"), ExtResource("leaves_2")])
@@ -169,12 +188,13 @@ tree_alpha_threshold = 0.48
 tree_fresnel_strength = 0.21
 tree_fresnel_power = 1.55
 tree_foliage_density = 0.98
-fireflies_count = 33
-fireflies_area = 51.0
-fireflies_height = 0.3
+fireflies_count = 750
+fireflies_area = 500.0
+fireflies_height = 1.0
 fireflies_bob = 0.5
-fireflies_light_energy = 0.3
+fireflies_light_energy = 2.5
 fireflies_dead_blend = 1.0
+fireflies_path = NodePath("../Campo/Area/Fireflies2")
 cloud_scale = 117.5
 cloud_world_y = 300.0
 cloud_speed = 0.00399999999999997
@@ -185,14 +205,14 @@ godray_fog_density = 0.02
 godray_anisotropy = 0.62
 godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
 distance_fog_enabled = true
-fog_far = 80.0
-fog_sky_affect = 0.2
+fog_far = 79.0
+fog_amount = 0.94
+fog_curve = 1.05
+fog_sky_affect = 0.0
 sun_energy = 1.0
-sun_color = Color(1, 1, 1, 1)
+sun_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 sun = NodePath("../Sun")
-fill_light = NodePath("../FillLight")
-rim_light = NodePath("../RimLight")
-sky_preset = 2
+sky_preset = 3
 sky_rotation = 273.0
 
 [node name="PixelArtViewport" type="SubViewport" parent="." unique_id=163894557]
@@ -219,7 +239,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("ViewportTexture_xqsj7")
+texture = SubResource("ViewportTexture_4ty4q")
 expand_mode = 1
 
 [node name="WorldScan" type="Node3D" parent="." unique_id=816576963]
@@ -240,8 +260,8 @@ area = 120.0
 blade_size = Vector2(0.9, 0.9)
 size_variation = 0.25
 random_seed = 20260915
-view_distance = 50.0
-view_fade = 8.0
+view_distance = 70.0
+view_fade = 30.0
 clump_threshold = 0.0
 flower_threshold = 1.0
 follow_player = true
@@ -249,10 +269,24 @@ follow_player = true
 [node name="Area" type="Node" parent="Campo" unique_id=43551690]
 script = ExtResource("campo_area")
 field_size = Vector2(500, 500)
-view_distance = 50.0
-view_fade = 8.0
 near_visibility = 1.0
-fade_start = 31.0
+
+[node name="Fireflies2" type="Node3D" parent="Campo/Area" unique_id=524036679]
+script = ExtResource("35_4w4o7")
+count = 750
+area = 500.0
+height = 1.0
+wander_radius = 8.0
+speed = 0.15
+bob = 0.5
+light_energy = 2.5
+light_range = 7.2
+dot_size = 0.05
+blink_speed = 0.3
+blink_depth = 0.35
+color_living = Color(0.70267856, 0.99999994, 0.54651624, 1)
+color_dead = Color(1, 0.28427836, 0.4890657, 1)
+dead_blend = 1.0
 
 [node name="Ground" type="MeshInstance3D" parent="Campo" unique_id=447057311]
 material_override = ExtResource("campo_ground")
@@ -270,7 +304,11 @@ grass_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResourc
 ground_materials = Array[ShaderMaterial]([ExtResource("campo_ground")])
 albedo1 = Color(0.58558065, 0.8002763, 0.7515352, 1)
 albedo2_tip = Color(0.7866587, 1.1481158, 1.1707069, 1)
+albedo2_patch_size = 45.8
+albedo2_threshold = 0.34
 albedo3 = Color(0.500007, 0.7635567, 0.7955359, 1)
+albedo3_patch_size = 39.0
+albedo3_threshold = 0.735
 shade_scale = 0.339
 shade_steps = 8.0
 shade_floor = 0.57
@@ -281,20 +319,49 @@ tip_glow = 0.59
 tip_glow_start = 0.64
 tip_glow_threshold = 0.58
 
+[node name="Arboles" type="Node3D" parent="Campo" unique_id=1243008057]
+script = ExtResource("39_uao1b")
+meshes = Array[Mesh]([ExtResource("39_k4cxk"), ExtResource("39_hojas")])
+materials = Array[ShaderMaterial]([ExtResource("40_2qi0x"), ExtResource("41_0b8sp")])
+count = 500
+area = 500.0
+view_distance = 150.0
+view_fade = 40.0
+clear_radius = 7.0
+follow_player = false
+
+[node name="Arbustos" type="Node3D" parent="Campo" unique_id=856379972]
+script = ExtResource("39_uao1b")
+meshes = Array[Mesh]([ExtResource("42_0b8sp"), ExtResource("42_hojas"), ExtResource("42_petalos")])
+materials = Array[ShaderMaterial]([ExtResource("40_2qi0x"), ExtResource("43_uao1b"), ExtResource("44_2o54c")])
+count = 500
+area = 500.0
+random_seed = 7731
+view_distance = 90.0
+cast_shadows = false
+clear_radius = 3.0
+follow_player = false
+
 [node name="Cosas" type="Node3D" parent="." unique_id=2133363550]
 
 [node name="SoulGothicFreeSample0017" type="MeshInstance3D" parent="Cosas" unique_id=852287219]
 transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -50.881794, 0, -195.1565)
-mesh = ExtResource("38_y87n6")
 
 [node name="SoulGothicFreeSample0018" type="MeshInstance3D" parent="Cosas" unique_id=1107463117]
 transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -84.34938, -58.086422, -161.68889)
-mesh = ExtResource("38_y87n6")
 
 [node name="SoulGothicFreeSample0019" type="MeshInstance3D" parent="Cosas" unique_id=1323719891]
 transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -21.11842, -41.441006, -175.51921)
-mesh = ExtResource("38_y87n6")
 
 [node name="SoulGothicFreeSample0014" type="MeshInstance3D" parent="Cosas" unique_id=1828645083]
 transform = Transform3D(19.215626, 0, 19.215626, 0, 27.175, 0, -19.215626, 0, 19.215626, 147.41908, 0, 333.01233)
-mesh = ExtResource("39_4w4o7")
+
+[node name="WorldVisual" type="Node" parent="." unique_id=1682628352]
+script = ExtResource("51_lhopp")
+tuning = ExtResource("52_0246r")
+grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
+
+[node name="TraversalBlock" parent="." unique_id=441635832 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.60513, 1.238875, 33.696747)
+enable_world_switch = true
+world_switch_max_radius = 500.0

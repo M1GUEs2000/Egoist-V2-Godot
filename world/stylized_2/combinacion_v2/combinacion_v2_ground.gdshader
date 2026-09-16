@@ -2,6 +2,10 @@
 // El ground_shader del TutorialForest con las MISMAS zonas que el cesped: incluye
 // zonas.gdshaderinc, asi que un parche celeste de cesped tiene debajo piso celeste. El piso no usa
 // los colores de punta (no tiene puntas), pero si los mismos ruidos, umbrales y manchon.
+//
+// El viraje de mundo tampoco esta aca: entra por zonas.gdshaderinc, que devuelve el color ya
+// mezclado. OJO al tocar ese include: Godot NO recompila un .gdshader cuando cambia un .gdshaderinc,
+// asi que un cambio ahi no se ve hasta que este archivo se vuelva a guardar.
 shader_type spatial;
 render_mode specular_disabled;
 

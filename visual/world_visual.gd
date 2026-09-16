@@ -40,6 +40,29 @@ class_name WorldVisual extends Node
 ## 0 = mundo vivo, 1 = mundo muerto. Declarado en project.godot > shader_globals.
 const BLEND_GLOBAL := &"world_blend"
 
+## True si la escena de `node` tiene un WorldVisual, o sea si la paleta ya tiene dueño.
+##
+## La usan los paneles de tuning (StylizedControls, ControlsCombinadoV2) para CEDER los knobs que
+## este nodo tambien escribe. No es un empate: un panel escribe cuando se mueve un slider, y este
+## nodo reescribe desde su tuning en cada viraje. Sin el gate el panel parece andar en el editor y
+## despues pierde contra el primer cambio de mundo — la peor forma de fallar, porque el knob se
+## mueve y el color vuelve solo sin que nada lo explique.
+##
+## Se busca entre los hijos DIRECTOS de la raiz de la escena, que es donde WorldVisual espera vivir
+## (al lado del WorldEnvironment y del Sol, los dos nodos que el resuelve como hermanos).
+static func exists_in(node: Node) -> bool:
+	if node == null or not node.is_inside_tree():
+		return false
+	var root: Node = node.owner if node.owner != null else node.get_tree().edited_scene_root
+	if root == null:
+		root = node.get_tree().current_scene
+	if root == null:
+		return false
+	for child: Node in root.get_children():
+		if child is WorldVisual:
+			return true
+	return false
+
 ## Paleta completa de los dos mundos. Fuente unica: si un color se ve mal, se cambia aca, no en
 ## los materiales.
 @export var tuning: WorldVisualTuning = preload("res://data/world_visual_tuning.tres"):
@@ -241,6 +264,22 @@ func _push_palettes() -> void:
 		_push_color(grass_new_material, &"dead_albedo3", tuning.get(&"dead_grass_new_albedo3"))
 		_push_color(grass_new_material, &"dead_accent_albedo1", tuning.get(&"dead_grass_new_accent1"))
 		_push_color(grass_new_material, &"dead_accent_albedo2", tuning.get(&"dead_grass_new_accent2"))
+		# El oscuro y la punta PROPIOS de cada zona. Solo los declara `zonas.gdshaderinc` (el cesped
+		# y el piso del campo); en los materiales de grass_new estos uniforms no existen y
+		# `set_shader_parameter` sobre un uniform inexistente no hace nada, asi que la misma pasada
+		# sirve para los dos shaders sin ramificar.
+		_push_color(grass_new_material, &"albedo1_dark", tuning.get(&"living_grass_new_dark1"))
+		_push_color(grass_new_material, &"albedo2_dark", tuning.get(&"living_grass_new_dark2"))
+		_push_color(grass_new_material, &"albedo3_dark", tuning.get(&"living_grass_new_dark3"))
+		_push_color(grass_new_material, &"albedo1_tip", tuning.get(&"living_grass_new_tip1"))
+		_push_color(grass_new_material, &"albedo2_tip", tuning.get(&"living_grass_new_tip2"))
+		_push_color(grass_new_material, &"albedo3_tip", tuning.get(&"living_grass_new_tip3"))
+		_push_color(grass_new_material, &"dead_albedo1_dark", tuning.get(&"dead_grass_new_dark1"))
+		_push_color(grass_new_material, &"dead_albedo2_dark", tuning.get(&"dead_grass_new_dark2"))
+		_push_color(grass_new_material, &"dead_albedo3_dark", tuning.get(&"dead_grass_new_dark3"))
+		_push_color(grass_new_material, &"dead_albedo1_tip", tuning.get(&"dead_grass_new_tip1"))
+		_push_color(grass_new_material, &"dead_albedo2_tip", tuning.get(&"dead_grass_new_tip2"))
+		_push_color(grass_new_material, &"dead_albedo3_tip", tuning.get(&"dead_grass_new_tip3"))
 
 ## Empuja un color a un uniform SOLO si existe de verdad. Un null aca no es inocuo:
 ## set_shader_parameter(uniform, null) resetea el uniform al default declarado en el .gdshader, sin

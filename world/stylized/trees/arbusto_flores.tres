@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bs1h8nlpf47md"]
+
+[ext_resource type="Shader" uid="uid://b35t1qqmvjjjk" path="res://world/stylized/trees/tree_it_foliage.gdshader" id="1_1k38e"]
+[ext_resource type="Texture2D" uid="uid://dpxu0p4vuy8u4" path="res://assets/models/arboles/flower.png" id="2_lf3fx"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_s54fo"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_1k38e")
+shader_parameter/color = Color(1, 1, 1, 1)
+shader_parameter/alpha = ExtResource("2_lf3fx")
+shader_parameter/texture_is_mask = false
+shader_parameter/light_steps = 5.0
+shader_parameter/billboard_strength = 1.0
+shader_parameter/card_size = Vector2(0.075, 0.075)
+shader_parameter/wind_height_ref = 1.4
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.4
+shader_parameter/wind_direction = Vector3(0.965, 0, 0.665)
+shader_parameter/wind_noise = ExtResource("3_s54fo")

@@ -133,6 +133,18 @@ class_name WorldVisualTuning extends Resource
 ## Color de la brizna de acento 2 del cesped nuevo en el mundo vivo.
 @export var living_grass_new_accent2 := Color(0.5435358, 0.7869661, 0.8845384)
 
+@export_subgroup("Oscuros y puntas vivos")
+## Cada zona lleva ademas SU oscuro y SU punta, no un oscuro global: es lo que hace que un parche
+## celeste siga siendo celeste en su sombra en vez de irse a gris, y lo que permite tener un area
+## con las puntas encendidas y otra con las puntas apagadas. Los lee `zonas.gdshaderinc`, o sea el
+## cesped Y el piso del campo (stylized_scene_3). El cesped viejo de grass_new los ignora.
+@export var living_grass_new_dark1 := Color(0.16831376, 0.43670589, 0.29568633)
+@export var living_grass_new_dark2 := Color(0.12054906, 0.43443137, 0.47992158)
+@export var living_grass_new_dark3 := Color(0.10690196, 0.4344314, 0.43898040)
+@export var living_grass_new_tip1 := Color(0.88, 0.95, 0.80)
+@export var living_grass_new_tip2 := Color(0.78665870, 1.14811575, 1.17070687)
+@export var living_grass_new_tip3 := Color(0.80, 0.94, 0.95)
+
 @export_group("Cesped nuevo muerto")
 ## Color de fondo del cesped nuevo en el mundo muerto.
 @export var dead_grass_new_albedo1 := Color(0.023529412, 0.6431373, 0.6117647)
@@ -144,6 +156,17 @@ class_name WorldVisualTuning extends Resource
 @export var dead_grass_new_accent1 := Color(0.023529412, 0.6431373, 0.6117647)
 ## Color de la brizna de acento 2 del cesped nuevo en el mundo muerto.
 @export var dead_grass_new_accent2 := Color(0.11372549, 0.25490198, 0.35686275)
+
+@export_subgroup("Oscuros y puntas muertos")
+## Los mismos seis del mundo vivo, del otro lado del viraje. Van COMPLETOS y no como un tinte sobre
+## los vivos: un multiplicador global dejaria las tres zonas a la misma distancia relativa entre si
+## que en el vivo, o sea el mismo campo pintado de otro color en vez de otro campo.
+@export var dead_grass_new_dark1 := Color(0.012, 0.33, 0.315)
+@export var dead_grass_new_dark2 := Color(0.055, 0.13, 0.185)
+@export var dead_grass_new_dark3 := Color(0.03, 0.225, 0.25)
+@export var dead_grass_new_tip1 := Color(0.45, 0.72, 0.70)
+@export var dead_grass_new_tip2 := Color(0.35, 0.42, 0.55)
+@export var dead_grass_new_tip3 := Color(0.40, 0.62, 0.66)
 
 @export_group("Transicion")
 ## Cuanto tarda el viraje cuando el switch cae DE GOLPE (sin onda: WorldManager.switch_world sin
