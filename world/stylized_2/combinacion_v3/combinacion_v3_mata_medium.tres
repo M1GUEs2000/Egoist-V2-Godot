@@ -1,0 +1,48 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bkmbtya7g7a7q"]
+
+[ext_resource type="Shader" path="res://world/stylized_2/combinacion_v3/combinacion_v3_mata.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_wind"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="4_zone2"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="5_zone3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo1 = Color(0.58558065, 0.8002763, 0.7515352, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.500007, 0.7635567, 0.7955359, 1)
+shader_parameter/albedo2_noise = ExtResource("4_zone2")
+shader_parameter/albedo3_noise = ExtResource("5_zone3")
+shader_parameter/albedo2_patch_size = 76.0
+shader_parameter/albedo3_patch_size = 64.7
+shader_parameter/albedo2_threshold = 0.53
+shader_parameter/albedo3_threshold = 0.59
+shader_parameter/albedo1_dark = Color(0.16831376, 0.4367059, 0.29568633, 1)
+shader_parameter/albedo2_dark = Color(0.12054906, 0.43443137, 0.47992158, 1)
+shader_parameter/albedo3_dark = Color(0.10690196, 0.4344314, 0.4389804, 1)
+shader_parameter/shade_noise = ExtResource("3_wind")
+shader_parameter/shade_scale = 0.339
+shader_parameter/shade_steps = 8.0
+shader_parameter/shade_floor = 0.57
+shader_parameter/shade_amount = 0.55
+shader_parameter/albedo1_tip = Color(0.88, 0.95, 0.8, 1)
+shader_parameter/albedo2_tip = Color(0.7866587, 1.1481158, 1.1707069, 1)
+shader_parameter/albedo3_tip = Color(0.8, 0.94, 0.95, 1)
+shader_parameter/grass_bend_amount = 1.0
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.4
+shader_parameter/wind_direction = Vector3(0, 0, 1)
+shader_parameter/wind_noise = ExtResource("3_wind")
+shader_parameter/sway_back = 1.0
+shader_parameter/tip_start = 0.48
+shader_parameter/tip_brightness = 0.51
+shader_parameter/tip_curve = 1.0
+shader_parameter/tip_glow = 0.59
+shader_parameter/tip_glow_start = 0.64
+shader_parameter/tip_glow_threshold = 0.58
+shader_parameter/dither_pattern = 0
+shader_parameter/dither_pixel_size = 1.0
+shader_parameter/outline_mask = 1.0
+shader_parameter/pivot_shading = 1.0
+shader_parameter/normal_flatten = 1.0
