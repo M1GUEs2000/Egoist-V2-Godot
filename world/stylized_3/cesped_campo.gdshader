@@ -30,19 +30,6 @@ uniform vec3 wind_direction = vec3(0.0, 0.0, 1.0);
 uniform sampler2D wind_noise : filter_linear_mipmap;
 uniform float sway_back : hint_range(0.0, 1.0, 0.01) = 1.0;
 
-group_uniforms PlayerDisplacement;
-// El mismo contrato que `stylized_grass.gdshader`: StylizedGrass empuja `player_position` al material
-// una vez por frame, y el material decide que hace con eso. Este shader no lo declaraba, asi que el
-// sembrador venia escribiendo un uniform que no existia y el campo de la escena 3 era el unico
-// cesped del proyecto que el jugador atravesaba sin doblar una brizna.
-uniform vec3 player_position = vec3(100000.0);
-// Radio del circulo que abre el jugador, en metros.
-uniform float player_radius : hint_range(0.5, 10.0) = 1.4;
-// Que tan rapido cae el empuje hacia el borde del circulo. Alto = solo se mueve lo que pisa.
-uniform float player_falloff_power : hint_range(0.5, 6.0) = 2.0;
-// Cuantos metros se aparta la punta de la mata en el centro del circulo. 0 apaga el empuje.
-uniform float player_strength : hint_range(0.0, 2.0) = 0.65;
-
 group_uniforms PuntasPintado;
 uniform float tip_start : hint_range(0.0, 0.99, 0.01) = 0.64;
 uniform float tip_brightness : hint_range(0.0, 1.0, 0.01) = 0.3;
@@ -153,48 +140,20 @@ void vertex() {
 	float uv_mask = 1. - UV.y;
 	displace *= displace_ammount * uv_mask;
 
-	// Los ejes del billboard salen a una variable porque el empuje del jugador los necesita: se
-	// calcula en MUNDO (es una direccion del mundo: lejos del jugador) pero se suma a VERTEX, que
-	// despues de este bloque vive en el espacio de la CARTA. Sin proyectarlo contra estos ejes el
-	// cesped se apartaria hacia donde mira la camara y no hacia donde no esta el jugador.
-	vec3 bb_right = normalize(cross(vec3(0.0, 1.0, 0.0), MAIN_CAM_INV_VIEW_MATRIX[2].xyz));
-	vec3 bb_back = normalize(cross(MAIN_CAM_INV_VIEW_MATRIX[0].xyz, vec3(0.0, 1.0, 0.0)));
-	vec3 bb_scale = max(vec3(
-			length(MODEL_MATRIX[0].xyz),
-			length(MODEL_MATRIX[1].xyz),
-			length(MODEL_MATRIX[2].xyz)), vec3(0.001));
-
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
-			vec4(bb_right, 0.0),
+			vec4(normalize(cross(vec3(0.0, 1.0, 0.0), MAIN_CAM_INV_VIEW_MATRIX[2].xyz)), 0.0),
 			vec4(0.0, 1.0, 0.0, 0.0),
-			vec4(bb_back, 0.0),
+			vec4(normalize(cross(MAIN_CAM_INV_VIEW_MATRIX[0].xyz, vec3(0.0, 1.0, 0.0))), 0.0),
 			MODEL_MATRIX[3]);
 
 	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(
-			vec4(bb_scale.x, 0.0, 0.0, 0.0),
-			vec4(0.0, bb_scale.y, 0.0, 0.0),
-			vec4(0.0, 0.0, bb_scale.z, 0.0),
+			vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
+			vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+			vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
 			vec4(0.0, 0.0, 0.0, 1.0));
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 
 	VERTEX += displace.rgb;
-
-	// Empuje del jugador. Se mide desde el ORIGEN de la mata y no desde el vertice, para que el
-	// mechon entero se aparte junto en vez de deformarse por dentro, igual que la zona de color.
-	// La mascara vertical evita que el jugador peine el cesped desde un piso de arriba o de abajo.
-	vec2 to_tuft = tuft_origin.xz - player_position.xz;
-	float distance_to_player = length(to_tuft);
-	vec2 away = to_tuft / max(distance_to_player, 0.001);
-	float vertical_mask = 1.0 - smoothstep(0.6, 1.8, abs(player_position.y - tuft_origin.y));
-	float influence = pow(clamp(1.0 - distance_to_player / max(player_radius, 0.01), 0.0, 1.0),
-			player_falloff_power) * vertical_mask;
-	vec3 push = vec3(away.x, 0.0, away.y) * (influence * player_strength);
-	// Solo la punta se dobla: la base esta plantada. uv_mask ya es 1 en la punta y 0 en el piso.
-	float bend = uv_mask * uv_mask;
-	VERTEX.x += dot(push, bb_right) / bb_scale.x * bend;
-	VERTEX.z += dot(push, bb_back) / bb_scale.z * bend;
-	// Lo que se va de costado se agacha: una brizna que se aparta sin bajar parece estirarse.
-	VERTEX.y -= min(length(push) * 0.20 / bb_scale.y, VERTEX.y * 0.65) * bend;
 }
 
 void fragment() {
