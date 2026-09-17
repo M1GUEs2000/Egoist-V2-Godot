@@ -1,5 +1,11 @@
+@tool
 extends Node
 ## Dueño del mundo actual (ex WorldManager.cs). Autoload: WorldManager.
+##
+## Es @tool solo para existir dentro del editor: WorldMembership también lo es
+## y se conecta a `world_changed` en su _ready. Sin esto, un autoload normal no
+## corre en el editor y la conexión falla. No hace trabajo por frame — no tiene
+## _ready ni _process — así que estar vivo en el editor no cuesta nada.
 ##
 ## El switch NO es instantáneo en el espacio: sale una onda (scan) desde el origen del trigger que
 ## lo disparó y se expande. Cada WorldMembership se voltea recién cuando la onda lo alcanza, así que

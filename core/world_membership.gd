@@ -1,3 +1,4 @@
+@tool
 class_name WorldMembership extends Node
 ## Módulo componible (ex WorldMembership.cs): decide en qué mundo está activo el dueño
 ## (dónde aparece / es golpeable) y le da un eco abstracto si está en el otro mundo; sigue
@@ -43,6 +44,15 @@ const SMOKE_TUNING: Resource = preload("res://data/other_world_smoke_tuning.tres
 ## Un preload contra una carpeta ignorada no es un warning, es un error de PARSEO, y como este
 ## script es core el proyecto entero dejaba de arrancar -- ninguna escena, ni la main.
 const SMOKE_FLIPBOOK: Texture2D = preload("res://assets/textures/vfx/wispy_smoke_01_8x8.tga")
+
+## Corre la presencia del otro mundo DENTRO del editor. Apagado por defecto y
+## a propósito: este script es @tool, y con la vista previa prendida
+## `_set_shell_active()` escribe `material_override` sobre las mallas del dueño.
+## En un nodo generado esas mallas no tienen owner y no se guardan, pero en una
+## escena hecha a mano SÍ están en el .tscn — guardarla dejaría el material de
+## cáscara pegado ahí para siempre. Por eso se prende por nodo y no global: lo
+## usan 18 escenas del proyecto y ninguna tiene que enterarse de esto.
+@export var preview_in_editor := false
 
 @export var mode := Mode.FIXED
 @export var affiliation := World.Kind.LIVING
@@ -148,7 +158,16 @@ var _suppress_other_world_echo := false
 
 @onready var _target := get_parent() as Node3D
 
+## ¿Este nodo tiene que hacer algo ahora mismo? En el juego siempre; en el
+## editor solo con la vista previa prendida.
+func _corre() -> bool:
+	return not Engine.is_editor_hint() or preview_in_editor
+
+
 func _ready() -> void:
+	if not _corre():
+		set_process(false)
+		return
 	WorldManager.world_changed.connect(_on_world_changed)
 	_shift_left = shift_interval
 	call_deferred("_setup_other_world_echo")
@@ -164,6 +183,8 @@ func refresh() -> void:
 	_on_world_changed(WorldManager.current)
 
 func _process(delta: float) -> void:
+	if not _corre():
+		return
 	_update_other_world_echo(delta)
 	_update_local_burn(delta)
 	if mode != Mode.TIMED or shift_interval <= 0.0:
@@ -354,9 +375,15 @@ func _setup_other_world_echo() -> void:
 	if _target == null or not _target.is_inside_tree() or not other_world_echo_enabled:
 		return
 	var contour_radius := _infer_other_world_echo_shape()
-	var host := get_tree().current_scene
+	var host: Node = get_tree().current_scene
 	if host == null:
 		host = get_tree().root
+	if Engine.is_editor_hint():
+		# En el editor nada se mueve, así que la estela nunca nace y el motivo
+		# para colgar esto de la escena (no seguir al dueño) no aplica. Colgarlo
+		# del dueño evita meter dos nodos sueltos por membresía en la raíz: con
+		# 48 islas eso son 96 nodos tirados en el árbol de la escena.
+		host = _target
 	_setup_shell()
 	# Las copias de la estela quedan clavadas donde nacieron, asi que necesitan un host que NO
 	# siga al dueño (el ancla del humo si lo sigue).
