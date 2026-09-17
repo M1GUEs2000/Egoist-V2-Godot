@@ -211,20 +211,30 @@ func _guardar(cuerpo: Node3D) -> void:
 	# buscan por grupo, y un cuerpo guardado sigue siendo un `enemy` perfectamente válido para
 	# ellos. Sin esto se puede lockear a algo invisible a diez mil metros bajo el suelo.
 	cuerpo.remove_from_group("enemy")
+	# Acá sí se apagan las capas a mano, que es lo contrario de lo que hace `_revivir`: un cuerpo en
+	# el pool no está en ningún mundo, así que no hay membresía que consultar. Si el mundo cambia
+	# mientras duerme, EnemyBase le va a reponer sus capas desde la señal — inofensivo, porque
+	# quedó a diez mil metros bajo el suelo, y al despertar se recalcula igual.
 	if cuerpo is CollisionObject3D:
 		(cuerpo as CollisionObject3D).collision_layer = 0
 		(cuerpo as CollisionObject3D).collision_mask = 0
 
 
+## Saca un cuerpo del pool y lo pone en juego.
+##
+## NO toca las capas de colisión a propósito, y es lo que arregla que un enemigo del otro mundo
+## siguiera siendo sólido contra el jugador. De eso ya se ocupa `EnemyBase._on_membership_changed`,
+## que apaga `collision_layer` y deja el mask sólo en LAYER_WORLD para que el de afuera siga
+## chocando contra el piso mientras el jugador lo atraviesa. Acá se escribían las capas de "activo"
+## fijas, así que el cálculo correcto de la membresía vivía un instante y después lo pisábamos.
+##
+## La regla que queda: este nodo administra la PRESENCIA (si el cuerpo existe y procesa); quién es
+## sólido contra quién lo sigue decidiendo el mundo, como en cualquier otra escena.
 func _revivir(cuerpo: Node3D) -> void:
 	cuerpo.visible = true
 	cuerpo.process_mode = Node.PROCESS_MODE_INHERIT
 	if not cuerpo.is_in_group("enemy"):
 		cuerpo.add_to_group("enemy")
-	if cuerpo is CollisionObject3D:
-		# Las capas se reponen desde World, nunca a mano: es el contrato del proyecto.
-		(cuerpo as CollisionObject3D).collision_layer = World.LAYER_ENEMY
-		(cuerpo as CollisionObject3D).collision_mask = World.LAYER_WORLD | World.LAYER_PLAYER | World.LAYER_ENEMY
 
 
 ## Dos radios, no uno. Con un solo umbral, un enemigo parado en esa línea nace y muere cada pocos
@@ -269,8 +279,11 @@ func _actualizar_borde() -> void:
 
 func _despertar(r: SimulatedEnemy) -> void:
 	r.body = _libres.pop_back()
-	r.apply_to_body()
+	# El orden manda: primero se repone la presencia, y recién después `apply_to_body()`, que
+	# termina llamando al `refresh()` de la membresía. Así la última palabra sobre las capas de
+	# colisión la tiene el mundo y no este nodo.
 	_revivir(r.body)
+	r.apply_to_body()
 	_despiertos.append(r)
 	# Enterarse de la muerte por señal y no por polling. Hay que saberlo igual aunque el jugador
 	# nunca se aleje: un cuerpo muerto se destruye solo y el registro tiene que quedar marcado, o
