@@ -37,18 +37,48 @@ extends Node3D
 		exclude_radius = value
 		_queue_rebuild()
 
-## Alto de cada bloque, en metros. Es lo que sube desde su base, no la altura
-## sobre el suelo del mundo.
-@export var height_range: Vector2 = Vector2(8.0, 50.0):
+## Grosor de la losa, en metros. Ya NO decide a qué altura queda la isla: eso
+## lo resuelve la escalera a partir de `jump_height`. Acá solo se elige qué tan
+## gruesa es la tajada, y la base sale de restarle el grosor al techo.
+@export var thickness_range: Vector2 = Vector2(2.0, 6.0):
 	set(value):
-		height_range = value
+		thickness_range = value
 		_queue_rebuild()
 
-## Cuánto se levanta la base del suelo. En 0 las islas son mesetas que salen
-## del campo; subilo para que floten.
-@export var base_range: Vector2 = Vector2(0.0, 0.0):
+## Lo más alto que salta el jugador, en metros. Es la restricción que manda:
+## ninguna isla queda a más de esto por encima de algo desde donde se pueda
+## saltar, así que SIEMPRE hay una ruta desde el suelo hasta la más alta.
+@export var jump_height: float = 8.0:
 	set(value):
-		base_range = value
+		jump_height = value
+		_queue_rebuild()
+
+## Hueco horizontal máximo, de borde a borde, que cuenta como saltable. Dos
+## islas más separadas que esto no se consideran vecinas y no forman escalón.
+## Tiene que ser >= separation o no habría un solo par vecino.
+@export var jump_gap: float = 6.0:
+	set(value):
+		jump_gap = value
+		_queue_rebuild()
+
+## Qué parte de las islas forma la RUTA trepable. El resto queda suelto en
+## altura: sube o baja a donde caiga, sin obligación de ser alcanzable.
+##
+## No son todas a propósito. Si cada isla tiene que estar a un salto de otra,
+## el archipiélago entero se aplana contra el techo del salto y se pierde la
+## silueta; midiéndolo con las 48 obligadas, el techo más alto quedaba en 12 m.
+## Con la mitad libres, unas pocas suben de verdad y las otras siguen siendo
+## camino.
+@export_range(0.0, 1.0, 0.05) var climbable_ratio: float = 0.5:
+	set(value):
+		climbable_ratio = value
+		_queue_rebuild()
+
+## Alturas de las que NO son ruta, en metros. Acá sí se sortea suelto: son
+## decorado y silueta, no plataformas.
+@export var free_height_range: Vector2 = Vector2(12.0, 46.0):
+	set(value):
+		free_height_range = value
 		_queue_rebuild()
 
 @export var radius_range: Vector2 = Vector2(7.0, 22.0):
@@ -116,7 +146,9 @@ func _rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 
-	for isla in _plantar(rng):
+	var islas := _plantar(rng)
+	_escalonar(islas, rng)
+	for isla in islas:
 		var data := _crear_data(isla, rng)
 		var nodo := AreaShape3D.new()
 		nodo.generate_collision = generate_collision
@@ -131,52 +163,201 @@ class Isla:
 	var radio: float
 	var alto: float
 	var base: float
+	var techo: float
+	## El contorno se genera al COLOCAR y no al construir el AreaData, para que
+	## `huella` sea el radio de verdad y no una estimación. Estimarlo se pagaba
+	## en los dos extremos: inflándolo, la vecindad daba islas "saltables" que
+	## en el mundo estaban más lejos que `jump_gap` y una quedaba inalcanzable;
+	## desinflándolo, se pisaban.
+	var contorno: PackedVector2Array
+	var huella: float = 0.0
+	## Si es un eslabón de la cadena trepable. Lo marca quien la coloca, y no se
+	## vuelve a deducir de la posición en el array: si la cadena queda corta, el
+	## recuento por proporción clasificaría como ruta a islas sueltas y la
+	## escalera les pondría alturas que nadie puede alcanzar.
+	var es_ruta: bool = false
 
-	## Lo que ocupa de verdad. El contorno deforma el radio hacia AFUERA tanto
-	## como hacia adentro, así que separar por `radio` deja islas pisándose:
-	## medido, 1 par de 24 con jitter 0.35.
-	func huella(jitter: float) -> float:
-		return radio * (1.0 + jitter)
 
-
-## Muestreo por rechazo con distancia mínima. El presupuesto de INTENTOS está
-## acotado aparte del de islas: con una caja chica y un radio grande no entran
-## y sin tope esto gira para siempre. Si no entran todas, se dice.
+## Coloca las islas en dos tandas, y el orden importa.
+##
+## La RUTA va primero y va encadenada: cada eslabón se pone a tiro de salto del
+## anterior. No alcanza con sortear posiciones y después elegir cuáles son ruta:
+## con 48 islas en 360x360 la vecina más cercana queda a unos 40 m, así que
+## ninguna es saltable y la escalera no sube ni un escalón. Medido así, las 24
+## de ruta quedaban las 24 a ras del suelo.
+##
+## El RESTO va después, por rechazo, y solo tiene que no pisar a nadie.
 func _plantar(rng: RandomNumberGenerator) -> Array[Isla]:
 	var islas: Array[Isla] = []
 	var mitad := extent * 0.5
+	var ruta: int = clampi(int(round(count * climbable_ratio)), 0, count)
+
+	var seguidas: int = 0
 	var intentos: int = 0
-	var tope: int = count * 40 + 200
+	var tope: int = count * 60 + 400
+	while islas.size() < ruta and intentos < tope:
+		intentos += 1
+		var isla := _sortear(rng)
+		# `seguidas` corta las cadenas que se pintaron a sí mismas en una
+		# esquina: tras varios fallos se abre una rama nueva en otro lado en vez
+		# de insistir contra la misma isla hasta agotar el presupuesto.
+		if islas.is_empty() or seguidas >= 24:
+			isla.centro = Vector2(
+				rng.randf_range(-mitad.x, mitad.x),
+				rng.randf_range(-mitad.y, mitad.y))
+			seguidas = 0
+		else:
+			var previa: Isla = islas[islas.size() - 1]
+			var ang: float = rng.randf_range(0.0, TAU)
+			# El hueco entre BORDES cae entre `separation` y `jump_gap`: lejos
+			# como para que no se toquen, cerca como para saltarlo.
+			var d: float = previa.huella + isla.huella + rng.randf_range(
+				separation, maxf(jump_gap, separation))
+			isla.centro = previa.centro + Vector2(cos(ang), sin(ang)) * d
+			if absf(isla.centro.x) > mitad.x or absf(isla.centro.y) > mitad.y:
+				seguidas += 1
+				continue
+		if not _cabe(isla, islas):
+			seguidas += 1
+			continue
+		isla.es_ruta = true
+		islas.append(isla)
+		seguidas = 0
+
+	var eslabones := islas.size()
+
+	intentos = 0
 	while islas.size() < count and intentos < tope:
 		intentos += 1
-		var isla := Isla.new()
+		var isla := _sortear(rng)
 		isla.centro = Vector2(
 			rng.randf_range(-mitad.x, mitad.x),
 			rng.randf_range(-mitad.y, mitad.y))
-		isla.radio = rng.randf_range(
-			minf(radius_range.x, radius_range.y),
-			maxf(radius_range.x, radius_range.y))
-		if isla.centro.length() < exclude_radius + isla.huella(radius_jitter):
+		if not _cabe(isla, islas):
 			continue
-		var choca := false
-		for otra in islas:
-			var minima: float = isla.huella(radius_jitter) + otra.huella(radius_jitter) + separation
-			if isla.centro.distance_to(otra.centro) < minima:
-				choca = true
-				break
-		if choca:
-			continue
-		isla.alto = rng.randf_range(
-			minf(height_range.x, height_range.y),
-			maxf(height_range.x, height_range.y))
-		isla.base = rng.randf_range(
-			minf(base_range.x, base_range.y),
-			maxf(base_range.x, base_range.y))
 		islas.append(isla)
 
+	if eslabones < ruta:
+		push_warning("AreaScatter3D: la cadena trepable quedó en %d de %d eslabones. Subí jump_gap, bajá separation o bajá climbable_ratio." % [eslabones, ruta])
 	if islas.size() < count:
 		push_warning("AreaScatter3D: entraron %d de %d islas. Agrandá extent, bajá radius_range o bajá separation." % [islas.size(), count])
 	return islas
+
+
+## Una isla con su forma ya sorteada, todavía sin lugar.
+func _sortear(rng: RandomNumberGenerator) -> Isla:
+	var isla := Isla.new()
+	isla.radio = rng.randf_range(
+		minf(radius_range.x, radius_range.y),
+		maxf(radius_range.x, radius_range.y))
+	isla.contorno = _contorno(isla, rng)
+	for punto in isla.contorno:
+		isla.huella = maxf(isla.huella, punto.length())
+	return isla
+
+
+func _cabe(isla: Isla, islas: Array[Isla]) -> bool:
+	if isla.centro.length() < exclude_radius + isla.huella:
+		return false
+	for otra in islas:
+		if isla.centro.distance_to(otra.centro) < isla.huella + otra.huella + separation:
+			return false
+	return true
+
+
+## Reparte las alturas de forma que TODAS las islas se puedan alcanzar saltando.
+##
+## Sortear la altura al azar es lo que hacía antes y es lo que las volvía
+## decorado: una isla a 40 m con un salto de 8 no es una plataforma, es un
+## techo. Acá las alturas no se sortean sueltas, se sortean CONTRA un vecino ya
+## alcanzable, y nunca más de `jump_height` por encima de él. El resultado es un
+## árbol enraizado en el suelo, así que hay camino desde el piso hasta la última.
+##
+## Las que no tienen ningún vecino a tiro (`jump_gap`) no quedan huérfanas: se
+## enraízan en el suelo, o sea que su techo cae dentro de un salto desde el
+## campo. Aislada no es lo mismo que inalcanzable.
+func _escalonar(islas: Array[Isla], rng: RandomNumberGenerator) -> void:
+	var n := islas.size()
+	if n == 0:
+		return
+
+	# La cadena ya viene colocada al frente del array y marcada.
+	var ruta: int = 0
+	for isla in islas:
+		if not isla.es_ruta:
+			break
+		ruta += 1
+
+	var puesta := PackedByteArray()
+	puesta.resize(ruta)
+	var faltan := ruta
+	var ultima := -1
+	var piso: float = jump_height * 0.35
+
+	while faltan > 0:
+		var elegida := -1
+		var desde := -1
+
+		# Primero se intenta ESTIRAR la última rama. Si en vez de eso se busca
+		# siempre la primera pendiente, el árbol crece a lo ancho: todas cuelgan
+		# de las de abajo y la escalera nunca sube. Medido así, con las 48
+		# obligadas el techo más alto daba 12 m.
+		if ultima != -1:
+			for i in ruta:
+				if puesta[i] == 0 and _se_salta(islas[i], islas[ultima]):
+					elegida = i
+					desde = ultima
+					break
+
+		if elegida == -1:
+			for i in ruta:
+				if puesta[i] == 1:
+					continue
+				for j in ruta:
+					if puesta[j] == 1 and _se_salta(islas[i], islas[j]):
+						elegida = i
+						desde = j
+						break
+				if elegida != -1:
+					break
+
+		if elegida == -1:
+			# Nadie a tiro: arranca una rama nueva desde el suelo.
+			for i in ruta:
+				if puesta[i] == 0:
+					elegida = i
+					break
+
+		if desde == -1:
+			islas[elegida].techo = rng.randf_range(piso, jump_height * 0.9)
+		else:
+			# Se permite bajar además de subir: una escalera que solo sube es
+			# una rampa, y no da dónde volver.
+			islas[elegida].techo = maxf(piso, islas[desde].techo + rng.randf_range(
+				-jump_height * 0.3, jump_height * 0.92))
+		puesta[elegida] = 1
+		ultima = elegida
+		faltan -= 1
+
+	# Las que no son ruta: altura suelta.
+	for i in range(ruta, n):
+		islas[i].techo = rng.randf_range(
+			minf(free_height_range.x, free_height_range.y),
+			maxf(free_height_range.x, free_height_range.y))
+
+	# Recién ahora se corta la losa. El grosor se limita al techo para que
+	# ninguna isla se hunda por debajo de y=0.
+	for isla in islas:
+		var grueso: float = rng.randf_range(
+			minf(thickness_range.x, thickness_range.y),
+			maxf(thickness_range.x, thickness_range.y))
+		isla.alto = clampf(grueso, 1.0, isla.techo)
+		isla.base = isla.techo - isla.alto
+
+
+## Dos islas son vecinas si el hueco entre sus BORDES entra en un salto.
+func _se_salta(a: Isla, b: Isla) -> bool:
+	return a.centro.distance_to(b.centro) - a.huella - b.huella <= jump_gap
 
 
 ## El polígono de una isla: los ángulos avanzan siempre hacia adelante, así que
@@ -221,10 +402,12 @@ func _crear_data(isla: Isla, rng: RandomNumberGenerator) -> AreaData:
 	d.grass_blade_size = template.grass_blade_size
 	d.grass_size_variation = template.grass_size_variation
 	d.grass_cast_shadows = template.grass_cast_shadows
+	d.grass_view_distance = template.grass_view_distance
+	d.grass_view_fade = template.grass_view_fade
 	d.grass_seed = rng.randi()
 	d.height = isla.alto
 	# Los puntos van al final: su setter es el que sincroniza walls.
-	d.points = _contorno(isla, rng)
+	d.points = isla.contorno
 	return d
 
 

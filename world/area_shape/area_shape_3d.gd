@@ -166,6 +166,15 @@ func _sow_grass() -> void:
 	_grass.multimesh = mm
 	_grass.material_override = data.grass_material
 	_grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if data.grass_cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# El mismo corte por distancia que usa StylizedGrass en cada sector. Sin
+	# esto el césped de una isla a 300 m se sigue mandando a dibujar, y el del
+	# campo no: el mismo pasto se comportaría distinto según dónde esté.
+	if data.grass_view_distance > 0.0:
+		_grass.visibility_range_end = data.grass_view_distance
+		_grass.visibility_range_end_margin = data.grass_view_fade
+		_grass.visibility_range_fade_mode = (
+			GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if data.grass_view_fade > 0.0
+			else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED)
 	add_child(_grass, false, Node.INTERNAL_MODE_FRONT)
 
 

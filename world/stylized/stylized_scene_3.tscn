@@ -378,6 +378,5 @@ script = ExtResource("56_fmdk8")
 template = ExtResource("55_0246r")
 count = 48
 extent = Vector2(360, 360)
-base_range = Vector2(6, 18)
 radius_range = Vector2(4, 12)
 separation = 3.0

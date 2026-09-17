@@ -193,6 +193,28 @@ extends Resource
 		grass_cast_shadows = value
 		emit_changed()
 
+## Distancia a la que el césped de la tapa deja de dibujarse, en metros. 0 lo
+## apaga. Los valores por defecto son los MISMOS que los del campo en
+## stylized_scene_3 (70 con fade de 30) a propósito: es el mismo césped, así
+## que tiene que desaparecer a la misma distancia. Si uno se corta a 70 y el
+## otro no, se ve el borde.
+##
+## No es streaming: las matas de una isla lejana siguen existiendo, solo que no
+## se dibujan. StylizedGrass además RECICLA sectores alrededor del jugador, y
+## eso acá no hace falta: una isla de 12 m de radio ya es más chica que un
+## sector suyo, y hay 48, no un mundo entero.
+@export_range(0.0, 400.0, 5.0) var grass_view_distance: float = 70.0:
+	set(value):
+		grass_view_distance = value
+		emit_changed()
+
+## Metros de desvanecido antes del corte, para que la isla no parpadee al
+## cruzar el umbral.
+@export_range(0.0, 80.0, 1.0) var grass_view_fade: float = 30.0:
+	set(value):
+		grass_view_fade = value
+		emit_changed()
+
 
 ## Altura a la que termina el césped en un punto del perímetro. Depende solo de
 ## la posición, para que el borde cierre entre segmentos vecinos.
