@@ -39,6 +39,18 @@ extends Resource
 ## celdas por frame de GridMapWorldBurn.
 @export_range(1, 120) var sim_batches := 20
 
+@export_group("Vida por perfil")
+## Aguante de un agresivo. Es el que busca pelea, así que es el que más necesita sobrevivirla: si
+## el cazador tuviera la vida del que huye, el ecosistema se quedaría sin cazadores en dos vueltas
+## y el mundo se congelaría solo.
+@export var health_aggressive := 140.0
+
+## Aguante de un reactivo. No busca pelea pero la devuelve, así que vive entre los dos extremos.
+@export var health_reactive := 100.0
+
+## Aguante de un pasivo. Es la presa: el que baja el número del mundo cuando nadie mira.
+@export var health_passive := 60.0
+
 @export_group("La vida lejos")
 ## Velocidad de un enemigo simulado, en m/s. Más lento que el real a propósito: un cuerpo esquiva,
 ## trepa y se traba, y el registro va en línea recta. Si van a la misma velocidad, el mundo lejano

@@ -25,7 +25,20 @@ signal enemy_died_offscreen(registro: SimulatedEnemy)
 ## el registro (hostilidad, salud), no en escenas distintas, para que un solo pool sirva a todos.
 @export var enemy_scene: PackedScene
 
-@export_range(0, 5000) var count: int = 250
+## La composición de la población, por hostilidad. El total es la suma de las tres.
+##
+## Van acá y no en el `.tres` a propósito: cuántos bichos de cada tipo hay es una decisión de ESTA
+## escena (un campo abierto de prueba no se puebla como un castillo), mientras que cuánto aguanta
+## cada perfil es feel y vive en el tuning compartido.
+##
+## Cada perfil se reparte por mitades exactas entre los dos mundos, no al azar: sorteándolo, una
+## semilla cualquiera deja 60 de un lado y 40 del otro y "mitad y mitad" deja de ser cierto sin que
+## nada avise. Es la misma razón por la que AreaScatter3D corta las islas por la mitad del array.
+@export_range(0, 5000) var count_aggressive: int = 100
+
+@export_range(0, 5000) var count_reactive: int = 50
+
+@export_range(0, 5000) var count_passive: int = 100
 
 ## La caja del plano XZ donde nace la población, centrada en este nodo.
 @export var extent := Vector2(360.0, 360.0)
@@ -101,6 +114,25 @@ func despiertos() -> int:
 	return _despiertos.size()
 
 
+## Censo por perfil y por mundo: {hostilidad: {"vivos": n, "vivo": n, "muerto": n}}. Es la forma de
+## ver qué le está pasando al ecosistema sin tener que ir a mirarlo.
+func censo() -> Dictionary:
+	var out := {}
+	for r in _registros:
+		if not out.has(r.hostility):
+			out[r.hostility] = {"vivos": 0, "muertos": 0, "en_vivo": 0, "en_muerto": 0}
+		var fila: Dictionary = out[r.hostility]
+		if r.dead:
+			fila["muertos"] += 1
+			continue
+		fila["vivos"] += 1
+		if r.world == World.Kind.LIVING:
+			fila["en_vivo"] += 1
+		else:
+			fila["en_muerto"] += 1
+	return out
+
+
 func _poblar() -> void:
 	if tuning == null:
 		push_warning("EcosystemWorld: falta tuning. Asignale res://data/ecosystem_tuning.tres.")
@@ -110,8 +142,28 @@ func _poblar() -> void:
 		return
 
 	_rng.seed = population_seed
+	_sembrar_perfil(EnemyBase.Hostility.AGGRESSIVE, count_aggressive, tuning.health_aggressive)
+	_sembrar_perfil(EnemyBase.Hostility.REACTIVE, count_reactive, tuning.health_reactive)
+	_sembrar_perfil(EnemyBase.Hostility.PASSIVE, count_passive, tuning.health_passive)
+
+	_llenar_pool()
+	# Primer índice: sin esto la grilla está vacía hasta que termine la primera vuelta de
+	# simulación, y durante ese segundo el jugador puede caminar entre enemigos que no despiertan.
+	_reindexar()
+	if tuning.log_events:
+		print("EcosystemWorld: %d registros, pool de %d cuerpos." % [_registros.size(), _libres.size()])
+
+
+## Siembra una camada de un perfil, mitad en cada mundo.
+##
+## El reparto va por el índice DE ESTA camada (`n % 2`) y no por el id global, para que cada perfil
+## quede partido exacto por su cuenta: con un contador global, una camada impar corre el paso y el
+## siguiente perfil arranca del lado equivocado, así que los pasivos podrían terminar 60/40 aunque
+## el total diera 125 y 125.
+func _sembrar_perfil(hostilidad: int, cuantos: int, vida: float) -> void:
 	var mitad := extent * 0.5
-	for i in count:
+	var puestos := 0
+	for n in cuantos:
 		var p := Vector2.ZERO
 		# Unos pocos intentos para respetar el radio despejado; si no entra, se descarta. No hace
 		# falta el rechazo fino del sembrador de cuerpos: dos registros pueden compartir metro
@@ -124,23 +176,16 @@ func _poblar() -> void:
 			continue
 
 		var r := SimulatedEnemy.new()
-		r.id = i
+		r.id = _registros.size()
 		r.position = global_position + Vector3(p.x, 0.0, p.y)
-		r.max_health = 100.0
-		r.health = r.max_health
-		r.hostility = EnemyBase.Hostility.AGGRESSIVE
-		# Mitad y mitad entre los dos mundos, igual que el reparto de las islas.
-		r.world = World.Kind.LIVING if i % 2 == 0 else World.Kind.DEAD
+		r.max_health = vida
+		r.health = vida
+		r.hostility = hostilidad
+		r.world = World.Kind.LIVING if puestos % 2 == 0 else World.Kind.DEAD
 		r.intent = EnemyAIBlackboard.IntentKind.MOVE_TO
 		r.intent_point = _destino_cerca(r.position)
 		_registros.append(r)
-
-	_llenar_pool()
-	# Primer índice: sin esto la grilla está vacía hasta que termine la primera vuelta de
-	# simulación, y durante ese segundo el jugador puede caminar entre enemigos que no despiertan.
-	_reindexar()
-	if tuning.log_events:
-		print("EcosystemWorld: %d registros, pool de %d cuerpos." % [_registros.size(), _libres.size()])
+		puestos += 1
 
 
 ## El pool se llena UNA vez y los cuerpos se reciclan para siempre.
@@ -369,7 +414,9 @@ func _caminar(r: SimulatedEnemy, destino: Vector3, dt: float) -> void:
 ##
 ## Sólo mira hacia adelante en el array para no resolver el mismo par dos veces por vuelta.
 func _resolver_encuentro(r: SimulatedEnemy) -> void:
-	if r.hostility == EnemyBase.Hostility.PASSIVE:
+	# Sólo los que buscan pelea la empiezan. Un reactivo cruzarse con otro no pasa nada: los dos
+	# siguen de largo, que es lo que los hace distintos de un agresivo.
+	if not _busca_pelea(r.hostility):
 		return
 	# Sólo su propia celda. El alcance de pelea (2.5 m) es mucho menor que la celda (20 m), así que
 	# mirar las vecinas sólo agregaría trabajo para encontrar casi siempre lo mismo; lo que se
@@ -387,8 +434,22 @@ func _resolver_encuentro(r: SimulatedEnemy) -> void:
 		if r.position.distance_to(otro.position) > tuning.sim_fight_range:
 			continue
 		_golpear(r, otro)
-		_golpear(otro, r)
+		# El pasivo NO devuelve: es presa, y esa asimetría es lo que hace que la población baje
+		# sola. Si todos pegaran igual, los números se cancelarían y el mundo quedaría en empate.
+		if _devuelve_golpe(otro.hostility):
+			_golpear(otro, r)
 		return
+
+
+## Quién sale a cazar. Es la misma lectura de `Hostility` que usa el enemigo real: el agresivo
+## busca, el reactivo espera, el pasivo huye de nada.
+func _busca_pelea(hostilidad: int) -> bool:
+	return hostilidad == EnemyBase.Hostility.AGGRESSIVE or hostilidad == EnemyBase.Hostility.ULTRA_AGGRESSIVE
+
+
+## Quién contesta cuando le pegan. Todos menos el pasivo.
+func _devuelve_golpe(hostilidad: int) -> bool:
+	return hostilidad != EnemyBase.Hostility.PASSIVE
 
 
 func _celda_de(p: Vector3) -> Vector2i:
@@ -434,7 +495,7 @@ func _golpear(atacante: SimulatedEnemy, victima: SimulatedEnemy) -> void:
 ## 3600 m², donde caen unos 7, la mitad del otro mundo. Sigue sin depender de la población: lo que
 ## se recorre es la densidad local, no los 250.
 func _elegir_destino(r: SimulatedEnemy) -> Vector3:
-	if r.hostility == EnemyBase.Hostility.PASSIVE:
+	if not _busca_pelea(r.hostility):
 		return _destino_cerca(r.position)
 	var base := _celda_de(r.position)
 	var mejor: SimulatedEnemy = null
