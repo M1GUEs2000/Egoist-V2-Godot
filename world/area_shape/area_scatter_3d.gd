@@ -114,6 +114,27 @@ extends Node3D
 		generate_collision = value
 		_queue_rebuild()
 
+## Reparte las islas entre los dos mundos y les cuelga un WorldMembership, que
+## es lo que les da la lectura del otro mundo: la cáscara que late y el humo
+## alrededor del contorno.
+##
+## El reparto es por MITADES del array, no alternado ni sorteado, y las dos
+## cosas están medidas:
+##
+##  - Sorteándolo, una semilla cualquiera deja 30 de un lado y 18 del otro, y
+##    "la mitad y la mitad" deja de ser cierto sin que nada avise.
+##  - Alternando isla por isla, dentro de un mundo falta un escalón de cada dos
+##    y la ruta trepable se muere: medido, 1 de 24 alcanzable en el mundo vivo
+##    y 0 de 24 en el muerto, contra 25 de 48 con todas sólidas.
+##
+## Como la cadena trepable ocupa el frente del array, cortar por la mitad la
+## deja entera de un lado. Con climbable_ratio = 0.5 sale clavado: la ruta
+## completa en un mundo, las sueltas en el otro, 24 y 24.
+@export var world_split: bool = true:
+	set(value):
+		world_split = value
+		_queue_rebuild()
+
 
 var _pending: bool = false
 
@@ -148,13 +169,19 @@ func _rebuild() -> void:
 
 	var islas := _plantar(rng)
 	_escalonar(islas, rng)
-	for isla in islas:
+	for i in islas.size():
+		var isla := islas[i]
 		var data := _crear_data(isla, rng)
 		var nodo := AreaShape3D.new()
 		nodo.generate_collision = generate_collision
 		nodo.position = Vector3(isla.centro.x, isla.base, isla.centro.y)
 		nodo.data = data
-		add_child(nodo, false, Node.INTERNAL_MODE_FRONT)
+		# Sin owner: por eso no se guarda en el .tscn. Ya no es hijo interno
+		# porque los internos son invisibles para find_children(), que es como
+		# WorldMembership junta las mallas del dueño.
+		add_child(nodo)
+		if world_split:
+			nodo.add_child(_membresia(i, islas.size()))
 
 
 ## Un lugar donde va a ir una isla, antes de tener forma.
@@ -413,9 +440,26 @@ func _crear_data(isla: Isla, rng: RandomNumberGenerator) -> AreaData:
 
 ## Barre por árbol y no por referencia: si se recarga el @tool script las
 ## referencias se pierden pero los hijos siguen ahí, y las islas se apilarían.
+## `owner == null` es la marca de lo generado; lo que puso alguien a mano tiene
+## owner y no se toca.
 func _clear() -> void:
-	var internos: int = get_child_count(true) - get_child_count(false)
-	var kids := get_children(true)
-	for i in internos:
-		if is_instance_valid(kids[i]):
-			kids[i].free()
+	for kid in get_children():
+		if kid.owner == null and is_instance_valid(kid):
+			kid.free()
+
+
+## El componente que pone a la isla en un mundo y le da el eco del otro.
+##
+## WorldMembership NO es @tool, así que en el editor queda inerte: el humo y la
+## cáscara se ven al correr el juego, no en el viewport. Se cuelga igual en el
+## editor para que el nodo exista y la isla arranque en su mundo desde el
+## primer frame.
+func _membresia(indice: int, total: int) -> WorldMembership:
+	var wm := WorldMembership.new()
+	wm.name = "Membresia"
+	wm.mode = WorldMembership.Mode.FIXED
+	# Mitad y mitad exactas, con la cadena entera del mismo lado. Cortar por
+	# `total / 2` da el reparto parejo aunque climbable_ratio no sea 0.5.
+	wm.affiliation = World.Kind.LIVING if indice < total / 2 else World.Kind.DEAD
+	wm.other_world_echo_enabled = true
+	return wm

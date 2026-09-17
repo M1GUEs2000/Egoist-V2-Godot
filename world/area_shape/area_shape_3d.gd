@@ -59,11 +59,11 @@ func rebuild() -> void:
 
 	_mesh_instance = MeshInstance3D.new()
 	_mesh_instance.mesh = mesh
-	add_child(_mesh_instance, false, Node.INTERNAL_MODE_FRONT)
+	add_child(_mesh_instance)
 
 	if generate_collision:
 		_body = AreaMeshBuilder.build_collision(mesh)
-		add_child(_body, false, Node.INTERNAL_MODE_FRONT)
+		add_child(_body)
 
 	_sow_grass()
 
@@ -175,7 +175,7 @@ func _sow_grass() -> void:
 		_grass.visibility_range_fade_mode = (
 			GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if data.grass_view_fade > 0.0
 			else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED)
-	add_child(_grass, false, Node.INTERNAL_MODE_FRONT)
+	add_child(_grass)
 
 
 ## La carta del atlas, idéntica a la de StylizedGrass._build_card().
@@ -210,16 +210,22 @@ func _clear() -> void:
 	# encima, así que terminás con geometría vieja y nueva superpuestas sin
 	# ninguna pista de por qué.
 	#
-	# Los hijos internos FRONT son siempre los primeros de get_children(true), y
-	# son los únicos que crea este nodo, así que barrerlos es seguro: nada de lo
-	# que ponga el usuario a mano vive ahí.
-	var internal_count: int = get_child_count(true) - get_child_count(false)
-	var kids := get_children(true)
-	for i in internal_count:
-		# free() y no queue_free(): queue_free() dentro del editor puede
-		# crashearlo, y acá además necesitamos que el nodo se vaya ya mismo.
-		if is_instance_valid(kids[i]):
-			kids[i].free()
+	# Se barre por `owner == null`, que es la marca de lo generado: a los hijos
+	# que crea este nodo nunca se les pone owner, y por eso no se guardan en el
+	# .tscn. Lo que ponga alguien a mano SÍ tiene owner (la raíz de la escena) y
+	# no se toca.
+	#
+	# Antes estos hijos eran INTERNAL_MODE_FRONT. Se dejó de usar porque los
+	# hijos internos no aparecen en `get_children()` ni en `find_children()`, y
+	# WorldMembership junta las mallas del dueño justamente con find_children:
+	# una isla con hijos internos no tenía ni cáscara ni humo del otro mundo.
+	# De regalo, los internos tampoco aportan AABB, así que el editor encuadraba
+	# este nodo como una caja de 1x1x1 y no había forma de mirarlo de cerca.
+	for kid in get_children():
+		if kid.owner == null and is_instance_valid(kid):
+			# free() y no queue_free(): queue_free() dentro del editor puede
+			# crashearlo, y acá además necesitamos que el nodo se vaya ya mismo.
+			kid.free()
 	_mesh_instance = null
 	_body = null
 	_grass = null
