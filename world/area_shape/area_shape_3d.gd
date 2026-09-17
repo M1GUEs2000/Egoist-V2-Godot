@@ -37,6 +37,15 @@ extends Node3D
 const CARD_SIZE := Vector2(0.40, 0.60)
 const VARIANT_ROW: Array[int] = [2, 1, 0, 3]
 
+## La marca de lo generado por este nodo, y lo único que `_clear()` barre.
+##
+## Antes la marca era `owner == null`, que es cierto de la malla generada pero TAMBIÉN de cualquier
+## otra cosa que alguien le cuelgue por código — y AreaScatter3D le cuelga a cada isla su
+## `WorldMembership`, que nace sin owner por la misma razón. Con aquella regla, tocar un export
+## disparaba `rebuild()` y la isla se comía su propia membresía: volvía a existir en los dos
+## mundos, sin una sola línea en la consola.
+const GENERATED := &"area_shape_generated"
+
 var _mesh_instance: MeshInstance3D
 var _body: StaticBody3D
 var _grass: MultiMeshInstance3D
@@ -59,11 +68,11 @@ func rebuild() -> void:
 
 	_mesh_instance = MeshInstance3D.new()
 	_mesh_instance.mesh = mesh
-	add_child(_mesh_instance)
+	_adoptar(_mesh_instance)
 
 	if generate_collision:
 		_body = AreaMeshBuilder.build_collision(mesh)
-		add_child(_body)
+		_adoptar(_body)
 
 	_sow_grass()
 
@@ -175,7 +184,14 @@ func _sow_grass() -> void:
 		_grass.visibility_range_fade_mode = (
 			GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if data.grass_view_fade > 0.0
 			else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED)
-	add_child(_grass)
+	_adoptar(_grass)
+
+
+## Cuelga un hijo generado: sin `owner` (por eso no se guarda en el .tscn) y con la marca que lo
+## hace elegible para el próximo `_clear()`.
+func _adoptar(kid: Node) -> void:
+	kid.set_meta(GENERATED, true)
+	add_child(kid)
 
 
 ## La carta del atlas, idéntica a la de StylizedGrass._build_card().
@@ -210,10 +226,10 @@ func _clear() -> void:
 	# encima, así que terminás con geometría vieja y nueva superpuestas sin
 	# ninguna pista de por qué.
 	#
-	# Se barre por `owner == null`, que es la marca de lo generado: a los hijos
-	# que crea este nodo nunca se les pone owner, y por eso no se guardan en el
-	# .tscn. Lo que ponga alguien a mano SÍ tiene owner (la raíz de la escena) y
-	# no se toca.
+	# Se barre por la meta GENERATED y no por `owner == null`: ver el comentario
+	# de esa constante. Lo que ponga alguien a mano (que tiene owner) y lo que le
+	# cuelgue otro script por código (que no lo tiene, como el WorldMembership de
+	# AreaScatter3D) quedan los dos afuera.
 	#
 	# Antes estos hijos eran INTERNAL_MODE_FRONT. Se dejó de usar porque los
 	# hijos internos no aparecen en `get_children()` ni en `find_children()`, y
@@ -222,7 +238,7 @@ func _clear() -> void:
 	# De regalo, los internos tampoco aportan AABB, así que el editor encuadraba
 	# este nodo como una caja de 1x1x1 y no había forma de mirarlo de cerca.
 	for kid in get_children():
-		if kid.owner == null and is_instance_valid(kid):
+		if kid.has_meta(GENERATED) and is_instance_valid(kid):
 			# free() y no queue_free(): queue_free() dentro del editor puede
 			# crashearlo, y acá además necesitamos que el nodo se vaya ya mismo.
 			kid.free()

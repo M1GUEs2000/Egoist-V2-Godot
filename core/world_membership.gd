@@ -650,9 +650,27 @@ func _apply_visibility() -> void:
 	# contorno encendido (ver _set_shell_active). Solo se esconde de verdad si el eco esta apagado,
 	# porque ahi no hay cascara que mostrar y dejarlo solido lo confundiria con algo golpeable.
 	_target.visible = is_active or other_world_echo_enabled
+	# El pasto de una pieza generada es un MultiMeshInstance3D, que NO es un MeshInstance3D sino su
+	# hermano: la cáscara lo ignora entero (_setup_shell junta MeshInstance3D y nada más), así que
+	# el césped de una isla fuera de mundo se quedaba opaco y sólido encima del fantasma. No se le
+	# arma cáscara propia — other_world_shell.gdshader no está escrito para el billboard del pasto:
+	# se esconde y el contorno de la roca es el único dato.
+	for node in _target.find_children("*", "MultiMeshInstance3D", true, false):
+		(node as MultiMeshInstance3D).visible = is_active
 	# ponytail: no tocamos la colisión de un CharacterBody3D — perdería el movimiento
 	# (mismo guard que con el CharacterController en v1). Los que se ocultan no son agentes.
 	if _target is CharacterBody3D:
 		return
-	for shape in _target.find_children("*", "CollisionShape3D", false):
+	# `recursive = true, owned = false`, los dos a propósito y los dos costaron un bug.
+	#
+	# Acá había un solo `false`, que caía en `recursive` y dejaba `owned` en su default `true`. Una
+	# pieza generada falla las DOS condiciones: su shape cuelga de un StaticBody3D hijo (o sea que
+	# es nieta, no hija) y nada de lo generado tiene `owner`. Las islas de AreaScatter3D fallaban
+	# las dos a la vez y nunca se les apagaba una colisión: la del mundo muerto seguía sólida.
+	#
+	# Bajar recursivo también alcanza las Area3D hijas del dueño (hurtbox, trigger), y eso es lo
+	# que corresponde: este módulo decide dónde la pieza aparece Y dónde es golpeable, así que algo
+	# fuera de mundo no puede seguir recibiendo golpes. Los agentes ya salieron por el guard de
+	# arriba, que es quien maneja su propio collision_layer.
+	for shape in _target.find_children("*", "CollisionShape3D", true, false):
 		shape.set_deferred("disabled", not is_active)
