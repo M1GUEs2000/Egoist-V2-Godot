@@ -28,7 +28,9 @@
 [ext_resource type="Material" uid="uid://b8d2lfbo2563r" path="res://world/stylized/trees/arbusto_hojas.tres" id="43_uao1b"]
 [ext_resource type="Material" uid="uid://bs1h8nlpf47md" path="res://world/stylized/trees/arbusto_flores.tres" id="44_2o54c"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
-[ext_resource type="Resource" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
+[ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
+[ext_resource type="Script" uid="uid://dj8xi4l8njgfe" path="res://world/area_shape/area_shape_3d.gd" id="54_0246r"]
+[ext_resource type="Resource" uid="uid://4bfr1obr4qga" path="res://world/stylized_3/meseta.tres" id="55_0246r"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="55_ulmm2"]
 [ext_resource type="Script" uid="uid://sghwpclfy12m" path="res://world/stylized_3/controls_area.gd" id="campo_area"]
 [ext_resource type="Script" uid="uid://lr85m4bdrg14" path="res://world/stylized_3/controls_campo.gd" id="campo_controls"]
@@ -85,18 +87,6 @@ volumetric_fog_length = 32.0
 
 [sub_resource type="Resource" id="Resource_54h7g"]
 script = ExtResource("8_3nq48")
-living_grass_new_dark1 = null
-living_grass_new_dark2 = null
-living_grass_new_dark3 = null
-living_grass_new_tip1 = null
-living_grass_new_tip2 = null
-living_grass_new_tip3 = null
-dead_grass_new_dark1 = null
-dead_grass_new_dark2 = null
-dead_grass_new_dark3 = null
-dead_grass_new_tip1 = null
-dead_grass_new_tip2 = null
-dead_grass_new_tip3 = null
 metadata/_custom_type_script = "uid://brv8rbt3fwed4"
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_4ty4q"]
@@ -108,6 +98,8 @@ size = Vector2(500, 500)
 [sub_resource type="BoxShape3D" id="BoxShape3D_campo"]
 size = Vector3(500, 1, 500)
 
+[sub_resource type="CylinderMesh" id="CylinderMesh_m478f"]
+
 [node name="StylizedScene3" type="Node3D" unique_id=877863671]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1208953579]
@@ -116,6 +108,7 @@ environment = SubResource("Environment_env")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=954192539]
 transform = Transform3D(0.038648374, -0.61028725, -0.7912369, -0.16258991, -0.78511703, 0.5976252, -0.9859365, 0.1055499, -0.12957005, 0, 14.726322, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
+light_energy = 1.5
 light_angular_distance = 0.1
 light_cull_mask = 1
 shadow_enabled = true
@@ -265,6 +258,7 @@ view_fade = 30.0
 clump_threshold = 0.0
 flower_threshold = 1.0
 follow_player = true
+avoid_collisions = true
 
 [node name="Area" type="Node" parent="Campo" unique_id=43551690]
 script = ExtResource("campo_area")
@@ -287,12 +281,15 @@ blink_depth = 0.35
 color_living = Color(0.70267856, 0.99999994, 0.54651624, 1)
 color_dead = Color(1, 0.28427836, 0.4890657, 1)
 dead_blend = 1.0
+avoid_collisions = true
 
 [node name="Ground" type="MeshInstance3D" parent="Campo" unique_id=447057311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04182005, -0.15641212, -0.34323072)
 material_override = ExtResource("campo_ground")
 mesh = SubResource("PlaneMesh_campo")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Campo/Ground" unique_id=1584547981]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.021712303, 0.025466919, -0.0136470795)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Campo/Ground/StaticBody3D" unique_id=975525045]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -365,3 +362,12 @@ grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtRes
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.60513, 1.238875, 33.696747)
 enable_world_switch = true
 world_switch_max_radius = 500.0
+
+[node name="MuroPrueba" type="Node3D" parent="." unique_id=1934153364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.569103, 1.8589425, -6.924616)
+script = ExtResource("54_0246r")
+data = ExtResource("55_0246r")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=29897490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.409292, 2.6776845, 0)
+mesh = SubResource("CylinderMesh_m478f")

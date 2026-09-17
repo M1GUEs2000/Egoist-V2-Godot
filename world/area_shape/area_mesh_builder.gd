@@ -35,17 +35,25 @@ class Perimeter extends RefCounted:
 	var bisector := PackedVector2Array()      ## por vértice
 	var miter := PackedFloat32Array()         ## por vértice, factor del inglete
 	var smooth := PackedInt32Array()          ## por vértice, 1 = sombreado suave
+	var closed := true
 
 	func size() -> int:
 		return poly.size()
 
+	## Cerrado hay un segmento por vértice (el último vuelve al primero);
+	## abierto hay uno menos. Casi todos los bucles del builder van sobre esto
+	## y NO sobre size(): recorrer vértices donde van segmentos es exactamente
+	## cómo una pared suelta termina cerrándose sola.
+	func seg_count() -> int:
+		return poly.size() if closed else maxi(poly.size() - 1, 0)
+
 
 static func build(area: AreaData) -> ArrayMesh:
-	if area.points.size() < 3:
-		push_error("AreaData con menos de 3 puntos de control.")
+	if area.points.size() < area.min_points():
+		push_error("AreaData con menos de %d puntos de control." % area.min_points())
 		return null
-	if area.walls.size() != area.points.size():
-		push_error("walls (%d) no coincide con points (%d): la correspondencia walls[i] <-> tramo i está rota." % [area.walls.size(), area.points.size()])
+	if area.walls.size() != area.span_count():
+		push_error("walls (%d) no coincide con los tramos (%d): la correspondencia walls[i] <-> tramo i está rota." % [area.walls.size(), area.span_count()])
 		return null
 
 	var per := _analyze(area)
@@ -53,9 +61,22 @@ static func build(area: AreaData) -> ArrayMesh:
 		return null
 
 	var mesh := ArrayMesh.new()
-	_build_cap(mesh, per, area, 0.0, true)          # suelo
+	# Una polilínea abierta no encierra nada, así que no hay tapas que generar.
+	# Triangularla daría un piso fantasma colgando del aire.
+	#
+	# Habitación y sólido son el MISMO prisma con las caras al revés: la de
+	# abajo mira hacia arriba en una habitación (es el piso que pisás) y hacia
+	# abajo en un sólido (es la panza del bloque). Idem la de arriba.
+	# El césped es cosa de un bloque de terreno: en una habitación iría por
+	# dentro y en una pared suelta no hay arriba que valga.
+	var grass: bool = area.grass_cap and area.solid and area.closed
+	if area.closed:
+		_build_cap(mesh, per, area, 0.0, not area.solid, area.floor_material,
+			area.rock_bottom_color if grass else null)
 	_build_walls(mesh, per, area)
-	_build_cap(mesh, per, area, area.height, false) # techo
+	if area.closed:
+		_build_cap(mesh, per, area, area.height, area.solid, area.ceiling_material,
+			area.grass_color if grass else null)
 	return mesh
 
 
@@ -64,24 +85,31 @@ static func build(area: AreaData) -> ArrayMesh:
 static func _analyze(area: AreaData) -> Perimeter:
 	var tess := area.tessellate()
 	var poly := tess.poly
-	if poly.size() < 3:
+	if poly.size() < (3 if area.closed else 2):
 		return null
 
 	# El winding se normaliza una sola vez, acá. Todo lo de abajo asume el
 	# resultado, así que no hay que volver a pensar el signo por pared.
-	if signed_area(poly) < 0.0:
+	#
+	# Una polilínea abierta no tiene winding: no encierra área, así que no hay
+	# "adentro" ni "afuera" que normalizar. El grosor crece hacia el lado que
+	# da outward_2d, que depende del ORDEN de los puntos: si la pared engorda
+	# para el lado que no querés, invertí el orden.
+	if area.closed and signed_area(poly) < 0.0:
 		poly = _reverse_all(poly, tess)
 
 	var per := Perimeter.new()
+	per.closed = area.closed
 	per.poly = poly
 	per.span_of_segment = tess.span_of_segment
 	per.arc_at_segment = tess.arc_at_segment
 	per.span_length = tess.span_length
 
 	var n := poly.size()
-	per.face_normal.resize(n)
-	per.seg_length.resize(n)
-	for k in n:
+	var segs := per.seg_count()
+	per.face_normal.resize(segs)
+	per.seg_length.resize(segs)
+	for k in segs:
 		var a := poly[k]
 		var b := poly[(k + 1) % n]
 		per.seg_length[k] = a.distance_to(b)
@@ -92,8 +120,17 @@ static func _analyze(area: AreaData) -> Perimeter:
 	per.miter.resize(n)
 	per.smooth.resize(n)
 	for k in n:
-		var n_prev := per.face_normal[(k - 1 + n) % n]
-		var n_next := per.face_normal[k]
+		var n_prev: Vector2
+		var n_next: Vector2
+		if per.closed:
+			n_prev = per.face_normal[(k - 1 + segs) % segs]
+			n_next = per.face_normal[k]
+		else:
+			# En las puntas no hay cara anterior ni siguiente. Se repite la que
+			# hay: la bisectriz queda perpendicular a la pared y el extremo
+			# corta recto, en lugar de irse en diagonal contra la nada.
+			n_prev = per.face_normal[maxi(k - 1, 0)]
+			n_next = per.face_normal[mini(k, segs - 1)]
 		var bis := n_prev + n_next
 		if bis.length() < EPS:
 			per.bisector[k] = n_next
@@ -153,7 +190,7 @@ static func _v3(p: Vector2, y: float) -> Vector3:
 
 # ------------------------------------------------------------ suelo y techo --
 
-static func _build_cap(mesh: ArrayMesh, per: Perimeter, area: AreaData, y: float, is_floor: bool) -> void:
+static func _build_cap(mesh: ArrayMesh, per: Perimeter, area: AreaData, y: float, face_up: bool, mat: Material, color: Variant = null) -> void:
 	var indices := Geometry2D.triangulate_polygon(per.poly)
 	if indices.is_empty():
 		push_error("Perímetro no triangulable: la curva se autointersecta. Separá los puntos de control o bajá smoothness.")
@@ -161,18 +198,35 @@ static func _build_cap(mesh: ArrayMesh, per: Perimeter, area: AreaData, y: float
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var normal := Vector3.UP if is_floor else Vector3.DOWN
-	var order := range(indices.size()) if is_floor else range(indices.size() - 1, -1, -1)
+	var normal := Vector3.UP if face_up else Vector3.DOWN
+	var order := range(indices.size()) if face_up else range(indices.size() - 1, -1, -1)
 	for i in order:
 		var p := per.poly[indices[i]]
 		st.set_normal(normal)
 		st.set_uv(Vector2(p.x, p.y) / UV_SCALE)
+		if color != null:
+			st.set_color(color)
 		st.add_vertex(Vector3(p.x, y, p.y))
 	st.index()
 	st.commit(mesh)
-	var mat := area.floor_material if is_floor else area.ceiling_material
-	if mat:
-		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+	var use := _resolve_material(mat, color != null)
+	if use:
+		mesh.surface_set_material(mesh.get_surface_count() - 1, use)
+
+
+## El color por vértice no se ve si el material no lo mira. Cuando no hay
+## material asignado se genera uno mínimo que sí; cuando sí lo hay se respeta,
+## porque pisarle el material a alguien para que se vea un degradado sería
+## peor que el degradado.
+static func _resolve_material(mat: Material, vertex_colors: bool) -> Material:
+	if mat != null:
+		return mat
+	if not vertex_colors:
+		return null
+	var gen := StandardMaterial3D.new()
+	gen.vertex_color_use_as_albedo = true
+	gen.roughness = 0.95
+	return gen
 
 
 # ------------------------------------------------------------------ paredes --
@@ -181,8 +235,14 @@ static func _build_walls(mesh: ArrayMesh, per: Perimeter, area: AreaData) -> voi
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	var thick: float = area.wall_thickness
+	# Un macizo no tiene espesor de pared: el "grosor" deja de significar algo
+	# en cuanto no hay un adentro. Se ignora en vez de hacer algo raro con él,
+	# y con eso se apagan solos el panel exterior, las tapas del anillo, las
+	# jambas y los cantos de las puntas, que están todos detrás de `thick`.
+	var thick: float = 0.0 if area.solid else area.wall_thickness
+	var grass: bool = area.grass_cap and area.solid and area.closed
 	var n := per.size()
+	var segs := per.seg_count()
 
 	# Offset exterior por vértice. Se usa para la posición SIEMPRE (la geometría
 	# tiene que cerrar aunque la esquina sea dura), mientras que el sombreado usa
@@ -201,7 +261,7 @@ static func _build_walls(mesh: ArrayMesh, per: Perimeter, area: AreaData) -> voi
 		span_u[i] = acc
 		acc += per.span_length[i]
 
-	for k in n:
+	for k in segs:
 		if per.seg_length[k] <= EPS:
 			continue
 		var span: int = per.span_of_segment[k]
@@ -211,7 +271,7 @@ static func _build_walls(mesh: ArrayMesh, per: Perimeter, area: AreaData) -> voi
 		var oa := outer[k]
 		var ob := outer[(k + 1) % n]
 
-		if wall.type == WallData.Type.OPENING:
+		if wall.type == WallData.Type.OPENING and not area.solid:
 			continue  # el tramo entero está ausente
 
 		# Los paneles se calculan en coordenadas del TRAMO y después se recortan
@@ -219,7 +279,12 @@ static func _build_walls(mesh: ArrayMesh, per: Perimeter, area: AreaData) -> voi
 		# pared sea curva y esté partida en ocho pedazos.
 		var seg_lo: float = per.arc_at_segment[k]
 		var seg_hi: float = seg_lo + per.seg_length[k]
-		for panel: Rect2 in wall_panels(per.span_length[span], area.height, wall):
+		# En un macizo el costado va entero. Un hueco sin jambas dejaría ver que
+		# por dentro está vacío, que es justo lo que un bloque no debe mostrar.
+		var panels: Array[Rect2] = wall_panels(per.span_length[span], area.height, wall)
+		if area.solid:
+			panels = [Rect2(0.0, 0.0, per.span_length[span], area.height)]
+		for panel: Rect2 in panels:
 			var lo: float = maxf(panel.position.x, seg_lo)
 			var hi: float = minf(panel.end.x, seg_hi)
 			if hi - lo <= EPS:
@@ -234,8 +299,13 @@ static func _build_walls(mesh: ArrayMesh, per: Perimeter, area: AreaData) -> voi
 			var na := n0.lerp(n1, t0).normalized()
 			var nb := n0.lerp(n1, t1).normalized()
 
-			_emit_panel(st, a.lerp(b, t0), a.lerp(b, t1), na, nb,
-				panel.position.y, panel.end.y, u0, u1, true)
+			if grass:
+				_emit_side_grass(st, a.lerp(b, t0), a.lerp(b, t1), na, nb, area, u0, u1)
+			else:
+				# `inward` es la única diferencia entre el costado de un bloque
+				# y la cara interior de un cuarto.
+				_emit_panel(st, a.lerp(b, t0), a.lerp(b, t1), na, nb,
+					panel.position.y, panel.end.y, u0, u1, not area.solid)
 			if thick > EPS:
 				_emit_panel(st, oa.lerp(ob, t0), oa.lerp(ob, t1), na, nb,
 					panel.position.y, panel.end.y, u0, u1, false)
@@ -247,6 +317,13 @@ static func _build_walls(mesh: ArrayMesh, per: Perimeter, area: AreaData) -> voi
 				[_v3(a, area.height), _v3(b, area.height),
 				 _v3(ob, area.height), _v3(oa, area.height)],
 				[Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+			# Y la inferior. El suelo del área cubre el perímetro interior, no
+			# el canto de la pared, así que sin esto el anillo queda abierto por
+			# abajo. Apoyado en el piso no se nota; levantá el muro un metro y
+			# se le ve el hueco por dentro.
+			_emit_quad(st,
+				[_v3(a, 0.0), _v3(b, 0.0), _v3(ob, 0.0), _v3(oa, 0.0)],
+				[Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
 
 	if thick > EPS:
 		for i in area.walls.size():
@@ -254,10 +331,79 @@ static func _build_walls(mesh: ArrayMesh, per: Perimeter, area: AreaData) -> voi
 			if wall.type == WallData.Type.DOOR or wall.type == WallData.Type.WINDOW:
 				_emit_reveals(st, per, outer, area, i)
 
+	# Los cantos de las puntas. Un bucle cerrado no los necesita porque cada
+	# pared termina contra la siguiente, pero una pared suelta con grosor queda
+	# abierta en los dos extremos y se le ve el interior hueco.
+	# Se indexa walls por el TRAMO del segmento, no por el segmento: con una
+	# pared curva hay varios segmentos por tramo y los índices no coinciden.
+	if thick > EPS and not per.closed and segs > 0:
+		if area.walls[per.span_of_segment[0]].type != WallData.Type.OPENING:
+			var dir0 := per.poly[0].direction_to(per.poly[1])
+			_emit_end_cap(st, per.poly[0], outer[0], area.height, _v3(-dir0, 0.0))
+		if area.walls[per.span_of_segment[segs - 1]].type != WallData.Type.OPENING:
+			var dir1 := per.poly[n - 2].direction_to(per.poly[n - 1])
+			_emit_end_cap(st, per.poly[n - 1], outer[n - 1], area.height, _v3(dir1, 0.0))
+
 	st.index()
 	st.commit(mesh)
-	if area.wall_material:
-		mesh.surface_set_material(mesh.get_surface_count() - 1, area.wall_material)
+	var use := _resolve_material(area.wall_material, grass)
+	if use:
+		mesh.surface_set_material(mesh.get_surface_count() - 1, use)
+
+
+## Un costado partido en dos: la banda de césped que baja desde arriba y la
+## roca debajo, con el degradado.
+##
+## Se parte de verdad en dos quads en vez de resolverlo interpolando un solo
+## quad porque el borde del césped tiene que ser NÍTIDO. Con cuatro vértices lo
+## único que se puede hacer es un desvanecido de arriba a abajo, y eso se ve
+## como una mancha, no como pasto que se derrama por el canto.
+##
+## La línea de corte sale de `grass_line()`, que depende de la posición y no del
+## índice: así el costado que termina en una esquina y el que empieza ahí dan el
+## mismo valor y no queda una grieta entre los dos.
+static func _emit_side_grass(
+	st: SurfaceTool, pa: Vector2, pb: Vector2, na: Vector2, nb: Vector2,
+	area: AreaData, u0: float, u1: float
+) -> void:
+	var h := area.height
+	if h <= EPS:
+		return
+	var ga := area.grass_line(pa, h)
+	var gb := area.grass_line(pb, h)
+	var n_a := Vector3(na.x, 0.0, na.y)
+	var n_b := Vector3(nb.x, 0.0, nb.y)
+
+	var c_low := area.rock_bottom_color
+	var c_a := c_low.lerp(area.rock_top_color, ga / h)
+	var c_b := c_low.lerp(area.rock_top_color, gb / h)
+
+	_emit_quad(st,
+		[_v3(pa, 0.0), _v3(pb, 0.0), _v3(pb, gb), _v3(pa, ga)],
+		[n_a, n_b, n_b, n_a],
+		[Vector2(u0, 0.0) / UV_SCALE, Vector2(u1, 0.0) / UV_SCALE,
+		 Vector2(u1, gb) / UV_SCALE, Vector2(u0, ga) / UV_SCALE],
+		[c_low, c_low, c_b, c_a])
+
+	var g := area.grass_color
+	_emit_quad(st,
+		[_v3(pa, ga), _v3(pb, gb), _v3(pb, h), _v3(pa, h)],
+		[n_a, n_b, n_b, n_a],
+		[Vector2(u0, ga) / UV_SCALE, Vector2(u1, gb) / UV_SCALE,
+		 Vector2(u1, h) / UV_SCALE, Vector2(u0, h) / UV_SCALE],
+		[g, g, g, g])
+
+
+## El canto de una punta: el rectángulo que une la cara interior con la
+## exterior, de piso a techo. La normal va explícita porque _emit_quad solo
+## corrige el orden de los vértices cuando se le dice hacia dónde debería mirar
+## la cara; sin ella se queda con la que le salga y la punta puede terminar
+## mirando hacia adentro de la pared.
+static func _emit_end_cap(st: SurfaceTool, inner: Vector2, outer_p: Vector2, height: float, normal: Vector3) -> void:
+	var nrm := normal.normalized()
+	_emit_quad(st,
+		[_v3(inner, 0.0), _v3(outer_p, 0.0), _v3(outer_p, height), _v3(inner, height)],
+		[nrm, nrm, nrm, nrm])
 
 
 ## La normal de sombreado del segmento k en su extremo inicial o final. Si el
@@ -342,7 +488,7 @@ static func _emit_reveals(st: SurfaceTool, per: Perimeter, outer: PackedVector2A
 ## en un vértice de la teselación.
 static func _sample(per: Perimeter, outer: PackedVector2Array, span: int, arc: float) -> Dictionary:
 	var n := per.size()
-	for k in n:
+	for k in per.seg_count():
 		if per.span_of_segment[k] != span:
 			continue
 		var lo: float = per.arc_at_segment[k]
@@ -385,7 +531,7 @@ static func _emit_panel(
 ## contradicción es la familia de bugs más cara de este código: produce una
 ## pared que se ve perfecta desde el lado equivocado y ningún chequeo de
 ## consistencia interna la agarra.
-static func _emit_quad(st: SurfaceTool, pts: Array, normals: Array = [], uvs: Array = []) -> void:
+static func _emit_quad(st: SurfaceTool, pts: Array, normals: Array = [], uvs: Array = [], colors: Array = []) -> void:
 	var geo: Vector3 = (pts[2] - pts[0]).cross(pts[1] - pts[0])
 	if geo.length_squared() < 1e-12:
 		return
@@ -402,6 +548,11 @@ static func _emit_quad(st: SurfaceTool, pts: Array, normals: Array = [], uvs: Ar
 		nrm = [nrm[0], nrm[3], nrm[2], nrm[1]]
 		if not uvs.is_empty():
 			uvs = [uvs[0], uvs[3], uvs[2], uvs[1]]
+		# Los colores viajan con su vértice o el degradado sale espejado justo
+		# en los quads que hubo que dar vuelta, que es un bug que solo se ve
+		# desde un lado.
+		if not colors.is_empty():
+			colors = [colors[0], colors[3], colors[2], colors[1]]
 
 	var t := uvs
 	if t.is_empty():
@@ -411,6 +562,8 @@ static func _emit_quad(st: SurfaceTool, pts: Array, normals: Array = [], uvs: Ar
 	for i in [0, 1, 2, 0, 2, 3]:
 		st.set_normal(nrm[i])
 		st.set_uv(t[i])
+		if not colors.is_empty():
+			st.set_color(colors[i])
 		st.add_vertex(p[i])
 
 

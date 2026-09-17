@@ -69,7 +69,7 @@ func _insert_at(local: Vector2) -> void:
 
 	var best_span := 0
 	var best_d := INF
-	for k in n:
+	for k in (n if data.closed else n - 1):
 		var a := tess.poly[k]
 		var b := tess.poly[(k + 1) % n]
 		var d := local.distance_squared_to(Geometry2D.get_closest_point_to_segment(local, a, b))
@@ -86,7 +86,7 @@ func _insert_at(local: Vector2) -> void:
 
 func _remove_nearest(local: Vector2) -> void:
 	var data: AreaData = _target.data
-	if data.points.size() <= 3:
+	if data.points.size() <= data.min_points():
 		return
 
 	var best := -1
@@ -106,7 +106,7 @@ func _remove_nearest(local: Vector2) -> void:
 	var undo := get_undo_redo()
 	undo.create_action("Quitar punto del área")
 	undo.add_do_method(data, "remove_point", best)
-	undo.add_undo_method(data, "insert_point", (best - 1 + data.points.size()) % data.points.size(), pos)
+	undo.add_undo_method(data, "insert_point", maxi(best - 1, 0) if not data.closed else (best - 1 + data.points.size()) % data.points.size(), pos)
 	undo.commit_action()
 
 

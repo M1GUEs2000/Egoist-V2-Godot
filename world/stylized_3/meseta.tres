@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="AreaData" format=3 uid="uid://4bfr1obr4qga"]
+
+[ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="1_2e5rj"]
+[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="2_1j0ki"]
+[ext_resource type="Script" uid="uid://pcgfqadam38y" path="res://world/area_shape/area_data.gd" id="3_3ln32"]
+[ext_resource type="Script" uid="uid://bfis7g0ijxp5x" path="res://world/area_shape/wall_data.gd" id="4_1klhg"]
+
+[sub_resource type="Resource" id="Resource_n2i7s"]
+script = ExtResource("4_1klhg")
+
+[sub_resource type="Resource" id="Resource_p1kbe"]
+script = ExtResource("4_1klhg")
+
+[sub_resource type="Resource" id="Resource_o0x72"]
+script = ExtResource("4_1klhg")
+
+[sub_resource type="Resource" id="Resource_y6d8c"]
+script = ExtResource("4_1klhg")
+
+[sub_resource type="Resource" id="Resource_algbf"]
+script = ExtResource("4_1klhg")
+
+[sub_resource type="Resource" id="Resource_jovdn"]
+script = ExtResource("4_1klhg")
+
+[resource]
+script = ExtResource("3_3ln32")
+solid = true
+points = PackedVector2Array(7, 0, 3.5, 6.06, -3.5, 6.06, -7, 0, -3.5, -6.06, 3.5, -6.06)
+smoothness = 0.45
+height = 4.235
+ceiling_material = ExtResource("1_2e5rj")
+grass_cap = true
+grass_drip = 1.85
+rock_top_color = Color(0.7534058, 0.753435, 0.7682092, 1)
+rock_bottom_color = Color(0.2251238, 0.23519844, 0.26207492, 1)
+grass_material = ExtResource("2_1j0ki")
+grass_density = 4.5
+walls = Array[ExtResource("4_1klhg")]([SubResource("Resource_n2i7s"), SubResource("Resource_p1kbe"), SubResource("Resource_o0x72"), SubResource("Resource_y6d8c"), SubResource("Resource_algbf"), SubResource("Resource_jovdn")])

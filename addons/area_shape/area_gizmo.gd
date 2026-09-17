@@ -32,17 +32,21 @@ func _has_gizmo(node: Node3D) -> bool:
 func _redraw(gizmo: EditorNode3DGizmo) -> void:
 	gizmo.clear()
 	var node := gizmo.get_node_3d() as AreaShape3D
-	if node == null or node.data == null or node.data.points.size() < 3:
+	if node == null or node.data == null or node.data.points.size() < node.data.min_points():
 		return
 	var data: AreaData = node.data
 
 	# La curva teselada: muestra la forma REAL, no el polígono de control. Ver
 	# el polígono en vez de la curva es engañoso justo cuando más importa, que
 	# es cuando estás ajustando smoothness.
+	# Abierta se dibuja un segmento menos: el que faltaría es justamente el que
+	# cerraría la pared contra sí misma, y verlo dibujado mientras el muro no
+	# lo tiene sería mentirle al ojo en el único punto que importa.
 	var tess := data.tessellate()
 	var lines := PackedVector3Array()
 	var n := tess.poly.size()
-	for k in n:
+	var segs: int = n if data.closed else n - 1
+	for k in segs:
 		lines.append(Vector3(tess.poly[k].x, 0.0, tess.poly[k].y))
 		var nx := tess.poly[(k + 1) % n]
 		lines.append(Vector3(nx.x, 0.0, nx.y))
@@ -51,7 +55,8 @@ func _redraw(gizmo: EditorNode3DGizmo) -> void:
 	# El polígono de control, tenue, para entender de dónde sale la curva.
 	var ctrl := PackedVector3Array()
 	var m := data.points.size()
-	for i in m:
+	var ctrl_segs: int = m if data.closed else m - 1
+	for i in ctrl_segs:
 		ctrl.append(Vector3(data.points[i].x, 0.0, data.points[i].y))
 		var nx := data.points[(i + 1) % m]
 		ctrl.append(Vector3(nx.x, 0.0, nx.y))

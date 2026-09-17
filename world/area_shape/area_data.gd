@@ -11,8 +11,35 @@
 class_name AreaData
 extends Resource
 
-## Puntos de control, en el plano XZ. El bucle se cierra solo: no repitas el
-## primero al final.
+## true = área cerrada (suelo, paredes y techo). false = pared suelta: una
+## polilínea abierta, sin cerrar el último punto con el primero y sin suelo ni
+## techo. Con dos puntos y `closed` en false tenés una pared recta y nada más.
+##
+## Cambia la cuenta de tramos: cerrada hay uno por punto, abierta uno menos.
+@export var closed: bool = true:
+	set(value):
+		closed = value
+		_sync_walls()
+		emit_changed()
+
+## true = bloque macizo que se mira desde AFUERA (una meseta, una plataforma,
+## una roca): tapa arriba, tapa abajo y los costados, todo con las normales
+## hacia afuera. false = habitación que se mira desde ADENTRO: suelo, paredes
+## y techo mirando hacia el interior.
+##
+## Es el mismo prisma en los dos casos; lo único que cambia es hacia dónde
+## miran las caras. Por eso un sólido ignora `wall_thickness` (un macizo no
+## tiene espesor de pared) y también las aberturas: un hueco sin jambas dejaría
+## ver que por dentro está vacío.
+##
+## Solo tiene sentido con `closed` en true.
+@export var solid: bool = false:
+	set(value):
+		solid = value
+		emit_changed()
+
+## Puntos de control, en el plano XZ. Si `closed`, el bucle se cierra solo: no
+## repitas el primero al final.
 @export var points: PackedVector2Array:
 	set(value):
 		points = value
@@ -54,6 +81,10 @@ extends Resource
 		wall_thickness = value
 		emit_changed()
 
+## Los tres materiales valen para los dos modos, con los mismos nombres:
+##   floor_material   -> el de abajo
+##   wall_material    -> el de los costados (las "esquinas" del bloque)
+##   ceiling_material -> el de arriba (la tapa del bloque)
 @export var floor_material: Material:
 	set(value):
 		floor_material = value
@@ -69,6 +100,110 @@ extends Resource
 		ceiling_material = value
 		emit_changed()
 
+## Pinta el bloque como un pedazo de terreno: césped arriba, que se derrama un
+## poco por los costados con un borde irregular, y de ahí para abajo un
+## degradado hasta la base.
+##
+## Es color POR VÉRTICE, no una textura: no depende de ningún archivo y se
+## lleva bien con la luz y la niebla de la escena. Para que se vea, el material
+## de cada superficie tiene que tener `vertex_color_use_as_albedo`; si no le
+## ponés material, se genera uno solo con eso prendido.
+##
+## Solo tiene efecto en un sólido cerrado. En una habitación no significa nada
+## (el césped iría por dentro) y en una pared suelta tampoco.
+@export var grass_cap: bool = false:
+	set(value):
+		grass_cap = value
+		emit_changed()
+
+## Por defecto es `albedo1_dark` de cesped_campo.tres. El derrame de los
+## costados tiene que ser del mismo color que las briznas: si no coincide, se
+## nota que el pasto son cartas 2D paradas sobre otra cosa.
+@export var grass_color: Color = Color(0.16831376, 0.4367059, 0.29568633):
+	set(value):
+		grass_color = value
+		emit_changed()
+
+## Cuánto baja el césped por los costados, en metros. El borde no es recto: se
+## le suma una ondulación derivada de la POSICIÓN del punto, no de su índice,
+## así que dos costados vecinos coinciden exacto en la esquina y no se abre una
+## grieta entre ellos.
+@export_range(0.0, 5.0, 0.05) var grass_drip: float = 0.6:
+	set(value):
+		grass_drip = value
+		emit_changed()
+
+## Arriba del degradado, justo debajo del césped.
+@export var rock_top_color: Color = Color(0.55, 0.55, 0.57):
+	set(value):
+		rock_top_color = value
+		emit_changed()
+
+## La base. Por defecto va de gris arriba a plomo abajo; si lo querés al revés,
+## intercambiá los dos colores.
+@export var rock_bottom_color: Color = Color(0.28, 0.29, 0.32):
+	set(value):
+		rock_bottom_color = value
+		emit_changed()
+
+
+## El material de las briznas. Es el MISMO que usa el césped del campo
+## (`cesped_campo.tres`): apuntándolo ahí, el pasto de arriba del bloque y el
+## del suelo comparten shader, albedos, viento y desvanecido, porque son
+## literalmente el mismo material.
+##
+## Sin material no se siembra nada y queda solo el verde plano de la tapa.
+@export var grass_material: ShaderMaterial:
+	set(value):
+		grass_material = value
+		emit_changed()
+
+## Matas por metro cuadrado de tapa.
+@export_range(0.0, 60.0, 0.5) var grass_density: float = 6.0:
+	set(value):
+		grass_density = value
+		emit_changed()
+
+## Tope duro de briznas. El área la definís arrastrando puntos, así que es
+## facilísimo pedir sin querer un millón de matas y colgar el editor. Cuando el
+## tope corta, la densidad efectiva baja pero nada se traba.
+@export_range(0, 200000, 500) var grass_max_blades: int = 20000:
+	set(value):
+		grass_max_blades = value
+		emit_changed()
+
+## Mismos nombres y mismos valores que el nodo Cesped del campo.
+@export var grass_blade_size: Vector2 = Vector2(0.9, 0.9):
+	set(value):
+		grass_blade_size = value
+		emit_changed()
+
+@export_range(0.0, 1.0, 0.05) var grass_size_variation: float = 0.25:
+	set(value):
+		grass_size_variation = value
+		emit_changed()
+
+@export var grass_seed: int = 20260915:
+	set(value):
+		grass_seed = value
+		emit_changed()
+
+@export var grass_cast_shadows: bool = false:
+	set(value):
+		grass_cast_shadows = value
+		emit_changed()
+
+
+## Altura a la que termina el césped en un punto del perímetro. Depende solo de
+## la posición, para que el borde cierre entre segmentos vecinos.
+func grass_line(p: Vector2, height: float) -> float:
+	if grass_drip <= 0.0:
+		return height
+	var w := sin(p.x * 1.7 + p.y * 0.9) * 0.5 + sin(p.x * 0.6 - p.y * 2.3) * 0.5
+	var d: float = grass_drip * (0.55 + 0.45 * (w * 0.5 + 0.5))
+	return maxf(height - d, 0.0)
+
+
 ## Una entrada por TRAMO, es decir una por punto de control: walls[i] gobierna
 ## el tramo que va de points[i] a points[i+1]. Se mantiene sincronizada sola
 ## cuando cambian los puntos — esa correspondencia es la invariante más frágil
@@ -80,11 +215,26 @@ extends Resource
 		emit_changed()
 
 
+## Cuántos tramos tiene el perímetro. Cerrado hay uno por punto (el último
+## vuelve al primero); abierto hay uno menos. Todo lo demás cuelga de esto.
+func span_count() -> int:
+	if closed:
+		return points.size()
+	return maxi(points.size() - 1, 0)
+
+
+## Mínimo de puntos para que haya algo que construir: un área necesita 3, una
+## pared suelta se conforma con 2.
+func min_points() -> int:
+	return 3 if closed else 2
+
+
 func _sync_walls() -> void:
-	while walls.size() < points.size():
+	var want := span_count()
+	while walls.size() < want:
 		walls.append(WallData.new())
-	if walls.size() > points.size():
-		walls.resize(points.size())
+	if walls.size() > want:
+		walls.resize(want)
 	_bind_walls()
 
 
@@ -124,11 +274,17 @@ func insert_point(span: int, at: Vector2 = Vector2.INF) -> void:
 
 
 func remove_point(index: int) -> void:
-	if points.size() <= 3:
-		return  # por debajo de 3 no hay área
+	if points.size() <= min_points():
+		return  # por debajo del mínimo no queda nada que construir
 	points.remove_at(index)
-	if index < walls.size():
-		walls.remove_at(index)
+	# Quitar un punto fusiona los dos tramos que tocaba, así que se va una pared.
+	# En una polilínea abierta el último punto no abre tramo propio: lo que se
+	# pierde ahí es el último.
+	var wall_index := index
+	if not closed and wall_index >= walls.size():
+		wall_index = walls.size() - 1
+	if wall_index >= 0 and wall_index < walls.size():
+		walls.remove_at(wall_index)
 	emit_changed()
 
 
@@ -152,17 +308,28 @@ class Tessellation extends RefCounted:
 func tessellate() -> Tessellation:
 	var t := Tessellation.new()
 	var n := points.size()
-	if n < 3:
+	if n < min_points():
 		return t
 
+	var spans := span_count()
 	var steps: int = 1 if smoothness <= 0.001 else maxi(resolution, 1)
-	t.span_length.resize(n)
+	t.span_length.resize(spans)
 
-	for i in n:
-		var p0 := points[(i - 1 + n) % n]
+	for i in spans:
 		var p1 := points[i]
 		var p2 := points[(i + 1) % n]
-		var p3 := points[(i + 2) % n]
+		var p0: Vector2
+		var p3: Vector2
+		if closed:
+			p0 = points[(i - 1 + n) % n]
+			p3 = points[(i + 2) % n]
+		else:
+			# En una polilínea abierta las puntas no tienen vecino del que sacar
+			# la tangente. Se repite el propio extremo: la curva entra y sale
+			# derecha en las puntas, en vez de pegar un latigazo contra el otro
+			# lado de la pared.
+			p0 = points[maxi(i - 1, 0)]
+			p3 = points[mini(i + 2, n - 1)]
 
 		# Catmull-Rom: la tangente en cada punto sale de sus vecinos, así que el
 		# usuario solo arrastra puntos y nunca ve un manejador de bezier. Con
@@ -180,6 +347,15 @@ func tessellate() -> Tessellation:
 			var nxt := _hermite(p1, p2, m1, m2, float(s + 1) / float(steps))
 			arc += pos.distance_to(nxt)
 		t.span_length[i] = arc
+
+	# Cada tramo aporta su punto inicial y deja el final para el siguiente. En
+	# un bucle cerrado eso cierra solo; en una polilínea abierta falta la punta,
+	# y sin ella la pared termina un segmento antes de donde la dibujaste.
+	#
+	# Queda la invariante que usa todo el builder: cerrado, un segmento por
+	# punto de poly; abierto, uno menos.
+	if not closed:
+		t.poly.append(points[n - 1])
 
 	return t
 

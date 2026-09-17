@@ -5,33 +5,25 @@
 
 [sub_resource type="Resource" id="Wall_0"]
 script = ExtResource("2_wall")
-type = 2
 opening_width = 2.2
 opening_height = 1.3
 opening_sill = 1.1
 
-[sub_resource type="Resource" id="Wall_1"]
+[sub_resource type="Resource" id="Resource_nn2l6"]
 script = ExtResource("2_wall")
 
-[sub_resource type="Resource" id="Wall_2"]
-script = ExtResource("2_wall")
-
-[sub_resource type="Resource" id="Wall_3"]
-script = ExtResource("2_wall")
-type = 1
-opening_width = 2.6
-opening_height = 2.4
-
-[sub_resource type="Resource" id="Wall_4"]
-script = ExtResource("2_wall")
-
-[sub_resource type="Resource" id="Wall_5"]
+[sub_resource type="Resource" id="Resource_ti0uf"]
 script = ExtResource("2_wall")
 
 [resource]
 script = ExtResource("1_area")
-points = PackedVector2Array(15.621971, -4.534732, 9.782631, 13.74268, -8.930576, 8.115812, -10.920827, -5.3014126, -7.114079, -10.945027, 4.151352, -14.234753)
-smoothness = 0.586
-height = 4.825
+solid = true
+points = PackedVector2Array(-16.239328, -17.94683, -7.827088, -19.537153, -11.924373, -9.866023)
+smoothness = 1.0
+smoothing_angle = 16.518
+height = 6.265
 wall_thickness = 1.0
-walls = Array[ExtResource("2_wall")]([SubResource("Wall_0"), SubResource("Wall_1"), SubResource("Wall_2"), SubResource("Wall_3"), SubResource("Wall_4"), SubResource("Wall_5")])
+grass_cap = true
+grass_color = Color(0.25815713, 0.64968866, 0.64963317, 1)
+grass_drip = 1.45
+walls = Array[ExtResource("2_wall")]([SubResource("Wall_0"), SubResource("Resource_nn2l6"), SubResource("Resource_ti0uf")])
