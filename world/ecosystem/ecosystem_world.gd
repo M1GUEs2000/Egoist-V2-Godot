@@ -162,6 +162,10 @@ func _guardar(cuerpo: Node3D) -> void:
 	cuerpo.process_mode = Node.PROCESS_MODE_DISABLED
 	cuerpo.visible = false
 	cuerpo.global_position = Vector3(0.0, -10000.0, 0.0)
+	# Fuera del grupo mientras espera: el lock-on del jugador y el targeting de los otros enemigos
+	# buscan por grupo, y un cuerpo guardado sigue siendo un `enemy` perfectamente válido para
+	# ellos. Sin esto se puede lockear a algo invisible a diez mil metros bajo el suelo.
+	cuerpo.remove_from_group("enemy")
 	if cuerpo is CollisionObject3D:
 		(cuerpo as CollisionObject3D).collision_layer = 0
 		(cuerpo as CollisionObject3D).collision_mask = 0
@@ -170,6 +174,8 @@ func _guardar(cuerpo: Node3D) -> void:
 func _revivir(cuerpo: Node3D) -> void:
 	cuerpo.visible = true
 	cuerpo.process_mode = Node.PROCESS_MODE_INHERIT
+	if not cuerpo.is_in_group("enemy"):
+		cuerpo.add_to_group("enemy")
 	if cuerpo is CollisionObject3D:
 		# Las capas se reponen desde World, nunca a mano: es el contrato del proyecto.
 		(cuerpo as CollisionObject3D).collision_layer = World.LAYER_ENEMY
@@ -189,6 +195,13 @@ func _actualizar_borde() -> void:
 	# se va le ceda el cuerpo en el mismo frame al que llega.
 	for i in range(_despiertos.size() - 1, -1, -1):
 		var r: SimulatedEnemy = _despiertos[i]
+		# El cuerpo puede haberse ido sin avisar: EnemyBase._die() hace queue_free() de sí mismo
+		# tras death_destroy_delay, así que un enemigo que matás se lleva el nodo del pool. La
+		# señal de abajo lo cubre, pero este guard queda igual — cualquier otro sistema que libere
+		# un cuerpo nuestro no puede tumbar el borde entero.
+		if not is_instance_valid(r.body):
+			_perder_cuerpo(r)
+			continue
 		if r.dead or centro.distance_to(r.body.global_position) > tuning.sleep_radius:
 			_dormir(r)
 
@@ -214,6 +227,12 @@ func _despertar(r: SimulatedEnemy) -> void:
 	r.apply_to_body()
 	_revivir(r.body)
 	_despiertos.append(r)
+	# Enterarse de la muerte por señal y no por polling. Hay que saberlo igual aunque el jugador
+	# nunca se aleje: un cuerpo muerto se destruye solo y el registro tiene que quedar marcado, o
+	# el enemigo "revive" la próxima vez que pasás por ahí.
+	var h: Node = r.body.get_node_or_null("Health")
+	if h != null:
+		h.connect(&"died", _on_cuerpo_murio.bind(r), CONNECT_ONE_SHOT)
 	if tuning.log_events:
 		print("  despierta #%d (vida %.0f)" % [r.id, r.health])
 	enemy_awoke.emit(r)
@@ -223,6 +242,7 @@ func _dormir(r: SimulatedEnemy) -> void:
 	# El orden importa: primero se absorbe lo que pasó, después se guarda el cuerpo. Al revés, se
 	# guardaría un cuerpo ya reseteado y el registro se llevaría datos de la nada.
 	r.absorb_from_body()
+	_desconectar_muerte(r)
 	_guardar(r.body)
 	_libres.append(r.body)
 	r.body = null
@@ -230,6 +250,59 @@ func _dormir(r: SimulatedEnemy) -> void:
 	if tuning.log_events:
 		print("  duerme #%d (vida %.0f)" % [r.id, r.health])
 	enemy_slept.emit(r)
+
+
+## Lo mataste a la vista. El cuerpo NO vuelve al pool: `EnemyBase._die()` hace `queue_free()` de sí
+## mismo y no hay forma de quedárselo sin tocar core y sin perder la coreografía de muerte, que es
+## justo lo que el jugador tiene que ver.
+##
+## Así que el pool se repone con un cuerpo nuevo. Cuesta una instanciación por muerte, y se paga
+## con gusto: las muertes a la vista son raras al lado de los cruces del borde, que es lo que el
+## pool existe para abaratar. Sin esto el pool se vacía de a poco y un buen día nadie despierta —
+## un fallo mudo y mucho peor que el crash.
+func _on_cuerpo_murio(r: SimulatedEnemy) -> void:
+	if is_instance_valid(r.body):
+		r.position = r.body.global_position
+	r.health = 0.0
+	r.dead = true
+	r.body = null
+	_despiertos.erase(r)
+	_reponer_pool()
+	if tuning.log_events:
+		print("  #%d murió a la vista" % r.id)
+	enemy_slept.emit(r)
+
+
+## El cuerpo desapareció sin que nos enteráramos por la señal. Mismo tratamiento, sin suponer nada
+## sobre por qué se fue.
+func _perder_cuerpo(r: SimulatedEnemy) -> void:
+	r.dead = true
+	r.body = null
+	_despiertos.erase(r)
+	_reponer_pool()
+
+
+func _desconectar_muerte(r: SimulatedEnemy) -> void:
+	if not is_instance_valid(r.body):
+		return
+	var h: Node = r.body.get_node_or_null("Health")
+	if h == null:
+		return
+	# Un cuerpo reciclado no puede arrastrar la conexión del inquilino anterior, o la muerte del
+	# próximo marcaría muerto a un registro que ya no lo ocupa.
+	for c in h.get_signal_connection_list(&"died"):
+		if c["callable"].get_method() == "_on_cuerpo_murio":
+			h.disconnect(&"died", c["callable"])
+
+
+func _reponer_pool() -> void:
+	if _libres.size() + _despiertos.size() >= tuning.max_awake:
+		return
+	var cuerpo := enemy_scene.instantiate() as Node3D
+	cuerpo.name = "Cuerpo_repuesto_%d" % Time.get_ticks_msec()
+	_pool_host.add_child(cuerpo)
+	_guardar(cuerpo)
+	_libres.append(cuerpo)
 
 
 ## El mundo lejano piensa en tandas: cada frame le toca a una franja de la población, así que
