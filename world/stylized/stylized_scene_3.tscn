@@ -28,11 +28,16 @@
 [ext_resource type="Material" uid="uid://b8d2lfbo2563r" path="res://world/stylized/trees/arbusto_hojas.tres" id="43_uao1b"]
 [ext_resource type="Material" uid="uid://bs1h8nlpf47md" path="res://world/stylized/trees/arbusto_flores.tres" id="44_2o54c"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
+[ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="51_ulmm2"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
+[ext_resource type="Resource" uid="uid://dr1f5pcud0d3u" path="res://data/parry_tuning.tres" id="52_joaf7"]
 [ext_resource type="Script" uid="uid://dj8xi4l8njgfe" path="res://world/area_shape/area_shape_3d.gd" id="54_0246r"]
 [ext_resource type="Resource" uid="uid://4bfr1obr4qga" path="res://world/stylized_3/meseta.tres" id="55_0246r"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="55_ulmm2"]
 [ext_resource type="Script" uid="uid://ykdip7r12ofr" path="res://world/area_shape/area_scatter_3d.gd" id="56_fmdk8"]
+[ext_resource type="Script" uid="uid://cyquri6wwg0b7" path="res://world/stylized_3/enemigos_sembrador.gd" id="59_j1hbp"]
+[ext_resource type="Script" uid="uid://be68d2dveu3ko" path="res://world/ecosystem/ecosystem_world.gd" id="60_j1hbp"]
+[ext_resource type="Resource" path="res://data/ecosystem_tuning.tres" id="61_4ty4q"]
 [ext_resource type="Script" uid="uid://sghwpclfy12m" path="res://world/stylized_3/controls_area.gd" id="campo_area"]
 [ext_resource type="Script" uid="uid://lr85m4bdrg14" path="res://world/stylized_3/controls_campo.gd" id="campo_controls"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -354,6 +359,12 @@ transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -21.11842, -41.44
 [node name="SoulGothicFreeSample0014" type="MeshInstance3D" parent="Cosas" unique_id=1828645083]
 transform = Transform3D(19.215626, 0, 19.215626, 0, 27.175, 0, -19.215626, 0, 19.215626, 147.41908, 0, 333.01233)
 
+[node name="AggressiveEnemyA" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 101.589165, 37.088207, 210.12152)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+parry_tuning = ExtResource("52_joaf7")
+
 [node name="WorldVisual" type="Node" parent="." unique_id=1682628352]
 script = ExtResource("51_lhopp")
 tuning = ExtResource("52_0246r")
@@ -380,3 +391,13 @@ count = 48
 extent = Vector2(360, 360)
 radius_range = Vector2(4, 12)
 separation = 3.0
+
+[node name="Enemigos" type="Node3D" parent="." unique_id=577060148]
+script = ExtResource("59_j1hbp")
+enemy_scene = ExtResource("51_ulmm2")
+enabled = false
+
+[node name="Ecosistema" type="Node3D" parent="." unique_id=269497425]
+script = ExtResource("60_j1hbp")
+tuning = ExtResource("61_4ty4q")
+enemy_scene = ExtResource("51_ulmm2")
