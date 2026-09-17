@@ -32,6 +32,7 @@
 [ext_resource type="Script" uid="uid://dj8xi4l8njgfe" path="res://world/area_shape/area_shape_3d.gd" id="54_0246r"]
 [ext_resource type="Resource" uid="uid://4bfr1obr4qga" path="res://world/stylized_3/meseta.tres" id="55_0246r"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="55_ulmm2"]
+[ext_resource type="Script" uid="uid://ykdip7r12ofr" path="res://world/area_shape/area_scatter_3d.gd" id="56_fmdk8"]
 [ext_resource type="Script" uid="uid://sghwpclfy12m" path="res://world/stylized_3/controls_area.gd" id="campo_area"]
 [ext_resource type="Script" uid="uid://lr85m4bdrg14" path="res://world/stylized_3/controls_campo.gd" id="campo_controls"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -371,3 +372,7 @@ data = ExtResource("55_0246r")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=29897490]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.409292, 2.6776845, 0)
 mesh = SubResource("CylinderMesh_m478f")
+
+[node name="Islas" type="Node3D" parent="." unique_id=1428266564]
+script = ExtResource("56_fmdk8")
+template = ExtResource("55_0246r")
