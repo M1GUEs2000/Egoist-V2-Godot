@@ -91,16 +91,12 @@ func _process(_delta: float) -> void:
 	_refresh_regen()
 	if _player == null:
 		return
-	# La CUERDA se sostiene con L1 — las dos formas de viajar al filo. Soltar corta el trayecto y te
-	# larga con la dirección que llevabas: por la tangente en el columpio, con el impulso del viaje
-	# en el recto (`cancel_ledge_snap`). El agarre en sí no se sostiene: una vez colgado del filo ya
-	# te agarraste, y `cancel_ledge_snap` no toca el cuelgue, solo el viaje.
+	# Soltar L1 cancela la cuerda en vuelo y libera la trepada o el giro.
 	if not Input.is_action_pressed("arm_attack"):
 		_player.wall_slide.release_ledge_swing()
-		_player.arm_grab.cancel_ledge_snap()
 		_player.arm_grab.cancel_ledge_reach()  # la cuerda en vuelo tampoco sobrevive a soltar L1
 		# Y el GIRO tampoco: el prisma y el tubo se sostienen con el boton, y soltarlo te larga con la
-		# salida que declare la pieza. El cuelgue y el filo no se caen (ver release_on_input_release).
+		# salida que declare la pieza. El filo conserva su velocidad al soltar.
 		_player.arm_grab.release_on_input_release()
 	_update_lock_cone()
 	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
@@ -500,8 +496,6 @@ func _find_skeleton(root: Node) -> Skeleton3D:
 ## Un tap de combate no pega mas rapido que `tuning.tap_cadence`: solo un segundo press puede
 ## quedar bufferizado y vence en `tap_buffer_duration`. El traversal no se bufferiza.
 func _try_tap() -> void:
-	if _player.arm_grab.cancel_ledge_snap():
-		return  # el mismo L1 a mitad del viaje lo corta: te soltas con el trayecto puesto
 	if _player.arm_grab.cancel_ledge_reach():
 		return  # el mismo L1 con la cuerda en vuelo la corta: nunca llego a agarrar nada
 	if _player.arm_grab.is_on_ledge():
@@ -759,13 +753,7 @@ func _grab_ledge(ledge: LedgeProbe) -> void:
 ## La decision se toma al conectar y no al apretar a proposito: mientras la cuerda vuela el jugador
 ## se sigue moviendo, asi que lo que vale es como llega, no como salio.
 func connect_ledge(ledge: LedgeProbe) -> void:
-	# Deslizando, el filo es EJE y no destino: el slide sigue corriendo y su rumbo pasa a girar
-	# alrededor del punto (ver Ledge Grab > Columpio desde el wall slide). Desde el aire, el viaje
-	# recto de siempre.
-	if _player.wall_slide.is_sliding:
-		_player.wall_slide.start_ledge_swing(ledge)
-	else:
-		_player.arm_grab.grab_ledge(ledge)
+	_player.arm_grab.grab_ledge(ledge)
 	_spawn_hit_vfx_at(ledge.collider, ledge.anchor)
 
 ## Borde mas centrado hacia donde mira el jugador, dentro del rango 3D. NO hay nodos colocados a

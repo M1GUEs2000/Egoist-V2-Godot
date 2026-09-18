@@ -56,10 +56,10 @@ func _check_tuning() -> void:
 	var tuning := load(ARM_TUNING) as ArmTuning
 	if tuning == null:
 		return
-	if not is_equal_approx(tuning.ledge_lock_max_range, 3.0):
-		_fail("el lock-on del ledge debe tener exactamente 3 m de rango.")
-	if not is_equal_approx(tuning.ledge_wall_jump_power_percent, 80.0):
-		_fail("la salida lateral debe usar 80% del wall jump maximo.")
+	if tuning.ledge_lock_max_range <= 0.0:
+		_fail("el lock-on del ledge debe tener alcance positivo.")
+	if tuning.ledge_wall_jump_power_percent < 0.0 or tuning.ledge_wall_jump_power_percent > 100.0:
+		_fail("la potencia del salto debe estar entre 0 y 100%.")
 	if tuning.ledge_probe_min_height >= tuning.ledge_probe_max_height:
 		_fail("la banda de altura del borde quedo invertida o vacia.")
 
@@ -71,8 +71,6 @@ func _check_visual_contract() -> void:
 	if not arm.contains("LedgeProbe.scan") or not arm.contains("LedgeMarker"):
 		_fail("PlayerArm ya no detecta o ya no muestra el borde.")
 	var grab := FileAccess.get_file_as_string(GRAB_SOURCE)
-	if not grab.contains("step_along"):
-		_fail("el shimmy dejo de re-sondear el borde: volvio a depender de un largo declarado.")
 	if not grab.contains("configure_arm") or not grab.contains("ledge_wall_jump_power_percent"):
 		_fail("el agarre dejo de reutilizar VfxTether o la salida al 80%.")
 

@@ -28,8 +28,8 @@ ledges por el solo hecho de tener paredes.
    rayo dentro del solido y no devuelve nada, asi que se descarta solo: eso es pared, no cornisa.
 
 Ademas el candidato tiene que tener **cara donde colgarse** bajo el filo y **hueco libre** para el
-cuerpo en la pose colgada (esfera de `ledge_clearance_radius`); el agarre mueve el cuerpo a mano y
-no colisiona, asi que sin ese chequeo el jugador entraria en la geometria.
+cuerpo en la pose colgada (esfera de `ledge_clearance_radius`); el detector descarta asi poses bloqueadas antes de ofrecer el borde. La trepada tambien
+resuelve colisiones de capsula durante el recorrido.
 
 El tope tiene que ser plano (`ledge_top_min_flatness`): una rampa no es un borde.
 
@@ -153,21 +153,25 @@ el alcance ya multiplicado: lo que se ve es el volumen que de verdad esta midien
 **siempre**, tambien fuera del slide, para poder tunearlo sin estar pegado a un muro; ojo entonces
 con que solo MIDE deslizando.
 
-## Flujo jugable
+## Flujo jugable: trepar
 
-Hay **dos entradas** y dan cosas distintas: desde el aire, el viaje recto de abajo; **desde un wall
-slide, el columpio** (ver [[#Columpio desde el wall slide]]).
+El boton del Brazo (`arm_attack`, L1) lanza la cuerda. Cuando conecta, `PlayerArmGrab`
+resuelve el agarre tanto desde el aire como desde el [[Wall Slide y Wall Jump|wall run]].
 
-1. `PlayerArm` barre el volumen que corresponda y se queda con el filo mas centrado.
-2. Un circulo fucsia procedural marca el punto de agarre.
-3. Al pulsar `arm_attack` (L1), `PlayerArmGrab` toma autoridad total y te lleva hasta la pose
-   colgada. El `VfxTether` del Brazo une el borde con el torso durante todo el agarre.
-4. El stick se proyecta sobre la tangente para recorrer el borde.
-5. Salto + stick contra la pared trepa, **desde cualquier punto del borde**.
-6. Saltar en otra direccion suelta con `PlayerWallSlide.launch_from_support` al 80% de potencia.
+- **Desde abajo:** impulso unico hacia el borde. La gravedad y las colisiones deciden hasta
+  donde llega. Si queda corto, la cuerda sostiene al jugador a la distancia alcanzada.
+- **Mantener L1:** mantiene el agarre. Soltarlo libera al jugador con su velocidad actual.
+- **Stick hacia la pared**, relativo a la camara: recoge cuerda y sube. Hacia afuera da cuerda
+  y baja sin soltarse. Al alcanzar el filo, termina la trepada automaticamente.
+- **B + lateral con contacto de muro:** bombea un pendulo alrededor del ancla fija. No hace dash
+  ni consume airdash. El cuerpo no supera la altura del ancla durante el balanceo.
+- **Salto:** suelta y sale perpendicular a la pared si hay contacto real de la capsula con
+  geometria del mundo. Sin contacto hace el salto normal de apoyo; no inventa un wall jump.
+- **Desde encima del borde:** conserva el jalon balistico descrito abajo.
 
-La prioridad del tap queda: enemigo -> `ArmInteractable` en area -> borde en cono/rango ->
-bloque verde de traversal.
+El salto de pared usa `ledge_wall_jump_power_percent`, independiente del impulso inicial
+`ledge_pull_impulse`. El agarre conserva los recursos aereos; no recarga por sostener L1.
+El stick lateral ya no desplaza el ancla por el filo: el pendulo gira alrededor del punto elegido.
 
 ## Al filo que esta ABAJO no te colgas: te empuja
 
@@ -221,200 +225,41 @@ el momentum a proposito — ese contrato es de los [[Bloques]], que prometen una
 que entregarla vengas como vengas. El techo global del momentum sigue mandando, asi que encadenar
 jalones no acumula infinito.
 
-Un filo que cae justo debajo de los pies no tiene distancia horizontal y por lo tanto no tiene hacia
-donde empujar: ese caso lo atiende el viaje recto de siempre.
+Un filo justo debajo de los pies no tiene distancia horizontal para el jalon: entra en el
+agarre con cuerda.
 
-## El viaje al filo, y como se corta
+## Autoridad y colisiones
 
-El viaje se mide por **velocidad**, no por tiempo: arranca a `ledge_snap_speed` y acelera con
-`ledge_snap_acceleration` hasta que el paso del frame se pasaria del destino. Por eso un filo lejano
-tarda mas que uno cercano en vez de llegar todo en el mismo tiempo, y la rapidez con la que llegas
-es la misma sin importar de donde saliste.
+`PlayerArmGrab` suspende locomocion y wall run durante el agarre y resuelve su propia velocidad.
+El impulso inicial se suma a la velocidad de llegada una sola vez. La cuerda limita la distancia
+al punto fijo; acercarse durante el impulso recoge la holgura, sin un pull automatico al destino.
 
-Mientras el viaje dura se puede **cortar** con salto, dodge o `arm_attack` de nuevo. Cortar no es
-frenar: ya no vas al filo, pero la velocidad y la direccion con las que ibas hacia el pasan a ser tu
-impulso (`cancel_ledge_snap`). Saltar y dodgear salen **hacia donde ibas** y no hacia donde apunta el
-stick, y por `ledge_snap_cancel_lock_time` el stick no redirige: la direccion ya la eligio el
-trayecto. El salto suma su empuje frontal encima; `ledge_snap_cancel_speed_percent` decide cuanto del
-viaje te llevas.
-
-Es la unica ventana de cancelacion. Una vez colgado manda el borde: saltar es trepar o rebotar.
-
-## Columpio desde el wall slide
-
-Llegando **deslizando**, el filo deja de ser un destino y pasa a ser un **eje**: no viajas hacia el
-punto, giras alrededor de el como si te agarraras de una cuerda. El wall slide **no se corta** — lo
-unico que cambia es hacia donde apunta su rumbo, asi que rampa, freno y wall jump siguen siendo los
-de siempre (ver [[Wall Slide y Wall Jump]]).
-
-El rumbo se recalcula cada frame como la **tangente al filo** desde donde estas parado, en el plano
-de la pared, conservando el lado hacia el que ya ibas. El pivote es el `anchor` del filo, asi que la
-cuerda cuelga DEL punto: el arco arranca **bajando** y recorre largo antes de subir. Esa vuelta larga
-es la gracia — no es un atajo hacia la cornisa, es lo que te lleva hasta ella.
-
-El arco es **puro**: la caida acumulada se descarta mientras dura. Sumarla deformaba el circulo, y
-como un radio grande hace un arco largo, la caida crecia hasta arrancarte de la vuelta justo en los
-agarres mas lejanos.
-
-### La rapidez sale de un rango absoluto
-
-Igual que la rampa del slide, y por la misma razon (ver [[Wall Slide y Wall Jump]] > Por que rangos
-absolutos): **la rapidez con la que llegas elige el punto dentro del rango, no se suma**.
-
-| Knob (`ArmTuning`) | Que decide |
-|---|---|
-| `ledge_swing_speed_min` | Llegando lento. Es tambien el PISO por debajo del filo. |
-| `ledge_swing_speed_max` | Llegando a tope: la vuelta larga. |
-| `ledge_swing_speed_threshold` | Con que rapidez de entrada ya cuenta como CORRER y sale pleno. Por debajo se interpola hacia el minimo: eso es llegar deslizandose. |
-
-### Arriba y abajo del filo son dos reglas distintas
-
-- **Por debajo**: la cuerda SOSTIENE. La rapidez no baja del piso, asi que la vuelta no se muere a
-  mitad de camino y podes recorrer la pared todo lo que el muro de.
-- **Por encima**: la cuerda deja de sostener. Se abre la fase de caida del slide y la rapidez se
-  drena; cuando llega al piso, el columpio entrega el **viaje recto de siempre** hacia el filo. Por
-  eso se llega **siempre**: el arco que no alcanza la cornisa termina en el agarre normal igual.
-
-### Saltar sin soltar la cuerda
-
-El wall jump **funciona colgado**, y es el truco central del columpio: te despega del muro de
-verdad, pero la cuerda no se suelta. Ese empuje hacia afuera deja de ser un alejarse y se convierte
-en giro — **el plano del arco deja de ser la pared y pasa a contener el salto**, asi que terminas
-pasando POR ENCIMA del punto en vez de alejarte de el. La cuerda no se estira: de la velocidad
-resultante se descarta lo que va a lo largo de ella y sobrevive solo lo que gira.
-
-El angulo es **fijo** (`ledge_swing_jump_angle`, 60 grados), no el del rebote normal: salis igual
-vengas como vengas. Se mide desde la cara de la pared igual que el wall jump — 90 es perpendicular
-puro, para atras y nada mas; por debajo la salida se reparte entre alejarse del muro y seguir el
-rumbo que llevabas, asi que sale mas rasante y el arco queda mas volcado hacia donde ibas.
-
-La rapidez del arco decide con cuanta FUERZA salis, **nunca hacia donde**: se suma a la potencia del
-tuning sobre la misma direccion, y `ledge_swing_jump_power_percent` escala el total. Sumarla como
-vector hacia que el giro te torciera la salida y el angulo terminaba dependiendo de la velocidad.
-
-Antes de salir hay una **pausa clavado contra el muro** (`ledge_swing_jump_pause`): la cuerda ya se
-tenso pero todavia no te llevo. Es el golpe de lectura del despegue; en cero el salto sale
-instantaneo y se pierde.
-
-La **camara no acompaña el arco**. Mientras la cuerda te sostenga se queda donde estaba: el arco da
-vueltas, y cualquier encuadre que lo persiga gira con el — seguirlo se leia como que la camara nunca
-terminaba de encuadrar nada, y plantarla en la salida del salto tapaba el resto del recorrido.
-Colgado, el rumbo cambia todo el tiempo y no hay una direccion que valga la pena mostrar.
-
-Esa direccion recien existe **al soltarte**, y ahi la camara hace su unico movimiento del columpio:
-se planta en el lado opuesto a la tangente con la que salis (`ledge_swing_exit_camera_offset` decide
-cuanto le falta para quedar exactamente atras, y `ledge_swing_exit_camera_seconds` en cuanto llega —
-el giro es **gradual**, se reparte a lo largo del vuelo en vez de plantarse de golpe),
-asi ves el vuelo alejarse. Despues no sigue nada: el stick vuelve a mandar de inmediato (ver
-[[Camara]]).
-
-Saltar **te saca del estado de wall slide**: pasas a contar como aereo aunque el arco siga corriendo
-(la camara y todo lo que consulta `is_sliding` lo necesitan). El arco es la maquinaria, no el estado.
-
-### La pared es la unica condicion del entorno
-
-Mientras el eje viva, **nada del entorno corta el slide**: ni perder el contacto, ni rozar el piso,
-ni cuanto te alejaste del filo (el rango de lock-on solo elige el borde al apretar; durante el
-columpio nadie lo consulta). Esa excepcion vive arriba de todo en `update_after_move`, y el
-aterrizaje de `Player` la respeta.
-
-La unica excepcion a la excepcion es **quedarse sin muro**, y solo por debajo del filo: ahi te
-soltas aunque sigas apretando, y salis con el rumbo que el arco te dejo puesto. Habiendo saltado
-esto **no corre**: ya te despegaste a proposito y lo unico que te sostiene es la cuerda, asi que
-perder el muro es el objetivo y no el final. Se pregunta con un
-**rayo** y no con el contacto fisico — el arco se despega y se vuelve a acercar todo el tiempo, asi
-que medirlo por contacto lo cortaba en cada micro-separacion. Lo que importa es si el muro TODAVIA
-ESTA, no si lo estas tocando.
-
-### Pasarte del filo te suelta solo
-
-Colgado y **por encima** del punto, cruzar su **vertical** te suelta aunque sigas apretando: ahi ya
-no colgas de el, le estas pasando por arriba, y no queda nada que te sostenga. No es una altura: es
-la horizontalidad del agarre. `ledge_swing_release_margin` decide cuanto tenes que pasarte.
-
-La vertical se cruza **dos veces** por vuelta y la de abajo **no cuenta a proposito**: ese es el
-fondo del arco, justo el tramo donde la cuerda si tira para arriba. Sin esa condicion el columpio se
-moria en el primer medio arco.
-
-### La soltada conserva la trayectoria
-
-La suelte el boton o el propio arco, **salis exactamente por donde ibas girando**. No hay angulo de
-salida que corrija nada: la tangente ya es la trayectoria que veias, y torcerla se leia como un
-tiron justo al salir. Lo unico que toca la salida es `ledge_swing_exit_speed_max`, y solo el modulo.
-
-El vuelo se le **entrega al cuerpo** como momentum, no se deja en el slide: si estas en el aire o se
-acabo el muro, el slide se corta al terminar el frame y con el moria la velocidad del arco. Sin ese
-traspaso la soltada se leia como haber soltado el boton — te quedabas sin nada justo al salir.
-
-### El lock-on se clava mientras dura
-
-Colgado de la cuerda el marcador **no se re-escanea**: se queda en el filo que agarraste hasta que
-lo sueltes. El arco te pasea por medio nivel, asi que el candidato mas centrado cambia todo el
-tiempo y el circulo terminaba señalando una cornisa que no era la tuya.
-
-## El agarre se sostiene, el cuelgue no
-
-El boton (`arm_attack`) se **mantiene apretado** durante las dos formas de viajar al filo, y soltarlo
-corta el trayecto conservando la direccion:
-
-| Estado | Soltar el boton |
-|---|---|
-| Columpio | Corta el eje: salis por la tangente en la que ibas girando, con el tope de salida puesto si habias saltado. |
-| Viaje recto | `cancel_ledge_snap`: salis con el trayecto puesto como impulso. |
-| **Colgado del filo** | **Nada.** Ya te agarraste; el boton deja de importar. |
-| **Empujon al filo de abajo** | **Nada.** Es un impulso instantaneo: cuando soltas ya paso. |
-
-Que el cuelgue NO se sostenga es a proposito: agarrarse es la ejecucion, quedarse agarrado no tiene
-por que cobrar un boton apretado. La trepada tampoco entra — una vez que arranco es automatica. El
-empujon al filo de abajo no entra por otra razon: no dura, asi que no hay nada que sostener.
-
-## El recorrido no tiene largo
-
-Cada paso lateral vuelve a sondear el filo un poco mas alla (`LedgeProbe.step_along`). Por eso el
-recorrido **sigue la geometria real**: dobla esquinas mientras el giro entre en
-`ledge_shimmy_max_turn_degrees` y sube o baja escalones dentro de `ledge_shimmy_height_tolerance`.
-
-El **extremo** es simplemente el primer paso donde el sondeo no encuentra borde: el cuerpo no
-avanza mas. No hay margen de punta que configurar porque no hay puntas declaradas.
-
-Esa misma ausencia de puntas es lo que mueve la trepada al stick: sin "final del recorrido" al que
-apuntar, lo que decide trepar es empujar contra la pared (`ledge_climb_input_threshold`), que es lo
-que el jugador ya hace.
-
-## Autoridad y salida
-
-`PlayerArmGrab` incorpora `LEDGE` y `LEDGE_CLIMB`; no existe un segundo motor de agarre. Mientras
-uno de esos modos corre, `Player._physics_process` suspende locomocion, gravedad, dash y wall slide
-por el mismo gate que ya usan cuelgue y orbita. El nodo del que se cuelga es el **collider de la
-pared**: si desaparece, el agarre se suelta. Stun y respawn llaman `release()` y cortan el tether.
-
-El climb no comprueba espacio libre en su destino: es el mismo contrato de recorrido libre que
-tienen `Mover` y los otros agarres del Brazo.
+El movimiento y las correcciones de cuerda pasan por `move_and_collide`. La trepada final primero
+levanta los pies sobre el filo y luego entra a la plataforma; un obstaculo devuelve al cuelgue.
+El contacto para salto y bombeo se consulta con la capsula en ese instante, no con el estado viejo
+del wall run. Se prueban tambien los laterales para las esquinas y se filtra `World.LAYER_WORLD`.
 
 ## Tuning
 
-Todo vive en `ArmTuning`, en estos grupos:
+En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 
-| Grupo | Que decide |
+| Knob | Efecto |
 |---|---|
-| Ledges: lock-on | Alcance del cono (`ledge_lock_max_range`), sus dos aperturas, rayos del abanico, tamaño/brillo/offset del circulo. |
-| Ledges: lock-on en pared | El volumen que manda deslizando: alcance propio, las dos aperturas (hasta 180), el sesgo vertical del desempate, los rayos de sus dos ejes, cuanto corre el agarre por el filo hacia adelante (`wall_ledge_lock_reach_bias`), el bono con el muro empujando (`wall_boost_bonus_percent`) y el dibujo azul/verde. Ver [[#El cono normal y la semiesfera de pared]] y [[#Pegado al muro el alcance se CAMINA]]. |
-| Ledges: que cuenta como borde | Banda de altura del filo respecto de los pies (el piso en negativo alcanza los filos de abajo), muestras de altura, profundidad y margen del rayo del filo, planitud del tope, hueco para el cuerpo. |
-| Ledges: cuelgue y recorrido | Caida, separacion de la pared, velocidad lateral, velocidad y aceleracion del viaje, angulo y gravedad del arco hacia un filo de abajo, tolerancias de giro y altura del shimmy, 80% del wall jump, y los cuatro knobs del columpio de abajo. |
-| Ledges: cancelar el viaje | Cuanto del trayecto te llevas al cortarlo y cuanto tarda el stick en volver a mandar. |
-| Ledges: trepada | Umbral del stick, destino (adentro y arriba) y duracion. |
+| `ledge_pull_impulse` | Impulso inicial desde abajo, en m/s. Menos fuerza deja colgado antes. |
+| `ledge_rope_climb_speed` | Velocidad para recoger cuerda, m/s. |
+| `ledge_rope_descend_speed` | Velocidad para bajar, m/s. |
+| `ledge_rope_max_length` | Limite de cuerda al descender, m. |
+| `ledge_pendulum_acceleration` | Fuerza lateral de B + stick contra el muro, m/s2. |
+| `ledge_rope_damping` | Amortiguacion del balanceo por segundo. |
+| `ledge_wall_contact_distance` | Margen corto de contacto de capsula, m. |
+| `ledge_climb_capture_distance` | Cercania al filo para completar la subida, m. |
+| `ledge_climb_input_threshold` | Umbral del stick para subir/bajar. |
+| `ledge_climb_forward`, `ledge_climb_up`, `ledge_climb_duration` | Destino y tiempo de la trepada final. |
 
-El salto del columpio agrega cuatro:
-
-| Knob (`ArmTuning`) | Que decide |
-|---|---|
-| `ledge_swing_jump_angle` | Angulo de salida, en grados desde la cara de la pared. 90 = perpendicular puro; por debajo reparte entre alejarse y seguir el rumbo. |
-| `ledge_swing_exit_camera_offset` | Cuanto le FALTA a la camara para quedar exactamente en el lado opuesto al rumbo, al SOLTARTE. En 0 queda justo atras. Es lo unico que la camara hace por el columpio. |
-| `ledge_swing_exit_camera_seconds` | En cuantos segundos llega a ese encuadre. Es lo unico que separa el acompañamiento del corte: en 0 se planta de una y se lee como un tiron. |
-| `ledge_swing_jump_power_percent` | Con cuanta fuerza salis. Escala la trayectoria ENTERA —empuje del wall jump y velocidad del arco por igual— asi que baja la potencia sin torcer el angulo. |
-| `ledge_swing_jump_pause` | Cuanto te quedas clavado contra el muro antes de salir. |
-| `ledge_swing_release_margin` | Cuanto tenes que pasarte del filo, en metros horizontales, para que se suelte sola. |
-| `ledge_swing_exit_speed_max` | Techo de la rapidez de salida. El arco junta mas de lo que conviene soltar. |
+`ledge_wall_jump_power_percent` sigue en **Ledges: cuelgue y recorrido** y escala la potencia
+horizontal y vertical del salto perpendicular. Los knobs de deteccion, cuerda en vuelo y jalon
+por encima conservan su funcion. Los antiguos `ledge_swing_*` de `PlayerWallSlide` no gobiernan
+esta trepada: la conexion del Brazo entra ahora por `PlayerArmGrab`.
 
 ## VFX
 
@@ -424,22 +269,17 @@ con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo.
 
 ## Verificacion
 
-El columpio vive en `PlayerWallSlide` y no en `PlayerArmGrab`, justamente porque el slide no se
-corta: es un rumbo distinto del mismo sistema, no un modo de agarre nuevo.
+`tools/check_ledge_climb.gd` se ejecuta por MCP dentro del juego completo. Crea un muro temporal,
+comprueba impulso insuficiente y suficiente, subir/bajar, pendulo limitado, bloqueo de dash,
+saltos con/sin contacto, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
+al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-`tools/check_arm_ledge.gd` vigila la geometria que el agarre deriva del filo (pose colgada, circulo,
-trepada, tangente), el alcance del cono, la salida al 80% y que el shimmy siga re-sondeando.
-
-Fuera del script quedan el salto colgado, la soltada automatica al pasarte del filo, el filtro de
-filos inestables y el paseo del agarre por el borde (`wall_ledge_lock_reach_bias`): todos piden
-fisica, nivel cargado y ojo, asi que se aprueban jugando. El sistema queda E2 hasta validar el viaje
-y su cancelacion, el recorrido lateral, las esquinas y la trepada.
+Estado **E2**: comportamiento y tuning implementados; el feel se aprueba jugando con Tutupa.
 
 ## Relacionado
 
 - [[Traversal]]
-- [[Camara]] — el arco saltado usa el encuadre del viaje colgado
 - [[brazo-traversal|Brazo Traversal]]
-- [[Wall Slide y Wall Jump]] — el columpio es un rumbo suyo, y su wall jump es el que sale colgado
-- [[Plataformas Moviles]] y [[Plataformas Caedizas]] — filos que se mueven, y por eso no agarrables
+- [[Wall Slide y Wall Jump]]
+- [[Camara]]
 - [[VFX]]

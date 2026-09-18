@@ -172,14 +172,6 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.1, 3.0, 0.05) var ledge_hang_drop := 1.1
 ## Separacion hacia afuera de la pared para que la capsula no quede metida en la geometria.
 @export_range(0.0, 2.0, 0.05) var ledge_hang_wall_clearance := 0.45
-## Velocidad del desplazamiento lateral sobre el borde, en metros por segundo.
-@export_range(0.1, 20.0, 0.1) var ledge_traverse_speed := 4.0
-## Rapidez a la que ARRANCA el viaje hacia la pose colgada, en metros por segundo. El viaje se mide
-## por velocidad y no por tiempo: un borde lejano tarda mas que uno cercano, y lo que te llevas al
-## cortar el trayecto es esta rapidez y no una que dependa de la distancia.
-@export_range(0.5, 60.0, 0.5) var ledge_snap_speed := 15.0
-## Cuanto acelera el viaje mientras dura, en metros por segundo al cuadrado. 0 = velocidad constante.
-@export_range(0.0, 100.0, 0.5) var ledge_snap_acceleration := 10.0
 ## Con cuantos grados HACIA ARRIBA sale el empujon contra un filo que esta ABAJO. A ese filo no se
 ## cuelga: el brazo te tira una vez y desde ahi volas por tu cuenta. El angulo es fijo, salgas de
 ## donde salgas — lo que cambia con la distancia es la fuerza, no la inclinacion.
@@ -264,16 +256,24 @@ func wall_boost_scale(boosted: bool) -> float:
 ## Cuanta gravedad conservas durante ese flote. 0 = suspension total; 1 = caida normal.
 @export_range(0.0, 1.0, 0.01) var ledge_reach_air_float_fall_scale := 0.3
 
-@export_group("Ledges: cancelar el viaje")
-## Que porcentaje de la velocidad del VIAJE al borde te llevas puesta al cancelarlo (salto, dodge o
-## L1 de nuevo). 100 = salis exactamente con el trayecto que ibas haciendo; 0 = te soltas en seco.
-@export_range(0.0, 200.0, 5.0) var ledge_snap_cancel_speed_percent := 100.0
-## Segundos que el stick NO redirige despues de cancelar el viaje. La direccion ya la puso el
-## trayecto, asi que durante este rato las demas direcciones no cuentan. 0 = control aereo inmediato.
-@export_range(0.0, 1.0, 0.01) var ledge_snap_cancel_lock_time := 0.18
-
 @export_group("Ledges: trepada")
-## Cuanto debe apuntar el stick hacia la pared para que el salto trepe en vez de rebotar.
+## Impulso unico hacia el cuelgue al conectar desde abajo, en m/s. No garantiza llegar.
+@export_range(0.0, 60.0, 0.5) var ledge_pull_impulse: float = 12.0
+## Velocidad al recoger la cuerda con el stick hacia la pared, en m/s.
+@export_range(0.1, 20.0, 0.1) var ledge_rope_climb_speed: float = 3.0
+## Velocidad al dar cuerda con el stick hacia atras, en m/s.
+@export_range(0.1, 20.0, 0.1) var ledge_rope_descend_speed: float = 3.0
+## Longitud maxima al bajar, en metros. Un agarre inicial mas lejano conserva su alcance.
+@export_range(1.0, 40.0, 0.5) var ledge_rope_max_length: float = 12.0
+## Aceleracion lateral del pendulo con B y contacto de pared, en m/s2.
+@export_range(0.0, 80.0, 0.5) var ledge_pendulum_acceleration: float = 22.0
+## Amortiguacion del cuelgue por segundo. Mas alto apaga antes el balanceo.
+@export_range(0.0, 10.0, 0.1) var ledge_rope_damping: float = 0.8
+## Distancia de contacto de la capsula contra el muro, en metros; no es alcance de agarre.
+@export_range(0.01, 0.2, 0.01) var ledge_wall_contact_distance: float = 0.08
+## Cercania a la pose colgada para completar la trepada, en metros.
+@export_range(0.05, 0.5, 0.01) var ledge_climb_capture_distance: float = 0.2
+## Umbral de la componente del stick hacia la pared para recoger o dar cuerda.
 @export_range(0.0, 1.0, 0.05) var ledge_climb_input_threshold := 0.35
 ## Metros hacia adentro de la plataforma donde aterriza la trepada.
 @export_range(0.1, 3.0, 0.05) var ledge_climb_forward := 0.85

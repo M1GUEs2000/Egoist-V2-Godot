@@ -1,0 +1,158 @@
+extends RefCounted
+## Ejecutar por MCP game_eval con el juego completo abierto:
+## return await load("res://tools/check_ledge_climb.gd").new().run(get_tree().get_first_node_in_group("player"))
+## Fixture temporal en el mundo real; restaura posicion, tuning y procesamiento al terminar.
+
+func run(player: Player) -> Dictionary:
+	var failures: Array[String] = []
+	var original_transform := player.global_transform
+	var original_mode := player.process_mode
+	var original_disable := player.disable_mode
+	var original_tuning := player.arm.tuning
+	player.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.arm.tuning = original_tuning.duplicate() as ArmTuning
+	var tuning: ArmTuning = player.arm.tuning
+	tuning.ledge_pull_impulse = 0.0
+	var forward := player.locomotion.camera_relative(Vector2.UP * -1.0).normalized()
+	var outward := -forward
+	var anchor := Vector3(1000.0, 1000.0, 1000.0)
+	var wall := StaticBody3D.new()
+	wall.collision_layer = World.LAYER_WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(40.0, 20.0, 2.0)
+	shape.shape = box
+	wall.add_child(shape)
+	player.get_tree().root.add_child(wall)
+	wall.global_position = anchor + forward + Vector3.DOWN * 10.0
+	wall.look_at(wall.global_position + forward)
+	await player.get_tree().physics_frame
+	var ledge := LedgeProbe.new()
+	ledge.anchor = anchor
+	ledge.outward = outward
+	ledge.tangent = Vector3.UP.cross(outward).normalized()
+	ledge.collider = wall
+	var start := anchor + outward * tuning.ledge_hang_wall_clearance + Vector3.DOWN * 4.0
+	player.global_position = start
+	player.velocity = Vector3.ZERO
+	player.wall_slide.phase = PlayerWallSlide.Phase.RAMP
+	player.wall_slide.wall_normal = outward
+	player.arm.connect_ledge(ledge)
+	if not player.arm_grab.is_on_ledge() or player.wall_slide.is_sliding:
+		failures.append("Conectar desde wall run no transfiere autoridad a trepar.")
+	_reset(player, ledge, start)
+	for frame in range(120):
+		player.arm_grab.tick(1.0 / 60.0)
+	if not player.arm_grab.is_on_ledge() or player.global_position.distance_to(start) > 0.1:
+		failures.append("El impulso cero no conserva el cuelgue debajo del borde.")
+	Input.action_press("move_down")
+	for frame in range(40):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_down")
+	if player.global_position.y >= start.y - 0.5 or not player.arm_grab.is_on_ledge():
+		failures.append("Atras debe bajar sin soltar.")
+	var low := player.global_position.y
+	Input.action_press("move_up")
+	for frame in range(40):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_up")
+	if player.global_position.y <= low + 0.5:
+		failures.append("Adelante debe recoger cuerda.")
+	_reset(player, ledge, start)
+	Input.action_press("dodge")
+	Input.action_press("move_right")
+	var max_height := start.y
+	for frame in range(240):
+		player.arm_grab.tick(1.0 / 60.0)
+		max_height = maxf(max_height, player.global_position.y)
+	Input.action_release("move_right")
+	Input.action_release("dodge")
+	if max_height > anchor.y - tuning.ledge_hang_drop + 0.01:
+		failures.append("El pendulo supero el ancla.")
+	if absf((player.global_position - start).dot(ledge.tangent)) < 0.1:
+		failures.append("B y lateral contra muro no producen pendulo.")
+	player._on_dodge()
+	if not player.arm_grab.is_on_ledge() or player.dash.is_dashing:
+		failures.append("B activo dash o solto el borde.")
+	_reset(player, ledge, start)
+	player.arm_grab.release_into_jump()
+	if player.bump_velocity.normalized().dot(outward) < 0.99:
+		failures.append("El salto en contacto no sale perpendicular.")
+	var full_speed := player.bump_velocity.length()
+	tuning.ledge_wall_jump_power_percent *= 0.5
+	_reset(player, ledge, start)
+	player.arm_grab.release_into_jump()
+	if not is_equal_approx(player.bump_velocity.length(), full_speed * 0.5):
+		failures.append("El tuning no escala el impulso de salida.")
+	_reset(player, ledge, start + outward * 3.0)
+	Input.action_press("dodge")
+	Input.action_press("move_right")
+	for frame in range(30):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_right")
+	Input.action_release("dodge")
+	if absf((player.global_position - start).dot(ledge.tangent)) > 0.05:
+		failures.append("El stick bombea lateralmente sin contacto de muro.")
+	_reset(player, ledge, start + outward * 3.0)
+	player.arm_grab.release_into_jump()
+	if player.bump_velocity.length() > 0.01:
+		failures.append("Sin contacto se aplico impulso de muro.")
+	_reset(player, ledge, start)
+	if not player.arm_grab.release_on_input_release() or player.arm_grab.is_grabbing():
+		failures.append("Soltar L1 no libera el agarre.")
+	_reset(player, ledge, start)
+	Input.action_press("move_up")
+	for frame in range(180):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_up")
+	if player.arm_grab.is_grabbing() or player.global_position.y < anchor.y:
+		failures.append("La subida no completa encima del borde.")
+	# Un impulso fuerte no atraviesa la pared y debe completar el borde cercano.
+	tuning.ledge_pull_impulse = 30.0
+	_reset(player, ledge, start)
+	for frame in range(120):
+		player.arm_grab.tick(1.0 / 60.0)
+	if player.arm_grab.is_grabbing() or player.global_position.y < anchor.y:
+		failures.append("Un impulso suficiente no completa el borde.")
+	# El jalon desde arriba conserva su contrato: no entra en estado de trepada.
+	_reset(player, ledge, anchor + outward * 2.0 + Vector3.UP * 2.0)
+	if player.arm_grab.is_grabbing() or player.vertical_velocity <= 0.0:
+		failures.append("El jalon desde arriba dejo de ser balistico.")
+	# Techo sobre la cornisa: la capsula debe frenar la trepada.
+	var ceiling := StaticBody3D.new()
+	ceiling.collision_layer = World.LAYER_WORLD
+	var ceiling_shape := CollisionShape3D.new()
+	var ceiling_box := BoxShape3D.new()
+	ceiling_box.size = Vector3(12.0, 0.5, 12.0)
+	ceiling_shape.shape = ceiling_box
+	ceiling.add_child(ceiling_shape)
+	player.get_tree().root.add_child(ceiling)
+	ceiling.global_position = anchor + Vector3.UP * 1.5
+	await player.get_tree().physics_frame
+	tuning.ledge_pull_impulse = 0.0
+	_reset(player, ledge, start)
+	Input.action_press("move_up")
+	for frame in range(180):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_up")
+	if not player.arm_grab.is_on_ledge() or player.global_position.y >= anchor.y:
+		failures.append("La trepada atraveso el techo.")
+	ceiling.queue_free()
+	player.arm_grab.release()
+	player.cancel_jump_arc()
+	player.set_momentum(Vector3.ZERO)
+	player.vertical_velocity = 0.0
+	player.velocity = Vector3.ZERO
+	player.arm.tuning = original_tuning
+	player.global_transform = original_transform
+	player.process_mode = original_mode
+	player.disable_mode = original_disable
+	wall.queue_free()
+	return {"passed": failures.is_empty(), "failures": failures}
+
+func _reset(player: Player, ledge: LedgeProbe, position: Vector3) -> void:
+	player.arm_grab.release()
+	player.global_position = position
+	player.velocity = Vector3.ZERO
+	player.arm_grab.grab_ledge(ledge)

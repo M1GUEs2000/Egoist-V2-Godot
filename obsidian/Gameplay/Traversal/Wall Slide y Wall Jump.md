@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -119,33 +119,16 @@ Se puede golpear deslizando, pero la pared **no es donde se cierra un combo**:
 La condición de las dos cosas es el **contacto** (`can_attach`), la misma que enciende la pose contra
 la pared: lo que el maniquí muestra y lo que el combo deja hacer no se contradicen. *(2026-08-16)*
 
-## El columpio al filo
+## Trepar desde el wall run
 
-Enganchar un borde con el Brazo **deslizando** no corta el slide: el rumbo pasa a girar alrededor del
-filo como una cuerda. Es un rumbo distinto del mismo sistema — rampa, freno y wall jump siguen
-intactos — asi que vive aca y no en `PlayerArmGrab`. La regla completa esta en [[Ledge Grab]] >
-Columpio desde el wall slide.
+Al conectar el Brazo con un filo se entra en [[Ledge Grab|trepada]] de `PlayerArmGrab`.
+Desde abajo se aplica un impulso unico y queda una cuerda sostenida por L1. El wall run cede
+la autoridad; no sigue acelerando al jugador alrededor del ancla.
 
-Lo que el columpio le pide al slide, y por que:
-
-- **`update_after_move` no corta nada mientras el eje viva.** Ni perder el contacto, ni el piso. El
-  arco se despega y vuelve todo el tiempo, y cortarlo por contacto lo mataba a mitad de vuelta. El
-  aterrizaje de `Player` respeta la misma excepcion.
-- **La caida acumulada se descarta.** Sumada encima deformaba el circulo, y en los arcos largos
-  terminaba arrancandote de la vuelta.
-- **Por debajo del filo la rapidez tiene piso; por encima se abre la fase de caida.** Sin abrirla, la
-  rampa seguiria acelerando y el columpio no terminaria nunca.
-- **Quedarse sin muro por debajo del filo es lo unico que lo suelta** aunque se siga apretando, y se
-  pregunta con un rayo, no con `is_on_wall()`.
-- **El wall jump se puede usar colgado, y no suelta la cuerda.** Te despega del muro igual que
-  siempre, pero el eje aguanta y convierte ese empuje en giro: el plano del arco deja de ser la
-  pared. Sale a 90 grados y no a 45, y la rapidez del arco solo le suma modulo.
-- **Saltar te saca del estado.** `is_sliding` pasa a false apenas te despegas, aunque el arco siga
-  corriendo: contas como aereo. El slide es la maquinaria del columpio, no su estado — sin esa
-  division la camara seguia tratandote como pegado a la pared en pleno vuelo.
-- **El stick no manda mientras el eje viva.** Ni el freno ni el volanteo corren: el rumbo y la
-  rapidez los decide el arco. Volantear reproyecta el rumbo contra el plano de la PARED, que
-  despues del salto es justo el plano al que el rumbo es perpendicular — lo aplastaba a nada.
+B + stick lateral permite bombear el pendulo solo con contacto real de muro. El salto desde
+este estado sale perpendicular si la capsula sigue tocando pared; sin contacto usa salto normal.
+Su potencia se regula con `ArmTuning.ledge_wall_jump_power_percent`. El muro no permite
+que el pendulo sobrepase el punto de agarre.
 
 ## Feedback visual
 

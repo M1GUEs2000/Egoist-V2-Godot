@@ -98,8 +98,8 @@ var _launch_gravity := 0.0
 var _launch_until := -999.0
 var _launch_lock_until := -999.0
 
-# Momentum con rumbo ya decidido por otro sistema (hoy: cortar el viaje al ledge, ver
-# PlayerArmGrab.cancel_ledge_snap). Mientras dura, el stick no redirige: la direccion la puso el
+# Momentum con rumbo ya decidido por otro sistema. Mientras dura, el stick no redirige:
+# la direccion la puso el
 # recorrido que el jugador acaba de cortar, no el input de este frame.
 var _momentum_lock_until := -999.0
 
@@ -883,11 +883,7 @@ func _cancel_jump_impulse() -> void:
 	_jump_forward_scale = 1.0
 
 func _on_dodge() -> void:
-	# Colgado, el dash es la otra salida (y tampoco cuesta airdash). Girando en un tubo NO hay dash:
-	# el tubo es dueño del recorrido hasta que termina, asi que el dodge se descarta entero.
-	# El rumbo del viaje al ledge se lee ANTES de soltar: si el dodge corta el trayecto, sale hacia
-	# donde ibas y no hacia donde apunta el stick.
-	var forced_dodge_dir := arm_grab.ledge_snap_direction()
+	# En el filo B bombea el pendulo: no cancela el agarre ni consume airdash.
 	if arm_grab.is_grabbing() and not arm_grab.release_into_dash():
 		return
 	_cancel_jump_charge()
@@ -900,7 +896,7 @@ func _on_dodge() -> void:
 	combat.cancel_attack_routines()
 	mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
 	pusher.cancel()
-	dash.dodge(forced_dodge_dir)
+	dash.dodge()
 
 # ---- API pública (armas, pickups, combate, traversal) ----
 

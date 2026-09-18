@@ -13,12 +13,12 @@ class_name PlayerArmGrab extends Node
 ## - ORBIT: girando alrededor del eje de un tubo. Con presupuesto de angulo infinito son las vueltas
 ##   de gimnasta (ArmSpinBar); con presupuesto fijo es la curva que te escupe sola (ArmCurvePrism).
 ## - LEDGE: colgado de un borde DETECTADO en la geometria del nivel (ver LedgeProbe; no hay nodos
-##   colocados a mano), con desplazamiento lateral, trepada o wall jump direccional. LEDGE_CLIMB
+##   colocados a mano), con impulso, cuerda regulable y pendulo contra muro. LEDGE_CLIMB
 ##   conserva la autoridad durante la subida corta.
 ##
 ## El GIRO SE SOSTIENE con el boton: mientras mantengas L1 seguis en la pieza, y soltarlo te larga.
 ## Es la misma mano que la cuerda —la tiraste y la estas sosteniendo—, asi que quedarse en un tubo
-## dejo de ser gratis. El cuelgue y el filo NO: de esos te bajas cuando vos quieras (ver
+## dejo de ser gratis. El filo tambien requiere mantener L1; HANG conserva su contrato (ver
 ## `release_on_input_release`).
 ##
 ## Salidas: soltar el boton (el spin y la curva), saltar (HANG y el spin) o automatica al terminar el
@@ -107,17 +107,11 @@ var _spin_max_speed := 0.0
 var _spin_reference_speed := 0.0
 
 # --- LEDGE ---
-## Lectura del borde de ESTE frame: no es un nodo, se re-sondea a cada paso del shimmy. El nodo del
-## que cuelga el jugador (para `is_instance_valid`) es `_point`, el collider de la pared.
+## Punto fijo detectado en la geometria. `_point` conserva el collider para validar su existencia.
 var _ledge: LedgeProbe
-## Velocidad del VIAJE de entrada al borde (metros por segundo, en 3D): rumbo hacia el filo por la
-## rapidez de este frame. Es lo que el jugador se lleva puesto si corta el trayecto: cancelar no te
-## frena, te devuelve el cuerpo con el recorrido que ibas haciendo (ver cancel_ledge_snap).
-var _snap_velocity := Vector3.ZERO
-## Rapidez del viaje al borde. Arranca en `ledge_snap_speed` y crece con `ledge_snap_acceleration`;
-## vale 0 cuando el viaje termino, y es el unico gate de "todavia estoy yendo" (el viaje se mide por
-## velocidad, no por tiempo: sin duracion no hay reloj que consultar).
-var _snap_speed := 0.0
+var _ledge_velocity := Vector3.ZERO
+var _ledge_rope_length := 0.0
+var _ledge_launch_active := false
 # --- LEDGE REACH ---
 ## Filo al que la cuerda esta VIAJANDO (null = no hay cuerda en vuelo). Mientras vive, el jugador
 ## sigue siendo dueno de su cuerpo: la cuerda todavia no lo agarro, asi que gravedad, locomocion y
@@ -391,8 +385,7 @@ func _clear_reach() -> void:
 	_reach_distance = 0.0
 	_reach_boost = 1.0
 
-## Engancha el punto mas cercano del tramo y viaja rapido hasta la pose de cuelgue. Desde ahi el
-## stick recorre el eje del ledge; PlayerArmGrab sigue siendo autoridad total igual que hang/orbit.
+## Desde abajo: impulso unico y cuerda que sostiene si no alcanza. Desde arriba: jalon balistico.
 func grab_ledge(ledge: LedgeProbe) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
@@ -403,16 +396,14 @@ func grab_ledge(ledge: LedgeProbe) -> void:
 	# llegan por aire (ver LedgeProbe.scan).
 	if ledge.is_below(_player.global_position.y, tuning) and _push_toward_ledge(ledge):
 		return
+	var incoming := _player.velocity
 	_begin(ledge.collider, Mode.LEDGE, Exit.JUMP)
 	_ledge = ledge
-	_snap_from = _player.global_position
-	_snap_elapsed = 0.0
-	_snap_duration = 0.0  # el viaje al borde no se mide por tiempo, ver _travel_to_ledge
-	_snap_speed = maxf(0.0, tuning.ledge_snap_speed)
-	var to_ledge := ledge.hang_position(tuning) - _snap_from
-	_snap_velocity = Vector3.ZERO
-	if to_ledge.length_squared() > 0.0001:
-		_snap_velocity = to_ledge.normalized() * _snap_speed
+	var to_ledge := ledge.hang_position(tuning) - _player.global_position
+	_ledge_velocity = incoming + to_ledge.normalized() * tuning.ledge_pull_impulse
+	_ledge_rope_length = maxf(tuning.ledge_hang_drop,
+			_player.global_position.distance_to(_ledge_pivot()))
+	_ledge_launch_active = true
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
@@ -564,44 +555,77 @@ func _advance_swing(delta: float) -> void:
 func _rope_length() -> float:
 	return maxf(0.05, _rest_offset.length())
 
-## Recorre el borde proyectando el input de camara sobre su tangente. Sin largo declarado: cada paso
-## vuelve a sondear el filo un poco mas alla (`LedgeProbe.step_along`), asi que el recorrido sigue las
-## esquinas y los escalones de la geometria real. Cuando el sondeo falla, ese punto ES el extremo:
-## el cuerpo simplemente no avanza mas, sin margen que configurar.
+## Impulso balistico y cuerda unilateral: acercarse acorta el cuelgue; alejarse lo tensa.
+## Toda correccion pasa por la capsula, nunca atraviesa el mundo.
 func _tick_ledge(delta: float) -> void:
-	if _ledge == null:
+	if _ledge == null or delta <= 0.0:
 		release()
 		return
 	var tuning: ArmTuning = _player.arm.tuning
-	if _snap_speed > 0.0:
-		_travel_to_ledge(delta, tuning)
-		return
 	var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
-	if aim.length_squared() > 0.0001:
-		var step := aim.normalized().dot(_ledge.tangent) * tuning.ledge_traverse_speed * delta
-		var moved := _ledge.step_along(_player.get_world_3d().direct_space_state, step, tuning,
-				[_player.get_rid()])
-		if moved != null:
-			_ledge = moved
-	_player.global_position = _ledge.hang_position(tuning)
+	var climb := aim.dot(_ledge.inward())
+	var wall := _ledge_contact_normal()
+	var swinging := Input.is_action_pressed("dodge") and wall != Vector3.ZERO
+	var pivot := _ledge_pivot()
+	var offset := _player.global_position - pivot
+	var distance := offset.length()
+	if not swinging and absf(climb) >= tuning.ledge_climb_input_threshold:
+		var speed := tuning.ledge_rope_climb_speed if climb > 0.0 else tuning.ledge_rope_descend_speed
+		_ledge_rope_length = clampf(_ledge_rope_length - climb * speed * delta,
+				tuning.ledge_hang_drop, maxf(tuning.ledge_rope_max_length, distance))
+	elif _ledge_launch_active:
+		_ledge_rope_length = minf(_ledge_rope_length, maxf(tuning.ledge_hang_drop, distance))
+	if swinging:
+		_ledge_launch_active = false
+		var tangent := Vector3.UP.cross(wall).normalized()
+		_ledge_velocity += tangent * aim.dot(tangent) * tuning.ledge_pendulum_acceleration * delta
+	_ledge_velocity.y += _player.tuning.gravity * delta
+	_ledge_velocity *= exp(-tuning.ledge_rope_damping * delta)
+	var target := _player.global_position + _ledge_velocity * delta
+	var radial := target - pivot
+	if radial.length() > _ledge_rope_length:
+		target = pivot + radial.normalized() * _ledge_rope_length
+	# Ni el torso ni los pies sobrepasan el ancla durante el pendulo.
+	target.y = minf(target.y, _ledge.anchor.y - tuning.ledge_hang_drop)
+	_move_ledge_body(target - _player.global_position)
+	radial = _player.global_position - pivot
+	if radial.length() >= _ledge_rope_length - 0.01:
+		var direction := radial.normalized()
+		_ledge_velocity -= direction * maxf(0.0, _ledge_velocity.dot(direction))
+	var at_lip := _player.global_position.distance_to(_ledge.hang_position(tuning)) < tuning.ledge_climb_capture_distance
+	if not swinging and at_lip and (climb >= tuning.ledge_climb_input_threshold or _ledge_launch_active):
+		_start_ledge_climb()
+	if _ledge_velocity.y <= 0.0:
+		_ledge_launch_active = false
 
-## Viaje hasta la pose colgada, por VELOCIDAD: arranca a `ledge_snap_speed` y acelera mientras dura,
-## asi que el tiempo lo pone la distancia al filo y no un reloj. Llega cuando el paso de este frame
-## se pasaria del destino; ahi la rapidez se apaga y el borde toma el mando (el shimmy).
-func _travel_to_ledge(delta: float, tuning: ArmTuning) -> void:
-	_snap_speed += maxf(0.0, tuning.ledge_snap_acceleration) * delta
-	var target := _ledge.hang_position(tuning)
-	var to_target := target - _player.global_position
-	var distance := to_target.length()
-	var step := _snap_speed * delta
-	if distance <= step or distance < 0.0001:
-		_snap_speed = 0.0
-		_snap_velocity = Vector3.ZERO
-		_player.global_position = target
-		return
-	var direction := to_target / distance
-	_snap_velocity = direction * _snap_speed
-	_player.global_position += direction * step
+func _ledge_pivot() -> Vector3:
+	return _ledge.anchor + _ledge.outward * _player.arm.tuning.ledge_hang_wall_clearance
+
+## Consulta de capsula corta: una normal recordada del wall run NO prueba contacto actual.
+func _ledge_contact_normal() -> Vector3:
+	if _ledge == null:
+		return Vector3.ZERO
+	for direction: Vector3 in [_ledge.inward(), _ledge.tangent, -_ledge.tangent, _ledge.outward]:
+		var collision := KinematicCollision3D.new()
+		if not _player.test_move(_player.global_transform,
+				direction * _player.arm.tuning.ledge_wall_contact_distance, collision):
+			continue
+		var layer := PhysicsServer3D.body_get_collision_layer(collision.get_collider_rid())
+		var normal := collision.get_normal()
+		if layer & World.LAYER_WORLD != 0 and absf(normal.y) <= 0.2:
+			return Vector3(normal.x, 0.0, normal.z).normalized()
+	return Vector3.ZERO
+
+func _move_ledge_body(motion: Vector3) -> void:
+	for slide in range(3):
+		if motion.length_squared() < 0.000001:
+			break
+		var collision := _player.move_and_collide(motion)
+		if collision == null:
+			break
+		var normal := collision.get_normal()
+		_ledge_velocity = _ledge_velocity.slide(normal)
+		motion = collision.get_remainder().slide(normal)
 
 ## EMPUJON hacia el filo que esta abajo. No es un viaje y no es un riel: el brazo te tira UNA vez, en
 ## el momento del apreton, y desde ahi volas por tu cuenta con la gravedad y el control de siempre.
@@ -649,6 +673,7 @@ func _push_toward_ledge(ledge: LedgeProbe) -> bool:
 ## locomocion y wall slide no peleen el desplazamiento; la cuerda se retrae hasta soltar arriba.
 func _start_ledge_climb() -> void:
 	_mode = Mode.LEDGE_CLIMB
+	_ledge_velocity = Vector3.ZERO
 	_exit = Exit.AUTO
 	_ledge_climb_from = _player.global_position
 	_ledge_climb_to = _ledge.climb_position(_player.arm.tuning)
@@ -661,8 +686,20 @@ func _tick_ledge_climb(delta: float) -> void:
 		return
 	_ledge_climb_elapsed += delta
 	var weight := clampf(_ledge_climb_elapsed / _ledge_climb_duration, 0.0, 1.0)
-	weight = weight * weight * (3.0 - 2.0 * weight)
-	_player.global_position = _ledge_climb_from.lerp(_ledge_climb_to, weight)
+	# Primero sacar los pies por encima del filo; despues entrar en la plataforma.
+	var above := Vector3(_ledge_climb_from.x, _ledge_climb_to.y, _ledge_climb_from.z)
+	var target := _ledge_climb_from.lerp(above, minf(weight * 2.0, 1.0))
+	if weight > 0.5:
+		target = above.lerp(_ledge_climb_to, (weight - 0.5) * 2.0)
+	var before := _player.global_position
+	_move_ledge_body(target - before)
+	if _player.global_position.distance_to(target) > 0.05:
+		# Techo u obstaculo: volver al cuelgue, sin teleportar ni completar dentro del muro.
+		_mode = Mode.LEDGE
+		_exit = Exit.JUMP
+		_ledge_launch_active = false
+		_ledge_velocity = Vector3.ZERO
+		return
 	if weight >= 1.0:
 		release()
 
@@ -760,9 +797,14 @@ func _release_along_tangent() -> void:
 ## `_release_along_tangent`)—, asi que cuanto rinde soltarse es cosa del prisma o del tubo y no de
 ## este codigo.
 ##
-## El cuelgue y el filo se quedan: son agarres para PARARSE a leer la ruta, y perderlos por dejar de
-## apretar convertiria "mirar a donde sigo" en una cuenta regresiva. De esos se sale saltando.
+## El filo tambien se suelta al liberar L1, conservando su velocidad. HANG conserva su contrato.
 func release_on_input_release() -> bool:
+	if is_on_ledge():
+		var travel := _ledge_velocity
+		release()
+		_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
+		_player.vertical_velocity = travel.y
+		return true
 	if _mode != Mode.ORBIT:
 		return false
 	_release_along_tangent()
@@ -779,8 +821,6 @@ func release() -> void:
 	_point = null
 	_hang_pivot = null
 	_ledge = null
-	_snap_velocity = Vector3.ZERO
-	_snap_speed = 0.0
 	_swing_velocity = Vector3.ZERO
 	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF
@@ -788,43 +828,10 @@ func release() -> void:
 		_tether.clear_tether()
 	released.emit(point)
 
-## Direccion HORIZONTAL del viaje al borde mientras dure, o Vector3.ZERO si no hay viaje en curso.
-## La pide el dodge antes de cancelar, para salir hacia donde ibas en vez de hacia donde apunta el
-## stick: el trayecto ya eligio la direccion.
-func ledge_snap_direction() -> Vector3:
-	if not _is_snapping_to_ledge():
-		return Vector3.ZERO
-	var flat := Vector3(_snap_velocity.x, 0.0, _snap_velocity.z)
-	return flat.normalized() if flat.length_squared() > 0.0001 else Vector3.ZERO
-
-## Corta el VIAJE de entrada al borde y te devuelve el cuerpo con el trayecto puesto. Cancelar no es
-## frenar: ya no vas al filo, pero la velocidad y la direccion con las que ibas hacia el pasan a ser
-## tu impulso (horizontal por el canal de momentum, vertical por la autoridad del player), y el stick
-## queda bloqueado un rato para que las demas direcciones no puedan redirigir lo que el trayecto
-## acaba de decidir.
-##
-## Solo aplica al viaje: una vez colgado, el borde manda y saltar sigue siendo trepar o rebotar.
-func cancel_ledge_snap() -> bool:
-	if not _is_snapping_to_ledge():
-		return false
-	var tuning: ArmTuning = _player.arm.tuning
-	var travel := _snap_velocity * (clampf(tuning.ledge_snap_cancel_speed_percent, 0.0, 200.0) * 0.01)
-	release()
-	_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
-	_player.vertical_velocity = travel.y
-	_player.lock_move_input(tuning.ledge_snap_cancel_lock_time)
-	return true
-
-## Hay viaje al borde en curso: enganchado a un filo pero todavia no llegado a la pose colgada.
-func _is_snapping_to_ledge() -> bool:
-	return _mode == Mode.LEDGE and _snap_speed > 0.0
-
 ## Salida por dash: solo desde el CUELGUE. Girando (spin o curva) el dash esta prohibido — el tubo
 ## es dueño del recorrido hasta que termina, asi que devuelve false y el dodge se descarta.
 ## Al soltarse, los recursos aereos quedan exactamente como estaban antes del agarre.
 func release_into_dash() -> bool:
-	if cancel_ledge_snap():
-		return true  # el dodge corta el viaje al borde y sale con el trayecto puesto
 	if _mode != Mode.HANG:
 		return false
 	release()
@@ -841,24 +848,14 @@ func release_into_dash() -> bool:
 func release_into_jump() -> bool:
 	if _mode == Mode.NONE or _exit == Exit.AUTO:
 		return false
-	# Todavia viajando al filo: el salto CORTA el trayecto en vez de llegar. El rumbo del salto es el
-	# del viaje (no el del stick), asi que saltar a mitad de camino te impulsa hacia donde ibas.
-	var travel_direction := ledge_snap_direction()
-	if cancel_ledge_snap():
-		_player.jump_from_support(1.0, travel_direction)
-		return true
 	if _mode == Mode.LEDGE:
-		var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
-		# Se trepa desde CUALQUIER punto del borde, no solo desde una punta: sin largo declarado no
-		# existe un "final del recorrido" al que el jugador pueda apuntar. Lo que decide es el stick
-		# contra la pared, que es lo que el jugador ya hace para trepar.
-		if _ledge.wants_climb(aim, _player.arm.tuning):
-			_start_ledge_climb()
-			return true
-		var ledge_outward := _ledge.outward
-		release()
-		_player.wall_slide.launch_from_support(ledge_outward, aim,
-				_player.arm.tuning.ledge_wall_jump_power_percent)
+		var normal := _ledge_contact_normal()
+		release_on_input_release()
+		if normal != Vector3.ZERO:
+			_player.wall_slide.launch_from_support(normal, normal,
+					_player.arm.tuning.ledge_wall_jump_power_percent)
+		else:
+			_player.jump_from_support(1.0)
 		return true
 	var was_orbit := _mode == Mode.ORBIT
 	var outward := _outward
