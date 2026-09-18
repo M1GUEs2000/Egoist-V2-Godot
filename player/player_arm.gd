@@ -753,7 +753,10 @@ func _grab_ledge(ledge: LedgeProbe) -> void:
 ## La decision se toma al conectar y no al apretar a proposito: mientras la cuerda vuela el jugador
 ## se sigue moviendo, asi que lo que vale es como llega, no como salio.
 func connect_ledge(ledge: LedgeProbe) -> void:
-	_player.arm_grab.grab_ledge(ledge)
+	if _player.wall_slide.is_sliding:
+		_player.wall_slide.start_ledge_swing(ledge)
+	else:
+		_player.arm_grab.grab_ledge(ledge)
 	_spawn_hit_vfx_at(ledge.collider, ledge.anchor)
 
 ## Borde mas centrado hacia donde mira el jugador, dentro del rango 3D. NO hay nodos colocados a

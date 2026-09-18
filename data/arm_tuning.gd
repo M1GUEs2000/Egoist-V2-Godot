@@ -271,8 +271,10 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.0, 10.0, 0.1) var ledge_rope_damping: float = 0.8
 ## Distancia de contacto de la capsula contra el muro, en metros; no es alcance de agarre.
 @export_range(0.01, 0.2, 0.01) var ledge_wall_contact_distance: float = 0.08
-## Cercania a la pose colgada para completar la trepada, en metros.
-@export_range(0.05, 0.5, 0.01) var ledge_climb_capture_distance: float = 0.2
+## Distancia a la pose colgada para agarrar el filo y entrar en shimmy, en metros.
+@export_range(0.05, 1.0, 0.01) var ledge_climb_capture_distance: float = 0.5
+## Velocidad lateral al recorrer el filo agarrado, en m/s.
+@export_range(0.1, 20.0, 0.1) var ledge_traverse_speed: float = 4.0
 ## Umbral de la componente del stick hacia la pared para recoger o dar cuerda.
 @export_range(0.0, 1.0, 0.05) var ledge_climb_input_threshold := 0.35
 ## Metros hacia adentro de la plataforma donde aterriza la trepada.

@@ -776,6 +776,9 @@ func _tick_ledge_swing() -> bool:
 	var exclude: Array[RID] = [_body.get_rid()]
 	# ¿Hay filo justo donde llegarían las manos? Ese es el agarre: el punto NO es el que se apuntó,
 	# es donde el arco terminó dejándote sobre la cornisa.
+	if _body.global_position.distance_to(_swing_ledge.hang_position(tuning)) <= tuning.ledge_climb_capture_distance:
+		_finish_swing(_swing_ledge)
+		return true
 	var hands := _body.global_position + Vector3.UP * tuning.ledge_hang_drop
 	var reached := LedgeProbe.probe_at(_body.get_world_3d().direct_space_state, hands, wall_normal,
 			tuning, exclude)
@@ -907,7 +910,8 @@ func _refresh_swing_side() -> void:
 
 func _finish_swing(ledge: LedgeProbe) -> void:
 	_clear_swing()  # el agarre se hace cargo del cuerpo: no hay vuelo que traspasar
-	_body.arm_grab.grab_ledge(ledge)
+	if not _body.arm_grab.catch_ledge(ledge):
+		_body.arm_grab.grab_ledge(ledge, false)
 
 func cancel() -> void:
 	# Una sola linea apaga las tres fases: antes habia que acordarse de bajar is_sliding, _falling

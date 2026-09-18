@@ -119,16 +119,18 @@ Se puede golpear deslizando, pero la pared **no es donde se cierra un combo**:
 La condición de las dos cosas es el **contacto** (`can_attach`), la misma que enciende la pose contra
 la pared: lo que el maniquí muestra y lo que el combo deja hacer no se contradicen. *(2026-08-16)*
 
-## Trepar desde el wall run
+## Columpio al filo y transicion a agarre
 
-Al conectar el Brazo con un filo se entra en [[Ledge Grab|trepada]] de `PlayerArmGrab`.
-Desde abajo se aplica un impulso unico y queda una cuerda sostenida por L1. El wall run cede
-la autoridad; no sigue acelerando al jugador alrededor del ancla.
+Conectar el Brazo desde wall slide conserva el columpio de `PlayerWallSlide`: el filo es el eje
+y el rumbo gira alrededor de el. El salto conserva la cuerda y cambia el plano del arco como antes.
+Los parametros `ArmTuning.ledge_swing_*` controlan esa entrada y salida.
 
-B + stick lateral permite bombear el pendulo solo con contacto real de muro. El salto desde
-este estado sale perpendicular si la capsula sigue tocando pared; sin contacto usa salto normal.
-Su potencia se regula con `ArmTuning.ledge_wall_jump_power_percent`. El muro no permite
-que el pendulo sobrepase el punto de agarre.
+Al llegar a **0,5 m de la pose colgada**, el arco entrega el cuerpo a `PlayerArmGrab.catch_ledge`.
+Ahi se queda agarrado y puede recorrer el filo (shimmy). No aplica otro impulso ni monta solo la
+plataforma. Para subir encima: neutral y adelante; atras vuelve a dar cuerda. Ver [[Ledge Grab]].
+
+La trepada que empieza desde el aire es otro estado, no reemplaza el columpio de pared.
+Su salto con contacto de muro tampoco suelta: entra en `LEDGE_JUMP` y conserva el ancla.
 
 ## Feedback visual
 

@@ -12,7 +12,7 @@ class_name PlayerArmGrab extends Node
 ##   posicion congelada: si el agarre viaja, el jugador viaja con el, columpiandose.
 ## - ORBIT: girando alrededor del eje de un tubo. Con presupuesto de angulo infinito son las vueltas
 ##   de gimnasta (ArmSpinBar); con presupuesto fijo es la curva que te escupe sola (ArmCurvePrism).
-## - LEDGE: colgado de un borde DETECTADO en la geometria del nivel (ver LedgeProbe; no hay nodos
+## - LEDGE_*: colgado de un borde DETECTADO en la geometria del nivel (ver LedgeProbe; no hay nodos
 ##   colocados a mano), con impulso, cuerda regulable y pendulo contra muro. LEDGE_CLIMB
 ##   conserva la autoridad durante la subida corta.
 ##
@@ -29,7 +29,15 @@ class_name PlayerArmGrab extends Node
 signal grabbed(point: Node3D)
 signal released(point: Node3D)
 
-enum Mode { NONE, HANG, ORBIT, LEDGE, LEDGE_CLIMB }
+enum Mode {
+	NONE, HANG, ORBIT,
+	LEDGE_IMPULSE, ## Impulso inicial: recoge solo la holgura ganada.
+	LEDGE_ROPE, ## Cuerda: subir, bajar y bombear.
+	LEDGE_JUMP, ## Rebote sujeto: conserva ancla y largo, sin recapturar al despegar.
+	LEDGE_CAPTURE, ## Agarrado al filo; espera neutral antes de subir a la plataforma.
+	LEDGE_HOLD, ## Agarrado: shimmy, bajar a cuerda o terminar la subida.
+	LEDGE_CLIMB, ## Subida final sobre la plataforma.
+}
 ## Como termina la sujecion: por salto del jugador, o sola al agotar el angulo (la curva blanca).
 enum Exit { JUMP, AUTO }
 
@@ -111,7 +119,6 @@ var _spin_reference_speed := 0.0
 var _ledge: LedgeProbe
 var _ledge_velocity := Vector3.ZERO
 var _ledge_rope_length := 0.0
-var _ledge_launch_active := false
 # --- LEDGE REACH ---
 ## Filo al que la cuerda esta VIAJANDO (null = no hay cuerda en vuelo). Mientras vive, el jugador
 ## sigue siendo dueno de su cuerpo: la cuerda todavia no lo agarro, asi que gravedad, locomocion y
@@ -166,7 +173,8 @@ func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
 
 func is_on_ledge() -> bool:
-	return _mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB
+	return _mode in [Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP,
+			Mode.LEDGE_CAPTURE, Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]
 
 ## El eje del tubo mientras das vueltas en uno (ArmSpinBar), o Vector3.INF si el foco de la camara
 ## sigue siendo el jugador. Girando, la camara mira el TUBO y el jugador da vueltas dentro del cuadro:
@@ -386,7 +394,7 @@ func _clear_reach() -> void:
 	_reach_boost = 1.0
 
 ## Desde abajo: impulso unico y cuerda que sostiene si no alcanza. Desde arriba: jalon balistico.
-func grab_ledge(ledge: LedgeProbe) -> void:
+func grab_ledge(ledge: LedgeProbe, apply_impulse: bool = true) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
 	var tuning: ArmTuning = _player.arm.tuning
@@ -394,16 +402,17 @@ func grab_ledge(ledge: LedgeProbe) -> void:
 	# por encima y el brazo te empuja para eso (ver _push_toward_ledge). Colgarse es para los filos a
 	# los que hay que SUBIR de verdad. Estando en el piso estos filos ni se ofrecen, asi que aca solo
 	# llegan por aire (ver LedgeProbe.scan).
-	if ledge.is_below(_player.global_position.y, tuning) and _push_toward_ledge(ledge):
+	if apply_impulse and ledge.is_below(_player.global_position.y, tuning) and _push_toward_ledge(ledge):
 		return
 	var incoming := _player.velocity
-	_begin(ledge.collider, Mode.LEDGE, Exit.JUMP)
+	_begin(ledge.collider, Mode.LEDGE_IMPULSE if apply_impulse else Mode.LEDGE_ROPE, Exit.JUMP)
 	_ledge = ledge
 	var to_ledge := ledge.hang_position(tuning) - _player.global_position
-	_ledge_velocity = incoming + to_ledge.normalized() * tuning.ledge_pull_impulse
+	_ledge_velocity = incoming
+	if apply_impulse:
+		_ledge_velocity += to_ledge.normalized() * tuning.ledge_pull_impulse
 	_ledge_rope_length = maxf(tuning.ledge_hang_drop,
 			_player.global_position.distance_to(_ledge_pivot()))
-	_ledge_launch_active = true
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
@@ -456,8 +465,10 @@ func tick(delta: float) -> void:
 			_tick_hang(delta)
 		Mode.ORBIT:
 			_tick_orbit(delta)
-		Mode.LEDGE:
+		Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP:
 			_tick_ledge(delta)
+		Mode.LEDGE_CAPTURE, Mode.LEDGE_HOLD:
+			_tick_ledge_hold(delta)
 		Mode.LEDGE_CLIMB:
 			_tick_ledge_climb(delta)
 	_update_tether()
@@ -485,7 +496,7 @@ func _update_tether() -> void:
 		origin = _player.wall_slide.ledge_swing_anchor
 	elif _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		origin = _hang_pivot.global_position
-	elif (_mode == Mode.LEDGE or _mode == Mode.LEDGE_CLIMB) and _ledge != null:
+	elif is_on_ledge() and _ledge != null:
 		origin = _ledge.anchor
 	_tether.update_tether(origin, _tether_anchor_on_player(), 1.0)
 
@@ -573,10 +584,10 @@ func _tick_ledge(delta: float) -> void:
 		var speed := tuning.ledge_rope_climb_speed if climb > 0.0 else tuning.ledge_rope_descend_speed
 		_ledge_rope_length = clampf(_ledge_rope_length - climb * speed * delta,
 				tuning.ledge_hang_drop, maxf(tuning.ledge_rope_max_length, distance))
-	elif _ledge_launch_active:
+	elif _mode == Mode.LEDGE_IMPULSE:
 		_ledge_rope_length = minf(_ledge_rope_length, maxf(tuning.ledge_hang_drop, distance))
 	if swinging:
-		_ledge_launch_active = false
+		_mode = Mode.LEDGE_ROPE
 		var tangent := Vector3.UP.cross(wall).normalized()
 		_ledge_velocity += tangent * aim.dot(tangent) * tuning.ledge_pendulum_acceleration * delta
 	_ledge_velocity.y += _player.tuning.gravity * delta
@@ -585,18 +596,67 @@ func _tick_ledge(delta: float) -> void:
 	var radial := target - pivot
 	if radial.length() > _ledge_rope_length:
 		target = pivot + radial.normalized() * _ledge_rope_length
-	# Ni el torso ni los pies sobrepasan el ancla durante el pendulo.
-	target.y = minf(target.y, _ledge.anchor.y - tuning.ledge_hang_drop)
+	# El pendulo no lleva el cuerpo por encima del ancla.
+	target.y = minf(target.y, _ledge.anchor.y)
 	_move_ledge_body(target - _player.global_position)
 	radial = _player.global_position - pivot
 	if radial.length() >= _ledge_rope_length - 0.01:
 		var direction := radial.normalized()
 		_ledge_velocity -= direction * maxf(0.0, _ledge_velocity.dot(direction))
-	var at_lip := _player.global_position.distance_to(_ledge.hang_position(tuning)) < tuning.ledge_climb_capture_distance
-	if not swinging and at_lip and (climb >= tuning.ledge_climb_input_threshold or _ledge_launch_active):
+	var to_hold := _ledge.hang_position(tuning) - _player.global_position
+	var returning := _mode != Mode.LEDGE_JUMP or (_ledge_velocity.y <= 0.0 and _ledge_velocity.dot(to_hold) > 0.0)
+	if not swinging and returning and climb >= 0.0 and to_hold.length() <= tuning.ledge_climb_capture_distance:
+		_capture_ledge()
+	elif _mode == Mode.LEDGE_IMPULSE and _ledge_velocity.y <= 0.0:
+		_mode = Mode.LEDGE_ROPE
+
+## Entrada desde el arco de wall slide: captura sin otro impulso ni jalon por encima.
+func catch_ledge(ledge: LedgeProbe) -> bool:
+	if ledge == null or not is_instance_valid(ledge.collider):
+		return false
+	if _player.global_position.distance_to(ledge.hang_position(_player.arm.tuning)) > _player.arm.tuning.ledge_climb_capture_distance:
+		return false
+	if _player.test_move(_player.global_transform, ledge.hang_position(_player.arm.tuning) - _player.global_position):
+		return false
+	grab_ledge(ledge, false)
+	return _capture_ledge()
+
+func is_holding_ledge() -> bool:
+	return _mode == Mode.LEDGE_CAPTURE or _mode == Mode.LEDGE_HOLD
+
+func _capture_ledge() -> bool:
+	var target := _ledge.hang_position(_player.arm.tuning)
+	# No cambiar de estado si un obstaculo impide alcanzar la pose.
+	if _player.test_move(_player.global_transform, target - _player.global_position):
+		return false
+	_move_ledge_body(target - _player.global_position)
+	_ledge_velocity = Vector3.ZERO
+	_ledge_rope_length = _player.arm.tuning.ledge_hang_drop
+	_mode = Mode.LEDGE_CAPTURE
+	return true
+
+func _tick_ledge_hold(delta: float) -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
+	var climb := aim.dot(_ledge.inward())
+	if climb <= -tuning.ledge_climb_input_threshold or Input.is_action_pressed("dodge"):
+		_mode = Mode.LEDGE_ROPE
+		_tick_ledge(delta)
+		return
+	if _mode == Mode.LEDGE_CAPTURE and absf(climb) < tuning.ledge_climb_input_threshold:
+		_mode = Mode.LEDGE_HOLD
+	elif _mode == Mode.LEDGE_HOLD and climb >= tuning.ledge_climb_input_threshold:
 		_start_ledge_climb()
-	if _ledge_velocity.y <= 0.0:
-		_ledge_launch_active = false
+		return
+	var step := aim.dot(_ledge.tangent) * tuning.ledge_traverse_speed * delta
+	var moved := _ledge.step_along(_player.get_world_3d().direct_space_state, step, tuning, [_player.get_rid()])
+	if moved == null:
+		return
+	var target := moved.hang_position(tuning)
+	if not _player.test_move(_player.global_transform, target - _player.global_position):
+		_move_ledge_body(target - _player.global_position)
+		_ledge = moved
+		_point = moved.collider
 
 func _ledge_pivot() -> Vector3:
 	return _ledge.anchor + _ledge.outward * _player.arm.tuning.ledge_hang_wall_clearance
@@ -695,9 +755,8 @@ func _tick_ledge_climb(delta: float) -> void:
 	_move_ledge_body(target - before)
 	if _player.global_position.distance_to(target) > 0.05:
 		# Techo u obstaculo: volver al cuelgue, sin teleportar ni completar dentro del muro.
-		_mode = Mode.LEDGE
+		_mode = Mode.LEDGE_CAPTURE
 		_exit = Exit.JUMP
-		_ledge_launch_active = false
 		_ledge_velocity = Vector3.ZERO
 		return
 	if weight >= 1.0:
@@ -837,24 +896,25 @@ func release_into_dash() -> bool:
 	release()
 	return true
 
-## Salida por salto (cuelgue y spin; la curva sale sola y devuelve false). Conserva los recursos
-## aereos que el jugador tenia al engancharse.
-##
-## Son dos saltos distintos porque son dos fantasias distintas:
-## - CUELGUE: rebote de wall jump a potencia PLENA hacia afuera del apoyo (ver
-##   PlayerWallSlide.launch_from_support). Estas pegado a la pared, salis como si la rebotaras.
-## - SPIN: la vuelta ya te dio la direccion, asi que se conserva la tangente como momentum y encima
-##   sale el salto de piso completo (Player.jump_from_support).
-func release_into_jump() -> bool:
+## Consume el salto del agarre. En pared conserva la cuerda; sin contacto usa salto de apoyo.
+## HANG y ORBIT conservan sus salidas propias. Ninguna entrada recarga recursos aereos.
+func try_jump_from_grab() -> bool:
+	if _mode == Mode.LEDGE_CLIMB:
+		return true
 	if _mode == Mode.NONE or _exit == Exit.AUTO:
 		return false
-	if _mode == Mode.LEDGE:
+	if is_on_ledge():
 		var normal := _ledge_contact_normal()
-		release_on_input_release()
 		if normal != Vector3.ZERO:
+			# El apoyo da la velocidad, pero el agarre sigue siendo la autoridad del cuerpo.
 			_player.wall_slide.launch_from_support(normal, normal,
 					_player.arm.tuning.ledge_wall_jump_power_percent)
+			_ledge_velocity = _player.bump_velocity + Vector3.UP * _player.vertical_velocity
+			_player.set_momentum(Vector3.ZERO)
+			_player.vertical_velocity = 0.0
+			_mode = Mode.LEDGE_JUMP
 		else:
+			release_on_input_release()
 			_player.jump_from_support(1.0)
 		return true
 	var was_orbit := _mode == Mode.ORBIT

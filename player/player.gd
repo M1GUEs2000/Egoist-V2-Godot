@@ -251,10 +251,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_stunned():
 		return
 	if event.is_action_pressed("jump"):
-		# Colgado del Brazo, saltar es la unica salida y no entra en la cadena aerea: el agarre es
-		# un apoyo, asi que rinde el salto de PISO completo (ver jump_from_support) sin gastar el
-		# doble salto. Solo si no habia agarre sigue el camino normal.
-		if arm_grab.release_into_jump():
+		# El agarre decide el salto: trepando contra muro conserva la cuerda.
+		# Los otros apoyos mantienen sus salidas sin gastar el doble salto.
+		if arm_grab.try_jump_from_grab():
 			return
 		_begin_jump_charge()
 	elif event.is_action_released("jump"):
@@ -493,6 +492,14 @@ func _physics_process(delta: float) -> void:
 		vertical_velocity = mover.apply_partial_vertical(delta, vertical_velocity)
 
 	var horizontal_with_momentum := wall_slide.apply_slide_velocity(horizontal + bump_velocity, input_dir, delta)
+	# El arco puede entregar el cuerpo al agarre durante este mismo tick.
+	if arm_grab.is_grabbing():
+		_stop_movement_fx()
+		floor_slide.cancel()
+		enemy_bounce.cancel()
+		arm_grab.tick(delta)
+		air_state = AirState.AIRBORNE
+		return
 	horizontal_with_momentum = floor_slide.apply_slide_velocity(horizontal_with_momentum, input_dir, delta)
 	# Wall Impulse tiene su propio techo por superficie y puede superar `max_speed`; limitarlo acá
 	# le recortaba la velocidad justo al recorrer curvas, donde necesita conservar su magnitud.

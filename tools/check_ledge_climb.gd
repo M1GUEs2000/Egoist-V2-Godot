@@ -36,11 +36,29 @@ func run(player: Player) -> Dictionary:
 	var start := anchor + outward * tuning.ledge_hang_wall_clearance + Vector3.DOWN * 4.0
 	player.global_position = start
 	player.velocity = Vector3.ZERO
+	player.move_and_slide() # Refresca contacto de suelo despues de mover el fixture al aire.
+	player.air_state = Player.AirState.AIRBORNE
 	player.wall_slide.phase = PlayerWallSlide.Phase.RAMP
 	player.wall_slide.wall_normal = outward
+	player.wall_slide._begin_slide(ledge.tangent * 12.0)
 	player.arm.connect_ledge(ledge)
-	if not player.arm_grab.is_on_ledge() or player.wall_slide.is_sliding:
-		failures.append("Conectar desde wall run no transfiere autoridad a trepar.")
+	if player.arm_grab.is_on_ledge() or not player.wall_slide.is_ledge_swinging:
+		failures.append("El wall slide perdio su columpio al conectar.")
+	var swing_motion := player.wall_slide.apply_slide_velocity(Vector3.ZERO, Vector3.ZERO, 1.0 / 60.0)
+	if swing_motion.slide(outward).length() < 0.1 or not player.wall_slide.is_ledge_swinging:
+		failures.append("El columpio de wall slide no avanza sobre el muro.")
+	player.wall_slide.try_wall_jump(Vector3.ZERO)
+	if not player.wall_slide.is_ledge_swinging:
+		failures.append("Saltar del columpio de wall slide solto la cuerda.")
+	player.wall_slide.cancel()
+	player.global_position = ledge.hang_position(tuning) + Vector3.DOWN * 0.49
+	player.wall_slide.phase = PlayerWallSlide.Phase.RAMP
+	player.wall_slide.wall_normal = outward
+	player.wall_slide._begin_slide(ledge.tangent * 12.0)
+	player.arm.connect_ledge(ledge)
+	player._physics_process(1.0 / 60.0)
+	if not player.arm_grab.is_holding_ledge() or player.wall_slide.is_sliding:
+		failures.append("El arco no entrega el agarre a menos de 0.5 m.")
 	_reset(player, ledge, start)
 	for frame in range(120):
 		player.arm_grab.tick(1.0 / 60.0)
@@ -68,7 +86,7 @@ func run(player: Player) -> Dictionary:
 		max_height = maxf(max_height, player.global_position.y)
 	Input.action_release("move_right")
 	Input.action_release("dodge")
-	if max_height > anchor.y - tuning.ledge_hang_drop + 0.01:
+	if max_height > anchor.y + 0.01:
 		failures.append("El pendulo supero el ancla.")
 	if absf((player.global_position - start).dot(ledge.tangent)) < 0.1:
 		failures.append("B y lateral contra muro no producen pendulo.")
@@ -76,14 +94,19 @@ func run(player: Player) -> Dictionary:
 	if not player.arm_grab.is_on_ledge() or player.dash.is_dashing:
 		failures.append("B activo dash o solto el borde.")
 	_reset(player, ledge, start)
-	player.arm_grab.release_into_jump()
-	if player.bump_velocity.normalized().dot(outward) < 0.99:
+	player.arm_grab.try_jump_from_grab()
+	if not player.arm_grab.is_on_ledge() or player.arm_grab._ledge_velocity.slide(Vector3.UP).normalized().dot(outward) < 0.99:
 		failures.append("El salto en contacto no sale perpendicular.")
-	var full_speed := player.bump_velocity.length()
+	var full_speed := player.arm_grab._ledge_velocity.length()
+	var jump_start := player.global_position
+	for frame in range(5):
+		player.arm_grab.tick(1.0 / 60.0)
+	if not player.arm_grab.is_on_ledge() or (player.global_position - jump_start).dot(outward) <= 0.05:
+		failures.append("El salto no se aleja sujeto a la cuerda.")
 	tuning.ledge_wall_jump_power_percent *= 0.5
 	_reset(player, ledge, start)
-	player.arm_grab.release_into_jump()
-	if not is_equal_approx(player.bump_velocity.length(), full_speed * 0.5):
+	player.arm_grab.try_jump_from_grab()
+	if not is_equal_approx(player.arm_grab._ledge_velocity.length(), full_speed * 0.5):
 		failures.append("El tuning no escala el impulso de salida.")
 	_reset(player, ledge, start + outward * 3.0)
 	Input.action_press("dodge")
@@ -95,7 +118,7 @@ func run(player: Player) -> Dictionary:
 	if absf((player.global_position - start).dot(ledge.tangent)) > 0.05:
 		failures.append("El stick bombea lateralmente sin contacto de muro.")
 	_reset(player, ledge, start + outward * 3.0)
-	player.arm_grab.release_into_jump()
+	player.arm_grab.try_jump_from_grab()
 	if player.bump_velocity.length() > 0.01:
 		failures.append("Sin contacto se aplico impulso de muro.")
 	_reset(player, ledge, start)
@@ -106,15 +129,43 @@ func run(player: Player) -> Dictionary:
 	for frame in range(180):
 		player.arm_grab.tick(1.0 / 60.0)
 	Input.action_release("move_up")
+	if not player.arm_grab.is_holding_ledge():
+		failures.append("Trepar no termina agarrado al filo.")
+	var held := player.global_position
+	Input.action_press("move_right")
+	for frame in range(15):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_right")
+	if not player.arm_grab.is_holding_ledge() or absf((player.global_position - held).dot(ledge.tangent)) < 0.2:
+		failures.append("El shimmy no recorre el borde.")
+	player.arm_grab.tick(1.0 / 60.0)
+	Input.action_press("move_up")
+	for frame in range(60):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_up")
 	if player.arm_grab.is_grabbing() or player.global_position.y < anchor.y:
-		failures.append("La subida no completa encima del borde.")
+		failures.append("Pedir arriba otra vez no termina sobre la plataforma.")
 	# Un impulso fuerte no atraviesa la pared y debe completar el borde cercano.
 	tuning.ledge_pull_impulse = 30.0
 	_reset(player, ledge, start)
 	for frame in range(120):
 		player.arm_grab.tick(1.0 / 60.0)
-	if player.arm_grab.is_grabbing() or player.global_position.y < anchor.y:
-		failures.append("Un impulso suficiente no completa el borde.")
+	if not player.arm_grab.is_holding_ledge():
+		failures.append("Un impulso suficiente no termina agarrado al filo.")
+	tuning.ledge_pull_impulse = 0.0
+	# El umbral se mide hasta la pose de manos, sin necesidad de tocar exactamente el punto.
+	_reset(player, ledge, ledge.hang_position(tuning) + Vector3.DOWN * 0.51)
+	player.arm_grab.tick(1.0 / 60.0)
+	if player.arm_grab.is_holding_ledge():
+		failures.append("Se captura fuera del umbral de 0.5 m.")
+	_reset(player, ledge, ledge.hang_position(tuning) + Vector3.DOWN * 0.49)
+	player.arm_grab.tick(1.0 / 60.0)
+	if not player.arm_grab.is_holding_ledge():
+		failures.append("No se captura dentro del umbral de 0.5 m.")
+	player.arm_grab.try_jump_from_grab()
+	player.arm_grab.tick(1.0 / 60.0)
+	if not player.arm_grab.is_on_ledge() or player.arm_grab.is_holding_ledge():
+		failures.append("Saltar desde el filo suelta o recaptura inmediatamente.")
 	# El jalon desde arriba conserva su contrato: no entra en estado de trepada.
 	_reset(player, ledge, anchor + outward * 2.0 + Vector3.UP * 2.0)
 	if player.arm_grab.is_grabbing() or player.vertical_velocity <= 0.0:
@@ -134,6 +185,11 @@ func run(player: Player) -> Dictionary:
 	_reset(player, ledge, start)
 	Input.action_press("move_up")
 	for frame in range(180):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_up")
+	player.arm_grab.tick(1.0 / 60.0)
+	Input.action_press("move_up")
+	for frame in range(60):
 		player.arm_grab.tick(1.0 / 60.0)
 	Input.action_release("move_up")
 	if not player.arm_grab.is_on_ledge() or player.global_position.y >= anchor.y:

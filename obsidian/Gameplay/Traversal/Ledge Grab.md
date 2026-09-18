@@ -155,23 +155,27 @@ con que solo MIDE deslizando.
 
 ## Flujo jugable: trepar
 
-El boton del Brazo (`arm_attack`, L1) lanza la cuerda. Cuando conecta, `PlayerArmGrab`
-resuelve el agarre tanto desde el aire como desde el [[Wall Slide y Wall Jump|wall run]].
+El boton del Brazo (`arm_attack`, L1) lanza la cuerda. Desde el aire conecta con la trepada
+de `PlayerArmGrab`; desde [[Wall Slide y Wall Jump|wall slide]] conserva el columpio original
+de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agarre al llegar al filo.
 
 - **Desde abajo:** impulso unico hacia el borde. La gravedad y las colisiones deciden hasta
   donde llega. Si queda corto, la cuerda sostiene al jugador a la distancia alcanzada.
 - **Mantener L1:** mantiene el agarre. Soltarlo libera al jugador con su velocidad actual.
 - **Stick hacia la pared**, relativo a la camara: recoge cuerda y sube. Hacia afuera da cuerda
-  y baja sin soltarse. Al alcanzar el filo, termina la trepada automaticamente.
+  y baja sin soltarse. A **0,5 m de la pose de agarre** se agarra al filo: no termina encima
+  de la plataforma automaticamente. El stick lateral recorre el borde (shimmy). Para terminar
+  arriba, volver el stick a neutral y pedir adelante otra vez.
 - **B + lateral con contacto de muro:** bombea un pendulo alrededor del ancla fija. No hace dash
   ni consume airdash. El cuerpo no supera la altura del ancla durante el balanceo.
-- **Salto:** suelta y sale perpendicular a la pared si hay contacto real de la capsula con
-  geometria del mundo. Sin contacto hace el salto normal de apoyo; no inventa un wall jump.
+- **Salto con muro durante la trepada:** impulsa perpendicular **sin soltar la cuerda**.
+  Conserva el ancla y su largo; solo soltar L1 libera el agarre. Sin contacto hace el salto
+  normal de apoyo. El salto del columpio de wall slide tambien conserva su eje.
 - **Desde encima del borde:** conserva el jalon balistico descrito abajo.
 
 El salto de pared usa `ledge_wall_jump_power_percent`, independiente del impulso inicial
 `ledge_pull_impulse`. El agarre conserva los recursos aereos; no recarga por sostener L1.
-El stick lateral ya no desplaza el ancla por el filo: el pendulo gira alrededor del punto elegido.
+En cuerda el ancla es fija; agarrado al filo el shimmy la desplaza siguiendo la geometria.
 
 ## Al filo que esta ABAJO no te colgas: te empuja
 
@@ -228,6 +232,23 @@ jalones no acumula infinito.
 Un filo justo debajo de los pies no tiene distancia horizontal para el jalon: entra en el
 agarre con cuerda.
 
+## Estados
+
+`PlayerArmGrab.Mode` separa los movimientos mediante un `match`:
+
+| Estado | Responsabilidad y salida |
+|---|---|
+| `LEDGE_IMPULSE` | Impulso de entrada; al terminar la subida pasa a cuerda. |
+| `LEDGE_ROPE` | Subir/bajar y pendulo. A 0,5 m pasa al agarre del filo. |
+| `LEDGE_JUMP` | Salto contra muro, sujeto al mismo ancla. Evita recapturar al despegar. |
+| `LEDGE_CAPTURE` | Agarre al filo y shimmy; espera neutral para no montar automaticamente. |
+| `LEDGE_HOLD` | Shimmy; adelante monta, atras vuelve a cuerda. |
+| `LEDGE_CLIMB` | Subida corta sobre la plataforma, respetando colisiones. |
+
+El columpio de wall slide conserva su propia autoridad hasta entregar el cuerpo mediante
+`catch_ledge`. La transicion no vuelve a aplicar el impulso inicial ni el jalon de un filo inferior.
+`Player` vuelve a comprobar la autoridad despues del tick de pared para no mover dos veces al capturar.
+
 ## Autoridad y colisiones
 
 `PlayerArmGrab` suspende locomocion y wall run durante el agarre y resuelve su propia velocidad.
@@ -252,14 +273,15 @@ En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 | `ledge_pendulum_acceleration` | Fuerza lateral de B + stick contra el muro, m/s2. |
 | `ledge_rope_damping` | Amortiguacion del balanceo por segundo. |
 | `ledge_wall_contact_distance` | Margen corto de contacto de capsula, m. |
-| `ledge_climb_capture_distance` | Cercania al filo para completar la subida, m. |
+| `ledge_climb_capture_distance` | Umbral de captura al filo: **0,5 m** hasta la pose de agarre. |
+| `ledge_traverse_speed` | Velocidad del shimmy, m/s. |
 | `ledge_climb_input_threshold` | Umbral del stick para subir/bajar. |
 | `ledge_climb_forward`, `ledge_climb_up`, `ledge_climb_duration` | Destino y tiempo de la trepada final. |
 
 `ledge_wall_jump_power_percent` sigue en **Ledges: cuelgue y recorrido** y escala la potencia
 horizontal y vertical del salto perpendicular. Los knobs de deteccion, cuerda en vuelo y jalon
-por encima conservan su funcion. Los antiguos `ledge_swing_*` de `PlayerWallSlide` no gobiernan
-esta trepada: la conexion del Brazo entra ahora por `PlayerArmGrab`.
+por encima conservan su funcion. `ledge_swing_*` vuelve a gobernar el columpio que entra desde
+wall slide; la trepada desde el aire usa los parametros de cuerda.
 
 ## VFX
 
@@ -271,7 +293,8 @@ con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo.
 
 `tools/check_ledge_climb.gd` se ejecuta por MCP dentro del juego completo. Crea un muro temporal,
 comprueba impulso insuficiente y suficiente, subir/bajar, pendulo limitado, bloqueo de dash,
-saltos con/sin contacto, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
+salto sujeto con muro, captura a ambos lados del umbral de 0,5 m, shimmy, transicion desde
+wall slide, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
 Estado **E2**: comportamiento y tuning implementados; el feel se aprueba jugando con Tutupa.
