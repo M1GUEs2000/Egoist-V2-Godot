@@ -161,7 +161,8 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
 
 - **Desde abajo:** impulso unico hacia el borde. La gravedad y las colisiones deciden hasta
   donde llega. Si queda corto, la cuerda sostiene al jugador a la distancia alcanzada.
-- **Mantener L1:** mantiene el agarre. Soltarlo libera al jugador con su velocidad actual.
+- **Mantener L1:** sostiene la cuerda durante el impulso, cuelgue y salto sujeto. Una vez
+  agarrado al filo, se puede soltar L1: el agarre, shimmy y subida final se mantienen.
 - **Stick hacia la pared**, relativo a la camara: recoge cuerda y sube. Hacia afuera da cuerda
   y baja sin soltarse. A **0,5 m de la pose de agarre** se agarra al filo: no termina encima
   de la plataforma automaticamente. El stick lateral recorre el borde (shimmy). Para terminar

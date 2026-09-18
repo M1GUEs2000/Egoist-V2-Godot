@@ -856,8 +856,10 @@ func _release_along_tangent() -> void:
 ## `_release_along_tangent`)—, asi que cuanto rinde soltarse es cosa del prisma o del tubo y no de
 ## este codigo.
 ##
-## El filo tambien se suelta al liberar L1, conservando su velocidad. HANG conserva su contrato.
+## La cuerda requiere L1; agarrado al filo o montando la plataforma ya no hace falta mantenerlo.
 func release_on_input_release() -> bool:
+	if is_holding_ledge() or _mode == Mode.LEDGE_CLIMB:
+		return false
 	if is_on_ledge():
 		var travel := _ledge_velocity
 		release()
@@ -914,7 +916,9 @@ func try_jump_from_grab() -> bool:
 			_player.vertical_velocity = 0.0
 			_mode = Mode.LEDGE_JUMP
 		else:
-			release_on_input_release()
+			var travel := _ledge_velocity
+			release()
+			_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
 			_player.jump_from_support(1.0)
 		return true
 	var was_orbit := _mode == Mode.ORBIT

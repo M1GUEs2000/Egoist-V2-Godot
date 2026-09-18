@@ -162,6 +162,8 @@ func run(player: Player) -> Dictionary:
 	player.arm_grab.tick(1.0 / 60.0)
 	if not player.arm_grab.is_holding_ledge():
 		failures.append("No se captura dentro del umbral de 0.5 m.")
+	if player.arm_grab.release_on_input_release() or not player.arm_grab.is_holding_ledge():
+		failures.append("Soltar L1 despues de capturar el filo pierde el agarre.")
 	player.arm_grab.try_jump_from_grab()
 	player.arm_grab.tick(1.0 / 60.0)
 	if not player.arm_grab.is_on_ledge() or player.arm_grab.is_holding_ledge():
