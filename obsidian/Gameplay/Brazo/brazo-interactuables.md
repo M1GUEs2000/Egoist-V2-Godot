@@ -90,7 +90,7 @@ escena — asi lo usa la [[Plataformas Moviles|plataforma movil]] con el interru
 ## La cuerda viaja hasta el objeto
 
 El apreton **solo lanza la cuerda**; el objeto se activa cuando la punta lo toca, exactamente como el
-filo (ver [[Ledge Grab]] > El viaje al filo). Es la misma cuerda y el mismo vuelo: `ledge_reach_speed`
+filo (ver [[Ledge Grab]]). Es la misma cuerda y el mismo vuelo: `ledge_reach_speed`
 y `ledge_reach_acceleration`, con el flote de lectura si salis desde el aire.
 
 El destino se **recalcula cada frame** en vez de congelarse al lanzar, porque un interruptor montado
@@ -192,7 +192,7 @@ Que las dos sean el mismo estado es lo que hace que ninguna tenga que bloquear n
 
 ### El giro se SOSTIENE con el boton
 
-Girando —tubo o prisma— seguis en la pieza **mientras mantengas L1**, y soltarlo te larga. Es la misma mano que la cuerda: la tiraste y la estas sosteniendo, asi que quedarse en un tubo dejo de ser gratis. Lo resuelve `PlayerArmGrab.release_on_input_release`, llamado desde el mismo gate de `PlayerArm._process` que ya cortaba la cuerda en vuelo y el viaje al filo al soltar.
+Girando —tubo o prisma— seguis en la pieza **mientras mantengas L1**, y soltarlo te larga. Es la misma mano que la cuerda: la tiraste y la estas sosteniendo, asi que quedarse en un tubo dejo de ser gratis. Lo resuelve `PlayerArmGrab.release_on_input_release`, llamado desde el mismo gate de `PlayerArm._process` que ya corta la cuerda en vuelo al soltar.
 
 **El cuelgue y el filo NO se sueltan solos.** Son agarres para PARARSE a leer la ruta, y perderlos por dejar de apretar convertiria "mirar a donde sigo" en una cuenta regresiva. De esos se sale saltando.
 

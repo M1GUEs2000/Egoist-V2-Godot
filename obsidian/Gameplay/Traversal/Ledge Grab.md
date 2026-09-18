@@ -163,12 +163,12 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
   donde llega. Si queda corto, la cuerda sostiene al jugador a la distancia alcanzada.
 - **Mantener L1:** sostiene la cuerda durante el impulso, cuelgue y salto sujeto. Una vez
   agarrado al filo, se puede soltar L1: el agarre, shimmy y subida final se mantienen.
-- **Stick hacia la pared**, relativo a la camara: recoge cuerda y sube. Hacia afuera da cuerda
-  y baja sin soltarse. A **0,5 m de la pose de agarre** se agarra al filo: no termina encima
-  de la plataforma automaticamente. El stick lateral recorre el borde (shimmy). Para terminar
-  arriba, volver el stick a neutral y pedir adelante otra vez.
+- **En cuerda, el stick hacia la pared** (relativo a la camara) recoge cuerda y sube; hacia afuera
+  da cuerda y baja sin soltarse. A **0,5 m de la pose de agarre** se agarra al filo.
 - **B + lateral con contacto de muro:** bombea un pendulo alrededor del ancla fija. No hace dash
   ni consume airdash. El cuerpo no supera la altura del ancla durante el balanceo.
+- **Agarrado al filo el stick solo recorre el borde** (shimmy). Subir y bajar son **botones**:
+  saltar monta la plataforma, dash vuelve a la cuerda. Ver abajo.
 - **Salto con muro durante la trepada:** impulsa perpendicular **sin soltar la cuerda**.
   Conserva el ancla y su largo; solo soltar L1 libera el agarre. Sin contacto hace el salto
   normal de apoyo. El salto del columpio de wall slide tambien conserva su eje.
@@ -177,6 +177,26 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
 El salto de pared usa `ledge_wall_jump_power_percent`, independiente del impulso inicial
 `ledge_pull_impulse`. El agarre conserva los recursos aereos; no recarga por sostener L1.
 En cuerda el ancla es fija; agarrado al filo el shimmy la desplaza siguiendo la geometria.
+
+### Agarrado al filo el stick NO sube ni baja
+
+Colgado de la **cuerda** el stick manda todo: hacia la pared recoge, hacia afuera larga. Agarrado al
+**filo** esa lectura desaparece — el stick queda entero para el shimmy y no hay componente vertical
+que valga nada.
+
+| Gesto | Agarrado al filo |
+|---|---|
+| Stick lateral | Recorre el borde (shimmy). |
+| Stick hacia la pared o hacia afuera | **Nada.** |
+| Saltar | Monta la plataforma (`LEDGE_CLIMB`). |
+| Dash | Vuelve a la cuerda (`LEDGE_ROPE`), sin soltar el agarre. |
+
+El stick ya esta ocupado recorriendo el filo, y todo shimmy tiene algo de componente hacia la pared:
+leerla montaba o descolgaba sin que nadie lo pidiera. Con la subida y la bajada en botones, agarrarse
+**ya es estar agarrado** — no hay un estado intermedio esperando que el stick vuelva a neutral.
+
+Saltar agarrado al filo es **subir**, no el salto de pared: el salto perpendicular sujeto
+(`ledge_wall_jump_power_percent`) pertenece a la cuerda, que es donde todavia colgas de algo.
 
 ## Al filo que esta ABAJO no te colgas: te empuja
 
@@ -242,8 +262,7 @@ agarre con cuerda.
 | `LEDGE_IMPULSE` | Impulso de entrada; al terminar la subida pasa a cuerda. |
 | `LEDGE_ROPE` | Subir/bajar y pendulo. A 0,5 m pasa al agarre del filo. |
 | `LEDGE_JUMP` | Salto contra muro, sujeto al mismo ancla. Evita recapturar al despegar. |
-| `LEDGE_CAPTURE` | Agarre al filo y shimmy; espera neutral para no montar automaticamente. |
-| `LEDGE_HOLD` | Shimmy; adelante monta, atras vuelve a cuerda. |
+| `LEDGE_HOLD` | Agarrado al filo: shimmy con el stick, saltar monta, dash vuelve a cuerda. |
 | `LEDGE_CLIMB` | Subida corta sobre la plataforma, respetando colisiones. |
 
 El columpio de wall slide conserva su propia autoridad hasta entregar el cuerpo mediante
@@ -276,7 +295,7 @@ En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 | `ledge_wall_contact_distance` | Margen corto de contacto de capsula, m. |
 | `ledge_climb_capture_distance` | Umbral de captura al filo: **0,5 m** hasta la pose de agarre. |
 | `ledge_traverse_speed` | Velocidad del shimmy, m/s. |
-| `ledge_climb_input_threshold` | Umbral del stick para subir/bajar. |
+| `ledge_climb_input_threshold` | Umbral del stick para recoger o dar cuerda. Solo aplica **en cuerda**: agarrado al filo el stick no sube ni baja. |
 | `ledge_climb_forward`, `ledge_climb_up`, `ledge_climb_duration` | Destino y tiempo de la trepada final. |
 
 `ledge_wall_jump_power_percent` sigue en **Ledges: cuelgue y recorrido** y escala la potencia
@@ -287,14 +306,18 @@ wall slide; la trepada desde el aire usa los parametros de cuerda.
 ## VFX
 
 El circulo usa `visual/ledge_lock_marker.gdshader`: base ancha + highlight pulsante en un solo quad
-billboard, `blend_mix`, sin samplers ni luces. Durante el agarre se reutiliza `VfxTether.configure_arm`
+billboard, `blend_mix`, sin samplers ni luces. Durante la cuerda se reutiliza `VfxTether.configure_arm`
 con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo.
+
+La cinta dibuja lo que te sostiene, asi que **se apaga al agarrarse del filo**: ahi tenes las manos
+en el borde y no colgas de ninguna cuerda. Vuelve si el dash te devuelve a la cuerda.
 
 ## Verificacion
 
 `tools/check_ledge_climb.gd` se ejecuta por MCP dentro del juego completo. Crea un muro temporal,
 comprueba impulso insuficiente y suficiente, subir/bajar, pendulo limitado, bloqueo de dash,
-salto sujeto con muro, captura a ambos lados del umbral de 0,5 m, shimmy, transicion desde
+salto sujeto con muro, captura a ambos lados del umbral de 0,5 m, shimmy, que el stick vertical no
+haga nada agarrado al filo, que saltar monte y que el dash devuelva a la cuerda, transicion desde
 wall slide, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 

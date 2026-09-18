@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -126,8 +126,9 @@ y el rumbo gira alrededor de el. El salto conserva la cuerda y cambia el plano d
 Los parametros `ArmTuning.ledge_swing_*` controlan esa entrada y salida.
 
 Al llegar a **0,5 m de la pose colgada**, el arco entrega el cuerpo a `PlayerArmGrab.catch_ledge`.
-Ahi se queda agarrado y puede recorrer el filo (shimmy). No aplica otro impulso ni monta solo la
-plataforma. Para subir encima: neutral y adelante; atras vuelve a dar cuerda. Ver [[Ledge Grab]].
+Ahi se queda agarrado y puede recorrer el filo con el stick (shimmy). No aplica otro impulso ni
+monta solo la plataforma: para subir encima hay que **saltar**, y el **dash** devuelve a la cuerda.
+Ver [[Ledge Grab]].
 
 La trepada que empieza desde el aire es otro estado, no reemplaza el columpio de pared.
 Su salto con contacto de muro tampoco suelta: entra en `LEDGE_JUMP` y conserva el ancla.

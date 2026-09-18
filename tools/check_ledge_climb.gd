@@ -139,12 +139,19 @@ func run(player: Player) -> Dictionary:
 	if not player.arm_grab.is_holding_ledge() or absf((player.global_position - held).dot(ledge.tangent)) < 0.2:
 		failures.append("El shimmy no recorre el borde.")
 	player.arm_grab.tick(1.0 / 60.0)
+	# Agarrado al filo el stick NO sube ni baja: pedir adelante no monta nada.
 	Input.action_press("move_up")
 	for frame in range(60):
 		player.arm_grab.tick(1.0 / 60.0)
 	Input.action_release("move_up")
+	if not player.arm_grab.is_holding_ledge():
+		failures.append("El stick hacia la pared mueve al jugador estando agarrado al filo.")
+	# Subir es el boton de SALTAR.
+	player.arm_grab.try_jump_from_grab()
+	for frame in range(60):
+		player.arm_grab.tick(1.0 / 60.0)
 	if player.arm_grab.is_grabbing() or player.global_position.y < anchor.y:
-		failures.append("Pedir arriba otra vez no termina sobre la plataforma.")
+		failures.append("Saltar agarrado al filo no termina sobre la plataforma.")
 	# Un impulso fuerte no atraviesa la pared y debe completar el borde cercano.
 	tuning.ledge_pull_impulse = 30.0
 	_reset(player, ledge, start)
@@ -164,10 +171,12 @@ func run(player: Player) -> Dictionary:
 		failures.append("No se captura dentro del umbral de 0.5 m.")
 	if player.arm_grab.release_on_input_release() or not player.arm_grab.is_holding_ledge():
 		failures.append("Soltar L1 despues de capturar el filo pierde el agarre.")
-	player.arm_grab.try_jump_from_grab()
+	# Bajar es el boton de DASH: vuelve a la cuerda sin soltar el agarre.
+	Input.action_press("dodge")
 	player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("dodge")
 	if not player.arm_grab.is_on_ledge() or player.arm_grab.is_holding_ledge():
-		failures.append("Saltar desde el filo suelta o recaptura inmediatamente.")
+		failures.append("El dash agarrado al filo no devuelve a la cuerda.")
 	# El jalon desde arriba conserva su contrato: no entra en estado de trepada.
 	_reset(player, ledge, anchor + outward * 2.0 + Vector3.UP * 2.0)
 	if player.arm_grab.is_grabbing() or player.vertical_velocity <= 0.0:

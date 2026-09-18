@@ -34,8 +34,7 @@ enum Mode {
 	LEDGE_IMPULSE, ## Impulso inicial: recoge solo la holgura ganada.
 	LEDGE_ROPE, ## Cuerda: subir, bajar y bombear.
 	LEDGE_JUMP, ## Rebote sujeto: conserva ancla y largo, sin recapturar al despegar.
-	LEDGE_CAPTURE, ## Agarrado al filo; espera neutral antes de subir a la plataforma.
-	LEDGE_HOLD, ## Agarrado: shimmy, bajar a cuerda o terminar la subida.
+	LEDGE_HOLD, ## Agarrado al filo: shimmy con el stick, botones para subir y bajar.
 	LEDGE_CLIMB, ## Subida final sobre la plataforma.
 }
 ## Como termina la sujecion: por salto del jugador, o sola al agotar el angulo (la curva blanca).
@@ -174,7 +173,7 @@ func is_orbiting() -> bool:
 
 func is_on_ledge() -> bool:
 	return _mode in [Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP,
-			Mode.LEDGE_CAPTURE, Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]
+			Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]
 
 ## El eje del tubo mientras das vueltas en uno (ArmSpinBar), o Vector3.INF si el foco de la camara
 ## sigue siendo el jugador. Girando, la camara mira el TUBO y el jugador da vueltas dentro del cuadro:
@@ -467,7 +466,7 @@ func tick(delta: float) -> void:
 			_tick_orbit(delta)
 		Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP:
 			_tick_ledge(delta)
-		Mode.LEDGE_CAPTURE, Mode.LEDGE_HOLD:
+		Mode.LEDGE_HOLD:
 			_tick_ledge_hold(delta)
 		Mode.LEDGE_CLIMB:
 			_tick_ledge_climb(delta)
@@ -496,6 +495,11 @@ func _update_tether() -> void:
 		origin = _player.wall_slide.ledge_swing_anchor
 	elif _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		origin = _hang_pivot.global_position
+	elif is_holding_ledge() or _mode == Mode.LEDGE_CLIMB:
+		# Agarrado al filo ya no colgas de una cuerda: tenes las manos en el borde. La cinta miente
+		# ahi, asi que se apaga al capturar y no vuelve hasta que sueltes a la cuerda otra vez.
+		_tether.clear_tether()
+		return
 	elif is_on_ledge() and _ledge != null:
 		origin = _ledge.anchor
 	_tether.update_tether(origin, _tether_anchor_on_player(), 1.0)
@@ -622,7 +626,7 @@ func catch_ledge(ledge: LedgeProbe) -> bool:
 	return _capture_ledge()
 
 func is_holding_ledge() -> bool:
-	return _mode == Mode.LEDGE_CAPTURE or _mode == Mode.LEDGE_HOLD
+	return _mode == Mode.LEDGE_HOLD
 
 func _capture_ledge() -> bool:
 	var target := _ledge.hang_position(_player.arm.tuning)
@@ -632,21 +636,22 @@ func _capture_ledge() -> bool:
 	_move_ledge_body(target - _player.global_position)
 	_ledge_velocity = Vector3.ZERO
 	_ledge_rope_length = _player.arm.tuning.ledge_hang_drop
-	_mode = Mode.LEDGE_CAPTURE
+	_mode = Mode.LEDGE_HOLD
 	return true
 
+## Agarrado al filo el STICK NO SUBE NI BAJA: lo unico que hace es recorrer el borde. Subir y bajar
+## son botones —saltar monta la plataforma (ver `try_jump_from_grab`), dash vuelve a la cuerda— y esa
+## division es a proposito: el stick ya esta ocupado por el shimmy, y mientras te movias a lo largo
+## del filo cualquier componente hacia la pared te montaba o te descolgaba sin pedirlo.
+##
+## Por eso este estado tampoco espera al neutral para nada: no hay gesto de stick que pueda montar
+## solo, asi que agarrarse ya es estar agarrado.
 func _tick_ledge_hold(delta: float) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
-	var climb := aim.dot(_ledge.inward())
-	if climb <= -tuning.ledge_climb_input_threshold or Input.is_action_pressed("dodge"):
+	if Input.is_action_pressed("dodge"):
 		_mode = Mode.LEDGE_ROPE
 		_tick_ledge(delta)
-		return
-	if _mode == Mode.LEDGE_CAPTURE and absf(climb) < tuning.ledge_climb_input_threshold:
-		_mode = Mode.LEDGE_HOLD
-	elif _mode == Mode.LEDGE_HOLD and climb >= tuning.ledge_climb_input_threshold:
-		_start_ledge_climb()
 		return
 	var step := aim.dot(_ledge.tangent) * tuning.ledge_traverse_speed * delta
 	var moved := _ledge.step_along(_player.get_world_3d().direct_space_state, step, tuning, [_player.get_rid()])
@@ -755,7 +760,7 @@ func _tick_ledge_climb(delta: float) -> void:
 	_move_ledge_body(target - before)
 	if _player.global_position.distance_to(target) > 0.05:
 		# Techo u obstaculo: volver al cuelgue, sin teleportar ni completar dentro del muro.
-		_mode = Mode.LEDGE_CAPTURE
+		_mode = Mode.LEDGE_HOLD
 		_exit = Exit.JUMP
 		_ledge_velocity = Vector3.ZERO
 		return
@@ -905,6 +910,11 @@ func try_jump_from_grab() -> bool:
 		return true
 	if _mode == Mode.NONE or _exit == Exit.AUTO:
 		return false
+	# Agarrado al filo, saltar es SUBIR: es la unica forma de montar la plataforma. El salto de pared
+	# sujeto sigue siendo el de la cuerda, que es donde todavia estas colgando de algo.
+	if is_holding_ledge():
+		_start_ledge_climb()
+		return true
 	if is_on_ledge():
 		var normal := _ledge_contact_normal()
 		if normal != Vector3.ZERO:
