@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://world/stylized_2/combinacion_v2/combinacion_v2_ground.gdshader" id="1_shader"]
+[ext_resource type="Shader" path="res://world/stylized_3/campo_ground.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_wind"]
 [ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="4_zone2"]
 [ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="5_zone3"]
@@ -29,3 +29,12 @@ shader_parameter/albedo1_tip = Color(0.88, 0.95, 0.8, 1)
 shader_parameter/albedo2_tip = Color(0.84, 0.96, 0.98, 1)
 shader_parameter/albedo3_tip = Color(0.8, 0.94, 0.95, 1)
 shader_parameter/outline_mask = 1.0
+shader_parameter/dirt_amount = 0.0
+shader_parameter/dirt_threshold = 0.55
+shader_parameter/dirt_softness = 0.22
+shader_parameter/dirt_color = Color(0.7607843, 0.65882355, 0.47058824, 1)
+shader_parameter/dirt_dark = Color(0.5411765, 0.45882353, 0.3137255, 1)
+shader_parameter/dead_dirt_color = Color(0.3372549, 0.32156864, 0.29411766, 1)
+shader_parameter/dead_dirt_dark = Color(0.21176471, 0.20392157, 0.1882353, 1)
+shader_parameter/clump_extent = 500.0
+shader_parameter/clump_center = Vector2(0, 0)

@@ -97,6 +97,17 @@ class_name StylizedGrass extends Node3D
 	set(value):
 		clump_softness = value
 		_queue_rebuild()
+## Cuanto ACHICA la mata el borde del claro. Una mata que sobrevive justo en el filo del manchon sale
+## igual de alta que una del centro, y eso delata que el claro es un recorte y no un manchon que se
+## ralea: el pastizal queda con paredes. Con esto la mata escala por lo mismo que decidio si nacia,
+## asi el manchon se apaga por altura ANTES de apagarse por cantidad. En 0 no hace nada y las matas
+## salen todas del mismo tamano que antes.
+## Solo ACHICA (nunca agranda) a proposito: el AABB de cada sector se calcula con `size_variation`,
+## y una mata mas alta que eso se recortaria al salir de camara.
+@export_range(0.0, 1.0, 0.01) var clump_height_gain: float = 0.0:
+	set(value):
+		clump_height_gain = value
+		_queue_rebuild()
 ## Cuantas matas se reemplazan por una flor. Es un piso sobre el ruido: MAS BAJO = mas flores.
 ## En 1.0 no sale ninguna.
 @export_range(0.0, 1.0, 0.01) var flower_threshold: float = 0.72:
@@ -292,9 +303,7 @@ func _rebuild() -> void:
 		_card_mesh = _build_card()
 	_flower_noise.seed = random_seed + 977
 	_flower_noise.frequency = 1.0 / maxf(flower_patch_size, 0.01)
-	# Semilla propia: con la misma que la flor, los ramos caerian siempre en el mismo borde del claro.
-	_clump_noise.seed = random_seed + 5231
-	_clump_noise.frequency = 1.0 / maxf(clump_patch_size, 0.01)
+	_configure_clump_noise()
 	_mask_image = null
 	if density_mask != null:
 		var image: Image = density_mask.get_image()
@@ -359,6 +368,45 @@ func _stream_sectors() -> void:
 		_streamed_center = center
 
 ## Cuanto cesped deja crecer la mascara pintada en una posicion local. 1.0 si no hay mascara.
+## Semilla propia: con la misma que la flor, los ramos caerian siempre en el mismo borde del claro.
+func _configure_clump_noise() -> void:
+	_clump_noise.seed = random_seed + 5231
+	_clump_noise.frequency = 1.0 / maxf(clump_patch_size, 0.01)
+
+## Hornea el clump map a una textura: el canal ROJO es la misma densidad 0..1 que decide si una mata
+## nace, muestreada sobre un cuadrado de `extent` metros centrado en el nodo.
+##
+## Existe para que el PISO pueda pintar tierra debajo de los claros. No alcanza con que el shader del
+## piso se arme su propio ruido: seria otro ruido, los claros caerian en otro lado y se veria tierra
+## bajo matas vivas y verde en las calvas. El unico que sabe donde estan los claros es el que los
+## sembro, asi que el mapa sale de aca.
+##
+## `extent` es lo que cubre el SUELO, no `area`: con follow_player el campo es una ventana que viaja,
+## y un mapa del tamano de esa ventana viajaria con ella dejando la tierra corrida. El mapa es fijo
+## al mundo, como el ruido que lo genera.
+func bake_clump_map(extent: float, resolution: int) -> ImageTexture:
+	_configure_clump_noise()
+	var size: int = clampi(resolution, 8, 2048)
+	var image: Image = Image.create_empty(size, size, false, Image.FORMAT_RF)
+	var span: float = maxf(extent, 1.0)
+	var step: float = span / float(size)
+	var origin: Vector3 = global_position if is_inside_tree() else position
+	var corner: Vector2 = Vector2(origin.x, origin.z) - Vector2(span, span) * 0.5
+	for y: int in range(size):
+		# El centro del texel y no su esquina: con filter_linear el shader interpola entre centros, y
+		# medir en la esquina corre el mapa medio texel contra las matas.
+		var world_z: float = corner.y + (float(y) + 0.5) * step
+		for x: int in range(size):
+			var world_x: float = corner.x + (float(x) + 0.5) * step
+			var clump: float = _clump_noise.get_noise_2d(world_x, world_z) * 0.5 + 0.5
+			var density: float = 1.0
+			if clump_softness > 0.0:
+				density = smoothstep(clump_threshold - clump_softness, clump_threshold + clump_softness, clump)
+			elif clump < clump_threshold:
+				density = 0.0
+			image.set_pixel(x, y, Color(density, 0.0, 0.0, 1.0))
+	return ImageTexture.create_from_image(image)
+
 func _mask_density(at: Vector3) -> float:
 	if _mask_image == null:
 		return 1.0
@@ -487,6 +535,9 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 			density = smoothstep(clump_threshold - clump_softness, clump_threshold + clump_softness, clump)
 		elif clump < clump_threshold:
 			density = 0.0
+		# La altura se toma de la densidad del CLUMP y no de la final: si la mascara pintada tapa un
+		# area, lo que queda afuera tiene que ser campo normal, no un campo de matas enanas.
+		var clump_t: float = density
 		if has_mask:
 			density *= _mask_density(position)
 		# El dado se tira SIEMPRE, incluso con densidad 1, para que la tirada numero N sea la misma
@@ -508,6 +559,10 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 			if flower_n > flower_threshold:
 				variant = FLOWER_VARIANT
 		var factor: float = maxf(0.1, 1.0 + _rng.randf_range(-size_variation, size_variation))
+		# Se aplica DESPUES del dado y sin consumir azar, igual que el carve: subir clump_height_gain
+		# cambia el tamano de las matas pero no cuales nacieron.
+		if clump_height_gain > 0.0:
+			factor *= lerpf(1.0 - clump_height_gain, 1.0, clump_t)
 		var orientation: Basis = Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(mesh_scale * factor)
 		if not billboard_cards:
 			if not buckets.has(variant):

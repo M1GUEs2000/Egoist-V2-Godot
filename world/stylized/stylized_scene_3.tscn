@@ -260,7 +260,9 @@ size_variation = 0.25
 random_seed = 20260915
 view_distance = 70.0
 view_fade = 30.0
-clump_threshold = 0.0
+clump_patch_size = 12.0
+clump_softness = 0.12
+clump_height_gain = 0.45
 flower_threshold = 1.0
 follow_player = true
 avoid_collisions = true
@@ -302,6 +304,13 @@ shape = SubResource("BoxShape3D_campo")
 
 [node name="ControlsCombinado" type="Node" parent="Campo" unique_id=2098162818]
 script = ExtResource("campo_controls")
+clumps_enabled = true
+clump_softness = 0.12
+dirt_amount = 0.6
+dirt_threshold = 0.59
+dirt_softness = 0.38
+dirt_color = Color(0.79239506, 0.79086715, 0.6000187, 1)
+dirt_dark = Color(0.7242792, 0.62760264, 0.4697278, 1)
 grass_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall")])
 ground_materials = Array[ShaderMaterial]([ExtResource("campo_ground")])
 albedo2_tip = Color(0.7866587, 1.1481158, 1.1707069, 1)
