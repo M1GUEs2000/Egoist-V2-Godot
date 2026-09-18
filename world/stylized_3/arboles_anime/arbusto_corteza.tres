@@ -1,0 +1,35 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ce87sqggf0480"]
+
+[ext_resource type="Shader" uid="uid://der76bsm6gvty" path="res://world/vegetation/anime_plant.gdshader" id="1_xr2ld"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="2_sdv7u"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_xr2ld")
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
+shader_parameter/bottom_color = Color(0.449, 0.372, 0.321, 1)
+shader_parameter/top_color = Color(0.549, 0.484, 0.41, 1)
+shader_parameter/shadow_color = Color(0.5271128, 0.6799757, 0.64995646, 1)
+shader_parameter/highlight_color = Color(1, 1, 0.935741, 1)
+shader_parameter/light_threshold = 0.475
+shader_parameter/light_softness = 0.325
+shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/dead_bottom_color = Color(0.13, 0.1, 0.17, 1)
+shader_parameter/dead_top_color = Color(0.19, 0.15, 0.24, 1)
+shader_parameter/dead_transmission_color = Color(0.62, 0.42, 0.9, 1)
+shader_parameter/wind_noise = ExtResource("2_sdv7u")
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.0
+shader_parameter/wind_direction = Vector3(0.965, 0, 0.665)
+shader_parameter/wind_height_ref = 0.8
+shader_parameter/wind_height_curve = 1.8
+shader_parameter/wind_flutter = 0.0
+shader_parameter/wind_flutter_speed = 6.708203932499369
+shader_parameter/transmission_color = Color(0.55, 1, 0.6, 1)
+shader_parameter/transmission_strength = 0.0
+shader_parameter/transmission_sharpness = 4.0
+shader_parameter/transmission_height_bias = 0.5

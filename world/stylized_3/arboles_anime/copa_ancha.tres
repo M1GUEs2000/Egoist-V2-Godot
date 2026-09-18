@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AnimePlantTuning" format=3 uid="uid://cceqvbr27jnsi"]
+
+[ext_resource type="Script" uid="uid://bt5jqp1qlpeb3" path="res://data/vegetation/anime_plant_tuning.gd" id="1_aq75n"]
+
+[resource]
+script = ExtResource("1_aq75n")
+height = 22.0
+width = 19.0
+crown_count = 12
+crown_flatness = 1.0
+crown_start = 0.56
+trunk_width = 0.85
+twist = 0.45
+density = 200
+leaf_size = 0.26
+normal_blend = 0.63
+leaf_bottom = Color(0.16831376, 0.4367059, 0.29568633, 1)
+leaf_top = Color(0.58558065, 0.8002763, 0.7515352, 1)
+shadow_color = Color(0.47, 0.66, 0.6, 1)
+highlight_color = Color(0.88, 0.95, 0.8, 1)
+light_threshold = 0.319
+light_softness = 0.344
+bark_bottom = Color(0.5271128, 0.3574912, 0.24269372, 1)
+bark_top = Color(0.6180314, 0.47312066, 0.30943933, 1)

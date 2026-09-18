@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/vegetation/anime_plant.gd" id="1_dqtyv"]
+[ext_resource type="Resource" path="res://data/vegetation/bush.tres" id="2_u25xm"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/bush_trunk.res" id="3_1nnii"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/bush_leaves.res" id="4_iqh5u"]
+
+[node name="Bush" type="Node3D" unique_id=909984597]
+script = ExtResource("1_dqtyv")
+tuning = ExtResource("2_u25xm")
+trunk_mesh = ExtResource("3_1nnii")
+leaves_mesh = ExtResource("4_iqh5u")
+root_radius = 0.1512145
+triangle_count = 11804
+leaf_count = 1820

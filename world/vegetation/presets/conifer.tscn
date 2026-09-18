@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/vegetation/anime_plant.gd" id="1_84qti"]
+[ext_resource type="Resource" path="res://data/vegetation/conifer.tres" id="2_aqki4"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/conifer_trunk.res" id="3_huc2n"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/conifer_leaves.res" id="4_8k30q"]
+
+[node name="Conifer" type="Node3D" unique_id=1545896565]
+script = ExtResource("1_84qti")
+tuning = ExtResource("2_aqki4")
+trunk_mesh = ExtResource("3_huc2n")
+leaves_mesh = ExtResource("4_8k30q")
+root_radius = 0.374298
+triangle_count = 23900
+leaf_count = 3680

@@ -13,31 +13,47 @@
 [ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="7_8pf5j"]
 [ext_resource type="Material" uid="uid://cawt44f1di6gb" path="res://world/stylized_2/baseline/stylized_grass_material.tres" id="7_h5vdf"]
 [ext_resource type="Script" uid="uid://brv8rbt3fwed4" path="res://data/world_visual_tuning.gd" id="8_3nq48"]
+[ext_resource type="Script" uid="uid://dtdjcbbq5svxk" path="res://player/player.gd" id="8_ngg6v"]
+[ext_resource type="Resource" uid="uid://bkryybe060oiv" path="res://data/player_tuning.tres" id="9_n541j"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
 [ext_resource type="Script" uid="uid://c8f5turf5grg8" path="res://world/stylized/stylized_fireflies.gd" id="35_4w4o7"]
-[ext_resource type="ArrayMesh" uid="uid://dpj6805xp7pvd" path="res://assets/models/arboles/Arbol-Hojas.obj" id="39_hojas"]
-[ext_resource type="ArrayMesh" uid="uid://cedtnyntq3mvu" path="res://assets/models/arboles/Arbol-Corteza.obj" id="39_k4cxk"]
 [ext_resource type="Script" uid="uid://cbsrh6deibi5o" path="res://world/stylized_3/plantas_sembrador.gd" id="39_uao1b"]
-[ext_resource type="Material" uid="uid://dpv72jx1q4hio" path="res://world/stylized/trees/tree_bark.tres" id="40_2qi0x"]
-[ext_resource type="Material" uid="uid://npg7v1g0s28c" path="res://world/stylized/trees/arbol_hojas.tres" id="41_0b8sp"]
-[ext_resource type="ArrayMesh" uid="uid://p1l8s7w42vp6" path="res://assets/models/arboles/Arbusto-Ramas.obj" id="42_0b8sp"]
-[ext_resource type="ArrayMesh" uid="uid://b21r4nrsfo00i" path="res://assets/models/arboles/Arbusto-Hojas.obj" id="42_hojas"]
-[ext_resource type="ArrayMesh" uid="uid://dnxe1lpghe0dl" path="res://assets/models/arboles/Arbusto-Flores-Petalos.obj" id="42_petalos"]
-[ext_resource type="Material" uid="uid://b8d2lfbo2563r" path="res://world/stylized/trees/arbusto_hojas.tres" id="43_uao1b"]
-[ext_resource type="Material" uid="uid://bs1h8nlpf47md" path="res://world/stylized/trees/arbusto_flores.tres" id="44_2o54c"]
+[ext_resource type="Material" uid="uid://d2yxj32tllega" path="res://world/stylized_3/arboles_anime/copa_ancha_corteza.tres" id="46_t2kuy"]
+[ext_resource type="Material" uid="uid://bhor4ubbgg1go" path="res://world/stylized_3/arboles_anime/copas_separadas_corteza.tres" id="50_fy2ae"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="51_ulmm2"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Resource" uid="uid://dr1f5pcud0d3u" path="res://data/parry_tuning.tres" id="52_joaf7"]
 [ext_resource type="Script" uid="uid://dj8xi4l8njgfe" path="res://world/area_shape/area_shape_3d.gd" id="54_0246r"]
+[ext_resource type="Material" uid="uid://ccnuw85sftk8j" path="res://world/stylized_3/arboles_anime/conifera_corteza.tres" id="54_aq351"]
 [ext_resource type="Resource" uid="uid://4bfr1obr4qga" path="res://world/stylized_3/meseta.tres" id="55_0246r"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="55_ulmm2"]
 [ext_resource type="Script" uid="uid://ykdip7r12ofr" path="res://world/area_shape/area_scatter_3d.gd" id="56_fmdk8"]
+[ext_resource type="Material" uid="uid://n4ngkex2qjwc" path="res://world/stylized_3/arboles_anime/inclinado_corteza.tres" id="58_y4daj"]
 [ext_resource type="Script" uid="uid://cyquri6wwg0b7" path="res://world/stylized_3/enemigos_sembrador.gd" id="59_j1hbp"]
 [ext_resource type="Script" uid="uid://be68d2dveu3ko" path="res://world/ecosystem/ecosystem_world.gd" id="60_j1hbp"]
 [ext_resource type="Resource" path="res://data/ecosystem_tuning.tres" id="61_4ty4q"]
+[ext_resource type="Script" uid="uid://6lxu6ob4jhq4" path="res://enemies/grounded_enemy.gd" id="61_7v11j"]
+[ext_resource type="Material" uid="uid://ce87sqggf0480" path="res://world/stylized_3/arboles_anime/arbusto_corteza.tres" id="62_oywt5"]
+[ext_resource type="Script" uid="uid://dqbvuwx3ik41w" path="res://world/blocks/traversal_block.gd" id="66_vcr5g"]
+[ext_resource type="Resource" uid="uid://dx62a8crs57t2" path="res://data/traversal_block_tuning.tres" id="67_t2kuy"]
+[ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
+[ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
+[ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
+[ext_resource type="Material" uid="uid://bsxev7th71a5v" path="res://world/stylized_3/arboles_anime/conifera_hojas.tres" id="an_conifera_hojas"]
+[ext_resource type="ArrayMesh" uid="uid://ohs5huwvnbxf" path="res://world/stylized_3/arboles_anime/conifera_leaves.res" id="an_conifera_leaves"]
+[ext_resource type="ArrayMesh" uid="uid://blkfoa2ptf2bd" path="res://world/stylized_3/arboles_anime/conifera_trunk.res" id="an_conifera_trunk"]
+[ext_resource type="Material" uid="uid://ct8d4darq74o" path="res://world/stylized_3/arboles_anime/copas_separadas_hojas.tres" id="an_copas_separadas_hojas"]
+[ext_resource type="ArrayMesh" uid="uid://c4mb06lma6o0u" path="res://world/stylized_3/arboles_anime/copas_separadas_leaves.res" id="an_copas_separadas_leaves"]
+[ext_resource type="ArrayMesh" uid="uid://dwlkq6myws4gc" path="res://world/stylized_3/arboles_anime/copas_separadas_trunk.res" id="an_copas_separadas_trunk"]
+[ext_resource type="Material" uid="uid://cqu4bing8utpq" path="res://world/stylized_3/arboles_anime/copa_ancha_hojas.tres" id="an_copa_ancha_hojas"]
+[ext_resource type="ArrayMesh" uid="uid://bi4nvyujoyxcb" path="res://world/stylized_3/arboles_anime/copa_ancha_leaves.res" id="an_copa_ancha_leaves"]
+[ext_resource type="ArrayMesh" uid="uid://byxsoqeudrw23" path="res://world/stylized_3/arboles_anime/copa_ancha_trunk.res" id="an_copa_ancha_trunk"]
+[ext_resource type="Material" uid="uid://bp6gy6pulm0hb" path="res://world/stylized_3/arboles_anime/inclinado_hojas.tres" id="an_inclinado_hojas"]
+[ext_resource type="ArrayMesh" uid="uid://c04ldnnr41di0" path="res://world/stylized_3/arboles_anime/inclinado_leaves.res" id="an_inclinado_leaves"]
+[ext_resource type="ArrayMesh" uid="uid://cqd8dojfwqy3c" path="res://world/stylized_3/arboles_anime/inclinado_trunk.res" id="an_inclinado_trunk"]
 [ext_resource type="Script" uid="uid://sghwpclfy12m" path="res://world/stylized_3/controls_area.gd" id="campo_area"]
 [ext_resource type="Script" uid="uid://lr85m4bdrg14" path="res://world/stylized_3/controls_campo.gd" id="campo_controls"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -112,7 +128,7 @@ size = Vector3(500, 1, 500)
 environment = SubResource("Environment_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=954192539]
-transform = Transform3D(0.038648374, -0.61028725, -0.7912369, -0.16258991, -0.78511703, 0.5976252, -0.9859365, 0.1055499, -0.12957005, 0, 14.726322, 0)
+transform = Transform3D(-0.0060836673, -0.82629013, -0.5632119, -0.11573346, -0.5588558, 0.82114923, -0.9932617, 0.07017806, -0.092229515, 0, 14.726322, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 light_angular_distance = 0.1
 light_cull_mask = 1
@@ -136,11 +152,14 @@ far = 400.0
 [node name="OcclusionFade" type="Node" parent="CameraRig" unique_id=2107358604]
 script = ExtResource("4_34c5r")
 
-[node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
+floor_snap_length = 0.6
+script = ExtResource("8_ngg6v")
+tuning = ExtResource("9_n541j")
 
 [node name="Controls" type="Node" parent="." unique_id=822280822 node_paths=PackedStringArray("sun")]
 script = ExtResource("4_controls")
@@ -260,9 +279,10 @@ size_variation = 0.25
 random_seed = 20260915
 view_distance = 70.0
 view_fade = 30.0
-clump_patch_size = 12.0
-clump_softness = 0.12
-clump_height_gain = 0.45
+clump_threshold = 0.33
+clump_patch_size = 21.0
+clump_softness = 0.05
+clump_height_gain = 0.59
 flower_threshold = 1.0
 follow_player = true
 avoid_collisions = true
@@ -305,12 +325,23 @@ shape = SubResource("BoxShape3D_campo")
 [node name="ControlsCombinado" type="Node" parent="Campo" unique_id=2098162818]
 script = ExtResource("campo_controls")
 clumps_enabled = true
-clump_softness = 0.12
+clump_threshold = 0.33
+clump_patch_size = 21.0
+clump_softness = 0.05
+clump_height_gain = 0.59
 dirt_amount = 0.6
 dirt_threshold = 0.59
 dirt_softness = 0.38
-dirt_color = Color(0.79239506, 0.79086715, 0.6000187, 1)
+dirt_color = Color(0.90762377, 0.7267068, 0.71719885, 1)
 dirt_dark = Color(0.7242792, 0.62760264, 0.4697278, 1)
+leaf_shadow_amount = 1.0
+leaf_shadow_scale = 0.05
+leaf_shadow_threshold = 0.65
+leaf_shadow_softness = 0.04
+leaf_shadow_color = Color(0.19493109, 0.5507848, 0.47495586, 1)
+leaf_shadow_tint = 0.86
+leaf_shadow_drift = 0.42
+leaf_shadow_drift_speed = 0.95
 grass_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall")])
 ground_materials = Array[ShaderMaterial]([ExtResource("campo_ground")])
 albedo2_tip = Color(0.7866587, 1.1481158, 1.1707069, 1)
@@ -330,27 +361,71 @@ tip_glow = 0.59
 tip_glow_start = 0.64
 tip_glow_threshold = 0.58
 
-[node name="Arboles" type="Node3D" parent="Campo" unique_id=1243008057]
+[node name="ArbolesCopaAncha" type="Node3D" parent="Campo" unique_id=1900000000]
 script = ExtResource("39_uao1b")
-meshes = Array[Mesh]([ExtResource("39_k4cxk"), ExtResource("39_hojas")])
-materials = Array[ShaderMaterial]([ExtResource("40_2qi0x"), ExtResource("41_0b8sp")])
-count = 500
+meshes = Array[Mesh]([ExtResource("an_copa_ancha_trunk"), ExtResource("an_copa_ancha_leaves")])
+materials = Array[ShaderMaterial]([ExtResource("46_t2kuy"), ExtResource("an_copa_ancha_hojas")])
+count = 200
 area = 500.0
-view_distance = 150.0
+view_distance = 180.0
 view_fade = 40.0
+scale_range = Vector2(0.88, 1.13)
+clear_radius = 9.0
+follow_player = false
+
+[node name="ArbolesCopasSeparadas" type="Node3D" parent="Campo" unique_id=1900000001]
+script = ExtResource("39_uao1b")
+meshes = Array[Mesh]([ExtResource("an_copas_separadas_trunk"), ExtResource("an_copas_separadas_leaves")])
+materials = Array[ShaderMaterial]([ExtResource("50_fy2ae"), ExtResource("an_copas_separadas_hojas")])
+count = 170
+area = 500.0
+random_seed = 31180
+view_distance = 170.0
+view_fade = 40.0
+scale_range = Vector2(0.8, 1.45)
+clear_radius = 8.0
+follow_player = false
+
+[node name="ArbolesConifera" type="Node3D" parent="Campo" unique_id=1900000002]
+script = ExtResource("39_uao1b")
+meshes = Array[Mesh]([ExtResource("an_conifera_trunk"), ExtResource("an_conifera_leaves")])
+materials = Array[ShaderMaterial]([ExtResource("54_aq351"), ExtResource("an_conifera_hojas")])
+count = 110
+area = 500.0
+random_seed = 44277
+view_distance = 170.0
+view_fade = 40.0
+scale_range = Vector2(0.85, 1.3)
 clear_radius = 7.0
 follow_player = false
 
-[node name="Arbustos" type="Node3D" parent="Campo" unique_id=856379972]
+[node name="ArbolesInclinado" type="Node3D" parent="Campo" unique_id=1900000003]
 script = ExtResource("39_uao1b")
-meshes = Array[Mesh]([ExtResource("42_0b8sp"), ExtResource("42_hojas"), ExtResource("42_petalos")])
-materials = Array[ShaderMaterial]([ExtResource("40_2qi0x"), ExtResource("43_uao1b"), ExtResource("44_2o54c")])
-count = 500
+meshes = Array[Mesh]([ExtResource("an_inclinado_trunk"), ExtResource("an_inclinado_leaves")])
+materials = Array[ShaderMaterial]([ExtResource("58_y4daj"), ExtResource("an_inclinado_hojas")])
+count = 150
+area = 500.0
+random_seed = 51903
+view_distance = 150.0
+view_fade = 40.0
+scale_range = Vector2(0.75, 1.55)
+cast_shadows = false
+clear_radius = 7.0
+follow_player = false
+
+[node name="ArbolesArbusto" type="Node3D" parent="Campo" unique_id=1900000004]
+script = ExtResource("39_uao1b")
+meshes = Array[Mesh]([ExtResource("an_arbusto_trunk"), ExtResource("an_arbusto_leaves")])
+materials = Array[ShaderMaterial]([ExtResource("62_oywt5"), ExtResource("an_arbusto_hojas")])
+count = 150
 area = 500.0
 random_seed = 7731
-view_distance = 90.0
+view_distance = 60.0
+view_fade = 18.0
+scale_range = Vector2(0.625, 1.25)
 cast_shadows = false
-clear_radius = 3.0
+lod_bias = 2.0
+clear_radius = 1.0
 follow_player = false
 
 [node name="Cosas" type="Node3D" parent="." unique_id=2133363550]
@@ -367,21 +442,37 @@ transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -21.11842, -41.44
 [node name="SoulGothicFreeSample0014" type="MeshInstance3D" parent="Cosas" unique_id=1828645083]
 transform = Transform3D(19.215626, 0, 19.215626, 0, 27.175, 0, -19.215626, 0, 19.215626, 147.41908, 0, 333.01233)
 
-[node name="AggressiveEnemyA" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
+[node name="AggressiveEnemyA" type="CharacterBody3D" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
 transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 101.589165, 37.088207, 210.12152)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
+script = ExtResource("61_7v11j")
+allowed_state_flags = 32762
+passive_remembers_attackers = true
+evade_chance = 0.81
+evade_reaction_time = 0.1
+evade_cooldown = 1.0
+evade_distance = 5.0
+evade_duration = 0.3
+evade_range = 6.0
+alert_radius = 20.0
+armored = true
+armor_hits_to_break = 10
 parry_tuning = ExtResource("52_joaf7")
+airborne_gravity = -15.0
 
 [node name="WorldVisual" type="Node" parent="." unique_id=1682628352]
 script = ExtResource("51_lhopp")
 tuning = ExtResource("52_0246r")
 grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
 
-[node name="TraversalBlock" parent="." unique_id=441635832 instance=ExtResource("55_ulmm2")]
+[node name="TraversalBlock" type="Node3D" parent="." unique_id=441635832 instance=ExtResource("55_ulmm2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.60513, 1.238875, 33.696747)
+script = ExtResource("66_vcr5g")
+tuning = ExtResource("67_t2kuy")
 enable_world_switch = true
 world_switch_max_radius = 500.0
+boost_existing_bump_momentum = true
 
 [node name="MuroPrueba" type="Node3D" parent="." unique_id=1934153364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.569103, 1.8589425, -6.924616)

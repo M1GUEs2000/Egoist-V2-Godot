@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/vegetation/anime_plant.gd" id="1_skjec"]
+[ext_resource type="Resource" path="res://data/vegetation/broadleaf.tres" id="2_xbkiw"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/broadleaf_trunk.res" id="3_5moh3"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/broadleaf_leaves.res" id="4_mguib"]
+
+[node name="Broadleaf" type="Node3D" unique_id=2004882558]
+script = ExtResource("1_skjec")
+tuning = ExtResource("2_xbkiw")
+trunk_mesh = ExtResource("3_5moh3")
+leaves_mesh = ExtResource("4_mguib")
+root_radius = 1.3825967
+triangle_count = 4076
+leaf_count = 1440

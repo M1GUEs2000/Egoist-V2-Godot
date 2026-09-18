@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/vegetation/anime_plant.gd" id="1_tf6f4"]
+[ext_resource type="Resource" path="res://data/vegetation/layered.tres" id="2_s45h4"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/layered_trunk.res" id="3_fihj7"]
+[ext_resource type="ArrayMesh" path="res://world/vegetation/presets/layered_leaves.res" id="4_yblr4"]
+
+[node name="Layered" type="Node3D" unique_id=1730627264]
+script = ExtResource("1_tf6f4")
+tuning = ExtResource("2_s45h4")
+trunk_mesh = ExtResource("3_fihj7")
+leaves_mesh = ExtResource("4_yblr4")
+root_radius = 0.5580684
+triangle_count = 7708
+leaf_count = 3360
