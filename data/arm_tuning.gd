@@ -267,6 +267,13 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(1.0, 40.0, 0.5) var ledge_rope_max_length: float = 12.0
 ## Aceleracion lateral del pendulo con B y contacto de pared, en m/s2.
 @export_range(0.0, 80.0, 0.5) var ledge_pendulum_acceleration: float = 22.0
+## Aceleracion lateral del balanceo que da el STICK SOLO mientras colgas de la cuerda, en m/s2. No
+## pide boton ni pared: mover el analogo a los lados te mece, y nada mas.
+##
+## Va bien por debajo de `ledge_pendulum_acceleration` a proposito. El bombeo con B es la tecnica
+## —pide muro, pide boton y te lleva lejos—; esto es solo poder acomodarte colgado. Subirlo hasta
+## el del bombeo borra la diferencia entre las dos cosas.
+@export_range(0.0, 40.0, 0.5) var ledge_rope_sway_acceleration: float = 7.0
 ## Amortiguacion del cuelgue por segundo. Mas alto apaga antes el balanceo.
 @export_range(0.0, 10.0, 0.1) var ledge_rope_damping: float = 0.8
 ## Distancia de contacto de la capsula contra el muro, en metros; no es alcance de agarre.

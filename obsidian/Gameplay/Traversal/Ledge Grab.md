@@ -165,8 +165,10 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
   agarrado al filo, se puede soltar L1: el agarre, shimmy y subida final se mantienen.
 - **En cuerda, el stick hacia la pared** (relativo a la camara) recoge cuerda y sube; hacia afuera
   da cuerda y baja sin soltarse. A **0,5 m de la pose de agarre** se agarra al filo.
+- **En cuerda, el stick a los lados te mece.** Sin boton y sin pedir muro: es acomodarse colgado,
+  no la tecnica. Ver abajo.
 - **B + lateral con contacto de muro:** bombea un pendulo alrededor del ancla fija. No hace dash
-  ni consume airdash. El cuerpo no supera la altura del ancla durante el balanceo.
+  ni consume airdash.
 - **Agarrado al filo el stick solo recorre el borde** (shimmy). Subir y bajar son **botones**:
   saltar monta la plataforma, dash vuelve a la cuerda. Ver abajo.
 - **Salto con muro durante la trepada:** impulsa perpendicular **sin soltar la cuerda**.
@@ -177,6 +179,23 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
 El salto de pared usa `ledge_wall_jump_power_percent`, independiente del impulso inicial
 `ledge_pull_impulse`. El agarre conserva los recursos aereos; no recarga por sostener L1.
 En cuerda el ancla es fija; agarrado al filo el shimmy la desplaza siguiendo la geometria.
+
+### Colgado, los dos ejes del stick hacen cosas distintas
+
+Los dos ejes estan repartidos y no se pisan, porque salen de la geometria del propio filo:
+
+| Eje del stick | En cuerda |
+|---|---|
+| Hacia la pared / hacia afuera (`inward`) | Recoge y da cuerda: subis y bajas. |
+| A los lados (`tangent`) | **Te mece.** `ledge_rope_sway_acceleration`. |
+
+El balanceo con el stick es **flojo a proposito** y el amortiguado de la cuerda
+(`ledge_rope_damping`) se lo come rapido: mece un poco y no te cruza medio nivel. La tecnica que
+te lleva lejos sigue siendo el **bombeo con B**, que pide muro, pide boton y usa
+`ledge_pendulum_acceleration` — bastante mas fuerte. Igualar los dos numeros borra la diferencia
+entre acomodarse y bombear.
+
+Las dos formas comparten el mismo techo: el cuerpo **no supera la altura del ancla**.
 
 ### Agarrado al filo el stick NO sube ni baja
 
@@ -290,7 +309,8 @@ En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 | `ledge_rope_climb_speed` | Velocidad para recoger cuerda, m/s. |
 | `ledge_rope_descend_speed` | Velocidad para bajar, m/s. |
 | `ledge_rope_max_length` | Limite de cuerda al descender, m. |
-| `ledge_pendulum_acceleration` | Fuerza lateral de B + stick contra el muro, m/s2. |
+| `ledge_pendulum_acceleration` | Fuerza del bombeo: B + stick, con contacto de muro. m/s2. |
+| `ledge_rope_sway_acceleration` | Fuerza del balanceo que da el stick solo, sin boton ni muro. Va bien por debajo del bombeo. m/s2. |
 | `ledge_rope_damping` | Amortiguacion del balanceo por segundo. |
 | `ledge_wall_contact_distance` | Margen corto de contacto de capsula, m. |
 | `ledge_climb_capture_distance` | Umbral de captura al filo: **0,5 m** hasta la pose de agarre. |
@@ -316,7 +336,8 @@ en el borde y no colgas de ninguna cuerda. Vuelve si el dash te devuelve a la cu
 
 `tools/check_ledge_climb.gd` se ejecuta por MCP dentro del juego completo. Crea un muro temporal,
 comprueba impulso insuficiente y suficiente, subir/bajar, pendulo limitado, bloqueo de dash,
-salto sujeto con muro, captura a ambos lados del umbral de 0,5 m, shimmy, que el stick vertical no
+salto sujeto con muro, balanceo con el stick colgado, captura a ambos lados del umbral de 0,5 m,
+shimmy, que el stick vertical no
 haga nada agarrado al filo, que saltar monte y que el dash devuelva a la cuerda, transicion desde
 wall slide, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.

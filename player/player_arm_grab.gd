@@ -594,6 +594,15 @@ func _tick_ledge(delta: float) -> void:
 		_mode = Mode.LEDGE_ROPE
 		var tangent := Vector3.UP.cross(wall).normalized()
 		_ledge_velocity += tangent * aim.dot(tangent) * tuning.ledge_pendulum_acceleration * delta
+	elif _mode == Mode.LEDGE_ROPE:
+		# Colgado, el stick A LOS LADOS te mece. Sin boton y sin pedir muro: es acomodarse, no la
+		# tecnica. Va sobre la tangente del filo justo porque el otro eje (hacia la pared) ya esta
+		# ocupado recogiendo y dando cuerda — asi los dos gestos del stick no se pisan.
+		#
+		# La fuerza es la de `ledge_rope_sway_acceleration`, bien por debajo del bombeo con B, y el
+		# amortiguado de la cuerda se la come rapido: mece un poco y no te cruza medio nivel.
+		var sway := _ledge.tangent * aim.dot(_ledge.tangent)
+		_ledge_velocity += sway * tuning.ledge_rope_sway_acceleration * delta
 	_ledge_velocity.y += _player.tuning.gravity * delta
 	_ledge_velocity *= exp(-tuning.ledge_rope_damping * delta)
 	var target := _player.global_position + _ledge_velocity * delta

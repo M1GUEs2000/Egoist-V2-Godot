@@ -108,6 +108,9 @@ func run(player: Player) -> Dictionary:
 	player.arm_grab.try_jump_from_grab()
 	if not is_equal_approx(player.arm_grab._ledge_velocity.length(), full_speed * 0.5):
 		failures.append("El tuning no escala el impulso de salida.")
+	# El BOMBEO con B pide muro. Se apaga el balanceo libre para medir solo eso.
+	var sway := tuning.ledge_rope_sway_acceleration
+	tuning.ledge_rope_sway_acceleration = 0.0
 	_reset(player, ledge, start + outward * 3.0)
 	Input.action_press("dodge")
 	Input.action_press("move_right")
@@ -117,6 +120,15 @@ func run(player: Player) -> Dictionary:
 	Input.action_release("dodge")
 	if absf((player.global_position - start).dot(ledge.tangent)) > 0.05:
 		failures.append("El stick bombea lateralmente sin contacto de muro.")
+	tuning.ledge_rope_sway_acceleration = sway
+	# Colgado de la cuerda, el stick SOLO mece: sin boton y sin muro.
+	_reset(player, ledge, start + outward * 3.0)
+	Input.action_press("move_right")
+	for frame in range(30):
+		player.arm_grab.tick(1.0 / 60.0)
+	Input.action_release("move_right")
+	if absf((player.global_position - start).dot(ledge.tangent)) <= 0.05:
+		failures.append("El stick lateral no mece el cuelgue.")
 	_reset(player, ledge, start + outward * 3.0)
 	player.arm_grab.try_jump_from_grab()
 	if player.bump_velocity.length() > 0.01:
