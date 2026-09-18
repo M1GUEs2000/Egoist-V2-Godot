@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, depth_draw_always;
 
 uniform vec4 color : source_color = vec4(1.0, 0.0, 0.0, 1.0);
 uniform float fill : hint_range(0.0, 1.0) = 1.0;
+uniform float opacity : hint_range(0.0, 1.0) = 1.0;
 uniform float emission_energy = 1.0;
 
 void fragment() {
@@ -14,5 +15,5 @@ void fragment() {
 	}
 	ALBEDO = color.rgb;
 	EMISSION = color.rgb * emission_energy;
-	ALPHA = color.a;
+	ALPHA = color.a * opacity;
 }

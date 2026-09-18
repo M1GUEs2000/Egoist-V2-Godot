@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="AreaData" format=3 uid="uid://ty3j74qvs1nq"]
+
+[ext_resource type="Script" uid="uid://pcgfqadam38y" path="res://world/area_shape/area_data.gd" id="1_area"]
+[ext_resource type="Script" uid="uid://bfis7g0ijxp5x" path="res://world/area_shape/wall_data.gd" id="2_wall"]
+[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="3_grass"]
+
+[sub_resource type="Resource" id="W0"]
+script = ExtResource("2_wall")
+
+[sub_resource type="Resource" id="W1"]
+script = ExtResource("2_wall")
+
+[sub_resource type="Resource" id="W2"]
+script = ExtResource("2_wall")
+
+[sub_resource type="Resource" id="W3"]
+script = ExtResource("2_wall")
+
+[sub_resource type="Resource" id="W4"]
+script = ExtResource("2_wall")
+
+[sub_resource type="Resource" id="W5"]
+script = ExtResource("2_wall")
+
+[resource]
+script = ExtResource("1_area")
+solid = true
+points = PackedVector2Array(7, 0, 3.5, 6.06, -3.5, 6.06, -7, 0, -3.5, -6.06, 3.5, -6.06)
+smoothness = 0.45
+height = 2.5
+grass_cap = true
+grass_color = Color(0.35, 0.55, 0.22, 1)
+grass_drip = 0.5
+grass_material = ExtResource("3_grass")
+walls = Array[ExtResource("2_wall")]([SubResource("W0"), SubResource("W1"), SubResource("W2"), SubResource("W3"), SubResource("W4"), SubResource("W5")])

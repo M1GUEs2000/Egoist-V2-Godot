@@ -11,7 +11,7 @@
 [ext_resource type="Shader" uid="uid://cefdfrt07xvbu" path="res://visual/pixel_art/shaders/pixel_toon.gdshader" id="7_pixel_toon"]
 [ext_resource type="PackedScene" uid="uid://d10r8vuqovxh5" path="res://assets/models/walls/wall_curve.tscn" id="12_8n1ei"]
 [ext_resource type="Environment" uid="uid://dkxx1k0jcobtl" path="res://world/lvl1-003_environment.tres" id="12_y1pji"]
-[ext_resource type="ArrayMesh" uid="uid://c8u6qdep3171o" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/cylinder4.obj" id="13_gjljb"]
+[ext_resource type="ArrayMesh" uid="uid://bgesp6fxanxh" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/cylinder4.obj" id="13_gjljb"]
 [ext_resource type="PackedScene" uid="uid://h810ewdj53ty" path="res://ui/hud.tscn" id="16_3uqaj"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="17_5vagi"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="18_gc8yy"]
@@ -37,14 +37,14 @@
 [ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_accent_dark_card.tscn" id="28_qotkc"]
 [ext_resource type="Resource" uid="uid://cdm0ve2fnb24t" path="res://data/cloud_tuning.tres" id="29_3uqaj"]
 [ext_resource type="Script" uid="uid://dn5vkbig4a3jg" path="res://world/regla_medicion.gd" id="34_5vagi"]
-[ext_resource type="Texture2D" uid="uid://caedinri1c4p4" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Green/texture_08.png" id="35_ag36k"]
-[ext_resource type="Texture2D" uid="uid://jr0txq34l02d" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Orange/texture_05.png" id="35_qeqob"]
-[ext_resource type="Texture2D" uid="uid://c6xst0ch1qadk" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Orange/texture_08.png" id="36_b5mxg"]
-[ext_resource type="Texture2D" uid="uid://df6yuui7xfbx2" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Red/texture_05.png" id="36_ngouo"]
-[ext_resource type="Texture2D" uid="uid://5b8kte58c518" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Red/texture_08.png" id="37_eycmg"]
-[ext_resource type="Texture2D" uid="uid://bel0pqpc0fxjm" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Green/texture_01.png" id="37_fqs4g"]
-[ext_resource type="Texture2D" uid="uid://dedpaphg6emrt" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Purple/texture_08.png" id="38_75ibd"]
-[ext_resource type="Texture2D" uid="uid://bbaeq02k7ea42" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Purple/texture_09.png" id="38_ngouo"]
+[ext_resource type="Texture2D" uid="uid://b01u3etyyic6k" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Green/texture_08.png" id="35_ag36k"]
+[ext_resource type="Texture2D" uid="uid://t67vq3rs5j8w" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Orange/texture_05.png" id="35_qeqob"]
+[ext_resource type="Texture2D" uid="uid://3mu363gs02og" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Orange/texture_08.png" id="36_b5mxg"]
+[ext_resource type="Texture2D" uid="uid://ble1snk35dksp" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Red/texture_05.png" id="36_ngouo"]
+[ext_resource type="Texture2D" uid="uid://due6g3vl8j3hq" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Red/texture_08.png" id="37_eycmg"]
+[ext_resource type="Texture2D" uid="uid://c553pfah3jgc" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Green/texture_01.png" id="37_fqs4g"]
+[ext_resource type="Texture2D" uid="uid://bwotpdxlcfax0" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Purple/texture_08.png" id="38_75ibd"]
+[ext_resource type="Texture2D" uid="uid://cf1dqblvc1gcb" path="res://assets/assets_por_aprobar/Structures/kenney_prototype-textures/PNG/Purple/texture_09.png" id="38_ngouo"]
 [ext_resource type="PackedScene" path="res://world/interactables/arm_interactable.tscn" id="43_b5mxg"]
 [ext_resource type="PackedScene" uid="uid://bg4qy1f7lee1q" path="res://world/interactables/arm_grab_point.tscn" id="44_eycmg"]
 [ext_resource type="PackedScene" uid="uid://b40ko6iwqdse5" path="res://world/interactables/arm_spin_bar.tscn" id="45_4ggny"]
@@ -382,6 +382,7 @@ size = Vector2(2, 2)
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_neutral"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -593,6 +594,7 @@ size = Vector3(1, 1, 0.66241455)
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_green_05"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -629,6 +631,7 @@ data = PackedVector3Array(-0.5, 0.5, 0.25419998, 0.5, 0.5, 0.25419998, -0.5, -0.
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_orange_08"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -665,6 +668,7 @@ size = Vector3(1, 1, 0.6799927)
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_red_05"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -701,6 +705,7 @@ size = Vector3(1, 1, 0.67071533)
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_purple_08"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -734,6 +739,7 @@ data = PackedVector3Array(-0.5, 1.9367, 0.5065, 0.5, 1.9367, 0.5065, -0.5, -1.93
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_green_01"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -761,6 +767,7 @@ shader_parameter/emission_energy = 0.0
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_orange_05"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -788,6 +795,7 @@ shader_parameter/emission_energy = 0.0
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_red_08"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -815,6 +823,7 @@ shader_parameter/emission_energy = 0.0
 [sub_resource type="ShaderMaterial" id="Mat_occlusion_purple_09"]
 render_priority = 0
 shader = ExtResource("7_pixel_toon")
+shader_parameter/light_model = 0
 shader_parameter/toon_steps = 4
 shader_parameter/light_dither_steps = 8
 shader_parameter/light_dither_pixel_size = 1.0
@@ -1276,7 +1285,7 @@ script = ExtResource("3_438r8")
 fade_alpha = 0.256
 
 [node name="Player" parent="." unique_id=1407604159 instance=ExtResource("4_ixp3y")]
-transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, 22.779362, 127.1019, 117.088394)
+transform = Transform3D(-0.7998794, 0, -0.6001186, 0, 1, 0, 0.6001186, 0, -0.7998794, -6.50222, 133.73344, 94.96066)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -1359,6 +1368,18 @@ script = ExtResource("20_438r8")
 
 [node name="AggressiveEnemyA" parent="." unique_id=1176923943 instance=ExtResource("18_sxkw6")]
 transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 101.589165, 37.088207, 210.12152)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+parry_tuning = ExtResource("25_sxkw6")
+
+[node name="AggressiveEnemyA5" parent="." unique_id=2106938376 instance=ExtResource("18_sxkw6")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 92.589165, 37.088207, 210.12152)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+parry_tuning = ExtResource("25_sxkw6")
+
+[node name="AggressiveEnemyA4" parent="." unique_id=1989220680 instance=ExtResource("18_sxkw6")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 110.313095, 37.088207, 210.12152)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
 parry_tuning = ExtResource("25_sxkw6")

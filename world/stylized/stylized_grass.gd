@@ -130,6 +130,44 @@ class_name StylizedGrass extends Node3D
 		billboard_cards = value
 		_queue_rebuild()
 
+@export_group("Colisiones")
+## El cesped no nace donde hay algo solido. Se resuelve al SEMBRAR y no por frame: una mata que ya
+## nacio no se entera de nada, asi que esto cuesta una consulta al espacio fisico por mata, una sola
+## vez por sector, y cero durante el juego. El precio es que un cuerpo que se mueve no abre camino
+## en el pasto -- para eso esta el empuje del jugador del shader, que es otra cosa.
+@export var avoid_collisions: bool = false:
+	set(value):
+		avoid_collisions = value
+		_queue_rebuild()
+## Contra que capas se pregunta. Por defecto solo "world": el jugador y los enemigos no tienen que
+## dejar un calvo permanente por haber estado parados ahi cuando se sembro.
+@export_flags_3d_physics var collision_mask: int = 1:
+	set(value):
+		collision_mask = value
+		_queue_rebuild()
+## Cuanto aire pide una mata alrededor suyo, en metros. Es el radio del cilindro con el que se
+## pregunta, asi que tambien es lo que se despega el cesped de la cara de una pared: en 0 las matas
+## del borde quedan la mitad adentro del muro.
+@export_range(0.0, 2.0, 0.05) var collision_clearance: float = 0.3:
+	set(value):
+		collision_clearance = value
+		_queue_rebuild()
+## Hasta que altura mira la consulta, en metros sobre el nodo. Tiene que pasar el TECHO de lo que se
+## quiera esquivar: el cilindro busca solido entre `collision_probe_floor` y esta altura, asi que un
+## muro mas alto que esto se detecta igual por sus caras, pero un volumen cerrado mas alto que esto
+## podria no tocar el cilindro por ningun lado.
+@export_range(0.5, 40.0, 0.5) var collision_probe_height: float = 6.0:
+	set(value):
+		collision_probe_height = value
+		_queue_rebuild()
+## Desde que altura arranca la consulta, en metros sobre el nodo. Existe para NO tocar el piso: el
+## suelo tambien es un cuerpo solido, y preguntando desde 0.0 el campo entero se borraria a si mismo.
+@export_range(0.0, 2.0, 0.01) var collision_probe_floor: float = 0.05:
+	set(value):
+		collision_probe_floor = value
+		_queue_rebuild()
+@export_group("")
+
 const MESHES: Array[Mesh] = [
 	preload("res://assets/models/cesped_referencia/grass_short_mesh.tres"),
 	preload("res://assets/models/cesped_referencia/grass_medium_mesh.tres"),
@@ -165,6 +203,15 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Imagen de density_mask ya descomprimida. get_image() en una textura comprimida devuelve datos que
 ## get_pixel() no sabe leer, asi que se descomprime una vez aca y no una vez por mata.
 var _mask_image: Image = null
+## Consulta reusada para el carve por colision. Armarla una vez por mata costaba mas que la consulta
+## misma: son dos Resource y un Transform3D nuevos por brizna.
+var _probe_query: PhysicsShapeQueryParameters3D = null
+var _probe_cylinder: CylinderShape3D = null
+## La misma consulta pero del tamano de un sector entero, para saber de una si hay ALGO ahi. En un
+## campo abierto no hay nada en casi ningun sector, y esa respuesta sale gratis: sin esto habria que
+## preguntar mata por mata en 225 sectores vacios para no borrar ninguna.
+var _sector_query: PhysicsShapeQueryParameters3D = null
+var _sector_box: BoxShape3D = null
 
 func _ready() -> void:
 	_queue_rebuild()
@@ -235,6 +282,7 @@ func _tufts_per_sector() -> int:
 
 func _rebuild() -> void:
 	_rebuild_pending = false
+	_setup_collision_probe()
 	if blade_material != null:
 		blade_material.set_shader_parameter(&"use_blade_mask", billboard_cards)
 		blade_material.set_shader_parameter(&"billboard", billboard_cards)
@@ -340,6 +388,70 @@ func _mask_density(at: Vector3) -> float:
 ## entero, escribir las matas que nacen y despues achicar instance_count no sirve: achicarlo BORRA el
 ## buffer y el campo queda invisible. Por eso las matas se juntan primero en un Array y recien
 ## despues se sabe cuantas son y se escriben.
+## Arma (o tira) las dos consultas del carve por colision. Se rehacen enteras en cada rebuild porque
+## los knobs que las definen -- radio, alturas, mascara -- son justamente los que disparan el rebuild.
+##
+## El espacio fisico se puede consultar desde aca, fuera de `_physics_process`, porque el proyecto
+## corre la fisica en el hilo principal (`physics/3d/run_on_separate_thread` sin tocar, o sea false).
+## Si algun dia eso se prende, este carve tiene que mudarse a un frame de fisica o Godot lo rechaza.
+func _setup_collision_probe() -> void:
+	if not avoid_collisions or not is_inside_tree():
+		_probe_query = null
+		_sector_query = null
+		return
+	var span: float = maxf(collision_probe_height - collision_probe_floor, 0.01)
+
+	_probe_cylinder = CylinderShape3D.new()
+	_probe_cylinder.radius = maxf(collision_clearance, 0.01)
+	_probe_cylinder.height = span
+	_probe_query = PhysicsShapeQueryParameters3D.new()
+	_probe_query.shape = _probe_cylinder
+	_probe_query.collision_mask = collision_mask
+	# Las Area3D no son solidas: un trigger de guion no tiene por que pelar el pasto.
+	_probe_query.collide_with_areas = false
+
+	# El prefiltro cubre el sector entero MAS el aire que pide una mata del borde, para que una pared
+	# justo del otro lado del limite igual cuente: si no, las matas del borde del sector la ignoran.
+	var margin: float = maxf(collision_clearance, 0.01)
+	_sector_box = BoxShape3D.new()
+	_sector_box.size = Vector3(SECTOR_SIZE + margin * 2.0, span, SECTOR_SIZE + margin * 2.0)
+	_sector_query = PhysicsShapeQueryParameters3D.new()
+	_sector_query.shape = _sector_box
+	_sector_query.collision_mask = collision_mask
+	_sector_query.collide_with_areas = false
+
+## Altura del centro de las dos consultas, en metros sobre el nodo.
+func _probe_center_height() -> float:
+	return (collision_probe_floor + maxf(collision_probe_height, collision_probe_floor + 0.01)) * 0.5
+
+## Si hay algo solido en algun lado del sector. Devuelve false tambien cuando el carve esta apagado,
+## que es lo que hace que un campo sin colisiones no pague absolutamente nada.
+func _sector_has_solid(holder_origin: Vector3) -> bool:
+	if _sector_query == null:
+		return false
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return false
+	var center: Vector3 = holder_origin + Vector3.UP * _probe_center_height()
+	_sector_query.transform = Transform3D(Basis.IDENTITY, global_transform * center)
+	return not space.intersect_shape(_sector_query, 1).is_empty()
+
+## Si una mata plantada aca quedaria dentro de (o pegada a) algo solido.
+##
+## El cilindro va PARADO y cubre de `collision_probe_floor` a `collision_probe_height` de una sola
+## vez, en vez de ser una esfera a la altura de la brizna. Esa diferencia importa: un muro generado
+## por AreaShape3D es una malla de triangulos, y una malla no tiene "adentro" -- una esfera metida en
+## el medio de un muro de un metro de espesor no toca ninguna cara y no detectaria nada. El cilindro
+## alto cruza el TECHO del muro, que es una cara como cualquier otra, asi que tambien atrapa lo que
+## queda debajo de un volumen cerrado.
+##
+## La base arranca en `collision_probe_floor` y no en 0 por el motivo opuesto: el piso tambien es un
+## cuerpo solido, y un cilindro que lo toque haria que el campo se borre entero a si mismo.
+func _is_blocked(space: PhysicsDirectSpaceState3D, local_at: Vector3) -> bool:
+	var center: Vector3 = local_at + Vector3.UP * _probe_center_height()
+	_probe_query.transform = Transform3D(Basis.IDENTITY, global_transform * center)
+	return not space.intersect_shape(_probe_query, 1).is_empty()
+
 func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 	_rng.seed = hash(Vector3i(cell.x, cell.y, random_seed))
 	var medium_bounds: Vector3 = Vector3(CARD_SIZE.x, CARD_SIZE.y, CARD_SIZE.x) if billboard_cards else MESHES[1].get_aabb().size
@@ -356,6 +468,12 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 	# 1.0 costaba 40 ms de los 145 del campo entero, medido, solo por el ida y vuelta de la llamada.
 	var has_mask: bool = _mask_image != null
 	var buckets: Dictionary[int, Array] = {}
+	# Mismo criterio que la mascara: se pregunta UNA vez si en este sector hay algo solido, y recien
+	# entonces se paga una consulta por mata. En un campo abierto eso es una consulta por sector en
+	# lugar de quinientas, y los sectores con una pared adentro son un punado.
+	var carve_space: PhysicsDirectSpaceState3D = null
+	if _probe_query != null and _sector_has_solid(origin):
+		carve_space = get_world_3d().direct_space_state
 	for index: int in range(budget):
 		var offset: Vector3 = Vector3(_rng.randf_range(-half, half), 0.0, _rng.randf_range(-half, half))
 		# Los ruidos y la mascara se consultan en la posicion dentro del NODO, no en la del sector: asi
@@ -374,6 +492,11 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 		# El dado se tira SIEMPRE, incluso con densidad 1, para que la tirada numero N sea la misma
 		# tenga o no mascara: si no, poner una mascara rebarajaria todo el campo y no solo lo tapado.
 		if _rng.randf() > density:
+			continue
+		# Despues del dado y no antes: una mata que el clump map ya descarto no merece una consulta al
+		# espacio fisico. Y sin consumir azar, para que prender el carve no rebaraje el campo entero
+		# sino que solo saque las matas tapadas.
+		if carve_space != null and _is_blocked(carve_space, position):
 			continue
 		var choice: float = _rng.randf()
 		var variant: int = 0 if choice < 0.40 else (1 if choice < 0.90 else 2)

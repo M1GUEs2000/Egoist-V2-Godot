@@ -349,15 +349,16 @@ func sequence_step_vertical_hitbox(step: AttackStep) -> Hitbox:
 # ---- Personalidad X: cargado ----
 
 ## X cargado siempre es force_dash. El primer impacto termina el recorrido y coloca al Player al
-## otro lado del objetivo. Solo el sweet spot aereo sigue al target lockeado; el suelo y el cargado
+## otro lado del objetivo. Solo el sweet spot aereo sigue al target hard o soft; el suelo y el cargado
 ## aereo normal conservan la direccion inicial. El segundo paso de la secuencia es un launcher
 ## `rt_only`, por lo que solo existe con sweet spot y despues de conectar el dash.
 func _hold_x() -> void:
 	cancel_routines()
 	reset_hit_profile()
-	_charged_x_tracks_target = sweet_spot and _player.is_airborne() \
-			and _player.lock_on.is_locked
-	_charged_x_target = _player.lock_on.current_target if _charged_x_tracks_target else null
+	_charged_x_tracks_target = sweet_spot and _player.is_airborne()
+	# Captura un solo objetivo al soltar la carga: hard primero, soft como asistencia.
+	# El tracking sigue a ese enemigo durante el dash aunque cambie el stick.
+	_charged_x_target = _player.lock_on.attack_target() if _charged_x_tracks_target else null
 	if _charged_x_target == null or not is_instance_valid(_charged_x_target):
 		_charged_x_tracks_target = false
 	var cost_scale := tuning.meter_cost_scale(sweet_spot)

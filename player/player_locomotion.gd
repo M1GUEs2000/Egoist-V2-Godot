@@ -165,11 +165,10 @@ func attack_step(duration: float) -> void:
 	_lunge_start = World.now()
 	_lunge_until = World.now() + duration
 
-## Con lock activo, el golpe encara al target lockeado. Sin lock, snapea al enemigo más
-## cercano en cono sobre el forward actual (comportamiento previo, sin persistir el target).
+## Hard primero; sin hard, el soft usa el cono del stick de movimiento.
+## Sin candidato conserva el frente actual y fija la direccion solo al iniciar el golpe.
 func _attack_direction() -> Vector3:
-	var target: EnemyBase = _body.lock_on.current_target if _body.lock_on.is_locked \
-			else _body.lock_on.nearest_in_cone(_body.forward())
+	var target: EnemyBase = _body.lock_on.attack_target()
 	if target != null:
 		var to_target := _direction_to(target.global_position)
 		if to_target != Vector3.ZERO:

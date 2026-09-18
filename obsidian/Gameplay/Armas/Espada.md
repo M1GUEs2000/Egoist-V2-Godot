@@ -6,7 +6,7 @@ tags:
   - arma
   - combate
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -39,7 +39,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | X espera X X         | Diagonal, doble vuelta con empuje hacia adelante. La primera vuelta te eleva un poco; el empuje final es un arco tuneable (`push`: velocidad + altura + cierre). *(2026-07-09)*    |
 | X X espera X         | Diagonal, diagonal, plunge: tu y el enemigo golpeado caen juntos hasta el piso a velocidad constante. Cada cuerpo baja con su Mover DOWN, declarado en el perfil del paso. El enemigo se alinea a tu altura al conectar (si estaba arriba tuyo baja a tu Y) para dejar servido el rebote. El rebote en enemigo cancela el plunge; el doble salto no sale (ni se gasta) mientras dura. |
 | X cargado            | Dash recto, tambien con lock-on. Al primer impacto atraviesa al objetivo, coloca al Player al otro lado de la trayectoria y termina. |
-| X cargado sweet spot | Si hay lock-on, el `force_dash` trackea al objetivo en 3D durante el recorrido; al conectar y reposicionarte al otro lado, ejecuta un segundo y unico golpe que funciona como launcher. Sin target conserva el dash recto. |
+| X cargado sweet spot | El `force_dash` sigue en 3D al objetivo hard o, sin hard, al soft. Captura el enemigo al soltar la carga y lo conserva durante el recorrido. Al conectar y reposicionarte al otro lado, ejecuta un segundo y unico golpe que funciona como launcher. Sin target conserva el dash recto. |
 | Tap adelante + X (lock-on) | Vueltas con Floater y sin onda. RT + medio meter usa mas vueltas y Floaters RT propios para Player y Enemy. |
 | Tap atras + X (lock-on) | Una vuelta y retroceso corto, sin onda. RT usa mas vueltas, retroceso largo y Floaters propios; **a mitad del swing** suelta la onda de corte, con launcher aereo independiente. |
 | Y cargado            | Tres golpes seguidos con las animaciones del combo aereo, y un remate que saca al enemigo en diagonal hacia abajo (30 grados, alejandose del jugador). Gasta 1 barra; sin barra cae al combo aereo normal. |
@@ -48,6 +48,9 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | Y cargado sweet spot | Los dos primeros golpes van repetidos (A B A B) y despues entra el MISMO remate en diagonal: cinco golpes en vez de tres. Cuesta lo mismo que la version normal — el premio es el largo del gesto, no un final distinto. |
 
 ## Estado Godot
+
+Tracking del X cargado sweet spot aereo ampliado al soft: verificado por MCP, pendiente de
+revalidar feel jugando. Regresion de E4 a E3 por este cambio.
 
 - **Casi todo el arma son datos.** Los dos combos, los cuatro taps direccionales y los cargados X/Y
   corren por el runner de secuencias (`WeaponBase.run_attack_sequence`): cada uno es
@@ -67,7 +70,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 - Mantener X despues de cualquier tap X direccional sigue cargando desde ese mismo press: la hoja muestra el progreso durante el tap, pero el cargado no se ejecuta hasta que hayan terminado tanto sus vueltas como su Mover. El float aereo de carga tambien espera ese cierre para no competir por la autoridad vertical. El flash RT usa un overlay HDR rojo-anaranjado sobre todas las mallas reales de `Visual`, y su duracion la calcula la propia secuencia (`automatic_sequence_duration`), asi que cambiar pasos o repeticiones no lo desincroniza.
 - **X cargado es la excepcion de movimiento al runner.** Su primer paso conserva clip, dano y stun
   en `AttackSequence`, pero `Sword` ejecuta un `PlayerDash.force_dash`: recto en suelo y en aire
-  normal; solo aire + sweet spot + lock-on reorienta el dash hacia el target durante fisica. El
+  normal; solo aire + sweet spot + objetivo hard/soft reorienta el dash durante fisica. El
   primer impacto corta el dash, atraviesa y reposiciona al Player. El segundo paso es un
   `VerticalHitbox` con `repeat = 0`, `repeat_with_meter = 1`, `rt_only` y
   `requires_previous_hit`: por eso el launcher existe solo con sweet spot y solo si conecto el dash.

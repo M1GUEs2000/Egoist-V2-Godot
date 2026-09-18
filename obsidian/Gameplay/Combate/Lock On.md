@@ -6,13 +6,41 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
 # Lock On
 
-Reworkeado a boton dedicado tipo Dark Souls (ex sistema tipo Hades por direccion cuantizada).
+Dos ayudas separadas: **soft lock-on** direccional y **hard lock-on** con boton.
+El soft asiste el encare inicial de los ataques sin activar los gestos exclusivos del hard,
+sin cambiar la camara y sin corregir la locomocion libre. El hard conserva su comportamiento.
+
+## Soft lock-on
+
+- Siempre busca un enemigo golpeable dentro del cono del stick de movimiento relativo a camara.
+  Elige el mas cercano dentro de ese cono y del rango 3D. Al soltar el stick conserva la ultima
+  direccion indicada; al aparecer el Player parte de su frente.
+- `LockOn.soft_target` es independiente de `current_target`/`is_locked`, que siguen siendo hard.
+  `attack_target()` prioriza hard, luego soft; sin candidato los golpes conservan su frente normal.
+- Los avances de combo usan `PlayerLocomotion._attack_direction`. `WeaponBase.note_attack_started`
+  orienta los ataques al comenzar, incluidos recorridos de Mover y el dash cargado de Espada.
+  El launcher terrestre de Mazo aplica la ayuda antes de su `force_dash`.
+  No modifica distancia ni velocidad de los ataques. Excepcion de tracking: el X cargado
+  sweet spot aereo de Espada captura el objetivo hard o, sin hard, el soft al soltar la carga,
+  y lo sigue en 3D durante el dash. No cambia de enemigo al mover el stick durante el recorrido.
+  El X cargado terrestre y el aereo sin sweet spot conservan su direccion inicial.
+- La dona existente muestra el soft al **25% de opacidad**, conserva el llenado por vida y pasa
+  a su opacidad habitual con hard. El indicador de aterrizaje sigue siendo exclusivo del hard.
+- Inspector: `Player > LockOn > Soft Lock On`, recurso `data/soft_lock_on_tuning.tres`.
+  Ajustes: `enabled`, `max_range` (24 m), `half_angle` (60 grados), `vertical_half_angle`
+  (45 grados), `reticle_opacity` (0.25). No depende de tener las armas afuera.
+- Camara, ciclado, adquisicion por boton, gestos adelante/atras y
+  seleccion propia del Brazo conservan sus contratos.
+
+## Hard lock-on
+
+Lock por boton dedicado tipo Dark Souls.
 `lock_on` (tecla `C`) ancla un target persistente que ya no se recalcula solo cada frame; se
 suelta con el mismo boton o si el target muere/sale de rango. Con lock activo, `camera_left`/
 `camera_right` (Q/E) dejan de rotar la camara libre y ciclan entre targets en rango en su lugar.
@@ -23,8 +51,8 @@ suelta con el mismo boton o si el target muere/sale de rango. Con lock activo, `
 dentro de `lock_half_angle`/`lock_vertical_half_angle`/`lock_max_range`) — ya no el mas cercano a
 secas, y ya no cuantizado a 16 direcciones. `cycle_target(direction)` salta al vecino ordenado
 izquierda-derecha respecto al forward de camara (`_screen_angle`). `nearest_in_cone(direction)`
-queda aparte para el snap de ataque sin lock (usado por `PlayerLocomotion._attack_direction`, sin
-tocar el lock persistente). Reticle sobre el AABB combinado de las mallas del target
+queda aparte para la seleccion propia del Brazo, sin tocar el hard ni el soft.
+Reticle sobre el AABB combinado de las mallas del target
 (`_reticle_position`), visibilidad condicionada a lock activo + armas afuera
 (`has_visible_target`/`_is_weapons_out`).
 
@@ -39,11 +67,10 @@ medio), encuadrando a los dos como en Dark Souls. Pitch se reusa del modo libre.
 
 ## Rango/angulo vertical (enemigos aereos)
 
-El filtro de adquisicion/ciclado es 3D: usa el rango real (`lock_max_range` contra la distancia
-completa, no solo horizontal) y un cono vertical propio (`lock_vertical_half_angle`, grados
-sobre/bajo el plano horizontal), ademas del cono horizontal (`lock_half_angle`) respecto al
-forward de camara. Sin el filtro vertical, un enemigo aereo directamente arriba del jugador se
-lockearia a cualquier altura porque el calculo ignoraria `to.y`. Pensado para `FlyingEnemy`.
+El hard usa rango 3D (`lock_max_range`) y un cono circular desde la camara para adquirir
+(`lock_half_angle`); el ciclado solo filtra por rango y por enemigo golpeable.
+`lock_vertical_half_angle` pertenece al selector legado `nearest_in_cone` del Brazo.
+El soft tiene su propio rango 3D y conos horizontal/vertical en `SoftLockOnTuning`.
 
 ## Dona que se vacia con la vida del target
 
@@ -64,8 +91,10 @@ lo bastante alto sobre el suelo (`min_air_height`).
 
 ## Verificacion
 
-Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27). Lo que queda abajo es pulido y
-bugs menores, no la mecanica base.
+Estado **E3** por regresion del sistema antes aprobado en E4: se incorporo el soft, cuya
+implementacion y tuning estan en E2 y cuyo feel espera prueba de Tutupa. El hard tenia feel
+aprobado (2026-08-27). Verificado con MCP en el juego completo: seleccion por stick, cambio
+de direccion, prioridad hard, opacidades 0.25/1.0, encare asistido y descarte por muerte/rango.
 
 ## Ultimos detalles
 

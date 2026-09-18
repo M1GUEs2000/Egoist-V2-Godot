@@ -4,15 +4,20 @@ class_name LockOn extends Node3D
 ## recalcula solo — se suelta con el mismo botón o si el target muere/sale de rango.
 ## Con lock activo, camera_left/camera_right cambia un target por gesto y exige volver a neutral.
 ## CameraRig deja de rotar libre mientras `is_locked`.
-## El reticle solo se muestra con armas afuera, igual que antes.
+## El hard conserva el gate de armas afuera. El soft usa una dona tenue y recurso propio.
+
+## Recurso independiente de asistencia y visibilidad del soft lock-on.
+@export var soft_lock_on: SoftLockOnTuning
 
 var current_target: EnemyBase = null
 var is_locked := false
+var soft_target: EnemyBase = null
 
 var _body: Player
 var _cam: Camera3D
 var _cycle_input_armed := true
 var _cycle_cooldown := 0.0
+var _soft_direction: Vector3 = Vector3.ZERO
 
 @onready var _reticle: MeshInstance3D = $Reticle
 @onready var _reticle_material: ShaderMaterial = _reticle.get_surface_override_material(0)
@@ -21,6 +26,7 @@ var _cycle_cooldown := 0.0
 func setup(body: Player, cam: Camera3D) -> void:
 	_body = body
 	_cam = cam
+	_soft_direction = body.forward()
 	_reticle.visible = false
 	_reticle_material.set_shader_parameter("fill", 1.0)
 	_target_landing.enabled = false
@@ -28,6 +34,52 @@ func setup(body: Player, cam: Camera3D) -> void:
 ## Target visible (reticle sobre cabeza) solo con lock activo y armas afuera si el tuning lo exige.
 func has_visible_target() -> bool:
 	return is_locked and current_target != null and _is_weapons_out()
+
+## No activa el hard ni sus gestos. Se resuelve tambien al atacar para leer el input actual.
+func attack_target() -> EnemyBase:
+	if is_locked:
+		return current_target if _target_still_valid(current_target) else null
+	_update_soft_target()
+	return soft_target
+
+## Solo corrige el encare inicial. No modifica caminar, esquivar, camara ni homing.
+func assist_attack_facing() -> void:
+	if is_locked or _body == null or _body.facing_is_locked():
+		return
+	var target := attack_target()
+	if target == null:
+		return
+	var direction := target.global_position - _body.global_position
+	direction.y = 0.0
+	if direction.length_squared() > 0.0001:
+		_body.locomotion.set_facing(direction)
+
+func _update_soft_target() -> void:
+	soft_target = null
+	if is_locked or _body == null or soft_lock_on == null or not soft_lock_on.enabled:
+		return
+	var input := _body.locomotion.read_move_input()
+	if _body.locomotion.has_move_input(input):
+		_soft_direction = _body.locomotion.camera_relative(input).normalized()
+	# Al soltar el stick conserva la intencion, sin realimentarla con el giro asistido.
+	var best_distance: float = INF
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as EnemyBase
+		if enemy == null or not enemy.can_receive_hit():
+			continue
+		var offset := enemy.global_position - _body.global_position
+		var distance := offset.length()
+		if distance > soft_lock_on.max_range or distance >= best_distance:
+			continue
+		var flat := Vector3(offset.x, 0.0, offset.z)
+		if flat.length_squared() < 0.0001:
+			continue
+		if rad_to_deg(_soft_direction.angle_to(flat)) > soft_lock_on.half_angle:
+			continue
+		if absf(rad_to_deg(atan2(offset.y, flat.length()))) > soft_lock_on.vertical_half_angle:
+			continue
+		soft_target = enemy
+		best_distance = distance
 
 ## Ancla/suelta el lock-on. Al anclar, elige el enemigo más centrado en cámara dentro de
 ## rango/cono (ver `_best_camera_target`).
@@ -93,15 +145,19 @@ func _process(delta: float) -> void:
 	if is_locked and not _target_still_valid(current_target):
 		_release()
 	_update_cycle_input(delta)
+	_update_soft_target()
 	var has_target := has_visible_target()
-	_reticle.visible = has_target
+	var displayed_target: EnemyBase = current_target if has_target else soft_target
+	_reticle.visible = is_instance_valid(displayed_target)
 	# El ring de aterrizaje del target reusa LandingIndicator: solo se muestra mientras
 	# hay lock-on activo (el propio LandingIndicator filtra si el target no esta en el aire).
 	_target_landing.enabled = has_target
 	_target_landing.source = current_target
-	if has_target:
-		_reticle.global_position = head_position(current_target)
-		_reticle_material.set_shader_parameter("fill", _target_health_ratio(current_target))
+	if _reticle.visible:
+		_reticle.global_position = head_position(displayed_target)
+		_reticle_material.set_shader_parameter("fill", _target_health_ratio(displayed_target))
+		_reticle_material.set_shader_parameter("opacity",
+				1.0 if has_target else soft_lock_on.reticle_opacity)
 
 ## Un flick cambia una sola vez. Sostener el stick no repite; volver por debajo del umbral de
 ## release rearma ambos lados. El cooldown filtra rebotes rapidos, pero no genera auto-repeat.

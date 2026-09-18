@@ -179,6 +179,7 @@ func _hold_y() -> void:
 	#
 	# Va por force_dash y no por el `player_travel` del perfil porque es un desplazamiento con
 	# i-frames y pass_through, no un Mover — mismo criterio que el X cargado de la Espada.
+	_player.lock_on.assist_attack_facing()
 	_player.force_dash(_player.forward(), t.ground_y_dash_distance, t.ground_y_dash_duration, false)
 	# with_meter = sweet spot: es lo que hace salir el paso del shockwave, que la secuencia declara
 	# con `repeat_with_meter`. paid_meter: la barra ya se cobro arriba.

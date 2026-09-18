@@ -743,6 +743,12 @@ func _on_routine_begin() -> void:
 	_armed_player_pusher_window_id = -1
 	_swing_paid_meter = false
 
+## El soft orienta al iniciar el ataque, nunca al cancelar una rutina por dodge/stun.
+func note_attack_started(kind: StringName, with_meter: bool) -> void:
+	super.note_attack_started(kind, with_meter)
+	if _player != null:
+		_player.lock_on.assist_attack_facing()
+
 ## Marca que el gesto en curso ya gastó meter. Es el punto ÚNICO por donde pasa esa declaración: lo
 ## llama `AttackSequenceRunner.run_attack_sequence` cuando el gesto sale con RT (`with_meter`) o
 ## cuando pagó barra (`paid_meter`), y también los cargados del Mazo que todavía viven fuera de ese

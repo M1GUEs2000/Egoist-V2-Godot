@@ -3,6 +3,7 @@
 [ext_resource type="Shader" uid="uid://c4amm30edr2bt" path="res://world/stylized/stylized_grass.gdshader" id="1_grass"]
 [ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="2_jnctc"]
 [ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="3_8fs4x"]
+[ext_resource type="Texture2D" uid="uid://bwxjaj0gio6r1" path="res://assets/models/cesped_referencia/billboard/cesped_atlas.png" id="4_8fs4x"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_wind"]
 noise_type = 0
@@ -28,25 +29,26 @@ shader_parameter/albedo3_patch_size = 64.7
 shader_parameter/albedo2_threshold = 0.53
 shader_parameter/albedo3_threshold = 0.59
 shader_parameter/random_variation = 0.31
-shader_parameter/root_darkness = 0.3
+shader_parameter/root_darkness = 0.1
 shader_parameter/tip_color = Color(1, 1, 1, 1)
 shader_parameter/tip_brightness = 0.3
 shader_parameter/billboard = true
-shader_parameter/use_blade_mask = false
+shader_parameter/blade_mask = ExtResource("4_8fs4x")
+shader_parameter/use_blade_mask = true
 shader_parameter/mask_threshold = 0.25
 shader_parameter/mask_dither_width = 0.22
 shader_parameter/flower_color = Color(1, 1, 1, 1)
 shader_parameter/dead_flower_color = Color(0.6033312, 0.18995687, 0.31390914, 1)
 shader_parameter/wind_texture = SubResource("NoiseTexture2D_wind")
-shader_parameter/wind_velocity = Vector2(0.965, 0.665)
-shader_parameter/wind_strength = 0.41
+shader_parameter/wind_velocity = Vector2(1.28, 0.805)
+shader_parameter/wind_strength = 0.4
 shader_parameter/wind_quantised = true
-shader_parameter/wind_framerate = 5.0
+shader_parameter/wind_framerate = 12.0
 shader_parameter/player_position = Vector3(100000, 100000, 100000)
-shader_parameter/player_radius = 2.0
+shader_parameter/player_radius = 5.3
 shader_parameter/player_falloff_power = 4.0
 shader_parameter/player_strength = 1.05
-shader_parameter/light_model = 1
+shader_parameter/light_model = 0
 shader_parameter/light_color_amount = 1.0
 shader_parameter/light_wrap = 0.5
 shader_parameter/light_steps = 4.0
@@ -54,9 +56,9 @@ shader_parameter/toon_dither_width = 0.8
 shader_parameter/light_dither_pixel_size = 1.0
 shader_parameter/light_dither_pattern = 0
 shader_parameter/cloud_shadow_strength = 1.0
-shader_parameter/tip_glow = 0.39
-shader_parameter/tip_glow_start = 0.65
-shader_parameter/tip_glow_threshold = 0.45
+shader_parameter/tip_glow = 0.35
+shader_parameter/tip_glow_start = 0.64
+shader_parameter/tip_glow_threshold = 0.18
 shader_parameter/dead_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
 shader_parameter/dead_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
 shader_parameter/dead_albedo3 = Color(0.0627451, 0.4392157, 0.4862745, 1)

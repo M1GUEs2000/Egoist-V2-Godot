@@ -101,6 +101,19 @@ controles de paleta/viento/billboard; UV de raiz; posicion del jugador; vaciar y
 regenerar sin duplicados. Captura del juego con pixelado revisada. Una lectura local
 marco 144 FPS en RTX 3050, no un benchmark general. Aprobacion visual jugando pendiente.
 
+> [!warning] El empuje es del SHADER, no del sembrador
+> `StylizedGrass` escribe `player_position` al material que le pongas, exista ese uniform o no. El
+> campo de `stylized_scene_3` usa `world/stylized_3/cesped_campo.gdshader`, que no lo declaraba: el
+> sembrador venia escribiendo a la nada y ese era el unico cesped del proyecto que el jugador
+> atravesaba sin doblar una brizna. Ahora lo declara con los mismos cuatro knobs
+> (`player_radius`, `player_falloff_power`, `player_strength`). Cualquier material nuevo que se
+> siembre con `StylizedGrass` tiene que traerlos o pasa lo mismo, en silencio.
+>
+> Ahi el empuje se calcula en MUNDO y se proyecta contra los ejes del billboard antes de sumarlo a
+> `VERTEX`, porque ese shader billboardea pisando `MODELVIEW_MATRIX` y su `VERTEX` vive en el espacio
+> de la carta. Sumarlo crudo aparta el cesped hacia donde mira la camara, no hacia donde no esta el
+> jugador.
+
 ## Cielo: AllSky Free
 
 Los 10 cielos son **paneles equirectangulares** (una sola PNG 2:1), no cubemaps ni geometria. Godot
@@ -153,6 +166,57 @@ estacion es cambiarle la textura al material** — el pack trae `fall`, `spring`
 de cada arbol.
 
 Los items **no tienen colision** (`shapes = []`) y usan `StandardMaterial3D`, no el toon.
+
+## Colisiones: cesped que no nace y luciernagas que rebotan
+
+Las dos clases de `world/stylized/` consultan el espacio fisico. Las dos traen el carve **apagado
+por defecto** (`avoid_collisions`), asi que ninguna escena vieja cambia por existir esto: hoy solo lo
+prende `stylized_scene_3`, que es la unica con muros de `AreaShape3D` plantados en medio del campo.
+
+### `StylizedGrass`: se resuelve al sembrar, no por frame
+
+Una mata que ya nacio no se entera de nada. El costo es una consulta por brizna **una sola vez por
+sector** y cero durante el juego; el precio es que un cuerpo que se mueve no abre camino en el pasto
+— eso lo hace el empuje del jugador del shader, que es otro mecanismo.
+
+- **Prefiltro por sector**: primero se pregunta con una caja del tamano del sector si ahi hay *algo*.
+  En un campo abierto la respuesta es "no" en casi todos, y eso sale en una consulta en vez de
+  quinientas. Solo los sectores con una pared adentro pagan mata por mata.
+- **La consulta es un cilindro PARADO**, de `collision_probe_floor` a `collision_probe_height`, no
+  una esfera a la altura de la brizna. Un muro de `AreaShape3D` es una malla de triangulos, y una
+  malla no tiene *adentro*: una esfera metida en el medio de un muro de un metro de espesor no toca
+  ninguna cara y no detectaria nada. El cilindro alto cruza el **techo** del muro, que es una cara
+  como cualquier otra, asi que tambien atrapa lo que quede debajo de un volumen cerrado.
+- **`collision_probe_floor` no puede ser 0**. El piso tambien es un cuerpo solido: un cilindro que lo
+  toque hace que el campo se borre entero a si mismo. En la escena 3 la tapa del piso esta en
+  `y = 0.025` y el probe arranca en `0.05`.
+- `collision_clearance` es el radio del cilindro, o sea tambien cuanto se despega el cesped de la
+  cara del muro. En 0 las matas del borde quedan la mitad adentro.
+- El descarte va **despues** del clump map y **sin consumir azar**, para que prender el carve no
+  rebaraje el campo entero sino que solo saque las matas tapadas.
+
+### `StylizedFireflies`: rebote barato, no fisica
+
+No hay un cuerpo por bicho — serian 750. Hay **un rayo por luciernaga cada tantos frames**, en
+ronda de `checks_per_frame`, desde el centro de su orbita hasta donde esta ahora. Ese segmento es
+exactamente el camino que le hace recorrer el vagabundeo, asi que si algo lo corta es que la orbita
+atraviesa una pared.
+
+Al chocar pasan **dos** cosas, y las dos hacen falta: el centro de la orbita se corre hacia el lado
+libre (solo eso la deja rozando la pared en la vuelta siguiente) y el radio se recorta al aire que
+quedo (solo eso la deja pegada a la cara para siempre). `recover_speed` deshace las dos cuando el
+camino se despeja, contra el sitio donde nacio: por eso el enjambre va, vuelve y vuelve a rebotar en
+vez de migrar lejos del muro para siempre.
+
+Que una luciernaga tarde un cuarto de segundo en enterarse de que hay una pared no se ve como un
+error sino como un bicho que duda — el radio ya achicado de la vuelta anterior es el que evita que
+la cruce mientras tanto. El sembrado tambien esquiva: una que **nace** dentro de un muro no tiene
+cara contra la que rebotar.
+
+> [!note] Se consulta fuera de `_physics_process` a proposito
+> El proyecto corre la fisica en el hilo principal (`physics/3d/run_on_separate_thread` sin tocar).
+> Si algun dia eso se prende, los dos carves tienen que mudarse a un frame de fisica o Godot los
+> rechaza. Esta escrito en el docstring de las dos funciones.
 
 ## Assets vendorizados: la regla
 
