@@ -27,7 +27,7 @@ Esta nota es el indice del sistema. El detalle vive en una subnota por modulo o 
 | Launcher / aire | `PlayerLauncher` | E2 | [[Launcher y Aire]] |
 | Momentum por bump | `Player.bump()`, `Player.clamp_max_speed()` | E2 | [[Momentum y Bump]] |
 | Wall slide / wall jump | `PlayerWallSlide`, `WallImpulseSurface` | E2 | [[Wall Slide y Wall Jump]] |
-| Ledge grab y trepada | `LedgeProbe`, `PlayerArm`, `PlayerArmGrab` | E2 | [[Ledge Grab]] |
+| Ledge grab y trepada | `LedgeProbe`, `PlayerArm`, `PlayerArmGrab` | E4 | [[Ledge Grab]] |
 | Floor slide (plataforma + regulador) | `PlayerFloorSlide`, `FloorSlideSurface`, `FloorSlideTuning` | E2 | [[Floor Slide]] |
 | Plataformas (pieza componible) | `Platform` + `WorldMembership`, `WorldBurnPaint` | E1 | [[Plataformas]] |
 | Plataformas móviles y giratorias | `Platform.enable_move` / `enable_spin`, preset `MovingPlatform` | E1 | [[Plataformas Moviles]] |

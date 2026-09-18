@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -371,7 +371,8 @@ haga nada agarrado al filo, que saltar monte y que el dash devuelva a la cuerda,
 wall slide, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E2**: comportamiento y tuning implementados; el feel se aprueba jugando con Tutupa.
+Estado **E4**: aprobado jugando. De aca en adelante solo bugs — cualquier cambio de
+comportamiento lo baja de estado hasta volver a probarse (ver [[Metodologia V2]]).
 
 ## Relacionado
 
