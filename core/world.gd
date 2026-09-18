@@ -1,3 +1,8 @@
+@tool
+## @tool porque WorldMembership y otros scripts de editor consultan sus static vars
+## (colors_tuning, visual_tuning): en un script sin @tool los inicializadores de static var
+## NO corren en el editor y quedan en null (los const sí resuelven). World es solo enums,
+## constantes y funciones estáticas, así que correr en el editor no tiene efectos secundarios.
 class_name World
 ## Enums y constantes base (ex WorldState.cs) + capas de física del proyecto.
 
