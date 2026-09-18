@@ -97,11 +97,60 @@ const CAMPO_GROUND: ShaderMaterial = preload("res://world/stylized_3/campo_groun
 		clump_map_resolution = value
 		_apply_clumps()
 
+@export_group("Sombra de hojas")
+## Le abre huequitos de luz a la sombra proyectada, para que abajo de un arbol se lea el sol
+## colandose entre las hojas y no una mancha solida. Toca al PISO y al cesped del campo.
+@export var leaf_shadow_enabled: bool = true:
+	set(value):
+		leaf_shadow_enabled = value
+		_apply_leaf_shadow()
+## Cuanta luz se recupera en el hueco mas abierto. ALTO = la sombra casi desaparece.
+@export_range(0.0, 1.0, 0.01) var leaf_shadow_amount: float = 0.55:
+	set(value):
+		leaf_shadow_amount = value
+		_apply_leaf_shadow()
+## Escala del patron. ALTO = manchas del tamano de una hoja; BAJO = manchones que parecen nubes.
+@export_range(0.05, 6.0, 0.01) var leaf_shadow_scale: float = 1.6:
+	set(value):
+		leaf_shadow_scale = value
+		_apply_leaf_shadow()
+## Cuanto ruido hace falta para abrir un hueco. ALTO = pocos huecos, sombra cerrada.
+@export_range(0.0, 1.0, 0.01) var leaf_shadow_threshold: float = 0.52:
+	set(value):
+		leaf_shadow_threshold = value
+		_apply_leaf_shadow()
+@export_range(0.0, 0.5, 0.01) var leaf_shadow_softness: float = 0.1:
+	set(value):
+		leaf_shadow_softness = value
+		_apply_leaf_shadow()
+## Con que color se rellena lo que sigue en sombra. Arranca en el oscuro de la zona 1 del campo:
+## una sombra sobre pasto rebota verde, y en negro el calado se lee como suciedad.
+@export var leaf_shadow_color: Color = Color(0.16831376, 0.4367059, 0.29568633):
+	set(value):
+		leaf_shadow_color = value
+		_apply_leaf_shadow()
+@export_range(0.0, 1.0, 0.01) var leaf_shadow_tint: float = 0.35:
+	set(value):
+		leaf_shadow_tint = value
+		_apply_leaf_shadow()
+## Cuanto se pasea el patron de la sombra, en metros, siguiendo un ocho. No es viento: es que la
+## sombra no quede congelada. Chico respecto del tamano de la mancha o el suelo parece agua.
+@export_range(0.0, 0.5, 0.005) var leaf_shadow_drift: float = 0.08:
+	set(value):
+		leaf_shadow_drift = value
+		_apply_leaf_shadow()
+## Vueltas por segundo del recorrido. En 0.6 el ocho tarda unos diez segundos en cerrarse.
+@export_range(0.0, 4.0, 0.05) var leaf_shadow_drift_speed: float = 0.6:
+	set(value):
+		leaf_shadow_drift_speed = value
+		_apply_leaf_shadow()
+
 var _bake_pending: bool = false
 
 func _ready() -> void:
 	super()
 	_apply_clumps()
+	_apply_leaf_shadow()
 
 ## El padre cae a los materiales de `combinacion_v2/` cuando los arrays estan vacios, y eso
 ## escribiria sobre la escena 2. Aca el respaldo son los materiales propios del campo.
@@ -161,6 +210,28 @@ func _bake_clump_map() -> void:
 		push_warning("ControlsCampo no encontro el sembrador en '%s': el piso queda sin tierra." % grass_seeder_path)
 		return
 	_push_ground_param(&"clump_map", seeder.bake_clump_map(clump_map_extent, clump_map_resolution))
+
+## El calado va al PISO y al CESPED juntos, por el mismo motivo que los clumps: la mata y la tierra
+## que tiene debajo estan en la misma sombra, y si solo una se cala se ve la mata flotando sobre un
+## hueco de luz. `campo_grass_tall.tres` queda afuera a proposito: usa el shader de la escena 2, que
+## no declara estos uniforms, y Godot descarta en silencio los parametros que el shader no tiene.
+func _apply_leaf_shadow() -> void:
+	if not is_inside_tree():
+		return
+	var materials: Array[ShaderMaterial] = []
+	materials.assign(_resolved_ground())
+	materials.append_array(_resolved_grass())
+	for material: ShaderMaterial in materials:
+		if material == null:
+			continue
+		material.set_shader_parameter(&"leaf_shadow_amount", leaf_shadow_amount if leaf_shadow_enabled else 0.0)
+		material.set_shader_parameter(&"leaf_shadow_scale", leaf_shadow_scale)
+		material.set_shader_parameter(&"leaf_shadow_threshold", leaf_shadow_threshold)
+		material.set_shader_parameter(&"leaf_shadow_softness", leaf_shadow_softness)
+		material.set_shader_parameter(&"leaf_shadow_color", leaf_shadow_color)
+		material.set_shader_parameter(&"leaf_shadow_tint", leaf_shadow_tint)
+		material.set_shader_parameter(&"leaf_shadow_drift", leaf_shadow_drift)
+		material.set_shader_parameter(&"leaf_shadow_drift_speed", leaf_shadow_drift_speed)
 
 func _push_ground_param(param: StringName, value: Variant) -> void:
 	for material: ShaderMaterial in _resolved_ground():
