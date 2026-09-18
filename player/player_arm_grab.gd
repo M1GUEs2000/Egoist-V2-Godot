@@ -118,6 +118,9 @@ var _spin_reference_speed := 0.0
 var _ledge: LedgeProbe
 var _ledge_velocity := Vector3.ZERO
 var _ledge_rope_length := 0.0
+## Los quiebres de la cuerda, del ancla hacia el jugador. Vacio = cuerda recta desde el ancla.
+## El ultimo es el pivote que de verdad manda el giro (ver `_wrap_rope`).
+var _rope_wraps: PackedVector3Array = PackedVector3Array()
 # --- LEDGE REACH ---
 ## Filo al que la cuerda esta VIAJANDO (null = no hay cuerda en vuelo). Mientras vive, el jugador
 ## sigue siendo dueno de su cuerpo: la cuerda todavia no lo agarro, asi que gravedad, locomocion y
@@ -410,6 +413,7 @@ func grab_ledge(ledge: LedgeProbe, apply_impulse: bool = true) -> void:
 	_ledge_velocity = incoming
 	if apply_impulse:
 		_ledge_velocity += to_ledge.normalized() * tuning.ledge_pull_impulse
+	_rope_wraps = PackedVector3Array()
 	_ledge_rope_length = maxf(tuning.ledge_hang_drop,
 			_player.global_position.distance_to(_ledge_pivot()))
 
@@ -501,7 +505,12 @@ func _update_tether() -> void:
 		_tether.clear_tether()
 		return
 	elif is_on_ledge() and _ledge != null:
-		origin = _ledge.anchor
+		# La cuerda del filo puede venir quebrada contra el mundo: se dibuja por su recorrido real,
+		# o la cinta cruzaria por dentro del bloque que la esta doblando.
+		var path := _rope_draw_path()
+		path.append(_tether_anchor_on_player())
+		_tether.update_tether_path(path, 1.0)
+		return
 	_tether.update_tether(origin, _tether_anchor_on_player(), 1.0)
 
 ## La cuerda EN VUELO: nace en el torso y solo se dibuja el tramo que su punta ya recorrio. El
@@ -581,7 +590,10 @@ func _tick_ledge(delta: float) -> void:
 	var climb := aim.dot(_ledge.inward())
 	var wall := _ledge_contact_normal()
 	var swinging := Input.is_action_pressed("dodge") and wall != Vector3.ZERO
-	var pivot := _ledge_pivot()
+	# La cuerda se quiebra contra el mundo ANTES de resolver el giro: el pivote y el largo libre de
+	# este frame salen de ahi, no del ancla.
+	_wrap_rope()
+	var pivot := _rope_pivot()
 	var offset := _player.global_position - pivot
 	var distance := offset.length()
 	if not swinging and absf(climb) >= tuning.ledge_climb_input_threshold:
@@ -606,14 +618,15 @@ func _tick_ledge(delta: float) -> void:
 	_ledge_velocity.y += _player.tuning.gravity * delta
 	_ledge_velocity *= exp(-tuning.ledge_rope_damping * delta)
 	var target := _player.global_position + _ledge_velocity * delta
+	var free := _rope_free_length()
 	var radial := target - pivot
-	if radial.length() > _ledge_rope_length:
-		target = pivot + radial.normalized() * _ledge_rope_length
+	if radial.length() > free:
+		target = pivot + radial.normalized() * free
 	# El pendulo no lleva el cuerpo por encima del ancla.
 	target.y = minf(target.y, _ledge.anchor.y)
 	_move_ledge_body(target - _player.global_position)
 	radial = _player.global_position - pivot
-	if radial.length() >= _ledge_rope_length - 0.01:
+	if radial.length() >= free - 0.01:
 		var direction := radial.normalized()
 		_ledge_velocity -= direction * maxf(0.0, _ledge_velocity.dot(direction))
 	var to_hold := _ledge.hang_position(tuning) - _player.global_position
@@ -645,6 +658,7 @@ func _capture_ledge() -> bool:
 	_move_ledge_body(target - _player.global_position)
 	_ledge_velocity = Vector3.ZERO
 	_ledge_rope_length = _player.arm.tuning.ledge_hang_drop
+	_rope_wraps = PackedVector3Array()
 	_mode = Mode.LEDGE_HOLD
 	return true
 
@@ -674,6 +688,76 @@ func _tick_ledge_hold(delta: float) -> void:
 
 func _ledge_pivot() -> Vector3:
 	return _ledge.anchor + _ledge.outward * _player.arm.tuning.ledge_hang_wall_clearance
+
+## Cuanto se despega un quiebre de la cara que lo produjo. Sin esto el rayo del frame siguiente
+## vuelve a golpear la misma pared en el mismo punto y la cuerda se quiebra infinitas veces.
+const ROPE_WRAP_SKIN := 0.06
+## Techo de quiebres. La cuerda es corta y el mundo es convexo casi siempre: mas que esto es
+## geometria rara y no vale el costo en rayos.
+const ROPE_MAX_WRAPS := 4
+
+## La cuerda NO atraviesa el mundo: donde toca geometria se QUIEBRA, y a partir de ese quiebre el
+## giro pasa a colgar de ahi. Es lo que hace que columpiarse contra un bloque te acorte el arco y
+## te tire hacia otro lado en vez de que la cuerda pase por dentro.
+##
+## Enrolla y desenrolla en el mismo tick, y en ese orden importa: primero se suelta un quiebre que
+## ya no hace falta (el jugador volvio del otro lado de la esquina), despues se agrega el que haga
+## falta ahora. Al reves, un quiebre recien puesto se soltaria en el mismo frame.
+func _wrap_rope() -> void:
+	if _ledge == null:
+		return
+	var space := _player.get_world_3d().direct_space_state
+	var body := _player.global_position
+	# DESENROLLAR: si desde el quiebre anterior ya se ve al jugador, la esquina dejo de sostener.
+	while _rope_wraps.size() > 0:
+		var previous := _rope_wraps[_rope_wraps.size() - 2] if _rope_wraps.size() > 1 else _ledge_pivot()
+		if _rope_blocked(space, previous, body) != Vector3.INF:
+			break
+		_rope_wraps.remove_at(_rope_wraps.size() - 1)
+	# ENROLLAR: el primer punto donde la cuerda entra al mundo es el quiebre nuevo.
+	while _rope_wraps.size() < ROPE_MAX_WRAPS:
+		var hit := _rope_blocked(space, _rope_pivot(), body)
+		if hit == Vector3.INF:
+			return
+		_rope_wraps.append(hit)
+
+## Donde la recta `from`→`to` entra al mundo solido, ya despegada de la cara. Vector3.INF = libre.
+func _rope_blocked(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Vector3:
+	if from.distance_squared_to(to) < 0.0004:
+		return Vector3.INF
+	var exclude: Array[RID] = [_player.get_rid()]
+	var query := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, exclude)
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return Vector3.INF
+	var point: Vector3 = hit.position
+	# El quiebre cuelga del filo de la cara, no de la cara: separarlo por su normal lo deja justo
+	# afuera y deja de re-golpear lo mismo.
+	return point + (hit.normal as Vector3) * ROPE_WRAP_SKIN
+
+## El pivote que manda AHORA: el ultimo quiebre, o el ancla si la cuerda va derecha.
+func _rope_pivot() -> Vector3:
+	if _rope_wraps.size() > 0:
+		return _rope_wraps[_rope_wraps.size() - 1]
+	return _ledge_pivot()
+
+## Cuerda que queda LIBRE desde el pivote actual: la total menos lo que se comieron los quiebres.
+## Por eso enrollarse contra un bloque acorta el arco en vez de solo torcerlo.
+func _rope_free_length() -> float:
+	var spent := 0.0
+	var previous := _ledge_pivot()
+	for wrap: Vector3 in _rope_wraps:
+		spent += previous.distance_to(wrap)
+		previous = wrap
+	return maxf(0.1, _ledge_rope_length - spent)
+
+## El recorrido de la cuerda para DIBUJARLA: nace en el filo mismo (no en el pivote corrido hacia
+## afuera, que es una cuenta del giro y no un punto que el jugador vea), pasa por cada quiebre y
+## termina donde el llamador enganche el cuerpo.
+func _rope_draw_path() -> PackedVector3Array:
+	var path := PackedVector3Array([_ledge.anchor])
+	path.append_array(_rope_wraps)
+	return path
 
 ## Consulta de capsula corta: una normal recordada del wall run NO prueba contacto actual.
 func _ledge_contact_normal() -> Vector3:
@@ -896,6 +980,7 @@ func release() -> void:
 	_point = null
 	_hang_pivot = null
 	_ledge = null
+	_rope_wraps = PackedVector3Array()
 	_swing_velocity = Vector3.ZERO
 	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF

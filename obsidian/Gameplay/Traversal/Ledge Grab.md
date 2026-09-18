@@ -217,6 +217,30 @@ leerla montaba o descolgaba sin que nadie lo pidiera. Con la subida y la bajada 
 Saltar agarrado al filo es **subir**, no el salto de pared: el salto perpendicular sujeto
 (`ledge_wall_jump_power_percent`) pertenece a la cuerda, que es donde todavia colgas de algo.
 
+## La cuerda no atraviesa el mundo: se QUIEBRA
+
+Donde la cuerda toca geometria se dobla, y a partir de ese quiebre **el giro cuelga de ahi**. El
+ancla sigue siendo el filo, pero el pivote que manda el arco pasa a ser la esquina.
+
+Dos cosas cambian a la vez, y las dos importan:
+
+- **Hacia donde vas.** El arco deja de girar alrededor del filo y gira alrededor de la esquina, asi
+  que columpiarse contra un bloque te tira hacia otro lado.
+- **Cuanto te queda.** El tramo enrollado ya no es cuerda libre: se descuenta del largo total. Por
+  eso enrollarse **acorta** el arco en vez de solo torcerlo, y cada quiebre lo acorta mas.
+
+Se desenrolla solo: cuando desde el quiebre anterior se vuelve a ver al jugador, esa esquina dejo de
+sostener y se suelta. En un mismo tick primero se suelta lo que sobra y despues se agrega lo que
+falta — al reves, un quiebre recien puesto se soltaria en el mismo frame en que nacio.
+
+Tope de **4 quiebres** (`ROPE_MAX_WRAPS`). La cuerda es corta y el mundo es convexo casi siempre;
+mas que eso es geometria rara y no paga los rayos. Cada quiebre se separa de la cara que lo produjo
+por `ROPE_WRAP_SKIN`, o el rayo del frame siguiente vuelve a golpear el mismo punto y la cuerda se
+quiebra infinitas veces sobre si misma.
+
+Nada de esto es tuneable: son rayos contra `LAYER_WORLD` y la geometria decide. Agarrado **al filo**
+no corre —ahi no colgas de ninguna cuerda— y los quiebres se tiran al capturar.
+
 ## Al filo que esta ABAJO no te colgas: te empuja
 
 Colgarse es para los filos a los que hay que **subir**. Si el borde esta por debajo tuyo ya lo estas
@@ -291,8 +315,9 @@ El columpio de wall slide conserva su propia autoridad hasta entregar el cuerpo 
 ## Autoridad y colisiones
 
 `PlayerArmGrab` suspende locomocion y wall run durante el agarre y resuelve su propia velocidad.
-El impulso inicial se suma a la velocidad de llegada una sola vez. La cuerda limita la distancia
-al punto fijo; acercarse durante el impulso recoge la holgura, sin un pull automatico al destino.
+El impulso inicial se suma a la velocidad de llegada una sola vez. La cuerda limita la distancia al
+pivote vigente —el filo, o el ultimo quiebre si viene doblada—; acercarse durante el impulso recoge
+la holgura, sin un pull automatico al destino.
 
 El movimiento y las correcciones de cuerda pasan por `move_and_collide`. La trepada final primero
 levanta los pies sobre el filo y luego entra a la plataforma; un obstaculo devuelve al cuelgue.
@@ -331,6 +356,10 @@ con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo.
 
 La cinta dibuja lo que te sostiene, asi que **se apaga al agarrarse del filo**: ahi tenes las manos
 en el borde y no colgas de ninguna cuerda. Vuelve si el dash te devuelve a la cuerda.
+
+Y se dibuja por el **recorrido real**: `VfxTether.update_tether_path` muestrea cada tramo por
+separado y los concatena, de modo que la cinta dobla en la esquina en vez de cruzar por dentro del
+bloque que la esta doblando. Con la cuerda derecha es exactamente la cinta de dos puntos de siempre.
 
 ## Verificacion
 

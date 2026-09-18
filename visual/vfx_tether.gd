@@ -96,6 +96,49 @@ func update_tether(from: Vector3, to: Vector3, intensity: float) -> void:
 	var points := _sample_curve(from, forward, wave_a, wave_b, length)
 	_build_strip(points)
 
+## Cinta QUEBRADA: el mismo trazado pero pasando por puntos intermedios, para las cuerdas que no
+## van derecho porque el mundo se les puso en el medio (ver PlayerArmGrab._wrap_rope). Cada tramo
+## se muestrea por separado y se concatena, asi la cinta dobla en la esquina en vez de atravesarla.
+##
+## Con dos puntos es exactamente `update_tether`, asi que ese sigue siendo el camino corto.
+func update_tether_path(path: PackedVector3Array, intensity: float) -> void:
+	if _material == null or _tuning == null:
+		return
+	if path.size() < 2:
+		clear_tether()
+		return
+	if path.size() == 2:
+		update_tether(path[0], path[1], intensity)
+		return
+	var total := 0.0
+	for i in range(path.size() - 1):
+		total += path[i].distance_to(path[i + 1])
+	if total < 0.01 or intensity <= 0.0:
+		clear_tether()
+		return
+	visible = true
+	_material.set_shader_parameter(&"intensity", intensity)
+	var points := PackedVector3Array()
+	for i in range(path.size() - 1):
+		var from := path[i]
+		var axis := path[i + 1] - from
+		var length := axis.length()
+		if length < 0.001:
+			continue
+		var forward := axis / length
+		var wave_a := forward.cross(Vector3.UP)
+		if wave_a.length_squared() < 0.0001:
+			wave_a = forward.cross(Vector3.RIGHT)
+		wave_a = wave_a.normalized()
+		var wave_b := forward.cross(wave_a).normalized()
+		var segment := _sample_curve(from, forward, wave_a, wave_b, length)
+		# El primer punto de cada tramo es el ultimo del anterior: se salta para no repetirlo y no
+		# dejar un triangulo degenerado justo en el quiebre.
+		var start := 1 if points.size() > 0 else 0
+		for j in range(start, segment.size()):
+			points.append(segment[j])
+	_build_strip(points)
+
 ## Apaga la cinta sin destruirla: el bloque la prende y la apaga muchas veces por partida.
 func clear_tether() -> void:
 	if not visible:
