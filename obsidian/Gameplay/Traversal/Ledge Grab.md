@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -188,6 +188,15 @@ Los dos ejes estan repartidos y no se pisan, porque salen de la geometria del pr
 |---|---|
 | Hacia la pared / hacia afuera (`inward`) | Recoge y da cuerda: subis y bajas. |
 | A los lados (`tangent`) | **Te mece.** `ledge_rope_sway_acceleration`. |
+
+Colgado, el cuerpo **encara hacia donde se balancea**, no hacia la pared. Es lo que deja que el
+columpio entregue un wall slide decente: al llegar al muro ya venis mirando hacia donde viajas, que
+es el rumbo con el que el slide engancha. En los extremos del arco la velocidad pasa por cero y su
+direccion no dice nada, asi que por debajo de `SWING_FACE_MIN_SPEED` el encare no se toca — sin ese
+piso el cuerpo hace trompos alrededor del punto muerto.
+
+Lo aplica el propio agarre y no `Player._apply_state_facing`: durante el agarre la locomocion esta
+suspendida, y el encare es parte de la autoridad que el agarre tiene sobre el cuerpo.
 
 El balanceo con el stick es **flojo a proposito** y el amortiguado de la cuerda
 (`ledge_rope_damping`) se lo come rapido: mece un poco y no te cruza medio nivel. La tecnica que
@@ -371,8 +380,8 @@ haga nada agarrado al filo, que saltar monte y que el dash devuelva a la cuerda,
 wall slide, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E4**: aprobado jugando. De aca en adelante solo bugs — cualquier cambio de
-comportamiento lo baja de estado hasta volver a probarse (ver [[Metodologia V2]]).
+Estado **E3**: el encare del balanceo entro despues de la aprobacion de feel, asi que el nodo
+baja un escalon hasta volver a probarse jugando (ver [[Metodologia V2]]).
 
 ## Relacionado
 

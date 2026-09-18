@@ -629,6 +629,7 @@ func _tick_ledge(delta: float) -> void:
 	if radial.length() >= free - 0.01:
 		var direction := radial.normalized()
 		_ledge_velocity -= direction * maxf(0.0, _ledge_velocity.dot(direction))
+	_face_swing()
 	var to_hold := _ledge.hang_position(tuning) - _player.global_position
 	var returning := _mode != Mode.LEDGE_JUMP or (_ledge_velocity.y <= 0.0 and _ledge_velocity.dot(to_hold) > 0.0)
 	if not swinging and returning and climb >= 0.0 and to_hold.length() <= tuning.ledge_climb_capture_distance:
@@ -734,6 +735,23 @@ func _rope_blocked(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3)
 	# El quiebre cuelga del filo de la cara, no de la cara: separarlo por su normal lo deja justo
 	# afuera y deja de re-golpear lo mismo.
 	return point + (hit.normal as Vector3) * ROPE_WRAP_SKIN
+
+## Por debajo de esta rapidez horizontal el balanceo no gira al jugador. Existe por los EXTREMOS del
+## arco, donde la velocidad pasa por cero y su direccion no dice nada: sin el piso, el cuerpo hace
+## trompos alrededor del punto muerto en vez de encarar el lado al que vuelve.
+const SWING_FACE_MIN_SPEED := 0.5
+
+## Colgado de la cuerda el cuerpo ENCARA hacia donde se balancea, no hacia la pared. Es lo que deja
+## que el columpio entregue un wall slide decente: al llegar al muro ya venis mirando hacia donde
+## viajas, que es el rumbo con el que el slide engancha.
+##
+## Se aplica desde aca y no por `Player._apply_state_facing` porque durante el agarre la locomocion
+## esta suspendida: el agarre es la autoridad del cuerpo, y el encare es parte de eso.
+func _face_swing() -> void:
+	var flat := Vector3(_ledge_velocity.x, 0.0, _ledge_velocity.z)
+	if flat.length() < SWING_FACE_MIN_SPEED:
+		return  # punto muerto del arco: se conserva el encare que traias
+	_player.locomotion.set_facing(flat)
 
 ## El pivote que manda AHORA: el ultimo quiebre, o el ancla si la cuerda va derecha.
 func _rope_pivot() -> Vector3:
