@@ -4,7 +4,7 @@
 [ext_resource type="Resource" uid="uid://cok7ui8lum50e" path="res://data/weapons/sword/sword_tuning.tres" id="2_tuning"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="3_hitbox"]
 [ext_resource type="Script" uid="uid://sb1saxg44ie4" path="res://visual/sword_trail.gd" id="4_2j5np"]
-[ext_resource type="PackedScene" uid="uid://bqljuxsae3fw" path="res://assets/models/weapons/human_greatsword.tscn" id="4_fsoeg"]
+[ext_resource type="PackedScene" uid="uid://bmi1rj2m3m08h" path="res://assets/models/weapons/SM_Espada.glb" id="4_fsoeg"]
 [ext_resource type="Resource" uid="uid://bj1w8k3yyuhrq" path="res://data/weapons/sword/sword_trail_tuning.tres" id="5_fsoeg"]
 [ext_resource type="PackedScene" path="res://visual/sweet_spot_indicator.tscn" id="6_sweet_indicator"]
 
@@ -31,28 +31,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.71)
 [node name="BladeMesh" type="MeshInstance3D" parent="Hand/Pivot" unique_id=1928621873 groups=["hand_attachment_payload"]]
 transform = Transform3D(-4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0, 1, 0, 0, -0.75000006)
 
-[node name="Human_Greatsword" parent="Hand/Pivot/BladeMesh" unique_id=1525346160 instance=ExtResource("4_fsoeg")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4925478, -1, 0.38399136)
-
-[node name="Human_Greatsword" parent="Hand/Pivot/BladeMesh/Human_Greatsword" index="0" unique_id=954632582]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -1.4954567, 0.9826431, 0.31336284)
+[node name="SM_Espada" parent="Hand/Pivot/BladeMesh" unique_id=1525346160 instance=ExtResource("4_fsoeg")]
+transform = Transform3D(1.54, -6.731555e-08, 0, 0, -6.731554e-08, 1.54, -6.731555e-08, -1.54, -6.731554e-08, 0, 0, 1.2525375)
 
 [node name="TrailBase" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=1507836108]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8015423)
 
 [node name="TrailTip" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=809545687]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, -1.1799564)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, -0.87070227)
 
 [node name="BladeHitbox" type="Area3D" parent="Hand/Pivot" unique_id=2004569022 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
 script = ExtResource("3_hitbox")
 
-[node name="SweetSpotIndicator" parent="Hand/Pivot" groups=["hand_attachment_payload"] instance=ExtResource("6_sweet_indicator")]
-position = Vector3(0, 0, -1)
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=592468529]
 transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, 0.16086769)
 shape = SubResource("CapsuleShape3D_fsoeg")
+
+[node name="SweetSpotIndicator" parent="Hand/Pivot" unique_id=857530182 groups=["hand_attachment_payload"] instance=ExtResource("6_sweet_indicator")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="VerticalHitbox" type="Area3D" parent="." unique_id=138822131]
 transform = Transform3D(1.385, 0, 0, 0, 2.206571, -0.12071069, 0, 0.19304995, 1.3797296, 0, 0.9296448, -1.4961276)
@@ -81,5 +78,3 @@ script = ExtResource("4_2j5np")
 tuning = ExtResource("5_fsoeg")
 base_marker = NodePath("../Hand/Pivot/BladeMesh/TrailBase")
 tip_marker = NodePath("../Hand/Pivot/BladeMesh/TrailTip")
-
-[editable path="Hand/Pivot/BladeMesh/Human_Greatsword"]

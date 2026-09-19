@@ -1449,6 +1449,10 @@ func _setup_player_emission() -> void:
 	for mesh in _combat_flash_meshes:
 		if mesh.mesh == null:
 			continue
+		# El Brazo tiene su propio color (ver `arm_tuning.tres`), no el del cuerpo: se queda
+		# afuera de este barrido para que su emision no la pise `player_tuning`.
+		if mesh.is_in_group(&"emision_propia"):
+			continue
 		for surface in range(mesh.mesh.get_surface_count()):
 			var base := mesh.get_surface_override_material(surface)
 			if base == null:

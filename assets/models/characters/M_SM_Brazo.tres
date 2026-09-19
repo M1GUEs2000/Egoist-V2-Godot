@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://visual/pixel_art/shaders/pixel_toon.gdshader" id="1_toon"]
+[ext_resource type="Texture2D" uid="uid://b14t403sd7mmj" path="res://assets/models/characters/SM_Brazo_Brazo_basecolor.jpg" id="2_albedo"]
+
+[resource]
+resource_name = "M_SM_Brazo"
+shader = ExtResource("1_toon")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/albedo_texture = ExtResource("2_albedo")
+shader_parameter/emission_color = Color(0.94704634, 0, 0.41081724, 1)
+shader_parameter/emission_energy = 1.6
