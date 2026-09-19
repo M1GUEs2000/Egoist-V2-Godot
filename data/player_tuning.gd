@@ -247,6 +247,11 @@ class_name PlayerTuning extends Resource
 @export_range(0.0, 90.0) var wall_slide_wall_jump_min_angle := 35.0
 ## Tiempo en que el rebote manda: bloquea el input de movimiento y el re-agarre de pared.
 @export var wall_slide_wall_jump_lock_time := 0.2
+## Cuánto te quedás CLAVADO contra el muro al pedir el wall jump, en segundos, antes de que el
+## impulso te lleve. Es el mismo golpe de lectura que tiene el salto del columpio al filo
+## (`ArmTuning.ledge_swing_jump_pause`): el rebote ya está resuelto —potencia, ángulo y rumbo se
+## congelan al apretar— pero todavía no te movió. En cero el salto sale instantáneo, como antes.
+@export_range(0.0, 2.0, 0.01) var wall_slide_wall_jump_pause := 0.0
 ## DEBUG: muestra una flecha de ~2 m mientras deslizás, apuntando al ángulo al que te va a lanzar el
 ## wall jump ahora mismo (ayuda visual para tunear). Apagar para jugar limpio.
 @export var wall_slide_show_jump_arrow := true
@@ -255,6 +260,72 @@ class_name PlayerTuning extends Resource
 ## el tope en 2 salen los dos primeros golpes y la cadena corta ahí, sin llegar al finisher que
 ## spikea o empuja. Vive acá y no en el arma porque es una regla del wall slide: vale para cualquiera.
 @export_range(0, 8, 1) var wall_slide_attack_max_steps := 2
+
+## WALL BOUNCE: el rebote que sale de solo TOCAR la pared y saltar, sin haber deslizado nunca. Es un
+## gesto propio y no un wall jump degradado — de paso, para corregir el rumbo a mitad de un salto, no
+## el remate de una rampa ejecutada. Por eso tiene su pausa y su potencia aparte.
+##
+## Grupo PROPIO y no un subgrupo de "Wall slide", aunque el código viva en el mismo módulo: son dos
+## gestos que se tunean por separado y mezclarlos obliga a leer veinte knobs ajenos para encontrar
+## cuatro. Queda pegado abajo del wall slide igual, que es de donde toma prestado lo que no define:
+## el ángulo y los rangos de empuje los sigue mandando el wall jump
+## (`wall_slide_wall_jump_*`), que es la forma de movimiento del personaje, y la saturación sale de
+## `wall_slide_wall_jump_full_power_percent`.
+@export_group("Wall bounce")
+## Cuánto DURA el recorrido por la pared, en segundos, antes de que el impulso te lleve. El tiempo
+## es fijo y lo que varía con tu velocidad es cuánta distancia cubrís en él (ver los dos knobs de
+## abajo), así que el gesto siempre tarda lo mismo aunque llegues más lanzado. Más corto que la
+## pausa del wall jump a propósito: este gesto es de tránsito y una espera larga lo vuelve pesado.
+## En cero el rebote sale instantáneo y no hay recorrido.
+@export_range(0.0, 2.0, 0.01) var wall_bounce_pause := 0.1
+## Distancia MÍNIMA del recorrido por la pared, en metros: la que cubrís llegando sin nada de
+## velocidad sobre el plano del muro.
+@export_range(0.0, 20.0, 0.1) var wall_bounce_travel_min := 1.0
+## Distancia MÁXIMA del recorrido, en metros: la que cubrís llegando a `travel_speed_max` o más.
+@export_range(0.0, 20.0, 0.1) var wall_bounce_travel_max := 3.0
+## Rapidez de llegada, en m/s, a la que el recorrido vale `travel_min`. Por debajo de esta no se
+## acorta más: es el piso.
+##
+## El rango de velocidad es EXPLÍCITO y absoluto, no derivado del techo del slide como la potencia:
+## la distancia es una promesa métrica —"acá avanzo un metro, allá tres"— y para leerla en el nivel
+## hace falta saber a qué rapidez pasa cada cosa sin tener que multiplicar dos knobs de otro grupo.
+## Que sea absoluto además hace que el sprint NO lo mueva: corriendo cubrís más distancia porque
+## llegás más rápido, no porque el rango se te haya corrido abajo de los pies.
+@export_range(0.0, 60.0, 0.1) var wall_bounce_travel_speed_min := 0.0
+## Rapidez de llegada, en m/s, a la que el recorrido llega a `travel_max`. De acá para arriba satura:
+## venir más rápido ya no alarga el recorrido. Entre este y el mínimo interpola lineal.
+@export_range(0.0, 60.0, 0.1) var wall_bounce_travel_speed_max := 11.0
+## Rapidez mínima sobre el plano del muro, en m/s, para que tu rumbo decida hacia DÓNDE recorrés.
+## Por debajo el recorrido sale HACIA ARRIBA: es lo que convierte chocar de frente contra una pared
+## en trepar un toque, en vez de dejar el gesto sin dirección. Subirlo hace que más llegadas cuenten
+## como "sin rumbo" y trepen.
+##
+## Ojo, no confundir con `travel_speed_min`: este decide la DIRECCIÓN, aquel la DISTANCIA. Son dos
+## preguntas distintas y por eso son dos knobs.
+@export_range(0.0, 20.0, 0.1) var wall_bounce_travel_dir_min_speed := 1.0
+## Ángulo MÍNIMO de salida, en grados sobre el horizonte: por debajo de esto el rebote no sale.
+## Es el piso de la reflexión, su única excepción — por encima el ángulo de salida sigue siendo
+## exactamente el de entrada.
+##
+## En 0 lo mínimo es salir recto, que es lo que impide que llegar cayendo devuelva caer (en una
+## pared vertical la vertical es tangente, así que la reflexión no la invierte y el gesto se anulaba
+## solo justo cuando más se lo busca). Subirlo a 30 hace que toda llegada rasante o descendente
+## despegue hacia arriba, y con eso el bounce deja de raspar el muro y pasa a servir para ganar
+## altura. Negativo no existe a propósito: el gesto nunca te manda al pozo.
+##
+## Vale para las DOS mitades. Con el piso arriba de 0 el recorrido por la pared también trepa, no
+## solo el despegue.
+@export_range(0.0, 90.0, 1.0) var wall_bounce_min_exit_angle := 0.0
+## Potencia MÍNIMA del wall bounce, en porcentaje del wall jump pleno: la que sale llegando sin
+## velocidad. El piso es alto a propósito — el bounce siempre vale la pena, incluso mal ejecutado.
+@export_range(0.0, 150.0, 1.0) var wall_bounce_power_min_percent := 70.0
+## Potencia MÁXIMA, en porcentaje del wall jump pleno: la que sale llegando a tope. Entre este y el
+## mínimo interpola tu rapidez de llegada, y ese porcentaje escala la trayectoria ENTERA —empuje y
+## subida por igual— así que la potencia sube SIN torcer el ángulo, que lo fija la reflexión.
+##
+## En 100 el bounce a tope iguala al wall jump pleno pero NO lo reemplaza: el wall jump elige su
+## ángulo de salida y este lo hereda del tuyo, así que siguen sirviendo para cosas distintas.
+@export_range(0.0, 150.0, 1.0) var wall_bounce_power_max_percent := 100.0
 
 @export_group("Enemy bounce")
 ## Impulso vertical del rebote sobre enemigos (m/s). Encadenar enemigos no aumenta esta altura.

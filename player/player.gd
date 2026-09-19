@@ -20,6 +20,12 @@ signal respawned(offset: Vector3)
 var air_state := AirState.GROUNDED
 var vertical_velocity := 0.0
 var bump_velocity := Vector3.ZERO
+## Velocidad con la que LLEGÁS a este frame: la que se le entrega a `move_and_slide`, antes de que
+## el motor le descuente lo que choca. `velocity` a secas no sirve para esto — después del move es
+## la velocidad YA DESLIZADA, así que contra una pared su componente hacia el muro vale cero y todo
+## lo que quiera leer el ángulo con el que chocaste ve siempre un rumbo paralelo (ver
+## `PlayerWallSlide._wall_bounce_launch`, que refleja este vector).
+var approach_velocity := Vector3.ZERO
 var poise := Poise.new()
 
 ## Pila de lo spawneado por el cheat de debug (piso/bloque), en orden, para poder deshacer
@@ -516,6 +522,10 @@ func _physics_process(delta: float) -> void:
 		# cubra ese margen para apoyar sobre el bordillo real en vez de quedar AIRBORNE.
 		floor_snap_length = maxf(base_snap_length, tuning.ground_step_height + 0.05)
 	var before_move := global_position
+	# Se guarda ANTES del move: `move_and_slide` reescribe `velocity` con lo que realmente se pudo
+	# mover, y contra una pared eso borra la componente hacia el muro. Quien necesite el ángulo con
+	# el que chocaste tiene que leer esto, no `velocity`.
+	approach_velocity = velocity
 	move_and_slide()
 	floor_snap_length = base_snap_length
 	mover.finish_partial_vertical(before_move)

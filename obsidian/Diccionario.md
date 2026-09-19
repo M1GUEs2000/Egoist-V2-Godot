@@ -259,11 +259,34 @@ mientras estás pegado. Requiere una superficie lo bastante grande para deslizar
 
 ## Wall jump
 
-Impulso **instantáneo** reflejado en la pared (componente hacia el muro invertida + lateral
-conservada + empuje hacia arriba). **No consume el doble salto** y la pared no lo recarga.
-Es pariente cercano del rebote en enemigo (misma familia de impulso reflejado), pero **no** es
-lo mismo que el wall slide: el slide es un estado continuo, el wall jump es un solo impulso.
-Fuente: [[Wall Slide y Wall Jump]].
+Impulso **único** reflejado en la pared (componente hacia el muro invertida + lateral
+conservada + empuje hacia arriba), que remata un wall slide. **No consume el doble salto** y la
+pared no lo recarga. Es pariente cercano del rebote en enemigo (misma familia de impulso reflejado),
+pero **no** es lo mismo que el wall slide: el slide es un estado continuo, el wall jump es un solo
+impulso. No sale instantáneo: se resuelve al apretar y el cuerpo queda clavado al muro durante
+`wall_slide_wall_jump_pause` antes de salir. Fuente: [[Wall Slide y Wall Jump]].
+
+## Wall bounce
+
+El rebote que sale de **solo tocar la pared y saltar**, sin haber deslizado nunca. Gesto en **dos
+mitades**: primero *recorrés* la pared 1-3 m siguiendo el rumbo con el que llegaste (con la vertical
+puesta: llegar a 45° arriba recorre 45° arriba; sin rumbo, sube), y después *salís* **reflejado**,
+como una bola de billar — el ángulo de salida es el de entrada medido contra el muro: entrás a 45°
+salís a 45°, a 10° salís a 10°, de frente (90°) salís recto para atrás. Con un **piso de ángulo**
+tuneable (`wall_bounce_min_exit_angle`): en su default de 0° lo mínimo es salir recto, nunca hacia
+abajo — llegar cayendo devolvía caer, y eso anulaba el gesto justo cuando más se lo busca; subirlo
+convierte el rebote en uno de ganar altura. La distancia la decide tu
+velocidad, el tiempo es fijo (`wall_bounce_pause`). Su potencia va del **70% al 100% del wall jump
+pleno** según tu rapidez de llegada — medida entera, no solo la tangencial, porque en un rebote
+reflejado llegar de frente es llegar fuerte. No es un wall jump degradado sino otro gesto: el bounce es de
+**tránsito** (corregir el rumbo a mitad de un salto), el wall jump es el **remate de una rampa**
+ejecutada. Aunque a tope empaten en potencia no se pisan: el wall jump **elige** su ángulo de salida
+y el bounce lo **hereda del tuyo**.
+
+> [!warning] No confundir con "re-agarre"
+> Ese término nombra volver a engancharse al muro mientras dura el lock del rebote, no este gesto.
+
+Fuente: [[Wall Slide y Wall Jump]] › Wall Bounce.
 
 ## Rebote en enemigo (enemy jump)
 

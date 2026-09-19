@@ -125,6 +125,16 @@ var _swing_free := false
 ## que el arco no avance ni entregue velocidad sin apagar medio sistema.
 var _swing_hold_until := -999.0
 var _swing_launch_speed := 0.0
+## PAUSA del wall jump normal: hasta cuándo el cuerpo queda clavado al muro antes de salir, y el
+## rebote ya resuelto que lo espera. Mismo mecanismo que `_swing_hold_until`/`_swing_launch_speed`
+## en el columpio al filo: la velocidad se congela AL APRETAR y se aplica al vencer la pausa, así
+## lo que sale es exactamente lo que el salto decidió y no algo recalculado un instante más tarde.
+var _jump_hold_until := -999.0
+var _pending_jump := Vector3.ZERO
+var _pending_jump_normal := Vector3.ZERO
+## Velocidad con la que el Wall Bounce recorre la pared durante su espera. En cero significa "clavado
+## al muro", que es lo que hace el wall jump: un solo campo cubre los dos comportamientos.
+var _pending_travel := Vector3.ZERO
 ## Techo al que apunta la rampa en ESTE enganche (sale del rango final según qué tan rasante llegaste).
 var _slide_final_speed := 0.0
 var _fall_hold_until := -999.0
@@ -150,11 +160,32 @@ func setup(body: Player) -> void:
 	_build_arrow()
 
 func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delta: float) -> Vector3:
+	if _body == null:
+		return horizontal_velocity
+	# El piso mata todo lo de pared, incluida una pausa a medio correr: aterrizar durante la espera
+	# no puede dejarte un rebote guardado que salga después.
+	if _body.is_on_floor():
+		if phase != Phase.NONE or _pending_jump != Vector3.ZERO:
+			cancel()
+		return horizontal_velocity
+	# La pausa del wall jump va ANTES que todo, y CORRE AUNQUE NO HAYA SLIDE: el rebote por contacto
+	# (tocar la pared y saltar, sin deslizar) deja `phase` en NONE, así que si esto viviera debajo
+	# del early-return de abajo ese rebote se quedaría guardado para siempre. Clavado al muro no
+	# corre nada del slide; solo se mantiene la presión contra la pared, o se pierde el contacto y
+	# el estado titila justo mientras el rebote espera.
+	if _tick_jump_pause():
+		if _pending_jump == Vector3.ZERO:
+			return horizontal_velocity  # la espera venció y el rebote ya salió
+		# El recorrido del Wall Bounce viaja por `velocity`, así que lo frena la geometría como a
+		# cualquier movimiento: raspar hacia una esquina no te mete dentro del mundo. La presión
+		# contra la pared sigue puesta, o el propio recorrido te despegaría del muro.
+		return Vector3(_pending_travel.x, 0.0, _pending_travel.z) \
+				- _pending_jump_normal * _body.tuning.wall_slide_press_speed
 	# `phase` y no `is_sliding`: saltando del columpio ya no contás como deslizando hacia afuera,
 	# pero el arco sigue vivo acá adentro y necesita su tick.
-	if _body == null or phase == Phase.NONE:
+	if phase == Phase.NONE:
 		return horizontal_velocity
-	if World.now() < _ignore_until or _body.is_on_floor():
+	if World.now() < _ignore_until:
 		cancel()
 		return horizontal_velocity
 
@@ -492,6 +523,11 @@ func _consume_request() -> bool:
 func try_wall_jump(_input_dir: Vector3) -> bool:
 	if _body == null:
 		return false
+	# Ya hay un rebote esperando en la pausa: el botón se consume y no pasa nada más. Sin esto, dar
+	# salto durante la pausa recalculaba el rebote con la rampa ya en cero —o sea, el mínimo— y de
+	# paso estiraba la espera. Machacar el botón no puede castigarte por haber saltado bien.
+	if _pending_jump != Vector3.ZERO:
+		return true
 	var normal := wall_normal
 	if is_ledge_swinging:
 		# Colgado de la cuerda el salto es el wall jump de siempre —te DESPEGA del muro— pero sin
@@ -540,7 +576,10 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 		# Sin `cancel()` ni locks a propósito: no salís del slide, seguís colgado del mismo filo.
 		return true
-	if not is_sliding:
+	# WALL BOUNCE: no venías deslizando, solo tocás la pared y saltás. Es un gesto propio —de paso,
+	# no el remate de una rampa ejecutada— así que tiene su pausa y su potencia aparte.
+	var is_wall_bounce := not is_sliding
+	if is_wall_bounce:
 		# El slide puede haberse cortado justo este frame: si sigue habiendo pared
 		# real, el salto igual es rebote hacia afuera, nunca un impulso vertical puro.
 		if World.now() < _ignore_until or _body.is_on_floor() or not _body.is_on_wall():
@@ -549,17 +588,80 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		if normal.length_squared() < 0.0001:
 			return false
 
-	var launch := _wall_jump_velocity(normal)
+	# El Wall Bounce no sale del mismo molde que el wall jump: primero RECORRE la pared siguiendo el
+	# rumbo con el que llegaste, y recién después despega, perpendicular pero heredando la
+	# inclinación de ese recorrido. Las dos cosas se resuelven acá, al apretar.
+	var travel := Vector3.ZERO
+	var launch := Vector3.ZERO
+	if is_wall_bounce:
+		travel = _wall_bounce_travel(normal)
+		launch = _wall_bounce_launch(normal)
+	else:
+		launch = _wall_jump_velocity(normal)
+	# PAUSA: el rebote ya está resuelto, pero no te mueve todavía. En el wall jump el cuerpo se queda
+	# clavado al muro; en el Wall Bounce recorre la pared (ver `_tick_jump_pause`). Congelar la
+	# velocidad ACÁ y no recalcularla al soltar es lo que hace que salga exactamente el salto que
+	# pediste: durante la espera la rampa no corre, así que recalcularla después entregaría el
+	# mínimo justo por haber esperado.
+	var t_pause := _body.tuning.wall_bounce_pause if is_wall_bounce \
+			else _body.tuning.wall_slide_wall_jump_pause
+	if t_pause > 0.0:
+		_pending_jump = launch
+		_pending_jump_normal = normal
+		_pending_travel = travel
+		_jump_hold_until = World.now() + t_pause
+		_slide_speed = 0.0
+		_fall_velocity = 0.0
+		# El golpe visual sale al APRETAR, no al despegar: es lo que hace legible la pausa — se ve
+		# que rebotaste y recién después salís.
+		_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
+		_hold_jump_facing(launch)  # durante la pausa ya encarás hacia donde vas a salir
+		return true
+	_fire_wall_jump(launch, normal, true)
+	return true
+
+## Aplica el rebote y cierra el slide. Sale del salto instantáneo y del vencimiento de la pausa, así
+## los dos caminos entregan exactamente la misma velocidad, los mismos locks y el mismo encare.
+## `spawn_vfx` es false cuando el golpe visual ya salió al apretar (ver la pausa en try_wall_jump).
+func _fire_wall_jump(launch: Vector3, normal: Vector3, spawn_vfx: bool) -> void:
 	# El rebote lo genera el propio momentum del jugador, así que su techo sí sube con el sprint
 	# (a diferencia de un bloque de launch, que debe entregar siempre la misma distancia).
 	_body.set_momentum(Vector3(launch.x, 0.0, launch.z), true)
 	_body.vertical_velocity = launch.y
-	_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
+	if spawn_vfx:
+		_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
+	# Los locks cuentan desde el DESPEGUE, no desde el botón: la pausa no se come el lock.
 	_ignore_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_move_lock_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_hold_jump_facing(launch)
 	cancel()
+
+## True mientras la espera del rebote tenga el cuerpo tomado. Al vencer, suelta el rebote que había
+## guardado. Se consulta ANTES que todo el resto del ciclo del slide: durante la espera la rampa, la
+## caída, el freno y el carril no avanzan — el slide existe pero está congelado.
+##
+## Quién mueve el cuerpo mientras tanto lo dice `_pending_travel`: en cero (wall jump) queda clavado
+## al muro, y con rumbo (Wall Bounce) recorre la pared. La vertical la pone el recorrido, así que en
+## el wall jump sale cero sola y no hace falta un caso aparte.
+func _tick_jump_pause() -> bool:
+	if _pending_jump == Vector3.ZERO:
+		return false
+	if World.now() < _jump_hold_until:
+		_slide_speed = 0.0
+		_fall_velocity = 0.0
+		_body.vertical_velocity = _pending_travel.y
+		return true
+	var launch := _pending_jump
+	var normal := _pending_jump_normal
+	_clear_pending_jump()
+	_fire_wall_jump(launch, normal, false)
 	return true
+
+func _clear_pending_jump() -> void:
+	_pending_jump = Vector3.ZERO
+	_pending_jump_normal = Vector3.ZERO
+	_pending_travel = Vector3.ZERO
+	_jump_hold_until = -999.0
 
 ## Rebote de wall jump desde un apoyo que no es la pared misma: hoy el agarre del Brazo
 ## (ver PlayerArmGrab, potencia plena). Rapidez y subida salen de los `max` del tuning escalados por
@@ -620,10 +722,19 @@ func _wall_jump_velocity(normal: Vector3, forced_frac := -1.0, forced_angle := -
 		# sin(angle) = componente hacia afuera del muro; cos(angle) = componente hacia tu rumbo.
 		exit_dir = (normal * sin(angle) + along.normalized() * cos(angle)).normalized()
 
-	# Los rangos salen de la PARED si estás en un carril Wall Impulse, y del player si no. Un carril
-	# rápido tiene que poder tirarte más lejos que un muro común sin tocar el PlayerTuning; el ÁNGULO
-	# en cambio siempre lo manda el player, porque es forma de movimiento del personaje y no una
-	# propiedad de la superficie.
+	var speeds := _wall_jump_speeds(frac)
+	return exit_dir * speeds.x + Vector3.UP * speeds.y
+
+## Cuánto empuja el rebote para una fracción 0-1: `x` = rapidez horizontal, `y` = subida. La
+## comparten el wall jump y el Wall Bounce, que difieren en hacia DÓNDE salen pero no en con cuánta
+## fuerza.
+##
+## Los rangos salen de la PARED si estás en un carril Wall Impulse, y del player si no. Un carril
+## rápido tiene que poder tirarte más lejos que un muro común sin tocar el PlayerTuning; el ÁNGULO
+## en cambio siempre lo manda el player, porque es forma de movimiento del personaje y no una
+## propiedad de la superficie.
+func _wall_jump_speeds(frac: float) -> Vector2:
+	var t := _body.tuning
 	var h_min := t.wall_slide_wall_jump_h_min
 	var h_max := t.wall_slide_wall_jump_h_max
 	var v_min := t.wall_slide_wall_jump_v_min
@@ -635,9 +746,134 @@ func _wall_jump_velocity(normal: Vector3, forced_frac := -1.0, forced_angle := -
 		v_max = _impulse_tuning.wall_jump_v_max
 	# El sprint escala min y max a la vez, así el rango entero se corre sin deformarse (escalar solo
 	# el max haría que correr cambie la FORMA de la progresión y no solo su magnitud).
-	var h_speed := lerpf(h_min, h_max, frac) * _body.sprint_scale(PlayerSprint.WALL_JUMP_H)
-	var v_speed := lerpf(v_min, v_max, frac) * _body.sprint_scale(PlayerSprint.WALL_JUMP_V)
-	return exit_dir * h_speed + Vector3.UP * v_speed
+	return Vector2(
+			lerpf(h_min, h_max, frac) * _body.sprint_scale(PlayerSprint.WALL_JUMP_H),
+			lerpf(v_min, v_max, frac) * _body.sprint_scale(PlayerSprint.WALL_JUMP_V))
+
+## Velocidad del RECORRIDO del Wall Bounce: hacia dónde raspa la pared y a qué rapidez, antes de
+## salir. El rumbo es tu velocidad proyectada sobre el plano del muro CON LA VERTICAL PUESTA — y no
+## `_along_wall_velocity`, que la aplana: con esa medición un rumbo a 45° hacia arriba no existiría
+## y todos los recorridos saldrían horizontales.
+##
+## Sin rumbo utilizable sube, y eso es lo que convierte chocar de frente contra un muro en trepar un
+## toque: el gesto siempre tiene a dónde ir, aunque llegues perpendicular.
+##
+## La distancia sale de tu rapidez sobre el plano, entre `travel_min` y `travel_max`, interpolada por
+## un rango de velocidad PROPIO y en m/s (`travel_speed_min`/`_max`). No comparte la saturación de la
+## potencia a propósito: la potencia se mide contra el techo del slide porque compite con el wall
+## jump, mientras que la distancia es una promesa métrica que hay que poder leer sobre el nivel.
+## Se cubre entera en `wall_bounce_pause`: el tiempo es fijo y tuneable, lo que varía con la
+## velocidad es cuánto terreno cubrís en él.
+## Piso de angulo del Wall Bounce: un rumbo por debajo de `wall_bounce_min_exit_angle` se levanta
+## HASTA ese angulo, conservando su rumbo horizontal.
+##
+## No es un recorte de la reflexion, es su unica excepcion, y nacio porque la reflexion pura tiene
+## un agujero: la vertical es tangente a una pared vertical, o sea que `bounce` no la toca y llegar
+## cayendo devolvia caer. El gesto se rompia justo en el momento en que mas se lo busca — venis
+## cayendo y la pared, en vez de salvarte, te escupia mas abajo todavia.
+##
+## Por encima del piso la reflexion queda intacta: entras a 45 subiendo, salis a 45 subiendo; a 10,
+## a 10; de frente, de frente. Solo lo que apuntaria por debajo se apoya en el. En cero el piso es
+## el horizonte —lo minimo es salir recto— y subirlo convierte el gesto en uno de ganar altura.
+##
+## Corrige el ANGULO y CONSERVA el largo: la potencia que ya decidio quien llama no se toca, asi que
+## mover el piso no cambia cuanto empuja el rebote, solo hacia donde. Sin nada horizontal sobre lo
+## que apoyarse (caida a plomo contra el muro) devuelve `fallback`, que es la normal en el
+## lanzamiento y arriba en el recorrido.
+func _apply_min_angle(direction: Vector3, fallback: Vector3) -> Vector3:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	var flat_length := flat.length()
+	var min_angle := deg_to_rad(_body.tuning.wall_bounce_min_exit_angle)
+	if atan2(direction.y, flat_length) >= min_angle:
+		return direction
+	if flat_length < 0.0001:
+		return fallback
+	return (flat / flat_length * cos(min_angle) + Vector3.UP * sin(min_angle)) 			* direction.length()
+
+func _wall_bounce_travel(normal: Vector3) -> Vector3:
+	var t := _body.tuning
+	# `approach_velocity` y no `velocity`, por lo mismo que la reflexión (ver `_wall_bounce_launch`):
+	# la velocidad de después del move viene recortada contra la pared, así que llegar de frente y a
+	# toda velocidad marcaría casi cero y daría siempre el recorrido más corto.
+	var plane := _body.approach_velocity.slide(normal)
+	var speed := plane.length()
+	var direction := plane.normalized() if speed >= t.wall_bounce_travel_dir_min_speed else Vector3.UP
+	# Mismo piso de angulo que el lanzamiento: llegar cayendo no puede hacerte BAJAR por el muro
+	# durante la espera. Se corrige el rumbo, no la rapidez: la caida sigue contando para cuanto
+	# terreno cubris, solo que lo cubris de costado (o trepando, si el piso esta arriba de cero) en
+	# vez de hacia el pozo.
+	direction = _apply_min_angle(direction, Vector3.UP)
+	# Rango de velocidad EXPLÍCITO y en m/s, no el techo saturado del slide que usa la potencia: la
+	# distancia es una promesa métrica que hay que poder leer en el nivel, y derivarla de dos knobs
+	# de otro grupo obligaba a hacer la cuenta a mano para saber a qué rapidez daba cada metro.
+	# También la despega del sprint: corriendo cubrís más porque llegás más rápido, no porque el
+	# techo se te haya movido.
+	var speed_max := maxf(t.wall_bounce_travel_speed_min + 0.001, t.wall_bounce_travel_speed_max)
+	var frac := clampf(inverse_lerp(t.wall_bounce_travel_speed_min, speed_max, speed), 0.0, 1.0)
+	var distance := lerpf(t.wall_bounce_travel_min, t.wall_bounce_travel_max, frac)
+	return direction * (distance / maxf(0.01, t.wall_bounce_pause))
+
+## Lanzamiento del Wall Bounce: REFLEJA tu rumbo en la pared, como una bola de billar. El ángulo de
+## salida es el de entrada medido contra el muro — entrás a 45°, salís a 45°; a 10°, salís a 10° y
+## seguís casi de largo; a 90° (de frente), salís a 90°, recto para atrás.
+##
+## La componente contra la pared se invierte y la tangencial se conserva entera, vertical incluida:
+## por eso llegar subiendo hace salir subiendo sin que haga falta heredar la inclinación por
+## separado. La reflexión ya la trae.
+##
+## Con UNA sola excepción: el piso de `wall_bounce_min_exit_angle` (ver `_apply_min_angle`). Nunca
+## salís por debajo de ese ángulo, y en su default de cero eso significa que nunca salís hacia abajo. Es el único caso en que la pared no te devuelve lo que le
+## diste, y está ahí porque llegar cayendo devolvía caer — el gesto se anulaba solo justo cuando
+## más se lo necesita.
+##
+## Esto es a propósito lo contrario del wall jump, que reparte la salida con un ángulo propio
+## (`min_angle`) y te la impone: ahí el rebote es una forma de movimiento del personaje. Acá el
+## jugador dibuja la salida con CÓMO LLEGA, y la pared solo la devuelve.
+##
+## Ojo: a ángulos muy rasantes salís rasante de verdad, casi rozando el muro. Es lo pedido, no un
+## bug — si al jugarlo raspa, el arreglo es subir `wall_bounce_min_exit_angle`, no
+## tocar esta reflexión.
+##
+## Refleja `approach_velocity` y NO `velocity`: después de `move_and_slide` la velocidad ya viene
+## deslizada, o sea que pegado a una pared su componente contra el muro vale cero. Reflejar eso
+## devuelve el mismo vector tangente, y por eso salía SIEMPRE a ras del muro entrases como
+## entrases: no había ángulo de incidencia que invertir.
+func _wall_bounce_launch(normal: Vector3) -> Vector3:
+	var t := _body.tuning
+	var incoming := _body.approach_velocity
+	var exit_dir := incoming.bounce(normal) if incoming.length_squared() > 0.0001 else Vector3.ZERO
+	# Si llegaste sin nada contra la pared (rozándola en paralelo), la reflexión no tiene qué
+	# invertir y devolvería el mismo rumbo pegado al muro. Ahí el despegue lo pone la normal.
+	if exit_dir.length_squared() < 0.0001 or absf(incoming.normalized().dot(normal)) < 0.0001:
+		exit_dir = normal
+	exit_dir = _apply_min_angle(exit_dir.normalized(), normal)
+	# La unidad de medida es el wall jump PLENO, y encima va un solo porcentaje que se mueve entre
+	# `power_min` y `power_max` con tu rapidez de llegada. UNA sola fracción decide todo, como en el
+	# resto del sistema.
+	#
+	# Deliberadamente NO pasa por `_wall_jump_power_frac`: esa mide la velocidad TANGENCIAL, que de
+	# frente contra el muro vale cero. Con la reflexión eso cobraba dos veces —te devolvía el rebote
+	# más débil justo cuando llegabas más fuerte— y es al revés de lo que promete un rebote.
+	#
+	# Sumarle una subida aparte, como hace el wall jump, torcería hacia arriba el ángulo que la
+	# reflexión acaba de fijar, y ese ángulo es lo que este gesto promete respetar. Por eso la
+	# potencia es la bolsa entera (empuje y subida combinados) puesta sobre la dirección reflejada.
+	var speeds := _wall_jump_speeds(1.0)
+	var percent := lerpf(t.wall_bounce_power_min_percent, t.wall_bounce_power_max_percent,
+			_wall_bounce_power_frac())
+	return exit_dir * Vector2(speeds.x, speeds.y).length() * percent * 0.01
+
+## Fracción 0-1 de potencia del Wall Bounce: tu rapidez DE LLEGADA contra el mismo techo saturado
+## que usa el rebote del slide, así "pleno" significa lo mismo en los dos gestos.
+##
+## Mide la velocidad entera y no solo la tangencial: en un rebote reflejado, llegar de frente es
+## llegar fuerte. La regla de dejar afuera la caída por gravedad —que existe para que colgarse de la
+## pared no valga más que deslizarla bien— no hace falta acá: el bounce satura en el wall jump
+## pleno, así que dejarse caer contra un muro no puede pasar de lo que ya vale el rebote legítimo.
+func _wall_bounce_power_frac() -> float:
+	var full := _slide_power_ceiling() \
+			* _body.tuning.wall_slide_wall_jump_full_power_percent * 0.01
+	return clampf(_body.approach_velocity.length() / maxf(0.001, full), 0.0, 1.0)
 
 ## Fracción 0-1 de potencia del rebote: tu velocidad a lo largo del muro medida contra el techo del
 ## slide, saturando en `full_power_percent` de ese techo. Esa saturación es lo que da la MESETA
@@ -925,6 +1161,9 @@ func cancel() -> void:
 	_slide_final_speed = 0.0
 	_fall_hold_until = -999.0
 	_fall_velocity = 0.0
+	# Un rebote en pausa no sobrevive al corte del slide (piso, dash, stun, perder la pared): lo que
+	# cancela el estado cancela también el salto que todavía no salió.
+	_clear_pending_jump()
 	_clear_swing()
 	impulse_direction = Vector3.ZERO
 	_impulse_velocity = Vector3.ZERO

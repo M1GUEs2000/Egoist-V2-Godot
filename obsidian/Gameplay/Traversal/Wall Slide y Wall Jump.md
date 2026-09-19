@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -80,7 +80,7 @@ el scan de filos y los movers.
 
 ## Wall jump
 
-- Contra una pared, el boton de salto SIEMPRE produce el rebote, nunca un salto vertical ni el doble salto: si el slide no esta activo ese frame pero hay contacto real, se re-detecta la normal y rebota igual.
+- Contra una pared, el boton de salto SIEMPRE produce el rebote, nunca un salto vertical ni el doble salto: si el slide no esta activo ese frame pero hay contacto real, se re-detecta la normal y rebota igual. Ese caso tiene nombre propio: el [[#Wall Bounce]].
 - **Unica excepcion**: enganchando un interactuable del Brazo desde el slide, el recorrido pasa a ser de la pieza y ya no hay pared que rebotar. El impulso hacia afuera del muro que se ve es el arco, no un wall jump — lo que si sale es el **golpe visual** del rebote, para que se lea como que rebotaste el muro (ver [[brazo-interactuables|Interactuables del Brazo]]).
 - Es un **impulso de la pared**, no un salto del jugador: no consume el doble salto ni lo recarga. La recarga la da el **enganche** del slide, no el rebote (ver [[#Enganche y despegue]]).
 - **Todo sale de una sola fraccion 0-1** (`_wall_jump_power_frac`): rapidez horizontal, subida y angulo se interpolan con ella entre su minimo y su maximo. Sin multiplicadores ni pisos por separado.
@@ -91,13 +91,193 @@ el scan de filos y los movers.
 | Vertical | `lerp(wall_jump_v_min, wall_jump_v_max, frac)` |
 | Angulo | `lerp(90°, wall_slide_wall_jump_min_angle, frac)` |
 
-- La fraccion mide **la velocidad del sistema que este mandando**, no la del cuerpo: `_slide_speed` (la rampa) en una pared normal, la del riel en un Wall Impulse, y la velocidad real sobre el plano solo en el re-agarre, cuando el slide ya se corto y no hay rampa que leer. **Deja afuera la caida por gravedad**: si la caida contara, colgarse de la pared valdria mas que deslizarla bien — el incentivo al reves.
+- La fraccion mide **la velocidad del sistema que este mandando**, no la del cuerpo: `_slide_speed` (la rampa) en una pared normal, la del riel en un Wall Impulse, y la velocidad real sobre el plano solo en el [[#Wall Bounce]], cuando el slide ya se corto y no hay rampa que leer. **Deja afuera la caida por gravedad**: si la caida contara, colgarse de la pared valdria mas que deslizarla bien — el incentivo al reves.
 - **Satura en `wall_slide_wall_jump_full_power_percent`** del techo del slide. Eso crea una **meseta** arriba en vez de un pico exacto: todo el tramo final de la rampa, mas la ventana de hold, entrega el 100%. No hay que clavar un frame.
 - El **angulo** se mide desde la cara de la pared: a rebote pleno se sale al `min_angle` (rasante, nunca menos, para no rozar el muro); sin velocidad lateral se sale perpendicular (90°, recto para atras). Tener H y V por separado ya define la inclinacion vertical; el `min_angle` solo reparte la salida **horizontal** entre alejarse del muro y seguir de largo.
 - El calculo vive en `_wall_jump_velocity`, que comparten el salto real y la flecha de debug, asi nunca difieren.
 - **Rebote desde un apoyo que no es la pared** (`launch_from_support`): rapidez y subida son las plenas (los `max`, con sprint) — colgado no hay rampa que medir, y medirla daria el minimo justo cuando el salto tiene que ser el mas fuerte. El **rumbo lo elige el stick**; sin stick sale hacia afuera del apoyo. No reparte la salida entre normal y rumbo lateral como el rebote de pared: sin rampa ni rumbo previo, esa mezcla empuja contra el muro. Lo usa el agarre del [[brazo-interactuables|Brazo]].
-- Durante `wall_slide_wall_jump_lock_time` el rebote manda: input de movimiento y re-agarre quedan bloqueados; el lock se corta al tocar suelo.
+- Durante `wall_slide_wall_jump_lock_time` el rebote manda: input de movimiento y **volver a engancharse al muro** quedan bloqueados; el lock se corta al tocar suelo.
 - **Flecha de debug** (`wall_slide_show_jump_arrow`): mientras se desliza, una flecha de ~2 m apunta al angulo real de lanzamiento segun la velocidad del momento.
+
+### La pausa: el rebote se resuelve al apretar, no al despegar
+
+Apretar salto no te mueve todavia. El cuerpo queda **clavado al muro** durante
+`wall_slide_wall_jump_pause` y recien ahi sale el impulso. Es el mismo golpe de lectura que ya tenia
+el salto del columpio al filo (`ArmTuning.ledge_swing_jump_pause`): se ve que rebotaste antes de
+salir disparado, y el rebote se lee como un evento en vez de una teletransportacion.
+
+- **La velocidad se congela al APRETAR.** Potencia, angulo y rumbo se calculan ahi y esperan. Durante
+  la pausa la rampa no corre, asi que recalcular al soltar entregaria el minimo **justo por haber
+  esperado** — el castigo al reves.
+- **Clavado significa clavado**: la rampa, la caida, el freno y el carril no avanzan, y la gravedad
+  queda pisada. Lo unico que sigue es la presion contra la pared, sin la cual se pierde el contacto
+  y el estado titila justo mientras el rebote espera.
+- El **golpe visual** sale al apretar, no al despegar: es lo que hace legible la pausa.
+- Los **locks** cuentan desde el despegue, no desde el boton: la pausa no se los come.
+- **Machacar el boton** durante la pausa no hace nada. Sin eso, el segundo apretón recalculaba el
+  rebote con la rampa ya en cero —o sea, el minimo— y encima estiraba la espera: castigaba por
+  haber saltado bien.
+- Lo que **cancela** el slide (piso, dash, stun, perder la pared) descarta tambien el rebote
+  pendiente. Un salto que no salio no sobrevive al corte del estado.
+- En **cero** el rebote sale instantaneo, como antes de que la pausa existiera.
+
+## Wall Bounce
+
+El rebote que sale de **solo tocar la pared y saltar**, sin haber deslizado nunca. No es un wall jump
+degradado: es un gesto propio, **de transito** — corregir el rumbo a mitad de un salto, rebotar de
+taquito en un pasillo— frente al wall jump, que es el **remate de una rampa** que veniste ejecutando.
+
+Y no sale del mismo molde. El wall jump te clava y te lanza; el bounce **recorre la pared primero**:
+
+```text
+ en planta, pared abajo
+
+  entras a 45°          salis a 45°
+        ↘              ↗
+          ↘          ↗
+            ↘──────↗
+             recorrido 1-3 m
+  ═══════════════════════════════  pared
+```
+
+### Las dos mitades del gesto
+
+**1 — Recorres.** El cuerpo raspa la pared siguiendo el rumbo con el que llegaste, y recien despues
+despega.
+
+- El rumbo es tu velocidad proyectada sobre el plano del muro **con la vertical puesta**. Llegar a
+  45° hacia arriba recorre 45° hacia arriba. (Detalle de implementacion: NO usa
+  `_along_wall_velocity`, que aplana la vertical para el reparto horizontal del wall jump — con esa
+  medicion todos los recorridos saldrian planos.)
+- **Sin rumbo utilizable, sube.** Por debajo de `wall_bounce_travel_dir_min_speed` el recorrido sale
+  hacia arriba: es lo que convierte chocar de frente contra un muro en trepar un toque, en vez de
+  dejar el gesto sin direccion.
+- La **distancia** va de `wall_bounce_travel_min` a `wall_bounce_travel_max` segun tu rapidez sobre
+  el plano, interpolada por un rango de velocidad **propio y en m/s**
+  (`wall_bounce_travel_speed_min` / `_max`). No comparte la saturacion de la potencia, y no es un
+  descuido: la potencia se mide contra el techo del slide porque compite con el wall jump, pero la
+  distancia es una **promesa metrica** que hay que poder leer sobre el nivel — "a esta rapidez
+  avanzo un metro, a esta otra tres". Derivarla de dos knobs de otro grupo obligaba a hacer la
+  cuenta a mano para saber donde caia cada metro.
+- Por ser **absoluto**, el sprint no lo mueve: corriendo cubris mas terreno porque llegas mas
+  rapido, no porque el rango se te haya corrido abajo de los pies.
+- **El tiempo es fijo, la distancia es lo que varia.** El recorrido entero entra en
+  `wall_bounce_pause`, asi que llegar mas lanzado cubre mas terreno en el mismo rato en vez de
+  tardar mas. El gesto siempre dura lo mismo y se puede planificar.
+- Viaja por `velocity`, asi que **la geometria lo frena** como a cualquier movimiento: raspar hacia
+  una esquina no te mete dentro del mundo.
+
+**2 — Salis.** El rumbo se **REFLEJA** en la pared, como una bola de billar.
+
+> [!important] El angulo de salida es el de entrada
+> Entras a 45°, salis a 45°. A 10°, salis a 10° y seguis casi de largo. A 90° —de frente— salis a
+> 90°, recto para atras. La componente contra la pared se invierte, la tangencial se conserva.
+
+- **Lo dibuja el jugador, no el sistema.** Es a proposito lo contrario del wall jump, que tiene su
+  angulo propio (`min_angle`) y te lo impone porque ahi el rebote es una forma de movimiento del
+  personaje. Aca la pared solo devuelve lo que le trajiste: la salida se elige con COMO LLEGAS.
+- **La inclinacion sale gratis.** La reflexion conserva la tangencial entera, vertical incluida, asi
+  que llegar subiendo hace salir subiendo sin ningun knob que lo herede aparte. Hacia abajo no: ahi
+  entra el piso de 0 grados.
+- **La subida NO se suma aparte**, a diferencia del wall jump. Sumarla torceria hacia arriba el
+  angulo que la reflexion acaba de fijar, y ese angulo es justo lo que este gesto promete respetar.
+  La potencia es la misma bolsa que la del wall jump (empuje y subida combinados), solo que
+  repartida por tu angulo de entrada en vez de por los rangos.
+- Llegar **sin velocidad** no deja rumbo que reflejar: ahi si salis hacia afuera del muro.
+
+> [!important] Piso de angulo: `wall_bounce_min_exit_angle`
+> Lo que apunte por debajo de ese angulo se **levanta hasta el**, conservando su rumbo horizontal.
+> Por encima, la reflexion queda intacta.
+>
+> Es la **unica** excepcion al contrato, y nacio porque la reflexion pura tenia un agujero: en una
+> pared vertical la vertical es tangente, o sea que la reflexion no la toca y llegar cayendo
+> devolvia caer. El gesto se anulaba solo justo en el momento en que mas se lo busca — venis
+> cayendo, buscas la pared para salvarte, y te escupia mas abajo todavia.
+>
+> **En 0** (el default) el piso es el horizonte: lo minimo es salir recto, nunca hacia abajo.
+> **Subirlo** cambia lo que el gesto significa — con 30 toda llegada rasante o descendente despega
+> hacia arriba, y el bounce pasa de corregir el rumbo a ganar altura. Negativo no existe a
+> proposito: el gesto nunca te manda al pozo.
+>
+> Vale para las **dos mitades**: con el piso arriba de 0 el recorrido por la pared tambien trepa.
+> Ahi se corrige el rumbo pero **no** la rapidez — la caida sigue contando para cuanto terreno
+> cubris, solo que lo cubris de costado o trepando en vez de hacia el pozo.
+>
+> Corrige el angulo y **conserva el largo**, asi que mover el piso cambia hacia donde empuja el
+> rebote, nunca cuanto. La potencia la sigue mandando su propio rango.
+>
+> Cayendo **a plomo** contra el muro no queda nada horizontal sobre lo que apoyarse: el lanzamiento
+> se va por la normal y el recorrido sube, que es el mismo respaldo de llegar sin velocidad.
+
+> [!warning] A ras del muro salis a ras del muro
+> Con el piso en 0, entrar a 10° significa salir a 10°, rozando la pared. Es lo pedido, no un bug.
+> Si al jugarlo raspa, el arreglo es **subir `wall_bounce_min_exit_angle`** — nunca tocar la
+> reflexion, que es el contrato.
+
+> [!danger] La reflexion se mide con `approach_velocity`, NUNCA con `velocity`
+> `move_and_slide` reescribe `velocity` con lo que el cuerpo REALMENTE pudo moverse, y pegado a una
+> pared eso borra la componente contra el muro. Reflejar esa velocidad devuelve el mismo vector
+> tangente, asi que el bounce salia **siempre a 0°**, a ras de la pared, entrases como entrases: no
+> quedaba angulo de incidencia que invertir.
+>
+> Por eso `Player` guarda `approach_velocity` justo antes del move: es la velocidad con la que
+> LLEGAS. Cualquier cosa que quiera leer el angulo de un choque tiene que usar esa, no `velocity`.
+> Lo mismo vale para la distancia del recorrido, que sufria el mismo recorte.
+
+### Sus numeros
+
+Viven en su **grupo propio** `Wall bounce` de `PlayerTuning`, no dentro de "Wall slide": son
+dos gestos que se tunean por separado y mezclarlos obliga a leer veinte knobs ajenos para
+encontrar cuatro. Queda pegado abajo del wall slide igual, que es de donde toma prestado lo que
+no define (angulo, rangos de empuje y saturacion):
+
+| Knob | Que hace |
+|---|---|
+| `wall_bounce_pause` | Cuanto DURA el recorrido. Mas corto que la pausa del wall jump: un gesto de paso con la misma espera se vuelve pesado. |
+| `wall_bounce_power_min_percent` / `_max` | El rango de potencia, en porcentaje del wall jump **pleno**. Entre los dos interpola tu rapidez de llegada. |
+| `wall_bounce_min_exit_angle` | Angulo minimo de salida, en grados sobre el horizonte. En 0 el piso es "nunca hacia abajo"; subirlo hace que el gesto gane altura. Vale para el recorrido y para el despegue. |
+| `wall_bounce_travel_min` / `_max` | Los dos extremos de la distancia recorrida, en metros. |
+| `wall_bounce_travel_speed_min` / `_max` | El rango de rapidez de llegada, en m/s, que mapea a esa distancia: en el minimo cubris `travel_min`, en el maximo `travel_max`, y de ahi para arriba satura. |
+| `wall_bounce_travel_dir_min_speed` | Debajo de esta rapidez el recorrido sube en vez de seguir tu rumbo. Decide la DIRECCION, no la distancia. |
+
+No hay knob de angulo de salida, y no es un olvido: el angulo **es** tu angulo de entrada. Ponerle
+un numero encima romperia el contrato del gesto. Lo que **si** es knob es el PISO
+(`wall_bounce_min_exit_angle`): no fija el angulo, solo dice por debajo de que no se baja, asi que
+convive con la reflexion en vez de reemplazarla.
+
+### Cuanta potencia entrega
+
+El bounce vale entre **70% y 100% del wall jump pleno**, y donde caigas dentro de ese rango lo
+decide **tu rapidez de llegada**. Una sola fraccion 0-1 mueve todo, igual que en el resto del
+sistema; el porcentaje escala la trayectoria **entera** —empuje y subida por igual— asi que la
+potencia sube sin torcer el angulo, que lo fija la reflexion.
+
+- **La unidad de medida es el wall jump PLENO**, no el que saldria en esa situacion. Asi hay un solo
+  numero que interpretar en vez de dos interpolaciones encadenadas.
+- **Mide la velocidad ENTERA, no la tangencial.** En un rebote reflejado, llegar de frente es llegar
+  fuerte. Medir solo la tangencial —como hace el rebote del slide— cobraba dos veces: de frente la
+  tangencial vale cero, asi que devolvia el rebote mas debil justo cuando llegabas mas rapido.
+- **El piso es alto a proposito** (70%): el bounce siempre vale la pena, incluso mal ejecutado. Es
+  un gesto de transito, no algo que haya que clavar.
+- **A tope iguala al wall jump pero no lo reemplaza**: el wall jump elige su angulo de salida y el
+  bounce lo hereda del tuyo. Siguen sirviendo para cosas distintas, asi que empatar en potencia no
+  vuelve decorativo al slide.
+- La regla de **dejar afuera la caida por gravedad** (ver [[#Wall jump]]) no hace falta aca: el
+  bounce satura en el wall jump pleno, asi que dejarse caer contra un muro no puede dar mas de lo
+  que ya vale el rebote legitimo. No hay incentivo al reves que corregir.
+- Los **rangos de empuje** los sigue mandando el wall jump: son forma de movimiento del personaje,
+  no propiedad de este gesto. El bounce los comparte (`_wall_jump_speeds`) y solo los escala.
+- **No espera al slide**: la espera corre aunque no haya enganche vivo. Este rebote deja el estado
+  del slide apagado, asi que su recorrido vive fuera de la maquinaria de la rampa.
+- **No consume ni recarga** recursos aereos, igual que el wall jump: la recarga la da el enganche
+  del slide (ver [[#Enganche y despegue]]).
+
+> [!warning] "Re-agarre" ya no nombra a esto
+> Antes esta nota llamaba "re-agarre" al rebote por contacto, pero el mismo termino nombra volver a
+> engancharse al muro durante el lock del rebote. Son cosas distintas: este gesto es **Wall Bounce**;
+> "re-agarre" queda solo para el enganche bloqueado por el lock.
+
+*(2026-09-18)*
 
 ## Atacar desde la pared
 
@@ -168,10 +348,12 @@ Chequeos de regresion: `world/wall_slide_probe.tscn` (cae pegado a una pared pid
 
 Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`.
 
-Estado **E3**: regresa de E4 por el columpio al filo (2026-09-03) — el modulo cambio, asi que la
-aprobacion de feel del codigo anterior no se hereda. La base sigue aprobada por Tutupa jugando
+Estado **E2**: regresa de E3 por la pausa del rebote y el [[#Wall Bounce]] (2026-09-18) — el modulo
+cambio otra vez, asi que la aprobacion de feel del codigo anterior no se hereda. Antes habia
+regresado de E4 a E3 por el columpio al filo (2026-09-03). La base sigue aprobada por Tutupa jugando
 (2026-08-27 y 2026-08-17: rampa, rangos absolutos, angulo de arranque, freno hacia atras y rebote por
-rangos); lo que falta re-aprobar es el slide con el columpio encima.
+rangos); lo que falta re-aprobar es el columpio, la pausa del wall jump y el [[#Wall Bounce]] entero
+(recorrido, distancia, inclinacion heredada y potencia).
 
 ## Relacionado
 
