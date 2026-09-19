@@ -1,0 +1,82 @@
+[gd_scene format=4 uid="uid://bm2c63e264j8x"]
+
+[ext_resource type="Script" uid="uid://bpt6l8i3nw3f0" path="res://visual/slash_card.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cn1wie4pilkaf" path="res://visual/slash_card_mesh.gd" id="2_mesh_script"]
+[ext_resource type="Shader" path="res://visual/vfx_slash_card.gdshader" id="3_shader"]
+
+[sub_resource type="Curve" id="Curve_wipe"]
+_limits = [-0.5, 1.5, 0.0, 1.0]
+_data = [Vector2(0, -0.28), 0.0, 0.0, 0, 0, Vector2(1, 1.5), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_fill"]
+_data = [Vector2(0, 0.16), 0.0, 0.0, 0, 0, Vector2(0.3, 0.44), 0.0, 0.0, 0, 0, Vector2(1, 0.22), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="FastNoiseLite" id="FNL_teeth"]
+frequency = 0.35
+
+[sub_resource type="NoiseTexture2D" id="NT_teeth"]
+noise = SubResource("FNL_teeth")
+seamless = true
+
+[sub_resource type="Gradient" id="Grad_wipe"]
+offsets = PackedFloat32Array(0, 0.28, 0.62, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GT_wipe"]
+gradient = SubResource("Grad_wipe")
+
+[sub_resource type="ShaderMaterial" id="SM_card"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("3_shader")
+shader_parameter/wipe_gradient = SubResource("GT_wipe")
+shader_parameter/wipe_window = 0.25
+shader_parameter/wipe_offset = 0.42
+shader_parameter/reversed = true
+shader_parameter/band_fill = 0.22
+shader_parameter/teeth_count = 7.0
+shader_parameter/teeth_depth = 0.42
+shader_parameter/teeth_sharpness = 4.0
+shader_parameter/teeth_lean = 0.12
+shader_parameter/teeth_rake = 1.2
+shader_parameter/teeth_variation = 0.6
+shader_parameter/teeth_phase = 0.0
+shader_parameter/teeth_noise = SubResource("NT_teeth")
+shader_parameter/edge_softness = 0.025
+shader_parameter/tint = Color(1, 0.92, 0.96, 1)
+shader_parameter/fringe_tint = Color(1, 0.36, 0.55, 1)
+shader_parameter/color_falloff = 1.5
+shader_parameter/brightness = 1.4
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_7uwp6"]
+_surfaces = [{
+"aabb": AABB(-1.053125, -1, -0.20804362, 2.678125, 1.2383739, 0.41608724),
+"attribute_data": PackedByteArray("AAAAAAAAAAAAAAAAzczMPgAAAADNzEw/AAAAAM3MTD8AAAAAzczMPgAAAAAAAAAAjC66PQAAAACMLro9zczMPowuuj3NzEw/jC66Pc3MTD+MLro9zczMPowuuj0AAAAAjC46PgAAAACMLjo+zczMPowuOj7NzEw/jC46Ps3MTD+MLjo+zczMPowuOj4AAAAA6aKLPgAAAADpoos+zczMPumiiz7NzEw/6aKLPs3MTD/poos+zczMPumiiz4AAAAAjC66PgAAAACMLro+zczMPowuuj7NzEw/jC66Ps3MTD+MLro+zczMPowuuj4AAAAAL7roPgAAAAAvuug+zczMPi+66D7NzEw/L7roPs3MTD8vuug+zczMPi+66D4AAAAA6aILPwAAAADpogs/zczMPumiCz/NzEw/6aILP83MTD/pogs/zczMPumiCz8AAAAAuugiPwAAAAC66CI/zczMPrroIj/NzEw/uugiP83MTD+66CI/zczMPrroIj8AAAAAjC46PwAAAACMLjo/zczMPowuOj/NzEw/jC46P83MTD+MLjo/zczMPowuOj8AAAAAXXRRPwAAAABddFE/zczMPl10UT/NzEw/XXRRP83MTD9ddFE/zczMPl10UT8AAAAAL7poPwAAAAAvumg/zczMPi+6aD/NzEw/L7poP83MTD8vumg/zczMPi+6aD8AAAAAAACAPwAAAAAAAIA/zczMPgAAgD/NzEw/AACAP83MTD8AAIA/zczMPgAAgD8AAAAA"),
+"format": 34359742487,
+"index_count": 330,
+"index_data": PackedByteArray("AAAGAAEAAQAGAAcAAQAHAAIAAgAHAAgAAgAIAAMAAwAIAAkAAwAJAAQABAAJAAoABAAKAAUABQAKAAsABgAMAAcABwAMAA0ABwANAAgACAANAA4ACAAOAAkACQAOAA8ACQAPAAoACgAPABAACgAQAAsACwAQABEADAASAA0ADQASABMADQATAA4ADgATABQADgAUAA8ADwAUABUADwAVABAAEAAVABYAEAAWABEAEQAWABcAEgAYABMAEwAYABkAEwAZABQAFAAZABoAFAAaABUAFQAaABsAFQAbABYAFgAbABwAFgAcABcAFwAcAB0AGAAeABkAGQAeAB8AGQAfABoAGgAfACAAGgAgABsAGwAgACEAGwAhABwAHAAhACIAHAAiAB0AHQAiACMAHgAkAB8AHwAkACUAHwAlACAAIAAlACYAIAAmACEAIQAmACcAIQAnACIAIgAnACgAIgAoACMAIwAoACkAJAAqACUAJQAqACsAJQArACYAJgArACwAJgAsACcAJwAsAC0AJwAtACgAKAAtAC4AKAAuACkAKQAuAC8AKgAwACsAKwAwADEAKwAxACwALAAxADIALAAyAC0ALQAyADMALQAzAC4ALgAzADQALgA0AC8ALwA0ADUAMAA2ADEAMQA2ADcAMQA3ADIAMgA3ADgAMgA4ADMAMwA4ADkAMwA5ADQANAA5ADoANAA6ADUANQA6ADsANgA8ADcANwA8AD0ANwA9ADgAOAA9AD4AOAA+ADkAOQA+AD8AOQA/ADoAOgA/AEAAOgBAADsAOwBAAEEAPABCAD0APQBCAEMAPQBDAD4APgBDAEQAPgBEAD8APwBEAEUAPwBFAEAAQABFAEYAQABGAEEAQQBGAEcA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 72,
+"vertex_data": PackedByteArray("zcyGvwAAgL8AAAAA8BmCvwAAgL9s3ZA8VP90vwAAgL8aEDM8VP90vwAAgL8aEDO88BmCvwAAgL9s3ZC8zcyGvwAAgL9cA6iikmWCv5NsM78AAAAA4FB6vyiANr/zVag841xpv356O78OE1A841xpv356O78OE1C84FB6vyiANr/zVai8kmWCv5NsM78APMOicglpv/h41L4AAAAAttJcv9Yr5L6gz988iw9Jv36S/b6lUoo8iw9Jv36S/b6lUoq8ttJcv9Yr5L6gz9+8cglpv/h41L5+yQGjC2s6v7FyI74AAAAAHnItv+dUX75wrxg9v3QYv9ocoL67urw8v3QYv9ocoL67ury8HnItv+dUX75wrxi9C2s6v7FyI75IFTGjKLT0vnicPj0AAAAAopXevg3dRL0WNE09e8u6vuTzTb47pf08e8u6vuTzTb47pf28opXevg3dRL0WNE29KLT0vnicPj1F/m2jZXEuvgRHPT4AAAAAYpoavtQmTT3EUIY9vQD1vdf7K77pBSY9vQD1vdf7K77pBSa9YpoavtQmTT3EUIa9ZXEuvgRHPT4qx5ujE1M2PkUYdD4AAAAA4QkdPnJ0iD1VL6s9EUDoPftUWL6emFM9EUDoPftUWL6emFO94QkdPnJ0iD1VL6u9E1M2PkUYdD7uicajBZILP053Rj4AAAAA5DnpPmArJ7uF+tQ9SO+ePkj7o77FoIM9SO+ePkj7o77FoIO95DnpPmArJ7uF+tS9BZILP053Rj7DAvejKnZnPzDvMT0AAAAAbl07P8YTH745wQE+vgfoPgo59L6+YqA9vgfoPgo59L6+YqC9bl07P8YTH745wQG+KnZnPzDvMT0OfRaknr6cP4MhWr4AAAAAKK91P3g3xL6RTxs+NPkHP3ydKL+H+b89NPkHP3ydKL+H+b+9KK91P3g3xL6RTxu+nr6cP4MhWr7QIDSk4si8P7giEb8AAAAAajOPP6fnK788Fzc+oOMKP+03V78IUOI9oOMKP+03V78IUOK9ajOPP6fnK788Fze+4si8P7giEb/cWFSkAADQPwAAgL8AAAAAq7iYPwAAgL9jCVU+VB39PgAAgL/1qQM+VB39PgAAgL/1qQO+q7iYPwAAgL9jCVW+AADQPwAAgL8AFHekAAD/f/9//7+bYP9/Ep1CkyLK/3+/VgOx//8iSj+pA7EAAJvg7GJCkwAA/3//f/+/DR0NnQB4YLKPY1mIiJm1lGm+rG2bVLKpq+1pPhyf5atZCI/jvWFkjw0dDZ0AeGCyEzITskhm/avaZ4OPI5R3lBGzLV91S2yjLN8SM/2Q0KWED9nnT1xljRMyE7JIZv2rk0STxBhPz6pSbYyVDI33kjinvFLHO5eeu9I4Jyx6xKCNFVLtSFh0i5NEk8QYT8+q3lfe1yIzcq7rc3GaWYSAkOqZP0fxLaOcPsfqGUpiZ6ZxGuvzdFY9id5X3tciM3Ku6G/n7xMSGLirexeewHp2kcyJ1TvtIkic1LvMCeVOQ60YHqv7iFdzhuhv5+8TEhi4FpDn7xMS5sdThBee3HLFlDJ21Ts+GZScKkTMCUBBybTm4av7mFyvghaQ5+8TEubHIKje1yIzjNETjHGa+mztlhRmP0d+EOacwDjqGZU7dLuN5evzXaBegiCo3tciM4zRa7uTxBhPL9WskoyV4Gjfl8ZYvFL4EI2YQy04J+A++L5x6lLtt6KAh2u7k8QYTy/V680TskhmAdQkmIOPJ2aOl+1MLV++uWK50iASM1FIv7168Nnn7qH6i+vNE7JIZgHU8eINnQB4nc1vnFmIUWT/lZVBrG2wsaO1UxJpPvhRXbil94/jUp5xj/HiDZ0AeJ3N////f/9//79jn/9/7GJCk9w1/38/qQOxAAAiSr9WA7H//5vgEp1Ck////3//f/+/")
+}]
+
+[node name="SlashCard" type="Node3D" unique_id=626376992]
+script = ExtResource("1_script")
+wipe_curve = SubResource("Curve_wipe")
+fill_curve = SubResource("Curve_fill")
+
+[node name="Card" type="MeshInstance3D" parent="." unique_id=1229523283]
+material_override = SubResource("SM_card")
+cast_shadow = 0
+mesh = SubResource("ArrayMesh_7uwp6")
+script = ExtResource("2_mesh_script")
+arc_degrees = 180.0
+belly = 0.625
+start_width = 0.085
+taper = 1.75
+flatness = 0.35
+arc_segments = 11
+profile_segments = 5
