@@ -70,7 +70,8 @@ y despues no lo vuelve a tocar. El shader se encarga solo.
 
 | Destino | Material | Que recibe |
 |---|---|---|
-| Cielo | `visual/sky/world_sky_material.tres` | 4 zonas del domo x2 + nubes x2 + estrellas |
+| Cielo (domo) | `visual/sky/world_sky_material.tres` | 4 zonas del domo x2 + nubes x2 + estrellas |
+| Cielo (panorama) | el `sky_material` del Environment, si es `campo_sky.gdshader` | `living_sky_panorama` y `dead_sky_panorama` del tuning |
 | Mar | `visual/water_toon_material.tres` | 4 capas de agua x2 |
 | Cesped | los que se listen en `grass_materials` | 2 extremos del degradado x2 |
 | Cesped por zonas | los que se listen en `grass_new_materials` | 3 zonas x (base + oscuro + punta) x2 |
@@ -128,12 +129,26 @@ Cambiar un color ahi cambia los dos mundos en todas las escenas que tengan el no
 ## Excepciones a proposito
 
 > [!note] El cielo del campo vira con DOS panoramas, no con el domo procedural
-> `stylized_scene_3` usa un panorama equirectangular del pack AllSky, no
-> `world_sky_material.tres`. `PanoramaSkyMaterial` tiene una sola textura, asi que ahi el cielo solo
-> podia cambiar de golpe. `world/stylized_3/campo_sky.gdshader` muestrea DOS panoramas —
-> `sky_preset` y `sky_preset_dead` del panel — y los cruza con `world_blend`. El motivo de fondo es
-> el mismo que explica esta nota: el cielo se dibuja al infinito y no tiene posicion contra la que
-> medir el frente, asi que vira por tiempo.
+> `stylized_scene_3` usa un panorama equirectangular, no `world_sky_material.tres`.
+> `PanoramaSkyMaterial` tiene una sola textura, asi que ahi el cielo solo podia cambiar de golpe.
+> `world/stylized_3/campo_sky.gdshader` muestrea DOS panoramas y los cruza con `world_blend`. El
+> motivo de fondo es el mismo que explica esta nota: el cielo se dibuja al infinito y no tiene
+> posicion contra la que medir el frente, asi que vira por tiempo.
+
+> [!important] El panorama se elige en el tuning, y acepta CUALQUIER textura
+> Las dos texturas salen de `living_sky_panorama` / `dead_sky_panorama` (grupo *Panorama del cielo*
+> de `WorldVisualTuning`), como el resto de la paleta. Son `Texture2D` sueltos: sirve cualquier
+> equirectangular, venga del pack AllSky o de afuera.
+>
+> Los enums `sky_preset` / `sky_preset_dead` del panel `Controls` quedan **inertes** cuando el
+> tuning declara un `living_sky_panorama` — mismo gate que ya cedia los colores y el sol, por la
+> misma razon: el panel escribe al mover un slider y `WorldVisual` reescribe en cada viraje, asi
+> que sin el gate el enum parecia andar y despues perdia contra el primer cambio de mundo. Era
+> exactamente por que el cielo "no se dejaba cambiar".
+>
+> Con el tuning vacio el cielo vuelve a ser del panel y de sus 10 presets, que es como venia. Es a
+> proposito: ceder el cielo por el solo hecho de que exista un `WorldVisual` dejaria negras a las
+> escenas que tienen el nodo pero no declaran panorama.
 
 > [!warning] El disco del sol del cielo NO vira
 > `world_sky.gdshader` dibuja un sol propio a partir de `LIGHT0_DIRECTION`, y **no** lee
@@ -155,7 +170,7 @@ Cambiar un color ahi cambia los dos mundos en todas las escenas que tengan el no
 | `world/stylized/stylized_scene_3.tscn` | Si | `world/stylized_3/campo_world_visual_tuning.tres` |
 | Resto de las escenas | No | — |
 
-> [!important] El color del campo se toca en el tuning, NO en el panel
+> [!important] El color del campo (y su cielo) se toca en el tuning, NO en el panel
 > El panel `Campo/ControlsCombinado` conserva la **forma** — tamaño de manchon, umbrales, escalones
 > de sombra, donde arranca la punta, tramado — pero sus knobs de **color** quedan inertes cuando la
 > escena tiene un `WorldVisual`, igual que los del sol. Los 18 colores del campo (9 por mundo) viven

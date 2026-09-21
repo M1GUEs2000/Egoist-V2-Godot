@@ -51,17 +51,36 @@ const BLEND_GLOBAL := &"world_blend"
 ## Se busca entre los hijos DIRECTOS de la raiz de la escena, que es donde WorldVisual espera vivir
 ## (al lado del WorldEnvironment y del Sol, los dos nodos que el resuelve como hermanos).
 static func exists_in(node: Node) -> bool:
+	return find_in(node) != null
+
+## True si el WorldVisual de la escena ademas se hizo cargo del PANORAMA del cielo, o sea si su
+## tuning declara un `living_sky_panorama`.
+##
+## Es una pregunta aparte de [method exists_in] porque el cielo se cede a medias a proposito: el
+## nodo puede estar pintando luz, niebla y cesped y aun asi dejarle el cielo al panel. Si el gate
+## fuera el nodo entero, una escena con WorldVisual y el panorama vacio se quedaria sin cielo
+## (negro) en vez de caer al preset del panel, que es el comportamiento que ya tenia.
+static func owns_sky_in(node: Node) -> bool:
+	var world_visual: WorldVisual = find_in(node)
+	return (world_visual != null
+			and world_visual.tuning != null
+			and world_visual.tuning.living_sky_panorama != null)
+
+## El WorldVisual de la escena de `node`, o null. Se busca entre los hijos DIRECTOS de la raiz,
+## que es donde espera vivir (al lado del WorldEnvironment y del Sol, los dos nodos que el
+## resuelve como hermanos).
+static func find_in(node: Node) -> WorldVisual:
 	if node == null or not node.is_inside_tree():
-		return false
+		return null
 	var root: Node = node.owner if node.owner != null else node.get_tree().edited_scene_root
 	if root == null:
 		root = node.get_tree().current_scene
 	if root == null:
-		return false
+		return null
 	for child: Node in root.get_children():
 		if child is WorldVisual:
-			return true
-	return false
+			return child as WorldVisual
+	return null
 
 ## Paleta completa de los dos mundos. Fuente unica: si un color se ve mal, se cambia aca, no en
 ## los materiales.
@@ -221,6 +240,17 @@ func _push_palettes() -> void:
 	if tuning == null:
 		return
 	if _sky_material != null:
+		# Los panoramas del cielo de dos texturas (world/stylized_3/campo_sky.gdshader). Se empujan
+		# SOLO si el tuning los declara: escribir null aca no es inocuo, deja el cielo en negro y le
+		# pisa al panel `Controls` el preset que habia elegido. Vacio = el cielo sigue siendo suyo.
+		if tuning.living_sky_panorama != null:
+			_sky_material.set_shader_parameter(&"panorama_living", tuning.living_sky_panorama)
+			# El muerto cae al vivo si esta vacio, por el mismo motivo: un cielo negro de golpe al
+			# virar se lee como un bug, no como un mundo.
+			var dead_panorama: Texture2D = tuning.dead_sky_panorama
+			if dead_panorama == null:
+				dead_panorama = tuning.living_sky_panorama
+			_sky_material.set_shader_parameter(&"panorama_dead", dead_panorama)
 		_sky_material.set_shader_parameter(&"living_sky_top", tuning.living_sky_top)
 		_sky_material.set_shader_parameter(&"living_sky_horizon", tuning.living_sky_horizon)
 		_sky_material.set_shader_parameter(&"living_ground_horizon", tuning.living_ground_horizon)

@@ -1,9 +1,13 @@
 [gd_resource type="Resource" script_class="WorldVisualTuning" format=3 uid="uid://dpsd7sx51a7ms"]
 
+[ext_resource type="Texture2D" uid="uid://c5amvkhq1hxc3" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Deep Dusk Equirect.png" id="1_fdx5v"]
 [ext_resource type="Script" uid="uid://brv8rbt3fwed4" path="res://data/world_visual_tuning.gd" id="1_tuning"]
+[ext_resource type="Texture2D" uid="uid://bj1acr77c7g1t" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/AllSky_Overcast4_Low.png" id="2_kude5"]
 
 [resource]
 script = ExtResource("1_tuning")
+living_sky_panorama = ExtResource("2_kude5")
+dead_sky_panorama = ExtResource("1_fdx5v")
 living_ambient = Color(0.06396765, 0.17048374, 0.12652814, 1)
 living_fog = Color(0.32070833, 0.46722597, 0.49420977, 1)
 living_sun_color = Color(0.9845337, 0.8962908, 0.850622, 1)

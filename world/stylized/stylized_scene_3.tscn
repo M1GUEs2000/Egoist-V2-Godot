@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://c3trlb8xbdll2"]
 
-[ext_resource type="Texture2D" uid="uid://cm2lijjdc04a7" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Epic_BlueSunset_EquiRect_flat.png" id="1_acn1t"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="1_rig"]
 [ext_resource type="Shader" uid="uid://bavgx8ow7lheu" path="res://world/stylized_3/campo_sky.gdshader" id="1_rn603"]
-[ext_resource type="Texture2D" uid="uid://nb1g14edm1vc" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Cartoon Base NightSky Equirect.png" id="2_5is4j"]
+[ext_resource type="Texture2D" uid="uid://c5amvkhq1hxc3" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Deep Dusk Equirect.png" id="2_3odw8"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="2_camtuning"]
+[ext_resource type="Texture2D" uid="uid://bj1acr77c7g1t" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/AllSky_Overcast4_Low.png" id="3_ngg6v"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
 [ext_resource type="Script" uid="uid://csoo25a6nbrli" path="res://world/stylized/stylized_controls.gd" id="4_controls"]
@@ -13,8 +13,6 @@
 [ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="7_8pf5j"]
 [ext_resource type="Material" uid="uid://cawt44f1di6gb" path="res://world/stylized_2/baseline/stylized_grass_material.tres" id="7_h5vdf"]
 [ext_resource type="Script" uid="uid://brv8rbt3fwed4" path="res://data/world_visual_tuning.gd" id="8_3nq48"]
-[ext_resource type="Script" uid="uid://dtdjcbbq5svxk" path="res://player/player.gd" id="8_ngg6v"]
-[ext_resource type="Resource" uid="uid://bkryybe060oiv" path="res://data/player_tuning.tres" id="9_n541j"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
@@ -35,10 +33,7 @@
 [ext_resource type="Script" uid="uid://cyquri6wwg0b7" path="res://world/stylized_3/enemigos_sembrador.gd" id="59_j1hbp"]
 [ext_resource type="Script" uid="uid://be68d2dveu3ko" path="res://world/ecosystem/ecosystem_world.gd" id="60_j1hbp"]
 [ext_resource type="Resource" path="res://data/ecosystem_tuning.tres" id="61_4ty4q"]
-[ext_resource type="Script" uid="uid://6lxu6ob4jhq4" path="res://enemies/grounded_enemy.gd" id="61_7v11j"]
 [ext_resource type="Material" uid="uid://ce87sqggf0480" path="res://world/stylized_3/arboles_anime/arbusto_corteza.tres" id="62_oywt5"]
-[ext_resource type="Script" uid="uid://dqbvuwx3ik41w" path="res://world/blocks/traversal_block.gd" id="66_vcr5g"]
-[ext_resource type="Resource" uid="uid://dx62a8crs57t2" path="res://data/traversal_block_tuning.tres" id="67_t2kuy"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
 [ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
 [ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
@@ -80,8 +75,8 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fmdk8"]
 shader = ExtResource("1_rn603")
-shader_parameter/panorama_living = ExtResource("1_acn1t")
-shader_parameter/panorama_dead = ExtResource("2_5is4j")
+shader_parameter/panorama_living = ExtResource("3_ngg6v")
+shader_parameter/panorama_dead = ExtResource("2_3odw8")
 shader_parameter/energy = 1.0
 
 [sub_resource type="Sky" id="Sky_sky"]
@@ -152,14 +147,11 @@ far = 400.0
 [node name="OcclusionFade" type="Node" parent="CameraRig" unique_id=2107358604]
 script = ExtResource("4_34c5r")
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
+[node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
-floor_snap_length = 0.6
-script = ExtResource("8_ngg6v")
-tuning = ExtResource("9_n541j")
 
 [node name="Controls" type="Node" parent="." unique_id=822280822 node_paths=PackedStringArray("sun")]
 script = ExtResource("4_controls")
@@ -442,40 +434,29 @@ transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -21.11842, -41.44
 [node name="SoulGothicFreeSample0014" type="MeshInstance3D" parent="Cosas" unique_id=1828645083]
 transform = Transform3D(19.215626, 0, 19.215626, 0, 27.175, 0, -19.215626, 0, 19.215626, 147.41908, 0, 333.01233)
 
-[node name="AggressiveEnemyA" type="CharacterBody3D" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
+[node name="AggressiveEnemyA" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
 transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 101.589165, 37.088207, 210.12152)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
-script = ExtResource("61_7v11j")
-allowed_state_flags = 32762
-passive_remembers_attackers = true
-evade_chance = 0.81
-evade_reaction_time = 0.1
-evade_cooldown = 1.0
-evade_distance = 5.0
-evade_duration = 0.3
-evade_range = 6.0
-alert_radius = 20.0
-armored = true
-armor_hits_to_break = 10
 parry_tuning = ExtResource("52_joaf7")
-airborne_gravity = -15.0
 
 [node name="WorldVisual" type="Node" parent="." unique_id=1682628352]
 script = ExtResource("51_lhopp")
 tuning = ExtResource("52_0246r")
 grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
 
-[node name="TraversalBlock" type="Node3D" parent="." unique_id=441635832 instance=ExtResource("55_ulmm2")]
+[node name="TraversalBlock" parent="." unique_id=441635832 instance=ExtResource("55_ulmm2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.60513, 1.238875, 33.696747)
-script = ExtResource("66_vcr5g")
-tuning = ExtResource("67_t2kuy")
 enable_world_switch = true
 world_switch_max_radius = 500.0
-boost_existing_bump_momentum = true
 
 [node name="MuroPrueba" type="Node3D" parent="." unique_id=1934153364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.569103, 1.8589425, -6.924616)
+script = ExtResource("54_0246r")
+data = ExtResource("55_0246r")
+
+[node name="MuroPrueba2" type="Node3D" parent="." unique_id=2043994800]
+transform = Transform3D(1, 0, 0, 0, -1, -8.742278e-08, 0, 8.742278e-08, -1, 8.02874, 9.83875, 27.018787)
 script = ExtResource("54_0246r")
 data = ExtResource("55_0246r")
 

@@ -49,6 +49,23 @@ class_name WorldVisualTuning extends Resource
 ## Color de las nubes en el mundo muerto.
 @export var dead_cloud := Color(0.35, 0.18, 0.42)
 
+@export_group("Panorama del cielo")
+## El panorama equirectangular del mundo VIVO. Solo lo lee el cielo de dos texturas
+## (world/stylized_3/campo_sky.gdshader), que es el que usan las escenas stylized; el domo
+## procedural (visual/sky/world_sky.gdshader) ignora esto y se pinta con los colores de arriba.
+##
+## Es un Texture2D suelto, no un preset: cualquier equirectangular sirve, venga del pack AllSky o
+## de afuera. Dejarlo vacio devuelve el cielo al panel `Controls`, que lo elige de su enum de 10.
+@export var living_sky_panorama: Texture2D
+## El panorama del mundo MUERTO. El cielo no puede virar por barrido como el cesped -- se dibuja al
+## infinito y no tiene posicion contra la que medir el frente -- asi que los dos panoramas se
+## cruzan por tiempo con `world_blend`, el mismo numero que mueve el resto de esta paleta.
+##
+## Vacio con `living_sky_panorama` lleno = el mundo muerto reusa el vivo. Es a proposito: la
+## textura faltante pintaria el cielo de NEGRO justo al virar, que se lee como un bug y no como un
+## mundo.
+@export var dead_sky_panorama: Texture2D
+
 @export_group("Estrellas")
 ## Color de las estrellas. No tiene par vivo/muerto porque las estrellas ya escalan con el blend
 ## dentro del shader: valen cero en el mundo vivo y se llenan en el muerto.

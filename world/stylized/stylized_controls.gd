@@ -857,6 +857,10 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 		_apply_sky()
 ## Cual de los 10 panoramas de AllSky Free se usa. Son equirectangulares, o sea una sola textura que
 ## envuelve la esfera entera; no hay cubemaps que cargar.
+##
+## INERTE si el WorldVisual de la escena declara su propio `living_sky_panorama`: ahi el cielo se
+## elige en el tuning (`world/stylized_3/campo_world_visual_tuning.tres`, grupo *Panorama del
+## cielo*), que acepta cualquier textura y no solo estas 10.
 @export_enum(
 		"Dia Cielo Azul",
 		"Nublado",
@@ -875,6 +879,8 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 ## infinito y no tiene posicion contra la que medir el frente -- asi que los dos panoramas se cruzan
 ## por tiempo, con el mismo `world_blend` que publica WorldVisual. Sin WorldVisual en la escena el
 ## global queda en 0 y se ve siempre el panorama vivo.
+##
+## INERTE por el mismo motivo que `sky_preset` cuando el WorldVisual declara los suyos.
 @export_enum(
 		"Dia Cielo Azul",
 		"Nublado",
@@ -1043,11 +1049,17 @@ func _apply_sky() -> void:
 			sky_shader = ShaderMaterial.new()
 			sky_shader.shader = CAMPO_SKY_SHADER
 			environment.sky.sky_material = sky_shader
-		sky_shader.set_shader_parameter(&"panorama_living", texture)
-		# El muerto cae al vivo si no se pudo cargar: con la textura vacia el cielo se iria a NEGRO
-		# justo al virar, que se lee como un bug y no como un mundo.
-		var dead_texture: Texture2D = _load_panorama(sky_preset_dead)
-		sky_shader.set_shader_parameter(&"panorama_dead", dead_texture if dead_texture != null else texture)
+		# Los DOS panoramas se ceden enteros cuando el WorldVisual de la escena declara los suyos:
+		# el es el que reescribe la paleta en cada viraje, asi que si los dos escriben gana el, y
+		# estos dos enums parecerian andar en el editor para despues perder contra el primer cambio
+		# de mundo. Mismo gate que ya usan los knobs de color y de sol. Con el tuning vacio el cielo
+		# sigue siendo de este panel, que es como venia.
+		if not WorldVisual.owns_sky_in(self):
+			sky_shader.set_shader_parameter(&"panorama_living", texture)
+			# El muerto cae al vivo si no se pudo cargar: con la textura vacia el cielo se iria a
+			# NEGRO justo al virar, que se lee como un bug y no como un mundo.
+			var dead_texture: Texture2D = _load_panorama(sky_preset_dead)
+			sky_shader.set_shader_parameter(&"panorama_dead", dead_texture if dead_texture != null else texture)
 		sky_shader.set_shader_parameter(&"energy", sky_energy)
 	elif _procedural_sky_material != null:
 		environment.sky.sky_material = _procedural_sky_material
