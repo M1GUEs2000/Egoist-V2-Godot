@@ -18017,6 +18017,7 @@ bones/64/rotation = Quaternion(-1.4901159e-08, -2.0430893e-08, -3.0444405e-16, 1
 bones/64/scale = Vector3(1, 1, 1)
 
 [node name="Mannequin" type="MeshInstance3D" parent="Visual/UAL2_Standard/Armature/Skeleton3D" unique_id=1980411043]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.09472692)
 mesh = ExtResource("40_egmesh")
 skin = SubResource("Skin_svoqb")
 skeleton = NodePath("..")

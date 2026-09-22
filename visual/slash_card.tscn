@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bpt6l8i3nw3f0" path="res://visual/slash_card.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://cn1wie4pilkaf" path="res://visual/slash_card_mesh.gd" id="2_mesh_script"]
-[ext_resource type="Shader" path="res://visual/vfx_slash_card.gdshader" id="3_shader"]
+[ext_resource type="Shader" uid="uid://cpxtny7twmb4b" path="res://visual/vfx_slash_card.gdshader" id="3_shader"]
 
 [sub_resource type="Curve" id="Curve_wipe"]
 _limits = [-0.5, 1.5, 0.0, 1.0]
@@ -33,15 +33,15 @@ render_priority = 0
 shader = ExtResource("3_shader")
 shader_parameter/wipe_gradient = SubResource("GT_wipe")
 shader_parameter/wipe_window = 0.25
-shader_parameter/wipe_offset = 0.42
+shader_parameter/wipe_offset = 0.755
 shader_parameter/reversed = true
 shader_parameter/band_fill = 0.22
 shader_parameter/teeth_count = 7.0
 shader_parameter/teeth_depth = 0.42
 shader_parameter/teeth_sharpness = 4.0
 shader_parameter/teeth_lean = 0.12
-shader_parameter/teeth_rake = 1.2
-shader_parameter/teeth_variation = 0.6
+shader_parameter/teeth_rake = 3.0
+shader_parameter/teeth_variation = 0.7790000370025
 shader_parameter/teeth_phase = 0.0
 shader_parameter/teeth_noise = SubResource("NT_teeth")
 shader_parameter/edge_softness = 0.025
