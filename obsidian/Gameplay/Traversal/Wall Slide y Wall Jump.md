@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E2
+system_status: E4
 hito: H1
 ---
 
@@ -310,6 +310,24 @@ Ahi se queda agarrado y puede recorrer el filo con el stick (shimmy). No aplica 
 monta solo la plataforma: para subir encima hay que **saltar**, y el **dash** devuelve a la cuerda.
 Ver [[Ledge Grab]].
 
+### Con el filo ABAJO, el columpio es el espejo
+
+Si al engancharlo el filo queda **por debajo de los pies**, el arco se invierte: en vez de pasar por
+debajo del punto y subir del otro lado, pasas **por encima** y bajas del otro lado. Todo lo que
+depende de la altura se da vuelta junto:
+
+| | Filo arriba | Filo abajo (espejo) |
+|---|---|---|
+| Donde la cuerda sostiene la rapidez | Por debajo del punto | Por encima del punto |
+| Donde se abre la caida y el arco se drena | Pasada la altura del punto, hacia arriba | Pasada la altura del punto, hacia abajo |
+| Cruce de la vertical que suelta | Por encima del punto | Por debajo del punto |
+| Como termina | Agarrado al filo (0,5 m de la pose colgada, o las manos tocan un borde) | **Suelta**, nunca cuelga: seguis deslizando con el rumbo del arco |
+
+Nunca termina colgado porque al filo de abajo no se cuelga nadie — es la misma regla que el
+empujon desde el aire (ver [[Ledge Grab]]). Cuando el arco se queda sin rapidez, o el punto esta
+casi pegado, suelta en vez de agarrar. `_swing_inverted` se decide una vez al enganchar y no cambia
+durante el arco.
+
 La trepada que empieza desde el aire es otro estado, no reemplaza el columpio de pared.
 Su salto con contacto de muro tampoco suelta: entra en `LEDGE_JUMP` y conserva el ancla.
 
@@ -348,12 +366,12 @@ Chequeos de regresion: `world/wall_slide_probe.tscn` (cae pegado a una pared pid
 
 Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`.
 
-Estado **E2**: regresa de E3 por la pausa del rebote y el [[#Wall Bounce]] (2026-09-18) — el modulo
-cambio otra vez, asi que la aprobacion de feel del codigo anterior no se hereda. Antes habia
-regresado de E4 a E3 por el columpio al filo (2026-09-03). La base sigue aprobada por Tutupa jugando
-(2026-08-27 y 2026-08-17: rampa, rangos absolutos, angulo de arranque, freno hacia atras y rebote por
-rangos); lo que falta re-aprobar es el columpio, la pausa del wall jump y el [[#Wall Bounce]] entero
-(recorrido, distancia, inclinacion heredada y potencia).
+Estado **E4**: aprobado por Tutupa jugando (2026-09-23), incluido el columpio con su espejo con el
+filo abajo. La base ya estaba aprobada (2026-08-27 y 2026-08-17: rampa, rangos absolutos, angulo de
+arranque, freno hacia atras y rebote por rangos).
+
+`tools/check_ledge_swing_below.gd` (por MCP con el juego entero) verifica el espejo: sube, cruza por
+encima del punto, baja del otro lado y suelta sin colgarse.
 
 ## Relacionado
 

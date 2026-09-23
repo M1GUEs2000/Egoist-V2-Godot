@@ -164,6 +164,21 @@ func run(player: Player) -> Dictionary:
 		player.arm_grab.tick(1.0 / 60.0)
 	if player.arm_grab.is_grabbing() or player.global_position.y < anchor.y:
 		failures.append("Saltar agarrado al filo no termina sobre la plataforma.")
+	# Stick a un costado o hacia atras: saltar suelta el filo y rebota contra la pared hacia alla.
+	for action: String in ["move_right", "move_left", "move_down"]:
+		_reset(player, ledge, ledge.hang_position(tuning) + Vector3.DOWN * 0.49)
+		player.arm_grab.tick(1.0 / 60.0)
+		Input.action_press(action)
+		var aim := player.locomotion.camera_relative(player.locomotion.read_move_input())
+		player.arm_grab.try_jump_from_grab()
+		Input.action_release(action)
+		var launch := Vector3(player.bump_velocity.x, 0.0, player.bump_velocity.z)
+		if player.arm_grab.is_grabbing() or launch.length() < 0.5 \
+				or launch.normalized().dot(Vector3(aim.x, 0.0, aim.z).normalized()) < 0.9 \
+				or player.vertical_velocity <= 0.0:
+			failures.append("Saltar agarrado al filo con %s no rebota hacia esa direccion." % action)
+		player.set_momentum(Vector3.ZERO)
+		player.vertical_velocity = 0.0
 	# Un impulso fuerte no atraviesa la pared y debe completar el borde cercano.
 	tuning.ledge_pull_impulse = 30.0
 	_reset(player, ledge, start)

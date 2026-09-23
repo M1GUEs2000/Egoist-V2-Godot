@@ -849,6 +849,23 @@ func _push_toward_ledge(ledge: LedgeProbe) -> bool:
 	_player.air_state = Player.AirState.AIRBORNE
 	return true
 
+## Saltar agarrado al filo. Sin stick, o con el stick hacia el filo, se sube (la trepada decide si
+## entra o si es el intento). Hacia un costado o hacia atras, suelta el filo y rebota contra la
+## pared HACIA DONDE APUNTA EL STICK, sin cuerda. Sin pared contra la que apoyarse no hay rebote: el
+## salto se consume y seguis agarrado.
+func _jump_from_ledge_hold() -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	var input := _player.locomotion.read_move_input()
+	var aim := _player.locomotion.camera_relative(input)
+	if not _player.locomotion.has_move_input(input) or _ledge.wants_climb(aim, tuning):
+		_start_ledge_climb()
+		return
+	var normal := _ledge_contact_normal()
+	if normal == Vector3.ZERO:
+		return
+	release()
+	_player.wall_slide.launch_from_support(normal, aim, tuning.ledge_wall_jump_power_percent)
+
 ## Trepada corta al final del recorrido. Sigue bajo la misma autoridad total para que gravedad,
 ## locomocion y wall slide no peleen el desplazamiento; la cuerda se retrae hasta soltar arriba.
 func _start_ledge_climb() -> void:
@@ -885,8 +902,8 @@ func _can_climb() -> bool:
 ## cuelgue exacto de donde salio, con el shimmy disponible otra vez.
 func _tick_ledge_climb_blocked() -> void:
 	var weight := clampf(_ledge_climb_elapsed / _ledge_climb_duration, 0.0, 1.0)
-	var target := _ledge_climb_from + Vector3.UP * (_player.arm.tuning.ledge_climb_blocked_rise
-			* sin(weight * PI))
+	var rise: float = _player.arm.tuning.ledge_climb_blocked_rise
+	var target: Vector3 = _ledge_climb_from + Vector3.UP * (rise * sin(weight * PI))
 	_move_ledge_body(target - _player.global_position)
 	if weight >= 1.0:
 		_move_ledge_body(_ledge_climb_from - _player.global_position)
@@ -1064,10 +1081,10 @@ func try_jump_from_grab() -> bool:
 		return true
 	if _mode == Mode.NONE or _exit == Exit.AUTO:
 		return false
-	# Agarrado al filo, saltar es SUBIR: es la unica forma de montar la plataforma. El salto de pared
-	# sujeto sigue siendo el de la cuerda, que es donde todavia estas colgando de algo.
+	# Agarrado al filo, el stick elige la salida del salto: sin input o hacia el filo SUBE; hacia un
+	# costado o hacia atras es un wall jump LIBRE hacia alla. El salto sujeto sigue siendo de la cuerda.
 	if is_holding_ledge():
-		_start_ledge_climb()
+		_jump_from_ledge_hold()
 		return true
 	if is_on_ledge():
 		var normal := _ledge_contact_normal()

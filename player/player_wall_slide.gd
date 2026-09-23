@@ -108,6 +108,11 @@ var _swing_ledge: LedgeProbe
 var _swing_center := Vector3.ZERO
 ## Piso de rapidez del columpio: lo que la cuerda sostiene mientras estés POR DEBAJO del filo.
 var _swing_speed := 0.0
+## El filo quedó POR DEBAJO tuyo al engancharlo: el columpio es el ESPEJO del de siempre. En vez de
+## pasar por debajo del punto y subir del otro lado, pasás por ENCIMA y bajás del otro lado. Se
+## invierte todo lo que depende de la altura (dónde sostiene la cuerda, dónde cuenta el cruce) y el
+## arco no termina colgado: al filo de abajo no se cuelga nadie (ver Ledge Grab).
+var _swing_inverted := false
 ## Eje del giro = normal del PLANO en el que vive el arco. Arranca siendo la normal de la pared (el
 ## arco raspa el muro), y el salto lo inclina hacia donde saltaste: ahí el columpio deja de ser
 ## plano contra la pared y pasa a ser un péndulo de verdad en el aire.
@@ -984,6 +989,7 @@ func start_ledge_swing(ledge: LedgeProbe) -> void:
 	_swing_ledge = ledge
 	_swing_center = ledge.anchor
 	_swing_axis = wall_normal  # el arco arranca EN el plano de la pared; el salto lo inclina
+	_swing_inverted = ledge.anchor.y < _body.global_position.y
 	_swing_free = false
 	_refresh_swing_side()
 	_swing_speed = lerpf(t.ledge_swing_speed_min, t.ledge_swing_speed_max, frac)
@@ -1011,25 +1017,30 @@ func _tick_ledge_swing() -> bool:
 		_swing_launch_speed = 0.0
 	var exclude: Array[RID] = [_body.get_rid()]
 	# ¿Hay filo justo donde llegarían las manos? Ese es el agarre: el punto NO es el que se apuntó,
-	# es donde el arco terminó dejándote sobre la cornisa.
-	if _body.global_position.distance_to(_swing_ledge.hang_position(tuning)) <= tuning.ledge_climb_capture_distance:
-		_finish_swing(_swing_ledge)
-		return true
-	var hands := _body.global_position + Vector3.UP * tuning.ledge_hang_drop
-	var reached := LedgeProbe.probe_at(_body.get_world_3d().direct_space_state, hands, wall_normal,
-			tuning, exclude)
-	if reached != null:
-		_finish_swing(reached)
-		return true
+	# es donde el arco terminó dejándote sobre la cornisa. El espejo no agarra: su filo esta abajo.
+	if not _swing_inverted:
+		if _body.global_position.distance_to(_swing_ledge.hang_position(tuning)) <= tuning.ledge_climb_capture_distance:
+			_finish_swing(_swing_ledge)
+			return true
+		var hands := _body.global_position + Vector3.UP * tuning.ledge_hang_drop
+		var reached := LedgeProbe.probe_at(_body.get_world_3d().direct_space_state, hands, wall_normal,
+				tuning, exclude)
+		if reached != null:
+			_finish_swing(reached)
+			return true
+	# "Del otro lado" del punto en altura: por encima en el columpio de siempre, por debajo en el
+	# espejo. Es el lado donde la cuerda ya no sostiene.
+	var height := _body.global_position.y - _swing_center.y
+	var past_point := height < 0.0 if _swing_inverted else height > 0.0
 	# Te pasaste POR ARRIBA del filo: cruzaste su vertical estando más alto que él. Ahí ya no colgás
 	# del punto, le estás pasando por encima, y no queda nada que te sostenga — la cuerda se suelta
-	# sola aunque sigas apretando y salís por la tangente que traías.
+	# sola aunque sigas apretando y salís por la tangente que traías. En el espejo es al revés:
+	# cruzar su vertical POR DEBAJO.
 	#
-	# La vertical se cruza DOS veces por vuelta, y la de abajo no cuenta a propósito: ese es el fondo
-	# del arco, justo el tramo donde la cuerda sí tira para arriba. Sin el `y >` el columpio se
-	# moriría en el primer medio arco.
-	if _body.global_position.y > _swing_center.y \
-			and _horizontal_offset().dot(_swing_side) < -tuning.ledge_swing_release_margin:
+	# La vertical se cruza DOS veces por vuelta, y la del lado de la cuerda no cuenta a propósito:
+	# es el fondo del arco (o la cima, en el espejo), justo el tramo donde la cuerda sí sostiene. Sin
+	# esa condición el columpio se moriría en el primer medio arco.
+	if past_point and _horizontal_offset().dot(_swing_side) < -tuning.ledge_swing_release_margin:
 		release_ledge_swing()
 		# true = el slide ya no entrega velocidad este frame: la soltada le pasó el vuelo al cuerpo.
 		return true
@@ -1047,7 +1058,7 @@ func _tick_ledge_swing() -> bool:
 	if not _swing_free and not _has_swing_wall():
 		release_ledge_swing()
 		return true
-	if not _swing_free and _body.global_position.y < _swing_center.y:
+	if not _swing_free and not past_point:
 		# Con pared, la cuerda SOSTIENE: la rapidez no baja del piso, así que la vuelta no se muere
 		# a mitad de camino y podés recorrer todo lo que el muro dé.
 		_slide_speed = maxf(_slide_speed, _swing_speed)
@@ -1059,7 +1070,10 @@ func _tick_ledge_swing() -> bool:
 	var radial := _body.global_position - _swing_center
 	radial -= _swing_axis * radial.dot(_swing_axis)  # el giro vive en el plano del eje
 	if _slide_speed < 0.5 or radial.length_squared() < 0.04:
-		_finish_swing(_swing_ledge)  # sin vuelo (o encima del eje): el viaje recto de siempre
+		if _swing_inverted:
+			release_ledge_swing()  # el espejo se apaga soltando: del filo de abajo no se cuelga
+		else:
+			_finish_swing(_swing_ledge)  # sin vuelo (o encima del eje): el viaje recto de siempre
 		return true
 	var tangent := _swing_axis.cross(radial.normalized())
 	if tangent.dot(_slide_direction) < 0.0:
@@ -1124,6 +1138,7 @@ func _clear_swing() -> void:
 	_swing_axis = Vector3.ZERO
 	_swing_side = Vector3.ZERO
 	_swing_speed = 0.0
+	_swing_inverted = false
 	_swing_free = false
 	_swing_hold_until = -999.0
 	_swing_launch_speed = 0.0

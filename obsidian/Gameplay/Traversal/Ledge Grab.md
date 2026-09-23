@@ -216,15 +216,18 @@ que valga nada.
 |---|---|
 | Stick lateral | Recorre el borde (shimmy). |
 | Stick hacia la pared o hacia afuera | **Nada.** |
-| Saltar | Monta la plataforma (`LEDGE_CLIMB`). |
+| Saltar sin stick, o con el stick hacia el filo | Monta la plataforma (`LEDGE_CLIMB`). |
+| Saltar con el stick a un costado o hacia atras | Suelta el filo y hace un **wall jump libre** hacia donde apunta el stick. Sin pared de apoyo, el salto se consume y seguis agarrado. |
 | Dash | Vuelve a la cuerda (`LEDGE_ROPE`), sin soltar el agarre. |
 
 El stick ya esta ocupado recorriendo el filo, y todo shimmy tiene algo de componente hacia la pared:
 leerla montaba o descolgaba sin que nadie lo pidiera. Con la subida y la bajada en botones, agarrarse
 **ya es estar agarrado** — no hay un estado intermedio esperando que el stick vuelva a neutral.
 
-Saltar agarrado al filo es **subir**, no el salto de pared: el salto perpendicular sujeto
-(`ledge_wall_jump_power_percent`) pertenece a la cuerda, que es donde todavia colgas de algo.
+Saltar agarrado al filo **sube** si el stick esta quieto o apunta al filo (`wants_climb`, con
+`ledge_climb_input_threshold`). Si apunta a un costado o hacia atras es un **wall jump libre** en esa
+direccion: suelta el filo, no queda cuerda, y usa la potencia de `ledge_wall_jump_power_percent`.
+El salto perpendicular **sujeto** sigue perteneciendo a la cuerda, que es donde todavia colgas de algo.
 
 ### Sin lugar arriba, se INTENTA
 
@@ -320,6 +323,10 @@ jalones no acumula infinito.
 Un filo justo debajo de los pies no tiene distancia horizontal para el jalon: entra en el
 agarre con cuerda.
 
+Deslizando una pared no hay jalon: el filo de abajo arma el **columpio espejo** — pasas por encima
+del punto, bajas del otro lado y suelta sin colgarte (ver
+[[Wall Slide y Wall Jump#Con el filo ABAJO, el columpio es el espejo]]).
+
 ## Estados
 
 `PlayerArmGrab.Mode` separa los movimientos mediante un `match`:
@@ -397,8 +404,8 @@ wall slide, soltada de L1, preservacion del jalon desde arriba y que con techo s
 al filo se levante y vuelva al cuelgue. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E4**: aprobado jugando, incluidos el encare del balanceo y el intento sin lugar (ver
-[[Metodologia V2]]).
+Estado **E4**: aprobado jugando, incluidos el encare del balanceo, el intento sin lugar y el wall
+jump direccional desde el filo (ver [[Metodologia V2]]).
 
 ## Relacionado
 
