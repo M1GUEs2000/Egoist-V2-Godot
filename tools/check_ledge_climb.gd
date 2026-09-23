@@ -38,7 +38,7 @@ func run(player: Player) -> Dictionary:
 	player.velocity = Vector3.ZERO
 	player.move_and_slide() # Refresca contacto de suelo despues de mover el fixture al aire.
 	player.air_state = Player.AirState.AIRBORNE
-	player.wall_slide.phase = PlayerWallSlide.Phase.RAMP
+	player.wall_slide.state = PlayerWallSlide.State.SLIDE
 	player.wall_slide.wall_normal = outward
 	player.wall_slide._begin_slide(ledge.tangent * 12.0)
 	player.arm.connect_ledge(ledge)
@@ -52,7 +52,7 @@ func run(player: Player) -> Dictionary:
 		failures.append("Saltar del columpio de wall slide solto la cuerda.")
 	player.wall_slide.cancel()
 	player.global_position = ledge.hang_position(tuning) + Vector3.DOWN * 0.49
-	player.wall_slide.phase = PlayerWallSlide.Phase.RAMP
+	player.wall_slide.state = PlayerWallSlide.State.SLIDE
 	player.wall_slide.wall_normal = outward
 	player.wall_slide._begin_slide(ledge.tangent * 12.0)
 	player.arm.connect_ledge(ledge)

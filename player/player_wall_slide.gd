@@ -1,32 +1,60 @@
 class_name PlayerWallSlide extends Node
 ## Deslizamiento de pared por momentum: requiere input hacia la pared y contacto real.
 
-## Las fases del slide, mutuamente excluyentes. Antes vivian como tres booleanos sueltos
-## (`is_sliding`, `_falling`, `is_impulsing`) que en la practica solo formaban estas cuatro
-## combinaciones de las ocho que el tipo permitia: el enum vuelve imposibles las otras cuatro
-## (impulsar sin enganche, caer sin enganche) y junta las transiciones en un puñado de lugares
-## en vez de tres flags mutando por separado en media docena de funciones.
-enum Phase {
+## Emite en cada transición de `state`. Nadie depende de ella para funcionar: es el punto donde
+## engancharse para debug, animación o sonido sin tener que adivinar el estado desde afuera.
+signal state_changed(previous: State, next: State)
+
+## La máquina de estados del muro. UN solo estado a la vez, y cada uno dice quién mueve el cuerpo.
+## Antes el columpio y las pausas vivían como flags encima de las fases del slide (`_swing_ledge`,
+## `_swing_free`, `_pending_jump`...) y cada `if` reconstruía en qué estado estabas combinándolos;
+## eso permitía combinaciones imposibles (columpio con el carril capturado, enganchar un slide nuevo
+## a mitad de la pausa del rebote). Acá cada una es un estado con nombre y sus transiciones pasan
+## todas por `_change_state`.
+##
+##   NONE ──(pedido + pared)──▶ SLIDE ──(superficie + stick)──▶ IMPULSE
+##   SLIDE/IMPULSE ──(salto con pausa)──▶ JUMP_PAUSE ──(vence)──▶ NONE (rebote)
+##   NONE ──(Wall Bounce con pausa)──▶ JUMP_PAUSE
+##   SLIDE ──(L1 a un filo)──▶ SWING ──(salto)──▶ SWING_PAUSE ──(vence)──▶ SWING_FREE
+##   SWING ──(soltar con muro)──▶ SLIDE      SWING* ──(agarre / soltada)──▶ SLIDE / NONE
+##   cualquiera ──(piso, dash, perder el muro, cancel)──▶ NONE
+enum State {
 	NONE,  ## Sin enganche.
-	RAMP,  ## Fase 1: acelera hacia el techo y la pared SOSTIENE (la gravedad no corre).
-	FALLING,  ## Fase 2: toco el techo o freno; corre la gravedad y la rapidez se drena.
-	IMPULSING,  ## Carril Wall Impulse: manda entero y la rampa no interviene.
+	SLIDE,  ## Deslizando: la rampa y la caída (el sub-estado vive en `slide_phase`).
+	IMPULSE,  ## Carril Wall Impulse: manda entero y la rampa no interviene.
+	JUMP_PAUSE,  ## El rebote ya está resuelto y espera a que venza su pausa (ver `_pause_origin`).
+	SWING,  ## Columpio al filo APOYADO en el muro: la cuerda sostiene la rapidez.
+	SWING_PAUSE,  ## Pausa del salto del columpio: el arco resuelto pero congelado.
+	SWING_FREE,  ## Despegado por el salto: colgás solo de la cuerda, sin muro.
 }
 
-## Fase actual. Se lee desde afuera (animacion, camara, probes); las transiciones son de adentro.
-var phase := Phase.NONE
-## True en cualquier fase con enganche vivo. Sigue existiendo como propiedad porque medio proyecto
-## la lee (camara, sprint, Player, Brazo, probes) y su significado no cambio: solo cambio quien la
-## respalda. Es de SOLO LECTURA — para forzarla, mover `phase`.
+## Sub-estado de la RAPIDEZ mientras hay rampa que correr (SLIDE y los tres del columpio). Va aparte
+## de `state` porque es ortogonal: el columpio acelera y se drena con la misma rampa que el slide, y
+## duplicar cada estado del columpio en versión rampa/caída no diría nada nuevo.
+enum SlidePhase {
+	RAMP,  ## Fase 1: acelera hacia el techo y la pared SOSTIENE (la gravedad no corre).
+	FALLING,  ## Fase 2: tocó el techo o frenó; corre la gravedad y la rapidez se drena.
+}
+
+## Estado actual. Se lee desde afuera (animación, cámara, probes); las transiciones son de adentro y
+## pasan por `_change_state`. Los probes lo escriben directo para fingir un slide.
+var state := State.NONE
+var slide_phase := SlidePhase.RAMP
+## True con enganche vivo AL MURO. Medio proyecto la lee (cámara, sprint, Player, Brazo, probes). Es
+## de SOLO LECTURA — para forzarla, mover `state`.
 ##
-## EXCEPCIÓN: saltar del columpio te despega del muro, y ahí adentro la maquinaria sigue corriendo
-## (el arco vive en `phase`) pero hacia afuera ya NO estás deslizando: estás en el aire colgado de
-## una cuerda. Todo lo que consulta esto —cámara, sprint, animación, sangrado de momentum— tiene que
-## verte aéreo. Adentro de este script se pregunta por `phase` cuando lo que importa es si la
-## maquinaria está viva.
+## La pausa del rebote cuenta si salió de un slide (seguís pegado al muro esperando salir), no si
+## salió de un Wall Bounce (ahí nunca hubo slide). El columpio solo cuenta mientras se apoye en la
+## pared: saltando ya estás en el aire colgado de una cuerda, y todo lo que consulta esto —cámara,
+## sprint, animación, sangrado de momentum— tiene que verte aéreo.
 var is_sliding: bool:
 	get:
-		return phase != Phase.NONE and not _swing_free
+		match state:
+			State.SLIDE, State.IMPULSE, State.SWING:
+				return true
+			State.JUMP_PAUSE:
+				return _pause_origin != State.NONE
+		return false
 var wall_normal := Vector3.ZERO
 ## True cuando se cumplen TODAS las condiciones del enganche menos apretar el botón: pared válida,
 ## en el aire, empuje real contra ella y sin cooldown. Es lo que lee la animación — la pose contra
@@ -40,7 +68,8 @@ var contact_normal := Vector3.ZERO
 ## igual que `is_sliding`.
 var is_impulsing: bool:
 	get:
-		return phase == Phase.IMPULSING
+		return state == State.IMPULSE \
+				or (state == State.JUMP_PAUSE and _pause_origin == State.IMPULSE)
 ## True cuando el muro esta RINDIENDO DE MAS: impulsando por una superficie, o deslizando con el
 ## sprint puesto. Es la condicion que le agranda el alcance al Brazo y le acelera la cuerda (ver
 ## ArmTuning `wall_boost_bonus_percent`), y la que pinta de verde su volumen de debug.
@@ -61,7 +90,19 @@ var is_boosted: bool:
 ## cortar el slide por el entorno (ver update_after_move y el aterrizaje en Player).
 var is_ledge_swinging: bool:
 	get:
-		return _swing_ledge != null
+		return state == State.SWING or _is_swing_free
+
+## El columpio despegado del muro por el salto (en su pausa o ya volando). Ahí no se presiona contra
+## la pared, no se pide que haya pared y no hay piso de rapidez: lo único que sostiene es el eje.
+var _is_swing_free: bool:
+	get:
+		return state == State.SWING_PAUSE or state == State.SWING_FREE
+
+## True mientras la maquinaria del muro esté viva, se vea o no desde afuera como slide: incluye el
+## columpio despegado. Deja afuera la pausa del Wall Bounce, que nunca tuvo slide detrás.
+var _is_engaged: bool:
+	get:
+		return is_sliding or _is_swing_free
 
 ## Punto del que cuelga la cuerda mientras dura el columpio. Solo lectura: lo mira el tether del
 ## Brazo para dibujar de dónde estás sostenido (el arco no es un agarre, pero se ve como uno).
@@ -121,19 +162,20 @@ var _swing_axis := Vector3.ZERO
 ## punto es lo que suelta la cuerda sola: ahí dejaste de colgar del filo y le estás pasando por
 ## encima. Cruzar por debajo es el fondo del arco y no cuenta.
 var _swing_side := Vector3.ZERO
-## True cuando el arco ya NO se apoya en el muro: pasó a colgar solo de la cuerda. Lo prende el
-## salto. Mientras dure no se presiona contra la pared, no se pide que haya pared, y no hay piso de
-## rapidez — la única cosa que te sostiene es el eje.
-var _swing_free := false
-## Hasta cuándo el salto te deja clavado contra el muro, y con qué rapidez salís cuando termina. La
+## Datos de SWING_PAUSE: hasta cuándo dura, y con qué rapidez salís a SWING_FREE cuando vence. La
 ## rapidez se guarda aparte porque durante la pausa `_slide_speed` va a cero: es la única forma de
 ## que el arco no avance ni entregue velocidad sin apagar medio sistema.
 var _swing_hold_until := -999.0
 var _swing_launch_speed := 0.0
-## PAUSA del wall jump normal: hasta cuándo el cuerpo queda clavado al muro antes de salir, y el
-## rebote ya resuelto que lo espera. Mismo mecanismo que `_swing_hold_until`/`_swing_launch_speed`
-## en el columpio al filo: la velocidad se congela AL APRETAR y se aplica al vencer la pausa, así
-## lo que sale es exactamente lo que el salto decidió y no algo recalculado un instante más tarde.
+## Datos de JUMP_PAUSE: hasta cuándo el cuerpo queda clavado al muro antes de salir, y el rebote ya
+## resuelto que lo espera. Mismo mecanismo que SWING_PAUSE: la velocidad se congela AL APRETAR y se
+## aplica al vencer la pausa, así lo que sale es exactamente lo que el salto decidió y no algo
+## recalculado un instante más tarde.
+##
+## `_pause_origin` es el estado del que salió la pausa: NONE (Wall Bounce), SLIDE o IMPULSE. No se
+## vuelve a él —la pausa siempre termina en el rebote—, pero decide si mientras tanto seguís contando
+## como pegado al muro (`is_sliding`) y en el carril (`is_impulsing`).
+var _pause_origin := State.NONE
 var _jump_hold_until := -999.0
 var _pending_jump := Vector3.ZERO
 var _pending_jump_normal := Vector3.ZERO
@@ -164,76 +206,107 @@ func setup(body: Player) -> void:
 	_box_shape = body.get_node_or_null("WallSlideBox/CollisionShape3D") as CollisionShape3D
 	_build_arrow()
 
+## Única puerta de las transiciones. Lo que un estado deja al SALIR se limpia acá, así ningún camino
+## de salida puede olvidarse de bajar sus datos: salir del columpio (a donde sea) suelta la cuerda,
+## salir de la pausa descarta el rebote guardado. Lo que cada estado arma al ENTRAR lo hace quien lo
+## pide, porque depende de con qué se entra (el filo, el salto, la velocidad de llegada).
+func _change_state(next: State) -> void:
+	if next == state:
+		return
+	var previous := state
+	state = next
+	if _is_swing_state(previous) and not _is_swing_state(next):
+		_clear_swing()
+	if previous == State.JUMP_PAUSE:
+		_clear_pending_jump()
+	state_changed.emit(previous, next)
+
+static func _is_swing_state(value: State) -> bool:
+	return value == State.SWING or value == State.SWING_PAUSE or value == State.SWING_FREE
+
+## Tick del muro, antes del move. Cada estado tiene su tick y devuelve la velocidad horizontal que
+## le entrega al motor; la vertical la escriben ellos mismos en `vertical_velocity`.
 func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delta: float) -> Vector3:
 	if _body == null:
 		return horizontal_velocity
 	# El piso mata todo lo de pared, incluida una pausa a medio correr: aterrizar durante la espera
 	# no puede dejarte un rebote guardado que salga después.
 	if _body.is_on_floor():
-		if phase != Phase.NONE or _pending_jump != Vector3.ZERO:
+		if state != State.NONE:
 			cancel()
 		return horizontal_velocity
-	# La pausa del wall jump va ANTES que todo, y CORRE AUNQUE NO HAYA SLIDE: el rebote por contacto
-	# (tocar la pared y saltar, sin deslizar) deja `phase` en NONE, así que si esto viviera debajo
-	# del early-return de abajo ese rebote se quedaría guardado para siempre. Clavado al muro no
-	# corre nada del slide; solo se mantiene la presión contra la pared, o se pierde el contacto y
-	# el estado titila justo mientras el rebote espera.
-	if _tick_jump_pause():
-		if _pending_jump == Vector3.ZERO:
-			return horizontal_velocity  # la espera venció y el rebote ya salió
-		# El recorrido del Wall Bounce viaja por `velocity`, así que lo frena la geometría como a
-		# cualquier movimiento: raspar hacia una esquina no te mete dentro del mundo. La presión
-		# contra la pared sigue puesta, o el propio recorrido te despegaría del muro.
-		return Vector3(_pending_travel.x, 0.0, _pending_travel.z) \
-				- _pending_jump_normal * _body.tuning.wall_slide_press_speed
-	# `phase` y no `is_sliding`: saltando del columpio ya no contás como deslizando hacia afuera,
-	# pero el arco sigue vivo acá adentro y necesita su tick.
-	if phase == Phase.NONE:
-		return horizontal_velocity
+	match state:
+		State.NONE:
+			return horizontal_velocity
+		State.JUMP_PAUSE:
+			# La pausa no mira el lock de ignorar: la puso el propio salto y tiene que poder vencer.
+			return _tick_jump_pause(horizontal_velocity)
 	if World.now() < _ignore_until:
 		cancel()
 		return horizontal_velocity
+	match state:
+		State.SLIDE:
+			return _tick_slide(input_dir, delta)
+		State.IMPULSE:
+			return _tick_impulse(input_dir, delta)
+		_:
+			return _tick_swing(delta)
 
-	var t := _body.tuning
+## SLIDE: la rampa, la caída, el freno y el giro con el stick. Es también la única puerta al carril:
+## si la pared es una WallImpulseSurface y el stick da un rumbo, pasa a IMPULSE este mismo frame.
+func _tick_slide(input_dir: Vector3, delta: float) -> Vector3:
 	_update_wall_impulse(input_dir, wall_normal, delta)
-	# Wall Impulse es un carril aparte con su propio acelerador, techo y altura sostenida: cuando
-	# está activo manda entero y la rampa del slide no interviene. Antes se mezclaban por suma, y
-	# eso hacía que el carril compitiera contra el drenaje del slide en vez de reemplazarlo.
-	if is_impulsing:
-		var impulse_horizontal := _impulse_velocity
-		impulse_horizontal.y = 0.0
-		return impulse_horizontal - wall_normal * t.wall_slide_press_speed
-
+	if state == State.IMPULSE:
+		return _impulse_output()
 	_tick_ramp(delta)
 	_tick_fall(delta)
-	# Colgado de la cuerda el stick NO manda: el rumbo y la rapidez los decide el arco. Frenar le
-	# comería el vuelo, y peor, `_steer_direction` empieza reproyectando el rumbo contra el PLANO DE
-	# LA PARED — que después del salto es justo el plano al que el rumbo es perpendicular, así que lo
-	# aplastaba a casi nada. Durante la pausa del salto el tick vuelve temprano y no lo reescribe,
-	# así que ese destrozo se acumulaba y era lo que terminaba saliendo disparado.
-	if not is_ledge_swinging:
-		_tick_input_brake(input_dir, delta)
-		_steer_direction(input_dir, delta)
+	_tick_input_brake(input_dir, delta)
+	_steer_direction(input_dir, delta)
+	return _slide_output()
+
+## IMPULSE: Wall Impulse es un carril aparte con su propio acelerador, techo y altura sostenida:
+## manda entero y la rampa del slide no interviene. Antes se mezclaban por suma, y eso hacía que el
+## carril compitiera contra el drenaje del slide en vez de reemplazarlo.
+func _tick_impulse(input_dir: Vector3, delta: float) -> Vector3:
+	_update_wall_impulse(input_dir, wall_normal, delta)
+	return _impulse_output()
+
+func _impulse_output() -> Vector3:
+	var impulse_horizontal := _impulse_velocity
+	impulse_horizontal.y = 0.0
+	return impulse_horizontal - wall_normal * _body.tuning.wall_slide_press_speed
+
+## SWING / SWING_PAUSE / SWING_FREE: la rampa y la caída siguen corriendo (el arco acelera y se drena
+## con ellas), pero el stick NO manda: el rumbo y la rapidez los decide el arco. Frenar le comería el
+## vuelo, y peor, `_steer_direction` empieza reproyectando el rumbo contra el PLANO DE LA PARED — que
+## después del salto es justo el plano al que el rumbo es perpendicular, así que lo aplastaba a casi
+## nada. Tampoco se captura el carril: un columpio no se sube a un riel a mitad de arco.
+func _tick_swing(delta: float) -> Vector3:
+	_tick_ramp(delta)
+	_tick_fall(delta)
 	if _tick_ledge_swing():
 		# El columpio se hizo cargo del cuerpo: o terminó en agarre (es de PlayerArmGrab), o se soltó
 		# y le dejó el vuelo puesto como momentum. En los dos casos el slide no suma nada acá.
 		return Vector3.ZERO
-	# El rumbo sale inclinado hacia arriba (wall_slide_start_angle), así que tiene componente vertical:
-	# se entrega al motor por separado, más la caída acumulada. Acá vuelve solo la parte horizontal,
-	# más la presión contra la pared — sin ella el movimiento queda paralelo al muro, se pierde el
-	# contacto (is_on_wall) y el estado titila frame a frame.
+	return _slide_output()
+
+## El rumbo sale inclinado hacia arriba (wall_slide_start_angle), así que tiene componente vertical:
+## se entrega al motor por separado, más la caída acumulada. Acá vuelve solo la parte horizontal,
+## más la presión contra la pared — sin ella el movimiento queda paralelo al muro, se pierde el
+## contacto (is_on_wall) y el estado titila frame a frame.
+func _slide_output() -> Vector3:
 	_body.vertical_velocity = _slide_direction.y * _slide_speed + _fall_velocity
 	var horizontal := _slide_direction * _slide_speed
 	horizontal.y = 0.0
-	if _swing_free:
+	if _is_swing_free:
 		return horizontal  # despegado por el salto: presionar contra el muro anularía el despegue
-	return horizontal - wall_normal * t.wall_slide_press_speed
+	return horizontal - wall_normal * _body.tuning.wall_slide_press_speed
 
 ## FASE 1 — la rampa. Acelerás desde la velocidad inicial hacia la final a `wall_slide_acceleration`,
 ## y mientras tanto la pared te SOSTIENE: la gravedad no corre (_fall_velocity queda en cero), así
 ## que si el rumbo apunta hacia arriba subís limpio. Al tocar el techo se abre la fase 2.
 func _tick_ramp(delta: float) -> void:
-	if phase != Phase.RAMP:
+	if slide_phase != SlidePhase.RAMP:
 		return
 	var t := _body.tuning
 	var accel := t.wall_slide_acceleration * _body.sprint_scale(PlayerSprint.WALL_SLIDE_ACCEL)
@@ -246,7 +319,7 @@ func _tick_ramp(delta: float) -> void:
 ## los dos lugares que abren la caida (tocar el techo y frenar) repetian el par a mano, y ese par es
 ## justo lo que decide si el rebote todavia sale pleno.
 func _open_fall() -> void:
-	phase = Phase.FALLING
+	slide_phase = SlidePhase.FALLING
 	_fall_hold_until = World.now() + _body.tuning.wall_slide_fall_hold_time
 
 ## FASE 2 — la caída. Arranca la gravedad y el slide NO se corta de golpe: aguanta
@@ -255,7 +328,7 @@ func _open_fall() -> void:
 ## desplomarse al mínimo en dos frames. Si venías trepando, el mismo drenaje te apaga la subida:
 ## la trepada se agota sola y el arco se da vuelta sin ningún caso especial.
 func _tick_fall(delta: float) -> void:
-	if phase != Phase.FALLING:
+	if slide_phase != SlidePhase.FALLING:
 		return
 	var t := _body.tuning
 	# `gravity` ya viene negativa; gravity_scale 1 = caída normal, 0 = no caés.
@@ -276,7 +349,7 @@ func _tick_fall(delta: float) -> void:
 ## normal del muro nuevo y frenaba a fondo sin que el jugador pidiera nada. Contra el rumbo, cada
 ## dirección del stick significa lo mismo en todas las paredes de la cadena.
 ##
-## Frenar CIERRA la rampa (pasa a `Phase.FALLING`) aunque no haya llegado al techo. Si no lo
+## Frenar CIERRA la rampa (pasa a `SlidePhase.FALLING`) aunque no haya llegado al techo. Si no lo
 ## hiciera, la fase 1 te seguiría sosteniendo en el aire y frenar te dejaría flotando pegado al muro
 ## en vez de caer — justo lo contrario de lo que el freno promete.
 func _tick_input_brake(input_dir: Vector3, delta: float) -> void:
@@ -301,7 +374,7 @@ func _tick_input_brake(input_dir: Vector3, delta: float) -> void:
 		return
 	var authority := (against - edge) / maxf(0.001, 1.0 - edge)
 	_slide_speed = maxf(0.0, _slide_speed - t.wall_slide_brake_back * authority * delta)
-	if phase == Phase.RAMP:
+	if slide_phase == SlidePhase.RAMP:
 		_open_fall()
 
 ## El input solo REDIRIGE el rumbo a lo largo de la pared, con la autoridad de
@@ -384,7 +457,7 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	if is_ledge_swinging:
 		# Saltando ya no hay contacto que anunciar: te despegaste, así que la pose contra la pared
 		# tiene que apagarse igual que el resto del estado de slide.
-		can_attach = not _swing_free
+		can_attach = state == State.SWING
 		contact_normal = wall_normal if can_attach else Vector3.ZERO
 		return
 	if World.now() < _ignore_until or _body.is_on_floor():
@@ -396,8 +469,11 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	# Enganche asistido: no llegaste a tocar la pared, pero la caja la ve y pediste el slide con el
 	# botón. Entonces el pedido te ACERCA al muro en vez de perderse. Solo se consulta acá: con
 	# contacto real el camino de siempre ya resolvió y esto ni se mira.
+	# Solo se engancha desde NONE: en la pausa de un Wall Bounce el rebote ya es dueño del cuerpo, y
+	# armar un slide debajo de él dejaba las dos cosas vivas a la vez.
+	var can_engage := state == State.NONE
 	var assisted := false
-	if not has_wall and not is_sliding and _has_request():
+	if not has_wall and can_engage and _has_request():
 		normal = _snap_to_box_wall()
 		if normal.length_squared() >= 0.0001:
 			has_wall = true
@@ -430,15 +506,16 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	# ...y además pedirlo con el botón. Rozar una pared en el aire ya no te pega solo: el slide es
 	# una acción que se ejecuta, no un estado en el que se cae. Se consume el pedido al enganchar
 	# para que un toque valga UN enganche y no quede armado el resto de la ventana.
-	if not is_sliding and not _consume_request():
+	if not is_sliding and (not can_engage or not _consume_request()):
 		return
 
 	var was_sliding := is_sliding
 	wall_normal = normal
 	_grace_until = World.now() + _body.tuning.wall_slide_release_grace
 	if not was_sliding:
-		# La fase la siembra _begin_slide (RAMP, o FALLING directo si la llegada no dejo rumbo):
-		# es el unico camino de entrada al enganche, asi que no hay un "prender el slide" aparte.
+		# NONE → SLIDE: es el único camino de entrada al enganche. La sub-fase la siembra
+		# _begin_slide (RAMP, o FALLING directo si la llegada no dejó rumbo).
+		_change_state(State.SLIDE)
 		_begin_slide(horizontal_velocity)
 		_set_smoke(true)
 	_set_impulse_surface(_find_wall_impulse_surface())
@@ -456,13 +533,13 @@ func _begin_slide(horizontal_velocity: Vector3) -> void:
 	# contra la pared ya no sube — el slide no trepa.
 	var entry := _wall_tangent_vector(horizontal_velocity, wall_normal)
 	var entry_speed := entry.length()
-	# Re-sembrar la rampa NO saca del carril: `apply_sprint_boost_entry` puede caer aca con el Wall
-	# Impulse activo (un bloque de sprint pegado a una pared marcada), y ahi la fase la manda el
-	# riel. Los numeros de la rampa se recalculan igual, pero quedan dormidos hasta que el carril
-	# muera con el enganche — que es exactamente lo que pasaba cuando esto eran tres booleanos.
-	var keeps_rail := phase == Phase.IMPULSING
+	# Re-sembrar la rampa NO cambia de estado: `apply_sprint_boost_entry` puede caer acá con el Wall
+	# Impulse activo (un bloque de sprint pegado a una pared marcada), y ahí manda el riel. Los
+	# números de la rampa se recalculan igual, pero quedan dormidos hasta que el carril muera con el
+	# enganche. La transición a SLIDE la hace quien engancha, no esto.
+	var keeps_rail := is_impulsing
 	if not keeps_rail:
-		phase = Phase.RAMP
+		slide_phase = SlidePhase.RAMP
 	_fall_hold_until = -999.0
 	_fall_velocity = 0.0
 	if entry_speed <= 0.1:
@@ -531,7 +608,7 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	# Ya hay un rebote esperando en la pausa: el botón se consume y no pasa nada más. Sin esto, dar
 	# salto durante la pausa recalculaba el rebote con la rampa ya en cero —o sea, el mínimo— y de
 	# paso estiraba la espera. Machacar el botón no puede castigarte por haber saltado bien.
-	if _pending_jump != Vector3.ZERO:
+	if state == State.JUMP_PAUSE:
 		return true
 	var normal := wall_normal
 	if is_ledge_swinging:
@@ -576,7 +653,8 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		# vueltas, y cualquier encuadre que lo persiga gira con él; el único momento en que hay una
 		# dirección que valga la pena mostrar es al soltarse (ver `release_ledge_swing`).
 		_swing_axis = rope.cross(_slide_direction).normalized()
-		_swing_free = true
+		# SWING / SWING_FREE → SWING_PAUSE. Volver a saltar ya despegado también re-arma la pausa.
+		_change_state(State.SWING_PAUSE)
 		_refresh_swing_side()  # el salto cambió el plano: el lado desde el que venís también cambia
 		_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 		# Sin `cancel()` ni locks a propósito: no salís del slide, seguís colgado del mismo filo.
@@ -611,6 +689,9 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	var t_pause := _body.tuning.wall_bounce_pause if is_wall_bounce \
 			else _body.tuning.wall_slide_wall_jump_pause
 	if t_pause > 0.0:
+		# SLIDE / IMPULSE / NONE (Wall Bounce) → JUMP_PAUSE. El origen se guarda ANTES de cambiar.
+		_pause_origin = state
+		_change_state(State.JUMP_PAUSE)
 		_pending_jump = launch
 		_pending_jump_normal = normal
 		_pending_travel = travel
@@ -641,28 +722,29 @@ func _fire_wall_jump(launch: Vector3, normal: Vector3, spawn_vfx: bool) -> void:
 	_hold_jump_facing(launch)
 	cancel()
 
-## True mientras la espera del rebote tenga el cuerpo tomado. Al vencer, suelta el rebote que había
-## guardado. Se consulta ANTES que todo el resto del ciclo del slide: durante la espera la rampa, la
-## caída, el freno y el carril no avanzan — el slide existe pero está congelado.
+## JUMP_PAUSE: la espera tiene el cuerpo tomado y al vencer suelta el rebote guardado (→ NONE, por
+## el `cancel()` de `_fire_wall_jump`). Durante la espera la rampa, la caída, el freno y el carril no
+## avanzan — el slide existe pero está congelado.
 ##
 ## Quién mueve el cuerpo mientras tanto lo dice `_pending_travel`: en cero (wall jump) queda clavado
 ## al muro, y con rumbo (Wall Bounce) recorre la pared. La vertical la pone el recorrido, así que en
 ## el wall jump sale cero sola y no hace falta un caso aparte.
-func _tick_jump_pause() -> bool:
-	if _pending_jump == Vector3.ZERO:
-		return false
+func _tick_jump_pause(horizontal_velocity: Vector3) -> Vector3:
 	if World.now() < _jump_hold_until:
 		_slide_speed = 0.0
 		_fall_velocity = 0.0
 		_body.vertical_velocity = _pending_travel.y
-		return true
-	var launch := _pending_jump
-	var normal := _pending_jump_normal
-	_clear_pending_jump()
-	_fire_wall_jump(launch, normal, false)
-	return true
+		# El recorrido del Wall Bounce viaja por `velocity`, así que lo frena la geometría como a
+		# cualquier movimiento: raspar hacia una esquina no te mete dentro del mundo. La presión
+		# contra la pared sigue puesta, o el propio recorrido te despegaría del muro.
+		return Vector3(_pending_travel.x, 0.0, _pending_travel.z) \
+				- _pending_jump_normal * _body.tuning.wall_slide_press_speed
+	_fire_wall_jump(_pending_jump, _pending_jump_normal, false)
+	return horizontal_velocity  # la espera venció y el rebote ya salió
 
+## Datos de JUMP_PAUSE. Lo llama `_change_state` al salir de la pausa, por el camino que sea.
 func _clear_pending_jump() -> void:
+	_pause_origin = State.NONE
 	_pending_jump = Vector3.ZERO
 	_pending_jump_normal = Vector3.ZERO
 	_pending_travel = Vector3.ZERO
@@ -893,12 +975,15 @@ func _wall_jump_power_frac(normal: Vector3) -> float:
 	var full := _slide_power_ceiling() \
 			* _body.tuning.wall_slide_wall_jump_full_power_percent * 0.01
 	var speed := 0.0
-	match phase:
-		Phase.IMPULSING:
+	# En la pausa se mide como el estado del que salió: es lo que muestra la flecha de debug mientras
+	# esperás (el salto en sí ya se midió al apretar).
+	var measured := _pause_origin if state == State.JUMP_PAUSE else state
+	match measured:
+		State.IMPULSE:
 			# En el carril la rampa del slide está apagada (_slide_speed = 0): la velocidad real es la
 			# del riel. Sin esto el rebote desde un Wall Impulse saldría siempre al mínimo.
 			speed = _impulse_velocity.length()
-		Phase.RAMP, Phase.FALLING:
+		State.SLIDE, State.SWING, State.SWING_PAUSE, State.SWING_FREE:
 			speed = _slide_speed
 		_:
 			# Re-agarre: el slide ya se cortó este frame y no hay rampa que leer, así que se cae a la
@@ -937,7 +1022,7 @@ func blocks_move_input() -> bool:
 ## rumbo (`facing_direction`) porque el estado puede mandar sin tener rumbo nuevo que dar: pegado al
 ## muro sin rapidez seguís sin poder girar con el stick — lo único que el stick hace acá es frenarte.
 func controls_facing() -> bool:
-	return _body != null and (phase != Phase.NONE or World.now() < _jump_facing_until)
+	return _body != null and (_is_engaged or World.now() < _jump_facing_until)
 
 ## Hacia dónde te dirigís de verdad, con su INCLINACIÓN puesta: es lo que encara el jugador mientras
 ## el slide manda. No es `_slide_direction` a secas — en la fase 2 el rumbo sigue apuntando hacia
@@ -953,7 +1038,7 @@ func facing_direction() -> Vector3:
 	# esté cancelado y el stick pida otra cosa.
 	if World.now() < _jump_facing_until:
 		return _jump_facing
-	if phase == Phase.NONE:
+	if not _is_engaged:
 		return Vector3.ZERO
 	# Wall Impulse es un carril con su propia velocidad: ahí el rumbo real es el del riel.
 	if is_impulsing:
@@ -978,8 +1063,13 @@ func _hold_jump_facing(launch: Vector3) -> void:
 ## Engancha el filo como EJE en vez de como destino: el slide no se corta, el rumbo pasa a girar
 ## alrededor del punto igual que una cuerda. Lo llama el Brazo cuando el L1 sobre un ledge llega
 ## deslizando (ver Ledge Grab > Columpio desde el wall slide).
+##
+## SLIDE → SWING (o SWING → SWING re-apuntado a otro filo). Desde el carril o la pausa del rebote no
+## hay columpio: ahí el rumbo lo manda otra cosa y la cuerda quedaría armada sin nadie que la corra.
 func start_ledge_swing(ledge: LedgeProbe) -> void:
-	if not is_sliding or ledge == null or _slide_direction.length_squared() < 0.0001:
+	if state != State.SLIDE and state != State.SWING:
+		return
+	if ledge == null or _slide_direction.length_squared() < 0.0001:
 		return
 	# La rapidez del columpio sale de un RANGO ABSOLUTO, igual que la rampa del slide: con qué
 	# rapidez llegaste elige el punto dentro del rango, no se suma a lo que traías. El threshold es
@@ -990,7 +1080,7 @@ func start_ledge_swing(ledge: LedgeProbe) -> void:
 	_swing_center = ledge.anchor
 	_swing_axis = wall_normal  # el arco arranca EN el plano de la pared; el salto lo inclina
 	_swing_inverted = ledge.anchor.y < _body.global_position.y
-	_swing_free = false
+	_change_state(State.SWING)
 	_refresh_swing_side()
 	_swing_speed = lerpf(t.ledge_swing_speed_min, t.ledge_swing_speed_max, frac)
 	_slide_speed = _swing_speed
@@ -1003,18 +1093,19 @@ func start_ledge_swing(ledge: LedgeProbe) -> void:
 ## termina el slide y con él el columpio. Devuelve true cuando terminó en agarre — ahí el cuerpo ya
 ## es de PlayerArmGrab y el slide no entrega velocidad ninguna.
 func _tick_ledge_swing() -> bool:
-	if _swing_ledge == null:
-		return false
 	var tuning: ArmTuning = _body.arm.tuning
-	# PAUSA del salto: clavado contra el muro, sin arco, sin caída y sin buscar cornisa. Va antes que
-	# todo lo demás justo por eso — durante la pausa el columpio existe pero no avanza.
-	if World.now() < _swing_hold_until:
-		_slide_speed = 0.0
-		_fall_velocity = 0.0
-		return false
-	if _swing_launch_speed > 0.0:
-		_slide_speed = _swing_launch_speed  # se acabó: salís con todo lo que el salto había guardado
+	# SWING_PAUSE: clavado contra el muro, sin arco, sin caída y sin buscar cornisa. Va antes que todo
+	# lo demás justo por eso — durante la pausa el columpio existe pero no avanza.
+	if state == State.SWING_PAUSE:
+		if World.now() < _swing_hold_until:
+			_slide_speed = 0.0
+			_fall_velocity = 0.0
+			return false
+		# SWING_PAUSE → SWING_FREE: salís con todo lo que el salto había guardado.
+		_slide_speed = _swing_launch_speed
 		_swing_launch_speed = 0.0
+		_swing_hold_until = -999.0
+		_change_state(State.SWING_FREE)
 	var exclude: Array[RID] = [_body.get_rid()]
 	# ¿Hay filo justo donde llegarían las manos? Ese es el agarre: el punto NO es el que se apuntó,
 	# es donde el arco terminó dejándote sobre la cornisa. El espejo no agarra: su filo esta abajo.
@@ -1050,19 +1141,25 @@ func _tick_ledge_swing() -> bool:
 	# suelto y no llego nunca".
 	_fall_velocity = 0.0
 	# Se acabó el MURO, o el que quedó ya no es el mismo: mientras el arco se apoye en la pared, te
-	# sostiene esa pared y en el ÁNGULO en el que te agarraste. Vale también arriba del filo: pasado
-	# el borde no hay muro y salís por la tangente. Acá se suelta aunque sigas apretando.
+	# sostiene esa pared y en el ÁNGULO en el que te agarraste.
 	#
-	# Saltando (`_swing_free`) esto no corre: ahí ya te despegaste a propósito y lo único que te
-	# sostiene es la cuerda, así que perder el muro es el objetivo y no el final.
-	if not _swing_free and not _has_swing_wall():
-		release_ledge_swing()
+	# En SWING_FREE esto no corre: ahí ya te despegaste a propósito y lo único que te sostiene es la
+	# cuerda, así que perder el muro es el objetivo y no el final.
+	#
+	# Si el filo sigue POR ENCIMA tuyo no te larga: pasás a colgar de su cuerda (el agarre del aire)
+	# con la velocidad que traías, y desde ahí recogés cuerda y trepás. Si ya lo pasaste por arriba,
+	# o es el espejo (del filo de abajo no se cuelga nadie), se suelta y salís por la tangente.
+	if state == State.SWING and not _has_swing_wall():
+		if not _swing_inverted and _body.global_position.y < _swing_center.y:
+			_finish_swing(_swing_ledge)
+		else:
+			release_ledge_swing()
 		return true
-	if not _swing_free and not past_point:
+	if state == State.SWING and not past_point:
 		# Con pared, la cuerda SOSTIENE: la rapidez no baja del piso, así que la vuelta no se muere
 		# a mitad de camino y podés recorrer todo lo que el muro dé.
 		_slide_speed = maxf(_slide_speed, _swing_speed)
-	elif phase == Phase.RAMP:
+	elif slide_phase == SlidePhase.RAMP:
 		# Al pasar la altura del punto la cuerda deja de sostener y el arco empieza a apagarse. Sin
 		# esto la rampa seguiría acelerando y el columpio no terminaba nunca: la rapidez tiene que
 		# poder caer para que el drenaje llegue al piso y entregue el agarre.
@@ -1104,16 +1201,19 @@ func _has_swing_wall() -> bool:
 ## salís exactamente por donde ibas girando. No hay ángulo de salida que te corrija — la tangente ya
 ## es la trayectoria que veías, y torcerla se leía como un tirón justo al salir.
 ## La rapidez sale del arco y solo la recorta el techo de salida, y solo si saliste saltando.
+##
+## SWING* → NONE si no queda muro que te sostenga, SWING → SLIDE si todavía lo hay.
 func release_ledge_swing() -> void:
-	if _swing_ledge == null:
+	if not is_ledge_swinging:
 		return
-	if _swing_free or not _has_swing_wall():
+	var free := _is_swing_free
+	if free or not _has_swing_wall():
 		# El slide NO va a sobrevivir a esto: estás en el aire, o se acabó el muro, y en cuanto
 		# termine el frame `update_after_move` lo corta. Así que el vuelo se le entrega al CUERPO
 		# como momentum. Sin esto la velocidad del arco moría junto con el slide y la soltada se
 		# leía como haber soltado el botón: te quedabas sin nada justo al salir.
 		var speed := _slide_speed
-		if _swing_free:
+		if free:
 			speed = minf(speed, _body.arm.tuning.ledge_swing_exit_speed_max)
 		var launch := _slide_direction.normalized() * speed if _slide_direction.length_squared() > 0.0001 else Vector3.ZERO
 		_body.set_momentum(Vector3(launch.x, 0.0, launch.z), true)
@@ -1126,12 +1226,13 @@ func release_ledge_swing() -> void:
 		if camera_rig != null and launch.length_squared() > 0.0001:
 			camera_rig.snap_behind(launch, _body.arm.tuning.ledge_swing_exit_camera_offset,
 					_body.arm.tuning.ledge_swing_exit_camera_seconds, true)
-		cancel()  # el columpio se limpia acá adentro (ver cancel)
+		cancel()  # el columpio se limpia al salir del estado (ver _change_state)
 		return
 	# Con pared el slide sigue vivo y ya lleva puesto el rumbo que el arco dejó: no hay nada que
 	# traspasar, entregarle momentum encima sería contar el vuelo dos veces.
-	_clear_swing()
+	_change_state(State.SLIDE)
 
+## Datos del columpio. Lo llama `_change_state` al salir de los estados SWING*, por el camino que sea.
 func _clear_swing() -> void:
 	_swing_ledge = null
 	_swing_center = Vector3.ZERO
@@ -1139,7 +1240,6 @@ func _clear_swing() -> void:
 	_swing_side = Vector3.ZERO
 	_swing_speed = 0.0
 	_swing_inverted = false
-	_swing_free = false
 	_swing_hold_until = -999.0
 	_swing_launch_speed = 0.0
 
@@ -1159,15 +1259,18 @@ func _refresh_swing_side() -> void:
 		side = Vector3(_slide_direction.x, 0.0, _slide_direction.z)
 	_swing_side = side.normalized() if side.length_squared() > 0.0001 else Vector3.ZERO
 
+## SWING* → SLIDE, y el agarre se hace cargo del cuerpo (no hay vuelo que traspasar). Se pasa por
+## SLIDE a propósito: el agarre ve que venías deslizando, pone el golpe de rebote y corta el slide.
 func _finish_swing(ledge: LedgeProbe) -> void:
-	_clear_swing()  # el agarre se hace cargo del cuerpo: no hay vuelo que traspasar
+	_change_state(State.SLIDE)
 	if not _body.arm_grab.catch_ledge(ledge):
 		_body.arm_grab.grab_ledge(ledge, false)
 
+## Cualquier estado → NONE. Lo que cada estado deja al salir lo limpia `_change_state` (el columpio,
+## el rebote en pausa); acá se baja todo lo del enganche en sí.
 func cancel() -> void:
-	# Una sola linea apaga las tres fases: antes habia que acordarse de bajar is_sliding, _falling
-	# e is_impulsing por separado, y olvidarse de una dejaba un estado imposible.
-	phase = Phase.NONE
+	_change_state(State.NONE)
+	slide_phase = SlidePhase.RAMP
 	wall_normal = Vector3.ZERO
 	can_attach = false
 	contact_normal = Vector3.ZERO
@@ -1176,10 +1279,6 @@ func cancel() -> void:
 	_slide_final_speed = 0.0
 	_fall_hold_until = -999.0
 	_fall_velocity = 0.0
-	# Un rebote en pausa no sobrevive al corte del slide (piso, dash, stun, perder la pared): lo que
-	# cancela el estado cancela también el salto que todavía no salió.
-	_clear_pending_jump()
-	_clear_swing()
 	impulse_direction = Vector3.ZERO
 	_impulse_velocity = Vector3.ZERO
 	_impulse_tuning = null
@@ -1378,7 +1477,7 @@ func _update_wall_impulse(input_dir: Vector3, normal: Vector3, delta: float) -> 
 		if tangent_input.length_squared() < 0.0001:
 			return
 		impulse_direction = tangent_input.normalized()
-		phase = Phase.IMPULSING
+		_change_state(State.IMPULSE)  # SLIDE → IMPULSE: el primer rumbo del stick captura el carril
 		captured_now = true
 		_impulse_tuning = _impulse_surface.tuning
 		# El carril manda: la rampa del slide se apaga para que no curve el rumbo capturado.

@@ -6,13 +6,39 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
 # Wall Slide y Wall Jump
 
 Movimiento de pared implementado como modulo componible `PlayerWallSlide` (nodo hijo `WallSlide` del player). `Player` orquesta; la decision fina vive en el modulo. Tuning en `PlayerTuning` grupo `Wall slide`.
+
+## La maquina de estados
+
+`PlayerWallSlide` es una maquina de estados explicita: `enum State` con **un solo estado a la vez**, y todas las transiciones pasan por `_change_state`, que ademas limpia lo que cada estado deja al salir (el columpio, el rebote en pausa). `state_changed(previous, next)` se emite en cada transicion.
+
+| Estado | Que pasa |
+|---|---|
+| `NONE` | Sin enganche. |
+| `SLIDE` | Deslizando: rampa y caida (sub-estado `slide_phase`: `RAMP` / `FALLING`). |
+| `IMPULSE` | Carril [[#Wall Impulse]]: manda entero, la rampa no interviene. |
+| `JUMP_PAUSE` | El rebote ya resuelto espera su pausa (wall jump o Wall Bounce). `_pause_origin` dice de donde salio. |
+| `SWING` | [[#Columpio al filo y transicion a agarre\|Columpio]] apoyado en el muro: la cuerda sostiene. |
+| `SWING_PAUSE` | Pausa del salto del columpio. |
+| `SWING_FREE` | Despegado por el salto: colgado solo de la cuerda. |
+
+```
+NONE ─(pedido + pared)─▶ SLIDE ─(superficie + stick)─▶ IMPULSE
+SLIDE / IMPULSE / NONE(bounce) ─(salto con pausa)─▶ JUMP_PAUSE ─(vence)─▶ NONE
+SLIDE ─(L1 a un filo)─▶ SWING ─(salto)─▶ SWING_PAUSE ─(vence)─▶ SWING_FREE
+SWING ─(soltar con muro)─▶ SLIDE      SWING* ─(agarre)─▶ SLIDE → agarre / ─(soltada)─▶ NONE
+cualquiera ─(piso, dash, perder el muro, cancel)─▶ NONE
+```
+
+- `slide_phase` va aparte de `state` porque es ortogonal: el columpio acelera y se drena con la misma rampa que el slide.
+- `is_sliding`, `is_impulsing` e `is_ledge_swinging` son lecturas derivadas del estado. El columpio despegado (`SWING_PAUSE`/`SWING_FREE`) **no** cuenta como `is_sliding`: hacia afuera estas en el aire.
+- Combinaciones que antes eran posibles y ya no: capturar el carril a mitad de columpio, armar un columpio desde el carril o la pausa del rebote, y enganchar un slide nuevo durante la pausa de un Wall Bounce.
 
 ## El modelo: rampa en dos fases
 
@@ -310,6 +336,17 @@ Ahi se queda agarrado y puede recorrer el filo con el stick (shimmy). No aplica 
 monta solo la plataforma: para subir encima hay que **saltar**, y el **dash** devuelve a la cuerda.
 Ver [[Ledge Grab]].
 
+### Si se termina la pared, quedas colgado de la cuerda
+
+Mientras el columpio se apoya en la pared, perder el muro lo cortaba y salias volando. Ahora, si el
+filo sigue **por encima tuyo** en ese momento, el arco entrega el cuerpo a la **cuerda del filo**
+(`LEDGE_ROPE` de [[Ledge Grab]], el mismo agarre que desde el aire) con la velocidad que traias. Desde
+ahi recoges cuerda con el stick hacia la pared y a 0,5 m de la pose colgada te agarras al filo para
+trepar.
+
+Si ya pasaste el filo por arriba, o es el espejo (filo abajo), perder el muro sigue soltando por la
+tangente. Saltando (`SWING_FREE`) perder el muro no corta nada, como antes.
+
 ### Con el filo ABAJO, el columpio es el espejo
 
 Si al engancharlo el filo queda **por debajo de los pies**, el arco se invierte: en vez de pasar por
@@ -366,8 +403,9 @@ Chequeos de regresion: `world/wall_slide_probe.tscn` (cae pegado a una pared pid
 
 Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`.
 
-Estado **E4**: aprobado por Tutupa jugando (2026-09-23), incluido el columpio con su espejo con el
-filo abajo. La base ya estaba aprobada (2026-08-27 y 2026-08-17: rampa, rangos absolutos, angulo de
+Estado **E3**: baja de E4 por el paso a la cuerda al terminarse la pared (2026-09-23), pendiente de
+probarse jugando. Antes aprobado por Tutupa jugando (2026-09-23), incluido el columpio con su espejo
+con el filo abajo. La base ya estaba aprobada (2026-08-27 y 2026-08-17: rampa, rangos absolutos, angulo de
 arranque, freno hacia atras y rebote por rangos).
 
 `tools/check_ledge_swing_below.gd` (por MCP con el juego entero) verifica el espejo: sube, cruza por

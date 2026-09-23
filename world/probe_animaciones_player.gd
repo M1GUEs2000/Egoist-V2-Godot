@@ -451,15 +451,15 @@ func _run_interruptions() -> void:
 ## la pose avisa que el enganche esta disponible antes de apretar el boton), no por `is_sliding`:
 ## forzar solo el slide dejaba al probe pidiendole a la capa 2 un frame que nunca iba a tomar.
 func _attach_wall(normal: Vector3) -> void:
-	# `is_sliding` es de solo lectura desde que el slide tiene fases: se fuerza la fase directamente,
-	# y de paso el probe declara CUAL finge (la rampa) en vez de un booleano que no distinguia.
-	_player.wall_slide.phase = PlayerWallSlide.Phase.RAMP
+	# `is_sliding` es de solo lectura: se fuerza el estado de la maquina directamente, y de paso
+	# el probe declara CUAL finge (el slide) en vez de un booleano que no distinguia.
+	_player.wall_slide.state = PlayerWallSlide.State.SLIDE
 	_player.wall_slide.can_attach = true
 	_player.wall_slide.wall_normal = normal
 	_player.wall_slide.contact_normal = normal
 
 func _detach_wall() -> void:
-	_player.wall_slide.phase = PlayerWallSlide.Phase.NONE
+	_player.wall_slide.state = PlayerWallSlide.State.NONE
 	_player.wall_slide.can_attach = false
 	_player.wall_slide.contact_normal = Vector3.ZERO
 

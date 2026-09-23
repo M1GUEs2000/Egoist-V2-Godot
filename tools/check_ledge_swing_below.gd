@@ -37,8 +37,9 @@ func run(player: Player) -> Dictionary:
 	var start := face + outward * tuning.ledge_hang_wall_clearance
 	player.global_position = start
 	player.velocity = Vector3.ZERO
+	player.move_and_slide() # Refresca contacto de suelo: si no, el piso de antes del teleport cancela el slide.
 	player.air_state = Player.AirState.AIRBORNE
-	player.wall_slide.phase = PlayerWallSlide.Phase.RAMP
+	player.wall_slide.state = PlayerWallSlide.State.SLIDE
 	player.wall_slide.wall_normal = outward
 	player.wall_slide._begin_slide(tangent * 12.0)
 	Input.action_press("arm_attack")  # la cuerda se sostiene con L1: soltarlo corta el columpio
