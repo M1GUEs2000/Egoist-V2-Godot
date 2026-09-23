@@ -145,6 +145,10 @@ var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
 var _ledge_climb_elapsed := 0.0
 var _ledge_climb_duration := 0.0
+## La trepada se probo antes de arrancar y no entra: se hace el INTENTO (un tiron corto hacia arriba)
+## y se vuelve al cuelgue. Comparte el modo LEDGE_CLIMB para heredar sus reglas (cinta apagada, L1
+## libre, salto consumido) sin repetirlas.
+var _ledge_climb_blocked := false
 
 var _player: Player
 ## Cinta visual entre el ancla del interactuable y el torso. No procesa sola: `tick` le pasa los
@@ -854,13 +858,51 @@ func _start_ledge_climb() -> void:
 	_ledge_climb_from = _player.global_position
 	_ledge_climb_to = _ledge.climb_position(_player.arm.tuning)
 	_ledge_climb_elapsed = 0.0
-	_ledge_climb_duration = maxf(0.01, _player.arm.tuning.ledge_climb_duration)
+	_ledge_climb_blocked = not _can_climb()
+	_ledge_climb_duration = maxf(0.01, _player.arm.tuning.ledge_climb_blocked_duration
+			if _ledge_climb_blocked else _player.arm.tuning.ledge_climb_duration)
+
+## Prueba la trepada con la capsula real antes de arrancarla, por los MISMOS dos tramos que recorre
+## `_tick_ledge_climb`: sacar los pies por encima del filo y entrar en la plataforma. El segundo
+## barrido termina con el cuerpo parado en el destino, asi que tambien dice si ahi se cabe de pie.
+## Ademas tiene que haber piso donde pararse: sin eso un muro fino es un filo y la subida te tira
+## del otro lado.
+func _can_climb() -> bool:
+	var from := _player.global_transform
+	var above := Vector3(from.origin.x, _ledge_climb_to.y, from.origin.z)
+	if _player.test_move(from, above - from.origin):
+		return false  # techo: no hay lugar para asomar por encima del filo
+	if _player.test_move(Transform3D(from.basis, above), _ledge_climb_to - above):
+		return false  # algo en el camino o en el lugar donde quedarias parado
+	var floor_hit := _player.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(_ledge_climb_to + Vector3.UP * 0.1,
+			_ledge_climb_to + Vector3.DOWN * (_player.arm.tuning.ledge_climb_up + 0.2),
+			World.LAYER_WORLD, [_player.get_rid()]))
+	return not floor_hit.is_empty()
+
+## El intento que no entra: sube `ledge_climb_blocked_rise` y vuelve, en una campana. Choca como
+## cualquier movimiento del agarre, asi que con el techo pegado apenas se mueve. Termina en el
+## cuelgue exacto de donde salio, con el shimmy disponible otra vez.
+func _tick_ledge_climb_blocked() -> void:
+	var weight := clampf(_ledge_climb_elapsed / _ledge_climb_duration, 0.0, 1.0)
+	var target := _ledge_climb_from + Vector3.UP * (_player.arm.tuning.ledge_climb_blocked_rise
+			* sin(weight * PI))
+	_move_ledge_body(target - _player.global_position)
+	if weight >= 1.0:
+		_move_ledge_body(_ledge_climb_from - _player.global_position)
+		_ledge_climb_blocked = false
+		_mode = Mode.LEDGE_HOLD
+		_exit = Exit.JUMP
+		_ledge_velocity = Vector3.ZERO
 
 func _tick_ledge_climb(delta: float) -> void:
 	if _ledge == null:
 		release()
 		return
 	_ledge_climb_elapsed += delta
+	if _ledge_climb_blocked:
+		_tick_ledge_climb_blocked()
+		return
 	var weight := clampf(_ledge_climb_elapsed / _ledge_climb_duration, 0.0, 1.0)
 	# Primero sacar los pies por encima del filo; despues entrar en la plataforma.
 	var above := Vector3(_ledge_climb_from.x, _ledge_climb_to.y, _ledge_climb_from.z)

@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E3
+system_status: E4
 hito: H1
 ---
 
@@ -226,6 +226,21 @@ leerla montaba o descolgaba sin que nadie lo pidiera. Con la subida y la bajada 
 Saltar agarrado al filo es **subir**, no el salto de pared: el salto perpendicular sujeto
 (`ledge_wall_jump_power_percent`) pertenece a la cuerda, que es donde todavia colgas de algo.
 
+### Sin lugar arriba, se INTENTA
+
+Antes de subir, la trepada se prueba con la **capsula real** (`test_move`) por los mismos dos tramos
+que recorre: sacar los pies por encima del filo y entrar a la plataforma. El segundo barrido termina
+con el cuerpo parado en el destino, asi que tambien dice si ahi se cabe de pie. Y tiene que haber
+**piso** bajo el destino: sin eso un muro fino es un filo y subir te tiraria del otro lado.
+
+Si no entra, saltar no sube ni hace otra cosa: el cuerpo **se levanta un poco y vuelve al cuelgue**
+(`ledge_climb_blocked_rise`, `ledge_climb_blocked_duration`). Es el gesto de "no quepo" — el apreton
+tiene respuesta y te quedas agarrado, con el shimmy disponible para buscar un tramo despejado.
+
+Se decide al apretar y no al ofrecer el filo: un borde sin lugar arriba sigue sirviendo para colgarse
+y recorrerlo. El freno por colision durante la subida sigue como red, para lo que aparezca a mitad
+de camino.
+
 ## La cuerda no atraviesa el mundo: se QUIEBRA
 
 Donde la cuerda toca geometria se dobla, y a partir de ese quiebre **el giro cuelga de ahi**. El
@@ -351,6 +366,7 @@ En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 | `ledge_traverse_speed` | Velocidad del shimmy, m/s. |
 | `ledge_climb_input_threshold` | Umbral del stick para recoger o dar cuerda. Solo aplica **en cuerda**: agarrado al filo el stick no sube ni baja. |
 | `ledge_climb_forward`, `ledge_climb_up`, `ledge_climb_duration` | Destino y tiempo de la trepada final. |
+| `ledge_climb_blocked_rise`, `ledge_climb_blocked_duration` | El intento cuando no hay lugar: cuanto se levanta y cuanto tarda en volver al cuelgue. |
 
 `ledge_wall_jump_power_percent` sigue en **Ledges: cuelgue y recorrido** y escala la potencia
 horizontal y vertical del salto perpendicular. Los knobs de deteccion, cuerda en vuelo y jalon
@@ -377,11 +393,12 @@ comprueba impulso insuficiente y suficiente, subir/bajar, pendulo limitado, bloq
 salto sujeto con muro, balanceo con el stick colgado, captura a ambos lados del umbral de 0,5 m,
 shimmy, que el stick vertical no
 haga nada agarrado al filo, que saltar monte y que el dash devuelva a la cuerda, transicion desde
-wall slide, soltada de L1 y preservacion del jalon desde arriba. Luego restaura
+wall slide, soltada de L1, preservacion del jalon desde arriba y que con techo saltar agarrado
+al filo se levante y vuelva al cuelgue. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E3**: el encare del balanceo entro despues de la aprobacion de feel, asi que el nodo
-baja un escalon hasta volver a probarse jugando (ver [[Metodologia V2]]).
+Estado **E4**: aprobado jugando, incluidos el encare del balanceo y el intento sin lugar (ver
+[[Metodologia V2]]).
 
 ## Relacionado
 

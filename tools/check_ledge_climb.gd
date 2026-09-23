@@ -217,6 +217,22 @@ func run(player: Player) -> Dictionary:
 	Input.action_release("move_up")
 	if not player.arm_grab.is_on_ledge() or player.global_position.y >= anchor.y:
 		failures.append("La trepada atraveso el techo.")
+	# Sin lugar arriba, saltar agarrado al filo INTENTA: se levanta un poco y vuelve al cuelgue.
+	_reset(player, ledge, ledge.hang_position(tuning) + Vector3.DOWN * 0.49)
+	player.arm_grab.tick(1.0 / 60.0)
+	if not player.arm_grab.is_holding_ledge():
+		failures.append("Con techo no se captura el filo para probar el intento.")
+	var hold_position := player.global_position
+	player.arm_grab.try_jump_from_grab()
+	var peak := hold_position.y
+	for frame in range(ceili(tuning.ledge_climb_blocked_duration * 60.0) + 2):
+		player.arm_grab.tick(1.0 / 60.0)
+		peak = maxf(peak, player.global_position.y)
+	if peak < hold_position.y + tuning.ledge_climb_blocked_rise * 0.5:
+		failures.append("El intento de subir sin lugar no se levanta.")
+	if not player.arm_grab.is_holding_ledge() \
+			or player.global_position.distance_to(hold_position) > 0.05:
+		failures.append("El intento de subir sin lugar no vuelve al cuelgue.")
 	ceiling.queue_free()
 	player.arm_grab.release()
 	player.cancel_jump_arc()

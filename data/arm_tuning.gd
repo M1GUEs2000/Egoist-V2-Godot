@@ -290,6 +290,11 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.0, 2.0, 0.05) var ledge_climb_up := 0.15
 ## Duracion de la trepada corta desde el cuelgue hasta arriba.
 @export_range(0.05, 1.0, 0.01) var ledge_climb_duration := 0.22
+## Sin lugar para subir, saltar hace el INTENTO: metros que el cuerpo se levanta antes de volver
+## al cuelgue.
+@export_range(0.0, 1.0, 0.01) var ledge_climb_blocked_rise := 0.25
+## Duracion del intento completo, subida y vuelta al cuelgue.
+@export_range(0.05, 1.0, 0.01) var ledge_climb_blocked_duration := 0.3
 
 @export_group("VFX")
 ## Efecto que vive permanentemente sobre el hombro izquierdo Y que aparece en cada impacto del
