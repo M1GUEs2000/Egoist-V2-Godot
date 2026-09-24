@@ -38,10 +38,6 @@ project/assembly_name="Egoist v2"
 
 enabled=PackedStringArray("res://addons/area_shape/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/terrain_3d/plugin.cfg")
 
-[filesystem]
-
-import/blender/enabled=false
-
 [input]
 
 move_up={

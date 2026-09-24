@@ -218,6 +218,13 @@ cara contra la que rebotar.
 > Si algun dia eso se prende, los dos carves tienen que mudarse a un frame de fisica o Godot los
 > rechaza. Esta escrito en el docstring de las dos funciones.
 
+## Puente pintado por splatmap (stylized_scene_3)
+
+`world/stylized_3/puente/puente.tscn`, instanciado en `Puente3`: un splatmap pintado en Blender
+elige el material de cada punto (negro concreto, azul piedra, verde césped, rojo por definir) y la
+orientación de la cara elige su versión de piso o de pared. Todo el detalle técnico, el workflow y
+las trampas viven en [[Superficies Splat]].
+
 ## Assets vendorizados: la regla
 
 Todo lo copiado a `world/stylized/` (el shader del cesped, los OBJ de arboles con sus texturas)
@@ -237,6 +244,7 @@ cualquier edicion hecha adentro.
 
 ## Relacionado
 
+- [[Superficies Splat]] — el puente pintado por splatmap de la escena 3.
 - [[Stylized Scene 2]] — copia con bosque del tutorial al lado y dithering de luces apagado.
 - [[Direccion de Arte]]
 - [[Cesped]]

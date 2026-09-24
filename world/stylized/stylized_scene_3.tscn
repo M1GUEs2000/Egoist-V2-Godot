@@ -33,7 +33,9 @@
 [ext_resource type="Script" uid="uid://cyquri6wwg0b7" path="res://world/stylized_3/enemigos_sembrador.gd" id="59_j1hbp"]
 [ext_resource type="Script" uid="uid://be68d2dveu3ko" path="res://world/ecosystem/ecosystem_world.gd" id="60_j1hbp"]
 [ext_resource type="Resource" path="res://data/ecosystem_tuning.tres" id="61_4ty4q"]
+[ext_resource type="PackedScene" uid="uid://b40ko6iwqdse5" path="res://world/interactables/arm_spin_bar.tscn" id="62_ngg6v"]
 [ext_resource type="Material" uid="uid://ce87sqggf0480" path="res://world/stylized_3/arboles_anime/arbusto_corteza.tres" id="62_oywt5"]
+[ext_resource type="PackedScene" uid="uid://c7bbk3guk17q4" path="res://world/stylized_3/puente/puente.tscn" id="74_n541j"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
 [ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
 [ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
@@ -148,7 +150,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 410.4351, 24.897923, 129.83054)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -412,6 +414,145 @@ lod_bias = 2.0
 clear_radius = 1.0
 follow_player = false
 
+[node name="Node3D" type="Node3D" parent="." unique_id=1076248023]
+transform = Transform3D(1.6441267e-07, 0, -1, 0, 1, 0, 1.2537745, 0, 1.3113416e-07, 416.13287, 22.963316, -9.440475)
+metadata/_edit_group_ = true
+
+[node name="ArmSpinBar" parent="Node3D" unique_id=7025370 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -83.09574, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar2" parent="Node3D" unique_id=2088825339 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -63.09574, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar3" parent="Node3D" unique_id=871580759 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -43.09574, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar4" parent="Node3D" unique_id=427216746 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -23.095743, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar5" parent="Node3D" unique_id=771295069 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.0957432, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar6" parent="Node3D" unique_id=270351275 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16.904257, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar7" parent="Node3D" unique_id=285929631 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 36.90426, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar8" parent="Node3D" unique_id=90456960 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 56.904266, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar9" parent="Node3D" unique_id=735893277 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 76.90427, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar10" parent="Node3D" unique_id=421796384 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 96.90427, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar11" parent="Node3D" unique_id=1096341579 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 116.90427, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar12" parent="Node3D" unique_id=178818861 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 136.90427, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar13" parent="Node3D" unique_id=1824753578 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 156.90427, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar14" parent="Node3D" unique_id=195874576 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 176.90427, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar15" parent="Node3D" unique_id=950230982 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 196.90427, -11.410805, 27.820465)
+bar_length = 18.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
 [node name="Cosas" type="Node3D" parent="." unique_id=2133363550]
 
 [node name="SoulGothicFreeSample0017" type="MeshInstance3D" parent="Cosas" unique_id=852287219]
@@ -473,3 +614,6 @@ enabled = false
 script = ExtResource("60_j1hbp")
 tuning = ExtResource("61_4ty4q")
 enemy_scene = ExtResource("51_ulmm2")
+
+[node name="Puente" parent="." unique_id=250501857 instance=ExtResource("74_n541j")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 416.8771, 20.054573, 77.48926)

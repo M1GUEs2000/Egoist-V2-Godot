@@ -7,6 +7,7 @@ obsidian/.obsidian/
 
 # Configuracion local de asistentes; no forma parte del proyecto Godot.
 /.claude/
+/.kilo/
 
 # Temporales que genera LimboAI/Windows al recargar la GDExtension con la DLL
 # bloqueada (renombra la vieja a "~..."). Los binarios reales del addon si van.
