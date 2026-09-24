@@ -14,9 +14,6 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://world/stylized_2/combinacion_v2/zonas.gdshaderinc"
-// Sombra calada: los huecos de luz que la copa deja pasar, y su paseo en ocho. Godot NO recompila este archivo
-// cuando cambia el .gdshaderinc, asi que un ajuste alla no se ve hasta volver a guardar aca.
-#include "res://world/stylized_3/sombra_hojas.gdshaderinc"
 
 group_uniforms Shape;
 uniform sampler2D grass_alpha : source_color, repeat_disable;
@@ -230,25 +227,8 @@ void fragment() {
 }
 
 void light(){
-	// El mismo calado que el piso, y leido en `tuft_origin` -- el origen de la MATA, no el pixel --
-	// para que cada brizna caiga entera adentro o afuera del hueco. Por fragmento una misma mata
-	// quedaria mitad al sol y mitad en sombra, y eso se lee como ruido, no como luz colandose.
-	// Solo la DIRECCIONAL. El calado significa "la copa tapa el sol", y para una luz omni
-	// ATTENUATION no es sombra sino caida por distancia: lejos de una luciernaga vale casi 0, el
-	// calado lo lee como sombra cerrada y le abre huecos de luz a medio campo. Peor, en Forward+
-	// las omni se asignan por TILES de pantalla, asi que eso pasaba solo en los tiles que tocaban
-	// la luciernaga: cuadrados pegados a la pantalla que se movian con la camara.
-	//
-	// El mismo if cubre el relleno, que ademas se sumaba una vez POR LUZ.
-	float atten = ATTENUATION;
-	if (LIGHT_IS_DIRECTIONAL) {
-		atten = leaf_shadow_attenuation(shade_noise, ATTENUATION, tuft_origin.xz);
-	}
 	float ndotl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	DIFFUSE_LIGHT += ndotl * (LIGHT_COLOR / PI) * atten;
-	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += leaf_shadow_fill(atten);
-	}
+	DIFFUSE_LIGHT += ndotl * (LIGHT_COLOR / PI) * ATTENUATION;
 
 	if (tip_glow > 0.0) {
 		float tip_mask = tip_ramp(blade_height, tip_glow_start, tip_curve);

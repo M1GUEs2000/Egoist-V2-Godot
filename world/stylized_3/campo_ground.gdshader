@@ -17,9 +17,6 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "res://world/stylized_2/combinacion_v2/zonas.gdshaderinc"
-// Sombra calada: los huecos de luz que la copa deja pasar, y su paseo en ocho. Godot NO recompila este archivo
-// cuando cambia el .gdshaderinc, asi que un ajuste alla no se ve hasta volver a guardar aca.
-#include "res://world/stylized_3/sombra_hojas.gdshaderinc"
 
 uniform float outline_mask = 1.0;
 
@@ -75,22 +72,6 @@ void fragment() {
 }
 
 void light() {
-	// El calado se aplica a la ATENUACION y no al albedo: lo que cambia es cuanta luz llega, igual
-	// que si la copa tuviera agujeros de verdad.
-	// Solo la DIRECCIONAL. El calado significa "la copa tapa el sol", y para una luz omni
-	// ATTENUATION no es sombra sino caida por distancia: lejos de una luciernaga vale casi 0, el
-	// calado lo lee como sombra cerrada y le abre huecos de luz a medio campo. Peor, en Forward+
-	// las omni se asignan por TILES de pantalla, asi que eso pasaba solo en los tiles que tocaban
-	// la luciernaga: cuadrados pegados a la pantalla que se movian con la camara.
-	//
-	// El mismo if cubre el relleno, que ademas se sumaba una vez POR LUZ.
-	float atten = ATTENUATION;
-	if (LIGHT_IS_DIRECTIONAL) {
-		atten = leaf_shadow_attenuation(shade_noise, ATTENUATION, world_pos.xz);
-	}
 	float light = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	DIFFUSE_LIGHT += light * (LIGHT_COLOR / PI) * atten;
-	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += leaf_shadow_fill(atten);
-	}
+	DIFFUSE_LIGHT += light * (LIGHT_COLOR / PI) * ATTENUATION;
 }
