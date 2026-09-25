@@ -128,6 +128,13 @@ class_name StylizedGrass extends Node3D
 	set(value):
 		follow_player = value
 		_queue_rebuild()
+## Rectangulo del PISO en el plano XZ del nodo. Con follow_player el campo viaja sin fin, y sin esto
+## siembra a la altura del nodo aunque abajo ya no haya piso: salir del piso deja cesped flotando
+## alrededor del jugador. Tamano cero = sin limite.
+@export var ground_bounds: Rect2 = Rect2():
+	set(value):
+		ground_bounds = value
+		_queue_rebuild()
 ## Tope de sectores que se rellenan por frame. Subirlo hace que el cesped alcance antes al jugador
 ## corriendo, pero cada relleno cuesta un sector entero de matas y puede dar un tironcito. Solo se
 ## usa con follow_player.
@@ -508,6 +515,11 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 	var half: float = SECTOR_SIZE * 0.5
 	var origin: Vector3 = holder.position
 	var budget: int = _tufts_per_sector()
+	# Un sector entero fuera del piso no sortea nada: queda vacio pero sigue en la grilla, para
+	# reciclarse cuando el jugador vuelva.
+	var bounded: bool = ground_bounds.has_area()
+	if bounded and not ground_bounds.intersects(Rect2(origin.x - half, origin.z - half, SECTOR_SIZE, SECTOR_SIZE)):
+		budget = 0
 	var reach: float = blade_size.length() * (1.0 + size_variation) * 1.5 + MAX_DISPLACEMENT
 	var bounds: AABB = AABB(Vector3(-half - reach, -reach, -half - reach), Vector3(SECTOR_SIZE + reach * 2.0, reach * 2.0, SECTOR_SIZE + reach * 2.0))
 	var cards: Array[Transform3D] = []
@@ -548,6 +560,9 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 		# espacio fisico. Y sin consumir azar, para que prender el carve no rebaraje el campo entero
 		# sino que solo saque las matas tapadas.
 		if carve_space != null and _is_blocked(carve_space, position):
+			continue
+		# Mismo criterio que el carve: sin consumir azar, el borde del piso no rebaraja el campo.
+		if bounded and not ground_bounds.has_point(Vector2(position.x, position.z)):
 			continue
 		var choice: float = _rng.randf()
 		var variant: int = 0 if choice < 0.40 else (1 if choice < 0.90 else 2)

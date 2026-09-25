@@ -35,7 +35,10 @@
 [ext_resource type="Resource" path="res://data/ecosystem_tuning.tres" id="61_4ty4q"]
 [ext_resource type="PackedScene" uid="uid://b40ko6iwqdse5" path="res://world/interactables/arm_spin_bar.tscn" id="62_ngg6v"]
 [ext_resource type="Material" uid="uid://ce87sqggf0480" path="res://world/stylized_3/arboles_anime/arbusto_corteza.tres" id="62_oywt5"]
+[ext_resource type="PackedScene" path="res://world/stylized_3/varas/varas.tscn" id="70_t2kuy"]
 [ext_resource type="PackedScene" uid="uid://c7bbk3guk17q4" path="res://world/stylized_3/puente/puente.tscn" id="74_n541j"]
+[ext_resource type="PackedScene" uid="uid://bi2hxvh0qo32g" path="res://world/stylized_3/puente/puente_v4.tscn" id="75_7v11j"]
+[ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="76_vcr5g"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
 [ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
 [ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
@@ -95,10 +98,10 @@ fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
 fog_density = 0.94
-fog_sky_affect = 0.0
-fog_depth_curve = 1.05
+fog_sky_affect = 0.55
+fog_depth_curve = 1.3
 fog_depth_begin = 0.0
-fog_depth_end = 79.0
+fog_depth_end = 134.0
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.02
 volumetric_fog_anisotropy = 0.62
@@ -216,10 +219,10 @@ godray_fog_density = 0.02
 godray_anisotropy = 0.62
 godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
 distance_fog_enabled = true
-fog_far = 79.0
+fog_far = 134.0
 fog_amount = 0.94
-fog_curve = 1.05
-fog_sky_affect = 0.0
+fog_curve = 1.3
+fog_sky_affect = 0.55
 sun_energy = 1.0
 sun_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 sun = NodePath("../Sun")
@@ -262,6 +265,7 @@ tuning = ExtResource("25_l6htg")
 sun = NodePath("../Sun")
 
 [node name="Campo" type="Node3D" parent="." unique_id=1323615079]
+visible = false
 
 [node name="Cesped" type="Node3D" parent="Campo" unique_id=868528569]
 script = ExtResource("campo_sembrador")
@@ -279,6 +283,7 @@ clump_softness = 0.05
 clump_height_gain = 0.59
 flower_threshold = 1.0
 follow_player = true
+ground_bounds = Rect2(-249.95818, -250.34323, 500, 500)
 avoid_collisions = true
 
 [node name="Area" type="Node" parent="Campo" unique_id=43551690]
@@ -414,158 +419,111 @@ lod_bias = 2.0
 clear_radius = 1.0
 follow_player = false
 
-[node name="Node3D" type="Node3D" parent="." unique_id=1076248023]
-transform = Transform3D(1.6441267e-07, 0, -1, 0, 1, 0, 1.2537745, 0, 1.3113416e-07, 416.13287, 22.963316, -9.440475)
-metadata/_edit_group_ = true
+[node name="Cosas" type="Node3D" parent="Campo" unique_id=2133363550]
 
-[node name="ArmSpinBar" parent="Node3D" unique_id=7025370 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -83.09574, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar2" parent="Node3D" unique_id=2088825339 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -63.09574, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar3" parent="Node3D" unique_id=871580759 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -43.09574, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar4" parent="Node3D" unique_id=427216746 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -23.095743, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar5" parent="Node3D" unique_id=771295069 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.0957432, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar6" parent="Node3D" unique_id=270351275 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16.904257, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar7" parent="Node3D" unique_id=285929631 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 36.90426, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar8" parent="Node3D" unique_id=90456960 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 56.904266, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar9" parent="Node3D" unique_id=735893277 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 76.90427, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar10" parent="Node3D" unique_id=421796384 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 96.90427, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar11" parent="Node3D" unique_id=1096341579 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 116.90427, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar12" parent="Node3D" unique_id=178818861 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 136.90427, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar13" parent="Node3D" unique_id=1824753578 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 156.90427, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar14" parent="Node3D" unique_id=195874576 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 176.90427, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="ArmSpinBar15" parent="Node3D" unique_id=950230982 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 196.90427, -11.410805, 27.820465)
-bar_length = 18.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="Cosas" type="Node3D" parent="." unique_id=2133363550]
-
-[node name="SoulGothicFreeSample0017" type="MeshInstance3D" parent="Cosas" unique_id=852287219]
+[node name="SoulGothicFreeSample0017" type="MeshInstance3D" parent="Campo/Cosas" unique_id=852287219]
 transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -50.881794, 0, -195.1565)
 
-[node name="SoulGothicFreeSample0018" type="MeshInstance3D" parent="Cosas" unique_id=1107463117]
+[node name="SoulGothicFreeSample0018" type="MeshInstance3D" parent="Campo/Cosas" unique_id=1107463117]
 transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -84.34938, -58.086422, -161.68889)
 
-[node name="SoulGothicFreeSample0019" type="MeshInstance3D" parent="Cosas" unique_id=1323719891]
+[node name="SoulGothicFreeSample0019" type="MeshInstance3D" parent="Campo/Cosas" unique_id=1323719891]
 transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -21.11842, -41.441006, -175.51921)
 
-[node name="SoulGothicFreeSample0014" type="MeshInstance3D" parent="Cosas" unique_id=1828645083]
+[node name="SoulGothicFreeSample0014" type="MeshInstance3D" parent="Campo/Cosas" unique_id=1828645083]
 transform = Transform3D(19.215626, 0, 19.215626, 0, 27.175, 0, -19.215626, 0, 19.215626, 147.41908, 0, 333.01233)
+
+[node name="TraversalBlock" parent="Campo" unique_id=441635832 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.60513, 1.238875, 33.696747)
+enable_world_switch = true
+world_switch_max_radius = 500.0
+
+[node name="MuroPrueba" type="Node3D" parent="Campo" unique_id=1934153364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.569103, 1.8589425, -6.924616)
+script = ExtResource("54_0246r")
+data = ExtResource("55_0246r")
+
+[node name="MuroPrueba2" type="Node3D" parent="Campo" unique_id=2043994800]
+transform = Transform3D(1, 0, 0, 0, -1, -8.742278e-08, 0, 8.742278e-08, -1, 8.02874, 9.83875, 27.018787)
+script = ExtResource("54_0246r")
+data = ExtResource("55_0246r")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Campo" unique_id=29897490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.409292, 2.6776845, 0)
+mesh = SubResource("CylinderMesh_m478f")
+
+[node name="Islas" type="Node3D" parent="Campo" unique_id=1428266564]
+script = ExtResource("56_fmdk8")
+template = ExtResource("55_0246r")
+count = 48
+extent = Vector2(360, 360)
+radius_range = Vector2(4, 12)
+separation = 3.0
+
+[node name="Enemigos" type="Node3D" parent="Campo" unique_id=577060148]
+script = ExtResource("59_j1hbp")
+enemy_scene = ExtResource("51_ulmm2")
+enabled = false
+
+[node name="Ecosistema" type="Node3D" parent="Campo" unique_id=269497425]
+script = ExtResource("60_j1hbp")
+tuning = ExtResource("61_4ty4q")
+enemy_scene = ExtResource("51_ulmm2")
+
+[node name="Varas y palos" type="Node3D" parent="." unique_id=2133341414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 359.31363, 0, 146.0377)
+metadata/_edit_group_ = true
+
+[node name="Varas" parent="Varas y palos" unique_id=1991108216 instance=ExtResource("70_t2kuy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3099365, 10.778185, -0.6492615)
+
+[node name="Node3D" type="Node3D" parent="Varas y palos" unique_id=1076248023]
+transform = Transform3D(1.6441267e-07, 0, -1, 0, 1, 0, 1.2537745, 0, 1.3113416e-07, 26.400635, 22.16007, -195.1163)
+
+[node name="ArmSpinBar11" parent="Varas y palos/Node3D" unique_id=1096341579 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 116.90427, -11.410805, 27.820465)
+bar_length = 24.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar12" parent="Varas y palos/Node3D" unique_id=178818861 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 136.90427, -11.410805, 27.820465)
+bar_length = 24.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar13" parent="Varas y palos/Node3D" unique_id=1824753578 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 156.90427, -11.410805, 27.820465)
+bar_length = 24.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar14" parent="Varas y palos/Node3D" unique_id=195874576 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 176.90427, -11.410805, 27.820465)
+bar_length = 24.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
+
+[node name="ArmSpinBar15" parent="Varas y palos/Node3D" unique_id=950230982 instance=ExtResource("62_ngg6v")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 196.90427, -11.410805, 27.820465)
+bar_length = 24.0
+interaction_cooldown = 1.6
+glow_min_energy = 3.5
+glow_max_energy = 9.0
+flash_energy = 0.25
+flash_duration = -999.0
 
 [node name="AggressiveEnemyA" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
 transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 101.589165, 37.088207, 210.12152)
@@ -578,42 +536,68 @@ script = ExtResource("51_lhopp")
 tuning = ExtResource("52_0246r")
 grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
 
-[node name="TraversalBlock" parent="." unique_id=441635832 instance=ExtResource("55_ulmm2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.60513, 1.238875, 33.696747)
-enable_world_switch = true
-world_switch_max_radius = 500.0
+[node name="Puente Luces" type="Node3D" parent="." unique_id=731023514]
+metadata/_edit_group_ = true
 
-[node name="MuroPrueba" type="Node3D" parent="." unique_id=1934153364]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.569103, 1.8589425, -6.924616)
-script = ExtResource("54_0246r")
-data = ExtResource("55_0246r")
+[node name="Puente" parent="Puente Luces" unique_id=250501857 instance=ExtResource("74_n541j")]
+transform = Transform3D(1.3113416e-07, 0, 1, 0, 1, 0, -1, 0, 1.3113416e-07, 303.05283, 20.054573, 148.78276)
 
-[node name="MuroPrueba2" type="Node3D" parent="." unique_id=2043994800]
-transform = Transform3D(1, 0, 0, 0, -1, -8.742278e-08, 0, 8.742278e-08, -1, 8.02874, 9.83875, 27.018787)
-script = ExtResource("54_0246r")
-data = ExtResource("55_0246r")
+[node name="VFXOmniLightBB" type="OmniLight3D" parent="Puente Luces" unique_id=180485789]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 307.21136, 21.649813, 68.367355)
+light_color = Color(0.7146291, 0.71462905, 0.71462905, 1)
+light_energy = 6.557
+light_volumetric_fog_energy = 1.383
+omni_range = 10.526
+script = ExtResource("76_vcr5g")
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=29897490]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.409292, 2.6776845, 0)
-mesh = SubResource("CylinderMesh_m478f")
+[node name="VFXOmniLightBB2" type="OmniLight3D" parent="Puente Luces" unique_id=165542718]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 307.21136, 21.649813, 92.86791)
+light_color = Color(0.7146291, 0.71462905, 0.71462905, 1)
+light_energy = 5.0
+omni_range = 10.526
+script = ExtResource("76_vcr5g")
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
-[node name="Islas" type="Node3D" parent="." unique_id=1428266564]
-script = ExtResource("56_fmdk8")
-template = ExtResource("55_0246r")
-count = 48
-extent = Vector2(360, 360)
-radius_range = Vector2(4, 12)
-separation = 3.0
+[node name="VFXOmniLightBB3" type="OmniLight3D" parent="Puente Luces" unique_id=190525391]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 307.21136, 21.649813, 123.86791)
+light_color = Color(0.7146291, 0.71462905, 0.71462905, 1)
+light_energy = 5.0
+omni_range = 10.526
+script = ExtResource("76_vcr5g")
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
-[node name="Enemigos" type="Node3D" parent="." unique_id=577060148]
-script = ExtResource("59_j1hbp")
-enemy_scene = ExtResource("51_ulmm2")
-enabled = false
+[node name="VFXOmniLightBB5" type="OmniLight3D" parent="Puente Luces" unique_id=521998866]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 307.21136, 21.649813, 151.86792)
+light_color = Color(0.7146291, 0.71462905, 0.71462905, 1)
+light_energy = 5.0
+omni_range = 10.526
+script = ExtResource("76_vcr5g")
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
-[node name="Ecosistema" type="Node3D" parent="." unique_id=269497425]
-script = ExtResource("60_j1hbp")
-tuning = ExtResource("61_4ty4q")
-enemy_scene = ExtResource("51_ulmm2")
+[node name="VFXOmniLightBB6" type="OmniLight3D" parent="Puente Luces" unique_id=12412808]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 307.21136, 21.649813, 186.86792)
+light_color = Color(0.7146291, 0.71462905, 0.71462905, 1)
+light_energy = 5.0
+omni_range = 10.526
+script = ExtResource("76_vcr5g")
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
-[node name="Puente" parent="." unique_id=250501857 instance=ExtResource("74_n541j")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 416.8771, 20.054573, 77.48926)
+[node name="VFXOmniLightBB7" type="OmniLight3D" parent="Puente Luces" unique_id=1827504049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 307.21136, 21.649813, 217.86792)
+light_color = Color(0.7146291, 0.71462905, 0.71462905, 1)
+light_energy = 5.0
+omni_range = 10.526
+script = ExtResource("76_vcr5g")
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"
+
+[node name="PuenteV4" parent="." unique_id=1970523573 instance=ExtResource("75_7v11j")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 415.1016, 19.651531, 135.95384)
+
+[node name="VFXOmniLightBB4" type="OmniLight3D" parent="." unique_id=4102663]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 407.17957, 21.649817, 160.61272)
+light_color = Color(0.7146291, 0.71462905, 0.71462905, 1)
+light_energy = 5.0
+omni_range = 10.526
+script = ExtResource("76_vcr5g")
+metadata/_custom_type_script = "uid://bwmucxp58uvvt"

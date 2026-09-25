@@ -105,7 +105,13 @@ func _apply() -> void:
 		grass.follow_player = follow_player
 		_push_fade(grass.blade_material as ShaderMaterial)
 
-	_resize_ground(campo.get_node_or_null("Ground") as MeshInstance3D)
+	var ground: MeshInstance3D = campo.get_node_or_null("Ground") as MeshInstance3D
+	_resize_ground(ground)
+	# El cesped viaja con el jugador pero no sale del piso: sin esto, al caminar fuera del piso el
+	# campo lo sigue sembrando en el aire a la altura del Campo.
+	if grass != null and ground != null:
+		var center: Vector3 = ground.position - grass.position
+		grass.ground_bounds = Rect2(Vector2(center.x, center.z) - field_size * 0.5, field_size)
 
 ## La caida de opacidad vive en el material del cesped. `fade_end` NO es un knob aparte: se ata a la
 ## distancia de corte de los sectores, porque si el cesped no llegara al minimo justo ahi, el corte
