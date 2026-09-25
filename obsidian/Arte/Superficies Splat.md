@@ -125,6 +125,7 @@ cualquier luz.
 | `world/stylized_3/puente/puente_splat.gdshader` + `.tres` | Solo mezcla: pesos del splat, orientación, AO, normales. |
 | `world/stylized_3/puente/puente_splat.png` | El splatmap. |
 | `world/stylized_3/puente/puente.glb` | El modelo, exportado de `Puente.002`. Colisión trimesh generada desde su `.import`. |
+| `world/stylized_3/puente/puente_v4.tscn` | El puente V4: instancia `assets/models/walls/PuenteV4.glb` (un solo objeto, unido en Blender) con **un** nodo `Splat` y los mismos knobs que `puente.tscn`. Sus splatmaps son los que el GLB trae embebidos (`PuenteV4_PuenteV4.png`, `PuenteV4_Pilares.png`, importados sin compresión). Colisión trimesh desde el `.import` del GLB. |
 
 ## Workflow Blender → Godot
 
@@ -134,6 +135,25 @@ cualquier luz.
 3. Si cambia la **malla**: reexportar `Puente.002` a `puente.glb` (solo el seleccionado, sin
    materiales).
 4. Hacer foco en la ventana de Godot.
+
+### Flujo en vivo: el `.blend` dentro del proyecto
+
+Para una pieza nueva conviene no exportar GLB: Godot importa el `.blend` directo (usa el Blender
+5.1 configurado en *Editor Settings > FileSystem > Import > Blender*). Así está `Varas`:
+
+| Archivo | Rol |
+|---|---|
+| `assets/models/varas/Varas.blend` | El modelo. Se edita **esta** copia, no la de `Documents/Blender`. |
+| `world/stylized_3/varas/varas_splat.png` | El splat. La imagen del `.blend` apunta acá. |
+| `world/stylized_3/varas/varas.tscn` | Modelo + nodo `Splat` (`uv_meters` 175). |
+
+- Pintar → **Alt+S** (Image > Save) → clic en Godot: se reimporta el PNG y `SplatSurface` resiembra
+  solo (escucha el `changed` de sus splatmaps).
+- Modelar → **Ctrl+S** → clic en Godot: se reimporta el mesh.
+- El `.import` del `.blend` va sin cámaras ni luces y con materiales en *placeholder*: `SplatSurface`
+  los reemplaza igual, y exportarlos desempaquetaba imágenes viejas que el `.blend` traía adentro.
+- Cambiar un parámetro del `.import` a mano no reimporta solo: Godot compara el archivo fuente, no la
+  configuración. Hay que reimportar desde el dock Import.
 
 ## Knobs (Inspector del nodo `Splat` en `puente.tscn`)
 
@@ -160,9 +180,25 @@ sus hijos. Lo que se cambie vale para todas las copias.
 | `wall_leaves_brightness` | **Multiplicador de brillo del albedo** (0.5 a 3.0, default 1.15). Aclara u oscurece el tono del follaje. |
 | `wall_leaves_use_texture_color` | Si es true, multiplica el color del césped por el color propio del PNG. Si es false (default), usa el color puro y limpio del césped usando la textura solo como silueta. |
 | `wall_leaves_material`, `wall_leaves_density`, `wall_leaves_threshold` | Material (`puente_hojas_pared.tres`), densidad y umbral de verde. |
+| `surface_splat_maps`, `surface_uv_meters` | Solo para mallas unidas: splatmap y metros por UV de cada superficie. Vacíos = `splat_map` y el `uv_meters` del material para toda la malla. |
 
 `uv_meters` (184) vive en el material: una unidad de UV del puente son 184 m, porque el smart UV
 tiene densidad pareja. Con eso los tamaños de textura se dan en metros reales.
+
+### Una malla unida con varios splatmaps
+
+Al unir objetos en Blender (Ctrl+J), cada material queda como una **superficie** de la malla, y cada
+pieza conserva su splatmap y su densidad de UV. `SplatSurface` lo resuelve con dos exports:
+
+- `surface_splat_maps`: el splatmap de cada superficie, por índice.
+- `surface_uv_meters`: el `uv_meters` de cada superficie (0 = el del material).
+
+Con esos llenos, en vez del `material_override` pone una copia de `surface_material` en cada
+superficie; los knobs siguen siendo uno solo. En `puente_v4.tscn`: superficie 0 = pilares
+(`Pilares`, 35.7), 1 = tablero (`PuenteV4`, 452.9), 2 = `Cube` (`Pilares`, 48.1). La densidad se
+mide como √(área 3D / área UV) de cada superficie, con la escala del nodo aplicada. El orden de las
+superficies es el de los materiales en el glTF: si en Blender cambia el orden de los slots, cambia
+el índice.
 
 El shader del puente ([puente_splat.gdshader](file:///c:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/world/stylized_3/puente/puente_splat.gdshader)), el césped ([cesped_campo.gdshader](file:///c:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/world/stylized_3/cesped_campo.gdshader)) y las hojas de pared ([puente_hojas_pared.gdshader](file:///c:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/world/stylized_3/puente/puente_hojas_pared.gdshader)) comparten el sistema de color de `zonas.gdshaderinc`. El albedo base, zonas de color, manchones oscuros, puntas iluminadas y el frente de viraje del mundo muerto se sincronizan frame a frame desde el césped hacia las hojas de pared para que el color sea exactamente idéntico. Todos incorporan además el dither Bayer 4x4 de oclusión de cámara.
 

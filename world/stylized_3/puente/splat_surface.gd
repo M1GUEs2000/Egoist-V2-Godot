@@ -36,6 +36,21 @@ extends Node3D
 	set(value):
 		surface_material = value
 		_shared_params.clear()
+		_surface_materials.clear()
+		_queue_refresh()
+## Una malla unida en Blender trae una superficie por material, y cada una puede venir pintada en
+## su propio splatmap. Indice = numero de superficie; vacio = `splat_map` para toda la malla. Con
+## esto lleno, cada superficie recibe una copia de `surface_material` en vez del material_override.
+@export var surface_splat_maps: Array[Texture2D] = []:
+	set(value):
+		surface_splat_maps = value
+		_queue_refresh()
+## Metros por unidad de UV de cada superficie (mismo indice que `surface_splat_maps`): cada pieza
+## unida conserva la densidad de UV que tenia. 0 o faltante = el `uv_meters` del material.
+@export var surface_uv_meters: PackedFloat32Array = []:
+	set(value):
+		surface_uv_meters = value
+		_queue_refresh()
 ## Dureza del borde entre capas del splatmap.
 ## 1.0 = degrade suave tal como se pinto en Blender. Valores mas altos = corte seco/marcado;
 ## valores menores a 1.0 = transicion aun mas suave y difusa.
@@ -350,6 +365,11 @@ var _refresh_pending: bool = false
 ## Uniforms que el material del puente comparte con el del piso del campo (zonas, manchon, sombra
 ## de hojas). Se calcula una vez; se vacia cuando cambia alguno de los dos materiales.
 var _shared_params: Array[StringName] = []
+## Copias de `surface_material`, una por superficie, cuando hay `surface_splat_maps`.
+var _surface_materials: Array[ShaderMaterial] = []
+## Splatmaps cuyo `changed` se escucha. Al pintar en Blender y guardar la imagen, Godot reimporta el
+## PNG y la textura avisa: sin esto el material mostraria el splat nuevo con las matas del viejo.
+var _watched_maps: Array[Texture2D] = []
 
 func _ready() -> void:
 	set_notify_transform(true)
@@ -371,8 +391,21 @@ func _queue_refresh() -> void:
 
 func _refresh() -> void:
 	_refresh_pending = false
+	_watch_maps()
 	_apply_material()
 	_sow_grass()
+
+func _watch_maps() -> void:
+	for map: Texture2D in _watched_maps:
+		if is_instance_valid(map) and map.changed.is_connected(_queue_refresh):
+			map.changed.disconnect(_queue_refresh)
+	_watched_maps.clear()
+	var maps: Array[Texture2D] = surface_splat_maps.duplicate()
+	maps.append(splat_map)
+	for map: Texture2D in maps:
+		if map != null and not _watched_maps.has(map):
+			map.changed.connect(_queue_refresh)
+			_watched_maps.append(map)
 
 func _target_mesh() -> MeshInstance3D:
 	return get_node_or_null(target) as MeshInstance3D
@@ -381,9 +414,32 @@ func _apply_material() -> void:
 	var mesh_instance: MeshInstance3D = _target_mesh()
 	if mesh_instance == null or surface_material == null:
 		return
-	mesh_instance.material_override = surface_material
-	var m: ShaderMaterial = surface_material
-	m.set_shader_parameter(&"splat_map", splat_map)
+	if surface_splat_maps.is_empty() or mesh_instance.mesh == null:
+		_surface_materials.clear()
+		mesh_instance.material_override = surface_material
+		_push_params(surface_material, splat_map)
+	else:
+		mesh_instance.material_override = null
+		var surface_count: int = mesh_instance.mesh.get_surface_count()
+		while _surface_materials.size() < surface_count:
+			_surface_materials.append(surface_material.duplicate() as ShaderMaterial)
+		_surface_materials.resize(surface_count)
+		for surface: int in range(surface_count):
+			var m: ShaderMaterial = _surface_materials[surface]
+			_push_params(m, _splat_for(surface))
+			var uv_meters: float = surface_uv_meters[surface] if surface < surface_uv_meters.size() else 0.0
+			m.set_shader_parameter(&"uv_meters", uv_meters if uv_meters > 0.0 else surface_material.get_shader_parameter(&"uv_meters"))
+			mesh_instance.set_surface_override_material(surface, m)
+	_update_wall_leaves_material()
+
+## El splatmap de una superficie: el suyo si lo tiene, si no el general.
+func _splat_for(surface: int) -> Texture2D:
+	if surface < surface_splat_maps.size() and surface_splat_maps[surface] != null:
+		return surface_splat_maps[surface]
+	return splat_map
+
+func _push_params(m: ShaderMaterial, map: Texture2D) -> void:
+	m.set_shader_parameter(&"splat_map", map)
 	m.set_shader_parameter(&"blend_sharpness", blend_sharpness)
 	m.set_shader_parameter(&"normal_strength", normal_strength)
 	m.set_shader_parameter(&"ao_strength", ao_strength)
@@ -412,7 +468,6 @@ func _apply_material() -> void:
 	m.set_shader_parameter(&"red_ao", red_ao if red_defined else void_ao)
 	m.set_shader_parameter(&"red_tint", red_tint if red_defined else void_tint)
 	m.set_shader_parameter(&"red_tile_meters", red_tile_meters if red_defined else void_tile_meters)
-	_update_wall_leaves_material()
 
 func _update_wall_leaves_material() -> void:
 	var mat: ShaderMaterial = wall_leaves_material
@@ -448,6 +503,9 @@ func _sync_grass_floor() -> void:
 		if value != null:
 			if surface_material != null and surface_material.get_shader_parameter(param) != value:
 				surface_material.set_shader_parameter(param, value)
+			for m: ShaderMaterial in _surface_materials:
+				if m.get_shader_parameter(param) != value:
+					m.set_shader_parameter(param, value)
 			if wall_leaves_material != null and wall_leaves_material.get_shader_parameter(param) != value:
 				wall_leaves_material.set_shader_parameter(param, value)
 
@@ -473,18 +531,13 @@ func _collect_shared_params() -> Array[StringName]:
 func _sow_grass() -> void:
 	_clear()
 	var mesh_instance: MeshInstance3D = _target_mesh()
-	if mesh_instance == null or mesh_instance.mesh == null or splat_map == null:
+	if mesh_instance == null or mesh_instance.mesh == null:
 		return
 	var sow_floor: bool = blade_material != null and grass_density > 0.0 and max_blades > 0
 	var sow_walls: bool = wall_leaves_density > 0.0 and max_wall_leaves > 0
 	if not sow_floor and not sow_walls:
 		return
-	var image: Image = splat_map.get_image()
-	if image == null:
-		return
-	if image.is_compressed():
-		image = image.duplicate()
-		image.decompress()
+	var images: Dictionary[Texture2D, Image] = {}
 
 	var mesh: Mesh = mesh_instance.mesh
 	var xform: Transform3D = mesh_instance.global_transform
@@ -507,6 +560,14 @@ func _sow_grass() -> void:
 		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		if uvs.is_empty() or normals.is_empty():
+			continue
+		var map: Texture2D = _splat_for(surface)
+		if map == null:
+			continue
+		if not images.has(map):
+			images[map] = _readable_image(map)
+		var image: Image = images[map]
+		if image == null:
 			continue
 		var index_count: int = indices.size() if not indices.is_empty() else vertices.size()
 		for corner: int in range(0, index_count - 2, 3):
@@ -622,6 +683,13 @@ func _sow_grass() -> void:
 
 	_build_sectors(floor_cards, floor_rows)
 	_build_wall_sectors(wall_cards, wall_tex_choice)
+
+func _readable_image(map: Texture2D) -> Image:
+	var image: Image = map.get_image()
+	if image != null and image.is_compressed():
+		image = image.duplicate()
+		image.decompress()
+	return image
 
 ## Lee el verde del splatmap con la misma normalizacion que el shader: un pixel mitad verde mitad
 ## azul cuenta como medio verde, igual que en el color del piso.
