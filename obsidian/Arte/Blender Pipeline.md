@@ -51,6 +51,20 @@ FileSystem > Import > Blender*. Con el `.blend` guardado dentro del repo, no hay
 
 Ejemplo completo con splat: `Varas`, en [[Superficies Splat]].
 
+## Geometria que el juego tiene que agarrar
+
+> [!warning] Cuidado con las estructuras finas
+> El ledge grab detecta bordes en la geometria (`world/ledge_probe.gd`), no los declara nadie. Una
+> pieza fina NO se agarra aunque parezca un borde perfecto:
+> - Los rayos del lock-on salen a 9 alturas separadas ~1 m: un canto mas bajo que eso se cuela
+>   entre dos rayos.
+> - Debajo del filo tiene que haber **al menos 0.66 m de pared** (60% de `ledge_hang_drop`); si no,
+>   se descarta como repisa flotante.
+>
+> Regla: todo lo que deba agarrarse lleva **caras laterales verticales de 1 m o mas** y **tope
+> plano**. Paso con las `Varas` (tablas de 0.28 m). Se probo aceptar filos finos por codigo y se
+> descarto: cambiaba la regla de que es un borde para todo el juego. Se resuelve en el modelo.
+
 ## Convenciones
 
 - `SK_` para skeletal.
