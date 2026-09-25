@@ -51,6 +51,7 @@ ledge_swing_release_margin = 1.0
 ledge_swing_exit_speed_max = 25.5
 ledge_reach_speed = 25.0
 ledge_reach_acceleration = 40.0
+ledge_climb_capture_distance = 1.0
 vfx_scene = ExtResource("3_vk5ia")
 vfx_aura_offset = Vector3(0, 0.965, 0)
 vfx_aura_scale = 1.02
