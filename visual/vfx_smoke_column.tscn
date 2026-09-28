@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://visual/smoke_column.gd" id="1_script"]
+[ext_resource type="Material" path="res://visual/smoke_column_material.tres" id="2_mat"]
+
+[node name="SmokeColumn" type="MultiMeshInstance3D"]
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+visibility_range_end = 150.0
+script = ExtResource("1_script")

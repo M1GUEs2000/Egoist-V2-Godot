@@ -63,6 +63,43 @@ luces de la escena.
 | Emisor | `amount` 40, `lifetime` 5 s, velocidad 2.2–3.0, `color_ramp`, `alpha_curve`, `scale_curve`, turbulencia |
 | `QuadMesh` | `size` 2.4 m |
 
+## Version sin particulas: SmokeColumn
+
+La misma lectura sin simulacion. `SmokeColumn` (`visual/smoke_column.gd`, `@tool`, escena
+`visual/vfx_smoke_column.tscn`) es una `MultiMeshInstance3D` de quads quietos; el vertex de
+`visual/smoke_column.gdshader` calcula con `TIME` la fase de vida de cada puff y de ahi su altura,
+apertura, bamboleo, tamaño y color. Sin `ParticleProcessMaterial`: el humo es determinista y cuesta
+solo lo que dibuja.
+
+| Pieza | Donde | Que |
+|---|---|---|
+| Por columna | exports de `SmokeColumn` → `instance uniform` | `column_height` (el largo), `lifetime`, `size_start`/`size_end`, `spread`, `drift`, `puff_seed`, gradiente `color_start` → `color_mid` → `color_end` con `color_mid_point` |
+| Compartido | `visual/smoke_column_material.tres` | Forma, trama, movimiento (`rise_ease`, `wobble`) y cobertura (`fade_in`, `fade_out_start`, `top_erosion`) |
+
+> [!important] Los knobs por columna son instance uniforms, no copias del material
+> Varias columnas comparten UN material; lo propio de cada una viaja por
+> `set_instance_shader_parameter`. Duplicar el material por columna romperia el batching y obligaria
+> a tunear la forma N veces.
+
+`top_erosion` hace que el dither se coma el **techo** del puff antes que la panza: el humo se deshace
+de arriba hacia abajo. En 0 vuelve a comerse parejo desde el borde.
+
+### LOD
+
+`INSTANCE_CUSTOM.r` (el desfase de vida) se reparte con la razon aurea, asi que **cualquier prefijo**
+de instancias queda parejo en el tiempo. Por eso el LOD solo baja `visible_instance_count`: hasta
+`lod_mid_distance` (40 m) todos los puffs, hasta `lod_far_distance` (80 m) `lod_mid_ratio`, mas lejos
+`lod_far_ratio`, y pasado `visibility_range_end` (150 m) la columna no se dibuja. La columna se
+ralea, no se agujerea. En el editor se ve siempre entera.
+
+> [!warning] El AABB lo declara el script
+> Los puffs se mueven en el shader, asi que la caja de la malla (un quad en el origen) cullearia la
+> columna. `_push_params` escribe `custom_aabb` con lo que barre la columna segun largo, apertura y
+> viento.
+
+> [!warning] Palabras reservadas del lenguaje de shaders
+> `out` (igual que `flat`, ver [[Humo del Push]]) no puede ser nombre de variable.
+
 ## Estado
 
 E2: funciona y tiene knobs. Primer disparo aprobado a ojo en juego (2026-09-28); falta decidir
