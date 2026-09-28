@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://chnc64x6m18bt" path="res://assets/models/varas/Puente Unido.blend" id="1_modelo"]
+[ext_resource type="Shader" uid="uid://bmf1mk8f87j8l" path="res://world/stylized_3/puente/puente_splat.gdshader" id="2_shader"]
+[ext_resource type="Script" uid="uid://dmpf08wclg4eo" path="res://world/stylized_3/puente/splat_surface.gd" id="2_splat"]
+[ext_resource type="Texture2D" uid="uid://ca0jxdbef3fsf" path="res://world/stylized_3/puente/puente_v5_splat.png" id="3_splat_puente"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="5_h7cjg"]
+[ext_resource type="Texture2D" uid="uid://54ut25wb28dn" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Dirt/Dirt_11-256x256.png" id="5_void"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="6_35ltf"]
+[ext_resource type="Texture2D" uid="uid://kj75njvnm1ul" path="res://assets/textures/SBS - Horror Texture Pack 256x256/256x256/Floor/Horror_Floor_12-256x256.png" id="6_blue"]
+[ext_resource type="Texture2D" uid="uid://dvxjeh7o171ov" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Brick/Brick_06-256x256.png" id="7_bluewall"]
+[ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="9_floor"]
+[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="10_blades"]
+[ext_resource type="Texture2D" uid="uid://bpi1msxpxyogp" path="res://assets/textures/Fern Leaf.png" id="10_fern"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="10_yased"]
+[ext_resource type="Material" uid="uid://df7j4a3xhojas" path="res://world/stylized_3/puente/puente_hojas_pared.tres" id="11_hojas"]
+[ext_resource type="Texture2D" uid="uid://c8ce6d73aprhr" path="res://assets/models/arboles/leaf_alpha.png" id="12_leaf"]
+
+[sub_resource type="ShaderMaterial" id="Mat_Puente"]
+render_priority = 0
+shader = ExtResource("2_shader")
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
+shader_parameter/albedo1 = Color(0.58558065, 0.8002763, 0.7515352, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.500007, 0.7635567, 0.7955359, 1)
+shader_parameter/albedo2_noise = ExtResource("5_h7cjg")
+shader_parameter/albedo3_noise = ExtResource("6_35ltf")
+shader_parameter/albedo2_patch_size = 45.8
+shader_parameter/albedo3_patch_size = 39.0
+shader_parameter/albedo2_threshold = 0.34
+shader_parameter/albedo3_threshold = 0.735
+shader_parameter/albedo1_dark = Color(0.16831376, 0.4367059, 0.29568633, 1)
+shader_parameter/albedo2_dark = Color(0.12054906, 0.43443137, 0.47992158, 1)
+shader_parameter/albedo3_dark = Color(0.10690196, 0.4344314, 0.4389804, 1)
+shader_parameter/shade_noise = ExtResource("10_yased")
+shader_parameter/shade_scale = 0.055
+shader_parameter/shade_steps = 7.0
+shader_parameter/shade_floor = 0.0
+shader_parameter/shade_amount = 0.95
+shader_parameter/albedo1_tip = Color(0.88, 0.95, 0.8, 1)
+shader_parameter/albedo2_tip = Color(0.7866587, 1.1481158, 1.1707069, 1)
+shader_parameter/albedo3_tip = Color(0.8, 0.94, 0.95, 1)
+shader_parameter/dead_albedo1 = Color(0.35283554, 0.12768745, 0.48356688, 1)
+shader_parameter/dead_albedo2 = Color(0.2503515, 0.20330477, 0.39280978, 1)
+shader_parameter/dead_albedo3 = Color(0.5828534, 0.26162347, 0.41830742, 1)
+shader_parameter/dead_albedo1_dark = Color(0.24765474, 0.1402317, 0.33084738, 1)
+shader_parameter/dead_albedo2_dark = Color(0.15303835, 0.0957933, 0.17337719, 1)
+shader_parameter/dead_albedo3_dark = Color(0.2394143, 0.12393283, 0.111485414, 1)
+shader_parameter/dead_albedo1_tip = Color(0.7865936, 0.58532155, 0.77963096, 1)
+shader_parameter/dead_albedo2_tip = Color(0.52058876, 0.34026936, 0.5495477, 1)
+shader_parameter/dead_albedo3_tip = Color(0.7306274, 0.508178, 0.5380443, 1)
+shader_parameter/outline_mask = 1.0
+shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/splat_map = ExtResource("3_splat_puente")
+shader_parameter/blend_sharpness = 0.85
+shader_parameter/uv_meters = 454.2
+shader_parameter/normal_strength = 1.0
+shader_parameter/ao_strength = 1.0
+shader_parameter/wall_start = 0.06000000000000005
+shader_parameter/wall_end = 0.5699999999999998
+shader_parameter/void_albedo = ExtResource("5_void")
+shader_parameter/void_tint = Color(1, 1, 1, 1)
+shader_parameter/void_tile_meters = 4.0
+shader_parameter/blue_albedo = ExtResource("6_blue")
+shader_parameter/blue_tint = Color(1, 1, 1, 1)
+shader_parameter/blue_tile_meters = 7.0
+shader_parameter/blue_has_wall = true
+shader_parameter/blue_wall_albedo = ExtResource("7_bluewall")
+shader_parameter/blue_wall_tint = Color(1, 1, 1, 1)
+shader_parameter/blue_wall_tile_meters = 6.3999999999999995
+shader_parameter/red_albedo = ExtResource("5_void")
+shader_parameter/red_tint = Color(1, 1, 1, 1)
+shader_parameter/red_tile_meters = 4.0
+
+[node name="PuenteV5" type="Node3D"]
+metadata/_edit_group_ = true
+
+[node name="Modelo" parent="." instance=ExtResource("1_modelo")]
+
+[node name="Splat" type="Node3D" parent="."]
+script = ExtResource("2_splat")
+target = NodePath("../Modelo/Techo")
+splat_map = ExtResource("3_splat_puente")
+surface_material = SubResource("Mat_Puente")
+blend_sharpness = 0.85
+wall_start = 0.06000000000000005
+wall_end = 0.5699999999999998
+void_albedo = ExtResource("5_void")
+void_tile_meters = 17.900000000000002
+blue_albedo = ExtResource("6_blue")
+blue_tile_meters = 7.0
+blue_wall_albedo = ExtResource("7_bluewall")
+blue_wall_tile_meters = 6.3999999999999995
+grass_floor_material = ExtResource("9_floor")
+blade_material = ExtResource("10_blades")
+wall_leaves_material = ExtResource("11_hojas")
+wall_leaves_texture = ExtResource("10_fern")
+wall_leaves_alpha_scissor = 0.19
+wall_leaves_scale = 2.3
+wall_leaves_texture_2 = ExtResource("12_leaf")
+wall_leaves_scale_2 = 1.595
+wall_leaves_texture_tuning = 31.0
+wall_leaves_density = 2.5
+wall_leaves_threshold = 0.32
+wall_leaves_variation = 0.6
