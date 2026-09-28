@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://visual/smoke_dither.gdshader" id="1_shader"]
+
+[sub_resource type="ShaderMaterial" id="Mat_smoke"]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/blob_radius = 0.72
+shader_parameter/edge_noise = 0.45
+shader_parameter/noise_scale = 2.6
+shader_parameter/noise_travel = 1.2
+shader_parameter/edge_softness = 0.55
+shader_parameter/dither_pixel_size = 1.0
+shader_parameter/density = 1.6
+shader_parameter/brightness = 1.0
+shader_parameter/underlight = 1.35
+shader_parameter/top_shade = 0.78
+
+[sub_resource type="QuadMesh" id="Quad_card"]
+material = SubResource("Mat_smoke")
+size = Vector2(2.4, 2.4)
+
+[sub_resource type="Curve" id="Curve_alpha"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.08, 1), 0.0, 0.0, 0, 0, Vector2(0.45, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="CurveTex_alpha"]
+curve = SubResource("Curve_alpha")
+
+[sub_resource type="Gradient" id="Gradient_color"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.62, 0.5, 1, 0.82, 0.6, 0.58, 1, 0.52, 0.5, 0.53, 1)
+
+[sub_resource type="GradientTexture1D" id="GradTex_color"]
+gradient = SubResource("Gradient_color")
+
+[sub_resource type="Curve" id="Curve_scale"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(0.5, 0.85), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTex_scale"]
+curve = SubResource("Curve_scale")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_smoke"]
+emission_shape = 1
+emission_sphere_radius = 0.35
+direction = Vector3(0.12, 1, 0)
+spread = 8.0
+initial_velocity_min = 2.2
+initial_velocity_max = 3.0
+gravity = Vector3(0, 0, 0)
+damping_min = 0.15
+damping_max = 0.3
+scale_min = 1.0
+scale_max = 1.5
+scale_curve = SubResource("CurveTex_scale")
+color_ramp = SubResource("GradTex_color")
+alpha_curve = SubResource("CurveTex_alpha")
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.06
+
+[node name="VfxSmokeDither" type="GPUParticles3D"]
+cast_shadow = 0
+amount = 40
+lifetime = 5.0
+preprocess = 5.0
+visibility_aabb = AABB(-6, -2, -6, 12, 20, 12)
+process_material = SubResource("PPM_smoke")
+draw_pass_1 = SubResource("Quad_card")

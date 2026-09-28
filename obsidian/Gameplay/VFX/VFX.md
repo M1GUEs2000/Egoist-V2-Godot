@@ -70,6 +70,7 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | `FlipbookVFX` | Spritesheet en grilla sobre un quad billboard (`flipbook_vfx.gdshader`). `blend_add`, asi que el fondo negro de los sheets se vuelve transparente solo. Tuneable: textura, grilla, fps, tinte, brillo. |
 | `ParticleBurstVFX` | Burst de `GPUParticles3D` con un sprite suelto. El script solo pone sprite y tinte: amount, lifetime, spread y velocidad se tunean en el inspector nativo de Godot. |
 | `SmokeStylizedVFX` | Nubes 3D con volumen y shader propio, no billboards. Lo usan la estela del push y el feedback continuo del Player (correr y wall slide; ver [[Humo del Push]]). |
+| [[Humo Dither]] | Columna de humo de ambiente: cards billboard opacas que se deshacen por dither Bayer al subir (`visual/vfx_smoke_dither.tscn`). Sin script: no es one-shot ni sale por `VfxInjector`. |
 | `VfxSwordImpact` | Impacto propio de la [[Espada]] (`visual/vfx_sword_impact.tscn`): tajo recto (`vfx_slash_impact.gdshader`, SDF procedural) + flash chico + motas disparadas en la tangente. Disenado para leer CORTE; vive en el enemigo y lo apunta la hoja, ver abajo. |
 | `VfxArmImpact` | Zarpazo del [[Brazo]] (`visual/vfx_arm_impact.tscn`): el **mismo** script y el mismo shader que el tajo de la Espada, con dos capas cruzadas en X y en morado/azul. Ver abajo. |
 | `VfxMaceImpact` | Impacto propio del [[Mazo]] (`visual/vfx_mace_impact.tscn`): flash con punch de escala + anillo de choque aplastado (`vfx_impact_ring.gdshader`, SDF procedural sin textura) + escombros con gravedad. Disenado para leer PESO; curvas y colores tuneables en el inspector. |
@@ -533,6 +534,7 @@ de feel jugando antes de volver a E4.
 - [[Trail]]
 - [[Afterimages]]
 - [[Humo del Push]]
+- [[Humo Dither]]
 - [[Animacion]]
 - [[Combate]]
 - [[Direccion de Arte]]
