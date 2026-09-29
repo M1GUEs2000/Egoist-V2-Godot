@@ -31,6 +31,10 @@ class_name WeaponBase extends AttackGlue
 ## Cuándo abre y cierra el hitbox lo declara el AttackClip del golpe (`hitbox_open`/`hitbox_close`),
 ## no el arma. Los gestos que todavía no tienen AttackClip abren la ventana el golpe entero.
 
+## El golpe conecto: la capa de animacion frena el swing a `min_speed` durante `hold` segundos y lo
+## pone al dia en `recover` (ver AttackClipPlayer.apply_hit_slow). Una vez por ventana de daño.
+signal visual_hit_slow(min_speed: float, hold: float, recover: float)
+
 @export var tuning: WeaponTuning
 
 var level := 1
@@ -46,6 +50,8 @@ var _armed_player_pusher_direction := Vector3.ZERO
 var _armed_player_pusher_window_id := -1
 var _shared_dedup: Array[Hurtbox] = []
 var _vertical_window_id := 0
+## Ventana de daño que ya pidio su hit-slow: un swing que toca a tres enemigos frena una sola vez.
+var _hit_slow_window_id := -1
 var _vertical_player_mover: MoverSettings
 var _vertical_enemy_mover: MoverSettings
 var _vertical_starts_lying := false
@@ -396,9 +402,19 @@ func _on_hit(hurtbox: Hurtbox, died: bool, source_hitbox: Hitbox) -> void:
 	_try_trigger_player_pusher()
 	register_weapon_hit(hurtbox, died, not is_charged_move_active(), true, source_hitbox.stun)
 	_spawn_hit_vfx(hurtbox)
+	_request_hit_slow()
 	# La sacudida es feedback del golpe, igual que el VFX de impacto: va acá y no en
 	# AttackGlue.register_step_hit para que solo sacuda lo que golpea el PLAYER.
 	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
+
+## Pide el frenon de la animacion del swing, una vez por ventana de daño. Es feedback puro, como el
+## VFX: solo toca la capa de animacion, no el reloj del ataque.
+func _request_hit_slow() -> void:
+	if not tuning.hit_slow_enabled or _hit_slow_window_id == current_window_id():
+		return
+	_hit_slow_window_id = current_window_id()
+	var min_speed := tuning.hit_slow_empowered_speed if is_empowered_hit() else tuning.hit_slow_speed
+	visual_hit_slow.emit(min_speed, tuning.hit_slow_hold, tuning.hit_slow_recover)
 
 ## El impacto del golpe, con el escalon visual del golpe potenciado encima.
 ##

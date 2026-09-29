@@ -204,6 +204,8 @@ func _connect_weapons() -> void:
 			weapon.visual_clip_started.connect(_on_weapon_clip_started)
 		if not weapon.visual_clip_ended.is_connected(_release_override):
 			weapon.visual_clip_ended.connect(_release_override)
+		if not weapon.visual_hit_slow.is_connected(_on_weapon_hit_slow):
+			weapon.visual_hit_slow.connect(_on_weapon_hit_slow)
 
 func _physics_process(_delta: float) -> void:
 	if _player == null or _animation_player == null:
@@ -376,6 +378,12 @@ func _release_override() -> void:
 	if _attack_clip_player != null:
 		_attack_clip_player.cancel()
 	_animation_player.speed_scale = 1.0
+
+## Solo frena si la capa 1 es dueña de la pose: un golpe sin AttackClip (especiales) no tiene clip
+## que frenar, y el stun o la pose congelada del maintain no se tocan.
+func _on_weapon_hit_slow(min_speed: float, hold: float, recover: float) -> void:
+	if _override_active and _attack_clip_player != null:
+		_attack_clip_player.apply_hit_slow(min_speed, hold, recover)
 
 func _on_attack_clip_finished() -> void:
 	_override_active = false

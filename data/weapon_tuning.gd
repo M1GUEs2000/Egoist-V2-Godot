@@ -118,6 +118,24 @@ class_name WeaponTuning extends Resource
 ## golpe caro va a quemar MENOS que el normal.
 @export_range(0.1, 6.0, 0.05) var hit_vfx_empowered_brightness := 1.35
 
+@export_group("Hit-slow (animacion del golpe)")
+# Al conectar, SOLO la animacion del swing se frena y despues se pone al dia: el resto del juego
+# (fisica, enemigos, camara, relojes del ataque) sigue a velocidad normal. El tiempo que la animacion
+# pierde en el frenon lo devuelve acelerando en la recuperacion, asi termina exactamente donde el
+# reloj del golpe la espera y ventanas y combos no se desincronizan (ver AttackClipPlayer).
+## Apaga el frenon: el swing sigue de largo al conectar.
+@export var hit_slow_enabled := true
+## Velocidad de la animacion en lo mas hondo del frenon (1 = sin frenar, 0 = congelada).
+@export_range(0.0, 1.0, 0.01) var hit_slow_speed := 0.25
+## Lo mismo para el golpe potenciado (RT / cargado / sweet spot, ver is_empowered_hit): frena mas.
+@export_range(0.0, 1.0, 0.01) var hit_slow_empowered_speed := 0.1
+## Segundos que dura el frenon. La caida a la velocidad minima es un cuarto de seno en el primer
+## tercio; el resto se sostiene abajo.
+@export_range(0.0, 0.5, 0.005, "suffix:s") var hit_slow_hold := 0.1
+## Segundos que tarda en volver a velocidad 1 Y ponerse al dia. Cuanto mas corto, mas fuerte el
+## latigazo del remate (tiene que devolver el mismo tiempo en menos segundos).
+@export_range(0.01, 0.5, 0.005, "suffix:s") var hit_slow_recover := 0.15
+
 @export_group("VFX de push")
 # Un push no es un golpe mas: el cuerpo SALE DISPARADO. Por eso tiene efecto propio y no alcanza
 # con el de impacto — este sale solo en el golpe que empuja, encima del cuerpo empujado, y marca

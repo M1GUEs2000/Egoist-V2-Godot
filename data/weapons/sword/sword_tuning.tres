@@ -212,6 +212,7 @@ metadata/_custom_type_script = "uid://b1oxel8llcohe"
 
 [resource]
 script = ExtResource("1_tuning")
+debug_show_hitboxes = false
 ground_combo = ExtResource("7_mx82r")
 air_combo = ExtResource("3_y3e10")
 air_hit_enemy_floater = SubResource("Resource_air_hit_enemy_floater")
@@ -252,6 +253,9 @@ sweet_spot_meter_discount = 0.4
 sweet_spot_vfx_scene = ExtResource("23_sweet_vfx")
 hit_vfx_scene = ExtResource("19_hit_vfx")
 hit_vfx_inset = 1.0
+hit_slow_speed = 0.1
+hit_slow_hold = 0.15
+hit_slow_recover = 0.3
 push_vfx_scene = ExtResource("20_clash_vfx")
 push_vfx_scale = 1.4
 parry_vfx_scene = ExtResource("20_clash_vfx")
