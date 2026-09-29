@@ -28,16 +28,19 @@ spin_speed_min = 500.0
 spin_speed_max = 800.0
 min_spins = 0.0
 spin_slowdown_halflife = 3.0
-swing_gravity_degrees = 500.0
-steer_acceleration_degrees = 500.0
+swing_gravity_degrees = 406.36
+steer_acceleration_degrees = 712.675
 camera_zoom_out = 1.75
+camera_side_offset_degrees = 80.0
 bar_length = 15.0
 orbit_radius = 1.5
 min_orbit_radius = 2.0
+max_orbit_radius = 5.0
 entry_speed_min = 5.0
 entry_speed_max = 30.0
 exit_speed_min = 15.0
 exit_speed_max = 40.0
+interaction_cooldown = 0.2
 marker_scale = 3.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=460825388]

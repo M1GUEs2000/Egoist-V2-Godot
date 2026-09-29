@@ -41,7 +41,7 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "nodes": {
-"PATH:Techo": {
+"PATH:Puente": {
 "generate/physics": true,
 "physics/body_type": 0,
 "physics/shape_type": 2

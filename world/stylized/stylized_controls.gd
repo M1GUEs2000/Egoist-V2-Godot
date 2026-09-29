@@ -791,6 +791,14 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 	set(value):
 		fog_sky_affect = value
 		_apply_distance_fog()
+## Cuanto toma la niebla el color del CIELO que hay detras de cada objeto, en vez de
+## `godray_fog_color`. En 1, con `fog_amount` en 1, lo lejano se funde con el cielo y desaparece sin
+## tenir el cielo: se puede dejar `fog_sky_affect` bajo y el cielo sigue viendose entero, con su
+## degradado y sus nubes. En 0 la niebla es del color plano de siempre.
+@export_range(0.0, 1.0, 0.01) var fog_aerial_perspective: float = 0.0:
+	set(value):
+		fog_aerial_perspective = value
+		_apply_distance_fog()
 
 @export_group("Pixelado")
 ## Apagado, el mundo se dibuja a resolución completa. OJO: el toon está calibrado CONTRA la
@@ -1236,6 +1244,7 @@ func _apply_distance_fog() -> void:
 	# En modo profundidad `fog_density` es el TECHO: cuanto tapa una vez llegado a `fog_depth_end`.
 	environment.fog_density = fog_amount
 	environment.fog_sky_affect = fog_sky_affect
+	environment.fog_aerial_perspective = fog_aerial_perspective
 
 ## Niebla volumetrica del Environment mas el techo de energia del sol. Los godrays no son un efecto
 ## aparte: son esa niebla atravesada por la luz, recortada por la sombra de las nubes.

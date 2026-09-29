@@ -40,8 +40,6 @@
 [ext_resource type="PackedScene" uid="uid://bi2hxvh0qo32g" path="res://world/stylized_3/puente/puente_v4.tscn" id="75_7v11j"]
 [ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="76_vcr5g"]
 [ext_resource type="PackedScene" uid="uid://51v0rh3otqk5" path="res://world/stylized_3/puente/puente_v6.tscn" id="78_fy2ae"]
-[ext_resource type="PackedScene" path="res://visual/vfx_smoke_dither.tscn" id="79_aq351"]
-[ext_resource type="PackedScene" path="res://visual/vfx_smoke_column.tscn" id="80_y4daj"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
 [ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
 [ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
@@ -100,8 +98,9 @@ ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
-fog_density = 0.94
-fog_sky_affect = 0.55
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_aerial_perspective = 1.0
 fog_depth_curve = 1.3
 fog_depth_begin = 0.0
 fog_depth_end = 134.0
@@ -124,15 +123,6 @@ size = Vector2(500, 500)
 size = Vector3(500, 1, 500)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_m478f"]
-
-[sub_resource type="QuadMesh" id="QuadMesh_y4daj"]
-
-[sub_resource type="MultiMesh" id="MultiMesh_oywt5"]
-transform_format = 1
-use_custom_data = true
-instance_count = 22
-mesh = SubResource("QuadMesh_y4daj")
-buffer = PackedFloat32Array(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.3295591, 0.27659485, 0.5098096, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.9475931, 0.7420217, 0.5238704, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.5656271, 0.047453605, 0.6730987, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.18366109, 0.73467755, 0.07449167, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.8016951, 0.94631773, 0.76203954, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.41972908, 0.8676599, 0.07454179, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.03776309, 0.72766405, 0.75188917, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.65579706, 0.7377519, 0.8429759, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.2738311, 0.6925358, 0.43911624, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.8918651, 0.56513244, 0.82810354, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.5098991, 0.51777756, 0.36969224, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.12793308, 0.25322583, 0.7711834, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.7459671, 0.5889839, 0.21490642, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.3640011, 0.68901646, 0.7104819, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.9820351, 0.18379618, 0.68181413, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.6000691, 0.1410007, 0.9643237, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.21810308, 0.09860621, 0.6336703, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.8361371, 0.46267033, 0.16240427, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.4541711, 0.57124424, 0.6253445, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.07220509, 0.9790179, 0.7140413, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.6902391, 0.25130528, 0.37422705, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.30827308, 0.42113534, 0.71241933, 0)
 
 [node name="StylizedScene3" type="Node3D" unique_id=877863671]
 
@@ -165,7 +155,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 322.97864, 1.5583706, 475.12897)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 322.97864, 10.892508, 475.12897)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -232,9 +222,10 @@ godray_anisotropy = 0.62
 godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
 distance_fog_enabled = true
 fog_far = 134.0
-fog_amount = 0.94
+fog_amount = 1.0
 fog_curve = 1.3
-fog_sky_affect = 0.55
+fog_sky_affect = 0.0
+fog_aerial_perspective = 1.0
 sun_energy = 1.0
 sun_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 sun = NodePath("../Sun")
@@ -538,7 +529,7 @@ flash_energy = 0.25
 flash_duration = -999.0
 
 [node name="AggressiveEnemyA" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
-transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 101.589165, 37.088207, 210.12152)
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 316.62088, 12.477661, 477.54523)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
 parry_tuning = ExtResource("52_joaf7")
@@ -615,13 +606,13 @@ script = ExtResource("76_vcr5g")
 metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
 [node name="PuenteV6" parent="." unique_id=952151751 instance=ExtResource("78_fy2ae")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.31989, -0.38272095, 476.2101)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.28879, -0.38272095, 476.41812)
 
 [node name="Node3D2" type="Node3D" parent="PuenteV6" unique_id=1607238101]
 transform = Transform3D(-1.2537745, 0, -8.742277e-08, 0, 1, 0, 1.0960844e-07, 0, -1, 237.34521, 30.505331, 53.680267)
 
 [node name="ArmSpinBar11" parent="PuenteV6/Node3D2" unique_id=7025370 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 116.90427, -11.410805, 25.113586)
+transform = Transform3D(-4.4073595e-08, -7.097895e-09, 1, 0.10179457, 0.9948056, 1.15474785e-08, -0.9948056, 0.10179457, -4.3122135e-08, 99.980316, -1.1289101, 29.584839)
 bar_length = 37.0
 interaction_cooldown = 1.6
 glow_min_energy = 3.5
@@ -630,7 +621,7 @@ flash_energy = 0.25
 flash_duration = -999.0
 
 [node name="ArmSpinBar12" parent="PuenteV6/Node3D2" unique_id=137193774 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 136.90427, -11.410805, 27.820465)
+transform = Transform3D(-4.3797463e-08, -3.4633105e-09, 1, 0.049669124, 0.9987657, 5.6344183e-09, -0.9987657, 0.049669124, -4.357137e-08, 144.27315, -5.562542, 26.964752)
 bar_length = 37.0
 interaction_cooldown = 1.6
 glow_min_energy = 3.5
@@ -639,7 +630,7 @@ flash_energy = 0.25
 flash_duration = -999.0
 
 [node name="ArmSpinBar13" parent="PuenteV6/Node3D2" unique_id=885922098 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 156.90427, -11.410805, 27.820465)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 189.5108, -11.410805, 24.623383)
 bar_length = 37.0
 interaction_cooldown = 1.6
 glow_min_energy = 3.5
@@ -648,45 +639,10 @@ flash_energy = 0.25
 flash_duration = -999.0
 
 [node name="ArmSpinBar14" parent="PuenteV6/Node3D2" unique_id=1855648129 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 176.90427, -11.410805, 27.820465)
+transform = Transform3D(-4.3808726e-08, 3.6831136e-09, 1, -0.052821413, 0.998604, -5.992011e-09, -0.998604, -0.052821413, -4.3553023e-08, 55.051758, -10.188675, 27.820587)
 bar_length = 37.0
 interaction_cooldown = 1.6
 glow_min_energy = 3.5
 glow_max_energy = 9.0
 flash_energy = 0.25
 flash_duration = -999.0
-
-[node name="ArmSpinBar15" parent="PuenteV6/Node3D2" unique_id=503953672 instance=ExtResource("62_ngg6v")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 196.90427, -11.410805, 27.820465)
-bar_length = 37.0
-interaction_cooldown = 1.6
-glow_min_energy = 3.5
-glow_max_energy = 9.0
-flash_energy = 0.25
-flash_duration = -999.0
-
-[node name="HumoDither" parent="." unique_id=1272348403 instance=ExtResource("79_aq351")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 324, 1.479456, 470)
-
-[node name="HumoColumna" parent="." unique_id=654116415 instance=ExtResource("80_y4daj")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 330, 1.48, 470)
-custom_aabb = AABB(-6.55, -0.9, -6.55, 14.200001, 13.7, 13.1)
-instance_shader_parameters/color_end = Color(0.23983786, 0.22769931, 0.2446847, 1)
-instance_shader_parameters/color_mid = Color(0.50189435, 0.2982474, 0.28322, 1)
-instance_shader_parameters/color_mid_point = 0.61
-instance_shader_parameters/color_start = Color(1, 0.62, 0.5, 1)
-instance_shader_parameters/column_height = 9.0
-instance_shader_parameters/drift = Vector3(1.1, 0, 0)
-instance_shader_parameters/lifetime = 7.3
-instance_shader_parameters/size_end = 3.8000000000000003
-instance_shader_parameters/size_start = 0.9
-instance_shader_parameters/spread = 0.8
-multimesh = SubResource("MultiMesh_oywt5")
-puff_count = 22
-lifetime = 7.3
-size_start = 0.9
-size_end = 3.8000000000000003
-spread = 0.8
-color_mid = Color(0.50189435, 0.2982474, 0.28322, 1)
-color_end = Color(0.23983786, 0.22769931, 0.2446847, 1)
-color_mid_point = 0.61
