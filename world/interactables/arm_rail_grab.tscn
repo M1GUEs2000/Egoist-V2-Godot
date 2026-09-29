@@ -1,7 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bbxdc26dgkdu3"]
 
-[ext_resource type="Script" path="res://world/interactables/arm_rail_grab.gd" id="1_rail"]
+[ext_resource type="Script" uid="uid://bftxwvkfli6g8" path="res://world/interactables/arm_rail_grab.gd" id="1_rail"]
 
-[node name="ArmRailGrab" type="Node3D"]
+[node name="ArmRailGrab" type="Node3D" unique_id=1856294708]
 script = ExtResource("1_rail")
+entry_speed_max = 25.0
+ride_speed_min = 8.0
+ride_speed_max = 25.0
+ride_acceleration = 37.0
+exit_speed_scale = 1.5
+return_delay = 0.3
+return_speed = 10.0
+return_acceleration = 15.0
+interaction_cooldown = 0.2
 marker_scale = 2.0
