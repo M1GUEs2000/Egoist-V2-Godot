@@ -149,6 +149,9 @@ var _ledge_climb_duration := 0.0
 ## y se vuelve al cuelgue. Comparte el modo LEDGE_CLIMB para heredar sus reglas (cinta apagada, L1
 ## libre, salto consumido) sin repetirlas.
 var _ledge_climb_blocked := false
+## Cuando salio el ultimo intento de trepada que no entraba. Un segundo salto dentro de
+## `ledge_blocked_boost_window` es el impulso recto (ver `_boost_up_from_ledge`).
+var _ledge_blocked_tap_at := -INF
 
 var _player: Player
 ## Cinta visual entre el ancla del interactuable y el torso. No procesa sola: `tick` le pasa los
@@ -866,6 +869,27 @@ func _jump_from_ledge_hold() -> void:
 	release()
 	_player.wall_slide.launch_from_support(normal, aim, tuning.ledge_wall_jump_power_percent)
 
+## Segundo tap de un doble tap sobre un filo que no se puede trepar: el primero ya hizo el intento
+## (y sigue en curso o acaba de volver al cuelgue), este llega dentro de la ventana.
+func _wants_ledge_blocked_boost() -> bool:
+	if not (is_holding_ledge() or (_mode == Mode.LEDGE_CLIMB and _ledge_climb_blocked)):
+		return false
+	var tuning: ArmTuning = _player.arm.tuning
+	return tuning.ledge_blocked_boost_height > 0.0 \
+			and World.now() - _ledge_blocked_tap_at <= tuning.ledge_blocked_boost_window
+
+## Suelta el filo y sale RECTO hacia arriba: sin rumbo horizontal, ni el del stick ni el que traias.
+## La rapidez se despeja de la altura pedida con la gravedad real del player, igual que el jalon al
+## filo (`_push_toward_ledge`).
+func _boost_up_from_ledge() -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	_ledge_blocked_tap_at = -INF
+	_ledge_climb_blocked = false
+	release()
+	_player.set_momentum(Vector3.ZERO)
+	_player.vertical_velocity = sqrt(2.0 * absf(_player.tuning.gravity) * tuning.ledge_blocked_boost_height)
+	_player.air_state = Player.AirState.AIRBORNE
+
 ## Trepada corta al final del recorrido. Sigue bajo la misma autoridad total para que gravedad,
 ## locomocion y wall slide no peleen el desplazamiento; la cuerda se retrae hasta soltar arriba.
 func _start_ledge_climb() -> void:
@@ -876,6 +900,8 @@ func _start_ledge_climb() -> void:
 	_ledge_climb_to = _ledge.climb_position(_player.arm.tuning)
 	_ledge_climb_elapsed = 0.0
 	_ledge_climb_blocked = not _can_climb()
+	if _ledge_climb_blocked:
+		_ledge_blocked_tap_at = World.now()
 	_ledge_climb_duration = maxf(0.01, _player.arm.tuning.ledge_climb_blocked_duration
 			if _ledge_climb_blocked else _player.arm.tuning.ledge_climb_duration)
 
@@ -1077,6 +1103,9 @@ func release_into_dash() -> bool:
 ## Consume el salto del agarre. En pared conserva la cuerda; sin contacto usa salto de apoyo.
 ## HANG y ORBIT conservan sus salidas propias. Ninguna entrada recarga recursos aereos.
 func try_jump_from_grab() -> bool:
+	if _wants_ledge_blocked_boost():
+		_boost_up_from_ledge()
+		return true
 	if _mode == Mode.LEDGE_CLIMB:
 		return true
 	if _mode == Mode.NONE or _exit == Exit.AUTO:

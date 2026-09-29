@@ -295,6 +295,11 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.0, 1.0, 0.01) var ledge_climb_blocked_rise := 0.25
 ## Duracion del intento completo, subida y vuelta al cuelgue.
 @export_range(0.05, 1.0, 0.01) var ledge_climb_blocked_duration := 0.3
+## Doble tap cuando la trepada no entra: si el segundo salto llega dentro de esta ventana desde el
+## primero (el del intento), suelta el filo y te impulsa RECTO hacia arriba.
+@export_range(0.05, 1.0, 0.01, "suffix:s") var ledge_blocked_boost_window := 0.35
+## Altura del impulso recto del doble tap, en metros sobre donde soltaste. 0 = apagado.
+@export_range(0.0, 10.0, 0.05, "suffix:m") var ledge_blocked_boost_height := 3.0
 
 @export_group("VFX")
 ## Efecto que vive permanentemente sobre el hombro izquierdo Y que aparece en cada impacto del
