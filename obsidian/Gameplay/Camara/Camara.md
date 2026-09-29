@@ -46,12 +46,13 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   el destino ya). La **esquina del Brazo** (`ArmCurvePrism`, ver [[brazo-interactuables|Interactuables
   del Brazo]]) le pasa **lo que dura su recorrido**, asi que el giro reparte los 70° a lo largo del
   arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. El **riel**
-  (`ArmRailGrab`) hace lo mismo con la duracion estimada de su carro, hacia la salida de 90 o 180.
+  (`ArmRailGrab`) lo re-apunta cada frame para verte de costado mientras te lleva, y al lanzarte lo
+  apunta a la salida (ver [[brazo-interactuables|Interactuables del Brazo]]).
   Mientras dura, el giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado.
   El lateral se abre siempre hacia el mismo lado, salvo que la pieza pida `nearest_side`: ahi se
-  toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Lo usan el
-  **tubo** (`ArmSpinBar`) y el riel, a los que se llega desde cualquier lado; el prisma no, porque su
-  lateral es una decision de diseno de la pieza y no del rumbo. *(2026-08-30)*
+  toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Lo usa el
+  **tubo** (`ArmSpinBar`), al que se llega desde cualquier lado; el prisma no, porque su lateral es
+  una decision de diseno de la pieza y no del rumbo. *(2026-08-30)*
 - **Giro en tubo**: dando vueltas en un `ArmSpinBar` la camara hace dos cosas, y ninguna es elegir
   angulo — el stick sigue siendo tuyo toda la vuelta.
   - **Mira el tubo**: el punto de mira deja de ser el jugador y pasa al **eje del tubo**, asi que el

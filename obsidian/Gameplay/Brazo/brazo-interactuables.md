@@ -280,12 +280,18 @@ es un recorrido, no un lugar donde pararse.
 mece (`ledge_rope_sway_acceleration`). Dar cuerda se corta si abajo hay mundo: el cuelgue mueve el
 cuerpo sin colisionar.
 
-**La camara termina mirando hacia donde te lanza**: al arrancar el viaje empieza a girar hacia detras
-de la salida final, abierta `camera_side_offset_degrees` (70°) hacia el lateral mas cercano —el mismo
-encuadre en diagonal del [[Wall Slide y Wall Jump|wall slide]]—, y el giro dura lo que dura el
-recorrido (`CameraRig.snap_behind`, igual que el prisma), asi que queda acomodada justo al chocar.
-Soltandote a mitad corrige hacia el rumbo con el que saliste en `camera_turn_seconds` (0.35 s). El
-encuadre de viaje colgado del grab point no corre en el riel.
+**La camara te ve de costado y al final mira hacia donde saliste.** Durante el viaje mira
+**perpendicular al riel** y sigue al carro: desde afuera de la curva hacia su centro
+(`camera_from_outside`; apagado, desde adentro). Llega a la perpendicular en `camera_follow_seconds`
+(0.25 s) desde el enganche y despues va clavada. Como el `CameraRig` suaviza su posicion (`damping`),
+un giro de cientos de grados por segundo lo dejaba ~50° atrasado; el riel apunta atan(ω / damping)
+por delante para que lo que se ve quede perpendicular.
+
+Al lanzarte —choque, L1, salto— pasa a mirar tu rumbo de salida, abierta
+`camera_side_offset_degrees` (70°) hacia el mismo lado desde el que miraba de costado, el del lado
+opuesto a donde empezaste: del costado a la salida son 20° y no cruza. Tarda `camera_turn_seconds`
+(0.35 s). Todo por `CameraRig.snap_behind`; el encuadre de viaje colgado del grab point no corre en el
+riel.
 
 **Solo te lleva si lo tomas desde atras.** Engancharte del lado hacia el que va el recorrido es
 agarrarlo de frente: te quedas colgado y el carro no arranca. Soltando, vuelve a estar disponible.
