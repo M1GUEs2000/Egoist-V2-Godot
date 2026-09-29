@@ -70,15 +70,47 @@ class_name SwordTuning extends WeaponTuning
 @export_category("Cargados (hold)")
 # ============================================================================
 
-@export_group("X cargado", "charged_x_")
-## Dos pasos declarativos: impacto del force_dash y launcher exclusivo del sweet spot.
+@export_group("X cargado suelo — corte pasante", "ground_charged_x_")
+## El gesto de un paso. Su `player_travel` es el recorrido: FORWARD, corta en DISTANCE|WALL y con
+## `maintain_animation` para quedar congelado en la pose de Sword_Dash mientras dura. NO es el
+## force_dash: atraviesa a TODOS los enemigos del camino (le pega una vez a cada uno) y termina donde
+## se acaba la distancia o donde choca con una pared.
+@export var ground_charged_x_sequence: AttackSequence
+## Sweet spot: segundos que cada enemigo golpeado espera stuneado antes de salir disparado. El timer
+## es de cada enemigo y arranca cuando lo golpeaste, así salen en el orden en que los cortaste.
+@export_range(0.0, 2.0, 0.05) var ground_charged_x_sweet_launch_delay := 0.4
+## Sweet spot: el recorrido con el que sale disparado cada enemigo (UP, 5 m). Sale con el humo del
+## push detrás mientras dura.
+@export var ground_charged_x_sweet_launch: MoverSettings
+## Sweet spot: el stun del LAUNCHER, el que le entra ya en el aire al salir disparado. Es el que pone
+## la animación de launcher (stun aéreo, acostado); `airborne` es cuánto dura el vuelo stuneado.
+## El stun del corte, antes de salir, dura exactamente `ground_charged_x_sweet_launch_delay`.
+@export var ground_charged_x_sweet_launch_stun: StunSettings
+
+@export_group("X cargado aereo", "charged_x_")
+## El X cargado AEREO (el de suelo es `ground_charged_x_sequence`). Un paso: su `player_travel` es el
+## recorrido (FORWARD, `maintain_animation` con la pose de Sword_Dash) y SIEMPRE persigue al objetivo
+## hard o soft (Mover.steer). Se corta en el PRIMER enemigo que toca.
+## Con sweet spot el Player desaparece (solo queda la estela) y, si la ida conecta, sigue de largo
+## `charged_x_sweet_overshoot` y vuelve atravesandolo otra vez hasta donde conecto: dos golpes.
 @export var charged_x_sequence: AttackSequence
-## Metros que recorre el force_dash si no conecta antes.
-@export var charged_x_dash_distance := 11.0
-## Radio del hitbox y del barrido que acompañan al force_dash.
+## Floater del Player al terminar el golpe si el enemigo conectado esta EN EL AIRE. Contra uno en el
+## suelo no hay floater: caes con el. Con sweet spot se aplica al terminar la vuelta.
+@export var charged_x_air_hit_floater: FloaterSettings
+## Sweet spot: metros que la ida sigue de largo DESPUES de pasar al enemigo antes de volver.
+@export_range(0.0, 5.0, 0.1) var charged_x_sweet_overshoot := 1.0
+## Sweet spot: a cuantos metros del CENTRO del enemigo frena la vuelta, del lado de la ida. Chico =
+## terminas pegado a el (mirandolo). Debajo de 0.8 (radio Player + enemigo) los cuerpos se solapan
+## y la fisica los separa al volver a chocar.
+@export_range(0.0, 3.0, 0.05) var charged_x_sweet_return_gap := 0.9
+## Sweet spot: floater del PRIMER tajo (la ida), para el enemigo. El Player va en el recorrido y el
+## Mover es dueño de su vertical, asi que a el no le hace falta.
+@export var charged_x_sweet_first_floater: FloaterSettings
+## Sweet spot: floater del SEGUNDO tajo (la vuelta), compartido: el enemigo lo recibe al cobrar el
+## golpe y el Player al reaparecer. Reemplaza a `charged_x_air_hit_floater` en el sweet spot.
+@export var charged_x_sweet_second_floater: FloaterSettings
+## Radio del hitbox y del barrido que acompañan al recorrido (lo comparte el X cargado de suelo).
 @export var charged_x_dash_hit_radius := 1.1
-## Separación al reaparecer al lado opuesto del objetivo tras atravesarlo.
-@export var charged_x_dash_exit_offset := 1.2
 
 @export_group("Y cargado suelo — launcher", "ground_charged_y_")
 ## Gesto completo como AttackSequence de un paso. Declara el recorte de Sword_Launcher, su ventana

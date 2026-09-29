@@ -257,6 +257,8 @@ var _push_floor_slide_active := false
 var _push_floor_slide_direction := Vector3.ZERO
 ## Sujecion de la pausa del rebote del jugador (ver `hold_in_place`).
 var _held_until := -999.0
+## El Mover en curso lleva el humo del push detras (ver `request_mover(..., with_smoke)`).
+var _travel_smoke := false
 var _push_floor_slide_speed := 0.0
 var _push_floor_slide_deceleration := 0.0
 ## Corrección lateral temporal al quedar apilado sobre otro CharacterBody.
@@ -312,6 +314,8 @@ func _ready() -> void:
 	mover.name = "Mover"
 	add_child(mover)
 	mover.setup(self, floater)
+	mover.mover_finished.connect(_on_travel_smoke_mover_ended)
+	mover.mover_cancelled.connect(_on_travel_smoke_mover_ended)
 	poise.poise_max = poise_max
 	poise.armor_bonus = armor_poise_bonus
 	poise.decay_per_second = poise_decay_per_second
@@ -638,8 +642,12 @@ func set_armored(enabled: bool) -> void:
 ## solo lanza si esa reserva se quiebra. Ver _breaks_poise.
 ## API ejecutora: el perfil viene completo desde el ataque. Este cuerpo solo valida poise/stun y
 ## prepara su fisica; `stun` permite consultar un quiebre que el golpe cobrara enseguida.
+##
+## `with_smoke` prende el humo del push (`PushSmoke`) mientras dure ESTE recorrido: lo usa el sweet
+## spot del X cargado de suelo de la Espada, que dispara a cada enemigo hacia arriba con la estela.
+## Se corta sola al terminar o cancelarse el Mover (las nubes ya emitidas se disuelven solas).
 func request_mover(settings: MoverSettings, stun: StunSettings = null,
-		starts_lying := false, preserve_next_hit := false) -> bool:
+		starts_lying := false, preserve_next_hit := false, with_smoke := false) -> bool:
 	if settings == null or not can_accept_vertical_control(stun):
 		return false
 	# Un cuerpo en ragdoll ya esta quebrado: el golpe lo re-levanta (juggle). Se interrumpe el
@@ -659,7 +667,18 @@ func request_mover(settings: MoverSettings, stun: StunSettings = null,
 	_cancel_air_hold()  # el perfil nuevo manda: no hereda el hang del juggle anterior
 	mover.start_mover(settings)
 	_preserve_vertical_on_next_hit = preserve_next_hit
+	# DESPUES de start_mover: si habia un recorrido con humo, su cancelacion (SUPERSEDED) lo apaga
+	# primero, y recien entonces este lo vuelve a prender.
+	if with_smoke and mover.is_moving():
+		_travel_smoke = true
+		_start_push_smoke()
 	return true
+
+func _on_travel_smoke_mover_ended(_reason: int) -> void:
+	if not _travel_smoke:
+		return
+	_travel_smoke = false
+	_stop_push_smoke()
 
 ## Un nuevo golpe corta la trayectoria y el Float del golpe anterior. El único caso preservado es
 ## el Mover que el mismo golpe armó en about_to_hit antes de cobrar su daño.

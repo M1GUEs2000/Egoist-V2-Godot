@@ -1148,6 +1148,14 @@ func end_maintain_animation() -> void:
 	if ac != null:
 		ac.end_maintain_animation()
 
+## Oculta el cuerpo visible: `Visual` (maniqui, brazo y la hoja colgada del hueso). La estela del
+## arma es top_level y cuelga del arma, no de Visual, asi que sigue dibujandose. Lo usa el X cargado
+## aereo con sweet spot, donde del Player solo se ve la estela.
+func set_body_hidden(hidden: bool) -> void:
+	var visual := get_node_or_null("Visual") as Node3D
+	if visual != null:
+		visual.visible = not hidden
+
 ## Techo del momentum. `sprint_scaled` decide QUIÉN es dueño de la velocidad resultante:
 ## - false (default): la fuente es EXTERNA y manda ella — bloque de launch, knockback, spike wall.
 ##   Capea contra el techo base para que el impulso sea el mismo se venga corriendo o sprinteando:

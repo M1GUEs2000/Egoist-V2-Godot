@@ -6,7 +6,7 @@ tags:
   - arma
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -22,8 +22,8 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | X X X X              | Swing horizontal, swing horizontal, estocada, estocada. |
 | X X espera X X       | Izquierda a derecha, derecha a izquierda, vuelta completa, vuelta completa. El ultimo golpe empuja.                        |
-| X cargado            | Dash recto. Al primer enemigo impactado lo atraviesas y apareces al otro lado, segun la direccion del dash; entonces termina. Rompe armadura. |
-| X cargado sweet spot | Tras atravesar al primer enemigo, ejecuta un launcher sin gastar otra barra. |
+| X cargado            | Corte pasante: avanzas recto en la pose de `Sword_Dash` (congelada) y atraviesas a TODOS los enemigos del camino, a cada uno le sale un tajo potenciado. Terminas donde se acaba la distancia; una pared te frena. No es el dash: es un Mover propio. Rompe armadura. |
+| X cargado sweet spot | El mismo corte pasante. Cada enemigo cortado queda stuneado `ground_charged_x_sweet_launch_delay` (0.4 s) con su propio timer, que arranca al cortarlo: salen en el orden en que los atravesaste, disparados 5 m hacia arriba con el humo del push detras. La subida es un **launcher de verdad**: primero el recorrido y, ya en el aire, su stun (`ground_charged_x_sweet_launch_stun`), que lo acuesta y pone la animacion de launcher. El stun del corte dura exactamente la espera. |
 | Tap adelante + X (lock-on) | Vueltas estaticas: no mueven al Player, no empujan al enemigo y nunca sueltan onda en piso. RT gasta medio meter, activa el brillo y repite la vuelta mas veces. |
 | Tap atras + X (lock-on) | Animacion del launcher con golpe de hoja normal y retroceso del Player; no eleva ni mueve al enemigo. Si RT esta presionado al llegar X dentro de `tap_back_x_window`, gasta medio meter, el retroceso sale mas lejos y mas rapido, y **a mitad del swing se desprende una onda de corte** que atraviesa a todo lo que toca (ver [[VFX]]). |
 | Y cargado            | Launcher. Area pequena/media. Gasta 1 barra (con kill window, como el X cargado); sin barra cae al tap normal. *(2026-07-28: antes era gratis)* |
@@ -38,8 +38,8 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | X X X                | Diagonal, diagonal, hacia abajo.                                                                                                                                                   |
 | X espera X X         | Diagonal, doble vuelta con empuje hacia adelante. La primera vuelta te eleva un poco; el empuje final es un arco tuneable (`push`: velocidad + altura + cierre). *(2026-07-09)*    |
 | X X espera X         | Diagonal, diagonal, plunge: tu y el enemigo golpeado caen juntos hasta el piso a velocidad constante. Cada cuerpo baja con su Mover DOWN, declarado en el perfil del paso. El enemigo se alinea a tu altura al conectar (si estaba arriba tuyo baja a tu Y) para dejar servido el rebote. El rebote en enemigo cancela el plunge; el doble salto no sale (ni se gasta) mientras dura. |
-| X cargado            | Dash recto, tambien con lock-on. Al primer impacto atraviesa al objetivo, coloca al Player al otro lado de la trayectoria y termina. |
-| X cargado sweet spot | El `force_dash` sigue en 3D al objetivo hard o, sin hard, al soft. Captura el enemigo al soltar la carga y lo conserva durante el recorrido. Al conectar y reposicionarte al otro lado, ejecuta un segundo y unico golpe que funciona como launcher. Sin target conserva el dash recto. |
+| X cargado            | Te lleva hasta el enemigo. Recorrido recto en la pose de `Sword_Dash` (Mover propio, no el dash) que **siempre persigue** al objetivo hard o, sin hard, al soft; sin objetivo va recto. Le pega al PRIMER enemigo que toca y el recorrido se corta ahi. Si ese enemigo esta en el suelo, caes con el; si esta en el aire, floater de 0.2 s con gravedad 0.2 (`charged_x_air_hit_floater`). *(2026-09-29)* |
+| X cargado sweet spot | El Player desaparece: solo se ve la estela. La ida persigue igual; si conecta, lo atraviesa, sigue 1 m de largo medido desde su centro (`charged_x_sweet_overshoot`) y vuelve al instante atravesandolo otra vez. Dos golpes; terminas pegado al enemigo del lado de la ida (`charged_x_sweet_return_gap`), mirandolo. Floaters compartidos por Player y enemigo, gravedad 0: 0.1 s en el primer tajo y 0.2 s en el segundo (el del Player sale al reaparecer). La vuelta solo sale si la ida conecto; reapareces al terminar la vuelta, o la ida si no conecto. *(2026-09-29)* |
 | Tap adelante + X (lock-on) | Vueltas con Floater y sin onda. RT + medio meter usa mas vueltas y Floaters RT propios para Player y Enemy. |
 | Tap atras + X (lock-on) | Una vuelta y retroceso corto, sin onda. RT usa mas vueltas, retroceso largo y Floaters propios; **a mitad del swing** suelta la onda de corte, con launcher aereo independiente. |
 | Y cargado            | Tres golpes seguidos con las animaciones del combo aereo, y un remate que saca al enemigo en diagonal hacia abajo (30 grados, alejandose del jugador). Gasta 1 barra; sin barra cae al combo aereo normal. |
@@ -49,8 +49,8 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 
 ## Estado Godot
 
-Tracking del X cargado sweet spot aereo ampliado al soft: verificado por MCP, pendiente de
-revalidar feel jugando. Regresion de E4 a E3 por este cambio.
+X cargado aereo rehecho (floater contra enemigo en el aire; sweet spot invisible de ida y vuelta):
+verificado por MCP y aprobado por Tutupa jugando (2026-09-29). Regresion de E4 a E3 por este cambio.
 
 - **Casi todo el arma son datos.** Los dos combos, los cuatro taps direccionales y los cargados X/Y
   corren por el runner de secuencias (`WeaponBase.run_attack_sequence`): cada uno es
@@ -68,7 +68,10 @@ revalidar feel jugando. Regresion de E4 a E3 por este cambio.
 - Los cuatro gestos direccionales de X/Y, sus ventanas y sus rutas de suelo/aire se documentan en [[Taps Direccionales]].
 - El meter button (`meter_button`, RT — el mismo que carga el sprint, ver [[Meter]] > El meter button) combinado con `tap adelante/atras + X` cuesta `tap_x_meter_cost` y activa flash y valores mejorados. Adelante X nunca dispara; atras X dispara con RT, y suelo y aire definen launchers independientes.
 - Mantener X despues de cualquier tap X direccional sigue cargando desde ese mismo press: la hoja muestra el progreso durante el tap, pero el cargado no se ejecuta hasta que hayan terminado tanto sus vueltas como su Mover. El float aereo de carga tambien espera ese cierre para no competir por la autoridad vertical. El flash RT usa un overlay HDR rojo-anaranjado sobre todas las mallas reales de `Visual`, y su duracion la calcula la propia secuencia (`automatic_sequence_duration`), asi que cambiar pasos o repeticiones no lo desincroniza.
-- **X cargado es la excepcion de movimiento al runner.** Su primer paso conserva clip, dano y stun
+- **X cargado de suelo = corte pasante.** `ground_charged_x_sequence` es un paso con choreography `ground_charged_x` y un `player_travel` FORWARD, `stop_on` DISTANCE|WALL y `maintain_animation` (la pose de `Sword_Dash` queda congelada mientras viaja). `Sword` abre el `ChargedXDashHitbox` + barrido mientras el Mover dure, saca `LAYER_ENEMY` de la mascara del Player para atravesar cuerpos, y cobra una vez a cada Hurtbox (el array del barrido es el mismo `_already_hit` del hitbox). Cada impacto saca el tajo potenciado (`_spawn_hit_vfx`). El sweet spot lanza a cada enemigo con `EnemyBase.request_mover(..., with_smoke = true)` tras su timer, independiente de la rutina del arma. *(2026-09-29)*
+- **X cargado AEREO = recorrido con tracking.** `charged_x_sequence` es un paso `air_charged_x` con el mismo tipo de `player_travel` que el de suelo (FORWARD, DISTANCE|FLOOR|WALL, `maintain_animation`). Antes de arrancar encara al objetivo; en cada frame `Mover.steer` lo reorienta en 3D. El primer contacto cobra el golpe y cancela el Mover; si el enemigo esta en el aire, el Player pide `charged_x_air_hit_floater`. El launcher `rt_only` del sweet spot, el `force_dash` y el teletransporte atras ya no existen. *(2026-09-29)*
+- **Sweet spot aereo = ida y vuelta invisible.** `Player.set_body_hidden` apaga `Visual` (la estela es top_level y cuelga del arma, sigue viva). Al conectar la ida, Sword guarda el centro del enemigo y la direccion de la ida, apaga el `Area3D` y pide un Mover extra (copia del `player_travel`, sin FLOOR) hasta `charged_x_sweet_overshoot` m pasado su centro; despues otro de vuelta hasta `charged_x_sweet_return_gap` antes del centro actual del enemigo, sobre la linea de la ida, y al cerrar encara al enemigo. El enemigo recibe `charged_x_sweet_first_floater` al cobrar la ida y `charged_x_sweet_second_floater` al cobrar la vuelta (via su `request_float`: exige aereo y quebrado); el Player recibe el segundo al reaparecer, en vez de `charged_x_air_hit_floater`. El primero no se le aplica al Player: va en el Mover, que es dueno de su vertical. El segundo golpe lo cobra el `ShapeCast3D` y solo a ese enemigo. Cierra con el mismo floater que el normal. *(2026-09-29)*
+- ~~Historico:~~ Su primer paso conserva clip, dano y stun
   en `AttackSequence`, pero `Sword` ejecuta un `PlayerDash.force_dash`: recto en suelo y en aire
   normal; solo aire + sweet spot + objetivo hard/soft reorienta el dash durante fisica. El
   primer impacto corta el dash, atraviesa y reposiciona al Player. El segundo paso es un
@@ -112,10 +115,17 @@ El hold simetrico del jugador, `air_hit_player_floater`, vive en `WeaponTuning`:
 
 | Knob / perfil | Que mueve |
 |---|---|
-| `charged_x_sequence` | Dos pasos: impacto del `force_dash` y launcher `rt_only` exclusivo del sweet spot, condicionado al impacto anterior. |
-| `charged_x_dash_distance` | Distancia maxima del `force_dash`; conectar lo corta antes y reposiciona al Player. |
-| `charged_x_dash_hit_radius` | Radio compartido por el `Area3D` y el `ShapeCast3D` que detectan el primer impacto sin tunneling. |
-| `charged_x_dash_exit_offset` | Separacion al colocar al Player al lado opuesto del objetivo segun la direccion de viaje. |
+| `ground_charged_x_sequence` | Corte pasante de suelo: clip `Sword_Dash`, stun y el Mover del recorrido (`distance` 11, `speed` 45, DISTANCE\|WALL, `maintain_animation`). |
+| `ground_charged_x_sweet_launch_delay` | Segundos que cada enemigo cortado espera stuneado antes de salir disparado en el sweet spot (0.4). |
+| `ground_charged_x_sweet_launch` | Mover del enemigo en el sweet spot: UP 5 m (speed 20, accel 10, float 0.3), con humo del push. |
+| `ground_charged_x_sweet_launch_stun` | Stun del launcher, aplicado ya en el aire: dispara la animacion de launcher. `airborne` (1.0) es cuanto vuela stuneado. |
+| `charged_x_sequence` | Solo AEREO. Un paso (`air_charged_x`) con el recorrido; antes eran dos: impacto del `force_dash` y launcher `rt_only` exclusivo del sweet spot, condicionado al impacto anterior. |
+| `charged_x_air_hit_floater` | Floater del Player al terminar el X cargado aereo si el enemigo conectado esta en el aire (0.2 s, fall_scale 0.2). Contra uno en el suelo no hay floater. |
+| `charged_x_sweet_overshoot` | Sweet spot aereo: metros que la ida sigue de largo pasado el centro del enemigo antes de volver (1.0). |
+| `charged_x_sweet_return_gap` | Sweet spot aereo: a cuantos metros del centro del enemigo frena la vuelta, del lado de la ida (0.9; debajo de 0.8 los cuerpos se solapan). |
+| `charged_x_sweet_first_floater` | Sweet spot aereo: floater del enemigo al cobrar la ida (0.1 s, fall_scale 0). |
+| `charged_x_sweet_second_floater` | Sweet spot aereo: floater compartido del segundo tajo — enemigo al cobrar la vuelta, Player al reaparecer (0.2 s, fall_scale 0). |
+| `charged_x_dash_hit_radius` | Radio del `Area3D` y el `ShapeCast3D` que acompanan el recorrido sin tunneling (lo comparten el X cargado de suelo y el aereo). |
 | `ground_charged_y_sequence` | La Y cargada terrestre como secuencia de un paso: el `AttackClip` declara el recorte de `Sword_Launcher` y su ventana; el paso usa `VerticalHitbox` y su perfil sube a ambos cuerpos, con Enemy en `BEFORE_DAMAGE`. |
 | `ground_charged_y_deals_damage` | Si el `VerticalHitbox` del launcher terrestre cobra daño además de elevar. |
 | `aerial_charged_y_sequence` | La Y cargada aerea entera como datos: tres pasos con `auto_chain`, y el Mover diagonal del Enemy dentro del perfil del ultimo. Reemplazo del perfil suelto `aerial_charged_y`. |

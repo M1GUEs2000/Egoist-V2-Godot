@@ -124,6 +124,12 @@ func _on_owner_hit(_from: Node, _damage: float) -> void:
 func is_moving() -> bool:
 	return _active
 
+## Reorienta el recorrido en curso sin reiniciarlo: velocidad y distancia recorrida se conservan. Lo
+## usa el tracking del X cargado aereo de la Espada, que persigue al objetivo mientras viaja.
+func steer(direction: Vector3) -> void:
+	if _active and direction.length_squared() > 0.0001:
+		_dir = direction.normalized()
+
 ## True mientras este recorrido sostenga la pose del golpe (ver la seccion maintain_animation). Lo
 ## consulta el arma para saber que el golpe sigue vivo VISUALMENTE aunque su ventana de dano haya
 ## cerrado, y no apagarle la estela a mitad del viaje.

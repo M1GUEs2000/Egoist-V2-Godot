@@ -14,11 +14,11 @@ extends SceneTree
 ## crea sub-recursos inline al armar una nueva), y una lista de archivos no ve las segundas. Lo que
 ## importa es lo que el arma va a correr, no donde quedo guardado.
 const TUNINGS := [
-	"res://data/sword_tuning.tres",
+	"res://data/weapons/sword/sword_tuning.tres",
 ]
 ## Secuencias que todavia no cuelgan de ningun campo del tuning (ramas compartidas, WIP).
 const EXTRA_SEQUENCES := [
-	"res://data/sword_air_charged_y_knock.tres",
+	"res://data/weapons/sword/attacks/sword_air_charged_y_knock.tres",
 ]
 const CLIP_NAMES_PATH := "res://data/clip_names.txt"
 
@@ -68,34 +68,24 @@ func _check_tuning(path: String, known: PackedStringArray) -> void:
 			_check_steps("%s > %s" % [path, property.name], value.steps, known)
 	if found == 0:
 		_fail("%s no expone ninguna AttackSequence (campo renombrado?)" % path)
-	if path == "res://data/sword_tuning.tres":
+	if path == "res://data/weapons/sword/sword_tuning.tres":
 		_check_sword_charged_x(tuning)
 
-## Contrato especial del X cargado: el dash es el primer impacto y el launcher solo existe en la
-## variante sweet spot. Este check evita que un guardado del Inspector vuelva a dejar los dos pasos
-## activos en la variante normal o desconecte el requires_previous_hit.
+## Contrato de los X cargados: cada uno es un solo paso cuyo Mover del Player ES el recorrido (ver
+## tools/check_sword_charged_x.gd, que lo mira en detalle). Evita que un guardado del Inspector deje
+## la secuencia sin recorrido.
 func _check_sword_charged_x(tuning: Resource) -> void:
-	var sequence := tuning.get("charged_x_sequence") as AttackSequence
-	if sequence == null:
-		_fail("sword_tuning: charged_x_sequence es null")
-		return
-	if sequence.steps.size() != 2:
-		_fail("sword_tuning: X cargado debe tener exactamente 2 pasos (dash + launcher sweet)")
-		return
-	var dash_step := sequence.steps[0]
-	var launcher_step := sequence.steps[1]
-	if dash_step.choreography != &"charged_x_dash":
-		_fail("sword_tuning: el primer paso de X cargado no es charged_x_dash")
-	if dash_step.movement != null:
-		_fail("sword_tuning: charged_x_dash usa force_dash y no debe declarar movement")
-	if launcher_step.choreography != &"charged_x_sweet_launcher":
-		_fail("sword_tuning: el segundo paso de X cargado no es charged_x_sweet_launcher")
-	if not launcher_step.uses_vertical_hitbox or not launcher_step.requires_previous_hit:
-		_fail("sword_tuning: el launcher sweet debe usar VerticalHitbox y exigir impacto del dash")
-	if launcher_step.repeat != 0 or launcher_step.repeat_with_meter != 1:
-		_fail("sword_tuning: el launcher sweet debe ser repeat 0 / repeat_with_meter 1")
-	if launcher_step.movement == null or not launcher_step.movement.rt_only:
-		_fail("sword_tuning: el launcher sweet debe tener un perfil rt_only")
+	for field in ["charged_x_sequence", "ground_charged_x_sequence"]:
+		var sequence := tuning.get(field) as AttackSequence
+		if sequence == null:
+			_fail("sword_tuning: %s es null" % field)
+			continue
+		if sequence.steps.size() != 1:
+			_fail("sword_tuning: %s debe tener exactamente 1 paso" % field)
+			continue
+		var step := sequence.steps[0]
+		if step.movement == null or step.movement.player_travel == null:
+			_fail("sword_tuning: %s debe declarar player_travel (es el recorrido)" % field)
 
 ## Recorre el arbol completo: los pasos del tronco y, recursivamente, los de cada rama por espera.
 ## Sin la recursion la mitad de los combos de la Espada quedaria sin revisar — las ramas son las que
