@@ -71,11 +71,11 @@ Knobs de la vuelta (`ArmTuning`, grupo "Vuelta del antebrazo"):
 
 | Knob | Valor | Que hace |
 |---|---|---|
-| `retract_speed_scale` | 0.78 | Multiplica velocidad y aceleracion de la cuerda de ida |
-| `retract_wave_amplitude` | 0.45 | Amplitud del latigazo con la cuerda entera, m |
-| `retract_wave_frequency` | 3.5 | Ondas a lo largo de la cinta |
-| `retract_wave_speed` | 45 | Velocidad de la onda, rad/s: alta = tiron seco |
-| `retract_segments` | 24 | Tramos de la cinta durante la vuelta |
+| `retract_speed_scale` | 1.0 | Multiplica velocidad y aceleracion de la cuerda de ida |
+| `retract_wave_amplitude` | 1.0 | Amplitud del latigazo con la cuerda entera, m |
+| `retract_wave_frequency` | 1.3 | Ondas a lo largo de la cinta |
+| `retract_wave_speed` | 17 | Velocidad de la onda, rad/s: alta = tiron seco |
+| `retract_segments` | 9 | Tramos de la cinta durante la vuelta |
 | `retract_snap_vfx_scale` | 0.6 | Tamaño del estallido al encajar |
 | `retract_snap_vfx_brightness` | 5.0 | Brillo del estallido |
 

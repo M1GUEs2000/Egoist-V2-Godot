@@ -72,7 +72,8 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   segundos en vez de en un frame: asi acompana el tiron en vez de cortar. En 0 vuelve a ser el corte
   seco. *(2026-08-28)*
 - **Encuadre del viaje colgado**: colgado de un `ArmGrabPoint` que se esta MOVIENDO —el que lleva
-  una [[Plataformas Moviles|plataforma movil]], por ejemplo— el stick deja de rotar la camara y el
+  una [[Plataformas Moviles|plataforma movil]], por ejemplo— o de la manija de un
+  [[brazo-interactuables|riel]] (`ArmRailGrab`), el stick deja de rotar la camara y el
   yaw se planta a `grab_travel_yaw_offset` grados del **rumbo del viaje**. Con 0 la camara iria
   detras y el recorrido se hundiria hacia el fondo de la pantalla; con 90 lo verias de perfil puro.
   Con los 70 de default el viaje cruza el cuadro en diagonal, que es lo que deja leer a la vez hacia

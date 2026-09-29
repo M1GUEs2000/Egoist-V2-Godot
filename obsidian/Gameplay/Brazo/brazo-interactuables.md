@@ -171,6 +171,7 @@ Lo dispara `PlayerArm`, **no** el `ArmInteractable`. El aviso es del BRAZO —di
 | `ArmGrabPoint` | Cilindro de pared del que te colgas quieto. | 1 m |
 | `ArmSpinBar` | Tubo de puntas **negras**: vueltas de gimnasta. | 4 m |
 | `ArmCurvePrism` | **Prisma**: esquina con trayectoria fija. | sus cajas de entrada, no el radio |
+| `ArmRailGrab` | **Riel**: manija que te lleva por una curva de 90 o 180 grados y te suelta al final. | el lock-on, como todos |
 
 El primer consumidor real de `interacted` es la [[Plataformas Moviles|plataforma movil]]: con
 `needs_activation` se queda quieta hasta que el Brazo usa su interruptor, que puede ser uno externo
@@ -195,7 +196,9 @@ Que las dos sean el mismo estado es lo que hace que ninguna tenga que bloquear n
 
 Girando —tubo o prisma— seguis en la pieza **mientras mantengas L1**, y soltarlo te larga. Es la misma mano que la cuerda: la tiraste y la estas sosteniendo, asi que quedarse en un tubo dejo de ser gratis. Lo resuelve `PlayerArmGrab.release_on_input_release`, llamado desde el mismo gate de `PlayerArm._process` que ya corta la cuerda en vuelo al soltar.
 
-**El cuelgue y el filo NO se sueltan solos.** Son agarres para PARARSE a leer la ruta, y perderlos por dejar de apretar convertiria "mirar a donde sigo" en una cuenta regresiva. De esos se sale saltando.
+El [[#Agarre de riel — `ArmRailGrab`|riel]] tambien se sostiene con L1: cuelga como un grab point, pero es un recorrido.
+
+**El cuelgue del grab point y el filo NO se sueltan solos.** Son agarres para PARARSE a leer la ruta, y perderlos por dejar de apretar convertiria "mirar a donde sigo" en una cuenta regresiva. De esos se sale saltando.
 
 **Soltar no es una salida aparte**: entrega exactamente la misma tangente que la salida automatica del prisma (`_release_along_tangent`), con el `exit_speed_min` / `exit_speed_max` que declara la pieza y escalada por la intensidad que le quede al giro. Cuanto rinde soltarse es entonces cosa del tubo o del prisma, no del brazo. Cortar a mitad del codo te manda **hacia donde ibas**, no hacia la salida del prisma — que todavia no alcanzaste.
 
@@ -204,6 +207,7 @@ Girando —tubo o prisma— seguis en la pieza **mientras mantengas L1**, y solt
 | `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. Soltar el boton no lo baja. |
 | `ArmSpinBar` | Soltar o saltar | Soltar: una de las dos salidas del tubo como momentum horizontal, y nada mas. Saltar: eso mismo **mas** el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
 | `ArmCurvePrism` | Soltar, o sale solo | La tangente: al terminar el codo es su direccion de salida; soltando antes, la del punto del arco en el que estabas. |
+| `ArmRailGrab` | Soltar, saltar, o sale solo al chocar | La velocidad real del cuerpo colgado (carro mas vaiven) como momentum, mas `exit_lift` hacia arriba. Saltando: ese momentum mas el salto de piso completo, sin el lift. |
 
 ### La cuerda dice que estas sujeto
 
@@ -254,6 +258,65 @@ Y la camara encuadra el viaje: mientras el punto te lleva, el stick deja de mand
 Esto vale solo para el **cuelgue**. La orbita gira contra un eje resuelto al engancharse, asi que un tubo o un prisma montado sobre algo que se mueve todavia deja al jugador atras.
 
 *(aprobado jugando, 2026-08-24)*
+
+## Agarre de riel — `ArmRailGrab`
+
+Para **doblar esquinas**. Una manija cuelga de una varilla montada en un carro, y el carro corre por
+un riel curvo horizontal. Te enganchas a la manija, el carro te lleva por la curva solo y al chocar
+contra el tope del final te suelta con lo que llevabas. La manija es la del modelo
+`Agarre Curva.blend` (reconstruida por codigo desde su perfil); riel, carro, varilla y los dos topes
+**negros** —el mismo negro de las puntas del tubo: ahi se acaba— se arman por codigo con los mismos
+knobs que la trayectoria, asi que nunca se desincronizan. `world/interactables/arm_rail_grab.gd`.
+
+**Cuelgas con el cuelgue de siempre** (el del `ArmGrabPoint`, con sus `swing_*`): pendes de la manija,
+que viaja, asi que te rezagas y te meces solo, y la camara encuadra el viaje (ver [[Camara]]). A
+diferencia del grab point, **se sostiene con L1**, como el tubo y el prisma: es un recorrido, no un
+lugar donde pararse.
+
+**La orientacion**, en ejes locales: el riel va a la altura del nodo y su centro es el origen. Se entra
+por `-X · rail_radius` avanzando hacia **-Z**; la curva dobla hacia +X y sale hacia **+X** (90) o
+**+Z** (180). `mirrored` la espeja para doblar al otro lado. El jugador cuelga unos 2.8 m por debajo
+del riel con los defaults.
+
+### Es fisico
+
+- **El carro arranca desde quieto** y acelera (`ride_acceleration`) hasta su velocidad de crucero, que
+  sale de lo rapido que llegas: entre `entry_speed_min`/`max` se interpola `ride_speed_min`/`max`.
+  Si te soltas a mitad, el carro termina el recorrido solo.
+- **La varilla es un pendulo** colgado del carro: se queda atras al arrancar, se abre hacia afuera en
+  la curva, el tiron de engancharte la mueve hacia donde estabas (`grab_tug`) y tu peso la inclina
+  hacia donde se mece tu cuerpo (`rider_pull`). Se mueve **poco**: tiene tope (`rod_max_angle_degrees`)
+  y solo le llega una fraccion de la inercia del carro (`rod_inertia`) — con la fisica entera, la
+  centrifuga de la curva la dejaba pegada al tope todo el viaje.
+- **Al final el carro choca**: rebota contra el tope (`crash_restitution`) y un resorte amortiguado lo
+  vuelve a apoyar (`crash_stiffness`, `crash_damping`) durante `settle_time`. La varilla sale
+  despedida hacia adelante y la pieza hace su fogonazo.
+
+### Despues del viaje
+
+- `stay_at_end` **encendido**: el carro se queda donde termino y **el final pasa a ser el inicio**: el
+  proximo agarre recorre el riel de vuelta.
+- **Apagado**: despues de `return_delay` vuelve solo al inicio deslizandose (`return_speed`,
+  `return_acceleration`) y se asienta con el mismo choque.
+
+Mientras se mueve sin nadie, la manija **no se ofrece**: solo se agarra quieta en un extremo.
+
+| Knob | Default | Que es |
+|---|---|---|
+| `turn` | 180 | Cuanto dobla el riel: 90 o 180 |
+| `stay_at_end` | false | Se queda en el final (ida y vuelta) o vuelve solo al inicio |
+| `mirrored` | false | Dobla hacia -X en vez de +X |
+| `rail_radius` / `rail_thickness` | 3 / 0.22 m | Radio de la curva y grosor del riel |
+| `rod_length` / `handle_scale` | 1.2 m / 1.6 | Largo de la varilla y tamaño de la manija respecto del modelo |
+| `hang_offset` | (0, -1.3, 0) | Donde cuelga el cuerpo bajo la manija |
+| `ride_speed_min` / `max` | 7 / 16 m/s | Crucero del carro segun la llegada |
+| `ride_acceleration` | 28 m/s² | Arranque del carro |
+| `exit_speed_scale` / `exit_lift` | 1 / 4 m/s | Cuanto de tu velocidad te llevas al salir, y el empujon hacia arriba |
+| `crash_restitution` | 0.3 | Rebote contra el tope |
+| `rod_inertia` / `rod_max_angle_degrees` | 0.3 / 28° | Cuanto se mueve la varilla |
+
+*(2026-09-29, pendiente de aprobar jugando. Hay dos de prueba sobre la plataforma del spawn de
+`stylized_scene_3`.)*
 
 ## Los que se agarran del largo — `ArmSpinBar` y `ArmCurvePrism`
 

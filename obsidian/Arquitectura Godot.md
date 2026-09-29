@@ -52,7 +52,7 @@ world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_
             Platform (plataforma componible: viaje, giro y caida por exports) y sus presets
             MovingPlatform / FallingPlatform, que son la misma pieza con un toggle prendido
             interactables/    objetos que responden al Brazo: ArmInteractable (base con area propia),
-                              ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism
+                              ArmGrabPoint, ArmBar + ArmSpinBar / ArmCurvePrism, ArmRailGrab
             Mesh Libraries/   MeshLibrary de prototipado de los GridMap
 tools/      checks headless enfocados: uno por contrato que NO falla en voz alta, con el nombre del
             sistema que vigila (check_attack_data, check_clash_vfx, check_sword_impact_vfx,
