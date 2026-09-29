@@ -33,22 +33,30 @@ func setup(body: Player) -> void:
 func remember_contact(enemy: Node, normal: Vector3) -> void:
 	if _body == null:
 		return
-	var speed := Vector3(_body.velocity.x, 0.0, _body.velocity.z).length()
-	_remember_contact_if_enemy(enemy, normal, speed)
+	_remember_contact_if_enemy(enemy, normal, _approach_speed())
 
 func try_bounce(input_dir: Vector3) -> bool:
 	# Ya hay un rebote esperando en la pausa: el boton se consume y no pasa nada mas (ni doble salto,
 	# ni estirar la espera). Mismo criterio que machacar salto en la pausa del wall jump.
 	if is_holding():
 		return true
+	# Sin contacto por la esfera del enemigo queda el enganche asistido, el mismo del wall slide y el
+	# Wall Bounce: la caja del player tocando la capsula del enemigo. Aca solo se DETECTA; el cuerpo
+	# se acerca recien cuando el rebote ya paso todas sus reglas, asi un salto que no rebota no te
+	# deja teletransportado junto al enemigo.
+	var assisted := false
 	if not _can_bounce():
-		return false
+		if not _find_assisted_contact():
+			return false
+		assisted = true
 	var t := _body.tuning
 	var flat := Vector3(_normal.x, 0.0, _normal.z)
 
 	# Stomp: sin componente horizontal no hay impulso lateral que proteger, asi que tampoco se
 	# bloquea el input de movimiento (bloquearlo solo quitaria control aereo).
 	if flat.length_squared() < 0.0001:
+		if assisted and not _snap_to_enemy():
+			return false
 		_mark_bounced()
 		_start(Vector3(0.0, t.enemy_bounce_up_speed, 0.0), Vector3.ZERO, false,
 				_body.global_position, Vector3.UP)
@@ -62,6 +70,8 @@ func try_bounce(input_dir: Vector3) -> bool:
 	var dir_to_enemy := -flat.normalized()
 	var dot := dir_to_enemy.dot(flat_input.normalized())
 	if dot < 0.0:
+		return false
+	if assisted and not _snap_to_enemy():
 		return false
 
 	_mark_bounced()
@@ -160,19 +170,56 @@ func _fire(launch: Vector3, away: Vector3, locks: bool) -> void:
 	_push_enemy(away)
 
 func _can_bounce() -> bool:
-	# Un Mover EXCLUSIVO (launcher/dash) bloquea el rebote; el NO-EXCLUSIVO (plunge) NO: rebotar en
-	# un enemigo es justamente la cancelacion del plunge (ver Player.cancel_plunge en _on_jump).
-	if _body == null or World.on_solid_floor(_body) or _body.dash.is_dashing:
-		return false
-	if _body.mover.is_moving() and _body.mover.is_total():
+	if not _body_can_bounce():
 		return false
 	if World.now() - _contact_time > _body.tuning.enemy_bounce_grace:
 		return false
-	if not is_instance_valid(_enemy):
+	return _enemy_can_be_bounced(_enemy)
+
+## Lo que el CUERPO del jugador tiene que cumplir para rebotar, haya contacto por esfera o por caja.
+## Un Mover EXCLUSIVO (launcher/dash) bloquea el rebote; el NO-EXCLUSIVO (plunge) NO: rebotar en
+## un enemigo es justamente la cancelacion del plunge (ver Player.cancel_plunge en _on_jump).
+func _body_can_bounce() -> bool:
+	if _body == null or World.on_solid_floor(_body) or _body.dash.is_dashing:
 		return false
-	# Cooldown contra el MISMO enemigo; encadenar enemigos distintos siempre se permite.
-	return not (_enemy.get_instance_id() == _bounced_id \
+	return not (_body.mover.is_moving() and _body.mover.is_total())
+
+## Cooldown contra el MISMO enemigo; encadenar enemigos distintos siempre se permite.
+func _enemy_can_be_bounced(enemy: Node) -> bool:
+	if not is_instance_valid(enemy):
+		return false
+	return not (enemy.get_instance_id() == _bounced_id \
 			and World.now() - _bounce_time < _body.tuning.enemy_bounce_cooldown)
+
+## Contacto por la caja del enganche asistido (la `WallSlideBox`, la misma del muro) contra la
+## capsula del enemigo. Los enemigos muertos o del otro mundo apagan su `collision_layer`, asi que la
+## caja no los ve. La normal es la de la capsula en el punto de contacto, hacia afuera: la misma
+## convencion que la esfera, asi el stomp y el rebote lateral se deciden igual por los dos caminos.
+func _find_assisted_contact() -> bool:
+	if not _body_can_bounce():
+		return false
+	var rest := _body.wall_slide.probe_assist_box(World.LAYER_ENEMY)
+	if rest.is_empty():
+		return false
+	var enemy := instance_from_id(rest.get("collider_id", 0)) as Node
+	if not _enemy_can_be_bounced(enemy):
+		return false
+	var normal: Vector3 = rest.get("normal", Vector3.ZERO)
+	if normal.length_squared() < 0.0001:
+		return false
+	return _remember_contact_if_enemy(enemy, normal.normalized(), _approach_speed())
+
+## Acerca el jugador contra la capsula del enemigo, por el mismo reposicionamiento que el muro: sin
+## tocar ninguna velocidad, y la camara ignora el tramo. Si lo primero que toca no es ese enemigo,
+## no queda movido y no hay rebote.
+func _snap_to_enemy() -> bool:
+	return _body.wall_slide.assist_snap(-_normal * _body.wall_slide.assist_reach(), _enemy)
+
+## Rapidez horizontal de LLEGADA: `approach_velocity`, la de antes del move. `velocity` ya viene
+## recortada contra lo que choco (la capsula del enemigo incluida), y el snap asistido tampoco la
+## toca: es la velocidad con la que venias, no la del tp.
+func _approach_speed() -> float:
+	return Vector3(_body.approach_velocity.x, 0.0, _body.approach_velocity.z).length()
 
 func _remember_contact_if_enemy(collider: Node, normal: Vector3, contact_speed: float) -> bool:
 	var object := collider as CollisionObject3D

@@ -100,6 +100,7 @@ el scan de filos y los movers.
 - Engancharse requiere estar en el aire + empuje real contra la pared (`wall_slide_min_push_speed`) + pedirlo con el boton (`wall_slide_request_buffer` deja pedirlo un instante antes de llegar). La pared se detecta con las colisiones de `CharacterBody3D` tras `move_and_slide`, filtrando `World.LAYER_WORLD`.
 - **El stick nunca suelta del muro.** El slide termina por wall jump, dash, tocar suelo, perder contacto, drenarse o **enganchar un interactuable del Brazo**, que pasa a ser autoridad total sobre el cuerpo (ver [[brazo-interactuables|Interactuables del Brazo]]). Hay ventana de gracia coyote (`wall_slide_release_grace`) al perder contacto, asi el estado no titila en esquinas.
 - **Engancharse recarga doble salto y airdash**, igual que tocar suelo (`_restore_air_resources`, en el frame del enganche). La pared es un apoyo: si la cadena entre muros exigiera llegar con los recursos aereos intactos, encadenar castigaria por haberlos gastado para LLEGAR ahi. No es gratis — el enganche cuesta el pedido con el boton, asi que hay que ejecutar el slide, no rozar el muro. La recarga es del **enganche**, no del rebote: el wall jump sigue sin consumir ni recargar nada.
+- **Enganche asistido**: si pediste el slide sin tocar la pared pero la caja `WallSlideBox` del player (`player.tscn`, se edita entera desde el inspector) ve un muro, el pedido te **acerca** a el (`move_and_collide`, la camara ignora el tramo) y engancha sin exigir el empuje minimo. El acercamiento es reposicionar, no movimiento: no toca ninguna velocidad, asi que la rampa (y cualquier rebote) sale de la velocidad con la que venias **antes** del tp. La misma caja asiste al [[#Wall Bounce]] y al [[Rebote en Enemigos]].
 - Mientras se desliza se aplica presion constante contra la pared (`wall_slide_press_speed`) que sostiene el contacto fisico.
 - Se cancela al tocar suelo, dashear, ser lanzado, recibir bump o entrar en stun.
 - API: `apply_slide_velocity`, `update_after_move`, `try_wall_jump`, `cancel`, `blocks_move_input`.
@@ -149,7 +150,7 @@ salir disparado, y el rebote se lee como un evento en vez de una teletransportac
 
 ## Wall Bounce
 
-El rebote que sale de **solo tocar la pared y saltar**, sin haber deslizado nunca. No es un wall jump
+El rebote que sale de **solo tocar la pared y saltar**, sin haber deslizado nunca. Tiene el mismo **enganche asistido** que el slide: sin contacto real pero con la `WallSlideBox` viendo un muro, el salto te acerca a el y rebota. Recorrido, reflexion y potencia leen `approach_velocity`, que el tp no toca: sale el rebote de como llegaste, no del acercamiento. No es un wall jump
 degradado: es un gesto propio, **de transito** — corregir el rumbo a mitad de un salto, rebotar de
 taquito en un pasillo— frente al wall jump, que es el **remate de una rampa** que veniste ejecutando.
 

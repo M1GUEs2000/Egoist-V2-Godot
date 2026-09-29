@@ -665,9 +665,14 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	if is_wall_bounce:
 		# El slide puede haberse cortado justo este frame: si sigue habiendo pared
 		# real, el salto igual es rebote hacia afuera, nunca un impulso vertical puro.
-		if World.now() < _ignore_until or _body.is_on_floor() or not _body.is_on_wall():
+		if World.now() < _ignore_until or _body.is_on_floor():
 			return false
-		normal = _find_wall_normal()
+		normal = _find_wall_normal() if _body.is_on_wall() else Vector3.ZERO
+		# Enganche asistido, el mismo del slide: sin contacto real pero con la caja viendo un muro,
+		# el salto te ACERCA a él y rebota. El recorrido y el lanzamiento leen `approach_velocity`,
+		# que el snap no toca: sale el rebote de la velocidad con la que venías, no la del tp.
+		if normal.length_squared() < 0.0001:
+			normal = _snap_to_box_wall()
 		if normal.length_squared() < 0.0001:
 			return false
 
@@ -1368,27 +1373,57 @@ func _update_arrow() -> void:
 ## El alcance sale del `size` de la caja: agrandarla en el inspector es lo único que hace falta
 ## para asistir desde más lejos. Si no hay pared en ese tramo, la posición se restaura entera.
 func _snap_to_box_wall() -> Vector3:
-	if _box_shape == null:
-		return Vector3.ZERO
-	var box := _box_shape.shape as BoxShape3D
-	if box == null:
-		return Vector3.ZERO
 	var normal := _probe_box_wall()
 	if normal.length_squared() < 0.0001:
 		return Vector3.ZERO
 	# Media caja en horizontal: es exactamente lo que la caja sobresale del cuerpo hacia el muro.
+	var box := _box_shape.shape as BoxShape3D
 	var reach := maxf(box.size.x, box.size.z) * 0.5
-	var before := _body.global_position
-	var collision := _body.move_and_collide(-normal * reach)
-	if collision == null:
-		# La caja vio geometría que el cuerpo no alcanza a tocar (una cornisa por encima o por
-		# debajo de la cápsula): sin contacto real no hay slide, así que no queda movido.
-		_body.global_position = before
+	if not assist_snap(-normal * reach):
 		return Vector3.ZERO
+	return normal
+
+## La MISMA caja del enganche asistido, consultada contra `mask`. Devuelve el `get_rest_info` crudo
+## (normal, collider, collider_id...) o vacío. Es pública porque la caja es una sola para los tres
+## gestos que asisten: slide, Wall Bounce y el rebote en enemigos (PlayerEnemyBounce la consulta
+## contra `LAYER_ENEMY`: la caja tocando la cápsula del enemigo es su alcance asistido).
+func probe_assist_box(mask: int) -> Dictionary:
+	if _box_shape == null or not (_box_shape.shape is BoxShape3D):
+		return {}
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = _box_shape.shape
+	params.transform = _box_shape.global_transform
+	params.collision_mask = mask
+	params.exclude = [_body.get_rid()]
+	return _body.get_world_3d().direct_space_state.get_rest_info(params)
+
+## Media diagonal de la caja: lo más lejos que puede estar algo que la caja ve. El acercamiento se
+## frena en el primer contacto, así que pedir de más no sobrepasa nada.
+func assist_reach() -> float:
+	if _box_shape == null or not (_box_shape.shape is BoxShape3D):
+		return 0.0
+	return (_box_shape.shape as BoxShape3D).size.length() * 0.5
+
+## Acerca el cuerpo `motion` hasta el primer contacto. Es REPOSICIONAR, no movimiento del jugador:
+## usa `move_and_collide` y no toca `velocity`, `vertical_velocity` ni `approach_velocity` — todo lo
+## que se resuelve después (la rampa, el rebote, su potencia) sale de la velocidad con la que
+## venías ANTES del tp. Si el acercamiento sembrara velocidad, engancharse de lejos pagaría más que
+## llegar bien.
+##
+## Sin contacto, o si lo primero que toca no es `target` (cuando se pide uno), la posición se
+## restaura entera y devuelve false.
+func assist_snap(motion: Vector3, target: Object = null) -> bool:
+	var before := _body.global_position
+	var collision := _body.move_and_collide(motion)
+	if collision == null or (target != null and collision.get_collider() != target):
+		# La caja vio algo que el cuerpo no alcanza a tocar (una cornisa por encima o por debajo de
+		# la cápsula, u otra cosa en el medio): sin contacto real no hay gesto, así que no queda movido.
+		_body.global_position = before
+		return false
 	# La cámara tiene que ignorar este tramo: el jugador no lo recorrió, apareció ahí. Sin esto el
 	# follow lo persigue y el enganche asistido se lee como un tirón de cámara.
 	_absorb_camera_teleport(_body.global_position - before)
-	return normal
+	return true
 
 ## Le pasa el corrimiento del snap a la cámara para que no lo siga. Por grupo, como el resto del
 ## proyecto: el wall slide no tiene por qué conocer el árbol donde vive el rig.
@@ -1402,13 +1437,7 @@ func _absorb_camera_teleport(offset: Vector3) -> void:
 ## y la normal es justo lo que orienta el slide entero (rumbo, freno, ángulo del rebote). Por eso
 ## la caja va con `monitoring` apagado — es el contenedor editable de la forma, no un detector.
 func _probe_box_wall() -> Vector3:
-	var space := _body.get_world_3d().direct_space_state
-	var params := PhysicsShapeQueryParameters3D.new()
-	params.shape = _box_shape.shape
-	params.transform = _box_shape.global_transform
-	params.collision_mask = World.LAYER_WORLD
-	params.exclude = [_body.get_rid()]
-	var rest: Dictionary = space.get_rest_info(params)
+	var rest := probe_assist_box(World.LAYER_WORLD)
 	if rest.is_empty():
 		return Vector3.ZERO
 	var normal: Vector3 = rest.get("normal", Vector3.ZERO)
