@@ -396,10 +396,12 @@ wall slide; la trepada desde el aire usa los parametros de cuerda.
 
 El circulo usa `visual/ledge_lock_marker.gdshader`: base ancha + highlight pulsante en un solo quad
 billboard, `blend_mix`, sin samplers ni luces. Durante la cuerda se reutiliza `VfxTether.configure_arm`
-con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo.
+con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo. La cinta sale del muñon del brazo y el
+antebrazo viaja en su punta (ver [[Brazo#Como se ve: muñon, antebrazo y cuerda]]).
 
 La cinta dibuja lo que te sostiene, asi que **se apaga al agarrarse del filo**: ahi tenes las manos
-en el borde y no colgas de ninguna cuerda. Vuelve si el dash te devuelve a la cuerda.
+en el borde y no colgas de ninguna cuerda, y el antebrazo vuelve al muñon. Reaparece si el dash te
+devuelve a la cuerda.
 
 Y se dibuja por el **recorrido real**: `VfxTether.update_tether_path` muestrea cada tramo por
 separado y los concatena, de modo que la cinta dobla en la esquina en vez de cruzar por dentro del

@@ -20,7 +20,7 @@ hito: H1
 
 Ver [[Player]] para las animaciones del player (implementadas en `player/player_animation_controller.gd` sobre el mismo maniqui UAL, con el swing procedural como motor mecanico): locomoción por velocidad, ninja jump y el slide de pared. Los combos de arma tienen nota propia: [[Animacion Espada]] y [[Animacion Mazo]].
 
-UAL2 aporta combate, reacciones y recuperacion; UAL1 completa locomocion, esquive y muerte. Ambos comparten el esqueleto de 67 huesos, asi que el controlador copia en runtime los clips necesarios de UAL1 al `AnimationPlayer` de UAL2.
+UAL2 aporta combate, reacciones y recuperacion; UAL1 completa locomocion, esquive y muerte. Ambos comparten el esqueleto de 65 huesos, asi que el controlador copia en runtime los clips necesarios de UAL1 al `AnimationPlayer` de UAL2.
 
 ## Enemigo animado
 

@@ -50,8 +50,9 @@ Gana el mas **centrado** respecto de hacia donde mira el jugador, igual que entr
 que te queda al costado o detras no responde por cerca que estes, y uno en cooldown no cuenta ni se
 marca.
 
-El rango se mide **desde donde nace la cuerda** (el torso, `grab_tether_player_offset_y`) y no desde
-los pies: es la distancia que el jugador ve, no la que tiene el nodo.
+El rango se mide desde el torso (`grab_tether_player_offset_y`) y no desde los pies. La cuerda se
+VE nacer un poco mas arriba, en el muñon del brazo (ver [[Brazo#Como se ve: muñon, antebrazo y cuerda]]),
+pero eso es solo dibujo.
 
 **Hace falta linea de vista.** Si hay mundo solido entre el brazo y el objeto, no se ofrece. Antes
 daba igual porque nada se dibujaba entre los dos; ahora la cuerda **viaja**, y verla atravesar una
@@ -207,15 +208,16 @@ Girando —tubo o prisma— seguis en la pieza **mientras mantengas L1**, y solt
 ### La cuerda dice que estas sujeto
 
 Mientras `PlayerArmGrab` tiene autoridad sobre el cuerpo, una cinta fucsia (`VfxTether`) une el
-ancla real del interactuable con el torso del jugador: el pivote que viaja en un `ArmGrabPoint`, o
-el punto del eje donde se engancho en un `ArmSpinBar` / `ArmCurvePrism`. Se actualiza desde el mismo
-`tick` que resuelve el agarre, asi que no se queda un frame atras ni decide colisiones o movimiento.
-Se corta al soltar, al terminar el prisma o al recibir stun.
+ancla real del interactuable con el muñon del brazo, y el antebrazo cuelga en esa ancla: el pivote
+que viaja en un `ArmGrabPoint`, o el punto del eje donde se engancho en un `ArmSpinBar` /
+`ArmCurvePrism`. Se actualiza desde el mismo `tick` que resuelve el agarre, asi que no se queda un
+frame atras ni decide colisiones o movimiento. Al soltar, terminar el prisma o recibir stun el
+antebrazo vuelve al muñon como latigo — todo eso vive en [[Brazo#Como se ve: muñon, antebrazo y cuerda]].
 
-Los knobs viven en `ArmTuning`: `grab_tether_enabled`, `grab_tether_width`,
+Los knobs de la cinta viven en `ArmTuning`: `grab_tether_enabled`, `grab_tether_width`,
 `grab_tether_segments`, `grab_tether_player_offset_y` y `grab_tether_brightness`. Usa
 `World.COLOR_ARM_INTERACT` / `World.COLOR_ARM_INTERACT_EMISSION`, el mismo fucsia de los objetos,
-y nace recta: es un vinculo legible, no una estela ni una cuerda fisica.
+y mientras sostiene va recta: es un vinculo legible, no una estela ni una cuerda fisica.
 
 **El dash esta prohibido girando** (spin y curva): la pieza es dueña del recorrido hasta que termina, y el dodge se descarta entero. Desde el cuelgue si dashea. Un golpe (stun) te baja de cualquiera.
 

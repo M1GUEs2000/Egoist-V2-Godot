@@ -40,6 +40,47 @@ No es un disparo de arma tradicional. La palabra "disparo" describe la accion de
 | [[brazo-traversal|Brazo Traversal]] | Uso para agarres, estabilizacion y pseudo checkpoints en plataformeo. |
 | [[brazo-interactuables|Interactuables del Brazo]] | Objetos fucsia con area propia: agarre de pared, tubos y mecanismos. |
 
+## Como se ve: muñon, antebrazo y cuerda
+
+El brazo rojo del [[Personaje y Mascara|Egoista]] esta partido en el codo. Todo lo que tira la cuerda
+fucsia (`VfxTether`) —[[Ledge Grab|filos]], columpio desde wall slide e
+[[brazo-interactuables|interactuables]]— lo dibuja igual, desde `PlayerArmGrab._draw_tether`:
+
+- **El antebrazo es la punta.** `PlayerArmForearm` (`player/player_arm_forearm.gd`, nodo `%ArmForearm`)
+  pone el puño donde esta la punta de la cuerda, apuntando al objetivo; la cinta termina en su corte.
+  Con la punta mas cerca que el largo del antebrazo (`fist_reach`, 0.213 m) el corte se queda en el
+  muñon y el puño asoma por delante.
+- **La cuerda nace del muñon**, en el corte del codo (`split_point`), no del torso.
+- **El muñon apunta al hilo.** Cuelga de `ArmShoulder`, un pivote en la base del brazo que gira para
+  que el muñon mire al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre. Con la
+  cuerda en vuelo mira al objetivo real. El giro se calcula siempre desde la pose de reposo.
+- **Vuelve como latigo.** Al apagarse la cuerda (soltar, agarrarse al filo, terminar un prisma,
+  stun) el antebrazo no se teletransporta: recoge la cuerda con la velocidad y aceleracion de ida
+  (`ledge_reach_speed` / `ledge_reach_acceleration`) por `retract_speed_scale`, el muñon lo sigue y la
+  cinta serpentea con una amplitud que se achica con lo que queda por recoger. Una cuerda nueva corta
+  la vuelta en curso.
+- **Encaja con un estallido**: el mismo `traversal_bounce_vfx` del wall bounce, recoloreado al fucsia
+  del Brazo (`World.COLOR_ARM_INTERACT`) y orientado hacia donde venia el antebrazo (senal
+  `PlayerArmForearm.retracted`).
+
+> [!important] Es solo visual
+> Alcance, linea de vista, vuelo y distancias se siguen midiendo desde el torso
+> (`grab_tether_player_offset_y`). Mover el muñon o el antebrazo no cambia el feel del agarre.
+
+Knobs de la vuelta (`ArmTuning`, grupo "Vuelta del antebrazo"):
+
+| Knob | Valor | Que hace |
+|---|---|---|
+| `retract_speed_scale` | 0.78 | Multiplica velocidad y aceleracion de la cuerda de ida |
+| `retract_wave_amplitude` | 0.45 | Amplitud del latigazo con la cuerda entera, m |
+| `retract_wave_frequency` | 3.5 | Ondas a lo largo de la cinta |
+| `retract_wave_speed` | 45 | Velocidad de la onda, rad/s: alta = tiron seco |
+| `retract_segments` | 24 | Tramos de la cinta durante la vuelta |
+| `retract_snap_vfx_scale` | 0.6 | Tamaño del estallido al encajar |
+| `retract_snap_vfx_brightness` | 5.0 | Brillo del estallido |
+
+*(2026-09-29, pendiente de aprobar jugando)*
+
 ## Decisiones abiertas
 
 - Si el uso basico de combate es gratis y solo el cargado cuesta meter (hoy: gratis, sin
@@ -81,6 +122,8 @@ Diseño nuevo (2026-08-04): el Brazo va a tener tres variantes de golpe, cada un
 
 - [[brazo-combate|Brazo Combate]]
 - [[brazo-traversal|Brazo Traversal]]
+- [[brazo-interactuables|Interactuables del Brazo]]
+- [[Personaje y Mascara]]
 - [[Combate]]
 - [[Traversal]]
 - [[Lock On]]

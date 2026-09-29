@@ -38,7 +38,7 @@ data/       PlayerTuning, MaceTuning, WeaponTuning, StunSettings, PushSettings, 
             weapons/sword/    SwordTuning + attacks/ (AttackSequence de cada gesto de la Espada)
             weapons/mace/     attacks/ (AttackSequence de cada gesto del Mazo; su MaceTuning sigue en data/)
             enemies/attacks/  AttackSequence de cada enemigo
-player/     Player glue + Locomotion, Dash, Launcher, Meter, Combat, LockOn, Arm, ArmGrab, Swing, WallSlide, EnemyBounce, AirKillReset, Stun, AnimationController
+player/     Player glue + Locomotion, Dash, Launcher, Meter, Combat, LockOn, Arm, ArmGrab, ArmForearm (visual), Swing, WallSlide, EnemyBounce, AirKillReset, Stun, AnimationController
 enemies/    EnemyBase, GroundedEnemy, Perception, GroundLocomotion, attacks/ (MeleeAttack extends AttackGlue, RangedAttack, Projectile, AttackLoadout)
             ai/       EnemyAIBlackboard, EnemyLimboTreeBuilder, tasks/ (hojas BTAction/BTCondition)
             ai_spec/  spec YAML del arbol: estados, blackboard, perfiles, hojas

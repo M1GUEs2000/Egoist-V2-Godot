@@ -18,9 +18,11 @@ Capas por prioridad en cada physics frame: golpe de arma (via `WeaponBase.visual
 
 Probe automatizado: `res://world/probe_animaciones_player.tscn` (mismo patron que `probe_animaciones_ia`: estados forzados a mano + tick manual del controlador + prints `PROBE animaciones_player=...`, termina en `=OK`). Cubre locomocion, salto/doble salto/aterrizaje, wall slide (rotacion del maniqui incluida), los tramos de Espada y Mazo con su speed_scale, el corte por `end_visual_clip`, el stun (suelo/aire, pose congelada, vuelta a idle) y las interrupciones por stun/dash (con regresion de que el aire recupera su loop tras un override).
 
+La malla que viste ese esqueleto es el Egoista, con articulaciones propias y rotaciones de UAL (ver [[Personaje y Mascara]]).
+
 Este nodo cubre locomoción, salto y slide. Los combos de arma tienen nota propia: [[Animacion Espada]] y [[Animacion Mazo]].
 
-Los clips salen del mismo maniqui UAL de 67 huesos que ya usa [[Animacion|el piloto de enemigos]]: **UAL2** (`assets/animations/Universal Animation Library 2[Standard]/.../Unreal-Godot/UAL2_Standard.glb`) aporta ninja jump y slide; **UAL1** (`.../Universal Animation Library[Standard]/.../UAL1_Standard.glb`) aporta la locomoción base (idle/walk/sprint).
+Los clips salen del mismo esqueleto UAL de 65 huesos que ya usa [[Animacion|el piloto de enemigos]]: **UAL2** (`assets/animations/Universal Animation Library 2[Standard]/.../Unreal-Godot/UAL2_Standard.glb`) aporta ninja jump y slide; **UAL1** (`.../Universal Animation Library[Standard]/.../UAL1_Standard.glb`) aporta la locomoción base (idle/walk/sprint).
 
 > [!warning] Nombres verificados contra el IMPORT de Godot, no contra el JSON del .glb
 > El plan original usaba sufijos `_Loop` (`Walk_Loop`, `NinjaJump_Idle_Loop`…) que NO existen en las animaciones importadas — el probe explotó ahí en la primera corrida. Los nombres de abajo salen de `AnimationPlayer.get_animation_list()` sobre los `.glb` reales (Godot 4.7.1 headless, 2026-07-16). `Idle_No_Loop` tampoco existía: se usa `Idle` de UAL1, el mismo del enemigo.
