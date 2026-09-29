@@ -251,6 +251,26 @@ func hang(point: Node3D, pivot: Node3D, rest_offset: Vector3, outward: Vector3,
 	_snap_duration = maxf(0.0, snap_duration)
 	_expires_at = World.now() + max_duration if max_duration > 0.0 else INF
 
+## Cuelga de `pivot` DESDE DONDE ESTA el jugador: no viaja hasta el objeto. La cuerda mide la
+## distancia al engancharse (entre `min_length` y `max_length`) y arranca inclinada hacia donde
+## estabas, con tu velocidad convertida en vaiven: si llegaste lanzado, te columpias. La usa el riel
+## (ArmRailGrab).
+func hang_where_grabbed(point: Node3D, pivot: Node3D, min_length: float, max_length: float,
+		stiffness: float, inertia: float, damping: float) -> void:
+	if _player == null or pivot == null:
+		return
+	var offset := _player.global_position - pivot.global_position
+	var incoming := _player.velocity
+	var length := clampf(offset.length(), maxf(0.05, min_length), maxf(min_length, max_length))
+	var direction := offset.normalized() if offset.length_squared() > 0.0001 else Vector3.DOWN
+	# Snap corto: solo se nota si el largo quedo recortado por los topes.
+	hang(point, pivot, Vector3.DOWN * length, Vector3.ZERO, 0.12, 0.0, stiffness, inertia, damping)
+	if _mode != Mode.HANG:
+		return
+	_swing_dir = direction
+	_swing_velocity = ((incoming - direction * incoming.dot(direction)) / length).limit_length(
+			MAX_SWING_SPEED)
+
 ## Pone al jugador a girar alrededor del eje de un tubo. `axis` es la direccion del largo del tubo,
 ## `center` el punto del eje del que se agarro y `radius` a que distancia del eje orbita el cuerpo.
 ## `angular_speed` lleva el signo del sentido; `angle_budget` en radianes (INF = hasta que salte).
@@ -1124,7 +1144,7 @@ func release_on_input_release() -> bool:
 		return true
 	var rail := _point as ArmRailGrab
 	if _mode == Mode.HANG and rail != null:
-		release_carried(rail, rail.exit_speed_scale, rail.exit_lift)
+		release_carried(rail)
 		return true
 	if _mode != Mode.ORBIT:
 		return false
@@ -1132,15 +1152,19 @@ func release_on_input_release() -> bool:
 	return true
 
 ## Suelta del riel (ArmRailGrab) llevandose la velocidad que el cuerpo tenia colgado: la del carro
-## mas el vaiven. La pide el riel al chocar contra su tope y el propio agarre al soltar L1. `lift` es
-## vertical extra para que la salida no caiga a plomo.
-func release_carried(point: Node3D, speed_scale: float, lift: float) -> void:
+## mas el vaiven. La pide el riel al chocar contra su tope y el propio agarre al soltar L1 o saltar.
+## Como sale lo decide el riel (`ArmRailGrab.exit_velocity`); saltando solo se lleva el momentum,
+## porque la vertical la pone el salto.
+func release_carried(point: Node3D, jumping := false) -> void:
 	if _mode != Mode.HANG or _point != point:
 		return
-	var carried := _hang_body_velocity * speed_scale
+	var carried := _hang_body_velocity
+	var rail := point as ArmRailGrab
 	release()
-	_player.set_momentum(Vector3(carried.x, 0.0, carried.z))
-	_player.vertical_velocity = carried.y + lift
+	var exit := rail.exit_velocity(carried, jumping) if rail != null else carried
+	_player.set_momentum(Vector3(exit.x, 0.0, exit.z))
+	if not jumping:
+		_player.vertical_velocity = exit.y
 
 ## Suelta sin darle nada al jugador: la vertical queda en 0 y cae. La usan el vencimiento del
 ## cuelgue y cualquier cancelacion externa (stun, respawn).
@@ -1203,7 +1227,7 @@ func try_jump_from_grab() -> bool:
 	var rail := _point as ArmRailGrab
 	if _mode == Mode.HANG and rail != null:
 		# Saltar del riel conserva el viaje: el momentum del carro mas el salto de piso completo.
-		release_carried(rail, rail.exit_speed_scale, 0.0)
+		release_carried(rail, true)
 		_player.jump_from_support(1.0)
 		return true
 	var was_orbit := _mode == Mode.ORBIT

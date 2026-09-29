@@ -207,7 +207,7 @@ El [[#Agarre de riel — `ArmRailGrab`|riel]] tambien se sostiene con L1: cuelga
 | `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. Soltar el boton no lo baja. |
 | `ArmSpinBar` | Soltar o saltar | Soltar: una de las dos salidas del tubo como momentum horizontal, y nada mas. Saltar: eso mismo **mas** el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
 | `ArmCurvePrism` | Soltar, o sale solo | La tangente: al terminar el codo es su direccion de salida; soltando antes, la del punto del arco en el que estabas. |
-| `ArmRailGrab` | Soltar, saltar, o sale solo al chocar | La velocidad real del cuerpo colgado (carro mas vaiven) como momentum, mas `exit_lift` hacia arriba. Saltando: ese momentum mas el salto de piso completo, sin el lift. |
+| `ArmRailGrab` | Soltar, saltar, o sale solo al chocar | La velocidad real del cuerpo colgado (carro mas vaiven), levantada entre 20° y 35° segun lo rapido que ibas. Saltando: solo su momentum horizontal mas el salto de piso completo. |
 
 ### La cuerda dice que estas sujeto
 
@@ -268,15 +268,23 @@ contra el tope del final te suelta con lo que llevabas. La manija es la del mode
 **negros** —el mismo negro de las puntas del tubo: ahi se acaba— se arman por codigo con los mismos
 knobs que la trayectoria, asi que nunca se desincronizan. `world/interactables/arm_rail_grab.gd`.
 
-**Cuelgas con el cuelgue de siempre** (el del `ArmGrabPoint`, con sus `swing_*`): pendes de la manija,
-que viaja, asi que te rezagas y te meces solo, y la camara encuadra el viaje (ver [[Camara]]). A
-diferencia del grab point, **se sostiene con L1**, como el tubo y el prisma: es un recorrido, no un
-lugar donde pararse.
+**Te quedas colgado desde donde te enganchaste**: no viajas hasta la manija. La cuerda mide lo que
+medias al engancharte (entre `min_rope_length` y `max_rope_length`), arranca inclinada hacia donde
+estabas y la velocidad con la que llegaste se vuelve vaiven: si llegaste lanzado, te columpias como
+pendulo (`PlayerArmGrab.hang_where_grabbed`, con los `swing_*` del grab point). La manija viaja, asi
+que ademas te rezagas, y la camara encuadra el viaje (ver [[Camara]]). A diferencia del grab point,
+**se sostiene con L1**, como el tubo y el prisma: es un recorrido, no un lugar donde pararse.
+
+**Solo te lleva si lo tomas desde atras.** Engancharte del lado hacia el que va el recorrido es
+agarrarlo de frente: te quedas colgado y el carro no arranca. Soltando, vuelve a estar disponible.
+
+**La salida siempre sube**: sea por el choque o por soltar L1, sales con tu rumbo horizontal levantado
+entre `exit_angle_min_degrees` (20°, saliendo a `ride_speed_min` o menos) y `exit_angle_max_degrees`
+(35°, a `ride_speed_max` o mas). Saltando no: la vertical la pone el salto.
 
 **La orientacion**, en ejes locales: el riel va a la altura del nodo y su centro es el origen. Se entra
 por `-X · rail_radius` avanzando hacia **-Z**; la curva dobla hacia +X y sale hacia **+X** (90) o
-**+Z** (180). `mirrored` la espeja para doblar al otro lado. El jugador cuelga unos 2.8 m por debajo
-del riel con los defaults.
+**+Z** (180). `mirrored` la espeja para doblar al otro lado.
 
 ### Es fisico
 
@@ -307,11 +315,13 @@ Mientras se mueve sin nadie, la manija **no se ofrece**: solo se agarra quieta e
 | `stay_at_end` | false | Se queda en el final (ida y vuelta) o vuelve solo al inicio |
 | `mirrored` | false | Dobla hacia -X en vez de +X |
 | `rail_radius` / `rail_thickness` | 3 / 0.22 m | Radio de la curva y grosor del riel |
-| `rod_length` / `handle_scale` | 1.2 m / 1.6 | Largo de la varilla y tamaño de la manija respecto del modelo |
-| `hang_offset` | (0, -1.3, 0) | Donde cuelga el cuerpo bajo la manija |
+| `rod_length` / `handle_scale` | 1.5 m / 2.0 | Largo de la varilla y tamaño de la manija respecto del modelo |
+| `min_rope_length` / `max_rope_length` | 1.3 / 8 m | Topes del largo de la cuerda que sale de donde te enganchaste |
+| `swing_damping` | 1.5 | Cuanto se apaga el vaiven (mas bajo que el grab point, para que se lea) |
 | `ride_speed_min` / `max` | 7 / 16 m/s | Crucero del carro segun la llegada |
 | `ride_acceleration` | 28 m/s² | Arranque del carro |
-| `exit_speed_scale` / `exit_lift` | 1 / 4 m/s | Cuanto de tu velocidad te llevas al salir, y el empujon hacia arriba |
+| `exit_speed_scale` | 1 | Cuanto de tu velocidad te llevas al salir |
+| `exit_angle_min_degrees` / `max` | 20° / 35° | Cuanto sube la salida, segun la velocidad |
 | `crash_restitution` | 0.3 | Rebote contra el tope |
 | `rod_inertia` / `rod_max_angle_degrees` | 0.3 / 28° | Cuanto se mueve la varilla |
 

@@ -4,9 +4,11 @@ class_name ArmRailGrab extends ArmInteractable
 ## la manija, el carro recorre el riel solo y al chocar contra el tope del final te suelta con la
 ## velocidad que llevabas. Sirve para doblar esquinas de 90 o de 180 grados.
 ##
-## El cuerpo del jugador cuelga con el mismo cuelgue que el ArmGrabPoint (PlayerArmGrab.hang): pende
-## de la manija, que viaja, asi que se rezaga y se mece solo. Lo propio de esta pieza es la FISICA del
-## carro y de la varilla:
+## El cuerpo del jugador cuelga con el mismo pendulo que el ArmGrabPoint, pero DESDE DONDE SE ENGANCHO
+## (PlayerArmGrab.hang_where_grabbed): no viaja hasta la manija, la cuerda mide lo que medía al
+## engancharse y la velocidad de llegada se vuelve vaiven. Agarrarlo DE FRENTE —del lado hacia el que
+## va el recorrido— te deja colgado sin que el carro arranque. Lo propio de esta pieza es la FISICA
+## del carro y de la varilla:
 ## - El carro arranca desde quieto y acelera hasta la velocidad que le dio tu llegada.
 ## - La varilla es un pendulo colgado del carro: se queda atras al arrancar, se abre hacia afuera en la
 ##   curva, la tironeas con tu peso y se va para adelante en el choque. Con un tope de angulo, porque
@@ -25,7 +27,12 @@ class_name ArmRailGrab extends ArmInteractable
 ## reconstruida como torno desde su perfil.
 
 enum Turn { NINETY, HALF_TURN }
-enum State { IDLE, RIDE, SETTLE, WAIT, RETURN }
+## HOLD: colgado sin viaje, por haberlo agarrado de frente.
+enum State { IDLE, RIDE, SETTLE, WAIT, RETURN, HOLD }
+
+## Metros que el jugador tiene que estar por DELANTE de la manija (hacia donde va el recorrido) para
+## que el agarre cuente como de frente. Justo debajo sigue arrancando.
+const CONTRARY_MARGIN := 0.1
 
 ## Cuanto dobla el riel.
 @export var turn := Turn.HALF_TURN:
@@ -53,25 +60,26 @@ enum State { IDLE, RIDE, SETTLE, WAIT, RETURN }
 		rail_thickness = value
 		_rebuild()
 ## Largo de la varilla entre el carro y la manija.
-@export_range(0.2, 6.0, 0.05) var rod_length := 1.2:
+@export_range(0.2, 6.0, 0.05) var rod_length := 1.5:
 	set(value):
 		rod_length = value
 		_rebuild()
 ## Tamaño de la manija respecto del modelo de Blender (que mide 0.64 m de ancho).
-@export_range(0.2, 4.0, 0.05) var handle_scale := 1.6:
+@export_range(0.2, 4.0, 0.05) var handle_scale := 2.0:
 	set(value):
 		handle_scale = value
 		_rebuild()
 
 @export_group("Cuelgue")
-## Donde queda el cuerpo respecto de la manija, en reposo. Su largo es el brazo del jugador.
-@export var hang_offset := Vector3(0.0, -1.3, 0.0)
-## Segundos del viaje hasta quedar colgado.
-@export var snap_duration := 0.12
-## El columpio del cuerpo bajo la manija; mismos knobs que el ArmGrabPoint.
+## No se viaja hasta la manija: te quedas colgado a la distancia desde la que te enganchaste. Estos
+## son los topes de ese largo — mas cerca que el minimo el cuerpo se meteria en la manija.
+@export var min_rope_length := 1.3
+@export var max_rope_length := 8.0
+## El pendulo del cuerpo bajo la manija; mismos knobs que el ArmGrabPoint. El damping es mas bajo
+## que el del grab point para que el vaiven de la llegada se lea.
 @export_range(0.0, 60.0, 0.1) var swing_stiffness := 14.0
 @export_range(0.0, 6.0, 0.05) var swing_inertia := 1.0
-@export_range(0.0, 20.0, 0.1) var swing_damping := 3.0
+@export_range(0.0, 20.0, 0.1) var swing_damping := 1.5
 
 @export_group("Recorrido")
 ## Rango de velocidades de LLEGADA: llegar a `entry_speed_min` o menos da el viaje lento, llegar a
@@ -87,8 +95,11 @@ enum State { IDLE, RIDE, SETTLE, WAIT, RETURN }
 @export_group("Salida")
 ## La velocidad del cuerpo al soltarse, multiplicada. 1 = sales exactamente a lo que ibas.
 @export_range(0.0, 3.0, 0.05) var exit_speed_scale := 1.0
-## Velocidad vertical extra al salir por el choque o por soltar L1, m/s. Saltar la ignora.
-@export var exit_lift := 4.0
+## Al salir por el choque o por soltar L1 la salida sube siempre: el angulo sobre el horizonte va del
+## minimo (saliendo a `ride_speed_min` o menos) al maximo (a `ride_speed_max` o mas). Saltar lo ignora:
+## la vertical la pone el salto.
+@export_range(0.0, 89.0, 0.5) var exit_angle_min_degrees := 20.0
+@export_range(0.0, 89.0, 0.5) var exit_angle_max_degrees := 35.0
 
 @export_group("Choque")
 ## Cuanto rebota el carro contra el tope: 0 = se clava, 1 = rebota con toda su velocidad.
@@ -164,39 +175,69 @@ func _ready() -> void:
 	# Antes que el Player: el cuelgue lee la manija ya movida este frame.
 	process_physics_priority = -10
 
-## Solo se agarra quieto en un extremo: mientras viaja o vuelve no hay manija que ofrecer.
+## Solo se agarra quieto en un extremo y sin nadie colgado: mientras viaja o vuelve no hay manija
+## que ofrecer.
 func can_interact() -> bool:
-	return super.can_interact() and _state == State.IDLE
+	return super.can_interact() and _state == State.IDLE and _rider == null
 
 func interact(by: Node) -> bool:
-	if _state != State.IDLE or not super.interact(by):
+	if _state != State.IDLE or _rider != null or not super.interact(by):
 		return false
 	var player := by as Player
 	if player == null:
 		return true
-	var ratio := 0.0
-	if entry_speed_max > entry_speed_min:
-		ratio = clampf(inverse_lerp(entry_speed_min, entry_speed_max, player.velocity.length()),
-				0.0, 1.0)
-	_ride_speed = lerpf(ride_speed_min, ride_speed_max, ratio)
-	_target_end = 1 - _rest_end
-	_speed = 0.0
-	_state = State.RIDE
 	_rider = player
+	var offset := player.global_position - _grip.global_position
+	offset.y = 0.0
 	# El tiron de engancharse: la manija se va un poco hacia donde estaba el jugador.
-	var pull := player.global_position - _grip.global_position
-	pull.y = 0.0
-	if pull.length_squared() > 0.0001:
-		_rod_velocity += pull.normalized() * grab_tug
+	if offset.length_squared() > 0.0001:
+		_rod_velocity += offset.normalized() * grab_tug
 	if not player.arm_grab.released.is_connected(_on_rider_released):
 		player.arm_grab.released.connect(_on_rider_released)
-	player.arm_grab.hang(self, _grip, hang_offset, Vector3.ZERO, snap_duration, 0.0,
+	# Engancharse del lado hacia el que va el recorrido es agarrarlo de frente: te quedas colgado y
+	# el carro no arranca. Solo te lleva si lo tomas desde atras.
+	if offset.dot(_travel_direction()) > CONTRARY_MARGIN:
+		_state = State.HOLD
+	else:
+		var ratio := 0.0
+		if entry_speed_max > entry_speed_min:
+			ratio = clampf(inverse_lerp(entry_speed_min, entry_speed_max,
+					player.velocity.length()), 0.0, 1.0)
+		_ride_speed = lerpf(ride_speed_min, ride_speed_max, ratio)
+		_target_end = 1 - _rest_end
+		_speed = 0.0
+		_state = State.RIDE
+	player.arm_grab.hang_where_grabbed(self, _grip, min_rope_length, max_rope_length,
 			swing_stiffness, swing_inertia, swing_damping)
 	return true
 
+## Como sale el cuerpo que se suelta con `carried` de velocidad: su rumbo horizontal, levantado entre
+## `exit_angle_min_degrees` y `exit_angle_max_degrees` segun lo rapido que iba. Saltando solo cuenta
+## el momentum horizontal.
+func exit_velocity(carried: Vector3, jumping: bool) -> Vector3:
+	var horizontal := Vector3(carried.x, 0.0, carried.z) * exit_speed_scale
+	var speed := horizontal.length()
+	if jumping or speed < 0.001:
+		return horizontal
+	var ratio := 0.0
+	if ride_speed_max > ride_speed_min:
+		ratio = clampf(inverse_lerp(ride_speed_min, ride_speed_max, speed), 0.0, 1.0)
+	var angle := deg_to_rad(lerpf(exit_angle_min_degrees, exit_angle_max_degrees, ratio))
+	return horizontal / speed * cos(angle) * speed + Vector3.UP * sin(angle) * speed
+
+## Hacia donde arrancaria el carro desde el extremo en el que espera, en mundo y horizontal.
+func _travel_direction() -> Vector3:
+	var local := _local_tangent(0.0) if _rest_end == 0 else -_local_tangent(_sweep())
+	var direction := global_basis * local
+	direction.y = 0.0
+	return direction.normalized()
+
 func _on_rider_released(point: Node3D) -> void:
-	if point == self:
-		_rider = null
+	if point != self:
+		return
+	_rider = null
+	if _state == State.HOLD:
+		_state = State.IDLE
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or delta <= 0.0:
@@ -232,7 +273,7 @@ func _crash() -> void:
 	if _rider != null:
 		var rider := _rider
 		_rider = null
-		rider.arm_grab.release_carried(self, exit_speed_scale, exit_lift)
+		rider.arm_grab.release_carried(self)
 	_speed = -_speed * crash_restitution
 	_flash_until = World.now() + flash_duration
 	_timer = settle_time
@@ -293,7 +334,7 @@ func _place(delta: float) -> void:
 	var rod_end := carriage + _rod_dir * rod_length
 	var up := -_rod_dir
 	_rod.global_transform = Transform3D(_basis_along(up).scaled_local(
-			Vector3(rail_thickness * 0.2, rod_length, rail_thickness * 0.2)),
+			Vector3(rail_thickness * 0.25, rod_length, rail_thickness * 0.25)),
 			carriage.lerp(rod_end, 0.5))
 	_body.global_transform = Transform3D(
 			_basis_along(up, tangent).scaled_local(Vector3.ONE * handle_scale), rod_end)
