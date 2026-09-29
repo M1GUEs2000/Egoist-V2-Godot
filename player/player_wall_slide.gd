@@ -948,7 +948,20 @@ func _wall_bounce_launch(normal: Vector3) -> Vector3:
 	var speeds := _wall_jump_speeds(1.0)
 	var percent := lerpf(t.wall_bounce_power_min_percent, t.wall_bounce_power_max_percent,
 			_wall_bounce_power_frac())
-	return exit_dir * Vector2(speeds.x, speeds.y).length() * percent * 0.01
+	return exit_dir * Vector2(speeds.x, speeds.y).length() * percent * 0.01 \
+			* (1.0 + _wall_bounce_overspeed_boost(normal))
+
+## Boost extra (fracción, 0.1 = +10%) por llegar arriba de `travel_speed_max`. Mide la MISMA rapidez
+## que el recorrido (sobre el plano del muro) para que "pasarse del máximo" signifique lo mismo en los
+## dos knobs. Por debajo del techo vale 0; justo al pasarlo, el mínimo.
+func _wall_bounce_overspeed_boost(normal: Vector3) -> float:
+	var t := _body.tuning
+	var over := _body.approach_velocity.slide(normal).length() - t.wall_bounce_travel_speed_max
+	if over <= 0.0:
+		return 0.0
+	var frac := clampf(over / maxf(0.1, t.wall_bounce_overspeed_boost_range), 0.0, 1.0)
+	return lerpf(t.wall_bounce_overspeed_boost_min_percent,
+			t.wall_bounce_overspeed_boost_max_percent, frac) * 0.01
 
 ## Fracción 0-1 de potencia del Wall Bounce: tu rapidez DE LLEGADA contra el mismo techo saturado
 ## que usa el rebote del slide, así "pleno" significa lo mismo en los dos gestos.

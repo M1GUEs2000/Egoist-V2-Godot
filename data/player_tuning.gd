@@ -326,6 +326,16 @@ class_name PlayerTuning extends Resource
 ## En 100 el bounce a tope iguala al wall jump pleno pero NO lo reemplaza: el wall jump elige su
 ## ángulo de salida y este lo hereda del tuyo, así que siguen sirviendo para cosas distintas.
 @export_range(0.0, 150.0, 1.0) var wall_bounce_power_max_percent := 100.0
+## SOBREVELOCIDAD: llegar por encima de `travel_speed_max` (medido igual que el recorrido, sobre el
+## plano del muro) suma un boost al despegue encima de la potencia. Apenas pasarlo da el mínimo;
+## pasarlo por `overspeed_boost_range` m/s o más da el máximo. Por debajo del techo no hay boost.
+## Escala el lanzamiento entero, así que el ángulo de la reflexión no se tuerce.
+@export_range(0.0, 200.0, 1.0, "suffix:%") var wall_bounce_overspeed_boost_min_percent := 10.0
+## Boost MÁXIMO por sobrevelocidad, en porcentaje extra sobre el lanzamiento.
+@export_range(0.0, 200.0, 1.0, "suffix:%") var wall_bounce_overspeed_boost_max_percent := 40.0
+## Cuántos m/s por ENCIMA de `travel_speed_max` hacen falta para llegar al boost máximo. Entre el techo
+## y techo + este rango el boost interpola lineal; de ahí para arriba satura.
+@export_range(0.1, 60.0, 0.1, "suffix:m/s") var wall_bounce_overspeed_boost_range := 10.0
 
 @export_group("Enemy bounce")
 ## Impulso vertical del rebote sobre enemigos (m/s). Encadenar enemigos no aumenta esta altura.
