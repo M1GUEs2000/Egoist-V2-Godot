@@ -136,7 +136,8 @@ light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 light_angular_distance = 0.1
 light_cull_mask = 1
 shadow_enabled = true
-shadow_blur = 0.61
+shadow_opacity = 0.6
+shadow_blur = 5.36
 directional_shadow_mode = 0
 directional_shadow_max_distance = 120.0
 
