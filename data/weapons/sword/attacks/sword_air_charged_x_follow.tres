@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://dx7401uyi3e6u"]
+
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="1_mover"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="2_movement"]
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="3_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="4_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="5_sequence"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="6_stun"]
+
+[sub_resource type="Resource" id="Resource_clip_a"]
+script = ExtResource("3_clip")
+clip = &"Sword_Regular_A"
+start_time = 0.2
+end_time = 0.6
+speed_bonus = 50.0
+
+[sub_resource type="Resource" id="Resource_enemy_hang"]
+script = ExtResource("1_mover")
+only_floater = true
+float_duration = 0.1
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_player_hang"]
+script = ExtResource("1_mover")
+only_floater = true
+float_duration = 0.1
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_movement"]
+script = ExtResource("2_movement")
+player_travel = SubResource("Resource_player_hang")
+enemy_travel = SubResource("Resource_enemy_hang")
+overrides_air_hit = true
+metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+
+[sub_resource type="Resource" id="Resource_stun"]
+script = ExtResource("6_stun")
+meter_gain_on_hit = 0.05
+damage = 5.0
+metadata/_custom_type_script = "uid://w0b3i18w442a"
+
+[sub_resource type="Resource" id="Resource_step"]
+script = ExtResource("4_step")
+clip = SubResource("Resource_clip_a")
+stun = SubResource("Resource_stun")
+movement = SubResource("Resource_movement")
+advances = false
+choreography = &"air_diagonal_l"
+
+[resource]
+script = ExtResource("5_sequence")
+steps = Array[ExtResource("4_step")]([SubResource("Resource_step")])
+auto_chain = true

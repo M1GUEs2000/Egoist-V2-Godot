@@ -15,11 +15,6 @@ end_time = 0.5
 speed_bonus = 100.0
 metadata/_custom_type_script = "uid://b0xd72invappo"
 
-[sub_resource type="Resource" id="Resource_dash_stun"]
-script = ExtResource("5_stun")
-poise_damage = 6.0
-metadata/_custom_type_script = "uid://w0b3i18w442a"
-
 [sub_resource type="Resource" id="Resource_dash_travel"]
 script = ExtResource("4_mover")
 direction = 2
@@ -33,6 +28,11 @@ metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 script = ExtResource("3_movement")
 player_travel = SubResource("Resource_dash_travel")
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+
+[sub_resource type="Resource" id="Resource_dash_stun"]
+script = ExtResource("5_stun")
+poise_damage = 6.0
+metadata/_custom_type_script = "uid://w0b3i18w442a"
 
 [sub_resource type="Resource" id="Resource_dash_step"]
 script = ExtResource("2_step")

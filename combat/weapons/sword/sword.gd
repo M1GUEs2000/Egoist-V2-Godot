@@ -375,13 +375,14 @@ func _launch_ground_charged_x_sweet(target: Node) -> void:
 	_player.finisher.unpin(held_health)
 
 ## X cargado AEREO: igual que el de suelo, la ventana dura lo que dura el RECORRIDO (el Mover del
-## paso, con la pose de Sword_Dash congelada), pero persigue al objetivo y se corta en el PRIMER
-## enemigo que toca (ver `_apply_charged_x_dash_contact`).
+## paso, con la pose de Sword_Dash congelada), pero persigue al objetivo y le pega al PRIMER enemigo
+## que toca (ver `_apply_charged_x_dash_contact`). Despues se acerca hasta `charged_x_hit_gap` de su
+## centro y, al llegar, remata con `charged_x_follow_up` (el primer golpe del combo aereo).
 ##
-## Sweet spot: el Player desaparece (solo queda la estela). Si la ida conecta no se corta: sigue de
-## largo `charged_x_sweet_overshoot` m pasado el enemigo y vuelve atravesandolo otra vez hasta donde
-## conecto. Dos golpes, y termina donde lo habria dejado el normal. Reaparece al cerrar la ventana,
-## despues de la vuelta o de la ida si no conecto.
+## Sweet spot: el Player desaparece (solo queda la estela). Si la ida conecta sigue de largo
+## `charged_x_sweet_overshoot` m pasado el enemigo y vuelve atravesandolo otra vez hasta quedar
+## pegado a el. Dos golpes, sin remate. Reaparece al cerrar la ventana, despues de la vuelta o de la
+## ida si no conecto.
 func _begin_air_charged_x_window(step: AttackStep) -> void:
 	_charged_x_dash_id += 1
 	var id := _charged_x_dash_id
@@ -411,11 +412,17 @@ func _begin_air_charged_x_window(step: AttackStep) -> void:
 		await _wait_charged_x_travel(id)
 		if id != _charged_x_dash_id or not _charged_x_dash_window_active:
 			return
-		# La vuelta viaja de espaldas al enemigo: al reaparecer tiene que estar mirandolo.
+	if _charged_x_dash_connected:
+		# La vuelta viaja de espaldas al enemigo: al reaparecer tiene que estar mirandolo. Sin sweet
+		# spot el tracking ya lo mira, pero el remate sale hacia donde mira el Player.
 		_face_flat(_charged_x_center() - _player.global_position)
 	_close_charged_x_dash_window()
-	if _charged_x_dash_connected:
-		_apply_charged_x_exit_floater()
+	if not _charged_x_dash_connected:
+		return
+	if _charged_x_sweet:
+		_apply_charged_x_sweet_exit_floater()
+	else:
+		_run_charged_x_follow_up()
 
 func _wait_charged_x_travel(id: int) -> void:
 	while id == _charged_x_dash_id and _charged_x_dash_window_active and _player.mover.is_moving():
@@ -464,23 +471,23 @@ func _charged_x_center() -> Vector3:
 			return target.global_position
 	return _charged_x_enemy_center
 
-## Floater de salida del Player. Sweet spot: el del segundo tajo, el mismo que recibio el enemigo, sin
-## mirar donde esta (en el piso request_float no hace nada). Normal: solo si el enemigo conectado
-## sigue en el aire; contra uno en el suelo el Player cae normal.
-func _apply_charged_x_exit_floater() -> void:
-	if _charged_x_sweet:
-		var shared := _t().charged_x_sweet_second_floater
-		if shared != null and shared.duration > 0.0:
-			_player.request_float(shared.duration, shared.fall_scale)
+## Floater del Player al reaparecer del sweet spot: el del segundo tajo, el mismo que recibio el
+## enemigo, sin mirar donde esta (en el piso request_float no hace nada).
+func _apply_charged_x_sweet_exit_floater() -> void:
+	var shared := _t().charged_x_sweet_second_floater
+	if shared != null and shared.duration > 0.0:
+		_player.request_float(shared.duration, shared.fall_scale)
+
+## Sin sweet spot, ya pegado al enemigo: el primer golpe del combo aereo como gesto propio. Sus
+## floaters (Player y enemigo) y el corte del air-hit-stall generico los declara su perfil. Sale como
+## parte del cargado (paid_meter): no cobra meter por impacto. Un enemigo muerto no se remata.
+func _run_charged_x_follow_up() -> void:
+	var follow := _t().charged_x_follow_up
+	if follow == null or _charged_x_hit_hurtbox == null \
+			or not is_instance_valid(_charged_x_hit_hurtbox) \
+			or not _charged_x_hit_hurtbox.can_receive_hit():
 		return
-	if _charged_x_hit_hurtbox == null or not is_instance_valid(_charged_x_hit_hurtbox):
-		return
-	var enemy := _charged_x_hit_hurtbox.owner_node as EnemyBase
-	if enemy == null or not is_instance_valid(enemy) or not enemy.is_airborne():
-		return
-	var floater := _t().charged_x_air_hit_floater
-	if floater != null and floater.duration > 0.0:
-		_player.request_float(floater.duration, floater.fall_scale)
+	run_attack_sequence(&"charged_x_follow", follow, false, true)
 
 ## El Area3D cubre contactos normales; este barrido cubre el trayecto rapido del recorrido para
 ## que no pueda atravesar una Hurtbox entre dos ticks de fisica.
@@ -544,8 +551,8 @@ func _on_charged_x_dash_hit(hurtbox: Hurtbox, died: bool) -> void:
 		return
 	_apply_charged_x_dash_contact(hurtbox, died, true)
 
-## Primer enemigo del X cargado aereo: le cobra el golpe y corta el recorrido ahi mismo; si el
-## enemigo esta en el aire, el Player queda en un floater corto (`charged_x_air_hit_floater`).
+## Primer enemigo del X cargado aereo: le cobra el golpe y el recorrido se acerca hasta quedar
+## pegado a el (ver `_approach_charged_x`); el remate sale al cerrar la ventana.
 ##
 ## Sweet spot: la ida NO se corta. Sigue de largo pasado el enemigo y, en la vuelta, este mismo
 ## contacto le cobra el segundo golpe a ese enemigo y a nadie mas.
@@ -586,9 +593,21 @@ func _apply_charged_x_dash_contact(hurtbox: Hurtbox, died := false,
 		_float_charged_x_enemy(hurtbox, _t().charged_x_sweet_first_floater)
 		_continue_charged_x_past(hurtbox)
 		return
-	_close_charged_x_dash_window(true)
-	_player.mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
-	_apply_charged_x_exit_floater()
+	_approach_charged_x(hurtbox)
+
+## Sin sweet spot, ida conectada: el contacto sale a la distancia del hitbox (lejos), asi que el
+## recorrido sigue recto hasta quedar a `charged_x_hit_gap` del centro del enemigo. El Area3D se
+## apaga para no pegarle a otro en ese tramo; al terminar la ventana sale el remate.
+func _approach_charged_x(hurtbox: Hurtbox) -> void:
+	_end_charged_x_hitbox_mid_window.call_deferred(_charged_x_dash_id)
+	var target := hurtbox.owner_node as Node3D
+	_charged_x_enemy_center = target.global_position if target != null else hurtbox.global_position
+	var along := (_charged_x_enemy_center - _player.global_position).dot(_charged_x_dash_direction) \
+			- _t().charged_x_hit_gap
+	if along > 0.05:
+		_player.request_mover(_charged_x_leg(_charged_x_dash_direction, along))
+	else:
+		_player.mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 
 ## Sweet spot, ida conectada: guarda el centro del enemigo y la direccion de la ida (la vuelta
 ## termina sobre esa linea), apaga el hitbox —el Area3D le pegaria a cualquiera que cruce en la ida
@@ -646,7 +665,7 @@ func sequence_step_vertical_hitbox(step: AttackStep) -> Hitbox:
 ## cortado sale disparado hacia arriba a su propio tiempo.
 ##
 ## En el AIRE (`charged_x_sequence`) el mismo tipo de recorrido persigue siempre al objetivo hard o
-## soft y se corta en el primer enemigo (floater corto si ese enemigo esta en el aire). Con sweet
+## soft; al primer enemigo le pega, se le pega al lado y remata con el primer golpe del combo aereo. Con sweet
 ## spot el Player desaparece y, si conecta, lo atraviesa ida y vuelta: dos golpes.
 func _hold_x() -> void:
 	cancel_routines()

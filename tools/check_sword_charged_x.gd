@@ -28,8 +28,10 @@ func _check_tuning(tuning: SwordTuning, failures: Array[String]) -> void:
 	_check_travel_step("charged_x_sequence", tuning.charged_x_sequence, &"air_charged_x", failures)
 	_check_travel_step("ground_charged_x_sequence", tuning.ground_charged_x_sequence,
 			&"ground_charged_x", failures)
-	if tuning.charged_x_air_hit_floater == null or tuning.charged_x_air_hit_floater.duration <= 0.0:
-		failures.append("charged_x_air_hit_floater vacio: el aereo no cuelga contra enemigos en el aire")
+	if tuning.charged_x_follow_up == null or tuning.charged_x_follow_up.steps.is_empty():
+		failures.append("charged_x_follow_up vacio: el aereo sin sweet spot no remata")
+	if tuning.charged_x_hit_gap < 0.0:
+		failures.append("charged_x_hit_gap no puede ser negativo")
 	if tuning.charged_x_sweet_overshoot < 0.0:
 		failures.append("charged_x_sweet_overshoot no puede ser negativo")
 	if tuning.charged_x_sweet_return_gap < 0.0:
