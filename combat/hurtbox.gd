@@ -9,6 +9,8 @@ class_name Hurtbox extends Area3D
 ## Capacidades opcionales del dueño por has_method(): launch/slam/push/slam_bounce
 ## (ex ILaunchable) · try_parry (ex IParryable) · hold_in_place/release_hold (lo sujeta la pausa
 ## del rebote del jugador, ver PlayerEnemyBounce). Una pared nunca sale volando.
+## Del lado del ATACANTE: before_dealing_hit(hurtbox) corre antes del daño (el Player lo usa para
+## retener la muerte del objetivo durante un Finisher, ver PlayerFinisher).
 
 signal hit(from: Node, damage: float)
 
@@ -44,6 +46,10 @@ func receive_hit(from: Node, damage: float, _hit_direction: Vector3, _stun: Stun
 	if owner_node.has_method("on_hurtbox_hit"):
 		owner_node.call("on_hurtbox_hit", from, damage, _hit_direction, _stun)
 	hit.emit(from, damage)
+	# El atacante puede retener la muerte ANTES del daño (el Finisher del Player): un golpe que
+	# dejaria la vida en 0 a mitad de un gesto cargado/RT no mata hasta que el gesto termine.
+	if health != null and from != null and from.has_method("before_dealing_hit"):
+		from.call("before_dealing_hit", self)
 	if health != null:
 		# El dueño puede multiplicar el daño entrante (ej: enemigo VULNERABLE tras un parry, ver
 		# EnemyBase.incoming_damage_multiplier). Sin el método, x1 (sin cambio para el resto).

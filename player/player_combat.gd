@@ -120,6 +120,10 @@ func charge_meter_preview() -> float:
 	return _charging_weapon.charged_meter_cost(_charging_slot, buffer.held_duration())
 
 ## El jugador tiene las armas afuera si atacó hace poco.
+## El arma visible: la que dio el ultimo golpe (atacar la activa). La lee PlayerFinisher.
+func active_weapon() -> WeaponBase:
+	return _active_weapon
+
 func weapons_out() -> bool:
 	return World.now() - _last_attack_time < _body.tuning.weapons_out_duration
 

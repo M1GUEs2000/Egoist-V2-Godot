@@ -355,12 +355,34 @@ func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true
 	if meter != null and not _swing_paid_meter:
 		var meter_gain := hit_stun.meter_gain_on_hit if hit_stun != null else 0.0
 		meter.gain_on_hit(meter_gain)
-		if died:
-			meter.gain_on_kill(tuning.meter_gain_on_kill)
 	if died:
-		if _player.is_airborne():
-			_player.apply_air_kill_reset()
-		on_kill()
+		reward_kill(_swing_paid_meter)
+
+## Lo que paga matar con esta arma: meter por kill (solo si el gesto no costo barra), reset aereo y
+## progresion. Publico porque el Finisher lo cobra AL LIBERAR la muerte, no en el golpe que dejo al
+## enemigo en 0 — ahi `paid` es el del gesto que lo retuvo, no el del que este corriendo ahora.
+func reward_kill(paid: bool) -> void:
+	if _player.meter != null and not paid:
+		_player.meter.gain_on_kill(tuning.meter_gain_on_kill)
+	if _player.is_airborne():
+		_player.apply_air_kill_reset()
+	on_kill()
+
+## El gesto en curso es un Finisher: cargado, sweet spot o RT (el mismo trio que
+## `is_empowered_hit`) y todavia vivo. Un golpe de un Finisher no mata hasta que el gesto termine.
+func is_finisher_gesture() -> bool:
+	return tuning.finisher_enabled and is_empowered_hit() and is_gesture_running()
+
+## Queda algo del gesto de la rutina actual en pantalla: la cadena, una ventana de daño (hoja o
+## vertical), un recorrido del Player o un move propio del arma. Cuando todo eso cerro, el gesto
+## termino. No mira el id de rutina: eso lo compara quien pregunta (PlayerFinisher).
+func is_gesture_running() -> bool:
+	if _player == null:
+		return false
+	return is_chain_playing() or (_blade_hitbox != null and _blade_hitbox.monitoring) \
+			or _active_vertical_hitbox != null \
+			or is_charged_move_active() or directional_special_is_active() \
+			or _player.mover.is_moving() or _player.dash.is_dashing
 
 func _register_air_hit_float(cuts_momentum: bool) -> void:
 	if _player.is_on_floor():

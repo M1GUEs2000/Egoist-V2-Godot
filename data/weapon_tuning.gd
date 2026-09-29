@@ -55,6 +55,17 @@ class_name WeaponTuning extends Resource
 ## Poise que mete un parry hecho con el CARGADO Y (aéreo o suelo comparten valor).
 @export var parry_poise_charged_y := 8.0
 
+@export_group("Finisher")
+## Un golpe que dejaria al enemigo en 0 durante un gesto cargado, de sweet spot o pagado con meter
+## (RT) NO lo mata en ese golpe: la muerte espera a que termine el gesto entero. Apagado = cada
+## golpe mata apenas la vida llega a 0, como siempre. Ver PlayerFinisher.
+@export var finisher_enabled := true
+## Segundos que sobrevive en 0 un enemigo retenido si el gesto se CORTA (dodge, te pegan, otro
+## ataque, cambio de arma). Pasado ese tiempo muere igual.
+@export_range(0.0, 3.0, 0.05) var finisher_cut_death_delay := 0.5
+## Tope de seguridad: ningun enemigo queda retenido en 0 mas que esto, termine o no el gesto.
+@export_range(0.5, 10.0, 0.1) var finisher_max_hold := 3.0
+
 @export_group("Meter")
 ## Meter ganado por matar con esta arma, en barras. Se suma aparte del impacto normal; los golpes
 ## que ya gastaron meter no acreditan ni este bono ni el del StunSettings.

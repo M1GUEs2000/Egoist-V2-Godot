@@ -24,7 +24,7 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 | Armas | `WeaponBase` + sus dos subsistemas `AttackSequenceRunner` / `AttackMovement`, `Sword`, `Mace` (combos alineados con Espada, E2 pend. playtest, ver [[Mazo]]). Que hace cada uno: [[Armas]] > Donde vive que cosa |
 | Tuning | `WeaponTuning`, `SwordTuning`, `StunSettings`, `PushSettings`, `PlayerTuning` |
 | Movimiento dirigido | [[Mover y Floater]] (`MoverSettings` y `FloaterSettings`) |
-| Gestos y carga | [[Taps Direccionales]], [[Sweet Spots]], `InputBuffer` |
+| Gestos y carga | [[Taps Direccionales]], [[Sweet Spots]], [[Finisher]], `InputBuffer` |
 | Meter | `PlayerMeter` |
 | Meter Boost | `PlayerMeterBoost` — medidor 0-100 de variedad; al tope el meter rinde 150% mas. Ver [[Meter Boost]]. **E3: feel aprobado, falta juice** *(2026-08-11)* |
 | Loadout | `ActionLoadoutMenu` (overlay en HUD) |

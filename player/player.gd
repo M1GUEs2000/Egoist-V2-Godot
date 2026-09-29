@@ -88,6 +88,9 @@ var pusher: PlayerPusher
 ## Agarre del Brazo a un punto del mundo (ver ArmGrabPoint). Se instancia por codigo en _ready,
 ## igual que Floater/Mover/Pusher.
 var arm_grab: PlayerArmGrab
+## Finisher: retiene la muerte de lo que un gesto cargado/RT deja en 0 hasta que el gesto termina.
+## Se instancia por codigo en _ready, igual que Floater/Mover/Pusher.
+var finisher: PlayerFinisher
 @onready var _run_smoke: SmokeStylizedVFX = get_node_or_null("RunSmoke") as SmokeStylizedVFX
 @onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
 ## Puffs one-shot de traversal: la pisada al correr y el polvo del aterrizaje. Opcionales igual que
@@ -162,6 +165,10 @@ func _ready() -> void:
 	arm_grab.name = "ArmGrab"
 	add_child(arm_grab)
 	arm_grab.setup(self)
+	finisher = PlayerFinisher.new()
+	finisher.name = "Finisher"
+	add_child(finisher)
+	finisher.setup(self)
 	dash.setup(self, locomotion, _cancel_controlled_movement)
 	combat.setup(self)
 	arm.setup(self)
@@ -949,6 +956,10 @@ func apply_air_charge_float() -> void:
 
 func apply_air_kill_reset() -> void:
 	air_kill_reset.apply_air_kill_reset()
+
+## Verbo de atacante de Hurtbox: corre antes de que un golpe del Player cobre daño.
+func before_dealing_hit(hurtbox: Hurtbox) -> void:
+	finisher.before_dealing_hit(hurtbox)
 
 func activate_action_world_switch() -> void:
 	action_world_switch.activate()

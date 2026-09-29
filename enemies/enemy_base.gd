@@ -479,9 +479,11 @@ func _breaks_poise(stun: StunSettings = null) -> bool:
 func can_accept_vertical_control(stun: StunSettings = null) -> bool:
 	return can_receive_hit() and _breaks_poise(stun)
 
+## Un enemigo en 0 con la muerte retenida por un Finisher (ver PlayerFinisher) sigue siendo
+## golpeable, pero ya esta muerto a efectos de pelear: no ataca.
 func can_attack() -> bool:
 	return (_is_active and not _dead and not is_stunned() and not is_airborne() and not _ragdolling
-			and not is_recovering_from_stun())
+			and not is_recovering_from_stun() and not (health != null and health.is_death_pending()))
 
 func can_receive_hit() -> bool:
 	return _is_active and not _dead
