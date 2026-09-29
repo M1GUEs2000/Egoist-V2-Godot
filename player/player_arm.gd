@@ -45,6 +45,11 @@ var _next_tap_ready_at := -999.0
 @onready var _hitbox: Hitbox = $ArmHitbox
 @onready var _marker: MeshInstance3D = $ArmMarker
 var _ledge_marker: MeshInstance3D
+## El filo que el lock-on tiene marcado. Se sostiene mientras el barrido nuevo caiga cerca de el
+## (ver _nearest_ledge): asi el marcador no tiembla con los rayos.
+var _held_ledge: LedgeProbe
+## Ultima vez que el barrido encontro un filo. De aca corre la gracia de `_held_ledge`.
+var _held_ledge_seen_at := -999.0
 ## El interactuable que el lock-on tiene marcado, para poder apagarlo cuando deje de estarlo.
 var _marked_interactable: ArmInteractable
 ## Abanico de debug del cono del lock-on. Se redibuja entero cada frame en vez de cachearse: asi
@@ -762,8 +767,24 @@ func connect_ledge(ledge: LedgeProbe) -> void:
 ## Borde mas centrado hacia donde mira el jugador, dentro del rango 3D. NO hay nodos colocados a
 ## mano: `LedgeProbe` lee la geometria del nivel, asi que cualquier filo del mundo es agarrable sin
 ## que nadie lo declare. El rango y el cono siguen siendo del Brazo (`ledge_lock_*`).
+##
+## Con histeresis: si el barrido nuevo cae a menos de `ledge_lock_hold_distance` del filo que ya
+## estaba marcado, se devuelve el VIEJO. El marcador y el agarre no se corren hasta que el punto de
+## verdad se movio. Si el barrido no encuentra nada, el ultimo filo sigue marcado durante
+## `ledge_lock_grace_duration`: salirse un instante del volumen no tiene que borrar el circulo.
 func _nearest_ledge() -> LedgeProbe:
-	return LedgeProbe.scan(_player, tuning)
+	var fresh := LedgeProbe.scan(_player, tuning)
+	if fresh == null:
+		if _held_ledge != null and World.now() - _held_ledge_seen_at <= tuning.ledge_lock_grace_duration:
+			return _held_ledge
+		_held_ledge = null
+		return null
+	_held_ledge_seen_at = World.now()
+	if _held_ledge != null \
+			and fresh.anchor.distance_to(_held_ledge.anchor) <= tuning.ledge_lock_hold_distance:
+		return _held_ledge
+	_held_ledge = fresh
+	return fresh
 
 ## Bloque de dash (verde) más cercano dentro del cono/rango propio del brazo para traversal
 ## (`tuning.traversal_lock_*`, separado del rango de combate para no atarlos entre sí).

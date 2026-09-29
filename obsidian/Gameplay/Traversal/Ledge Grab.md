@@ -77,6 +77,18 @@ vertical propios, y tanto los rayos como los filtros se miden ahi. Asi conserva 
 ladearse o angostarse al inclinarse. La banda de altura del filo **viaja con el rayo** —se mide desde
 donde el rayo toco la pared y no desde los pies—, de modo que baja junto con la mira sin ensancharse.
 
+### El marcado no tiembla con los rayos
+
+El barrido corre cada frame y el punto que devuelve se corre de a centimetros al moverte. El lock-on
+**se queda con el filo que ya tenia marcado** mientras el barrido nuevo caiga a menos de
+`ledge_lock_hold_distance` (0,5 m por default) de el; recien cuando el punto se movio mas que eso,
+salta al nuevo. Marcador y agarre leen el mismo filo sostenido (`PlayerArm._nearest_ledge`). En 0
+sigue cada frame.
+
+Y si el barrido se queda **sin candidatos**, el ultimo filo sigue lockeado durante
+`ledge_lock_grace_duration` (1,5 s por default): salirse un instante del volumen no borra el
+circulo. Si aparece otro filo antes, manda ese; pasada la gracia sin nada, se suelta.
+
 ### El cono normal y la semiesfera de pared
 
 Son **dos volumenes distintos**, cada uno con sus knobs en `ArmTuning`:
@@ -404,8 +416,8 @@ wall slide, soltada de L1, preservacion del jalon desde arriba y que con techo s
 al filo se levante y vuelva al cuelgue. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E4**: aprobado jugando, incluidos el encare del balanceo, el intento sin lugar y el wall
-jump direccional desde el filo (ver [[Metodologia V2]]).
+Estado **E4**: aprobado jugando, incluidos el encare del balanceo, el intento sin lugar, el wall
+jump direccional desde el filo y la histeresis/gracia del marcado (ver [[Metodologia V2]]).
 
 ## Relacionado
 

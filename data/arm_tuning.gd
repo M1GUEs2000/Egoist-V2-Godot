@@ -67,6 +67,15 @@ class_name ArmTuning extends Resource
 ## el mismo para los dos —es "el brazo llega hasta aca"—, y el tamaño es lo que los distingue: un
 ## objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
 @export_range(0.5, 5.0, 0.1) var ledge_marker_interactable_scale := 2.0
+## Cuanto tiene que moverse el filo detectado para que el agarre lo siga, en metros. Mientras el
+## barrido encuentre un punto a menos de esto del que ya estaba marcado, el marcado se queda quieto:
+## los rayos tiemblan de a centimetros al moverte y el circulo no tiene por que temblar con ellos.
+## En 0 sigue cada frame, como antes.
+@export_range(0.0, 3.0, 0.05, "suffix:m") var ledge_lock_hold_distance := 0.5
+## Segundos que el ultimo filo marcado sigue lockeado cuando el barrido deja de encontrar
+## candidatos. Sin esto el circulo desaparece apenas el filo se sale un instante del volumen. Si
+## aparece otro filo antes, manda ese. En 0 se suelta en el acto.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var ledge_lock_grace_duration := 1.5
 ## Dibuja el cono del lock-on mientras jugas: el abanico horizontal hacia donde apuntas, con el
 ## rango como radio. Es lo que decide que filo y que interactuable se marcan, asi que sirve para
 ## tunear `ledge_lock_half_angle` y `ledge_lock_max_range` viendolos en vez de a ciegas.
