@@ -34,6 +34,7 @@ Los enemigos de Egoist no son solo unidades de combate. Son portadores de mascar
 | [[Melee Living]] | Enemigo melee H1. |
 | [[Ranged Dead]] | Enemigo ranged H1. |
 | [[Flying Enemy]] | Prototipo aereo: patrulla, aleteo y stun suspendido. |
+| [[Orbe de Impulso]] | Bola flotante que viaja como plataforma movil y, al morir, eleva recto a todo lo cercano. |
 | [[Armored Enemy]] | Enemigo armored H1. |
 | [[Jefes]] | Jefes por area. |
 

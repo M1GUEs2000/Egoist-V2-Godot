@@ -23,6 +23,7 @@ Roster por hito y area. H1 usa placeholders claros; arte final entra H3.
 | [[Ultra Agresivo]] | Sigue el default de `grounded_enemy.tscn` (Dead) | Prefab `ultra_aggressive_enemy.tscn` listo: berserker carmesi con cuernos, ataca al jugador Y a otros enemigos con histeresis de target. Es el motor de [[Ecosistema Vivo]]. Stats de primer pase, falta tunear jugando. *(2026-07-13)* |
 | Enemigo de la grieta | Sigue el default de `grounded_enemy.tscn` | Prefab `rift_enemy.tscn` listo: el primer golpe recibido arranca su reloj y, al cumplirse, se va al otro mundo dejando una [[Grieta]] cruzable. Irse no voltea el mundo — cruzar la grieta si. Modulo `RiftSpawner`, ver [[Afiliacion de Mundo]]. Falta headless y tunear jugando. *(2026-07-13)* |
 | Enemigo hibrido | Sigue el default de `grounded_enemy.tscn` (Dead) | Prefab `hybrid_enemy.tscn` listo: melee + ranged por `AttackLoadout` (elige por distancia) y `WorldSwitchTrigger` en `ON_DEATH` — matarlo voltea el mundo. Ver [[Ataques Enemigos]]. Stats de primer pase, falta tunear jugando. *(2026-07-13)* |
+| [[Orbe de Impulso]] | Ambos | Prefab `lift_orb_enemy.tscn` listo: flota, viaja con los knobs de las plataformas moviles y al morir eleva recto (5.5 m) al jugador y enemigos en un cilindro de 4 m de radio. Falta tunear jugando. *(2026-09-29)* |
 
 ## H2+
 

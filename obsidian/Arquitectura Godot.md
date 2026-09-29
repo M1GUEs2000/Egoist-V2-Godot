@@ -39,7 +39,7 @@ data/       PlayerTuning, MaceTuning, WeaponTuning, StunSettings, PushSettings, 
             weapons/mace/     attacks/ (AttackSequence de cada gesto del Mazo; su MaceTuning sigue en data/)
             enemies/attacks/  AttackSequence de cada enemigo
 player/     Player glue + Locomotion, Dash, Launcher, Meter, Finisher, Combat, LockOn, Arm, ArmGrab, ArmForearm (visual), Swing, WallSlide, EnemyBounce, AirKillReset, Stun, AnimationController
-enemies/    EnemyBase, GroundedEnemy, Perception, GroundLocomotion, attacks/ (MeleeAttack extends AttackGlue, RangedAttack, Projectile, AttackLoadout)
+enemies/    EnemyBase, GroundedEnemy, FlyingEnemy, LiftOrbEnemy (orbe de impulso), Perception, GroundLocomotion, attacks/ (MeleeAttack extends AttackGlue, RangedAttack, Projectile, AttackLoadout)
             ai/       EnemyAIBlackboard, EnemyLimboTreeBuilder, tasks/ (hojas BTAction/BTCondition)
             ai_spec/  spec YAML del arbol: estados, blackboard, perfiles, hojas
 ui/         HUD, ActionLoadoutMenu
@@ -115,7 +115,7 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | [[Combate]] | `Gameplay/Combate/` | [[Meter]], [[Meter Boost]], [[Input Feel]], [[Lock On]], [[Mover y Floater]], [[Taps Direccionales]], [[Sweet Spots]], [[Finisher]] |
 | [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Valores Traversal]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Push]], [[Wall Slide y Wall Jump]], [[Ledge Grab]], [[Floor Slide]], [[Plataformas]], [[Plataformas Moviles]], [[Plataformas Caedizas]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[Checkpoints]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Colores de mundo]] |
 | [[Brazo]] | `Gameplay/Brazo/` | [[brazo-combate|Brazo Combate]], [[brazo-traversal|Brazo Traversal]], [[brazo-interactuables|Interactuables del Brazo]] |
-| [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Jefes]] |
+| [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Orbe de Impulso]], [[Jefes]] |
 | [[IA]] | `Gameplay/IA/` | Arbol de decision (LimboAI), percepcion, locomocion y ataques. Subnota: [[Comportamientos]]. |
 | [[Camara]] | `Gameplay/Camara/` | Sin subnotas — nota unica. |
 | [[Armas]] | `Gameplay/Armas/` | [[Espada]], [[Mazo]], [[Dagas]], [[Punos]] |

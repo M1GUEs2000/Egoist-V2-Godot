@@ -41,6 +41,7 @@
 [ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="76_vcr5g"]
 [ext_resource type="PackedScene" uid="uid://51v0rh3otqk5" path="res://world/stylized_3/puente/puente_v6.tscn" id="78_fy2ae"]
 [ext_resource type="PackedScene" uid="uid://bbxdc26dgkdu3" path="res://world/interactables/arm_rail_grab.tscn" id="79_aq351"]
+[ext_resource type="PackedScene" path="res://enemies/lift_orb_enemy.tscn" id="80_y4daj"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
 [ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
 [ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
@@ -658,3 +659,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 303, 15.51567, 481)
 turn = 0
 camera_follow_seconds = 0.25
 camera_turn_seconds = 0.35
+
+[node name="LiftOrbEnemy" parent="." unique_id=784037897 instance=ExtResource("80_y4daj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 2.3, -11.6)
