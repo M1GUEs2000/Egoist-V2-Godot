@@ -117,6 +117,7 @@ meter_charged_cost = 0.0
 input_hold_threshold = 0.3
 lock_max_range = 28.0
 lock_vertical_half_angle = 45.0
+attack_snap_half_angle = 15.0
 lock_require_weapons_out = false
 lock_reticle_height = 0.425
 player_emission_color = Color(0.79090524, 0.5234326, 0.29181868, 1)

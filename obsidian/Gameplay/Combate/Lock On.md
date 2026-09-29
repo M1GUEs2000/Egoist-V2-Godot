@@ -51,7 +51,9 @@ suelta con el mismo boton o si el target muere/sale de rango. Con lock activo, `
 dentro de `lock_half_angle`/`lock_vertical_half_angle`/`lock_max_range`) — ya no el mas cercano a
 secas, y ya no cuantizado a 16 direcciones. `cycle_target(direction)` salta al vecino ordenado
 izquierda-derecha respecto al forward de camara (`_screen_angle`). `nearest_in_cone(direction)`
-queda aparte para la seleccion propia del Brazo, sin tocar el hard ni el soft.
+queda aparte para la seleccion propia del Brazo sin hard lock, sin tocar el hard ni el soft. Su
+cono (`attack_snap_half_angle`) es **angosto, 15 grados**: el Brazo solo pega si miras al enemigo,
+y si no, el tap sigue al filo o al interactuable (ver [[brazo-combate|Brazo Combate]]).
 Reticle sobre el AABB combinado de las mallas del target
 (`_reticle_position`), visibilidad condicionada a lock activo + armas afuera
 (`has_visible_target`/`_is_weapons_out`).

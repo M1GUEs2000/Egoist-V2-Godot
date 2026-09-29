@@ -107,9 +107,10 @@ Soltar L1 o apretarlo de nuevo corta la cuerda en vuelo, igual que con el filo.
 
 El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
 
-1. **Enemigo** en el cono de combate.
+1. **Enemigo**: el del hard lock-on si hay uno; si no, solo uno que estes mirando (cono angosto de `attack_snap_half_angle`, 15 grados por lado). El soft lock-on no cuenta.
 2. **Interactuable** en el cono/rango del lock-on — el mas centrado; uno en cooldown no cuenta ni se marca. Siempre le gana al filo que tenga detras.
-3. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
+3. **Filo** detectado (ver [[Ledge Grab]]).
+4. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
 
 El marcador de un interactuable es el **circulo del lock-on**, el mismo de los filos, y no el punto morado. El circulo significa "el brazo llega hasta aca y te podes enganchar", y desde que el alcance del objeto es el mismo lock-on del filo, un interactuable es exactamente eso; el punto morado queda para el enemigo y el bloque verde, que son otra cosa. Sobre un objeto va **agrandado** (`ledge_marker_interactable_scale`, x2) para que no se lea como un filo: un objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
 

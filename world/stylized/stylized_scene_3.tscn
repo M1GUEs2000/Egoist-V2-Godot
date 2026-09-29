@@ -156,7 +156,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 322.97864, 10.892508, 475.12897)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.883362, 3.0858097, -6.617737)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -269,7 +269,6 @@ tuning = ExtResource("25_l6htg")
 sun = NodePath("../Sun")
 
 [node name="Campo" type="Node3D" parent="." unique_id=1323615079]
-visible = false
 
 [node name="Cesped" type="Node3D" parent="Campo" unique_id=868528569]
 script = ExtResource("campo_sembrador")
@@ -650,7 +649,11 @@ flash_duration = -999.0
 
 [node name="ArmRailGrab180" parent="." unique_id=898223051 instance=ExtResource("79_aq351")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 294.77756, 15.31567, 465.02805)
+camera_follow_seconds = 0.25
+camera_turn_seconds = 0.35
 
 [node name="ArmRailGrab90" parent="." unique_id=621099200 instance=ExtResource("79_aq351")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 303, 15.51567, 481)
 turn = 0
+camera_follow_seconds = 0.25
+camera_turn_seconds = 0.35

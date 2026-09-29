@@ -9,7 +9,7 @@ tags:
   - combate
   - brazo
 status: active
-system_status: E4
+system_status: E3
 hito: H2
 ---
 
@@ -25,8 +25,11 @@ Uso del [[Brazo]] dentro del combate. Su funcion no es hacer de arma nueva, sino
 
 El Brazo conserva su propio ciclo de `ArmHitbox`, cargas, cadencia y target pasivo — no es
 `WeaponBase` y no usa `AttackSequenceRunner`. Un tap (`arm_attack`) pega al target del lock-on
-pasivo: lockeado si hay uno (mismo [[Lock On]] de combos), si no el enemigo mas centrado en el
-cono de mira (mismo target que usa el snap del golpe normal sin lock). Daño y poise bajos
+pasivo: lockeado si hay uno (hard del [[Lock On]]), si no el enemigo mas cercano dentro de un cono
+**angosto** frente al cuerpo (`attack_snap_half_angle`, 15 grados por lado, en `PlayerTuning`). El
+soft lock-on no le afecta. El cono es angosto a proposito: sin hard lock el Brazo pega solo si
+estas MIRANDO al enemigo; si no, el tap sigue de largo al interactuable o al filo, asi que un
+enemigo cerca no te roba el ledge grab. Daño y poise bajos
 (`damage`, `stun` en `ArmTuning`); genera meter propio al conectar (`meter_gain_on_hit`).
 
 **Secuencia del tap normal** (`arm_tap_sequence.tres`, `tuning.tap_sequence`): un `AttackSequence`
