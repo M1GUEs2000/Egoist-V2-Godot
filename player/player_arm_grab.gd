@@ -74,6 +74,11 @@ var _pivot_velocity := Vector3.ZERO
 ## Velocidad real del cuerpo colgado este frame (viaje del pivote mas el vaiven). Es lo que se lleva
 ## al soltarse de un riel (ver `release_carried`).
 var _hang_body_velocity := Vector3.ZERO
+## La cuerda del cuelgue se trepa y se mece con el stick, como la del filo (ver `_steer_rope`). Solo
+## en el cuelgue que sale de donde te enganchaste (el riel); el grab point es un punto fijo.
+var _rope_adjustable := false
+var _rope_min := 0.05
+var _rope_max := INF
 ## Viaje corto desde donde estaba el jugador hasta el punto: sin esto el agarre teletransporta y no
 ## se lee de donde vino. Es tiempo, no velocidad, para que un agarre lejano no tarde una eternidad.
 var _snap_elapsed := 0.0
@@ -221,7 +226,14 @@ func is_hanging() -> bool:
 ## A que velocidad viaja el punto del que colgas. Cero colgado de algo quieto, o fuera del cuelgue.
 ## La camara la usa para saber si hay un viaje que encuadrar y hacia donde va.
 func hang_travel_velocity() -> Vector3:
-	return _pivot_velocity if _mode == Mode.HANG else Vector3.ZERO
+	if _mode != Mode.HANG:
+		return Vector3.ZERO
+	# En el riel la camara sigue el RUMBO del carro, no la manija: la varilla se mece y ese temblor
+	# haria bailar el encuadre.
+	var rail := _point as ArmRailGrab
+	if rail != null:
+		return rail.travel_velocity()
+	return _pivot_velocity
 
 ## Cuelga al jugador de `pivot`, el NODO del que pende: el cuerpo lo sigue a donde vaya, asi que un
 ## agarre montado sobre algo que se mueve se lleva al jugador con el. `rest_offset` es el cuelgue en
@@ -244,6 +256,7 @@ func hang(point: Node3D, pivot: Node3D, rest_offset: Vector3, outward: Vector3,
 	_swing_dir = _rest_offset.normalized()
 	_swing_velocity = Vector3.ZERO
 	_hang_body_velocity = Vector3.ZERO
+	_rope_adjustable = false
 	_pivot_previous = pivot.global_position
 	_outward = outward
 	_snap_from = _player.global_position
@@ -267,6 +280,9 @@ func hang_where_grabbed(point: Node3D, pivot: Node3D, min_length: float, max_len
 	hang(point, pivot, Vector3.DOWN * length, Vector3.ZERO, 0.12, 0.0, stiffness, inertia, damping)
 	if _mode != Mode.HANG:
 		return
+	_rope_adjustable = true
+	_rope_min = maxf(0.05, min_length)
+	_rope_max = maxf(_rope_min, max_length)
 	_swing_dir = direction
 	_swing_velocity = ((incoming - direction * incoming.dot(direction)) / length).limit_length(
 			MAX_SWING_SPEED)
@@ -612,6 +628,8 @@ func _tick_hang(delta: float) -> void:
 	var grab := _point as ArmGrabPoint
 	if grab != null:
 		_outward = grab.outward()
+	if _rope_adjustable:
+		_steer_rope(delta)
 	_advance_swing(delta)
 	var target := _hang_pivot.global_position + _swing_dir * _rope_length()
 	_snap_elapsed += delta
@@ -656,6 +674,23 @@ func _advance_swing(delta: float) -> void:
 	_swing_velocity = _swing_velocity.limit_length(MAX_SWING_SPEED)
 	var swung := _swing_dir + _swing_velocity * delta
 	_swing_dir = swung.normalized() if swung.length_squared() > 0.0001 else rest_dir
+
+## La cuerda del cuelgue con los mismos gestos que la del filo: stick arriba TREPA y abajo DA CUERDA
+## (`ledge_rope_climb_speed` / `ledge_rope_descend_speed`, pasado `ledge_climb_input_threshold`), y
+## el stick a los costados te mece (`ledge_rope_sway_acceleration`). Los dos ejes van separados para
+## que trepar no te empuje hacia adelante.
+func _steer_rope(delta: float) -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	var input := _player.locomotion.read_move_input()
+	if absf(input.y) >= tuning.ledge_climb_input_threshold:
+		var speed := tuning.ledge_rope_climb_speed if input.y > 0.0 else tuning.ledge_rope_descend_speed
+		var length := clampf(_rope_length() - input.y * speed * delta, _rope_min, _rope_max)
+		# El cuelgue mueve el cuerpo sin colisionar: dar cuerda contra el piso lo meteria adentro.
+		var grow := length - _rope_length()
+		if grow <= 0.0 or not _player.test_move(_player.global_transform, _swing_dir * grow):
+			_rest_offset = Vector3.DOWN * length
+	var sway := _player.locomotion.camera_relative(Vector2(input.x, 0.0))
+	_swing_velocity += sway * tuning.ledge_rope_sway_acceleration / _rope_length() * delta
 
 ## Largo de la cuerda: el del `hang_offset` del punto. Nunca cero, o la direccion no diria nada.
 func _rope_length() -> float:
