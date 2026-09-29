@@ -157,9 +157,15 @@ var _player: Player
 ## Cinta visual entre el ancla del interactuable y el torso. No procesa sola: `tick` le pasa los
 ## extremos ya resueltos por el agarre para que nunca quede un frame atras del recorrido.
 var _tether: VfxTether
+## El antebrazo que vuela en la punta de la cuerda (ver PlayerArmForearm). Opcional: sin el, la
+## cuerda nace del torso como antes.
+var _forearm: PlayerArmForearm
 
 func setup(player: Player) -> void:
 	_player = player
+	_forearm = player.get_node_or_null(^"%ArmForearm") as PlayerArmForearm
+	if _forearm != null:
+		_forearm.retracted.connect(_on_forearm_retracted)
 	var tuning := player.arm.tuning
 	if tuning == null or not tuning.grab_tether_enabled:
 		return
@@ -493,7 +499,7 @@ func _update_tether() -> void:
 	if _tether == null:
 		return
 	if _player == null:
-		_tether.clear_tether()
+		_clear_tether()
 		return
 	var origin := _center
 	if _mode == Mode.NONE:
@@ -501,7 +507,7 @@ func _update_tether() -> void:
 			_draw_reach_tether()
 			return
 		if not _player.wall_slide.is_ledge_swinging:
-			_tether.clear_tether()
+			_clear_tether()
 			return
 		origin = _player.wall_slide.ledge_swing_anchor
 	elif _mode == Mode.HANG and is_instance_valid(_hang_pivot):
@@ -509,25 +515,64 @@ func _update_tether() -> void:
 	elif is_holding_ledge() or _mode == Mode.LEDGE_CLIMB:
 		# Agarrado al filo ya no colgas de una cuerda: tenes las manos en el borde. La cinta miente
 		# ahi, asi que se apaga al capturar y no vuelve hasta que sueltes a la cuerda otra vez.
-		_tether.clear_tether()
+		_clear_tether()
 		return
 	elif is_on_ledge() and _ledge != null:
 		# La cuerda del filo puede venir quebrada contra el mundo: se dibuja por su recorrido real,
 		# o la cinta cruzaria por dentro del bloque que la esta doblando.
-		var path := _rope_draw_path()
-		path.append(_tether_anchor_on_player())
-		_tether.update_tether_path(path, 1.0)
+		_draw_tether(_rope_draw_path())
 		return
-	_tether.update_tether(origin, _tether_anchor_on_player(), 1.0)
+	_draw_tether(PackedVector3Array([origin]))
 
-## La cuerda EN VUELO: nace en el torso y solo se dibuja el tramo que su punta ya recorrio. El
-## vinculo con el filo recien existe cuando llega — antes seria mentir sobre un agarre que no hay.
+## La cuerda EN VUELO: solo se dibuja el tramo que su punta ya recorrio. El vinculo con el filo
+## recien existe cuando llega — antes seria mentir sobre un agarre que no hay. El progreso sale del
+## vuelo real (medido desde el torso); lo que se dibuja arranca en el muñon.
 func _draw_reach_tether() -> void:
-	var body := _tether_anchor_on_player()
+	if _forearm != null:
+		# Al objetivo real: con la punta recien salida, mirar a la punta seria mirar al propio corte.
+		_forearm.aim_at(_reach_target_position())
+	var from := _tether_visual_origin()
 	var progress := 1.0
 	if _reach_distance > 0.0:
 		progress = clampf(_reach_travelled / _reach_distance, 0.0, 1.0)
-	_tether.update_tether(body.lerp(_reach_target_position(), progress), body, 1.0)
+	_draw_tether(PackedVector3Array([from.lerp(_reach_target_position(), progress)]))
+
+## Dibuja la cinta desde la PUNTA (`far[0]`, lo que te sostiene) pasando por los quiebres hasta el
+## muñon. Si hay antebrazo, el puño va en la punta y la cinta termina en su corte.
+func _draw_tether(far: PackedVector3Array) -> void:
+	if _forearm != null:
+		# El muñon mira al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre.
+		_forearm.aim_at(far[far.size() - 1])
+	var near := _tether_visual_origin()
+	var path := far.duplicate()
+	path.append(near)
+	if _forearm != null:
+		path[0] = _forearm.fly_to(path[0], path[0] - path[1])
+	_tether.update_tether_path(path, 1.0)
+
+## Apaga la cuerda. Con el antebrazo afuera no se apaga de golpe: arranca la vuelta y desde ahi la
+## cinta la dibuja el antebrazo hasta que encaja (ver PlayerArmForearm.retract).
+func _clear_tether() -> void:
+	if _forearm != null and _player != null and _forearm.retract(_tether, _player.arm.tuning):
+		return
+	if _tether != null:
+		_tether.clear_tether()
+
+## El antebrazo encajo en el muñon: el mismo estallido del wall bounce, en el fucsia del Brazo.
+func _on_forearm_retracted(at: Vector3, aim: Vector3) -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	var host := _player.get_parent()
+	VfxInjector.spawn_impact_recolored(_player.tuning.traversal_bounce_vfx,
+			host if host != null else _player, at, tuning.retract_snap_vfx_scale,
+			World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION,
+			tuning.retract_snap_vfx_brightness, aim)
+
+## De donde SE VE salir la cuerda: el corte del muñon del Brazo, o el torso si no hay antebrazo.
+## Solo dibujo: el vuelo y los alcances se miden desde `_tether_anchor_on_player`.
+func _tether_visual_origin() -> Vector3:
+	if _forearm != null:
+		return _forearm.split_point()
+	return _tether_anchor_on_player()
 
 ## Donde la cinta llega al cuerpo. Es tambien de donde SALE la cuerda al lanzarla, asi que la
 ## distancia que tiene que volar se mide desde el mismo punto que se dibuja.
@@ -1087,8 +1132,7 @@ func release() -> void:
 	_swing_velocity = Vector3.ZERO
 	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF
-	if _tether != null:
-		_tether.clear_tether()
+	_clear_tether()
 	released.emit(point)
 
 ## Salida por dash: solo desde el CUELGUE. Girando (spin o curva) el dash esta prohibido — el tubo

@@ -40,6 +40,8 @@
 [ext_resource type="Material" path="res://assets/models/characters/M_SK_Egoista.tres" id="41_egmat"]
 [ext_resource type="ArrayMesh" path="res://assets/models/characters/SM_Brazo_mesh.res" id="42_brazomesh"]
 [ext_resource type="Material" path="res://assets/models/characters/M_SM_Brazo.tres" id="43_brazomat"]
+[ext_resource type="Script" path="res://player/player_arm_forearm.gd" id="44_forearmscript"]
+[ext_resource type="ArrayMesh" path="res://assets/models/characters/SM_Antebrazo_mesh.res" id="45_forearmmesh"]
 [ext_resource type="Material" path="res://visual/smoke_dither_character_material.tres" id="44_dither_mat"]
 [ext_resource type="QuadMesh" path="res://visual/smoke_dither_card.tres" id="45_dither_card"]
 
@@ -18030,9 +18032,21 @@ transform = Transform3D(0.19723463, 0.9800444, -0.024727697, -0.23631808, 0.0720
 bone_name = "clavicle_l"
 bone_idx = 7
 
-[node name="SM_Brazo" type="MeshInstance3D" parent="Visual/UAL2_Standard/Armature/Skeleton3D/BrazoAttachment" unique_id=426629398 groups=["emision_propia"]]
-transform = Transform3D(0.5073126, -5.1475734e-05, 0.8617619, 0.8617618, -0.00060924015, -0.5073125, 0.0005511343, 0.9999999, -0.00026471532, -0.06864517, -0.024795307, -1.3424606)
+[node name="ArmShoulder" type="Node3D" parent="Visual/UAL2_Standard/Armature/Skeleton3D/BrazoAttachment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11836512, 0.08715118, 0.02260542)
+
+[node name="SM_Brazo" type="MeshInstance3D" parent="Visual/UAL2_Standard/Armature/Skeleton3D/BrazoAttachment/ArmShoulder" unique_id=426629398 groups=["emision_propia"]]
+transform = Transform3D(0.5073126, -5.148e-05, 0.8617619, 0.8617618, -0.00060924, -0.5073125, 0.00055113, 0.9999999, -0.00026472, 0.04971995, -0.11194649, -1.36506602)
 mesh = ExtResource("42_brazomesh")
+surface_material_override/0 = ExtResource("43_brazomat")
+
+[node name="ArmForearm" type="Node3D" parent="Visual/UAL2_Standard/Armature/Skeleton3D/BrazoAttachment/ArmShoulder"]
+unique_name_in_owner = true
+transform = Transform3D(0.4999926, 0.24393019, 0.8309665, 0.8640526, -0.07571064, -0.49767554, -0.05848509, 0.966833, -0.24862324, -0.08919053, 0.10609566, 0.23505932)
+script = ExtResource("44_forearmscript")
+
+[node name="SM_Antebrazo" type="MeshInstance3D" parent="Visual/UAL2_Standard/Armature/Skeleton3D/BrazoAttachment/ArmShoulder/ArmForearm" groups=["emision_propia"]]
+mesh = ExtResource("45_forearmmesh")
 surface_material_override/0 = ExtResource("43_brazomat")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Visual/UAL2_Standard" unique_id=2026636241]

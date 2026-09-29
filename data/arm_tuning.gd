@@ -391,3 +391,21 @@ func wall_boost_scale(boosted: bool) -> float:
 @export var grab_tether_player_offset_y := 1.0
 ## Brillo de la cinta. Valores por encima de 1 entran en el bloom del proyecto.
 @export_range(0.0, 8.0, 0.1) var grab_tether_brightness := 2.0
+
+@export_group("Vuelta del antebrazo")
+## Cuanto mas rapido que la cuerda de ida vuelve el antebrazo al muñon. Multiplica
+## `ledge_reach_speed` y `ledge_reach_acceleration`: 1.33 = un 33% mas rapido.
+@export_range(0.1, 5.0, 0.01) var retract_speed_scale := 1.33
+## Amplitud del latigazo en metros con la cuerda entera. Se achica con lo que queda por recoger,
+## asi la cinta se endereza de golpe al encajar.
+@export_range(0.0, 2.0, 0.01) var retract_wave_amplitude := 0.35
+## Ondas a lo largo de la cinta. Mas alto = serpentea mas apretado.
+@export_range(0.0, 12.0, 0.1) var retract_wave_frequency := 3.5
+## Velocidad de la onda, rad/s. Alta es lo que la hace DURA: un tiron, no un vaiven.
+@export_range(0.0, 120.0, 0.5) var retract_wave_speed := 45.0
+## Tramos de la cinta durante la vuelta. La onda necesita mas que la cuerda recta.
+@export_range(4, 64, 1) var retract_segments := 24
+## Tamaño del estallido al encajar (el mismo del wall bounce, en fucsia).
+@export_range(0.1, 5.0, 0.05) var retract_snap_vfx_scale := 0.6
+## Brillo del estallido al encajar. Por encima de 1 entra en el bloom.
+@export_range(0.0, 60.0, 0.1) var retract_snap_vfx_brightness := 3.0

@@ -63,6 +63,17 @@ func configure_arm(tuning: ArmTuning) -> void:
 	arm_tether_tuning.tether_fade_at_player = 0.08
 	configure(arm_tether_tuning)
 
+## Cambia la ondulacion en caliente: la vuelta del antebrazo del Brazo la usa para el latigazo y la
+## devuelve a recta al terminar. Toca solo la copia de tuning de ESTA cinta (la de `configure_arm`
+## es propia), nunca el Resource compartido de los bloques.
+func set_wave(amplitude: float, frequency: float, speed: float, segments: int) -> void:
+	if _tuning == null:
+		return
+	_tuning.tether_wave_amplitude = amplitude
+	_tuning.tether_wave_frequency = frequency
+	_tuning.tether_wave_speed = speed
+	_tuning.tether_segments = segments
+
 ## Color puro de la feature que tiende esta cinta: `emission` va al nucleo y `color` al borde, el
 ## mismo reparto adentro-hacia-afuera que usa el tajo de la Espada.
 func set_colors(color: Color, emission: Color) -> void:

@@ -25,10 +25,11 @@ static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale :=
 
 ## Variante para reutilizar la FORMA de un efecto autorado reemplazando por completo su paleta.
 ## El spawn normal conserva su firma y su multiplicación de color para no alterar armas existentes.
+## `aim` orienta los efectos que no son billboard (el estallido de traversal), igual que en spawn_impact.
 static func spawn_impact_recolored(scene: PackedScene, parent: Node, at: Vector3, scale: float,
-		primary: Color, secondary: Color, emission: float) -> void:
+		primary: Color, secondary: Color, emission: float, aim := Vector3.ZERO) -> void:
 	_spawn_impact_internal(scene, parent, at, scale, true, primary, secondary, emission,
-			Vector3.ZERO, 1.0, 1.0, true)
+			aim, 1.0, 1.0, true)
 
 static func _spawn_impact_internal(scene: PackedScene, parent: Node, at: Vector3, scale: float,
 		tint: bool, primary: Color, secondary: Color, emission: float, aim: Vector3,
