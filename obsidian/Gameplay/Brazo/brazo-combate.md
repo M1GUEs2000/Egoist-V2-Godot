@@ -29,7 +29,8 @@ pasivo: lockeado si hay uno (hard del [[Lock On]]), si no el enemigo mas cercano
 **angosto** frente al cuerpo (`attack_snap_half_angle`, 15 grados por lado, en `PlayerTuning`). El
 soft lock-on no le afecta. El cono es angosto a proposito: sin hard lock el Brazo pega solo si
 estas MIRANDO al enemigo; si no, el tap sigue de largo al interactuable o al filo, asi que un
-enemigo cerca no te roba el ledge grab. Daño y poise bajos
+enemigo cerca no te roba el ledge grab. Un enemigo tapado por el mundo tampoco cuenta (linea de
+vista de [[Lock On]]). Daño y poise bajos
 (`damage`, `stun` en `ArmTuning`); genera meter propio al conectar (`meter_gain_on_hit`).
 
 **Secuencia del tap normal** (`arm_tap_sequence.tres`, `tuning.tap_sequence`): un `AttackSequence`

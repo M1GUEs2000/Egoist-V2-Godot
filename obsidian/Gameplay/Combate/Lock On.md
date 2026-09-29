@@ -67,6 +67,22 @@ menos, `lock_zoom_max_distance` a `lock_zoom_far_separation` o mas, interpolado 
 Orbita un punto de mira entre jugador y target (`CameraTuning.lock_focus_weight`, 0.5 = punto
 medio), encuadrando a los dos como en Dark Souls. Pitch se reusa del modo libre.
 
+## Linea de vista: no se lockea a traves del mundo
+
+Ninguna seleccion de enemigo ve a traves de la geometria. `LockOn.can_see` tira un rayo contra
+`LAYER_WORLD` del pecho del jugador (1 m) al torso del enemigo (0,8 m, el mismo que usa `Perception`);
+si lo primero que toca no es el enemigo, no cuenta. Lo piden:
+
+- el **soft** (`_update_soft_target`);
+- la **adquisicion** del hard (`_best_camera_target`) y su **ciclado** (`cycle_target`);
+- la seleccion del **Brazo** sin hard (`nearest_in_cone`).
+
+Va al final de cada filtro, porque es el unico que tira un rayo.
+
+El hard **ya anclado tambien se suelta si lo perdes de vista**: cada frame mira al target, y si queda
+tapado mas de `lock_lost_sight_grace` (`PlayerTuning`, 0,25 s) el lock se corta. La gracia es solo
+para que un rayo que roza una esquina no lo suelte en un frame; en 0 se suelta en el acto.
+
 ## Rango/angulo vertical (enemigos aereos)
 
 El hard usa rango 3D (`lock_max_range`) y un cono circular desde la camara para adquirir

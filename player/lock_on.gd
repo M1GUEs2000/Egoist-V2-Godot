@@ -9,6 +9,11 @@ class_name LockOn extends Node3D
 ## Recurso independiente de asistencia y visibilidad del soft lock-on.
 @export var soft_lock_on: SoftLockOnTuning
 
+## Alturas del rayo de linea de vista: del pecho del jugador al torso del enemigo (el mismo 0.8 que
+## usa Perception para mirar al jugador). Ninguna seleccion de enemigo ve a traves del mundo.
+const SIGHT_FROM_HEIGHT := 1.0
+const SIGHT_TO_HEIGHT := 0.8
+
 var current_target: EnemyBase = null
 var is_locked := false
 var soft_target: EnemyBase = null
@@ -18,6 +23,8 @@ var _cam: Camera3D
 var _cycle_input_armed := true
 var _cycle_cooldown := 0.0
 var _soft_direction: Vector3 = Vector3.ZERO
+## Ultima vez que el target del hard estuvo a la vista. De aca corre `lock_lost_sight_grace`.
+var _target_seen_at := -999.0
 
 @onready var _reticle: MeshInstance3D = $Reticle
 @onready var _reticle_material: ShaderMaterial = _reticle.get_surface_override_material(0)
@@ -78,6 +85,8 @@ func _update_soft_target() -> void:
 			continue
 		if absf(rad_to_deg(atan2(offset.y, flat.length()))) > soft_lock_on.vertical_half_angle:
 			continue
+		if not can_see(enemy):
+			continue
 		soft_target = enemy
 		best_distance = distance
 
@@ -94,7 +103,11 @@ func toggle_lock() -> void:
 func cycle_target(direction: int) -> void:
 	if not is_locked or current_target == null:
 		return
-	var candidates := _targets_in_range()
+	# El target actual se queda en la lista aunque este tapado: hace falta para ubicar al vecino.
+	var candidates: Array[EnemyBase] = []
+	for enemy in _targets_in_range():
+		if enemy == current_target or can_see(enemy):
+			candidates.append(enemy)
 	if candidates.size() <= 1:
 		return
 	var cam_fwd := _camera_forward()
@@ -105,6 +118,7 @@ func cycle_target(direction: int) -> void:
 	if idx == -1:
 		return
 	current_target = candidates[wrapi(idx + direction, 0, candidates.size())]
+	_target_seen_at = World.now()
 
 ## Enemigo más cercano dentro del cono de `direction` (rango + ángulo horizontal/vertical),
 ## SIN tocar el lock activo. Lo usa PlayerLocomotion para el snap del golpe cuando no hay lock.
@@ -134,7 +148,7 @@ func nearest_in_cone(direction: Vector3) -> EnemyBase:
 		if absf(vertical_angle) > _body.tuning.lock_vertical_half_angle:
 			continue
 		var dist := to.length()
-		if dist < best_dist:
+		if dist < best_dist and can_see(enemy):
 			best_dist = dist
 			best = enemy
 	return best
@@ -144,6 +158,12 @@ func _process(delta: float) -> void:
 		return
 	if is_locked and not _target_still_valid(current_target):
 		_release()
+	elif is_locked:
+		# Perderlo de vista suelta el lock, con una gracia corta para que rozar una esquina no lo corte.
+		if can_see(current_target):
+			_target_seen_at = World.now()
+		elif World.now() - _target_seen_at > _body.tuning.lock_lost_sight_grace:
+			_release()
 	_update_cycle_input(delta)
 	_update_soft_target()
 	var has_target := has_visible_target()
@@ -196,6 +216,7 @@ func _acquire() -> void:
 		return
 	current_target = best
 	is_locked = true
+	_target_seen_at = World.now()
 	_cycle_input_armed = absf(Input.get_axis("camera_left", "camera_right")) \
 			<= _body.tuning.lock_cycle_release_threshold
 
@@ -233,10 +254,27 @@ func _best_camera_target() -> EnemyBase:
 		var angle := rad_to_deg(fwd.angle_to(to))
 		if angle > _body.tuning.lock_half_angle:
 			continue
-		if angle < best_angle:
+		if angle < best_angle and can_see(enemy):
 			best_angle = angle
 			best = enemy
 	return best
+
+## Nada solido del mundo entre el pecho del jugador y el torso del enemigo. Lo piden el soft, la
+## adquisicion y el ciclado del hard, y la seleccion del Brazo: no se marca lo que no se ve. Va al
+## final de cada filtro porque es el unico que tira un rayo.
+##
+## El hard ya anclado tambien lo mira cada frame: si el target queda tapado mas de
+## `lock_lost_sight_grace`, el lock se suelta (ver _process).
+func can_see(enemy: EnemyBase) -> bool:
+	var from := _body.global_position + Vector3.UP * SIGHT_FROM_HEIGHT
+	var to := enemy.global_position + Vector3.UP * SIGHT_TO_HEIGHT
+	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, [_body.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(params)
+	if hit.is_empty():
+		return true
+	# Si lo primero que toca es el propio enemigo (o algo suyo en la capa de mundo), se ve.
+	var collider := hit.get("collider") as Node
+	return collider != null and (collider == enemy or enemy.is_ancestor_of(collider))
 
 ## Enemigos vivos dentro de `lock_max_range`, sin filtro de ángulo (lo usan tanto la
 ## adquisición inicial como el ciclado, que sí puede saltar a algo fuera del cono original).

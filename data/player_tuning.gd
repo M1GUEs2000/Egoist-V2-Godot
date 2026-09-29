@@ -558,6 +558,10 @@ class_name PlayerTuning extends Resource
 @export_group("Lock-on")
 ## Rango máximo 3D para adquirir target (ex LockOnTargeting.maxRange).
 @export var lock_max_range := 12.0
+## Segundos que el hard lock aguanta con el target TAPADO por el mundo antes de soltarse. Perderlo
+## de vista suelta el lock; esto solo evita que un rayo que roza una esquina lo corte en un frame.
+## En 0 se suelta en el acto.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var lock_lost_sight_grace := 0.25
 ## Cono de adquisición del lock-on, en grados: distancia angular máxima al CENTRO DE PANTALLA
 ## (se mide desde la cámara, no desde el jugador — ver LockOn._best_camera_target). Cono circular,
 ## no separa horizontal de vertical. Referencia: el FOV vertical de la escena es 60, o sea que ~35
