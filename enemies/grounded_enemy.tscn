@@ -14,6 +14,8 @@
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="8_stun"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="9_hitbox"]
 [ext_resource type="PackedScene" uid="uid://dii6xags02u6o" path="res://visual/vfx_stylized_smoke.tscn" id="10_push_smoke"]
+[ext_resource type="Material" path="res://visual/smoke_dither_character_material.tres" id="11_dither_mat"]
+[ext_resource type="QuadMesh" path="res://visual/smoke_dither_card.tres" id="12_dither_card"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.40234375
@@ -99,20 +101,8 @@ scale_max = 0.5
 scale_curve = SubResource("CurveTexture_dust")
 color_ramp = SubResource("GradientTexture1D_dust")
 
-[sub_resource type="StandardMaterial3D" id="Mat_dust"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.7, 0.66, 0.56, 1)
-billboard_mode = 3
-billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
-
 [sub_resource type="QuadMesh" id="QuadMesh_dust"]
-material = SubResource("Mat_dust")
-size = Vector2(0.35, 0.35)
+size = Vector2(0.5, 0.5)
 
 [sub_resource type="Curve" id="Curve_push_alpha"]
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.2, 0.95), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
@@ -223,6 +213,7 @@ process_material = SubResource("ParticleProcessMaterial_sparks")
 draw_pass_1 = SubResource("QuadMesh_sparks")
 
 [node name="RunDust" type="GPUParticles3D" parent="." unique_id=480126016]
+material_override = ExtResource("11_dither_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 emitting = false
 amount = 18
@@ -232,6 +223,8 @@ process_material = SubResource("PPM_run_dust")
 draw_pass_1 = SubResource("QuadMesh_dust")
 
 [node name="PushSmoke" parent="." unique_id=588691059 instance=ExtResource("10_push_smoke")]
+material_override = ExtResource("11_dither_mat")
+draw_pass_1 = ExtResource("12_dither_card")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 emitting = false
 amount = 34

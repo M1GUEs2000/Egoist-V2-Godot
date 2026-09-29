@@ -1,21 +1,21 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dvg3633y5foi8"]
 
-[ext_resource type="Shader" path="res://visual/smoke_column.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://binphivl80r51" path="res://visual/smoke_column.gdshader" id="1_shader"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/rise_ease = 1.3
-shader_parameter/wobble = 0.25
-shader_parameter/wobble_speed = 0.35
-shader_parameter/fade_in = 0.08
-shader_parameter/fade_out_start = 0.25
-shader_parameter/top_erosion = 1.5
-shader_parameter/blob_radius = 0.72
-shader_parameter/edge_noise = 0.45
-shader_parameter/noise_scale = 2.6
-shader_parameter/noise_travel = 1.2
-shader_parameter/edge_softness = 0.55
+shader_parameter/rise_ease = 1.20000000298024
+shader_parameter/wobble = 0.43999999016512
+shader_parameter/wobble_speed = 0.2999999932944
+shader_parameter/fade_in = 0.10999999754128
+shader_parameter/fade_out_start = 0.47999998927104
+shader_parameter/top_erosion = 0.0
+shader_parameter/blob_radius = 0.65999999269831
+shader_parameter/edge_noise = 0.20999999530608
+shader_parameter/noise_scale = 4.80000006407516
+shader_parameter/noise_travel = 1.15000001713638
+shader_parameter/edge_softness = 0.82999998144784
 shader_parameter/dither_pixel_size = 1.0
 shader_parameter/density = 1.6
 shader_parameter/brightness = 1.0

@@ -15,7 +15,9 @@ shader_type spatial;
 // duplicarlo. Los de FORMA y TRAMA son uniforms normales del material compartido.
 //
 // skip_vertex_transform: vertex() escribe VERTEX ya en espacio de vista (billboard armado a mano).
-render_mode unshaded, cull_disabled, shadows_disabled, skip_vertex_transform;
+// Recibe sombras: la luz la resuelve light() (ver abajo). ambient_light_disabled porque el color al
+// sol ya es el aprobado; el ambiente lo subiria segun el nivel.
+render_mode cull_disabled, ambient_light_disabled, specular_disabled, skip_vertex_transform;
 
 // --- Por columna (los escribe SmokeColumn) ---
 // Metros que sube un puff durante toda su vida.
@@ -77,6 +79,15 @@ uniform float brightness : hint_range(0.0, 4.0, 0.01) = 1.0;
 uniform float underlight : hint_range(1.0, 3.0, 0.01) = 1.35;
 // Oscurece la cara de arriba del puff para que los bultos se separen entre si. 1 = sin efecto.
 uniform float top_shade : hint_range(0.0, 1.0, 0.01) = 0.78;
+
+group_uniforms Sombra;
+// Color del humo EN SOMBRA, como fraccion de su color al sol. Blanco = la sombra no lo afecta.
+// Es tambien el piso: sin sol en la escena el humo queda en este tono, nunca en negro.
+uniform vec4 shadow_tint : source_color = vec4(0.45, 0.42, 0.5, 1.0);
+// Ancho de la franja tramada en el borde de la sombra. 0 = corte duro.
+uniform float shadow_dither_width : hint_range(0.0, 1.0, 0.01) = 0.5;
+// Cuanto suman las luces puntuales (antorchas) al humo. 0 = las ignora.
+uniform float point_light_strength : hint_range(0.0, 2.0, 0.01) = 0.0;
 
 varying flat float v_seed;
 varying flat float v_life;
@@ -174,5 +185,26 @@ void fragment() {
 	}
 
 	float shade = mix(top_shade, underlight, smoothstep(-0.6, 0.8, p.y));
-	ALBEDO = v_color * brightness * shade;
+	vec3 base = v_color * brightness * shade;
+	// En sombra queda base * shadow_tint (EMISSION); light() suma el resto hasta base al sol.
+	ALBEDO = base;
+	EMISSION = base * shadow_tint.rgb;
+}
+
+// Luz propia: del sol solo se lee la SOMBRA (ATTENUATION), no el angulo ni la intensidad, para que
+// el humo al sol quede exactamente con su color y la sombra lo lleve a shadow_tint. La base en
+// sombra sale por EMISSION y aca solo se suma la diferencia hasta el color pleno (ver fragment).
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		float lit = ATTENUATION;
+		if (shadow_dither_width > 0.0) {
+			float ramp = clamp((lit - (0.5 - shadow_dither_width * 0.5)) / shadow_dither_width, 0.0, 1.0);
+			lit = step(smoke_bayer(FRAGCOORD.xy, dither_pixel_size), ramp);
+		} else {
+			lit = step(0.5, lit);
+		}
+		DIFFUSE_LIGHT += (vec3(1.0) - shadow_tint.rgb) * lit;
+	} else {
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * point_light_strength;
+	}
 }

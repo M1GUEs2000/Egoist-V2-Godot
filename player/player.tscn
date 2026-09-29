@@ -40,6 +40,8 @@
 [ext_resource type="Material" path="res://assets/models/characters/M_SK_Egoista.tres" id="41_egmat"]
 [ext_resource type="ArrayMesh" path="res://assets/models/characters/SM_Brazo_mesh.res" id="42_brazomesh"]
 [ext_resource type="Material" path="res://assets/models/characters/M_SM_Brazo.tres" id="43_brazomat"]
+[ext_resource type="Material" path="res://visual/smoke_dither_character_material.tres" id="44_dither_mat"]
+[ext_resource type="QuadMesh" path="res://visual/smoke_dither_card.tres" id="45_dither_card"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -18060,6 +18062,8 @@ shape = SubResource("CapsuleShape3D_body")
 script = ExtResource("2_loco")
 
 [node name="RunSmoke" parent="." unique_id=838510270 instance=ExtResource("28_smoke")]
+material_override = ExtResource("44_dither_mat")
+draw_pass_1 = ExtResource("45_dither_card")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 emitting = false
 amount = 14
@@ -18068,6 +18072,8 @@ randomness = 0.4
 process_material = SubResource("PPM_run_smoke")
 
 [node name="PushSmoke" parent="." unique_id=328865152 instance=ExtResource("28_smoke")]
+material_override = ExtResource("44_dither_mat")
+draw_pass_1 = ExtResource("45_dither_card")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 emitting = false
 amount = 34
@@ -18076,6 +18082,8 @@ randomness = 0.4
 process_material = SubResource("PPM_player_push_smoke")
 
 [node name="WallSlideSmoke" parent="." unique_id=1402134054 instance=ExtResource("28_smoke")]
+material_override = ExtResource("44_dither_mat")
+draw_pass_1 = ExtResource("45_dither_card")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 emitting = false
 amount = 18
@@ -18084,6 +18092,8 @@ randomness = 0.4
 process_material = SubResource("PPM_wall_slide_smoke")
 
 [node name="StepSmoke" parent="." unique_id=1402134201 instance=ExtResource("28_smoke")]
+material_override = ExtResource("44_dither_mat")
+draw_pass_1 = ExtResource("45_dither_card")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
 emitting = false
 amount = 4
@@ -18095,6 +18105,8 @@ visibility_aabb = AABB(-14, -14, -14, 28, 28, 28)
 process_material = SubResource("PPM_step_smoke")
 
 [node name="LandSmoke" parent="." unique_id=1402134202 instance=ExtResource("28_smoke")]
+material_override = ExtResource("44_dither_mat")
+draw_pass_1 = ExtResource("45_dither_card")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
 emitting = false
 amount = 22
