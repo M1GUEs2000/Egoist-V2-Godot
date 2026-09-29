@@ -53,7 +53,9 @@ var _marked := false
 var _body_material: StandardMaterial3D
 var _light: OmniLight3D
 
-@onready var _body: MeshInstance3D = $Body
+## Opcional como nodo de escena: una pieza que arma su cuerpo por codigo (ArmRailGrab) lo asigna
+## ella misma antes de llamar a `super._ready()`.
+@onready var _body: MeshInstance3D = get_node_or_null(^"Body")
 
 func _ready() -> void:
 	_paint_body()

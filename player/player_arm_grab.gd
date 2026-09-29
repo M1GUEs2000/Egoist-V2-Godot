@@ -71,6 +71,9 @@ var _pivot_previous := Vector3.ZERO
 ## Velocidad del pivote de este frame. Ademas de inclinar el cuelgue la consume la camara, que
 ## encuadra el viaje mientras estas colgado (ver `CameraRig._update_grab_travel_yaw`).
 var _pivot_velocity := Vector3.ZERO
+## Velocidad real del cuerpo colgado este frame (viaje del pivote mas el vaiven). Es lo que se lleva
+## al soltarse de un riel (ver `release_carried`).
+var _hang_body_velocity := Vector3.ZERO
 ## Viaje corto desde donde estaba el jugador hasta el punto: sin esto el agarre teletransporta y no
 ## se lee de donde vino. Es tiempo, no velocidad, para que un agarre lejano no tarde una eternidad.
 var _snap_elapsed := 0.0
@@ -240,6 +243,7 @@ func hang(point: Node3D, pivot: Node3D, rest_offset: Vector3, outward: Vector3,
 	_swing_damping = maxf(0.0, damping)
 	_swing_dir = _rest_offset.normalized()
 	_swing_velocity = Vector3.ZERO
+	_hang_body_velocity = Vector3.ZERO
 	_pivot_previous = pivot.global_position
 	_outward = outward
 	_snap_from = _player.global_position
@@ -591,8 +595,14 @@ func _tick_hang(delta: float) -> void:
 	_advance_swing(delta)
 	var target := _hang_pivot.global_position + _swing_dir * _rope_length()
 	_snap_elapsed += delta
-	if _snap_duration > 0.0 and _snap_elapsed < _snap_duration:
+	var snapping := _snap_duration > 0.0 and _snap_elapsed < _snap_duration
+	if snapping:
 		target = _snap_from.lerp(target, _snap_elapsed / _snap_duration)
+	# El viaje del enganche no es velocidad del cuerpo: soltarse en pleno snap se lleva solo la del pivote.
+	if snapping:
+		_hang_body_velocity = _pivot_velocity
+	elif delta > 0.0:
+		_hang_body_velocity = (target - _player.global_position) / delta
 	_player.global_position = target
 
 ## El cuelgue es un PENDULO, no un clavo. Tres fuerzas sobre la direccion de la cuerda:
@@ -1112,10 +1122,25 @@ func release_on_input_release() -> bool:
 		_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
 		_player.vertical_velocity = travel.y
 		return true
+	var rail := _point as ArmRailGrab
+	if _mode == Mode.HANG and rail != null:
+		release_carried(rail, rail.exit_speed_scale, rail.exit_lift)
+		return true
 	if _mode != Mode.ORBIT:
 		return false
 	_release_along_tangent()
 	return true
+
+## Suelta del riel (ArmRailGrab) llevandose la velocidad que el cuerpo tenia colgado: la del carro
+## mas el vaiven. La pide el riel al chocar contra su tope y el propio agarre al soltar L1. `lift` es
+## vertical extra para que la salida no caiga a plomo.
+func release_carried(point: Node3D, speed_scale: float, lift: float) -> void:
+	if _mode != Mode.HANG or _point != point:
+		return
+	var carried := _hang_body_velocity * speed_scale
+	release()
+	_player.set_momentum(Vector3(carried.x, 0.0, carried.z))
+	_player.vertical_velocity = carried.y + lift
 
 ## Suelta sin darle nada al jugador: la vertical queda en 0 y cae. La usan el vencimiento del
 ## cuelgue y cualquier cancelacion externa (stun, respawn).
@@ -1174,6 +1199,12 @@ func try_jump_from_grab() -> bool:
 			release()
 			_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
 			_player.jump_from_support(1.0)
+		return true
+	var rail := _point as ArmRailGrab
+	if _mode == Mode.HANG and rail != null:
+		# Saltar del riel conserva el viaje: el momentum del carro mas el salto de piso completo.
+		release_carried(rail, rail.exit_speed_scale, 0.0)
+		_player.jump_from_support(1.0)
 		return true
 	var was_orbit := _mode == Mode.ORBIT
 	var outward := _outward
