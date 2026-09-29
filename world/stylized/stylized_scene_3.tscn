@@ -314,7 +314,7 @@ dead_blend = 1.0
 avoid_collisions = true
 
 [node name="Ground" type="MeshInstance3D" parent="Campo" unique_id=447057311]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04182005, -0.15641212, -0.34323072)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4233575, -0.44327736, -0.59894323)
 material_override = ExtResource("campo_ground")
 mesh = SubResource("PlaneMesh_campo")
 
