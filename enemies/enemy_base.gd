@@ -255,6 +255,8 @@ var _push_active := false     # hay un arco de push vivo (aun le queda presupues
 var _push_floor_bounces := 0      # botes de piso ya consumidos en este push
 var _push_floor_slide_active := false
 var _push_floor_slide_direction := Vector3.ZERO
+## Sujecion de la pausa del rebote del jugador (ver `hold_in_place`).
+var _held_until := -999.0
 var _push_floor_slide_speed := 0.0
 var _push_floor_slide_deceleration := 0.0
 ## Corrección lateral temporal al quedar apilado sobre otro CharacterBody.
@@ -521,6 +523,13 @@ func tick_base(delta: float) -> bool:
 		_set_run_dust(false)
 		_update_ragdoll(delta)
 		return false
+	# Sujetado por la pausa del rebote del jugador: ni gravedad, ni knockback, ni IA. El cuerpo no
+	# llama move_and_slide, asi que queda exactamente donde lo agarro el rebote.
+	if World.now() < _held_until:
+		_update_combat_state()
+		_set_run_dust(false)
+		velocity = Vector3.ZERO
+		return false
 	# El slide de piso es la secuela del push: tiene prioridad sobre el vencimiento del stun y sobre
 	# la IA, o el enemigo se levantaria en el frame siguiente al aterrizaje sin recorrer nada.
 	if _push_floor_slide_active:
@@ -658,6 +667,21 @@ func cancel_vertical_control(reason := Mover.CancelReason.ATTACK_RULE) -> void:
 		mover.cancel_mover(reason)
 	_cancel_air_hold()
 	_airborne_until = World.now()
+
+## Deja al enemigo clavado donde esta durante `duration`: lo pide la pausa del rebote del jugador
+## (PlayerEnemyBounce), que tambien congela al jugador, asi quedan pegados hasta que salen los dos
+## impulsos. Corta el Mover/Float vigente (el descenso del plunge a la par del jugador) y el
+## knockback del stun. Un cuerpo en ragdoll no se sujeta: lo manda el RigidBody.
+func hold_in_place(duration: float) -> void:
+	if _dead or _ragdolling or duration <= 0.0:
+		return
+	cancel_vertical_control()
+	velocity = Vector3.ZERO
+	_held_until = World.now() + duration
+
+## Suelta la sujecion antes de tiempo: el rebote la suelta justo antes de empujar, o al cancelarse.
+func release_hold() -> void:
+	_held_until = -999.0
 
 ## Pide un hang sobre un enemigo ya quebrado y en el aire. Un Float no puede romper poise ni crear
 ## vuelo por si mismo: el ataque debe haber aplicado stun/quiebre o iniciado un Mover aceptado.

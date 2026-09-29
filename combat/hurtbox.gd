@@ -7,7 +7,8 @@ class_name Hurtbox extends Area3D
 ## independientes de si el dueño muere — el eje "reacción" separado del eje "vida" de v1).
 ##
 ## Capacidades opcionales del dueño por has_method(): launch/slam/push/slam_bounce
-## (ex ILaunchable) · try_parry (ex IParryable). Una pared nunca sale volando.
+## (ex ILaunchable) · try_parry (ex IParryable) · hold_in_place/release_hold (lo sujeta la pausa
+## del rebote del jugador, ver PlayerEnemyBounce). Una pared nunca sale volando.
 
 signal hit(from: Node, damage: float)
 

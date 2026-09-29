@@ -352,6 +352,11 @@ class_name PlayerTuning extends Resource
 @export var enemy_bounce_cooldown := 0.25
 ## Tiempo en que el rebote lateral manda: bloquea el input de movimiento un instante. El stomp no lo usa.
 @export var enemy_bounce_lock_time := 0.2
+## PAUSA del rebote, la misma idea que `wall_slide_wall_jump_pause`: al apretar, el jugador queda
+## quieto en el aire y el enemigo stuneado, y recién al vencer sale el impulso del jugador junto con
+## el push del enemigo. El rebote se resuelve al apretar; el lock cuenta desde el despegue.
+## En cero sale instantáneo, como antes de que la pausa existiera.
+@export_range(0.0, 2.0, 0.01) var enemy_bounce_pause := 0.0
 ## Stun que aplica el rebote (poise, nunca daño). Es lo que le da derecho al push a desplazar al
 ## enemigo: `EnemyBase.push()` solo mueve si la reserva quedo quebrada, asi que sin esto el empujon
 ## se descarta entero. Null = el rebote no stunea y solo empuja a un enemigo ya stuneado o aereo.
@@ -565,6 +570,8 @@ class_name PlayerTuning extends Resource
 ## Cono horizontal del snap del golpe sin lock, en grados, medido desde el jugador contra su
 ## propio forward (ex LockOnTargeting.lockHalfAngle). Separado de `lock_half_angle` porque ese
 ## vive en el marco de la cámara: mezclarlos hacía que tunear el lock-on moviera el feel del golpe.
+## Hoy lo usa solo el Brazo sin hard lock (LockOn.nearest_in_cone): angosto, pega solo si miras al
+## enemigo; si no, el tap sigue de largo al interactuable o al filo.
 @export var attack_snap_half_angle := 60.0
 ## Magnitud que debe alcanzar el stick horizontal de camara para cambiar de target.
 @export_range(0.0, 1.0, 0.01) var lock_cycle_press_threshold := 0.6

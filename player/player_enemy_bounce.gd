@@ -16,6 +16,15 @@ var _contact_time := -999.0
 var _bounced_id := 0
 var _bounce_time := -999.0
 var _move_lock_until := -999.0
+## Datos de la PAUSA (`enemy_bounce_pause`), el mismo mecanismo que el JUMP_PAUSE del wall jump: el
+## rebote se resuelve AL APRETAR y espera. Mientras `_hold_until` no vence, el jugador queda quieto
+## en el aire; al vencer sale `_pending_launch` (horizontal + vertical) y el push del enemigo, juntos.
+## `_pending_away` es la direccion de salida aplanada (cero en el stomp: no hay push).
+var _hold_until := -999.0
+var _pending_launch := Vector3.ZERO
+var _pending_away := Vector3.ZERO
+var _pending_locks := false
+var _pending_enemy: Node
 
 func setup(body: Player) -> void:
 	_body = body
@@ -28,21 +37,21 @@ func remember_contact(enemy: Node, normal: Vector3) -> void:
 	_remember_contact_if_enemy(enemy, normal, speed)
 
 func try_bounce(input_dir: Vector3) -> bool:
+	# Ya hay un rebote esperando en la pausa: el boton se consume y no pasa nada mas (ni doble salto,
+	# ni estirar la espera). Mismo criterio que machacar salto en la pausa del wall jump.
+	if is_holding():
+		return true
 	if not _can_bounce():
 		return false
 	var t := _body.tuning
 	var flat := Vector3(_normal.x, 0.0, _normal.z)
-	_bounced_id = _enemy.get_instance_id()
-	_bounce_time = World.now()
 
 	# Stomp: sin componente horizontal no hay impulso lateral que proteger, asi que tampoco se
 	# bloquea el input de movimiento (bloquearlo solo quitaria control aereo).
 	if flat.length_squared() < 0.0001:
-		_body.set_momentum(Vector3.ZERO)
-		_body.vertical_velocity = t.enemy_bounce_up_speed
-		_body.air_state = Player.AirState.AIRBORNE
-		_body.spawn_traversal_bounce_vfx(_body.global_position, Vector3.UP)
-		_react(Vector3.ZERO)
+		_mark_bounced()
+		_start(Vector3(0.0, t.enemy_bounce_up_speed, 0.0), Vector3.ZERO, false,
+				_body.global_position, Vector3.UP)
 		return true
 
 	# El rebote lateral exige input dirigido hacia el enemigo: neutro o alejandose no activa,
@@ -55,7 +64,7 @@ func try_bounce(input_dir: Vector3) -> bool:
 	if dot < 0.0:
 		return false
 
-	_move_lock_until = World.now() + t.enemy_bounce_lock_time
+	_mark_bounced()
 	flat = flat.normalized()
 	var tangent := input_dir
 	tangent.y = 0.0
@@ -65,15 +74,35 @@ func try_bounce(input_dir: Vector3) -> bool:
 
 	var dir := flat * t.enemy_bounce_away_speed + tangent
 	var carried := dir.normalized() * (_contact_speed * t.enemy_bounce_momentum_keep)
-	_body.set_momentum(dir + carried)
-	_body.vertical_velocity = t.enemy_bounce_up_speed
-	_body.air_state = Player.AirState.AIRBORNE
-	_body.spawn_traversal_bounce_vfx(_body.global_position - flat * 0.35, flat)
-	_react(flat)
+	var horizontal := dir + carried
+	_start(horizontal + Vector3.UP * t.enemy_bounce_up_speed, flat, true,
+			_body.global_position - flat * 0.35, flat)
 	return true
 
+func is_holding() -> bool:
+	return World.now() < _hold_until
+
+## La pausa tiene el cuerpo tomado. La llama Player despues de la gravedad y antes del move: durante
+## la espera anula la vertical y devuelve horizontal cero; al vencer suelta el rebote guardado, que
+## escribe `bump_velocity` y `vertical_velocity` a tiempo para este mismo move.
+func apply_hold(horizontal: Vector3) -> Vector3:
+	if _hold_until < 0.0:
+		return horizontal
+	# Tocar piso durante la espera descarta el rebote: un salto que no salio no sobrevive al corte.
+	if _body.is_on_floor():
+		cancel()
+		return horizontal
+	if World.now() < _hold_until:
+		_body.vertical_velocity = 0.0
+		return Vector3.ZERO
+	_hold_until = -999.0
+	_fire(_pending_launch, _pending_away, _pending_locks)
+	return Vector3.ZERO
+
 func blocks_move_input() -> bool:
-	return _body != null and World.now() < _move_lock_until and not _body.is_on_floor()
+	if _body == null or _body.is_on_floor():
+		return false
+	return is_holding() or World.now() < _move_lock_until
 
 func cancel() -> void:
 	_enemy = null
@@ -81,6 +110,54 @@ func cancel() -> void:
 	_contact_speed = 0.0
 	_contact_time = -999.0
 	_move_lock_until = -999.0
+	_hold_until = -999.0
+	_pending_launch = Vector3.ZERO
+	_pending_away = Vector3.ZERO
+	_pending_locks = false
+	_release_enemy()
+
+## Suelta al enemigo sujetado (si lo hay) y olvida la referencia. Un rebote cancelado a mitad de la
+## pausa no puede dejar al enemigo clavado el resto del tiempo.
+func _release_enemy() -> void:
+	if is_instance_valid(_pending_enemy) and _pending_enemy.has_method("release_hold"):
+		_pending_enemy.call("release_hold")
+	_pending_enemy = null
+
+func _mark_bounced() -> void:
+	_bounced_id = _enemy.get_instance_id()
+	_bounce_time = World.now()
+
+## Arranca el rebote ya resuelto. El golpe visual y el stun del enemigo salen AL APRETAR —es lo que
+## hace legible la pausa y deja al enemigo quieto—; el impulso del jugador y el push del enemigo
+## salen juntos al vencerla. Sin pausa, todo sale en este mismo frame.
+func _start(launch: Vector3, away: Vector3, locks: bool, vfx_pos: Vector3, vfx_normal: Vector3) -> void:
+	_body.air_state = Player.AirState.AIRBORNE
+	_body.spawn_traversal_bounce_vfx(vfx_pos, vfx_normal)
+	_stun_enemy()
+	var pause := _body.tuning.enemy_bounce_pause
+	if pause <= 0.0:
+		_fire(launch, away, locks)
+		return
+	_pending_launch = launch
+	_pending_away = away
+	_pending_locks = locks
+	_hold_until = World.now() + pause
+	# El enemigo queda pegado al jugador durante la espera: sin esto el knockback del stun, la
+	# gravedad o el descenso del plunge lo separan antes de que salgan los impulsos.
+	if is_instance_valid(_pending_enemy) and _pending_enemy.has_method("hold_in_place"):
+		_pending_enemy.call("hold_in_place", pause)
+	_body.set_momentum(Vector3.ZERO)
+	_body.vertical_velocity = 0.0
+
+## Aplica el impulso del jugador y el push del enemigo. Los locks cuentan desde el DESPEGUE, no desde
+## el boton: la pausa no se los come.
+func _fire(launch: Vector3, away: Vector3, locks: bool) -> void:
+	_body.set_momentum(Vector3(launch.x, 0.0, launch.z))
+	_body.vertical_velocity = launch.y
+	_body.air_state = Player.AirState.AIRBORNE
+	if locks:
+		_move_lock_until = World.now() + _body.tuning.enemy_bounce_lock_time
+	_push_enemy(away)
 
 func _can_bounce() -> bool:
 	# Un Mover EXCLUSIVO (launcher/dash) bloquea el rebote; el NO-EXCLUSIVO (plunge) NO: rebotar en
@@ -112,16 +189,26 @@ func _remember_contact_if_enemy(collider: Node, normal: Vector3, contact_speed: 
 ## quebrada, asi que sin el stun previo el empujon se descarta entero y el enemigo aguanta plantado.
 ## El rebote pisa poise, nunca vida: no hace daño.
 ##
-## `away` es la normal aplanada y normalizada — la direccion en la que sale el jugador. En un stomp
-## viene en cero: no hay horizontal, asi que se stunea pero no se empuja.
-func _react(away: Vector3) -> void:
-	if not is_instance_valid(_enemy):
+## Con pausa, el stun sale al apretar y el push al vencer: el enemigo queda quieto mientras el jugador
+## espera, y los dos salen despedidos a la vez. El orden stun → push se conserva igual.
+## El enemigo se guarda en `_pending_enemy` al apretar: durante la espera la caja de otro enemigo
+## puede pisar `_enemy`, y el push tiene que ir al que rebotaste.
+func _stun_enemy() -> void:
+	_pending_enemy = _enemy
+	if not is_instance_valid(_pending_enemy):
 		return
 	var stun: StunSettings = _body.tuning.enemy_bounce_stun
-	if stun != null and _enemy.has_method("try_apply_stun"):
-		_enemy.call("try_apply_stun", stun.duration_for(_enemy.is_airborne()), stun.poise_damage)
-	if away.length_squared() < 0.0001:
+	if stun != null and _pending_enemy.has_method("try_apply_stun"):
+		_pending_enemy.call("try_apply_stun", stun.duration_for(_pending_enemy.is_airborne()),
+				stun.poise_damage)
+
+## `away` es la normal aplanada y normalizada — la direccion en la que sale el jugador. En un stomp
+## viene en cero: no hay horizontal, asi que se stunea pero no se empuja.
+func _push_enemy(away: Vector3) -> void:
+	var enemy := _pending_enemy
+	_release_enemy()
+	if not is_instance_valid(enemy) or away.length_squared() < 0.0001:
 		return
 	var push: PushSettings = _body.tuning.enemy_bounce_push
-	if push != null and _enemy.has_method("push"):
-		_enemy.call("push", -away, push)
+	if push != null and enemy.has_method("push"):
+		enemy.call("push", -away, push)

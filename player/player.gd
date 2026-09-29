@@ -496,6 +496,9 @@ func _physics_process(delta: float) -> void:
 		vertical_velocity += _active_gravity() * delta
 	if mover.is_partial():
 		vertical_velocity = mover.apply_partial_vertical(delta, vertical_velocity)
+	# La pausa del rebote en enemigo tiene el cuerpo quieto; al vencer escribe bump_velocity y la
+	# vertical justo a tiempo para este move.
+	horizontal = enemy_bounce.apply_hold(horizontal)
 
 	var horizontal_with_momentum := wall_slide.apply_slide_velocity(horizontal + bump_velocity, input_dir, delta)
 	# El arco puede entregar el cuerpo al agarre durante este mismo tick.
@@ -658,6 +661,7 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		# Contra una pared el salto SIEMPRE es rebote hacia afuera (aunque el slide se
 		# haya cortado este frame): no consume ni recarga el doble salto.
 		_cancel_jump_impulse()
+		enemy_bounce.cancel()  # un rebote en enemigo en pausa no puede pisarle la salida
 		floater.cancel_float()  # el rebote impone su propia vertical: el hang la re-pisaria a 0
 		air_state = AirState.AIRBORNE
 	elif enemy_bounce.try_bounce(locomotion.camera_relative(locomotion.read_move_input())):

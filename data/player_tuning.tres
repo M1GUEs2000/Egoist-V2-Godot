@@ -90,6 +90,7 @@ wall_bounce_min_exit_angle = 30.0
 enemy_bounce_up_speed = 12.0
 enemy_bounce_away_speed = 17.0
 enemy_bounce_momentum_keep = 0.455
+enemy_bounce_pause = 0.15
 enemy_bounce_stun = SubResource("Resource_bouncestun")
 enemy_bounce_push = SubResource("Resource_bouncepush")
 traversal_bounce_vfx = ExtResource("6_traversal_bounce")

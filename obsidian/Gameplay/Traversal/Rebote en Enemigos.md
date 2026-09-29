@@ -32,6 +32,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 - El stomp (`normal == Vector3.UP`, sin normal horizontal) da solo vertical: `bump_velocity = Vector3.ZERO`, sin reaccion del enemigo y sin bloquear el input de movimiento — no hay impulso horizontal que proteger, y bloquearlo solo quitaria control aereo.
 - El cooldown recuerda al enemigo por `instance_id`, no por referencia: un enemigo muerto se libera (`EnemyBase._die`) mientras su cooldown sigue corriendo.
 - La reaccion del enemigo es un `push` en arco (**sin daño**) via `enemy_bounce_push` (`player_tuning.tres`), en direccion opuesta a la salida del jugador y **solo en el rebote lateral** (el stomp no tiene horizontal). El `push` esta sujeto al gate de poise y cancela el Mover activo del enemigo — ambas reglas viven en [[Stun]] (*El poise es el gate de TODO desplazamiento* y *Autoridad vertical*). En la practica desplaza al enemigo del plunge de la [[Espada]], que ya esta stuneado por el golpe, y lo saca del descenso que hacia a la par del jugador.
+- **Pausa** (`enemy_bounce_pause`), la misma idea que la del [[Wall Slide y Wall Jump|wall jump]]: el rebote se resuelve **al apretar** y espera. Durante la pausa el jugador queda quieto en el aire (sin gravedad ni input) y el enemigo queda **pegado a el**: stuneado y sujetado con `EnemyBase.hold_in_place` (sin gravedad, knockback, Mover del plunge ni IA); al vencer salen **juntos** el impulso del jugador y el `push` del enemigo. El golpe visual y el stun salen al apretar; el `enemy_bounce_lock_time` cuenta desde el despegue. Machacar salto durante la pausa no hace nada; tocar piso, dash, agarre, stun o un wall jump la descartan y sueltan al enemigo. El push va al enemigo rebotado aunque otro enemigo pise el contacto durante la espera. En cero sale instantaneo, como antes.
 - Un rebote exitoso **cancela el plunge** del jugador (el finisher X X espera X de la [[Espada]]): es su unica salida antes del piso. Durante el plunge el doble salto no sale ni se gasta.
 
 ## Tuning
@@ -46,6 +47,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 | `enemy_bounce_momentum_keep` | Fraccion de velocidad de llegada redirigida a la salida. Default 0.0. |
 | `enemy_bounce_grace` | Ventana tras el contacto. |
 | `enemy_bounce_cooldown` | Bloqueo contra el mismo enemigo. |
+| `enemy_bounce_pause` | Pausa entre el boton y el rebote: jugador quieto, enemigo pegado a el; al vencer salen los dos impulsos juntos. `0.15` en tuning. |
 | `enemy_bounce_lock_time` | Tiempo en que el rebote lateral bloquea input de movimiento. El stomp no lo usa. |
 | `enemy_bounce_push` | `PushSettings` de la reaccion del enemigo (knockback sin daño). Configurado en tuning. |
 
@@ -57,7 +59,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 
 ## Estado
 
-E3. Modulo, tunables y logica validados en engine: el rebote sale, cancela el plunge y empuja al enemigo stuneado. En tuning de feel (gracia, cooldown, direccion y arco del `push`).
+E3. El rebote sale, cancela el plunge y empuja al enemigo stuneado. La pausa (jugador quieto y enemigo pegado a el hasta que salen los dos impulsos) fue aprobada jugando con `enemy_bounce_pause = 0.15`. Sigue en tuning de feel (gracia, cooldown, direccion y arco del `push`).
 
 ## Relacionado
 
