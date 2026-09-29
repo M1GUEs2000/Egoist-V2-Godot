@@ -102,10 +102,11 @@ const CONTRARY_MARGIN := 0.1
 @export_range(0.0, 89.0, 0.5) var exit_angle_max_degrees := 35.0
 
 @export_group("Camara")
-## Colgado, la camara sigue el rumbo del carro con el encuadre de viaje del CameraTuning
-## (`grab_travel_*`). Al soltarte gira detras de la salida, abierta estos grados hacia un lado, en
-## `camera_turn_seconds`.
-@export_range(0.0, 90.0, 1.0) var camera_side_offset_degrees := 30.0
+## Al arrancar el viaje la camara empieza a girar hacia DETRAS de la salida final, abierta estos
+## grados hacia el lateral mas cercano (como el wall slide y el prisma), y el giro dura lo que dura
+## el recorrido: termina de acomodarse justo cuando el riel te lanza.
+@export_range(0.0, 90.0, 1.0) var camera_side_offset_degrees := 70.0
+## Si te soltas a mitad, en cuanto se planta detras del rumbo con el que saliste.
 @export_range(0.0, 2.0, 0.05) var camera_turn_seconds := 0.35
 
 @export_group("Choque")
@@ -214,6 +215,7 @@ func interact(by: Node) -> bool:
 		_target_end = 1 - _rest_end
 		_speed = 0.0
 		_state = State.RIDE
+		_snap_camera(_exit_heading(), _ride_seconds())
 	player.arm_grab.hang_where_grabbed(self, _grip, min_rope_length, max_rope_length,
 			swing_stiffness, swing_inertia, swing_damping)
 	return true
@@ -239,12 +241,28 @@ func exit_velocity(carried: Vector3, jumping: bool) -> Vector3:
 	var angle := deg_to_rad(lerpf(exit_angle_min_degrees, exit_angle_max_degrees, ratio))
 	return direction * cos(angle) * speed + Vector3.UP * sin(angle) * speed
 
-## Velocidad del carro en mundo: lo que la camara sigue mientras cuelgas (ver
-## PlayerArmGrab.hang_travel_velocity). Cero si no esta en viaje.
-func travel_velocity() -> Vector3:
-	if _state != State.RIDE:
-		return Vector3.ZERO
-	return _travel_heading() * absf(_speed)
+## Rumbo horizontal con el que el riel lanza al llegar a `_target_end`.
+func _exit_heading() -> Vector3:
+	var local := _local_tangent(_sweep()) if _target_end == 1 else -_local_tangent(0.0)
+	var direction := global_basis * local
+	direction.y = 0.0
+	return direction.normalized()
+
+## Cuanto tarda el carro desde quieto hasta el tope: acelera con `ride_acceleration` hasta
+## `_ride_speed` y sigue a crucero.
+func _ride_seconds() -> float:
+	var length := _rail_length()
+	var acceleration := maxf(0.01, ride_acceleration)
+	var top := maxf(0.01, _ride_speed)
+	var ramp := top * top / (2.0 * acceleration)
+	if length <= ramp:
+		return sqrt(2.0 * length / acceleration)
+	return top / acceleration + (length - ramp) / top
+
+func _snap_camera(direction: Vector3, seconds: float) -> void:
+	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if camera_rig != null:
+		camera_rig.snap_behind(direction, camera_side_offset_degrees, seconds, true)
 
 ## Rumbo horizontal del carro ahora: la tangente del riel en su punto, hacia donde avanza.
 func _travel_heading() -> Vector3:
@@ -261,8 +279,9 @@ func _travel_direction() -> Vector3:
 	direction.y = 0.0
 	return direction.normalized()
 
-## Al soltarte en pleno viaje —choque, L1, salto, dash o golpe— la camara termina de ponerse detras
-## de tu salida, que es la tangente del carro.
+## Al soltarte en pleno viaje la camara se asegura de quedar detras del rumbo con el que saliste. Al
+## chocar ya esta ahi (el giro que arranco al engancharte dura el recorrido) y esto no mueve nada;
+## soltandote a MITAD —L1, salto, dash o golpe— el rumbo es otro y la corrige.
 func _on_rider_released(point: Node3D) -> void:
 	if point != self:
 		return
@@ -270,10 +289,7 @@ func _on_rider_released(point: Node3D) -> void:
 	if _state == State.HOLD:
 		_state = State.IDLE
 	elif _state == State.RIDE and absf(_speed) > 0.01:
-		var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
-		if camera_rig != null:
-			camera_rig.snap_behind(_travel_heading(), camera_side_offset_degrees,
-					camera_turn_seconds)
+		_snap_camera(_travel_heading(), camera_turn_seconds)
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or delta <= 0.0:

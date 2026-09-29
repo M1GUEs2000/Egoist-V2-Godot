@@ -228,11 +228,10 @@ func is_hanging() -> bool:
 func hang_travel_velocity() -> Vector3:
 	if _mode != Mode.HANG:
 		return Vector3.ZERO
-	# En el riel la camara sigue el RUMBO del carro, no la manija: la varilla se mece y ese temblor
-	# haria bailar el encuadre.
-	var rail := _point as ArmRailGrab
-	if rail != null:
-		return rail.travel_velocity()
+	# El riel encuadra por su cuenta: gira la camara hacia su salida mientras dura el recorrido (ver
+	# ArmRailGrab._snap_camera), y el encuadre de viaje no tiene que pelearle.
+	if _point is ArmRailGrab:
+		return Vector3.ZERO
 	return _pivot_velocity
 
 ## Cuelga al jugador de `pivot`, el NODO del que pende: el cuerpo lo sigue a donde vaya, asi que un

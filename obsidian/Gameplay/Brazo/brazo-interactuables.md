@@ -280,9 +280,12 @@ es un recorrido, no un lugar donde pararse.
 mece (`ledge_rope_sway_acceleration`). Dar cuerda se corta si abajo hay mundo: el cuelgue mueve el
 cuerpo sin colisionar.
 
-**La camara sigue el recorrido**: colgado, el encuadre de viaje (`grab_travel_*`, ver [[Camara]]) toma
-el rumbo del CARRO —la tangente del riel—, no el de la manija, que se mece. Al soltarte en pleno viaje
-gira detras de tu salida, abierta `camera_side_offset_degrees` (30°) en `camera_turn_seconds` (0.35 s).
+**La camara termina mirando hacia donde te lanza**: al arrancar el viaje empieza a girar hacia detras
+de la salida final, abierta `camera_side_offset_degrees` (70°) hacia el lateral mas cercano —el mismo
+encuadre en diagonal del [[Wall Slide y Wall Jump|wall slide]]—, y el giro dura lo que dura el
+recorrido (`CameraRig.snap_behind`, igual que el prisma), asi que queda acomodada justo al chocar.
+Soltandote a mitad corrige hacia el rumbo con el que saliste en `camera_turn_seconds` (0.35 s). El
+encuadre de viaje colgado del grab point no corre en el riel.
 
 **Solo te lleva si lo tomas desde atras.** Engancharte del lado hacia el que va el recorrido es
 agarrarlo de frente: te quedas colgado y el carro no arranca. Soltando, vuelve a estar disponible.

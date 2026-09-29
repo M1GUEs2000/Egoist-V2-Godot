@@ -45,12 +45,13 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   [[Bloques|bloque de traversal]] al activar launch/dash (ahi el envion es instantaneo y hay que ver
   el destino ya). La **esquina del Brazo** (`ArmCurvePrism`, ver [[brazo-interactuables|Interactuables
   del Brazo]]) le pasa **lo que dura su recorrido**, asi que el giro reparte los 70° a lo largo del
-  arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. Mientras dura, el
-  giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado.
+  arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. El **riel**
+  (`ArmRailGrab`) hace lo mismo con la duracion estimada de su carro, hacia la salida de 90 o 180.
+  Mientras dura, el giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado.
   El lateral se abre siempre hacia el mismo lado, salvo que la pieza pida `nearest_side`: ahi se
-  toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Lo usa el **tubo**
-  (`ArmSpinBar`), al que se llega desde cualquier lado; el prisma no, porque su lateral es una
-  decision de diseno de la pieza y no del rumbo. *(2026-08-30)*
+  toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Lo usan el
+  **tubo** (`ArmSpinBar`) y el riel, a los que se llega desde cualquier lado; el prisma no, porque su
+  lateral es una decision de diseno de la pieza y no del rumbo. *(2026-08-30)*
 - **Giro en tubo**: dando vueltas en un `ArmSpinBar` la camara hace dos cosas, y ninguna es elegir
   angulo — el stick sigue siendo tuyo toda la vuelta.
   - **Mira el tubo**: el punto de mira deja de ser el jugador y pasa al **eje del tubo**, asi que el
@@ -72,9 +73,7 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   segundos en vez de en un frame: asi acompana el tiron en vez de cortar. En 0 vuelve a ser el corte
   seco. *(2026-08-28)*
 - **Encuadre del viaje colgado**: colgado de un `ArmGrabPoint` que se esta MOVIENDO —el que lleva
-  una [[Plataformas Moviles|plataforma movil]], por ejemplo— o de la manija de un
-  [[brazo-interactuables|riel]] (`ArmRailGrab`, donde el rumbo es el del carro y no el de la manija
-  que se mece), el stick deja de rotar la camara y el
+  una [[Plataformas Moviles|plataforma movil]], por ejemplo— el stick deja de rotar la camara y el
   yaw se planta a `grab_travel_yaw_offset` grados del **rumbo del viaje**. Con 0 la camara iria
   detras y el recorrido se hundiria hacia el fondo de la pantalla; con 90 lo verias de perfil puro.
   Con los 70 de default el viaje cruza el cuadro en diagonal, que es lo que deja leer a la vez hacia
