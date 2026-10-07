@@ -540,6 +540,14 @@ poise_max = 0.0
 armor_poise_bonus = 0.0
 parry_tuning = ExtResource("52_joaf7")
 
+[node name="AggressiveEnemyA2" parent="." unique_id=1170766333 instance=ExtResource("51_ulmm2")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 361.82108, 14.744043, 468.6362)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+poise_max = 100.0
+armor_poise_bonus = 0.0
+parry_tuning = ExtResource("52_joaf7")
+
 [node name="WorldVisual" type="Node" parent="." unique_id=1682628352]
 script = ExtResource("51_lhopp")
 tuning = ExtResource("52_0246r")
