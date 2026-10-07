@@ -112,6 +112,19 @@ class_name SwordTuning extends WeaponTuning
 ## Si el launcher cobra daño ademas de elevar. Apagarlo lo deja como puro abre-juggle.
 @export var ground_charged_y_deals_damage := true
 
+@export_group("Ataque X + Salto — launcher", "x_jump_")
+## Launcher propio (clip, Movers de Player y Enemy y stun) que nacio del Y cargado de suelo y se tunea
+## aparte. No tiene sweet spot: `with_meter` lo prende RT, que aplica los bonos
+## `rt_*` del perfil y los pasos que la secuencia declara con `repeat_with_meter`.
+@export var x_jump_sequence: AttackSequence
+
+@export_subgroup("Coreografia e input", "x_jump_")
+## Segundos que puede llegar el salto despues de X para que salga el gesto. Solo cuenta X primero y
+## desde el suelo; salto primero es un salto normal. 0 desactiva el gesto.
+@export var x_jump_window := 0.15
+## Barras que cuesta mantener RT al salir el gesto. Sin barra sale igual, sin los extras de RT.
+@export_range(0.0, 5.0, 0.05) var x_jump_meter_cost := 0.5
+
 @export_group("Y cargado aereo (X X X que remata en diagonal)")
 ## El gesto entero como datos: TRES golpes seguidos que reusan las animaciones del combo aereo, y un
 ## remate que saca al enemigo en diagonal hacia abajo. Es un AttackSequence con `auto_chain`, o sea

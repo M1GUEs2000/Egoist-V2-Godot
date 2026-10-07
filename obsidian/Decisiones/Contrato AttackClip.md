@@ -86,6 +86,8 @@ Las dos ramas leen **el mismo Resource**: el clip dice que tramo se ve, y el mis
 
 Los dos relojes son el mismo reloj: los dos cuentan los segundos de `duration`. `begin_damage_window` espera `open_delay(duration)`, abre, espera `open_seconds(duration)`, cierra, y espera el sobrante hasta completar el golpe — el gesto siempre dura lo mismo aunque el hitbox cierre antes, porque el recorrido `WINDOW_END` del perfil marca el fin del GESTO, no el fin del daño.
 
+El hit slow (frenon de la animacion al conectar) deja la animacion atrasada respecto de ese reloj y la recuperacion le devuelve el tiempo. Si frenon + recuperacion (`hit_slow_hold` + `hit_slow_recover`) no entran en lo que le queda al clip, `apply_hit_slow` los comprime en la misma proporcion para que terminen con el: la animacion siempre llega al final de su tramo. *(2026-10-07)*
+
 ### Un especial tambien es una secuencia
 
 `AttackSequence.auto_chain` (2026-07-30): los pasos salen solos, sin pedir un tap entre golpe y golpe. Era la ultima suposicion de "esto es un combo" que quedaba adentro del runner — con la ventana de encadene siempre abierta, un cargado de tres tramos salia con el primero y cortaba, porque esperaba un input que en un cargado no llega nunca.

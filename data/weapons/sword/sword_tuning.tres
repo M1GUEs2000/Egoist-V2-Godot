@@ -27,6 +27,7 @@
 [ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="23_sweet_vfx"]
 [ext_resource type="Resource" uid="uid://creocl3rimlpx" path="res://data/weapons/sword/attacks/sword_ground_charged_x.tres" id="24_ground_cx"]
 [ext_resource type="Resource" uid="uid://c8ky45d2v5pg7" path="res://data/weapons/sword/attacks/sword_air_charged_x_sweet.tres" id="26_cx_sweet"]
+[ext_resource type="Resource" uid="uid://07tjkm028457" path="res://data/weapons/sword/attacks/sword_x_jump.tres" id="40_xjump"]
 
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
@@ -238,6 +239,7 @@ ground_charged_x_sweet_launch_stun = SubResource("Resource_ground_cx_launch_stun
 charged_x_sequence = ExtResource("5_f61fr")
 charged_x_sweet_sequence = ExtResource("26_cx_sweet")
 ground_charged_y_sequence = ExtResource("6_4xhsx")
+x_jump_sequence = ExtResource("40_xjump")
 aerial_charged_y_sequence = ExtResource("1_474jx")
 aerial_charged_y_sweet_sequence = ExtResource("2_ov34f")
 tap_forward_x_ground_sequence = ExtResource("20_gg8lr")

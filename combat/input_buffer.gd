@@ -93,6 +93,16 @@ func release() -> void:
 	_execute_on_release = false
 	_charge_then_release = false
 
+## Descarta el press en curso sin disparar nada: ni el hold al soltar ni un tap bufferizado. Lo usa
+## un gesto que reemplaza al press (X + Salto), donde `release` podria soltar el cargado.
+func cancel() -> void:
+	_buffered = Callable()
+	_hold_action = Callable()
+	_tap_action = Callable()
+	_hold_fired = false
+	_execute_on_release = false
+	_charge_then_release = false
+
 func _process(_delta: float) -> void:
 	# Flush del buffer
 	if _buffered.is_valid() and is_actionable and World.real_now() <= _buffer_expiry:

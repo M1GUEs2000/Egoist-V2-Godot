@@ -264,6 +264,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_stunned():
 		return
 	if event.is_action_pressed("jump"):
+		# X + Salto: si X llego recien, el salto es parte del ataque y no despega.
+		if combat.try_x_jump():
+			return
 		# El agarre decide el salto: trepando contra muro conserva la cuerda.
 		# Los otros apoyos mantienen sus salidas sin gastar el doble salto.
 		if arm_grab.try_jump_from_grab():

@@ -49,6 +49,8 @@ var _lock_direction_tap_armed := false
 ## press anterior (por ejemplo, X direccional que sigue reteniendo su posible cargado).
 var _ignored_attack_x_press := false
 var _ignored_attack_y_press := false
+## Ultimo press de X: abre la ventana del gesto X + Salto (el salto lo consulta en `try_x_jump`).
+var _last_x_press_at := -999.0
 
 @onready var buffer: InputBuffer = $InputBuffer
 
@@ -131,6 +133,7 @@ func _input(event: InputEvent) -> void:
 	if _body != null and _body.is_stunned():
 		return
 	if event.is_action_pressed("attack_x"):
+		_last_x_press_at = World.real_now()
 		if _locked_attack_weapon() != null:
 			_ignored_attack_x_press = true
 			_on_press(slot_x, World.Slot.X)
@@ -156,6 +159,31 @@ func _input(event: InputEvent) -> void:
 			_ignored_attack_y_press = false
 			return
 		buffer.release()
+
+## X + Salto: lo llama el Player al presionar salto. Si X llego hace menos de `x_jump_window`, el
+## salto se consume y el arma reemplaza al tap X que ya salio. Solo X primero: salto primero ya
+## despego y es un salto normal.
+func try_x_jump() -> bool:
+	if _body == null or _body.is_stunned() or slot_x == null:
+		return false
+	var window := slot_x.x_jump_window()
+	if window <= 0.0 or World.real_now() - _last_x_press_at > window:
+		return false
+	if not slot_x.try_x_jump():
+		return false
+	_last_x_press_at = -999.0
+	# El press de X queda descartado: soltarlo no puede disparar el cargado sobre el launcher.
+	buffer.cancel()
+	_press_id += 1
+	if _charging_weapon != null:
+		_charging_weapon.set_sweet_spot_charge(0.0, false)
+	_charging_weapon = null
+	_attack_kind = AttackKind.CHARGED_Y
+	_set_active_weapon(slot_x)
+	attack_telegraphed.emit(_body.global_position, _body.forward())
+	_last_attack_time = World.real_now()
+	return true
+
 ## Solo registra la primera direccion despues de neutral. Asi girar el stick de forma continua
 ## no abre un especial adelante/atras y el gesto sigue siendo relativo al target lockeado.
 func _track_lock_direction_tap() -> void:

@@ -174,6 +174,30 @@ func try_lock_back_x_retreat() -> bool:
 func lock_back_x_retreat_window() -> float:
 	return _t().tap_back_x_window
 
+## X + Salto: el launcher del Y cargado de suelo, sin sweet spot. Reemplaza al tap X que ya salio en
+## el press. RT (meter_button) es el `with_meter` de la secuencia: paga barra, prende el brillo y
+## aplica los bonos `rt_*` y los `repeat_with_meter` del paso.
+func try_x_jump() -> bool:
+	if is_attack_input_locked() or _t().x_jump_window <= 0.0 or _t().x_jump_sequence == null \
+			or _player.is_airborne():
+		return false
+	cancel_routines()
+	reset_hit_profile()
+	_begin_launcher()
+	var with_meter := _try_spend_x_jump_meter()
+	if with_meter:
+		_play_tap_x_meter_flash(_t().x_jump_sequence)
+	run_attack_sequence(&"x_jump", _t().x_jump_sequence, with_meter)
+	return true
+
+func x_jump_window() -> float:
+	return _t().x_jump_window
+
+func _try_spend_x_jump_meter() -> bool:
+	if not Input.is_action_pressed("meter_button"):
+		return false
+	return _player.meter.spend_bars(_t().x_jump_meter_cost)
+
 func directional_special_is_active() -> bool:
 	return _directional_x_routine_id == _routine_id \
 			and (not _directional_x_animation_done or _directional_x_mover_pending)

@@ -30,6 +30,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | Tap atras + Y (lock-on) | Launcher sin gastar barra que eleva solo al enemigo. "Atras" se calcula alejandose del objetivo lockeado y Y debe llegar dentro de `tap_back_y_window`; al iniciar, el Player vuelve a encarar al objetivo y limpia su momentum horizontal. |
 | Tap adelante + Y (lock-on) | En aire reproduce el launcher al reves: 2 golpes normales o 4 al mantener RT (cuesta 0.5 barras); el tercer remate usa un Pusher curvo para el Player y empuja al enemigo. El Pusher solo sale si esa ventana conecto; `pusher_at` decide si sale junto o despues del push enemigo. Y debe llegar dentro de `tap_forward_y_window`. |
 | Y cargado sweet spot | Golpe hacia arriba que sube a los enemigos un poco. Despues te elevas con otro Y. Aumenta un poco el AOE.                  |
+| Ataque X + Salto     | X y, dentro de `x_jump_window` (0.15 s), salto: un launcher con el clip `Sword_Launcher` que sube a Player y Enemy, gratis y sin sweet spot. Nace del Y cargado de suelo pero tiene su propia secuencia (`sword_x_jump.tres`) y se tunea aparte. Solo X primero y solo desde el suelo; salto primero es un salto normal. El salto se consume y el tap X que ya salio se reemplaza. Con RT gasta `x_jump_meter_cost` (0.5), brilla y aplica los bonos `rt_*` y los `repeat_with_meter` del paso. *(2026-10-07)* |
 
 ## Aereo
 
@@ -89,6 +90,12 @@ sweet spot aprobado por Tutupa jugando (2026-09-29); el remate del normal, verif
   (`sword_air_charged_y_sweet.tres`, cinco golpes) y no cambia de precio: el remate es literalmente
   el mismo recurso (`sword_air_charged_y_knock.tres`), compartido por las dos.
 
+- **Ataque X + Salto.** `PlayerCombat` anota el press de X; al presionar salto, `Player._unhandled_input`
+  pregunta antes `combat.try_x_jump()`, que llama el verbo `WeaponBase.try_x_jump` (default apagado).
+  `Sword` corre `x_jump_sequence` (`sword_x_jump.tres`) con `kind`
+  `x_jump`. `InputBuffer.cancel()` descarta el press de X para que soltarlo no dispare el cargado.
+  Aprobado por Tutupa jugando. *(2026-10-07)*
+
 ## Tuning
 
 `SwordTuning` (instancia `data/weapons/sword/sword_tuning.tres`) sigue la organizacion por tipo de ataque de [[Armas]]: categoria por familia, grupo por golpe, subgrupo por tramo y un campo por cuerpo. La Espada no escribe velocidad vertical ni llama verbos especializados: pide perfiles `MoverSettings`/`FloaterSettings` a Player y EnemyBase, que son los duenos de su fisica (ver [[Mover y Floater]]).
@@ -129,6 +136,9 @@ El hold simetrico del jugador, `air_hit_player_floater`, vive en `WeaponTuning`:
 | `charged_x_dash_hit_radius` | Radio del `Area3D` y el `ShapeCast3D` que acompanan el recorrido sin tunneling (lo comparten el X cargado de suelo y el aereo). |
 | `ground_charged_y_sequence` | La Y cargada terrestre como secuencia de un paso: el `AttackClip` declara el recorte de `Sword_Launcher` y su ventana; el paso usa `VerticalHitbox` y su perfil sube a ambos cuerpos, con Enemy en `BEFORE_DAMAGE`. |
 | `ground_charged_y_deals_damage` | Si el `VerticalHitbox` del launcher terrestre cobra daño además de elevar. |
+| `x_jump_sequence` | Ataque X + Salto: clip, Movers de Player y Enemy y stun del launcher. RT es su `with_meter` (bonos `rt_*` + `repeat_with_meter`). |
+| `x_jump_window` | Segundos que el salto puede llegar despues de X (0.15). 0 apaga el gesto. |
+| `x_jump_meter_cost` | Barras que cobra RT en este gesto (0.5, como los demas RT). |
 | `aerial_charged_y_sequence` | La Y cargada aerea entera como datos: tres pasos con `auto_chain`, y el Mover diagonal del Enemy dentro del perfil del ultimo. Reemplazo del perfil suelto `aerial_charged_y`. |
 | `aerial_charged_y_sweet_sequence` | La misma Y cargada aerea soltada en la ventana de sweet spot: cinco pasos (A B A B + remate). null = el sweet spot no cambia nada y sale la version normal. |
 

@@ -150,6 +150,14 @@ func try_lock_back_x_retreat() -> bool:
 func lock_back_x_retreat_window() -> float:
 	return 0.0
 
+## Gancho para el gesto X + Salto: X primero y salto dentro de `x_jump_window`. Devuelve true solo si
+## el arma consumio el salto y ya arranco su ataque. Las armas que no lo usan lo dejan apagado.
+func try_x_jump() -> bool:
+	return false
+
+func x_jump_window() -> float:
+	return 0.0
+
 ## Nivel de carga (1-based) para una duración de hold sostenida. Default: un solo
 ## nivel (comportamiento actual de la Espada, que ignora _level). El Mazo lo
 ## sobreescribe para sus 3 niveles de vueltas cargadas.

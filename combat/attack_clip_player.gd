@@ -20,9 +20,9 @@ class_name AttackClipPlayer extends Node
 ## HIT-SLOW. `apply_hit_slow` frena SOLO la animacion al conectar, via `speed_scale` (libre durante el
 ## golpe: el estirado del tramo va por la velocidad custom del play()). `_elapsed` sigue contando en
 ## tiempo real, asi que el frenon deja a la animacion ATRASADA respecto del golpe; la recuperacion le
-## devuelve ese tiempo acelerando por encima de 1 y termina en 1 justo cuando se puso al dia. Si el
-## clip termina antes (golpe conectado al final del tramo), lo que falte devolver se pierde con el
-## remate — el reloj del golpe manda.
+## devuelve ese tiempo acelerando por encima de 1 y termina en 1 justo cuando se puso al dia. El reloj
+## del golpe manda: si el frenon no entra en lo que le queda al clip, se comprime para terminar con el
+## (ver `apply_hit_slow`), asi la animacion siempre llega al final del tramo.
 signal clip_finished
 
 ## Fraccion del frenon que tarda la velocidad en caer a la minima (cuarto de seno); el resto se
@@ -71,6 +71,16 @@ func apply_hit_slow(min_speed: float, hold: float, recover: float) -> void:
 	_slow_min = clampf(min_speed, 0.0, 1.0)
 	_slow_hold = maxf(hold, 0.0)
 	_slow_recover = maxf(recover, 0.001)
+	# El frenon tiene que devolver su atraso ANTES de que el clip termine: si dura mas que lo que le
+	# queda al tramo, el clip se cerraba con la animacion atrasada y el golpe se veia cortado (un
+	# launcher corto que conecta a mitad perdia su segunda mitad). Se comprime entero, frenon y
+	# recuperacion en la misma proporcion, para que la curva conserve su forma.
+	var remaining := _duration - _elapsed
+	var total := _slow_hold + _slow_recover
+	if remaining > 0.0 and total > remaining:
+		var fit := remaining / total
+		_slow_hold *= fit
+		_slow_recover = maxf(_slow_recover * fit, 0.001)
 	_slow_debt_at_recover = _slow_debt
 
 ## Velocidad de la animacion este frame.
