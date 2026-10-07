@@ -15,15 +15,15 @@ func apply(duration: float, stun_mode := Mode.STILL) -> void:
 	if duration <= 0.0:
 		return
 	mode = stun_mode
-	_stunned_until = maxf(_stunned_until, World.now() + duration)
+	_stunned_until = maxf(_stunned_until, World.real_now() + duration)
 	_was_stunned = true
 	stunned_started.emit(duration, mode)
 
 func is_stunned() -> bool:
-	return World.now() < _stunned_until
+	return World.real_now() < _stunned_until
 
 func remaining() -> float:
-	return maxf(0.0, _stunned_until - World.now())
+	return maxf(0.0, _stunned_until - World.real_now())
 
 func cancel() -> void:
 	_stunned_until = -999.0

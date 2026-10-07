@@ -2,8 +2,12 @@ extends Node
 ## Estado global del juego (ex GameManager.cs). Autoload: GameManager.
 
 enum State { PLAYING, PAUSED, DEAD, TRANSITIONING }
+## Que pidio la camara lenta: cada disparador se prende o apaga en GameTuning.
+enum SlowMotionTrigger { FINISHER_KILL, PARRY, DEFLECT }
 
 signal state_changed(state: int)
+## La camara lenta arranco (true) o termino (false). Un pedido a mitad de otro no la re-emite.
+signal slow_motion_changed(active: bool)
 
 const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 	&"camera_rig",
@@ -11,14 +15,80 @@ const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 ]
 
 var state := State.PLAYING
+var tuning: GameTuning = preload("res://data/game_tuning.tres")
 
 var _world_freeze_id := 0
 var _world_freeze_exempts: Array[Node] = []
 var _world_freeze_exempt_process_modes: Array[int] = []
 
+## Camara lenta en curso (World.real_now() de inicio; < 0 = apagada) y su perfil.
+var _slow_started_at := -1.0
+var _slow_scale := 1.0
+var _slow_duration := 0.0
+var _slow_ease_out := 0.0
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # debe poder des-pausar el arbol
+	set_process(false)
+	add_child(SlowMotionFilter.new())
 	state_changed.emit(state)
+
+## Maneja la camara lenta en tiempo REAL: la escala que ella misma pone no puede frenar su reloj.
+func _process(_delta: float) -> void:
+	var remaining := _slow_duration - (World.real_now() - _slow_started_at)
+	if remaining <= 0.0:
+		_end_slow_world()
+		return
+	var scale := _slow_scale
+	if remaining < _slow_ease_out:
+		var t := 1.0 - remaining / _slow_ease_out
+		scale = lerpf(_slow_scale, 1.0, smoothstep(0.0, 1.0, t))
+	World.set_time_scale(scale)
+
+## Camara lenta con el perfil de GameTuning, si ese disparador esta prendido.
+func slow_motion(trigger: SlowMotionTrigger) -> void:
+	var enabled := false
+	match trigger:
+		SlowMotionTrigger.FINISHER_KILL:
+			enabled = tuning.slow_motion_on_finisher_kill
+		SlowMotionTrigger.PARRY:
+			enabled = tuning.slow_motion_on_parry
+		SlowMotionTrigger.DEFLECT:
+			enabled = tuning.slow_motion_on_deflect
+	if enabled:
+		slow_world(tuning.slow_motion_scale, tuning.slow_motion_duration, tuning.slow_motion_ease_out)
+
+## Frena el mundo a `scale` durante `duration` segundos reales; el Player sigue a velocidad normal
+## (ver World.now / World.real_now). Los ultimos `ease_out` segundos vuelve a 1 con una rampa suave.
+## Un pedido a mitad de otro reinicia la cuenta.
+func slow_world(scale: float, duration: float, ease_out := 0.0) -> void:
+	if duration <= 0.0 or scale >= 1.0:
+		return
+	var was_active := is_slow_motion()
+	_slow_started_at = World.real_now()
+	_slow_scale = maxf(scale, 0.01)
+	_slow_duration = duration
+	_slow_ease_out = clampf(ease_out, 0.0, duration)
+	World.set_time_scale(_slow_scale)
+	set_process(true)
+	if not was_active:
+		slow_motion_changed.emit(true)
+
+func is_slow_motion() -> bool:
+	return _slow_started_at >= 0.0
+
+## Cuanto pesa la camara lenta AHORA: 1 a fondo, 0 apagada, y baja siguiendo la rampa de salida. Lo
+## leen los efectos que la acompañan (SlowMotionFilter) para irse junto con ella.
+func slow_motion_weight() -> float:
+	if not is_slow_motion() or _slow_scale >= 1.0:
+		return 0.0
+	return clampf((1.0 - Engine.time_scale) / (1.0 - _slow_scale), 0.0, 1.0)
+
+func _end_slow_world() -> void:
+	_slow_started_at = -1.0
+	World.set_time_scale(1.0)
+	set_process(false)
+	slow_motion_changed.emit(false)
 
 func set_state(new_state: State) -> void:
 	if state == new_state:

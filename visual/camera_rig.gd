@@ -218,6 +218,7 @@ func _ready() -> void:
 		target = get_tree().get_first_node_in_group("player") as Node3D
 
 func _physics_process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # sigue al Player, que la camara lenta no frena
 	if target == null or tuning == null:
 		return
 	_apply_orthographic_size()

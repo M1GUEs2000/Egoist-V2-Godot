@@ -27,36 +27,39 @@ class_name ArmTuning extends Resource
 ## Meter que gana un golpe conectado. Propio y bajo, independiente de WeaponTuning/PlayerTuning.
 @export var meter_gain_on_hit := 1.0
 
-@export_group("Traversal (bloques verdes)")
-## Alcance del brazo para marcar bloques de dash (verdes). Propio, no comparte el
-## `lock_max_range` de combate: el traversal suele estar más lejos que un enemigo en pelea.
-@export var traversal_lock_max_range := 16.0
-## Cono horizontal (grados) respecto al forward del jugador para marcar un bloque de dash.
-@export var traversal_lock_half_angle := 45.0
-## Cono vertical (grados) respecto al plano horizontal para marcar un bloque de dash.
-@export var traversal_lock_vertical_half_angle := 35.0
-## Metros que se suma en Y al teletransportar al jugador sobre el bloque marcado.
-@export var teleport_height_offset := 0.0
-## Segundos que tarda el jugador en llegar al bloque marcado (dash forzado hacia el, ver
-## PlayerDash.force_dash). Mas alto = viaje mas lento y visible; 0 no es instantaneo real,
-## PlayerDash lo clampea a un minimo.
-@export var teleport_duration := 0.25
-## Metros sobre la base del bloque donde flota el punto morado del marcador (ver PlayerArm._process).
-@export var traversal_marker_height := 1.1
-## Segundos de cooldown del brazo tras teletransportar y activar un bloque de dash. Evita
-## encadenar teletransportes instantaneos entre bloques verdes seguidos.
-@export var traversal_cooldown_duration := 1.0
+@export_group("Combate: cuerda al enemigo")
+## El golpe al enemigo ya no aparece encima suyo: sale la cuerda con el antebrazo en la punta (la
+## misma rapidez y aceleracion que hacia un filo, `ledge_reach_*`) y el golpe conecta recien cuando
+## el puño llega. Al conectar, la cuerda tira con las mecanicas del Push: el enemigo sale volando
+## hacia vos (`AttackStep.movement.enemy_push`) si su poise lo deja, o vos hacia el
+## (`movement.player_travel.pusher`) si lo resiste (ver PlayerArm._apply_step_movement).
+##
+## Segundos que la caida queda suspendida al LANZAR la cuerda a un enemigo estando en el aire. A
+## diferencia del filo, no se corta al conectar: es el tiempo de quedarte arriba mientras traes al
+## enemigo. 0 = sin flote.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var enemy_reach_air_float_duration := 0.2
+## Cuanta gravedad conservas durante ese flote. 0 = suspension total; 1 = caida normal.
+@export_range(0.0, 1.0, 0.01) var enemy_reach_air_float_fall_scale := 0.2
 
 @export_group("Ledges: lock-on")
-## Alcance 3D maximo para marcar el borde detectado mas cercano.
-@export_range(0.5, 10.0, 0.1) var ledge_lock_max_range := 3.0
-## Cono horizontal respecto al forward del jugador. Dentro del rango gana el borde mas centrado.
-@export_range(1.0, 90.0, 1.0) var ledge_lock_half_angle := 38.0
-## Cono vertical respecto al plano horizontal para evitar marcar bordes fuera de la mirada.
-@export_range(1.0, 90.0, 1.0) var ledge_lock_vertical_half_angle := 45.0
-## Rayos del abanico que barre el cono. Mas rayos = bordes angostos mas faciles de enganchar,
-## y mas consultas de fisica por frame. Impares dejan un rayo justo en el centro de la mira.
-@export_range(1, 21, 2) var ledge_scan_rays := 9
+## El volumen del lock-on fuera de la pared es una CAJA plantada delante del jugador, girada con su
+## frente horizontal (no con la camara ni con el stick). Todo filo e interactuable que caiga adentro
+## es candidato y gana el mas centrado. Deslizando una pared manda otro volumen (ver "Ledges:
+## lock-on en pared"); esta caja no se usa ahi.
+##
+## Ancho total de la caja, en metros, repartido mitad a cada lado del jugador.
+@export_range(0.5, 30.0, 0.1, "suffix:m") var ledge_lock_box_width := 6.0
+## Largo de la caja hacia adelante, en metros: arranca en los pies y termina aca.
+@export_range(0.5, 30.0, 0.1, "suffix:m") var ledge_lock_box_length := 8.0
+## Alto de la caja, en metros, contado desde su base (`ledge_lock_box_bottom`).
+@export_range(0.5, 30.0, 0.1, "suffix:m") var ledge_lock_box_height := 9.0
+## Donde arranca la base de la caja respecto de los pies, en metros. En negativo la caja baja por
+## debajo de los pies y alcanza los filos que quedan abajo.
+@export_range(-15.0, 10.0, 0.05, "suffix:m") var ledge_lock_box_bottom := -3.0
+## Rayos que barren la caja A LO ANCHO, paralelos y repartidos parejo de un costado al otro. Mas
+## rayos = bordes angostos mas faciles de enganchar, y mas consultas de fisica por frame. Impares
+## dejan un rayo justo en el centro. A lo alto la barre `ledge_probe_samples`.
+@export_range(1, 41, 2) var ledge_scan_rays := 9
 ## Tamano en metros del circulo billboard sobre el punto de agarre seleccionado.
 @export_range(0.1, 2.0, 0.05) var ledge_marker_size := 0.75
 ## Brillo del aro; valores sobre 1 empujan el bloom sin usar una luz real.
@@ -76,12 +79,11 @@ class_name ArmTuning extends Resource
 ## candidatos. Sin esto el circulo desaparece apenas el filo se sale un instante del volumen. Si
 ## aparece otro filo antes, manda ese. En 0 se suelta en el acto.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var ledge_lock_grace_duration := 1.5
-## Dibuja el cono del lock-on mientras jugas: el abanico horizontal hacia donde apuntas, con el
-## rango como radio. Es lo que decide que filo y que interactuable se marcan, asi que sirve para
-## tunear `ledge_lock_half_angle` y `ledge_lock_max_range` viendolos en vez de a ciegas.
+## Dibuja la caja del lock-on mientras jugas, en fucsia. Es lo que decide que filo y que
+## interactuable se marcan, asi que sirve para tunear `ledge_lock_box_*` viendola en vez de a ciegas.
 ##
 ## Es una ayuda de tuning, no algo que el jugador tenga que ver.
-@export var debug_lock_cone := false
+@export var debug_lock_box := false
 
 @export_group("Ledges: lock-on en pared")
 ## Cuanto RINDE DE MAS el brazo mientras el muro te empuja: impulsando por una WallImpulseSurface, o
@@ -98,8 +100,8 @@ class_name ArmTuning extends Resource
 ## Alcance 3D del volumen que busca filos MIENTRAS DESLIZAS una pared. Es propio: pegado al muro el
 ## brazo alcanza distinto que corriendo por el piso, y atarlos hacia que tunear uno rompiera el otro.
 @export_range(0.5, 12.0, 0.1) var wall_ledge_lock_max_range := 4.0
-## Apertura del volumen de pared respecto de la mira, en grados desde el centro. A diferencia del
-## cono normal esto PASA DE 90: en 90 es una semiesfera exacta (todo lo que tengas por delante del
+## Apertura del volumen de pared respecto de la mira, en grados desde el centro. A diferencia de un
+## cono esto PASA DE 90: en 90 es una semiesfera exacta (todo lo que tengas por delante del
 ## plano de la mira), y hasta 180 es la esfera entera. Deslizando el rumbo cambia rapido y hace
 ## falta poder enganchar cosas muy abiertas respecto de donde apuntas.
 @export_range(1.0, 180.0, 1.0) var wall_ledge_lock_half_angle := 90.0
@@ -133,33 +135,32 @@ func wall_boost_scale(boosted: bool) -> float:
 ## Rayos a lo ANCHO del volumen de pared. Ojo que lo que encuentra filos no es la apertura sino la
 ## DENSIDAD: estos rayos se reparten sobre toda la apertura, asi que al abrirla hay que subirlos o
 ## los filos angostos se cuelan entre dos rayos y abrir el volumen termina detectando menos.
-## Referencia: el cono normal barre con un rayo cada 9 grados mas o menos.
 @export_range(3, 41, 2) var wall_ledge_scan_rays := 17
 ## Rayos a lo ALTO del volumen de pared, repartidos sobre la apertura vertical. Existen porque el
-## abanico de pared barre en los dos ejes; el cono normal cubre la altura de otra forma (muestrea
+## abanico de pared barre en los dos ejes; la caja normal cubre la altura de otra forma (muestrea
 ## varias alturas de origen, ver `ledge_probe_samples`).
 ##
 ## El costo es el producto: ancho x alto consultas de fisica por frame.
 @export_range(1, 15, 2) var wall_ledge_scan_rings := 5
 ## Dibuja la semiesfera del lock-on de pared mientras jugas, en azul. Solo aparece deslizando, que
-## es cuando ese volumen manda; el cono normal tiene su propio interruptor (`debug_lock_cone`).
+## es cuando ese volumen manda; la caja normal tiene su propio interruptor (`debug_lock_box`).
 ##
 ## Es una ayuda de tuning, no algo que el jugador tenga que ver.
 @export var debug_wall_lock_dome := false
 
 @export_group("Ledges: que cuenta como borde")
-## Altura minima del filo respecto de los pies del jugador. En NEGATIVO la banda baja por debajo
-## de los pies y se pueden agarrar los filos que quedan abajo, no solo los de arriba. Subilo hacia
-## cero para que los escalones bajos dejen de ofrecerse como cornisa; bajalo para alcanzar mas
-## abajo.
+## Altura minima del filo respecto de los pies del jugador, DESLIZANDO una pared. En NEGATIVO la
+## banda baja por debajo de los pies y se pueden agarrar los filos que quedan abajo. Fuera de la
+## pared no cuenta: ahi la altura la decide la caja del lock-on (`ledge_lock_box_bottom` y
+## `ledge_lock_box_height`).
 @export_range(-6.0, 4.0, 0.05) var ledge_probe_min_height := 0.9
-## Altura maxima del filo sobre los pies. Un muro mas alto que esto no es un borde agarrable: es
-## pared, y le toca al wall slide.
+## Altura maxima del filo sobre los pies, deslizando una pared. Un muro mas alto que esto no es un
+## borde agarrable: es pared, y le toca al wall slide. Fuera de la pared manda el techo de la caja.
 @export_range(0.2, 6.0, 0.05) var ledge_probe_max_height := 2.4
-## Alturas distintas que se prueban entre el minimo y el maximo. Un solo rayo solo encuentra las
-## paredes que existen a ESA altura; mas muestras encuentran mas filos y cuestan mas. Lo que
-## importa es la SEPARACION entre muestras: al ensanchar la banda hay que subir esto o los filos
-## finos se cuelan entre dos rayos.
+## Alturas distintas que se prueban de la base al techo de la caja del lock-on. Un solo rayo solo
+## encuentra las paredes que existen a ESA altura; mas muestras encuentran mas filos y cuestan mas.
+## Lo que importa es la SEPARACION entre muestras: al agrandar la caja hacia arriba hay que subir
+## esto o los filos finos se cuelan entre dos rayos.
 @export_range(1, 16, 1) var ledge_probe_samples := 5
 ## Cuanto se mete el rayo del filo adentro de la pared para buscar el tope. Demasiado poco roza la
 ## arista y falla; demasiado se pasa al otro lado de una repisa fina.

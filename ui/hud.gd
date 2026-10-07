@@ -187,7 +187,7 @@ func _on_charge_meter_preview_changed(bars: float, glow: Color) -> void:
 
 ## Late el tramo marcado. El alpha es lo único animado: la posición ya la fijó el overlay.
 func _process(_delta: float) -> void:
-	var wave := 0.5 + 0.5 * sin(World.now() * TAU * METER_SPEND_PULSE_HZ)
+	var wave := 0.5 + 0.5 * sin(World.real_now() * TAU * METER_SPEND_PULSE_HZ)
 	var alpha := lerpf(METER_SPEND_ALPHA_MIN, METER_SPEND_ALPHA_MAX, wave)
 	for overlay in _meter_spend_overlays:
 		if overlay.visible:

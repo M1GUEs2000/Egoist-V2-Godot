@@ -87,33 +87,20 @@ class_name SwordTuning extends WeaponTuning
 ## El stun del corte, antes de salir, dura exactamente `ground_charged_x_sweet_launch_delay`.
 @export var ground_charged_x_sweet_launch_stun: StunSettings
 
-@export_group("X cargado aereo", "charged_x_")
-## El X cargado AEREO (el de suelo es `ground_charged_x_sequence`). Un paso: su `player_travel` es el
-## recorrido (FORWARD, `maintain_animation` con la pose de Sword_Dash) y SIEMPRE persigue al objetivo
-## hard o soft (Mover.steer). Al tocar al PRIMER enemigo le pega, se acerca hasta quedar a
-## `charged_x_hit_gap` de su centro y remata con `charged_x_follow_up`.
-## Con sweet spot el Player desaparece (solo queda la estela) y, si la ida conecta, sigue de largo
-## `charged_x_sweet_overshoot` y vuelve atravesandolo otra vez: dos golpes, sin remate.
+@export_group("X cargado aereo — SIN sweet spot", "charged_x_")
+## El X cargado AEREO SIN sweet spot (el de suelo es `ground_charged_x_sequence`): solo el recorrido.
+## Un paso cuyo `player_travel` es el dash (pose de Sword_Dash congelada con `maintain_animation`);
+## con `tracking` en la secuencia persigue al objetivo hard o soft. Le pega al primer enemigo.
 @export var charged_x_sequence: AttackSequence
-## Sin sweet spot: a cuantos metros del CENTRO del enemigo frena el recorrido despues de conectar.
-## Debajo de 0.8 (radio Player + enemigo) los cuerpos se solapan.
-@export_range(0.0, 3.0, 0.05) var charged_x_hit_gap := 0.9
-## Sin sweet spot: el golpe que sale al llegar pegado al enemigo (el primero del combo aereo). Sus
-## floaters (Player y enemigo) viven en el perfil de su paso. null = no remata.
-@export var charged_x_follow_up: AttackSequence
-## Sweet spot: metros que la ida sigue de largo DESPUES de pasar al enemigo antes de volver.
-@export_range(0.0, 5.0, 0.1) var charged_x_sweet_overshoot := 1.0
-## Sweet spot: a cuantos metros del CENTRO del enemigo frena la vuelta, del lado de la ida. Chico =
-## terminas pegado a el (mirandolo). Debajo de 0.8 (radio Player + enemigo) los cuerpos se solapan
-## y la fisica los separa al volver a chocar.
-@export_range(0.0, 3.0, 0.05) var charged_x_sweet_return_gap := 0.9
-## Sweet spot: floater del PRIMER tajo (la ida), para el enemigo. El Player va en el recorrido y el
-## Mover es dueño de su vertical, asi que a el no le hace falta.
-@export var charged_x_sweet_first_floater: FloaterSettings
-## Sweet spot: floater del SEGUNDO tajo (la vuelta), compartido: el enemigo lo recibe al cobrar el
-## golpe y el Player al reaparecer.
-@export var charged_x_sweet_second_floater: FloaterSettings
-## Radio del hitbox y del barrido que acompañan al recorrido (lo comparte el X cargado de suelo).
+
+@export_group("X cargado aereo — CON sweet spot", "charged_x_sweet_")
+## El X cargado AEREO CON sweet spot: el mismo tipo de recorrido, con su propio paso y su propio
+## Mover. null = el sweet spot usa `charged_x_sequence`.
+@export var charged_x_sweet_sequence: AttackSequence
+
+@export_group("X cargado — hitbox (suelo y aire)", "charged_x_")
+## Radio del hitbox y del barrido que acompañan al recorrido (lo comparten el X cargado de suelo y
+## los dos aereos).
 @export var charged_x_dash_hit_radius := 1.1
 
 @export_group("Y cargado suelo — launcher", "ground_charged_y_")

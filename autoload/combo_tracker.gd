@@ -13,12 +13,12 @@ var hit_count := 0
 var _last_hit_time := -999.0
 
 func _process(_delta: float) -> void:
-	if hit_count > 0 and World.now() - _last_hit_time > tuning.combo_window:
+	if hit_count > 0 and World.real_now() - _last_hit_time > tuning.combo_window:
 		reset_combo()
 
 func register_hit() -> void:
 	hit_count += 1
-	_last_hit_time = World.now()
+	_last_hit_time = World.real_now()
 	hit_registered.emit(hit_count)
 
 func reset_combo() -> void:

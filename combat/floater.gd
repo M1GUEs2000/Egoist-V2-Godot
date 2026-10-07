@@ -26,7 +26,7 @@ func setup(body: Node) -> void:
 func start_float(duration: float, new_fall_scale: float) -> void:
 	if duration <= 0.0:
 		return
-	_float_until = maxf(_float_until, World.now() + duration)
+	_float_until = maxf(_float_until, World.now_for(_body) + duration)
 	_fall_scale = clampf(new_fall_scale, 0.0, 1.0)
 
 ## Corta el float en el acto y devuelve el control a la gravedad normal.
@@ -34,7 +34,7 @@ func cancel_float() -> void:
 	_float_until = 0.0
 
 func is_floating() -> bool:
-	return World.now() < _float_until
+	return World.now_for(_body) < _float_until
 
 func fall_scale() -> float:
 	return _fall_scale

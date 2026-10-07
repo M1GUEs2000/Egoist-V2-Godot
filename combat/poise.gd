@@ -12,7 +12,8 @@ class_name Poise extends RefCounted
 ## deja de sumar solo — no hay que avisarle nada a este objeto.
 ##
 ## No es un Node: no necesita el arbol ni _process. El decaimiento y la recuperacion se
-## calculan al vuelo contra World.now(), asi que solo hay trabajo cuando alguien pega o consulta.
+## calculan al vuelo contra el reloj del dueño (World.now_for), asi que solo hay trabajo cuando
+## alguien pega o consulta.
 
 ## Reserva base a romper, en puntos de poise.
 var poise_max := 6.0
@@ -30,6 +31,9 @@ var decay_delay := 0.5
 var break_levels: Array[float] = [1.0, 0.8, 0.6, 0.4, 0.2, 0.0]
 ## Segundos sin recibir poise tras los que la reserva vuelve al 100% (primer escalon).
 var recovery_time := 20.0
+## Dueño del medidor: decide su reloj (World.now_for). El Player no se frena con la camara lenta; un
+## dueño null usa el reloj del mundo.
+var clock_owner: Object
 
 var _accumulated := 0.0
 var _break_index := 0
@@ -54,7 +58,7 @@ func effective_max(armored: bool) -> float:
 func take_poise_damage(amount: float, armored := false) -> bool:
 	if amount <= 0.0:
 		return false  # un golpe sin poise nunca stunea, ni con la reserva en cero
-	var now := World.now()
+	var now := World.now_for(clock_owner)
 	_settle(now)
 	_last_hit_time = now
 	_accumulated += amount
@@ -69,17 +73,17 @@ func take_poise_damage(amount: float, armored := false) -> bool:
 func would_break(amount: float, armored := false) -> bool:
 	if amount <= 0.0:
 		return false  # un golpe sin poise nunca stunea, ni con la reserva en cero
-	_settle(World.now())
+	_settle(World.now_for(clock_owner))
 	return _accumulated + amount >= effective_max(armored)
 
 ## Cuanto lleva acumulado ahora mismo (ya decaido). Para un futuro HUD de stagger.
 func accumulated() -> float:
-	_settle(World.now())
+	_settle(World.now_for(clock_owner))
 	return _accumulated
 
 ## En que escalon de degradacion esta: 0 = intacto.
 func break_index() -> int:
-	_settle(World.now())
+	_settle(World.now_for(clock_owner))
 	return _break_index
 
 ## Vuelve a cero absoluto (reserva intacta y acumulado limpio).
@@ -87,7 +91,7 @@ func reset() -> void:
 	_accumulated = 0.0
 	_break_index = 0
 	_last_hit_time = -999.0
-	_last_settle_time = World.now()
+	_last_settle_time = World.now_for(clock_owner)
 	_paused = false
 	_paused_since = -1.0
 
@@ -99,7 +103,7 @@ func reset() -> void:
 func set_paused(paused: bool) -> void:
 	if paused == _paused:
 		return
-	var now := World.now()
+	var now := World.now_for(clock_owner)
 	if paused:
 		_settle(now)
 		_paused_since = now

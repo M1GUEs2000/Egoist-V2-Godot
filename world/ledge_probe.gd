@@ -88,19 +88,21 @@ func step_along(space: PhysicsDirectSpaceState3D, distance: float, tuning: ArmTu
 		found.tangent = -found.tangent
 	return found
 
-## Barrido del lock-on: abanico de rayos dentro del cono de mira del brazo. Gana el filo mas
-## centrado, igual que hacia la version por nodos. Devuelve null si no hay ninguno.
+## Barrido del lock-on. En el piso y en el aire barre la CAJA de adelante (ver `_scan_box`);
+## deslizando una pared, la semiesfera de pared. Devuelve null si no hay ningun filo.
 static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	var space := player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
+	if not player.wall_slide.is_sliding:
+		return _scan_box(player, tuning, space, exclude)
 	# La MIRA y no el forward del cuerpo: deslizando una pared el rumbo se va hacia abajo y el
 	# abanico tiene que irse con el (ver Player.aim_forward). El cuerpo no puede inclinarse, la mira
-	# si. Fuera del slide las dos son lo mismo y esto se comporta igual que antes.
+	# si.
 	var aim := player.aim_forward()
 	if aim.length_squared() < 0.0001:
 		return null
 	aim = aim.normalized()
-	# El marco del cono: `side` es su eje lateral y `up_axis` su vertical. El volumen es SIEMPRE el
+	# El marco del volumen: `side` es su eje lateral y `up_axis` su vertical. El volumen es SIEMPRE el
 	# mismo (media apertura horizontal y vertical del tuning) y lo unico que cambia es hacia donde
 	# apunta — se lo rota rigido con la mira en vez de deformarlo.
 	#
@@ -115,12 +117,10 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	var up_axis := side.cross(aim).normalized()
 	# Deslizando manda un volumen APARTE: una semiesfera con su propio alcance y su propia apertura,
 	# que puede pasar de 90 grados (ver ArmTuning "Ledges: lock-on en pared"). Es otro volumen y no
-	# el cono agrandado porque en la pared el rumbo cambia rapido y el filo que queres suele quedar
-	# muy abierto respecto de donde apuntas. En el resto del juego sigue mandando el cono de siempre.
-	var on_wall := player.wall_slide.is_sliding
-	var half_angle: float = tuning.wall_ledge_lock_half_angle if on_wall \
-			else tuning.ledge_lock_half_angle
-	var reach: float = tuning.wall_ledge_lock_max_range if on_wall else tuning.ledge_lock_max_range
+	# la caja agrandada porque en la pared el rumbo cambia rapido y el filo que queres suele quedar
+	# muy abierto respecto de donde apuntas.
+	var half_angle: float = tuning.wall_ledge_lock_half_angle
+	var reach: float = tuning.wall_ledge_lock_max_range
 	# Y con el muro empujando el volumen se estira: venis lanzado y el filo que servia ya te quedo
 	# atras para cuando lo tenes a tiro (ver PlayerWallSlide.is_boosted).
 	reach *= tuning.wall_boost_scale(player.wall_slide.is_boosted)
@@ -131,14 +131,12 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	var best_score := INF
 	# El volumen de pared barre en LOS DOS EJES y con su propia densidad. Es la diferencia que hace
 	# que abrirlo sirva: los rayos se reparten sobre la apertura, asi que un volumen ancho barrido con
-	# los rayos del cono chico deja huecos de decenas de grados y termina encontrando MENOS filos que
-	# el cono. El cono normal se queda con su abanico de un solo eje, que es lo que siempre fue.
-	var rays := maxi(1, tuning.wall_ledge_scan_rays if on_wall else tuning.ledge_scan_rays)
-	var rings := maxi(1, tuning.wall_ledge_scan_rings) if on_wall else 1
-	# En pared el barrido vertical ya cubre las alturas, asi que cada rayo sale de UNA sola altura (el
-	# centro de la banda) en vez de repetirse por cada muestra: si no, el costo seria el producto de
-	# los tres. Fuera de la pared manda `ledge_probe_samples`, como siempre.
-	var samples := 1 if on_wall else 0
+	# pocos rayos deja huecos de decenas de grados y termina encontrando MENOS filos.
+	var rays := maxi(1, tuning.wall_ledge_scan_rays)
+	var rings := maxi(1, tuning.wall_ledge_scan_rings)
+	# El barrido vertical ya cubre las alturas, asi que cada rayo sale de UNA sola altura (el centro
+	# de la banda) en vez de repetirse por cada muestra: si no, el costo seria el producto de los tres.
+	var samples := 1
 	for ring in range(rings):
 		var pitch_offset := 0.0
 		if rings > 1:
@@ -167,47 +165,27 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 			var to := found.anchor - feet
 			if to.length_squared() < 0.0001 or to.length() > reach:
 				continue
-			var score := 0.0
-			if on_wall:
-				# El volumen de pared tiene sus DOS aperturas, igual que el cono, pero medidas de una
-				# forma que puede pasar de 90: cada angulo se lee en su propio plano contra la mira
-				# (`atan2` contra la profundidad, no contra la distancia), asi que va de -180 a 180 en vez
-				# de quedar topado en el cuarto de vuelta. Con las dos en 90 esto es exactamente la
-				# semiesfera de adelante.
-				var lateral := to.dot(side)
-				var vertical := to.dot(up_axis)
-				var depth := to.dot(aim)
-				if absf(rad_to_deg(atan2(lateral, depth))) > tuning.wall_ledge_lock_half_angle:
-					continue
-				if absf(rad_to_deg(atan2(vertical, depth))) > tuning.wall_ledge_lock_vertical_half_angle:
-					continue
-				# Por default gana el mas alineado con TU RUMBO, medido en 3D. Rankear por el angulo
-				# horizontal solo —como hace el cono— elige siempre el filo que tenes justo encima: ese
-				# no se aparta nada a los costados, asi que da casi cero por mas que este a 90 grados de
-				# elevacion, y le gana al que tenes en diagonal al frente.
-				#
-				# `wall_ledge_lock_vertical_bias` estira lo que el candidato se aparta en vertical
-				# antes de medir, asi que subirlo hunde todavia mas a los de arriba y abajo.
-				var biased := aim * depth + side * lateral \
-						+ up_axis * (vertical * tuning.wall_ledge_lock_vertical_bias)
-				score = rad_to_deg(aim.angle_to(biased)) if biased.length_squared() > 0.0001 else 0.0
-			else:
-				# El filo, LEIDO EN EL MARCO DEL CONO: cuanto se va a los costados, cuanto se va arriba o
-				# abajo, y cuanto avanza hacia adelante. Con la mira horizontal esto da exactamente el
-				# angulo en planta y la elevacion de siempre — el marco colapsa a (derecha, arriba,
-				# adelante).
-				var lateral := to.dot(side)
-				var vertical := to.dot(up_axis)
-				var depth := to.dot(aim)
-				if depth <= 0.0:
-					continue  # detras del cono
-				var angle := absf(rad_to_deg(atan2(lateral, depth)))
-				if angle > tuning.ledge_lock_half_angle:
-					continue
-				var vertical_angle := absf(rad_to_deg(atan2(vertical, Vector2(lateral, depth).length())))
-				if vertical_angle > tuning.ledge_lock_vertical_half_angle:
-					continue
-				score = angle
+			# El volumen de pared tiene sus DOS aperturas, pero medidas de una forma que puede pasar de
+			# 90: cada angulo se lee en su propio plano contra la mira (`atan2` contra la profundidad, no
+			# contra la distancia), asi que va de -180 a 180 en vez de quedar topado en el cuarto de
+			# vuelta. Con las dos en 90 esto es exactamente la semiesfera de adelante.
+			var lateral := to.dot(side)
+			var vertical := to.dot(up_axis)
+			var depth := to.dot(aim)
+			if absf(rad_to_deg(atan2(lateral, depth))) > tuning.wall_ledge_lock_half_angle:
+				continue
+			if absf(rad_to_deg(atan2(vertical, depth))) > tuning.wall_ledge_lock_vertical_half_angle:
+				continue
+			# Por default gana el mas alineado con TU RUMBO, medido en 3D. Rankear por el angulo
+			# horizontal solo elige siempre el filo que tenes justo encima: ese no se aparta nada a los
+			# costados, asi que da casi cero por mas que este a 90 grados de elevacion, y le gana al que
+			# tenes en diagonal al frente.
+			#
+			# `wall_ledge_lock_vertical_bias` estira lo que el candidato se aparta en vertical
+			# antes de medir, asi que subirlo hunde todavia mas a los de arriba y abajo.
+			var biased := aim * depth + side * lateral \
+					+ up_axis * (vertical * tuning.wall_ledge_lock_vertical_bias)
+			var score := rad_to_deg(aim.angle_to(biased)) if biased.length_squared() > 0.0001 else 0.0
 			if score < best_score:
 				best = found
 				best_score = score
@@ -221,7 +199,126 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	#
 	# Por eso el alcance NO se busca con mas rayos: se CAMINA el filo que ya tenemos, con el mismo
 	# `step_along` del shimmy, que re-sondea la geometria real y sabe donde se termina el borde.
-	return _slide_toward_reach(space, best, feet, aim, tuning, exclude, reach, on_wall)
+	return _slide_toward_reach(space, best, feet, aim, tuning, exclude, reach)
+
+## Cuanto ANTES del marcador se corta la linea de vision (ver `_sight_blocked`).
+const SIGHT_MARGIN := 0.25
+
+## El frente de la caja del lock-on: el forward HORIZONTAL del cuerpo. La caja no se inclina ni sigue
+## a la camara o al stick: apunta siempre adonde mira el jugador. Vector3.ZERO si no hay frente.
+static func lock_box_forward(player: Player) -> Vector3:
+	var forward := player.forward()
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return forward.normalized()
+
+## `point` leido en el marco de la caja: x hacia la derecha, y hacia arriba desde los pies, z hacia
+## adelante. En ese marco la caja es un rango simple en cada eje (ver `lock_box_contains`).
+static func lock_box_local(point: Vector3, feet: Vector3, forward: Vector3) -> Vector3:
+	var to := point - feet
+	return Vector3(to.dot(forward.cross(Vector3.UP)), to.y, to.dot(forward))
+
+static func lock_box_contains(local: Vector3, tuning: ArmTuning) -> bool:
+	return absf(local.x) <= tuning.ledge_lock_box_width * 0.5 \
+			and local.z >= 0.0 and local.z <= tuning.ledge_lock_box_length \
+			and local.y >= tuning.ledge_lock_box_bottom \
+			and local.y <= tuning.ledge_lock_box_bottom + tuning.ledge_lock_box_height
+
+## La caja TOCA a `bounds`, la caja de un interactuable. Alcanza con rozarla, igual que antes con el
+## cono: un objeto se ofrece apenas el borde de la caja le llega, sin tener que quedar adentro entero.
+##
+## A lo alto es un cruce de intervalos. En planta son dos rectangulos, uno girado con el jugador y el
+## otro alineado al mundo, asi que se resuelve por ejes separadores: si en alguno de los cuatro ejes
+## (los dos del mundo y los dos de la caja) las sombras no se pisan, no se tocan.
+static func lock_box_touches(bounds: AABB, feet: Vector3, forward: Vector3,
+		tuning: ArmTuning) -> bool:
+	var bottom := feet.y + tuning.ledge_lock_box_bottom
+	if bounds.end.y < bottom or bounds.position.y > bottom + tuning.ledge_lock_box_height:
+		return false
+	var flat_forward := Vector2(forward.x, forward.z)
+	var flat_right := Vector2(-forward.z, forward.x)  # forward.cross(UP) en planta
+	var half_width := tuning.ledge_lock_box_width * 0.5
+	var half_length := tuning.ledge_lock_box_length * 0.5
+	var box_center := Vector2(feet.x, feet.z) + flat_forward * half_length
+	var bounds_center := Vector2(bounds.get_center().x, bounds.get_center().z)
+	var bounds_half := Vector2(bounds.size.x, bounds.size.z) * 0.5
+	var gap := bounds_center - box_center
+	for axis: Vector2 in [Vector2(1.0, 0.0), Vector2(0.0, 1.0), flat_right, flat_forward]:
+		var box_radius := absf(axis.dot(flat_right)) * half_width \
+				+ absf(axis.dot(flat_forward)) * half_length
+		var bounds_radius := absf(axis.x) * bounds_half.x + absf(axis.y) * bounds_half.y
+		if absf(axis.dot(gap)) > box_radius + bounds_radius:
+			return false
+	return true
+
+## El barrido de la caja. Los rayos salen PARALELOS hacia adelante desde una grilla sobre la cara de
+## atras de la caja —`ledge_scan_rays` carriles a lo ancho por `ledge_probe_samples` alturas— y son
+## tan largos como ella. Asi la caja se barre pareja: un abanico que nace del jugador deja sin cubrir
+## justo las esquinas de adelante, que es lo que la diferencia de un cono.
+##
+## La banda donde puede estar el tope del filo es la altura de la caja y nada mas. Gana el filo mas
+## centrado a lo ancho.
+static func _scan_box(player: Player, tuning: ArmTuning, space: PhysicsDirectSpaceState3D,
+		exclude: Array[RID]) -> LedgeProbe:
+	var forward := lock_box_forward(player)
+	if forward == Vector3.ZERO:
+		return null
+	var right := forward.cross(Vector3.UP)
+	var feet := player.global_position
+	var grounded := player.air_state != Player.AirState.AIRBORNE
+	var bottom := tuning.ledge_lock_box_bottom
+	var top := bottom + tuning.ledge_lock_box_height
+	var half_width := tuning.ledge_lock_box_width * 0.5
+	var lanes := maxi(1, tuning.ledge_scan_rays)
+	var samples := maxi(1, tuning.ledge_probe_samples)
+	# De donde sale la cuerda (el mismo ancla que PlayerArm._tether_origin).
+	var eye := feet + Vector3.UP * tuning.grab_tether_player_offset_y
+	var best: LedgeProbe = null
+	var best_score := INF
+	for lane in range(lanes):
+		var lateral := 0.0
+		if lanes > 1:
+			lateral = (float(lane) / float(lanes - 1) * 2.0 - 1.0) * half_width
+		for sample in range(samples):
+			var weight := float(sample) / float(samples - 1) if samples > 1 else 0.5
+			var origin := feet + right * lateral + Vector3.UP * lerpf(bottom, top, weight)
+			var hit := space.intersect_ray(_ray(origin, origin + forward * tuning.ledge_lock_box_length,
+					exclude))
+			if hit.is_empty():
+				continue
+			var found := _resolve_lip(space, hit, feet.y + bottom, feet.y + top, tuning, exclude)
+			if found == null:
+				continue
+			# Con los pies en el piso, un filo a tu altura o mas abajo no se ofrece (ver el mismo filtro
+			# en el volumen de pared).
+			if grounded and found.is_below(feet.y, tuning):
+				continue
+			var local := lock_box_local(found.anchor, feet, forward)
+			if not lock_box_contains(local, tuning):
+				continue
+			var score := absf(local.x)
+			if score < best_score \
+					and not _sight_blocked(space, eye, found.marker_position(tuning), exclude):
+				best = found
+				best_score = score
+			# Un carril se queda con su primer filo, igual que cada rayo del cono de antes: las alturas
+			# de arriba solo vuelven a encontrar el mismo borde.
+			break
+	return best
+
+## Hay mundo entre la cuerda y el filo. Los carriles de los costados salen a metros del jugador y
+## pueden arrancar detras de una pared que el tiene al lado: sin esto se marcarian filos que la cuerda
+## solo alcanzaria atravesando el muro. Se mide contra el MARCADOR, que queda afuera de la cara del
+## filo, asi que la propia pared del filo no tapa la linea.
+static func _sight_blocked(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3,
+		exclude: Array[RID]) -> bool:
+	var span := to - from
+	var distance := span.length()
+	if distance <= SIGHT_MARGIN:
+		return false
+	var end := from + span / distance * (distance - SIGHT_MARGIN)
+	return not space.intersect_ray(_ray(from, end, exclude)).is_empty()
 
 ## Corre el agarre a lo largo del filo, hacia donde vas, hasta donde el brazo todavia llega.
 ##
@@ -234,9 +331,8 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 ## dobla esquinas mientras el giro entre en `ledge_shimmy_max_turn_degrees` y devuelve null en el
 ## extremo del borde. El recorrido se corta ahi o cuando el punto siguiente ya no entra en `reach`.
 static func _slide_toward_reach(space: PhysicsDirectSpaceState3D, seed: LedgeProbe, feet: Vector3,
-		aim: Vector3, tuning: ArmTuning, exclude: Array[RID], reach: float,
-		on_wall: bool) -> LedgeProbe:
-	if seed == null or not on_wall:
+		aim: Vector3, tuning: ArmTuning, exclude: Array[RID], reach: float) -> LedgeProbe:
+	if seed == null:
 		return seed
 	var bias := clampf(tuning.wall_ledge_lock_reach_bias * 0.01, 0.0, 1.0)
 	if is_zero_approx(bias):
@@ -270,16 +366,14 @@ static func _slide_toward_reach(space: PhysicsDirectSpaceState3D, seed: LedgePro
 ## inclinada baja junto con él, que es lo que deja alcanzar un filo por debajo tuyo sin ensanchar la
 ## banda ni deformar el alcance.
 ##
-## `reach` es el largo de los rayos. Se pasa desde afuera porque el alcance depende del volumen que
-## esta mandando (el cono normal o la semiesfera de pared, ver `scan`); en 0 cae al del cono normal.
+## `reach` es el largo de los rayos: el alcance de la semiesfera de pared, que es el unico volumen
+## que barre asi (la caja normal tira rayos paralelos, ver `_scan_box`).
 ##
 ## `samples` son las alturas de origen a probar; en 0 manda `ledge_probe_samples`. El volumen de
 ## pared pasa 1 porque su abanico ya barre en vertical: repetir cada rayo por cada altura haria que
 ## el costo fuera el producto de los tres numeros.
 static func probe_forward(space: PhysicsDirectSpaceState3D, feet: Vector3, direction: Vector3,
-		tuning: ArmTuning, exclude: Array[RID], reach := 0.0, samples := 0) -> LedgeProbe:
-	if reach <= 0.0:
-		reach = tuning.ledge_lock_max_range
+		tuning: ArmTuning, exclude: Array[RID], reach: float, samples := 0) -> LedgeProbe:
 	if samples <= 0:
 		samples = tuning.ledge_probe_samples
 	samples = maxi(1, samples)

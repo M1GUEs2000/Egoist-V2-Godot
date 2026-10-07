@@ -6,7 +6,7 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -21,6 +21,11 @@ sin cambiar la camara y sin corregir la locomocion libre. El hard conserva su co
 - Siempre busca un enemigo golpeable dentro del cono del stick de movimiento relativo a camara.
   Elige el mas cercano dentro de ese cono y del rango 3D. Al soltar el stick conserva la ultima
   direccion indicada; al aparecer el Player parte de su frente.
+- Tambien elige **bloques de traversal** ([[Bloques]]), con el mismo cono, rango y linea de vista:
+  gana el mas cercano, sea enemigo o bloque. Un bloque se apunta a su **nucleo**
+  (`TraversalBlock.lock_on_aim_point`) y la dona se para sobre su punta de arriba, llena. Entra
+  al soft por el grupo `soft_lock_target` (`LockOn.SOFT_TARGET_GROUP`). El hard, su ciclado y la
+  seleccion del Brazo siguen siendo solo de enemigos. *(2026-10-01, pendiente de probar jugando)*
 - `LockOn.soft_target` es independiente de `current_target`/`is_locked`, que siguen siendo hard.
   `attack_target()` prioriza hard, luego soft; sin candidato los golpes conservan su frente normal.
 - Los avances de combo usan `PlayerLocomotion._attack_direction`. `WeaponBase.note_attack_started`
@@ -28,7 +33,8 @@ sin cambiar la camara y sin corregir la locomocion libre. El hard conserva su co
   El launcher terrestre de Mazo aplica la ayuda antes de su `force_dash`.
   No modifica distancia ni velocidad de los ataques. Excepcion de tracking: el X cargado
   sweet spot aereo de Espada captura el objetivo hard o, sin hard, el soft al soltar la carga,
-  y lo sigue en 3D durante el dash. No cambia de enemigo al mover el stick durante el recorrido.
+  y lo sigue en 3D durante el dash (si el soft es un bloque de traversal, lo persigue hasta su
+  nucleo). No cambia de objetivo al mover el stick durante el recorrido.
   El X cargado terrestre y el aereo sin sweet spot conservan su direccion inicial.
 - La dona existente muestra el soft al **25% de opacidad**, conserva el llenado por vida y pasa
   a su opacidad habitual con hard. El indicador de aterrizaje sigue siendo exclusivo del hard.
@@ -109,7 +115,8 @@ lo bastante alto sobre el suelo (`min_air_height`).
 
 ## Verificacion
 
-Estado **E3** por regresion del sistema antes aprobado en E4: se incorporo el soft, cuya
+Estado **E2** desde 2026-10-01: el soft paso a elegir tambien bloques de traversal, sin probar
+jugando todavia. Antes estaba en **E3** por regresion del sistema aprobado en E4: se incorporo el soft, cuya
 implementacion y tuning estan en E2 y cuyo feel espera prueba de Tutupa. El hard tenia feel
 aprobado (2026-08-27). Verificado con MCP en el juego completo: seleccion por stick, cambio
 de direccion, prioridad hard, opacidades 0.25/1.0, encare asistido y descarte por muerte/rango.

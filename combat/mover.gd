@@ -121,6 +121,12 @@ func _on_owner_hit(_from: Node, _damage: float) -> void:
 	_body.velocity = Vector3.ZERO
 	_finish(FinishReason.HIT)
 
+## El golpe que viaja con este recorrido CONECTO (el duenio pego, no recibio). Con stop_on HIT
+## termina igual que al recibir un golpe. Lo llama el ataque dueno del recorrido: el Hurtbox solo
+## avisa los golpes recibidos. Hoy: X cargado aereo de la Espada.
+func notify_owner_landed_hit() -> void:
+	_on_owner_hit(null, 0.0)
+
 func is_moving() -> bool:
 	return _active
 
@@ -155,7 +161,7 @@ func tick(delta: float) -> void:
 	var frame_speed := _prepare_step(delta)
 	var before := _body.global_position
 	_body.velocity = _dir * frame_speed
-	_body.move_and_slide()
+	World.move_and_slide(_body)
 	var progress := maxf(0.0, (_body.global_position - before).dot(_dir))
 	_traveled += progress
 	if _partial_will_reach or _traveled >= _settings.distance:

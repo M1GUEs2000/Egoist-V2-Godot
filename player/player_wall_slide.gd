@@ -241,7 +241,7 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 		State.JUMP_PAUSE:
 			# La pausa no mira el lock de ignorar: la puso el propio salto y tiene que poder vencer.
 			return _tick_jump_pause(horizontal_velocity)
-	if World.now() < _ignore_until:
+	if World.real_now() < _ignore_until:
 		cancel()
 		return horizontal_velocity
 	match state:
@@ -320,7 +320,7 @@ func _tick_ramp(delta: float) -> void:
 ## justo lo que decide si el rebote todavia sale pleno.
 func _open_fall() -> void:
 	slide_phase = SlidePhase.FALLING
-	_fall_hold_until = World.now() + _body.tuning.wall_slide_fall_hold_time
+	_fall_hold_until = World.real_now() + _body.tuning.wall_slide_fall_hold_time
 
 ## FASE 2 — la caída. Arranca la gravedad y el slide NO se corta de golpe: aguanta
 ## `wall_slide_fall_hold_time` al 100% (ahí el wall jump sale pleno) y recién después se drena
@@ -334,7 +334,7 @@ func _tick_fall(delta: float) -> void:
 	# `gravity` ya viene negativa; gravity_scale 1 = caída normal, 0 = no caés.
 	_fall_velocity += t.gravity * t.wall_slide_gravity_scale * delta
 	_fall_velocity = maxf(_fall_velocity, -t.wall_slide_max_fall_speed)
-	if World.now() < _fall_hold_until:
+	if World.real_now() < _fall_hold_until:
 		return
 	# Vida media: cada `halflife` segundos queda la mitad. Independiente del framerate y, al ser
 	# exponencial, nunca corta seco — sigue habiendo algo de slide aunque cuelgues mucho.
@@ -460,7 +460,7 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 		can_attach = state == State.SWING
 		contact_normal = wall_normal if can_attach else Vector3.ZERO
 		return
-	if World.now() < _ignore_until or _body.is_on_floor():
+	if World.real_now() < _ignore_until or _body.is_on_floor():
 		cancel()
 		return
 
@@ -481,7 +481,7 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	if not has_wall:
 		# Contacto perdido: ventana de gracia (coyote) antes de cortar, así el estado no
 		# titila en esquinas o micro-separaciones; se mantiene con la última normal conocida.
-		if is_sliding and World.now() < _grace_until:
+		if is_sliding and World.real_now() < _grace_until:
 			# El slide sigue vivo con la última normal conocida, así que el contacto visual también:
 			# si no, la pose parpadearía en cada micro-separación que la gracia existe para tapar.
 			can_attach = true
@@ -511,7 +511,7 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 
 	var was_sliding := is_sliding
 	wall_normal = normal
-	_grace_until = World.now() + _body.tuning.wall_slide_release_grace
+	_grace_until = World.real_now() + _body.tuning.wall_slide_release_grace
 	if not was_sliding:
 		# NONE → SLIDE: es el único camino de entrada al enganche. La sub-fase la siembra
 		# _begin_slide (RAMP, o FALLING directo si la llegada no dejó rumbo).
@@ -587,17 +587,17 @@ func apply_sprint_boost_entry(horizontal_velocity: Vector3) -> void:
 func request_slide() -> void:
 	if _body == null:
 		return
-	_request_until = World.now() + _body.tuning.wall_slide_request_buffer
+	_request_until = World.real_now() + _body.tuning.wall_slide_request_buffer
 
 ## True si hay un pedido vigente, SIN gastarlo. El enganche asistido lo consulta antes de mover el
 ## cuerpo: si el snap no encuentra pared, el pedido tiene que seguir vivo para el resto de su
 ## ventana — acercarse a un muro que no estaba no puede costarte el toque del botón.
 func _has_request() -> bool:
-	return World.now() < _request_until
+	return World.real_now() < _request_until
 
 ## True si hay un pedido vigente, y lo gasta.
 func _consume_request() -> bool:
-	if World.now() >= _request_until:
+	if World.real_now() >= _request_until:
 		return false
 	_request_until = -999.0
 	return true
@@ -648,7 +648,7 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		# hasta que la pausa termine. Así lo que sale después de la pausa es exactamente lo que el
 		# salto decidió, y no algo recalculado con el estado de un segundo más tarde.
 		_swing_launch_speed = _slide_speed
-		_swing_hold_until = World.now() + t.ledge_swing_jump_pause
+		_swing_hold_until = World.real_now() + t.ledge_swing_jump_pause
 		# La cámara NO se toca acá: mientras la cuerda te sostenga se queda donde estaba. El arco da
 		# vueltas, y cualquier encuadre que lo persiga gira con él; el único momento en que hay una
 		# dirección que valga la pena mostrar es al soltarse (ver `release_ledge_swing`).
@@ -665,7 +665,7 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 	if is_wall_bounce:
 		# El slide puede haberse cortado justo este frame: si sigue habiendo pared
 		# real, el salto igual es rebote hacia afuera, nunca un impulso vertical puro.
-		if World.now() < _ignore_until or _body.is_on_floor():
+		if World.real_now() < _ignore_until or _body.is_on_floor():
 			return false
 		normal = _find_wall_normal() if _body.is_on_wall() else Vector3.ZERO
 		# Enganche asistido, el mismo del slide: sin contacto real pero con la caja viendo un muro,
@@ -700,7 +700,7 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		_pending_jump = launch
 		_pending_jump_normal = normal
 		_pending_travel = travel
-		_jump_hold_until = World.now() + t_pause
+		_jump_hold_until = World.real_now() + t_pause
 		_slide_speed = 0.0
 		_fall_velocity = 0.0
 		# El golpe visual sale al APRETAR, no al despegar: es lo que hace legible la pausa — se ve
@@ -722,8 +722,8 @@ func _fire_wall_jump(launch: Vector3, normal: Vector3, spawn_vfx: bool) -> void:
 	if spawn_vfx:
 		_body.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 	# Los locks cuentan desde el DESPEGUE, no desde el botón: la pausa no se come el lock.
-	_ignore_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
-	_move_lock_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_ignore_until = World.real_now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_move_lock_until = World.real_now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_hold_jump_facing(launch)
 	cancel()
 
@@ -735,7 +735,7 @@ func _fire_wall_jump(launch: Vector3, normal: Vector3, spawn_vfx: bool) -> void:
 ## al muro, y con rumbo (Wall Bounce) recorre la pared. La vertical la pone el recorrido, así que en
 ## el wall jump sale cero sola y no hace falta un caso aparte.
 func _tick_jump_pause(horizontal_velocity: Vector3) -> Vector3:
-	if World.now() < _jump_hold_until:
+	if World.real_now() < _jump_hold_until:
 		_slide_speed = 0.0
 		_fall_velocity = 0.0
 		_body.vertical_velocity = _pending_travel.y
@@ -780,8 +780,8 @@ func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent :=
 	_body.set_momentum(direction * h_speed, true)
 	_body.vertical_velocity = v_speed
 	_body.spawn_traversal_bounce_vfx(_body.global_position - direction * 0.35, direction)
-	_ignore_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
-	_move_lock_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_ignore_until = World.real_now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_move_lock_until = World.real_now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_hold_jump_facing(direction * h_speed + Vector3.UP * v_speed)
 	cancel()
 
@@ -1034,13 +1034,13 @@ func _along_wall_velocity(normal: Vector3) -> Vector3:
 ## Durante el rebote el impulso de la pared manda: el input de movimiento queda
 ## bloqueado un instante para que aplastar hacia el muro no cancele el empuje.
 func blocks_move_input() -> bool:
-	return _body != null and World.now() < _move_lock_until and not _body.is_on_floor()
+	return _body != null and World.real_now() < _move_lock_until and not _body.is_on_floor()
 
 ## El encare lo manda el slide (o el rebote que acaba de salir de él) y NO el stick. Va aparte del
 ## rumbo (`facing_direction`) porque el estado puede mandar sin tener rumbo nuevo que dar: pegado al
 ## muro sin rapidez seguís sin poder girar con el stick — lo único que el stick hace acá es frenarte.
 func controls_facing() -> bool:
-	return _body != null and (_is_engaged or World.now() < _jump_facing_until)
+	return _body != null and (_is_engaged or World.real_now() < _jump_facing_until)
 
 ## Hacia dónde te dirigís de verdad, con su INCLINACIÓN puesta: es lo que encara el jugador mientras
 ## el slide manda. No es `_slide_direction` a secas — en la fase 2 el rumbo sigue apuntando hacia
@@ -1054,7 +1054,7 @@ func facing_direction() -> Vector3:
 		return Vector3.ZERO
 	# El rebote gana mientras dure su lock: saliste hacia ahí y hacia ahí apuntás, aunque el slide ya
 	# esté cancelado y el stick pida otra cosa.
-	if World.now() < _jump_facing_until:
+	if World.real_now() < _jump_facing_until:
 		return _jump_facing
 	if not _is_engaged:
 		return Vector3.ZERO
@@ -1076,7 +1076,7 @@ func _hold_jump_facing(launch: Vector3) -> void:
 	if launch.length_squared() < 0.0001:
 		return
 	_jump_facing = launch.normalized()
-	_jump_facing_until = World.now() + _body.tuning.wall_slide_wall_jump_lock_time
+	_jump_facing_until = World.real_now() + _body.tuning.wall_slide_wall_jump_lock_time
 
 ## Engancha el filo como EJE en vez de como destino: el slide no se corta, el rumbo pasa a girar
 ## alrededor del punto igual que una cuerda. Lo llama el Brazo cuando el L1 sobre un ledge llega
@@ -1115,7 +1115,7 @@ func _tick_ledge_swing() -> bool:
 	# SWING_PAUSE: clavado contra el muro, sin arco, sin caída y sin buscar cornisa. Va antes que todo
 	# lo demás justo por eso — durante la pausa el columpio existe pero no avanza.
 	if state == State.SWING_PAUSE:
-		if World.now() < _swing_hold_until:
+		if World.real_now() < _swing_hold_until:
 			_slide_speed = 0.0
 			_fall_velocity = 0.0
 			return false

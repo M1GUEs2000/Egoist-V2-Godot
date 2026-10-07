@@ -36,11 +36,17 @@ func _ready() -> void:
 	set_process(false)
 
 func _process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	_tick_retract(delta)
 
 ## Donde nace la cuerda: el corte del muñon, este el antebrazo pegado o volando.
 func split_point() -> Vector3:
 	return _shoulder.global_transform * _dock.origin
+
+## El brazo salio de su pose: el hombro apunta a una cuerda o el antebrazo esta afuera. Mientras sea
+## true, `PlayerArmBoneDriver` pisa el idle de los huesos con estos nodos.
+func is_driving() -> bool:
+	return top_level or _shoulder.transform != _shoulder_rest
 
 ## Esta volviendo al muñon: la cuerda la dibuja el antebrazo, no el agarre.
 func is_retracting() -> bool:

@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_tuning")
+pitch = 25.0
 center_yaw = 2.0
-distance = 13.0
-damping = 6.0
+distance = 11.0
 orthographic_size = 23.0
 yaw_speed = 194.0
 lock_zoom_min_distance = 9.0

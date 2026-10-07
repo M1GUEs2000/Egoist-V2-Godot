@@ -4,21 +4,22 @@ class_name PlayerArm extends Node
 ## AttackSequence mecanico, pero conservan el ciclo propio de hitbox remoto.
 ## Un solo boton (tap) con varios usos segun el target resuelto:
 ## - Combate: golpea al target del lock-on pasivo (lockeado si hay uno, si no el más cercano en
-##   el cono de mira — mismo target que usa PlayerLocomotion para el snap del golpe normal). Daño
+##   el cono de mira — mismo target que usa PlayerLocomotion para el snap del golpe normal). El
+##   golpe viaja: sale la cuerda con el antebrazo y conecta cuando el puño llega (ver
+##   PlayerArmGrab.start_enemy_reach). Al conectar, la cuerda trae al enemigo hacia vos, o te lleva a
+##   vos hacia el si su poise lo resiste (ver _apply_step_movement). Daño
 ##   y poise bajos; genera meter propio y bajo al conectar. Gasta una carga de una reserva de
 ##   `max_taps`: cada golpe dispara el paso de `tuning.tap_sequence` en esa posicion (pum, pum, pum).
 ##   La reserva se regenera ENTERA de una sola vez, `cooldown_duration` segundos despues de gastar
 ##   la ultima carga (ver _refresh_regen). No pega mas rapido que `tuning.tap_cadence`: mashear no
 ##   acelera, encola los taps de mas en vez de perderlos (hasta agotar max_taps).
 ## - Interaccion: si no hay enemigo, marca el objeto interactuable (fucsia, `ArmInteractable`) mas
-##   centrado dentro del MISMO cono y rango que los filos. El tap le tira la cuerda y el objeto se
+##   centrado dentro de la MISMA caja que los filos. El tap le tira la cuerda y el objeto se
 ##   activa cuando la punta llega; no gasta cargas. El cooldown lo pone el objeto, no el brazo.
-## - Ledge: si no hay enemigo ni objeto marcado, marca el borde mas centrado dentro de 3 m. Los
+## - Ledge: si no hay enemigo ni objeto marcado, marca el borde mas centrado dentro de la caja del lock-on. Los
 ##   bordes NO se colocan a mano: se detectan en la geometria del nivel (ver LedgeProbe). El tap
 ##   acerca al jugador, lo deja colgado y conserva el tether durante el recorrido.
-## - Traversal: si tampoco hay cornisa, marca el bloque de dash (verde) mas cercano en su propio
-##   cono/rango (`tuning.traversal_lock_*`) y, al tap, teletransporta al jugador encima y lo activa.
-##   No gasta tap ni entra en el cooldown de combate, pero tiene su propio cooldown corto.
+## Los bloques de traversal no tienen rama propia: son interactuables (ver TraversalBlockArmHandle).
 
 @export var tuning: ArmTuning
 
@@ -32,7 +33,6 @@ var _taps_used := 0
 ## Instante en que vuelve la reserva entera. Solo se arma cuando `_taps_used` llega a `max_taps`
 ## (la ultima carga gastada); usar 1 o 2 y parar no dispara ningun reloj (ver _refresh_regen).
 var _regen_at := -999.0
-var _traversal_cooldown_until := -999.0
 var _player: Player
 var _swing_id := 0
 
@@ -52,9 +52,9 @@ var _held_ledge: LedgeProbe
 var _held_ledge_seen_at := -999.0
 ## El interactuable que el lock-on tiene marcado, para poder apagarlo cuando deje de estarlo.
 var _marked_interactable: ArmInteractable
-## Abanico de debug del cono del lock-on. Se redibuja entero cada frame en vez de cachearse: asi
-## refleja el tuning en vivo sin tener que invalidar nada cuando movés un angulo en el inspector.
-var _lock_cone: MeshInstance3D
+## Caja de debug del lock-on. Se redibuja entera cada frame en vez de cachearse: asi refleja el
+## tuning en vivo sin tener que invalidar nada cuando movés una medida en el inspector.
+var _lock_box: MeshInstance3D
 ## Semiesfera de debug del lock-on de PARED, en azul. Es el volumen que manda mientras deslizas, con
 ## su alcance y su apertura propios (ver ArmTuning "Ledges: lock-on en pared").
 var _wall_dome: MeshInstance3D
@@ -74,6 +74,9 @@ const DOME_BOOST_EMISSION := Color(0.1, 0.7, 0.25)
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
 ## WeaponBase, asi que no hay donde mas guardar "que paso conecto" entre begin_swing y el landed.
 var _current_movement: AttackMovementProfile
+## El paso que ya se pago y espera a que la cuerda llegue al enemigo (ver _tap_enemy y
+## connect_enemy). La carga se gasta al lanzar: el golpe ya salio, aunque todavia vuele.
+var _queued_step: AttackStep
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -91,7 +94,7 @@ func _ready() -> void:
 
 ## Punto morado sobre quien recibiria el golpe/teletransporte AHORA (lock-on pasivo del Brazo):
 ## no depende de armas afuera ni de estar atacando, a diferencia del reticle de combate (ver
-## LockOn._process). Prioriza enemigo, interactuable, cornisa y finalmente bloque de dash.
+## LockOn._process). Prioriza enemigo, interactuable y finalmente cornisa.
 func _process(_delta: float) -> void:
 	_refresh_regen()
 	if _player == null:
@@ -103,7 +106,7 @@ func _process(_delta: float) -> void:
 		# Y el GIRO tampoco: el prisma y el tubo se sostienen con el boton, y soltarlo te larga con la
 		# salida que declare la pieza. El filo conserva su velocidad al soltar.
 		_player.arm_grab.release_on_input_release()
-	_update_lock_cone()
+	_update_lock_debug()
 	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
 	_flush_tap_buffer()
 	_marker.visible = false
@@ -155,11 +158,6 @@ func _process(_delta: float) -> void:
 	if ledge != null:
 		_ledge_marker.visible = true
 		_ledge_marker.global_position = ledge.marker_position(tuning)
-		return
-	var block := _nearest_dash_block()
-	if block != null:
-		_marker.visible = true
-		_marker.global_position = block.global_position + Vector3.UP * tuning.traversal_marker_height
 
 ## Golpes de combate que quedan en la reserva. Cuenta SOLO los ya gastados
 ## (`_taps_used`, que sube cuando el puño sale de verdad), NO los encolados: el HUD tiene que
@@ -179,7 +177,7 @@ func max_taps() -> int:
 ## cuando no hay margen, asi que si la recuperacion dependiera de un tap el brazo quedaria muerto
 ## para siempre al agotarse.
 func _refresh_regen() -> void:
-	if _taps_used < tuning.max_taps or World.now() < _regen_at:
+	if _taps_used < tuning.max_taps or World.real_now() < _regen_at:
 		return
 	_taps_used = 0
 	_notify_taps()
@@ -195,10 +193,17 @@ func _flush_tap_buffer() -> void:
 		return
 	if not _pending_tap:
 		return
-	if World.now() > _pending_tap_expires_at:
+	# Con la cuerda volando al enemigo el tap en cola espera a que conecte, y su vencimiento no corre:
+	# un enemigo lejano tarda mas en alcanzarse que el buffer, y el segundo golpe no tiene por que
+	# perderse por eso.
+	if _player.arm_grab.is_reaching_enemy():
+		_pending_tap_expires_at = maxf(_pending_tap_expires_at,
+				World.real_now() + tuning.tap_buffer_duration)
+		return
+	if World.real_now() > _pending_tap_expires_at:
 		_pending_tap = false
 		return
-	if World.now() < _next_tap_ready_at:
+	if World.real_now() < _next_tap_ready_at:
 		return
 	_pending_tap = false
 	var target := _resolve_target()
@@ -220,28 +225,28 @@ func setup(player: Player) -> void:
 	_hitbox.stun = tuning.stun
 	_hitbox.landed.connect(_on_hit)
 	_setup_ledge_marker()
-	_setup_lock_cone()
+	_setup_lock_box()
 	_setup_aura()
 
-## El abanico del cono del lock-on. `ImmediateMesh` porque son treinta lineas por frame y no vale la
+## Las aristas de la caja del lock-on. `ImmediateMesh` porque son doce lineas por frame y no vale la
 ## pena una malla cacheada que despues haya que rehacer cada vez que se toca un knob.
-func _setup_lock_cone() -> void:
-	_lock_cone = MeshInstance3D.new()
-	_lock_cone.name = "LockCone"
-	_lock_cone.top_level = true  # los vertices se escriben ya en coordenadas de mundo
-	_lock_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_lock_cone.mesh = ImmediateMesh.new()
+func _setup_lock_box() -> void:
+	_lock_box = MeshInstance3D.new()
+	_lock_box.name = "LockBox"
+	_lock_box.top_level = true  # los vertices se escriben ya en coordenadas de mundo
+	_lock_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lock_box.mesh = ImmediateMesh.new()
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = World.COLOR_ARM_INTERACT
 	material.emission_enabled = true
 	material.emission = World.COLOR_ARM_INTERACT_EMISSION
-	# Se ve a traves del mundo a proposito: es una ayuda para tunear, y un cono que se esconde detras
+	# Se ve a traves del mundo a proposito: es una ayuda para tunear, y una caja que se esconde detras
 	# de la pared que estas midiendo no sirve para lo unico que se dibuja.
 	material.no_depth_test = true
-	_lock_cone.material_override = material
-	_lock_cone.visible = false
-	add_child(_lock_cone)
+	_lock_box.material_override = material
+	_lock_box.visible = false
+	add_child(_lock_box)
 
 	# La semiesfera de pared va en su propia malla y su propio color: son dos volumenes distintos, con
 	# knobs distintos, y se prenden por separado. Compartir la malla obligaria a redibujar los dos
@@ -263,71 +268,50 @@ func _setup_lock_cone() -> void:
 
 ## Redibuja los dos volumenes del lock-on. Cada uno sale de los MISMOS knobs que usa la seleccion,
 ## asi que lo dibujado es literalmente lo que se mide — si un volumen miente, es un bug del dibujo.
-func _update_lock_cone() -> void:
-	var on_wall := _player.wall_slide.is_sliding
-	_draw_lock_cone(on_wall)
+func _update_lock_debug() -> void:
+	_draw_lock_box()
 	_draw_wall_dome()
 
-## El cono de siempre. Deslizando sigue dibujandose (con su interruptor prendido) porque los
-## INTERACTUABLES lo siguen usando pase lo que pase; los filos, en cambio, ahi pasan a la semiesfera.
-## Por eso en pared se dibuja contra el forward horizontal, que es como los interactuables miden, y
-## fuera de ella contra la mira, que es lo que mide el scan de filos.
-func _draw_lock_cone(on_wall: bool) -> void:
-	if _lock_cone == null:
+## La caja del lock-on: sus doce aristas, plantadas en los pies y giradas con el frente del cuerpo.
+## Se dibuja tambien deslizando (con su interruptor prendido) para poder tunearla en cualquier lado,
+## pero ahi no mide nada: en la pared filos e interactuables pasan a la semiesfera.
+func _draw_lock_box() -> void:
+	if _lock_box == null:
 		return
-	_lock_cone.visible = tuning.debug_lock_cone
-	if not tuning.debug_lock_cone:
+	_lock_box.visible = tuning.debug_lock_box
+	if not tuning.debug_lock_box:
 		return
-	var forward := _player.forward() if on_wall else _player.aim_forward()
-	if forward.length_squared() < 0.0001:
+	# El MISMO frente y el MISMO marco que usa la seleccion (ver LedgeProbe.lock_box_forward).
+	var forward := LedgeProbe.lock_box_forward(_player)
+	if forward == Vector3.ZERO:
 		return
-	forward = forward.normalized()
 	# Los vertices se escriben en coordenadas de MUNDO, asi que el nodo tiene que estar clavado en el
 	# origen. Se reafirma cada frame y no una vez al crearlo: PlayerArm es un Node pelado y el
 	# transform de un hijo Node3D suyo no siempre esta resuelto todavia cuando corre `_ready`.
-	_lock_cone.global_position = Vector3.ZERO
-	var mesh := _lock_cone.mesh as ImmediateMesh
+	_lock_box.global_position = Vector3.ZERO
+	var mesh := _lock_box.mesh as ImmediateMesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var origin := _tether_origin()
-	var reach := tuning.ledge_lock_max_range
-	var half := deg_to_rad(tuning.ledge_lock_half_angle)
-	# El MISMO marco que arma el scan (ver LedgeProbe.scan): `side` es el eje lateral del cono y
-	# `up_axis` su vertical. Todo se dibuja contra ellos y no contra Vector3.UP, para que el cono se
-	# incline entero con la mira en vez de deformarse.
-	var side := forward.cross(Vector3.UP)
-	if side.length_squared() < 0.0001:
-		return
-	side = side.normalized()
-	var up_axis := side.cross(forward).normalized()
-	var left := forward.rotated(up_axis, half)
-	var right := forward.rotated(up_axis, -half)
-
-	# A LO ANCHO: los dos bordes del cono y el arco del alcance que los cierra.
-	_add_segment(mesh, origin, origin + left * reach)
-	_add_segment(mesh, origin, origin + right * reach)
-	_add_arc(mesh, origin, right, up_axis, tuning.ledge_lock_half_angle * 2.0, reach)
-
-	# A LO ALTO: los interactuables NO tienen cono vertical, asi que lo que los limita arriba y abajo
-	# es la esfera del alcance y nada mas. Se dibujan los meridianos de los bordes y del centro para
-	# que eso se vea: el volumen es una cuña que sube y baja hasta el rango, no una tajada plana.
-	_add_meridian(mesh, origin, left, up_axis, reach)
-	_add_meridian(mesh, origin, forward, up_axis, reach)
-	_add_meridian(mesh, origin, right, up_axis, reach)
-
-	# Y las dos rectas del cono VERTICAL, que es el limite que si tienen los filos. Entre ellas vale
-	# para todo; por fuera, solo para interactuables.
-	var vertical := deg_to_rad(tuning.ledge_lock_vertical_half_angle)
-	_add_segment(mesh, origin, origin + forward.rotated(side, vertical) * reach)
-	_add_segment(mesh, origin, origin + forward.rotated(side, -vertical) * reach)
+	var right := forward.cross(Vector3.UP) * (tuning.ledge_lock_box_width * 0.5)
+	var ahead := forward * tuning.ledge_lock_box_length
+	var base := _player.global_position + Vector3.UP * tuning.ledge_lock_box_bottom
+	var up := Vector3.UP * tuning.ledge_lock_box_height
+	# Las cuatro esquinas de la base, en orden alrededor del rectangulo.
+	var corners: Array[Vector3] = [base - right, base + right, base + right + ahead, base - right + ahead]
+	for index in range(4):
+		var corner := corners[index]
+		var next := corners[(index + 1) % 4]
+		_add_segment(mesh, corner, next)  # base
+		_add_segment(mesh, corner + up, next + up)  # techo
+		_add_segment(mesh, corner, corner + up)  # arista vertical
 	mesh.surface_end()
 
 ## La semiesfera del lock-on de pared. Se dibuja SIEMPRE que el interruptor este prendido, tambien
 ## fuera del slide: es el unico modo de tunear su alcance y sus aperturas sin tener que estar pegado
 ## a un muro. Ojo entonces con lo que muestra — el volumen solo MIDE deslizando; en el piso o en el
-## aire los filos siguen saliendo del cono normal.
+## aire los filos siguen saliendo de la caja.
 ##
-## Se dibuja igual de simple que el cono: las DOS aperturas que se miden y nada mas. La de a lo
+## Se dibuja simple: las DOS aperturas que se miden y nada mas. La de a lo
 ## ancho como un abanico alrededor de la vertical de la mira, la de a lo alto como otro abanico de
 ## costado. Con las dos en 90 los dos abanicos son medios circulos y entre ellos queda la semiesfera.
 func _draw_wall_dome() -> void:
@@ -388,18 +372,6 @@ func _add_arc(mesh: ImmediateMesh, origin: Vector3, start: Vector3, axis: Vector
 		var point := origin + start.rotated(axis, angle) * radius
 		_add_segment(mesh, previous, point)
 		previous = point
-
-## Medio circulo vertical en la direccion `dir`: de un polo al otro, mostrando cuanto sube y cuanto
-## baja el alcance en ese rumbo.
-func _add_meridian(mesh: ImmediateMesh, origin: Vector3, dir: Vector3, up_axis: Vector3,
-		radius: float) -> void:
-	# El eje sale de la VERTICAL DEL CONO y no de Vector3.UP: con la mira inclinada el meridiano
-	# tiene que acompañarla, o el dibujo deja de coincidir con el volumen que se mide.
-	var axis := dir.cross(up_axis)
-	if axis.length_squared() < 0.0001:
-		return
-	_add_arc(mesh, origin, dir.rotated(axis.normalized(), -PI * 0.5), axis.normalized(), 180.0,
-			radius)
 
 ## Circulo procedural exclusivo del ledge. Base y highlight viven en un solo quad billboard para
 ## que siga legible desde la camara isometrica sin sumar texturas, luces ni varias transparencias.
@@ -470,9 +442,9 @@ func _set_ready_motes(marked: ArmInteractable) -> void:
 	_ready_vfx_for = id
 	if marked == null or not tuning.ready_vfx_enabled or tuning.ready_vfx_scene == null:
 		return
-	if World.now() < _ready_vfx_ready_at:
+	if World.real_now() < _ready_vfx_ready_at:
 		return  # otro objeto se anuncio recien; este se pierde el suyo (no se encola)
-	_ready_vfx_ready_at = World.now() + tuning.ready_vfx_cooldown
+	_ready_vfx_ready_at = World.real_now() + tuning.ready_vfx_cooldown
 	# Cuelga del OBJETO para que un interruptor montado sobre una plataforma movil se lo lleve.
 	VfxInjector.spawn_impact_recolored(tuning.ready_vfx_scene, marked, marked.activation_point(),
 			tuning.ready_vfx_scale, World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION,
@@ -510,11 +482,12 @@ func _try_tap() -> void:
 		var reserved := 1 if _pending_tap else 0
 		if _taps_used + reserved >= tuning.max_taps:
 			return  # reserva agotada (o comprometida por la cola): el apreton se pierde
-		if not _pending_tap and World.now() >= _next_tap_ready_at:
+		if not _pending_tap and World.real_now() >= _next_tap_ready_at \
+				and not _player.arm_grab.is_reaching_enemy():
 			_fire_tap(target)
 		elif not _pending_tap:
 			_pending_tap = true
-			_pending_tap_expires_at = World.now() + tuning.tap_buffer_duration
+			_pending_tap_expires_at = World.real_now() + tuning.tap_buffer_duration
 		return
 	var interactable := _nearest_interactable()
 	if interactable != null:
@@ -530,14 +503,10 @@ func _try_tap() -> void:
 		ledge = _nearest_ledge()
 	if ledge != null:
 		_grab_ledge(ledge)
-		return
-	var block := _nearest_dash_block()
-	if block != null:
-		_teleport_and_activate(block)
-	# sin enemigo, objeto ni bloque marcado: apreton gratis, no gasta carga
+	# sin enemigo, objeto ni cornisa marcados: apreton gratis, no gasta carga
 
 func _fire_tap(target: EnemyBase) -> void:
-	_next_tap_ready_at = World.now() + tuning.tap_cadence
+	_next_tap_ready_at = World.real_now() + tuning.tap_cadence
 	_tap_enemy(target)
 
 func _tap_enemy(target: EnemyBase) -> void:
@@ -554,16 +523,32 @@ func _tap_enemy(target: EnemyBase) -> void:
 	if _taps_used >= tuning.max_taps:
 		# Se acaba de gastar la ULTIMA carga: recien ahi arranca el reloj de regeneracion (ver
 		# _refresh_regen). Gastar la 1ra o la 2da no lo arma.
-		_regen_at = World.now() + tuning.cooldown_duration
+		_regen_at = World.real_now() + tuning.cooldown_duration
 	_notify_taps()
 
+	# El golpe no aparece encima del enemigo: sale la cuerda y el paso corre cuando el puño llega.
+	_queued_step = step
+	_player.arm_grab.start_enemy_reach(target)
+
+## El puño llego al enemigo (lo llama PlayerArmGrab.tick_reach): recien ahora corre el paso que se
+## pago al lanzar.
+func connect_enemy(target: EnemyBase) -> void:
+	var step := _queued_step
+	_queued_step = null
+	if step == null or tuning.tap_sequence == null:
+		return
 	_swing_id += 1
-	_run_tap_step(target, sequence, step, _swing_id)
+	_run_tap_step(target, step, _swing_id)
+
+## Cuanto queda abierto el hitbox de un golpe (`AttackSequence.step_time`).
+func hit_window() -> float:
+	var sequence := tuning.tap_sequence
+	return sequence.step_time if sequence != null and sequence.step_time > 0.0 else 0.1
 
 ## Un golpe = un paso de `tap_sequence`, sin repeat: cada press dispara UN paso (elegido por
 ## posicion en la reserva, ver _tap_enemy), no una vuelta completa como antes. Abre el hitbox
 ## sobre el target, espera su ventana y lo cierra solo si no empezo un tap nuevo mientras tanto.
-func _run_tap_step(target: EnemyBase, sequence: AttackSequence, step: AttackStep, id: int) -> void:
+func _run_tap_step(target: EnemyBase, step: AttackStep, id: int) -> void:
 	if not is_instance_valid(target):
 		return
 	var profile: StunSettings = step.stun if step.stun != null else tuning.stun
@@ -573,77 +558,58 @@ func _run_tap_step(target: EnemyBase, sequence: AttackSequence, step: AttackStep
 	_current_movement = step.movement
 	_hitbox.global_position = target.global_position
 	_hitbox.begin_swing()
-	var duration: float = sequence.step_time if sequence.step_time > 0.0 else 0.1
-	await get_tree().create_timer(maxf(0.01, duration)).timeout
+	var duration := hit_window()
+	await get_tree().create_timer(maxf(0.01, duration), true, false, true).timeout
 	if id != _swing_id:
 		return
 	_hitbox.end_swing()
 
-## Empuja al jugador hacia el bloque de dash marcado (dash forzado, ver PlayerDash.force_dash,
-## a lo largo de `tuning.teleport_duration` segundos) y lo activa al llegar (mismo efecto que
-## golpearlo). No gasta taps ni entra en el cooldown de combate (es traversal, no combate), pero
-## tiene su propio cooldown corto (`tuning.traversal_cooldown_duration`) para no encadenar
-## bloques verdes uno atras de otro.
-func _teleport_and_activate(block: TraversalBlock) -> void:
-	if World.now() < _traversal_cooldown_until:
-		return  # en cooldown: el apreton no hace nada
-	_traversal_cooldown_until = World.now() + tuning.traversal_cooldown_duration
-	var landing := block.global_position + Vector3.UP * tuning.teleport_height_offset
-	var to_landing := landing - _player.global_position
-	if to_landing.length_squared() > 0.0001:
-		_player.force_dash(to_landing.normalized(), to_landing.length(), tuning.teleport_duration)
-	else:
-		_player.global_position = landing
-	await get_tree().create_timer(maxf(0.01, tuning.teleport_duration)).timeout
-	if is_instance_valid(block):  # el bloque puede morir durante el viaje
-		block.activate(_player)
-
-## Interactuable marcado por el LOCK-ON del brazo: el mismo cono y el mismo rango que los filos
-## (`ledge_lock_*`), y gana el mas centrado. Antes cada objeto traia su propia esfera y se usaba
-## mires donde mires; ahora hay que apuntarle, y por eso un objeto puede quedar detras tuyo sin
-## responder aunque lo tengas al lado.
+## Interactuable marcado por el LOCK-ON del brazo: el mismo volumen que los filos (la caja
+## `ledge_lock_box_*`, o la semiesfera deslizando), y gana el mas centrado. Antes cada objeto traia
+## su propia esfera y se usaba mires donde mires; ahora hay que apuntarle, y por eso un objeto puede
+## quedar detras tuyo sin responder aunque lo tengas al lado.
 ##
 ## No hay excepciones: la esquina tambien pasa por aca. Sus cajas de entrada siguen existiendo, pero
 ## deciden por que LADO la recorres (ver ArmCurvePrism._entry_side), no si la alcanzas.
 func _nearest_interactable() -> ArmInteractable:
 	var from := _tether_origin()
-	var forward := _player.forward()
-	forward.y = 0.0
-	if forward.length_squared() < 0.0001:
+	var forward := LedgeProbe.lock_box_forward(_player)
+	if forward == Vector3.ZERO:
 		return null
-	forward = forward.normalized()
 	# Deslizando manda el volumen de PARED, igual que con los filos: su alcance y su apertura. Pegado
-	# al muro el brazo llega distinto, y dejar los objetos con el cono de a pie hacia que un agarre
+	# al muro el brazo llega distinto, y dejar los objetos con la caja de a pie hacia que un agarre
 	# que la camara ya te esta mostrando no respondiera hasta tenerlo a tres metros.
 	#
-	# La apertura VERTICAL no entra: los objetos siguen sin cono vertical (ver abajo). Y el angulo se
-	# mide en planta, asi que la mira inclinada da la misma sombra que el forward.
+	# La apertura VERTICAL no entra: en la pared los objetos no tienen cono vertical (ver abajo). Y el
+	# angulo se mide en planta, asi que la mira inclinada da la misma sombra que el forward.
 	var on_wall := _player.wall_slide.is_sliding
-	var reach: float = tuning.wall_ledge_lock_max_range if on_wall else tuning.ledge_lock_max_range
 	# Con el muro empujando el volumen se estira, igual que para los filos.
-	reach *= tuning.wall_boost_scale(_player.wall_slide.is_boosted)
-	var half_angle: float = tuning.wall_ledge_lock_half_angle if on_wall \
-			else tuning.ledge_lock_half_angle
+	var reach: float = tuning.wall_ledge_lock_max_range \
+			* tuning.wall_boost_scale(_player.wall_slide.is_boosted)
+	var feet := _player.global_position
 	var best: ArmInteractable = null
 	var best_angle := INF
 	for node in get_tree().get_nodes_in_group("arm_interactable"):
 		var interactable := node as ArmInteractable
 		if interactable == null or not interactable.can_interact():
 			continue
-		# Alcanza con TOPARLO: el cono se mide contra la CAJA del cuerpo y no contra un punto suyo, asi
-		# que un objeto se prende apenas el borde del cono lo roza. Midiendo el punto habia que
+		# Alcanza con TOPARLO: el volumen se mide contra la CAJA del cuerpo y no contra un punto suyo,
+		# asi que un objeto se prende apenas el borde del volumen lo roza. Midiendo el punto habia que
 		# cubrirlo entero para que respondiera, que no es lo que se ve.
-		#
-		# Y sin cono vertical, a diferencia de los filos: un interruptor a tus pies queda a 80 grados
-		# por debajo del hombro aunque lo tengas tocando, asi que el cono vertical lo descartaba justo
-		# cuando estabas encima. Para un objeto "esta hacia donde miro" es una pregunta horizontal; el
-		# rango 3D ya se encarga de lo que esta demasiado arriba o abajo.
 		var bounds: AABB = interactable.world_bounds()
-		var closest: Vector3 = interactable.closest_bounds_point(from)
-		if from.distance_to(closest) > reach:
-			continue  # ni el punto mas cercano del cuerpo llega
+		if on_wall:
+			# Sin cono vertical: un interruptor a tus pies queda a 80 grados por debajo del hombro
+			# aunque lo tengas tocando. Para un objeto "esta hacia donde miro" es una pregunta
+			# horizontal; el rango 3D ya se encarga de lo que esta demasiado arriba o abajo.
+			var closest: Vector3 = interactable.closest_bounds_point(from)
+			if from.distance_to(closest) > reach:
+				continue  # ni el punto mas cercano del cuerpo llega
+		elif not LedgeProbe.lock_box_touches(bounds, feet, forward, tuning):
+			continue
 		var angle := _bounds_aim_angle(bounds, from, forward)
-		if angle > half_angle or angle >= best_angle:
+		if on_wall and angle > tuning.wall_ledge_lock_half_angle:
+			continue
+		if angle >= best_angle:
 			continue
 		best = interactable
 		best_angle = angle
@@ -663,14 +629,15 @@ func _nearest_interactable() -> ArmInteractable:
 		return null
 	return best
 
-## El angulo horizontal MINIMO desde `from` hasta la caja: lo que hay que mirar para decir si el cono
-## la TOCA. Cero significa que la mira la atraviesa.
+## El angulo horizontal MINIMO desde `from` hasta la caja: lo que hay que mirar para decir si el
+## volumen de pared la TOCA, y con lo que se elige la mas centrada. Cero significa que la mira la
+## atraviesa.
 ##
 ## La caja en planta es convexa, asi que desde afuera abarca un ARCO, y ese arco lo definen sus
 ## esquinas. Por eso se resuelve por intervalo y no probando puntos sueltos: probar las esquinas y
 ## quedarse con la menor da de mas cuando la mira entra por el MEDIO de un lado — ahi ninguna esquina
 ## esta alineada, el minimo verdadero es cero y el muestreo devolvia el angulo a la esquina mas
-## proxima. Una barra larga cruzada delante tuyo caia justo en ese caso: el cono la tocaba y no se
+## proxima. Una barra larga cruzada delante tuyo caia justo en ese caso: el volumen la tocaba y no se
 ## ofrecia hasta que la tenias bastante mas adentro.
 static func _bounds_aim_angle(bounds: AABB, from: Vector3, forward: Vector3) -> float:
 	var flat_from := Vector2(from.x, from.z)
@@ -764,9 +731,9 @@ func connect_ledge(ledge: LedgeProbe) -> void:
 		_player.arm_grab.grab_ledge(ledge)
 	_spawn_hit_vfx_at(ledge.collider, ledge.anchor)
 
-## Borde mas centrado hacia donde mira el jugador, dentro del rango 3D. NO hay nodos colocados a
+## Borde mas centrado hacia donde mira el jugador, dentro del volumen del lock-on. NO hay nodos colocados a
 ## mano: `LedgeProbe` lee la geometria del nivel, asi que cualquier filo del mundo es agarrable sin
-## que nadie lo declare. El rango y el cono siguen siendo del Brazo (`ledge_lock_*`).
+## que nadie lo declare. El volumen sigue siendo del Brazo (`ledge_lock_box_*`).
 ##
 ## Con histeresis: si el barrido nuevo cae a menos de `ledge_lock_hold_distance` del filo que ya
 ## estaba marcado, se devuelve el VIEJO. El marcador y el agarre no se corren hasta que el punto de
@@ -775,44 +742,16 @@ func connect_ledge(ledge: LedgeProbe) -> void:
 func _nearest_ledge() -> LedgeProbe:
 	var fresh := LedgeProbe.scan(_player, tuning)
 	if fresh == null:
-		if _held_ledge != null and World.now() - _held_ledge_seen_at <= tuning.ledge_lock_grace_duration:
+		if _held_ledge != null and World.real_now() - _held_ledge_seen_at <= tuning.ledge_lock_grace_duration:
 			return _held_ledge
 		_held_ledge = null
 		return null
-	_held_ledge_seen_at = World.now()
+	_held_ledge_seen_at = World.real_now()
 	if _held_ledge != null \
 			and fresh.anchor.distance_to(_held_ledge.anchor) <= tuning.ledge_lock_hold_distance:
 		return _held_ledge
 	_held_ledge = fresh
 	return fresh
-
-## Bloque de dash (verde) más cercano dentro del cono/rango propio del brazo para traversal
-## (`tuning.traversal_lock_*`, separado del rango de combate para no atarlos entre sí).
-## Solo candidatos: `TraversalBlock` con `enable_dash` (se registran en el grupo al nacer).
-func _nearest_dash_block() -> TraversalBlock:
-	var dir := _player.forward()
-	var best: TraversalBlock = null
-	var best_dist := INF
-	for node in get_tree().get_nodes_in_group("arm_dash_target"):
-		var block := node as TraversalBlock
-		if block == null:
-			continue
-		var to := block.global_position - _player.global_position
-		var horiz := to
-		horiz.y = 0.0
-		var horiz_dist := horiz.length()
-		if horiz_dist < 0.01 or horiz_dist > tuning.traversal_lock_max_range:
-			continue
-		if rad_to_deg(dir.angle_to(horiz)) > tuning.traversal_lock_half_angle:
-			continue
-		var vertical_angle := rad_to_deg(atan2(to.y, horiz_dist))
-		if absf(vertical_angle) > tuning.traversal_lock_vertical_half_angle:
-			continue
-		var dist := to.length()
-		if dist < best_dist:
-			best_dist = dist
-			best = block
-	return best
 
 ## Mismo target que el snap del golpe normal sin lock (ver PlayerLocomotion): lockeado si hay
 ## uno, si no el enemigo mas centrado en el cono de mira.
@@ -821,8 +760,9 @@ func _resolve_target() -> EnemyBase:
 		return _player.lock_on.current_target
 	return _player.lock_on.nearest_in_cone(_player.forward())
 
-func _on_hit(hurtbox: Hurtbox, _died: bool) -> void:
-	_apply_step_movement(hurtbox)
+func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
+	if not died:
+		_apply_step_movement(hurtbox)
 	if _player.meter != null:
 		_player.meter.gain_bars(tuning.meter_gain_on_hit)
 	# El Brazo es UN gesto para la variedad: no se desglosa por golpe como los kinds de un arma.
@@ -830,39 +770,42 @@ func _on_hit(hurtbox: Hurtbox, _died: bool) -> void:
 		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
 
-## El Brazo no tiene un Floater universal propio: el hang de cada golpe sale de
-## `step.movement.player_travel.float_duration` / `enemy_travel.float_duration`, igual que en la
-## Espada (ver AttackMovementProfile). Un Mover con distance 0 corre un frame y detona su Floater
-## al terminar (ver Mover._finish), asi que "colgar sin viajar" es simplemente distance = 0.
+## El Brazo es una cuerda que TIRA: al conectar sale volando UNO de los dos cuerpos hacia el otro,
+## nunca los dos, y siempre con las mecanicas del Push (arco balistico, humo, botes, slide).
+## - El enemigo, si su poise lo deja (en el aire, stuneado, o el golpe se lo quebro): recibe
+##   `movement.enemy_push` apuntado HACIA VOS. Es el mismo `EnemyBase.push` de la Espada, solo que
+##   con la direccion dada vuelta.
+## - Vos, si el enemigo lo resiste (en el piso y con poise entero): el Pusher del Player
+##   (`movement.player_travel.pusher`) te lanza hacia el.
+## Los momentos `enemy_push_at` / `player_travel.pusher_at` se leen sobre la ventana del golpe
+## (`hit_window`), igual que en un arma sobre su swing. Mientras tanto el flote de la cuerda (ver
+## PlayerArmGrab.start_enemy_reach) te sostiene si estas en el aire.
 func _apply_step_movement(hurtbox: Hurtbox) -> void:
-	if _current_movement == null:
+	var movement := _current_movement
+	if movement == null or hurtbox == null:
 		return
-	var player_travel := _resolve_mover(_current_movement.player_travel)
-	if player_travel != null:
-		_player.request_mover(player_travel)
-
-	var enemy_travel := _resolve_mover(_current_movement.enemy_travel)
-	if enemy_travel == null:
+	var enemy := hurtbox.owner_node as EnemyBase
+	if enemy == null:
 		return
-	var target: Node = hurtbox.owner_node
-	if target is EnemyBase:
-		(target as EnemyBase).request_mover(enemy_travel)
-	elif target.has_method("request_mover"):
-		target.call("request_mover", enemy_travel)
+	if enemy.can_accept_vertical_control():
+		if enemy.is_ragdolling() or movement.enemy_push == null:
+			return  # un cuerpo en ragdoll no se empuja (ver EnemyBase.push), y nadie mas viaja
+		await _wait_hit_fraction(movement.enemy_push_at)
+		if is_instance_valid(enemy):
+			enemy.push(_player.global_position - enemy.global_position, movement.enemy_push)
+		return
+	var travel := movement.player_travel
+	if travel == null or travel.pusher == null:
+		return
+	await _wait_hit_fraction(travel.pusher_at)
+	if is_instance_valid(enemy):
+		_player.request_pusher(travel.pusher, enemy.global_position - _player.global_position)
 
-## Clona el MoverSettings y resuelve la direccion contra el facing del Player (ver
-## MoverSettings.Direction: FORWARD/BACK SIEMPRE se leen contra "tu adelante", tambien para el
-## Enemy). Sin RT: el Brazo todavia no tiene variante con meter, asi que no hay bonos que aplicar
-## (a diferencia de AttackMovement._resolve_mover, que si los tiene).
-func _resolve_mover(settings: MoverSettings) -> MoverSettings:
-	if settings == null:
-		return null
-	var aimed := settings.direction_vector(_player.forward())
-	if aimed.length_squared() < 0.0001:
-		return null
-	var resolved := settings.duplicate() as MoverSettings
-	resolved.aimed_direction = aimed
-	return resolved
+## Espera `fraction` de la ventana del golpe. 0 = en el acto, sin pasar por un timer.
+func _wait_hit_fraction(fraction: float) -> void:
+	var delay := hit_window() * maxf(0.0, fraction)
+	if delay > 0.0:
+		await get_tree().create_timer(delay, true, false, true).timeout
 
 ## One-shot clavado en el punto de impacto. Con `hit_vfx_scene` es el zarpazo propio del Brazo, que
 ## cuelga del ENEMIGO (lo acompana si el golpe lo mueve) y se ubica contra la caja de sus meshes

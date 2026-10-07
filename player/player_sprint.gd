@@ -64,7 +64,7 @@ func tick(delta: float) -> void:
 		return
 	var t := _body.tuning
 	var previous := level
-	if World.now() < _boost_until:
+	if World.real_now() < _boost_until:
 		level = 1.0
 	elif _boost_until > -INF:
 		# El bloque promete una ventana exacta y gratuita: al vencer no entra al decay cobrado del
@@ -78,7 +78,7 @@ func tick(delta: float) -> void:
 	# El sprint se cobra mientras este encendido, no solo mientras lo cargues: el tramo de decay
 	# todavia te esta dando bono, asi que todavia paga. El costo es fraccion del meter completo,
 	# asi que subir las barras maximas no abarata la carrera.
-	if level > 0.0 and World.now() >= _boost_until and _body.meter != null:
+	if level > 0.0 and World.real_now() >= _boost_until and _body.meter != null:
 		var drain := t.sprint_meter_drain_per_second * float(_body.meter.bars()) * delta
 		_body.meter.gain_bars(-drain)
 	if not is_equal_approx(level, previous):
@@ -91,7 +91,7 @@ func tick(delta: float) -> void:
 func update_after_move() -> bool:
 	if _body == null:
 		return false
-	var now := World.now()
+	var now := World.real_now()
 	for key: String in _boost_contact_times.keys():
 		if now >= float(_boost_contact_times[key]) + BOOST_CONTACT_RELEASE_GRACE:
 			_boost_contact_times.erase(key)
@@ -130,7 +130,7 @@ func update_after_move() -> bool:
 func activate_boost(duration: float) -> void:
 	if duration <= 0.0:
 		return
-	_boost_until = maxf(_boost_until, World.now() + duration)
+	_boost_until = maxf(_boost_until, World.real_now() + duration)
 	if level < 1.0:
 		level = 1.0
 		level_changed.emit(level)
@@ -138,7 +138,7 @@ func activate_boost(duration: float) -> void:
 ## Distingue el boost gratuito del bloque del sprint manual. El feedback específico de pared usa
 ## esta fuente, no el nivel genérico, para no encenderse en cualquier wall slide.
 func is_block_boost_active() -> bool:
-	return World.now() < _boost_until
+	return World.real_now() < _boost_until
 
 ## Energia visual restante del bloque. Mientras hay contacto `activate_boost` mantiene la ventana
 ## llena; al separarse baja linealmente durante la duracion declarada en PlayerTuning. Al tocar
@@ -147,7 +147,7 @@ func block_boost_remaining_ratio() -> float:
 	if _body == null or not is_block_boost_active():
 		return 0.0
 	var duration := maxf(0.001, _body.tuning.sprint_block_boost_duration)
-	return clampf((_boost_until - World.now()) / duration, 0.0, 1.0)
+	return clampf((_boost_until - World.real_now()) / duration, 0.0, 1.0)
 
 ## Multiplicador del canal para el nivel actual: 1.0 sin sprint, 1 + bono a sprint pleno.
 func scale(channel: StringName) -> float:

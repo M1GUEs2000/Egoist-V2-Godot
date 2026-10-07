@@ -4,8 +4,8 @@ class_name ArmInteractable extends Node3D
 ## teletransporta al jugador ni lo empuja — el brazo tira la cuerda y el objeto se activa cuando la
 ## punta llega.
 ##
-## EL ALCANCE NO ES SUYO: lo pone el lock-on del Brazo, el mismo cono y rango que los filos
-## (`ledge_lock_*`), y lo resuelve `PlayerArm._nearest_interactable`. El objeto solo dice si esta
+## EL ALCANCE NO ES SUYO: lo pone el lock-on del Brazo, el mismo volumen que los filos
+## (`ledge_lock_box_*`), y lo resuelve `PlayerArm._nearest_interactable`. El objeto solo dice si esta
 ## disponible —visible y sin cooldown—; donde y hacia donde hay que estar para usarlo es del brazo.
 ## Antes cada instancia declaraba su propia esfera de 1 a 20 m y por eso se usaba mires donde mires;
 ## ahora hay que apuntarle, y un interactuable siempre le gana al filo que tenga detras.
@@ -39,8 +39,8 @@ signal interacted(by: Node)
 @export_group("Presentacion")
 ## Energia de emision del cuerpo SIN estar marcado por el brazo.
 @export var glow_min_energy := 0.6
-## Energia de emision del cuerpo MARCADO. Ya no interpola por distancia: con el alcance puesto en un
-## cono, estar cerca no quiere decir nada — lo que hay que leer es "el brazo esta apuntando a esto".
+## Energia de emision del cuerpo MARCADO. Ya no interpola por distancia: con el alcance puesto en una
+## caja, estar cerca no quiere decir nada — lo que hay que leer es "el brazo esta apuntando a esto".
 @export var glow_max_energy := 3.5
 ## Pico de emision del fogonazo al usarse, y cuanto tarda en volver al brillo normal.
 @export var flash_energy := 9.0
@@ -81,11 +81,11 @@ func marker_position(from: Vector3) -> Vector3:
 	return closest_bounds_point(from) + marker_offset
 
 ## La caja del cuerpo, en coordenadas de mundo. Es la FORMA que el lock-on mide para saber si el
-## cono lo toca (ver PlayerArm._nearest_interactable) y de la que sale el punto del circulo.
+## lock-on lo toca (ver PlayerArm._nearest_interactable) y de la que sale el punto del circulo.
 ##
 ## Se devuelve la caja y no un radio: una esfera envolvente exagera muchisimo en una pieza larga
 ## —la semidiagonal de una barra no tiene nada que ver con su grosor— y esas se ofrecian bastante
-## antes de que el cono las rozara.
+## antes de que el volumen las rozara.
 func world_bounds() -> AABB:
 	if _body == null:
 		return AABB(global_position, Vector3.ZERO)
@@ -155,7 +155,7 @@ func _setup_light() -> void:
 	add_child(_light)
 
 ## El objeto se enciende cuando el brazo lo tiene MARCADO y se apaga del todo en cooldown, igual que
-## el bloque de traversal. Antes era un gradiente por cercania; con el alcance en un cono la
+## el bloque de traversal. Antes era un gradiente por cercania; con el alcance en un volumen la
 ## distancia dejo de significar nada, y lo unico que vale la pena leer es si te responde o no.
 func _update_glow() -> void:
 	var in_cooldown := World.now() < _cooldown_until

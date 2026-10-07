@@ -2,7 +2,7 @@
 class_name ArmLedge extends Node3D
 ## Tramo de borde agarrable por el Brazo. El eje X local define el recorrido y -Z local apunta
 ## hacia afuera de la pared. El nodo solo describe geometria semantica: PlayerArm decide si esta
-## dentro del cono/rango y PlayerArmGrab gobierna el movimiento.
+## dentro del lock-on y PlayerArmGrab gobierna el movimiento.
 
 ## Largo util del recorrido, en metros del mundo.
 @export_range(0.5, 30.0, 0.1) var ledge_length := 4.0:

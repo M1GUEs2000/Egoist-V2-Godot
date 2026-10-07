@@ -44,6 +44,11 @@ class_name AttackSequence extends Resource
 ## toque", que es un caso legitimo y distinto.
 @export var auto_chain := false
 
+## El recorrido del gesto persigue al objetivo (hard primero, soft como asistencia) capturado al
+## dispararlo: encara hacia el antes de salir y lo va corrigiendo en 3D mientras viaja. Apagado sale
+## recto hacia donde mira el Player. Hoy lo lee el X cargado aereo de la Espada.
+@export var tracking := false
+
 ## Segundos de recovery al terminar el ultimo paso, durante los cuales no arranca otra secuencia.
 ## -1 = usa WeaponTuning.combo_recovery, que es el recovery del combo del arma. Existe para que un
 ## gesto pueda tener el suyo: un cargado de compromiso suele querer pagar mas que un combo, y un

@@ -26,7 +26,7 @@
 [ext_resource type="Resource" uid="uid://ci25uuosadjik" path="res://data/weapons/sword/attacks/sword_tap_forward_y_ground.tres" id="22_reo43"]
 [ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="23_sweet_vfx"]
 [ext_resource type="Resource" uid="uid://creocl3rimlpx" path="res://data/weapons/sword/attacks/sword_ground_charged_x.tres" id="24_ground_cx"]
-[ext_resource type="Resource" uid="uid://dx7401uyi3e6u" path="res://data/weapons/sword/attacks/sword_air_charged_x_follow.tres" id="25_cx_follow"]
+[ext_resource type="Resource" uid="uid://c8ky45d2v5pg7" path="res://data/weapons/sword/attacks/sword_air_charged_x_sweet.tres" id="26_cx_sweet"]
 
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
@@ -36,14 +36,6 @@ duration = 0.2
 script = ExtResource("5_floater")
 duration = 0.2
 fall_scale = 0.1
-
-[sub_resource type="Resource" id="Resource_charged_x_sweet_first_floater"]
-script = ExtResource("5_floater")
-duration = 0.1
-
-[sub_resource type="Resource" id="Resource_charged_x_sweet_second_floater"]
-script = ExtResource("5_floater")
-duration = 0.2
 
 [sub_resource type="Resource" id="Resource_ground_cx_launch"]
 script = ExtResource("4_mover")
@@ -244,9 +236,7 @@ ground_charged_x_sequence = ExtResource("24_ground_cx")
 ground_charged_x_sweet_launch = SubResource("Resource_ground_cx_launch")
 ground_charged_x_sweet_launch_stun = SubResource("Resource_ground_cx_launch_stun")
 charged_x_sequence = ExtResource("5_f61fr")
-charged_x_follow_up = ExtResource("25_cx_follow")
-charged_x_sweet_first_floater = SubResource("Resource_charged_x_sweet_first_floater")
-charged_x_sweet_second_floater = SubResource("Resource_charged_x_sweet_second_floater")
+charged_x_sweet_sequence = ExtResource("26_cx_sweet")
 ground_charged_y_sequence = ExtResource("6_4xhsx")
 aerial_charged_y_sequence = ExtResource("1_474jx")
 aerial_charged_y_sweet_sequence = ExtResource("2_ov34f")

@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E4
+system_status: E2
 hito: H1
 ---
 
@@ -35,18 +35,20 @@ El tope tiene que ser plano (`ledge_top_min_flatness`): una rampa no es un borde
 
 ### La banda va para los dos lados
 
-La banda de altura se mide **respecto de los pies**, y su piso (`ledge_probe_min_height`) puede ser
-**negativo**: ahi baja por debajo del jugador y los filos que quedan ABAJO son tan agarrables como
-los de arriba. Es lo que deja engancharse a una cornisa mientras la sobrevolas en vez de tener que
-mirarla desde el pozo. El cono vertical del lock-on ya era simetrico, asi que no habia nada mas que
-abrir.
+La banda de altura se mide **respecto de los pies** y puede bajar por debajo de ellos: los filos que
+quedan ABAJO son tan agarrables como los de arriba. Es lo que deja engancharse a una cornisa mientras
+la sobrevolas en vez de tener que mirarla desde el pozo.
+
+En el piso y en el aire la banda **es la altura de la caja del lock-on**: de `ledge_lock_box_bottom`
+(negativa = por debajo de los pies) a `ledge_lock_box_bottom + ledge_lock_box_height`. Deslizando una
+pared manda la banda propia de ese volumen, `ledge_probe_min_height` / `ledge_probe_max_height`.
 
 El filo propio no se ofrece solo: parado al borde de un acantilado, los rayos que salen por debajo
 de los pies arrancan DENTRO de la plataforma y no ven su propia cara (los rayos ignoran las caras
 traseras). Lo que se detecta abajo es siempre otra geometria.
 
-Ensanchar la banda pide subir `ledge_probe_samples`: lo que decide si un filo fino se engancha o se
-cuela entre dos rayos es la **separacion** entre muestras, no cuantas son.
+Agrandar la caja hacia arriba pide subir `ledge_probe_samples`: lo que decide si un filo fino se
+engancha o se cuela entre dos rayos es la **separacion** entre muestras, no cuantas son.
 
 ### Y tiene que seguir estando ahi
 
@@ -66,13 +68,16 @@ marcador, el sondeo del columpio y cada paso del shimmy.
 
 ## Hacia donde se busca
 
-El barrido no sale del forward del cuerpo sino de la **mira** (`Player.aim_forward`), que se inclina
-con el rumbo: deslizando una pared apunta hacia donde te dirigis de verdad, caida incluida, asi que
-al bajar el volumen baja con vos. El cuerpo no puede inclinarse —la capsula de colision y el
-`Hurtbox` cuelgan de el— y por eso la mira existe aparte: es una direccion, no una rotacion. Fuera
-del slide la mira y el forward son lo mismo.
+En el piso y en el aire el volumen es una **caja** plantada en los pies y girada con el **frente
+horizontal del cuerpo** (`LedgeProbe.lock_box_forward`): apunta siempre adonde mira el jugador, no
+se inclina ni sigue a la camara. Ver [[#La caja normal y la semiesfera de pared]].
 
-El volumen se **rota rigido** con ella: se arma un marco pegado a la mira, con su lateral y su
+Deslizando una pared el barrido sale de la **mira** (`Player.aim_forward`), que se inclina con el
+rumbo: apunta hacia donde te dirigis de verdad, caida incluida, asi que al bajar el volumen baja con
+vos. El cuerpo no puede inclinarse —la capsula de colision y el `Hurtbox` cuelgan de el— y por eso la
+mira existe aparte: es una direccion, no una rotacion.
+
+La semiesfera se **rota rigido** con ella: se arma un marco pegado a la mira, con su lateral y su
 vertical propios, y tanto los rayos como los filtros se miden ahi. Asi conserva su forma en vez de
 ladearse o angostarse al inclinarse. La banda de altura del filo **viaja con el rayo** —se mide desde
 donde el rayo toco la pared y no desde los pies—, de modo que baja junto con la mira sin ensancharse.
@@ -89,20 +94,37 @@ Y si el barrido se queda **sin candidatos**, el ultimo filo sigue lockeado duran
 `ledge_lock_grace_duration` (1,5 s por default): salirse un instante del volumen no borra el
 circulo. Si aparece otro filo antes, manda ese; pasada la gracia sin nada, se suelta.
 
-### El cono normal y la semiesfera de pared
+### La caja normal y la semiesfera de pared
 
-Son **dos volumenes distintos**, cada uno con sus knobs en `ArmTuning`:
+Son **dos volumenes distintos**, cada uno con sus knobs en `ArmTuning`. Los dos valen igual para
+filos y para [[brazo-interactuables|interactuables]]:
 
 | | Cuando manda | Forma |
 |---|---|---|
-| **Cono** (`ledge_lock_*`) | En el piso y en el aire. Y **siempre** para los [[brazo-interactuables\|interactuables]]. | Aperturas horizontal y vertical topadas en 90 grados. Abanico de `ledge_scan_rays` en un solo eje, con `ledge_probe_samples` alturas de origen. |
+| **Caja** (`ledge_lock_box_*`) | En el piso y en el aire. | Rectangular, plantada en los pies y girada con el frente del cuerpo. Rayos **paralelos** hacia adelante desde una grilla de `ledge_scan_rays` carriles a lo ancho por `ledge_probe_samples` alturas, cada uno tan largo como la caja. |
 | **Semiesfera** (`wall_ledge_lock_*`) | Deslizando una pared. | Aperturas que **pasan de 90** y llegan a 180: en 90/90 es todo lo que tenes por delante, mas alla se cierra hacia atras. Abanico en **los dos ejes** (`wall_ledge_scan_rays` x `wall_ledge_scan_rings`) y una sola altura de origen, porque el barrido vertical ya cubre ese trabajo. |
+
+Las medidas de la caja (`.tres` actual):
+
+| Knob | Valor | Que es |
+|---|---|---|
+| `ledge_lock_box_width` | 6 m | Ancho total, mitad a cada lado del jugador |
+| `ledge_lock_box_length` | 8 m | Largo hacia adelante, desde los pies |
+| `ledge_lock_box_height` | 9,05 m | Alto, desde la base |
+| `ledge_lock_box_bottom` | -3,05 m | Donde arranca la base respecto de los pies |
+
+En la caja gana el filo **mas centrado a lo ancho**. Como los carriles de los costados salen a metros
+del jugador y pueden arrancar detras de una pared que tiene al lado, un filo solo se ofrece si hay
+**linea de vista** desde donde nace la cuerda hasta su marcador (`LedgeProbe._sight_blocked`). Un
+interactuable entra con que la caja **roce** su caja (`LedgeProbe.lock_box_touches`). *(2026-10-01,
+reemplaza al cono `ledge_lock_max_range` / `ledge_lock_half_angle` / `ledge_lock_vertical_half_angle`;
+pendiente de probar jugando)*
 
 La semiesfera existe porque pegado al muro el rumbo cambia rapido y el filo que queres suele quedar
 muy abierto respecto de donde apuntas. Cada apertura se lee en su propio plano contra la profundidad
 de la mira, que es lo que la deja pasar del cuarto de vuelta.
 
-Y no eligen igual. En el cono gana el mas centrado **en horizontal**; en la pared gana, por default,
+Y no eligen igual. En la caja gana el mas centrado **a lo ancho**; en la pared gana, por default,
 el mas alineado con tu rumbo, medido en **3D**. La diferencia importa porque un filo justo encima no
 se aparta nada a los costados: con la medida horizontal da casi cero por mas que este a 90 grados de
 elevacion, y le gana siempre al que tenes en diagonal al frente, que es el que ibas a agarrar.
@@ -134,8 +156,8 @@ borde se termina. El recorrido corta ahi o cuando el paso siguiente ya se sale d
 > [!important] Lo que encuentra filos es la DENSIDAD, no la apertura
 > Los rayos se reparten sobre TODA la apertura, asi que abrirla sin subir los rayos deja huecos de
 > decenas de grados y termina detectando **menos** que un volumen chico. Mover
-> `wall_ledge_lock_half_angle` pide mover `wall_ledge_scan_rays` con el. Referencia: el cono normal
-> barre con un rayo cada 9 grados. El costo es el producto ancho x alto.
+> `wall_ledge_lock_half_angle` pide mover `wall_ledge_scan_rays` con el. El costo es el producto
+> ancho x alto.
 
 ### Con el muro empujando, el brazo rinde mas
 
@@ -159,11 +181,33 @@ el salto del columpio —que deja la maquinaria viva pero ya te tiene en el aire
 > rapida: recalcularla la haria frenar en pleno vuelo al despegarte del muro, justo cuando el
 > jugador ya no puede hacer nada al respecto.
 
-`debug_wall_lock_dome` dibuja la semiesfera en azul y `debug_lock_cone` el cono en fucsia, los dos
-con sus aperturas y su alcance. La semiesfera se pinta **VERDE** mientras el bono esta activo, y con
-el alcance ya multiplicado: lo que se ve es el volumen que de verdad esta midiendo. El de pared se ve
-**siempre**, tambien fuera del slide, para poder tunearlo sin estar pegado a un muro; ojo entonces
-con que solo MIDE deslizando.
+`debug_wall_lock_dome` dibuja la semiesfera en azul, con sus aperturas y su alcance, y
+`debug_lock_box` las doce aristas de la caja en fucsia. La semiesfera se pinta **VERDE** mientras el
+bono esta activo, y con el alcance ya multiplicado: lo que se ve es el volumen que de verdad esta
+midiendo. Los dos se ven **siempre** con su interruptor prendido, para poder tunearlos en cualquier
+lado; ojo entonces con que la semiesfera solo MIDE deslizando y la caja solo fuera de la pared.
+
+## Bloques de traversal
+
+Un [[Bloques|bloque de traversal]] tambien es un filo, aunque no tenga colision: su **cintura** (el
+anillo de su parte mas ancha) es un borde del que te colgas con el Brazo. No lo trae el barrido de
+rayos — lo marca el lock-on de los [[brazo-interactuables#Bloques de traversal|interactuables]] —,
+pero una vez que la cuerda llega es un `LedgeProbe` mas: `BlockLedgeProbe`
+(`world/blocks/block_ledge_probe.gd`). Por eso hereda el agarre entero (impulso, cuerda, captura,
+shimmy, dash a la cuerda, soltar L1) sin una rama nueva en `PlayerArmGrab`.
+
+Lo que cambia, y solo para estos filos:
+
+| | Filo del mundo | Cintura de un bloque |
+|---|---|---|
+| De donde sale | Rayos contra `LAYER_WORLD` | La forma del bloque (`TraversalBlock.ring_point`), respetando escala y giro |
+| Shimmy | Re-sondea; se corta donde se acaba el borde | Camina el anillo por angulo y **da la vuelta entera** |
+| Filo por debajo | Empujon por encima | Siempre cuelga (`is_below` es falso): arriba no hay piso |
+| Agarrado | Encare libre | **Encara al bloque**, para pegarle |
+| Saltar agarrado | Sube, o wall jump libre si hay pared | **Nunca sube**: wall jump hacia el stick (sin stick, hacia afuera), con el bloque como apoyo |
+
+El bombeo con B pide muro real y en un bloque no hay, asi que alli solo queda el balanceo con el
+stick. El brazo **no activa** el bloque: se activa pegandole, y si te mueve, te suelta primero.
 
 ## Flujo jugable: trepar
 
@@ -418,8 +462,10 @@ wall slide, soltada de L1, preservacion del jalon desde arriba y que con techo s
 al filo se levante y vuelva al cuelgue. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E4**: aprobado jugando, incluidos el encare del balanceo, el intento sin lugar, el wall
-jump direccional desde el filo y la histeresis/gracia del marcado (ver [[Metodologia V2]]).
+Estado **E3** desde 2026-10-01, por regresion: entraron los filos de bloque de traversal
+(`BlockLedgeProbe`), pendientes de probar jugando. Los filos del mundo no cambiaron y venian de
+**E4**, aprobados jugando, incluidos el encare del balanceo, el intento sin lugar, el wall jump
+direccional desde el filo y la histeresis/gracia del marcado (ver [[Metodologia V2]]).
 
 ## Relacionado
 

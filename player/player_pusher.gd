@@ -43,7 +43,7 @@ func tick(delta: float) -> void:
 	# Igual que EnemyBase._update_airborne: el arco es dueno de su propia aceleracion vertical;
 	# no usa la gravedad normal del Player mientras esta activo.
 	_body.velocity.y += _settings.acceleration * maxf(0.0, delta)
-	_body.move_and_slide()
+	World.move_and_slide(_body)
 	if _body.is_on_wall():
 		_try_wall_bounce()
 	if not _active:

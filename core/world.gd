@@ -288,9 +288,61 @@ static func world_emission(kind: Kind) -> Color:
 static func opposite_world(kind: Kind) -> Kind:
 	return Kind.DEAD if kind == Kind.LIVING else Kind.LIVING
 
-## Reloj del juego en segundos (equivale a Time.time de Unity).
+# ---- Relojes: el del mundo y el del Player (camara lenta) ----
+# La camara lenta (GameManager.slow_world) frena TODO menos al Player, asi que hay dos relojes:
+# `now()` es el del MUNDO y avanza a `Engine.time_scale`; `real_now()` no se frena y es el del Player
+# y de lo que el jugador mira (camara, HUD). Un timestamp se compara siempre contra el MISMO reloj con
+# el que se escribio: mezclarlos desfasa todo lo que cruce una camara lenta. Sin camara lenta los dos
+# dan lo mismo.
+static var _world_clock_base := 0.0
+static var _world_clock_base_ticks := 0
+
+## Reloj del MUNDO en segundos (equivale a Time.time de Unity): se frena con la camara lenta.
 static func now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return _world_clock_base \
+			+ (Time.get_ticks_usec() - _world_clock_base_ticks) / 1000000.0 * Engine.time_scale
+
+## Reloj real en segundos: la camara lenta no lo frena. Es el del Player.
+static func real_now() -> float:
+	return Time.get_ticks_usec() / 1000000.0
+
+## El reloj que le toca a `node`: el real si la camara lenta no lo frena, el del mundo si no. Lo usan
+## los componentes compartidos entre Player y enemigos (runner de ataques, Floater, Poise).
+static func now_for(node: Object) -> float:
+	return real_now() if is_time_exempt(node) else now()
+
+## La camara lenta frena a todos menos al Player.
+static func is_time_exempt(node: Object) -> bool:
+	return node is Player
+
+## Unica puerta a `Engine.time_scale`: re-basa `now()` en el instante del cambio para que el reloj del
+## mundo no salte, solo cambie de ritmo.
+static func set_time_scale(scale: float) -> void:
+	var clamped := maxf(scale, 0.01)
+	# Igualdad exacta, no aproximada: la rampa de salida pasa por 0.9999997 y el 1.0 final tiene que
+	# escribirse igual, o el mundo queda apenas frenado para siempre.
+	if clamped == Engine.time_scale:
+		return
+	_world_clock_base = now()
+	_world_clock_base_ticks = Time.get_ticks_usec()
+	Engine.time_scale = clamped
+
+## Delta sin camara lenta: deshace el `Engine.time_scale` que Godot ya le aplico al delta de todos.
+## Lo usa todo lo que corre al ritmo del Player.
+static func unscaled_delta(delta: float) -> float:
+	return delta / Engine.time_scale if Engine.time_scale > 0.0 else delta
+
+## `move_and_slide` que respeta la camara lenta. Godot integra con el delta de fisica ESCALADO, asi que
+## a un cuerpo exento (el Player) se le multiplica la velocidad por la inversa de la escala durante el
+## move y se le devuelve despues: recorre lo mismo que a velocidad normal. Los demas pasan derecho.
+static func move_and_slide(body: CharacterBody3D) -> bool:
+	if not is_time_exempt(body) or Engine.time_scale == 1.0:
+		return body.move_and_slide()
+	var compensation := 1.0 / Engine.time_scale
+	body.velocity *= compensation
+	var collided := body.move_and_slide()
+	body.velocity /= compensation
+	return collided
 
 ## Un CharacterBody3D está apoyado en SUELO REAL (LAYER_WORLD), no sobre otro personaje. Godot
 ## reporta is_on_floor() en true también cuando un cuerpo queda parado sobre la cápsula de otro

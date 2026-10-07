@@ -5,6 +5,12 @@ class_name LockOn extends Node3D
 ## Con lock activo, camera_left/camera_right cambia un target por gesto y exige volver a neutral.
 ## CameraRig deja de rotar libre mientras `is_locked`.
 ## El hard conserva el gate de armas afuera. El soft usa una dona tenue y recurso propio.
+## El soft ademas elige objetivos que no son enemigos (los bloques de traversal): todo nodo del
+## grupo SOFT_TARGET_GROUP que exponga `can_be_soft_targeted`, `lock_on_aim_point` y
+## `lock_on_top_position`. El hard y el Brazo siguen siendo solo de enemigos.
+
+## Grupo de los objetivos del soft que no son enemigos (hoy: TraversalBlock).
+const SOFT_TARGET_GROUP := &"soft_lock_target"
 
 ## Recurso independiente de asistencia y visibilidad del soft lock-on.
 @export var soft_lock_on: SoftLockOnTuning
@@ -16,7 +22,8 @@ const SIGHT_TO_HEIGHT := 0.8
 
 var current_target: EnemyBase = null
 var is_locked := false
-var soft_target: EnemyBase = null
+## Enemigo o bloque de traversal (ver SOFT_TARGET_GROUP).
+var soft_target: Node3D = null
 
 var _body: Player
 var _cam: Camera3D
@@ -43,7 +50,8 @@ func has_visible_target() -> bool:
 	return is_locked and current_target != null and _is_weapons_out()
 
 ## No activa el hard ni sus gestos. Se resuelve tambien al atacar para leer el input actual.
-func attack_target() -> EnemyBase:
+## Sin hard puede devolver un bloque de traversal: apuntarle va a `aim_point`, no a su pie.
+func attack_target() -> Node3D:
 	if is_locked:
 		return current_target if _target_still_valid(current_target) else null
 	_update_soft_target()
@@ -56,7 +64,7 @@ func assist_attack_facing() -> void:
 	var target := attack_target()
 	if target == null:
 		return
-	var direction := target.global_position - _body.global_position
+	var direction := aim_point(target) - _body.global_position
 	direction.y = 0.0
 	if direction.length_squared() > 0.0001:
 		_body.locomotion.set_facing(direction)
@@ -70,11 +78,8 @@ func _update_soft_target() -> void:
 		_soft_direction = _body.locomotion.camera_relative(input).normalized()
 	# Al soltar el stick conserva la intencion, sin realimentarla con el giro asistido.
 	var best_distance: float = INF
-	for node in get_tree().get_nodes_in_group("enemy"):
-		var enemy := node as EnemyBase
-		if enemy == null or not enemy.can_receive_hit():
-			continue
-		var offset := enemy.global_position - _body.global_position
+	for candidate in _soft_candidates():
+		var offset := aim_point(candidate) - _body.global_position
 		var distance := offset.length()
 		if distance > soft_lock_on.max_range or distance >= best_distance:
 			continue
@@ -85,10 +90,31 @@ func _update_soft_target() -> void:
 			continue
 		if absf(rad_to_deg(atan2(offset.y, flat.length()))) > soft_lock_on.vertical_half_angle:
 			continue
-		if not can_see(enemy):
+		if not can_see(candidate):
 			continue
-		soft_target = enemy
+		soft_target = candidate
 		best_distance = distance
+
+## Enemigos golpeables y bloques de traversal que hoy responden. Mismo filtro para los dos: el que
+## gana es el mas cercano dentro del cono, sea lo que sea.
+func _soft_candidates() -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as EnemyBase
+		if enemy != null and enemy.can_receive_hit():
+			result.append(enemy)
+	for node in get_tree().get_nodes_in_group(SOFT_TARGET_GROUP):
+		var target := node as Node3D
+		if target != null and target.call(&"can_be_soft_targeted"):
+			result.append(target)
+	return result
+
+## Adonde se apunta un objetivo: el enemigo en su origen (como siempre), un bloque en su nucleo,
+## que es lo que se golpea. Lo usan la seleccion del soft y el tracking del X cargado aereo.
+func aim_point(target: Node3D) -> Vector3:
+	if target.has_method(&"lock_on_aim_point"):
+		return target.call(&"lock_on_aim_point")
+	return target.global_position
 
 ## Ancla/suelta el lock-on. Al anclar, elige el enemigo más centrado en cámara dentro de
 ## rango/cono (ver `_best_camera_target`).
@@ -118,7 +144,7 @@ func cycle_target(direction: int) -> void:
 	if idx == -1:
 		return
 	current_target = candidates[wrapi(idx + direction, 0, candidates.size())]
-	_target_seen_at = World.now()
+	_target_seen_at = World.real_now()
 
 ## Enemigo más cercano dentro del cono de `direction` (rango + ángulo horizontal/vertical),
 ## SIN tocar el lock activo. Lo usa PlayerLocomotion para el snap del golpe cuando no hay lock.
@@ -154,6 +180,7 @@ func nearest_in_cone(direction: Vector3) -> EnemyBase:
 	return best
 
 func _process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	if _body == null:
 		return
 	if is_locked and not _target_still_valid(current_target):
@@ -161,13 +188,13 @@ func _process(delta: float) -> void:
 	elif is_locked:
 		# Perderlo de vista suelta el lock, con una gracia corta para que rozar una esquina no lo corte.
 		if can_see(current_target):
-			_target_seen_at = World.now()
-		elif World.now() - _target_seen_at > _body.tuning.lock_lost_sight_grace:
+			_target_seen_at = World.real_now()
+		elif World.real_now() - _target_seen_at > _body.tuning.lock_lost_sight_grace:
 			_release()
 	_update_cycle_input(delta)
 	_update_soft_target()
 	var has_target := has_visible_target()
-	var displayed_target: EnemyBase = current_target if has_target else soft_target
+	var displayed_target: Node3D = current_target if has_target else soft_target
 	_reticle.visible = is_instance_valid(displayed_target)
 	# El ring de aterrizaje del target reusa LandingIndicator: solo se muestra mientras
 	# hay lock-on activo (el propio LandingIndicator filtra si el target no esta en el aire).
@@ -202,10 +229,14 @@ func _update_cycle_input(delta: float) -> void:
 
 ## Fraccion de vida restante del target (1 = intacto, 0 = a punto de morir). El shader del
 ## reticle usa esto para "vaciar" la dona a medida que se le pega (ver reticle_fill.gdshader).
-func _target_health_ratio(target: EnemyBase) -> float:
-	if target.health == null or target.health.max_health <= 0.0:
+## Lo que no es enemigo (un bloque de traversal) muestra la dona llena.
+func _target_health_ratio(target: Node3D) -> float:
+	if target is not EnemyBase:
 		return 1.0
-	return clampf(target.health.current / target.health.max_health, 0.0, 1.0)
+	var enemy := target as EnemyBase
+	if enemy.health == null or enemy.health.max_health <= 0.0:
+		return 1.0
+	return clampf(enemy.health.current / enemy.health.max_health, 0.0, 1.0)
 
 func _is_weapons_out() -> bool:
 	return not _body.tuning.lock_require_weapons_out or _body.combat.weapons_out()
@@ -216,7 +247,7 @@ func _acquire() -> void:
 		return
 	current_target = best
 	is_locked = true
-	_target_seen_at = World.now()
+	_target_seen_at = World.real_now()
 	_cycle_input_armed = absf(Input.get_axis("camera_left", "camera_right")) \
 			<= _body.tuning.lock_cycle_release_threshold
 
@@ -261,20 +292,22 @@ func _best_camera_target() -> EnemyBase:
 
 ## Nada solido del mundo entre el pecho del jugador y el torso del enemigo. Lo piden el soft, la
 ## adquisicion y el ciclado del hard, y la seleccion del Brazo: no se marca lo que no se ve. Va al
-## final de cada filtro porque es el unico que tira un rayo.
+## final de cada filtro porque es el unico que tira un rayo. Un bloque de traversal se mira a su
+## nucleo (`aim_point`), no al torso.
 ##
 ## El hard ya anclado tambien lo mira cada frame: si el target queda tapado mas de
 ## `lock_lost_sight_grace`, el lock se suelta (ver _process).
-func can_see(enemy: EnemyBase) -> bool:
+func can_see(target: Node3D) -> bool:
 	var from := _body.global_position + Vector3.UP * SIGHT_FROM_HEIGHT
-	var to := enemy.global_position + Vector3.UP * SIGHT_TO_HEIGHT
+	var to := target.global_position + Vector3.UP * SIGHT_TO_HEIGHT if target is EnemyBase \
+			else aim_point(target)
 	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, [_body.get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(params)
 	if hit.is_empty():
 		return true
-	# Si lo primero que toca es el propio enemigo (o algo suyo en la capa de mundo), se ve.
+	# Si lo primero que toca es el propio objetivo (o algo suyo en la capa de mundo), se ve.
 	var collider := hit.get("collider") as Node
-	return collider != null and (collider == enemy or enemy.is_ancestor_of(collider))
+	return collider != null and (collider == target or target.is_ancestor_of(collider))
 
 ## Enemigos vivos dentro de `lock_max_range`, sin filtro de ángulo (lo usan tanto la
 ## adquisición inicial como el ciclado, que sí puede saltar a algo fuera del cono original).
@@ -314,7 +347,12 @@ func _camera_right() -> Vector3:
 ## Centro sobre la cabeza: AABB combinado de los MeshInstance3D del target (fallback:
 ## su global_position + offset si no tiene mallas visibles). Publico: lo usa tambien el
 ## marcador liviano del Brazo (ver PlayerArm) para ubicarse en el mismo punto que el reticle.
-func head_position(target: EnemyBase) -> Vector3:
+## Un bloque de traversal declara su propia punta: sus hijos visuales (cintas hasta el jugador,
+## flecha del dash) inflarian el AABB.
+func head_position(target: Node3D) -> Vector3:
+	if target.has_method(&"lock_on_top_position"):
+		var top: Vector3 = target.call(&"lock_on_top_position")
+		return top + Vector3.UP * _body.tuning.lock_reticle_height
 	var found := false
 	var combined := AABB()
 	for mesh in target.find_children("*", "MeshInstance3D", true):

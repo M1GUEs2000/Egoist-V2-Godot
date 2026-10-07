@@ -169,6 +169,10 @@ var _profile_half_height := 1.44
 ## Piso de la figura entera (punta de abajo incluida), en local. El derrame hacia abajo nace de
 ## aca y no del nucleo: si naciera del nucleo, los conos y las particulas atravesarian la punta.
 var _body_bottom_y := 0.0
+## Techo de la figura entera (punta de arriba incluida), en local. Ahi se para el reticle del soft.
+var _body_top_y := 3.166
+## Caja de la figura entera, en local. La lee el Brazo cada frame (ver `world_body_bounds`).
+var _body_box := AABB(Vector3(-1.0, 0.0, -1.0), Vector3(2.0, 3.166, 2.0))
 
 @onready var _health: Health = $Health
 @onready var _hurtbox: Hurtbox = $Hurtbox
@@ -196,6 +200,7 @@ func _ready() -> void:
 		return
 	_configure_health()
 	_hurtbox.hit.connect(_on_hit)
+	add_to_group(LockOn.SOFT_TARGET_GROUP)  # el soft lock-on y el X cargado aereo me eligen
 	WorldManager.world_changed.connect(_on_world_changed)
 	_read_core_shape()
 	_collect_own_colliders()
@@ -204,7 +209,12 @@ func _ready() -> void:
 	_update_glow()
 	if enable_dash:
 		_build_dash_arrow()
-		add_to_group("arm_dash_target")  # PlayerArm me encuentra por acá para el lock-on de traversal
+	# Todo bloque es tambien un interactuable del Brazo: la cuerda te cuelga de su cintura como de un
+	# filo. El brazo NO lo activa; se activa pegandole, tambien colgado.
+	var arm_handle := TraversalBlockArmHandle.new()
+	arm_handle.name = "ArmHandle"
+	arm_handle.setup(self)
+	add_child(arm_handle)
 
 ## Todo cuerpo de fisica del bloque, sin importar como este armada la escena. Se lee una sola vez:
 ## el bloque no gana ni pierde colisionadores en runtime (al romperse desaparece entero).
@@ -257,7 +267,10 @@ func _read_core_shape() -> void:
 	_body_radius = extent.x / maxf(0.001, extent_factor)
 	_body_half_height = extent.y
 	_profile_half_height = extent.y / maxf(0.001, CORE_HEIGHT_RATIO)
-	_body_bottom_y = (_body.transform * _body_aabb()).position.y
+	var body_box := _body.transform * _body_aabb()
+	_body_box = body_box
+	_body_bottom_y = body_box.position.y
+	_body_top_y = body_box.end.y
 
 ## AABB de las tres piezas juntas, en el espacio de `Body`. Se usa para saber donde termina la
 ## figura hacia abajo (ver `_read_core_shape`), no para el glow.
@@ -314,6 +327,39 @@ func activation_color() -> Color:
 func activation_emission() -> Color:
 	return _average_feature_color(_feature_emissions())
 
+## Contrato del soft lock-on (ver LockOn.SOFT_TARGET_GROUP): elegible mientras se pueda golpear.
+func can_be_soft_targeted() -> bool:
+	return is_visible_in_tree() and _hurtbox.can_receive_hit()
+
+## Adonde apuntan el soft y el tracking del X cargado aereo: el nucleo, con la escala y el giro de
+## la instancia (hay bloques escalados 2x-5x).
+func lock_on_aim_point() -> Vector3:
+	return to_global(_body_center)
+
+## Punta de arriba de la figura, en global: el reticle del soft se para encima.
+func lock_on_top_position() -> Vector3:
+	return to_global(Vector3(_body_center.x, _body_top_y, _body_center.z))
+
+## True si alguna feature desplaza al jugador (launch o dash). Golpearlo colgado de el te suelta antes
+## de aplicarlas (ver `_apply_to_player`): el empujon es la salida.
+func moves_player() -> bool:
+	return enable_launch or enable_dash
+
+## Punto de la CINTURA del rombo (su anillo mas ancho, a la altura del centro del nucleo) en el
+## angulo LOCAL `theta`, en global. Es el filo del que te colgas con el Brazo (ver BlockLedgeProbe):
+## sigue las caras planas del modelo y respeta la escala y el giro de la instancia.
+func ring_point(theta: float) -> Vector3:
+	return to_global(_body_center + _core_surface_point(_body_radius, 0.0, theta))
+
+## Angulo local del anillo que mira hacia `from`: de que lado del bloque te enganchaste.
+func ring_theta_toward(from: Vector3) -> float:
+	var local := to_local(from) - _body_center
+	return atan2(local.z, local.x)
+
+## Caja de las tres piezas en global: lo que mide el lock-on del Brazo para saber si lo toca.
+func world_body_bounds() -> AABB:
+	return global_transform * _body_box
+
 ## Punto visual del impacto: el nucleo encendido, no el origen al pie del rombo.
 func activation_point() -> Vector3:
 	return global_position + _body_center
@@ -338,6 +384,10 @@ func _spawn_hit_vfx(from: Node) -> void:
 			tuning.impact_sweetspot_brightness)
 
 func _apply_to_player(player: Player) -> void:
+	# Colgado de ESTE bloque con el Brazo: si el bloque te mueve, primero te suelta. El agarre es
+	# autoridad total sobre el cuerpo y se comeria el launch o el dash.
+	if moves_player() and player.arm_grab.is_grabbing_point(self):
+		player.arm_grab.release()
 	if enable_launch:
 		_apply_launch(player)
 	if enable_dash:

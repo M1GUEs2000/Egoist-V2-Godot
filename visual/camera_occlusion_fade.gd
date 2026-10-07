@@ -53,11 +53,12 @@ func _physics_process(delta: float) -> void:
 	var from := _cam.global_position
 	var to: Vector3 = _rig.target.global_position + Vector3.UP * target_height_offset
 	if _is_occluded(from, to):
-		_last_occluding = World.now()
+		_last_occluding = World.real_now()
 	# Gracia antes de cerrar: en el borde de la pared el rayo entra y sale frame a frame, y sin esta
 	# espera el agujero parpadea.
-	var wants_hole := World.now() - _last_occluding < restore_delay
-	_strength = move_toward(_strength, 1.0 if wants_hole else 0.0, fade_speed * delta)
+	var wants_hole := World.real_now() - _last_occluding < restore_delay
+	_strength = move_toward(_strength, 1.0 if wants_hole else 0.0,
+			fade_speed * World.unscaled_delta(delta))
 	_push_globals(from, to)
 
 func _is_occluded(from: Vector3, to: Vector3) -> bool:

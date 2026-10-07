@@ -92,7 +92,8 @@ func direction_vector(player_forward: Vector3) -> Vector3:
 @export var acceleration := 0.0
 ## Condiciones de fin combinables (flags). DISTANCE siempre actua como tope; FLOOR/WALL/HIT
 ## cortan antes por contacto. Ej.: un dash cargado usa DISTANCE|WALL (atraviesa enemigos, frena en
-## pared); un launcher usa solo DISTANCE.
+## pared); un launcher usa solo DISTANCE. HIT = el duenio recibio un golpe o, si el ataque que viaja
+## con el recorrido lo avisa (Mover.notify_owner_landed_hit), el golpe del duenio conecto.
 @export_flags("Distance:1", "Floor:2", "Wall:4", "Hit:8") var stop_on := STOP_ON_DISTANCE
 ## TOTAL ejecuta `move_and_slide` por su cuenta y toma el movimiento completo. PARTIAL solo controla
 ## Y dentro del tick normal del Player, para conservar contactos y movimiento horizontal.

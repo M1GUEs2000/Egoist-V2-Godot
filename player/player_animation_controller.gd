@@ -43,6 +43,13 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 # wall_slide_tilt_degrees. Hubo un clip propio (Wall_Run, de Mixamo) y se descartó.
 @export var slide_loop_animation: StringName = &"Sprint"
 @export var slide_exit_animation: StringName = &"Slide_Exit"
+## Ropa horneada en Blender que se suma a un clip: clave = clip, valor = Animation con solo los
+## huesos de la ropa (hoy los flecos de atras del poncho, `poncho_back_*`). Ver _apply_cloth_overlays.
+@export var cloth_overlays: Dictionary[StringName, Animation] = {
+	&"Sprint": preload("res://animaciones/Poncho_Sprint.tres"),
+}
+var _cloth_bones: PackedStringArray = []
+var _cloth_skeleton: Skeleton3D
 # Arma en mano: los nodos marcados hand_attachment_payload en la escena del arma (meshes y
 # BladeHitbox) se sacan juntos del Pivot orbital y cuelgan del hueso. Queda una sola arma:
 # lo que se ve es lo que golpea. Hand/Pivot permanece vacío como puente mientras otro trabajo
@@ -173,6 +180,7 @@ func _ready() -> void:
 	_setup_attack_clip_player()
 	_import_ual1_animations()
 	_import_custom_animations()
+	_apply_cloth_overlays()
 	_connect_weapons()
 	_collect_smoke_emitters()
 	# Un arma equipada después (menú de loadout) también tiene que avisar sus clips.
@@ -207,7 +215,8 @@ func _connect_weapons() -> void:
 		if not weapon.visual_hit_slow.is_connected(_on_weapon_hit_slow):
 			weapon.visual_hit_slow.connect(_on_weapon_hit_slow)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	if _player == null or _animation_player == null:
 		return
 	_sync_attached_weapons_visibility()
@@ -224,7 +233,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_stop_stun_visual()
 	if _override_active:
-		_hold_wall_slide_orientation(_delta)
+		_hold_wall_slide_orientation(delta)
 		return
 	# Mover con maintain_animation: el clip del golpe ya terminó pero el recorrido sigue. El
 	# esqueleto queda congelado en el último frame visible del golpe hasta que el Mover cierre
@@ -234,7 +243,7 @@ func _physics_process(_delta: float) -> void:
 		if not _maintain_frozen:
 			_freeze_attack_pose()
 		return
-	if _update_slide_visual(_delta):
+	if _update_slide_visual(delta):
 		return
 	if _update_air_visual():
 		return
@@ -245,6 +254,7 @@ func _physics_process(_delta: float) -> void:
 ## Va en _process y no en _physics_process porque es puro ritmo visual: el snap se cuenta contra el
 ## reloj de render, igual que lo ve el ojo, y no contra el tick de física.
 func _process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	if _animation_player == null:
 		return
 	var fps := 0.0 if _player == null or _player.tuning == null else _player.tuning.animation_fps
@@ -559,7 +569,7 @@ func _start_stun_visual(animation: StringName, start_time: float, end_time: floa
 	var clip := _animation_player.get_animation(animation)
 	var start := clampf(start_time, 0.0, clip.length)
 	_stun_segment_end = clampf(maxf(start, end_time), start, clip.length)
-	_stun_segment_ends_at = World.now() + (_stun_segment_end - start)
+	_stun_segment_ends_at = World.real_now() + (_stun_segment_end - start)
 	_stun_visual_active = true
 	_stun_animation_frozen = false
 	_animation_player.speed_scale = 1.0
@@ -570,7 +580,7 @@ func _update_stun_visual() -> void:
 	if not _stun_visual_active:
 		_on_stunned_started(0.0, _player.stun.mode)
 		return
-	if World.now() < _stun_segment_ends_at or _stun_animation_frozen:
+	if World.real_now() < _stun_segment_ends_at or _stun_animation_frozen:
 		return
 	_animation_player.seek(_stun_segment_end, true)
 	_animation_player.speed_scale = 0.0
@@ -602,9 +612,9 @@ func _update_slide_visual(delta: float) -> bool:
 		if not _slide_active:
 			_slide_active = true
 			_slide_exit_until = -INF
-			_slide_loop_starts_at = World.now() + _animation_length(slide_start_animation)
+			_slide_loop_starts_at = World.real_now() + _animation_length(slide_start_animation)
 			_play_one_shot(slide_start_animation)
-		elif World.now() >= _slide_loop_starts_at \
+		elif World.real_now() >= _slide_loop_starts_at \
 				or _animation_player.current_animation != slide_start_animation:
 			# Entrada terminada — o pisada por un override de arma: sostiene el loop.
 			_play_loop(slide_loop_animation)
@@ -626,9 +636,9 @@ func _update_slide_visual(delta: float) -> bool:
 			_was_airborne = false
 			_air_phase = AirPhase.NONE
 			return false
-		_slide_exit_until = World.now() + _animation_length(slide_exit_animation)
+		_slide_exit_until = World.real_now() + _animation_length(slide_exit_animation)
 		_play_one_shot(slide_exit_animation)
-	if World.now() < _slide_exit_until:
+	if World.real_now() < _slide_exit_until:
 		if _player.is_airborne():
 			_slide_exit_until = -INF
 			return false
@@ -691,7 +701,7 @@ func _update_air_visual() -> bool:
 				_play_loop(jump_loop_animation)
 		elif _air_phase == AirPhase.START:
 			# El despegue terminó — o un override de arma lo pisó: pasa al loop sostenido.
-			if World.now() >= _air_start_ends_at \
+			if World.real_now() >= _air_start_ends_at \
 					or _animation_player.current_animation != jump_start_animation:
 				_air_phase = AirPhase.LOOP
 				_play_loop(jump_loop_animation)
@@ -708,10 +718,10 @@ func _update_air_visual() -> bool:
 	if _was_airborne:
 		_was_airborne = false
 		_air_phase = AirPhase.NONE
-		_land_until = World.now() + land_hold_time
+		_land_until = World.real_now() + land_hold_time
 		_play_one_shot(jump_land_animation)
 	_prev_vertical_velocity = vertical
-	if World.now() < _land_until:
+	if World.real_now() < _land_until:
 		# El aterrizaje se ve SIEMPRE que se toque el piso, corriendo o quieto: recién cuando
 		# se agota land_hold_time entra la locomoción. Lo único que lo invalida es un override
 		# de arma que pisó el clip — al soltarse no hay pose de Land que sostener.
@@ -723,7 +733,7 @@ func _update_air_visual() -> bool:
 
 func _start_jump() -> void:
 	_air_phase = AirPhase.START
-	_air_start_ends_at = World.now() + _animation_length(jump_start_animation)
+	_air_start_ends_at = World.real_now() + _animation_length(jump_start_animation)
 	_play_one_shot(jump_start_animation)
 
 # ---- Capa 4: locomoción ----
@@ -772,6 +782,54 @@ func _import_ual1_animations() -> void:
 			if source_animation != null:
 				library.add_animation(animation_name, source_animation.duplicate(true))
 	source_root.free()
+
+## Suma a cada clip de `cloth_overlays` los tracks de ropa horneados en Blender (los flecos del
+## poncho). Solo agrega huesos que el clip no anima, reescalados al largo del clip, y con el mismo
+## prefijo de ruta que el clip. En los clips sin overlay esos huesos quedan en reposo.
+func _apply_cloth_overlays() -> void:
+	_cloth_skeleton = _find_skeleton(_visual)
+	if _cloth_skeleton != null and not _animation_player.animation_started.is_connected(_rest_cloth_bones):
+		_animation_player.animation_started.connect(_rest_cloth_bones)
+	for clip: StringName in cloth_overlays:
+		var overlay: Animation = cloth_overlays[clip]
+		if overlay == null or overlay.length <= 0.0 or not _has_animation(clip):
+			continue
+		var target := _animation_player.get_animation(clip)
+		if target.get_track_count() == 0:
+			continue
+		var prefix := String(target.track_get_path(0)).get_slice(":", 0)
+		var time_scale := target.length / overlay.length
+		for t in overlay.get_track_count():
+			if overlay.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+				continue
+			var bone := String(overlay.track_get_path(t)).get_slice(":", 1)
+			if not _cloth_bones.has(bone):
+				_cloth_bones.append(bone)
+			var path := NodePath(prefix + ":" + bone)
+			if target.find_track(path, Animation.TYPE_ROTATION_3D) != -1:
+				continue
+			var added := target.add_track(Animation.TYPE_ROTATION_3D)
+			target.track_set_path(added, path)
+			target.track_set_interpolation_type(added, overlay.track_get_interpolation_type(t))
+			target.track_set_interpolation_loop_wrap(added, true)
+			for k in overlay.track_get_key_count(t):
+				target.rotation_track_insert_key(added, overlay.track_get_key_time(t, k) * time_scale,
+						overlay.track_get_key_value(t, k))
+
+## El AnimationPlayer no es determinista: un clip que no anima la ropa la dejaria congelada en la
+## ultima pose del overlay. Al arrancar uno asi, los huesos de la ropa vuelven a reposo.
+func _rest_cloth_bones(clip: StringName) -> void:
+	var animation := _animation_player.get_animation(clip)
+	for bone in _cloth_bones:
+		var index := _cloth_skeleton.find_bone(bone)
+		if index < 0:
+			continue
+		var prefix := "" if animation == null or animation.get_track_count() == 0 \
+				else String(animation.track_get_path(0)).get_slice(":", 0)
+		if animation != null and animation.find_track(NodePath(prefix + ":" + bone),
+				Animation.TYPE_ROTATION_3D) != -1:
+			continue
+		_cloth_skeleton.reset_bone_pose(index)
 
 ## Clips WIP fuera de UAL1/UAL2 (ver CUSTOM_ANIMATION_SOURCES): mismo mecanismo de copia.
 func _import_custom_animations() -> void:

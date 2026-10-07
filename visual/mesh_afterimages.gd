@@ -97,7 +97,7 @@ func activate(source: Source, sweet_spot := false, source_brightness_scale := 1.
 	var profile := _tuning_for(source)
 	if profile == null:
 		return
-	var now := World.now()
+	var now := World.real_now()
 	var was_active := now < _active_until
 	if was_active and _priority(source) < _priority(_source):
 		return
@@ -126,7 +126,7 @@ func stop() -> void:
 	set_process(false)
 
 func _process(_delta: float) -> void:
-	var now := World.now()
+	var now := World.real_now()
 	if now >= _active_until or _profile == null:
 		set_process(false)
 		return

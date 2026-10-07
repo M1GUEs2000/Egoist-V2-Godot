@@ -16,7 +16,7 @@ hito: H2
 
 # Interactuables del Brazo
 
-Objetos del mundo que responden al tap del [[Brazo]]. No son [[Bloques|bloques de traversal]]: no se golpean, no se rompen y no viven en `world/blocks/`. El brazo los marca con el mismo lock-on que los filos y les tira la cuerda; el objeto se activa cuando la punta llega.
+Objetos del mundo que responden al tap del [[Brazo]]. El brazo los marca con el mismo lock-on que los filos y les tira la cuerda; el objeto se activa cuando la punta llega. Los propios no son [[Bloques|bloques de traversal]]: no se golpean, no se rompen y no viven en `world/blocks/`. Pero los bloques de traversal **tambien** entran como interactuables (ver [[#Bloques de traversal]]).
 
 Todos son **fucsia** (`World.COLOR_ARM_INTERACT`), el color que en el juego significa "esto responde al brazo".
 
@@ -25,16 +25,18 @@ Ese color es suyo aunque viajen montados sobre otra cosa: `WorldBurnPaint` no vi
 ## El alcance es del BRAZO, no del objeto
 
 > [!important] Hay que apuntarle
-> **El objeto no tiene alcance propio**: lo pone el lock-on del brazo, con el rango y el cono
-> horizontal de los filos (`ledge_lock_max_range`, `ledge_lock_half_angle`). Deslizando una pared
-> pasa a los del volumen de pared (`wall_ledge_lock_max_range`, `wall_ledge_lock_half_angle`), igual
-> que los filos: pegado al muro el brazo llega distinto. La apertura VERTICAL nunca entra — los
-> objetos no tienen cono vertical, a diferencia de los filos (ver el final de esta nota).
+> **El objeto no tiene alcance propio**: lo pone el lock-on del brazo, con la misma **caja** que los
+> filos (`ledge_lock_box_*`, ver [[Ledge Grab#La caja normal y la semiesfera de pared]]). Deslizando
+> una pared pasa a los del volumen de pared (`wall_ledge_lock_max_range`, `wall_ledge_lock_half_angle`),
+> igual que los filos: pegado al muro el brazo llega distinto. Ahi la apertura VERTICAL no entra (ver
+> el final de esta nota).
 
-**Alcanza con TOPARLO.** El cono se mide contra la CAJA del cuerpo y no contra un punto suyo: se
-prende apenas el borde del cono la roza, sin tener que cubrirla entera.
+**Alcanza con TOPARLO.** El volumen se mide contra la CAJA del cuerpo y no contra un punto suyo: se
+prende apenas el borde del volumen la roza, sin tener que cubrirla entera. Con la caja del lock-on es
+un cruce de dos cajas (`LedgeProbe.lock_box_touches`): en planta por ejes separadores, a lo alto por
+intervalos. *(2026-10-01, pendiente de probar jugando)*
 
-El angulo se resuelve **por arco**: en planta la caja es convexa, asi que desde afuera abarca un
+Para elegir el **mas centrado** (y para la apertura de la semiesfera) el angulo se resuelve **por arco**: en planta la caja es convexa, asi que desde afuera abarca un
 intervalo angular que definen sus cuatro esquinas. Si la mira cae dentro de ese arco el angulo es
 cero —la atraviesa—, y si no, es lo que falta hasta el borde del arco mas cercano. Parado sobre la
 caja tambien es cero. Probar puntos sueltos en vez del arco da de mas justo cuando la mira entra por
@@ -44,7 +46,7 @@ tenerla bastante mas adentro para responder.
 > [!warning] Nada de esferas envolventes
 > Descontar el angulo que abarca una **esfera** envolvente va bien con un cubo, pero en una pieza
 > LARGA —el prisma, la barra giratoria— la semidiagonal no tiene nada que ver con el grosor, y esas
-> se ofrecerian mucho antes de que el cono las roce. La caja es la forma real de estas piezas.
+> se ofrecerian mucho antes de que el volumen las roce. La caja es la forma real de estas piezas.
 
 Gana el mas **centrado** respecto de hacia donde mira el jugador, igual que entre filos. Un objeto
 que te queda al costado o detras no responde por cerca que estes, y uno en cooldown no cuenta ni se
@@ -108,11 +110,10 @@ Soltar L1 o apretarlo de nuevo corta la cuerda en vuelo, igual que con el filo.
 El brazo resuelve un solo target por frame, en este orden (ver `PlayerArm`):
 
 1. **Enemigo**: el del hard lock-on si hay uno; si no, solo uno que estes mirando (cono angosto de `attack_snap_half_angle`, 15 grados por lado). El soft lock-on no cuenta.
-2. **Interactuable** en el cono/rango del lock-on — el mas centrado; uno en cooldown no cuenta ni se marca. Siempre le gana al filo que tenga detras.
+2. **Interactuable** en la caja del lock-on (o la semiesfera, deslizando) — el mas centrado; uno en cooldown no cuenta ni se marca. Siempre le gana al filo que tenga detras. Incluye a los bloques de traversal (ver [[#Bloques de traversal]]).
 3. **Filo** detectado (ver [[Ledge Grab]]).
-4. **Bloque de dash verde** en el cono/rango de traversal (ver [[brazo-traversal|Brazo Traversal]]).
 
-El marcador de un interactuable es el **circulo del lock-on**, el mismo de los filos, y no el punto morado. El circulo significa "el brazo llega hasta aca y te podes enganchar", y desde que el alcance del objeto es el mismo lock-on del filo, un interactuable es exactamente eso; el punto morado queda para el enemigo y el bloque verde, que son otra cosa. Sobre un objeto va **agrandado** (`ledge_marker_interactable_scale`, x2) para que no se lea como un filo: un objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
+El marcador de un interactuable es el **circulo del lock-on**, el mismo de los filos, y no el punto morado. El circulo significa "el brazo llega hasta aca y te podes enganchar", y desde que el alcance del objeto es el mismo lock-on del filo, un interactuable es exactamente eso; el punto morado queda para el enemigo, que es otra cosa. Sobre un objeto va **agrandado** (`ledge_marker_interactable_scale`, x2) para que no se lea como un filo: un objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
 
 **El circulo no esta clavado en un punto: se desliza por el cuerpo siguiendote.** Cae siempre en el
 punto de la caja mas cercano a vos, asi que acompaña tu altura y tu costado — en una barra larga te
@@ -125,17 +126,15 @@ pelear el z-buffer con la cara que lo sostiene.
 > [!important] Que se mide contra que
 > El lock-on y la linea de vista se miden contra el **cuerpo** (`world_bounds`): la pregunta es si lo tocas, y eso lo decide la forma del objeto, no donde elegiste dibujarle el circulo. La **cuerda** vuela hasta el `marker_position`, que es donde el jugador vio el circulo. Y el fogonazo sale del cuerpo otra vez. Mover el marcador cambia donde ves el circulo y adonde va la punta, pero no desde donde el objeto responde.
 
-### Ver el cono mientras jugas
+### Ver la caja mientras jugas
 
-`ArmTuning.debug_lock_cone` dibuja el volumen del lock-on en vivo, para tunear `ledge_lock_half_angle` y `ledge_lock_max_range` viendolos en vez de a ciegas. Sale de los **mismos knobs** que usa la seleccion, asi que lo dibujado es literalmente lo que se mide: si el cono miente, es un bug del cono.
+`ArmTuning.debug_lock_box` dibuja en fucsia las doce aristas de la caja del lock-on, para tunear `ledge_lock_box_width`, `_length`, `_height` y `_bottom` viendola en vez de a ciegas. Sale de los **mismos knobs** y del mismo frente que usa la seleccion, asi que lo dibujado es literalmente lo que se mide: si la caja miente, es un bug del dibujo.
 
-Dibuja tres cosas: los dos bordes **a lo ancho** con el arco del alcance que los cierra, los **meridianos** de los bordes y el centro —que muestran que el volumen sube y baja hasta la esfera del rango, porque un interactuable no tiene techo ni piso angular— y las dos rectas del **cono vertical**, que es el limite que si tienen los filos. Entre esas dos rectas vale para todo; por fuera, solo para interactuables.
+Se dibuja tambien deslizando, pero ahi no mide: el volumen de pared tiene su propio dibujo azul (ver [[Ledge Grab#La caja normal y la semiesfera de pared]]).
 
-El cono acompaña a la **mira**, que se inclina con el rumbo; deslizando una pared se dibuja contra el forward horizontal, porque ahi los filos pasan a otro volumen y el cono solo describe interactuables. Ese otro volumen tiene su propio dibujo azul: ver [[Ledge Grab]] > El cono normal y la semiesfera de pared.
+Va con `no_depth_test`: una caja que se esconde detras de la pared que estas midiendo no sirve para lo unico que se dibuja.
 
-Va con `no_depth_test`: un cono que se esconde detras de la pared que estas midiendo no sirve para lo unico que se dibuja.
-
-**No hay cono vertical**, a diferencia de los filos: un interruptor a tus pies queda a 80 grados por debajo del hombro aunque lo tengas tocando, asi que el cono vertical lo descartaba justo cuando estabas encima. Para un objeto "esta hacia donde miro" es una pregunta horizontal; el rango 3D ya se encarga de lo que esta demasiado arriba o abajo. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
+**Deslizando no hay cono vertical** para los objetos: un interruptor a tus pies queda a 80 grados por debajo del hombro aunque lo tengas tocando, asi que un cono vertical lo descartaria justo cuando estas encima. En la caja lo que esta arriba o abajo lo decide su altura. Al usarse, el objeto recibe el **zarpazo del brazo** (`ArmTuning.hit_vfx_scene`, el mismo del golpe a un enemigo): usar el brazo siempre se ve igual, pegue o no.
 
 ## El aviso de "desde ahora podes"
 
@@ -173,6 +172,46 @@ Lo dispara `PlayerArm`, **no** el `ArmInteractable`. El aviso es del BRAZO —di
 | `ArmSpinBar` | Tubo de puntas **negras**: vueltas de gimnasta. | 4 m |
 | `ArmCurvePrism` | **Prisma**: esquina con trayectoria fija. | sus cajas de entrada, no el radio |
 | `ArmRailGrab` | **Riel**: manija que te lleva por una curva de 90 o 180 grados y te suelta al final. | el lock-on, como todos |
+| `TraversalBlockArmHandle` | Lo que hace interactuable a un [[Bloques|bloque de traversal]]: la cuerda te cuelga de su cintura como de un filo. No lo activa. Lo crea el bloque. | el lock-on, como todos |
+
+### Bloques de traversal
+
+Todo [[Bloques|TraversalBlock]], de cualquier color, crea al nacer un hijo `ArmHandle`
+(`TraversalBlockArmHandle`, `world/blocks/traversal_block_arm_handle.gd`), que extiende
+`ArmInteractable`. Con eso el bloque pasa por **todo** lo de esta nota sin excepciones: el lock-on
+de los filos, la linea de vista, el circulo agrandado, la cuerda que viaja y el aviso de "desde
+ahora podes".
+
+> [!important] El brazo NO activa el bloque
+> La cuerda solo te **cuelga**. El bloque se activa como siempre: **pegandole**, tambien estando
+> colgado o agarrado de el.
+
+Cuando la punta llega, te cuelga de la **cintura** del bloque —el anillo de su parte mas ancha— como
+de un [[Ledge Grab|filo]], de cualquier color que sea. Es el agarre de filo **entero**, sin rama
+propia: para `PlayerArmGrab` el bloque es un filo mas (`BlockLedgeProbe`, ver
+[[Ledge Grab#Bloques de traversal]]).
+
+- **Impulso y cuerda** como en un filo: stick hacia el bloque recoge cuerda y subis, hacia afuera
+  das cuerda, a los costados te meces. Soltar L1 en la cuerda te larga.
+- **Al llegar, te agarras** (a `ledge_climb_capture_distance`) y quedas **encarando al bloque**,
+  para pegarle.
+- **Shimmy alrededor**: el stick lateral te lleva por el anillo, y das la vuelta entera — un anillo no
+  tiene extremo.
+- **No se sube encima**: arriba no hay piso. Saltar agarrado te suelta con el rebote del wall jump
+  hacia donde apunta el stick (sin stick, hacia afuera del bloque). Dash vuelve a la cuerda.
+- **Pegarle agarrado lo activa.** Si el bloque te mueve (launch o dash) primero te suelta y despues
+  aplica su empujon con sus reglas de siempre; si no (world switch, meter, maldicion), seguis
+  agarrado.
+
+Detalles:
+
+- **La caja que mide el lock-on es el rombo entero**, puntas incluidas
+  (`TraversalBlock.world_body_bounds`). El zarpazo y el aviso salen del nucleo.
+- **Sin cooldown**: colgarse no gasta nada del bloque. Solo deja de ofrecerse si esta oculto o roto.
+- **No se pinta fucsia ni prende luz propia**: el bloque ya tiene su cuerpo y su glow, por eso el
+  handle no corre el `_ready` de la base.
+
+*(2026-10-01, pendiente de probar jugando)*
 
 El primer consumidor real de `interacted` es la [[Plataformas Moviles|plataforma movil]]: con
 `needs_activation` se queda quieta hasta que el Brazo usa su interruptor, que puede ser uno externo

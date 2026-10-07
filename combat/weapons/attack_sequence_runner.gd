@@ -81,7 +81,7 @@ func try_queue_combo(kind: StringName) -> bool:
 		return false
 	if _combo_window_open:
 		_combo_queued = true
-		_combo_queued_time = World.now()
+		_combo_queued_time = World.now_for(_attacker)
 	return true
 
 ## Solo un GESTO ya decidido bloquea iniciar otro ataque. Un combo normal sigue
@@ -131,7 +131,7 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 		begin_step: Callable, finish := Callable(), wait_branch_extra_steps := 0) -> void:
 	# Recovery post-combo: completar un combo deja esta ventana muerta; los taps que
 	# intentan arrancar otro se ignoran (los cargados no pasan por aca y siguen saliendo).
-	if World.now() < _combo_recovery_until:
+	if World.now_for(_attacker) < _combo_recovery_until:
 		return
 	var id := _weapon.begin_routine()
 	_combo_playing = true
@@ -153,19 +153,19 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 		await _weapon.wait_seconds(step_time)
 		if not _weapon.is_routine_current(id):
 			return
-		var step_end := World.now()
+		var step_end := World.now_for(_attacker)
 
 		if finisher:
 			if finish.is_valid():
 				finish.call(wait_branch)
 			# Combo COMPLETO: se cobra el recovery. Cortar la cadena a mitad no lo cobra.
-			_combo_recovery_until = World.now() + _weapon.combo_recovery()
+			_combo_recovery_until = World.now_for(_attacker) + _weapon.combo_recovery()
 			break
 
 		# Ventana de encadene: esperar el siguiente tap o cortar la cadena.
 		_combo_window_open = true
-		var expiry := World.now() + chain_window
-		while World.now() < expiry and not _combo_queued:
+		var expiry := World.now_for(_attacker) + chain_window
+		while World.now_for(_attacker) < expiry and not _combo_queued:
 			await get_tree().process_frame
 			if not _weapon.is_routine_current(id):
 				return
@@ -224,7 +224,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 	# Solo frena COMBOS. Un gesto (auto_chain) es un move deliberado que ademas ya pago su barra:
 	# que se lo coma la cola de un combo se siente roto, y hasta hoy no pasaba porque los cargados
 	# no corrian por aca. El gesto sigue dejando SU recovery al terminar, eso no cambia.
-	if not sequence.auto_chain and World.now() < _combo_recovery_until:
+	if not sequence.auto_chain and World.now_for(_attacker) < _combo_recovery_until:
 		return
 	# MeleeAttack ya abre una rutina ANTES de su windup para que este sea cancelable. En ese caso la
 	# secuencia hereda el mismo id: abrir otra aca invalidaria el windup, el cooldown y cualquier
@@ -280,10 +280,10 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 				return
 			if not last_pass:
 				chain_step += 1
-		var step_end := World.now()
+		var step_end := World.now_for(_attacker)
 
 		if finisher:
-			_combo_recovery_until = World.now() \
+			_combo_recovery_until = World.now_for(_attacker) \
 					+ sequence.recovery_seconds(_weapon.combo_recovery())
 			break
 
@@ -292,7 +292,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		# ultimo golpe declarado y no se hereda al golpe 2. Si cobra el recovery: la cadena se
 		# completo hasta donde este contexto la deja llegar, y sin el, tapear repite 1-2 sin costo.
 		if max_chain_steps > 0 and chain_step >= max_chain_steps:
-			_combo_recovery_until = World.now() \
+			_combo_recovery_until = World.now_for(_attacker) \
 					+ sequence.recovery_seconds(_weapon.combo_recovery())
 			break
 
@@ -306,8 +306,8 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 
 		# Ventana de encadene: esperar el siguiente tap o cortar la cadena.
 		_combo_window_open = true
-		var expiry := World.now() + sequence.chain_window
-		while World.now() < expiry and not _combo_queued:
+		var expiry := World.now_for(_attacker) + sequence.chain_window
+		while World.now_for(_attacker) < expiry and not _combo_queued:
 			await get_tree().process_frame
 			if not _weapon.is_routine_current(id):
 				return
@@ -352,8 +352,8 @@ func _is_last_sequence_step(steps: Array[AttackStep], index: int, with_meter: bo
 ## cierre, un contacto que cae exactamente en el ultimo frame del paso podia registrar despues de
 ## que el runner ya habia saltado al siguiente, haciendo intermitente 0 -> 1 -> 2.
 func _wait_sequence_step(duration: float, routine_id: int, advance_on_hit: bool) -> void:
-	var until := World.now() + maxf(0.0, duration)
-	while World.now() < until:
+	var until := World.now_for(_attacker) + maxf(0.0, duration)
+	while World.now_for(_attacker) < until:
 		if advance_on_hit and _previous_sequence_step_hit:
 			return
 		await get_tree().process_frame

@@ -56,8 +56,9 @@ func _check_tuning() -> void:
 	var tuning := load(ARM_TUNING) as ArmTuning
 	if tuning == null:
 		return
-	if tuning.ledge_lock_max_range <= 0.0:
-		_fail("el lock-on del ledge debe tener alcance positivo.")
+	if tuning.ledge_lock_box_width <= 0.0 or tuning.ledge_lock_box_length <= 0.0 \
+			or tuning.ledge_lock_box_height <= 0.0:
+		_fail("la caja del lock-on del ledge debe tener medidas positivas.")
 	if tuning.ledge_wall_jump_power_percent < 0.0 or tuning.ledge_wall_jump_power_percent > 100.0:
 		_fail("la potencia del salto debe estar entre 0 y 100%.")
 	if tuning.ledge_probe_min_height >= tuning.ledge_probe_max_height:

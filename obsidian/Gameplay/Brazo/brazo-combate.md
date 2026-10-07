@@ -9,7 +9,7 @@ tags:
   - combate
   - brazo
 status: active
-system_status: E3
+system_status: E2
 hito: H2
 ---
 
@@ -34,8 +34,8 @@ vista de [[Lock On]]). Daño y poise bajos
 (`damage`, `stun` en `ArmTuning`); genera meter propio al conectar (`meter_gain_on_hit`).
 
 **Secuencia del tap normal** (`arm_tap_sequence.tres`, `tuning.tap_sequence`): un `AttackSequence`
-de **3 `AttackStep` sin repeat, sin clip** (el Brazo todavia no tiene animacion; solo abre/cierra
-`ArmHitbox` durante `AttackSequence.step_time`). Cada golpe consume UN slot y dispara UN paso —
+de **3 `AttackStep` sin repeat, sin clip** (el Brazo todavia no tiene animacion; cuando el puño
+llega abre/cierra `ArmHitbox` sobre el enemigo durante `AttackSequence.step_time`). Cada golpe consume UN slot y dispara UN paso —
 `pum, pum, pum` en tres presses, nunca una rafaga de los tres pasos en un solo press. La carga
 solo se gasta si el golpe realmente sale (un tap descartado por cadencia no cuesta nada).
 
@@ -45,13 +45,34 @@ carga: arranca recien al gastar la ULTIMA (la 3ra), y al cumplirse vuelve la res
 sola vez, no de a una. Gastar 1 o 2 cargas y parar deja la reserva parcial indefinidamente, sin
 recuperar nada, hasta que se vacia del todo.
 
-**Movimiento y hang por golpe**: cada `AttackStep.movement` es un `AttackMovementProfile` con
-`player_travel`/`enemy_travel` (`MoverSettings`), igual que los golpes de la Espada — NO existe un
-floater universal aparte (`Player.register_arm_air_hit` se borro). Al conectar, `PlayerArm`
-resuelve la direccion contra el facing del jugador y pide `request_mover()` a los dos cuerpos; el
-hang de cada golpe sale de `float_duration`/`float_fall_scale` dentro de ese mismo `MoverSettings`
-(un Mover con `distance = 0` corre un frame y detona su Floater al terminar, ver
-`combat/mover.gd`). Ver [[Mover y Floater]] y [[Plan Autoridad Vertical]].
+**El golpe viaja por la cuerda** *(2026-10-07, pendiente de aprobar jugando)*: el tap ya no
+aparece encima del enemigo. Sale la cuerda fucsia con el antebrazo en la punta — la MISMA cuerda en
+vuelo de filos e interactuables (`PlayerArmGrab.start_enemy_reach`, rapidez `ledge_reach_speed` /
+`ledge_reach_acceleration`) — y el paso de la secuencia corre recien cuando el puño llega
+(`PlayerArm.connect_enemy`). La carga se gasta al lanzar. Un segundo tap con la cuerda en vuelo
+queda en cola y su vencimiento no corre hasta que conecta. Soltar L1 no corta esta cuerda (si la de
+filos). La cuerda queda tendida durante la ventana del golpe y despues se recoge como latigo.
+
+- **Flote al lanzar**: si estas en el aire, lanzar la cuerda a un enemigo te suspende
+  `enemy_reach_air_float_duration` (0.2 s) con `enemy_reach_air_float_fall_scale` (0.2 de
+  gravedad), en `ArmTuning` grupo "Combate: cuerda al enemigo". A diferencia del filo, NO se corta
+  al conectar: es lo que te deja arriba mientras traes al enemigo.
+
+**El tiron es un Push** (nunca un Mover): al conectar sale volando UNO de los dos cuerpos hacia el
+otro, con todas las mecanicas del Push (arco, humo, cae acostado, botes, slide). Ver
+`PlayerArm._apply_step_movement`.
+
+| Caso | Quien vuela | Dato |
+|---|---|---|
+| El enemigo acepta control (en el aire, stuneado, o el golpe le quiebra el poise) | El enemigo, HACIA VOS | `movement.enemy_push` (`EnemyBase.push` con la direccion dada vuelta) |
+| El enemigo resiste (en el piso, poise entero) | Vos, hacia el | `movement.player_travel.pusher` (Pusher del Player) |
+| El enemigo esta en ragdoll | Nadie | — |
+
+El pull **nunca** se salta el poise. `enemy_push_at` / `pusher_at` se leen sobre la ventana del
+golpe (`step_time`); hoy en 0 = en el acto. `enemy_travel` y el hang por golpe ya no se usan en el
+Brazo (el viejo `only_floater` 0.1 s quedo reemplazado por el flote al lanzar). Los arcos de los
+tres pasos arrancan con los defaults de `PushSettings` — falta tunearlos jugando (el push no frena
+a una distancia: cae donde el arco diga). Ver [[Mover y Floater]] y [[Plan Autoridad Vertical]].
 
 **VFX**: `ArmTuning` trae un aura permanente colgada del hombro izquierdo (`vfx_scene`, hueso
 `clavicle_l`) y un zarpazo propio al conectar (`hit_vfx_scene`, el mismo tajo de la Espada pero en

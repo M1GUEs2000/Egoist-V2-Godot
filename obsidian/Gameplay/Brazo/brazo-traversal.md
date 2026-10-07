@@ -9,7 +9,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E3
+system_status: E2
 hito: H2
 ---
 
@@ -19,37 +19,35 @@ Uso del [[Brazo]] fuera del combate o durante plataformeo. Es una herramienta pa
 
 ## Implementado en Godot
 
-El agarre remoto a bordes se documenta en [[Ledge Grab]]. Entra entre interactuables y bloques
-verdes en la prioridad del tap. Busca dentro de un cono de 3 m hacia donde mira, y **deslizando una
-pared** dentro de un volumen aparte, mas abierto y con su propio alcance.
+El agarre remoto a bordes se documenta en [[Ledge Grab]]. Entra despues de los interactuables en
+la prioridad del tap. Busca dentro de una caja plantada delante del jugador (`ledge_lock_box_*`), y **deslizando una pared** dentro de
+un volumen aparte, mas abierto y con su propio alcance.
 
-Esta nota cubre **los bloques de dash verdes**. Los puntos de agarre, tubos y mecanismos fucsia
-tienen su propio nodo: [[brazo-interactuables|Interactuables del Brazo]]. Los dos usos conviven en
-el mismo tap y se resuelven por prioridad (enemigo → interactuable en area → bloque verde).
+Los puntos de agarre, tubos y mecanismos fucsia tienen su propio nodo:
+[[brazo-interactuables|Interactuables del Brazo]].
 
-- **Targeting**: si no hay enemigo en el cono de combate del brazo (ver [[brazo-combate|Brazo
-  Combate]]) ni interactuable en area, busca el `TraversalBlock` verde mas cercano dentro de su
-  propio cono/rango
-  (`ArmTuning.traversal_lock_max_range`/`traversal_lock_half_angle`/
-  `traversal_lock_vertical_half_angle` — separado del rango de combate a proposito). Los bloques
-  de dash se registran solos en el grupo `arm_dash_target` al nacer.
-- **Marcador**: el mismo punto morado (`ArmMarker`) que usa el brazo en combate sigue al bloque
-  marcado, flotando `traversal_marker_height` metros sobre su base.
-- **Activacion**: al tap (`arm_attack`), empuja al jugador hacia el bloque con un dash forzado
-  (`Player.force_dash`, reusa [[Dash y Airdash|PlayerDash]]) a lo largo de
-  `ArmTuning.teleport_duration` segundos — no es un salto instantaneo, el viaje es visible y no
-  pelea con la gravedad porque toma el mismo camino que cualquier otro dash forzado. Al llegar,
-  activa el bloque (`TraversalBlock.activate()`, mismo efecto que golpearlo: dispara TODAS sus
-  features activas, no solo el dash).
-- **Costo**: gratis, no gasta taps ni entra en el cooldown de combate. Tiene su propio cooldown
-  corto (`ArmTuning.traversal_cooldown_duration`, default 1s) para no encadenar bloques verdes
-  en teletransportes instantaneos seguidos.
+### Bloques de traversal
 
-*(aprobado jugando, 2026-08-27)*
+Los [[Bloques|bloques de traversal]] **son interactuables del brazo**: mismo lock-on y alcance que
+los filos. La cuerda **no los activa**: te cuelga de su cintura como de un filo, de cualquier color.
+Subis por la cuerda, te agarras, haces shimmy alrededor del bloque y le pegas para activarlo; si el
+bloque te mueve, el golpe te suelta y te empuja con sus reglas.
+
+El detalle vive en [[brazo-interactuables#Bloques de traversal|Interactuables del Brazo]] y en
+[[Ledge Grab#Bloques de traversal]].
+
+> [!warning] Lo que se borro
+> Hasta 2026-10-01 el brazo **teletransportaba** al jugador encima del bloque de dash verde (dash
+> forzado de largo alcance, con su propio cono `traversal_lock_*`, el punto morado como marcador y
+> `traversal_cooldown_duration`) y lo activaba al llegar. Se elimino entero: el brazo ya no activa
+> ningun bloque, y los knobs `traversal_lock_*`, `teleport_*`, `traversal_marker_height` y
+> `traversal_cooldown_duration` ya no existen en `ArmTuning`.
+
+*(2026-10-01, pendiente de probar jugando)*
 
 ## Intencion
 
-En traversal, el brazo funciona como un agarre remoto. Puede engancharse a puntos, objetos o superficies validas para cortar una caida, corregir trayectoria o sostener al jugador por un instante. El agarre real a puntos y tubos vive en [[brazo-interactuables|Interactuables del Brazo]]; esta nota cubre el uso sobre bloques de dash.
+En traversal, el brazo funciona como un agarre remoto. Puede engancharse a puntos, objetos o superficies validas para cortar una caida, corregir trayectoria o sostener al jugador por un instante. El agarre real a puntos, tubos y bloques de traversal vive en [[brazo-interactuables|Interactuables del Brazo]].
 
 No reemplaza dash, airdash, salto, wall slide ni [[Cadenas]]. Los aumenta.
 
@@ -75,25 +73,21 @@ El brazo debe sentirse mas inmediato y tactico que las cadenas. Las cadenas pued
 
 ## Lock-on/targeting de traversal
 
-Filtro propio de traversal, separado del lock-on pasivo de combate (ver Implementado): cono y rango
-para los bloques de dash verdes. Los interactuables fucsia no pasan por este filtro — usan el area
-del objeto (ver [[brazo-interactuables|Interactuables del Brazo]]). Pendiente: marcar direccion pura
+Ya no hay filtro propio de traversal: filos, interactuables y bloques comparten el lock-on de los
+filos (ver [[brazo-interactuables|Interactuables del Brazo]]). Pendiente: marcar direccion pura
 cuando no hay ningun target claro.
 
 Regla: marcar un punto con el brazo no debe forzar movimiento automatico hacia enemigos como el lock-on de combos (los bloques de traversal no son enemigos, no aplica ahi).
 
 ## Costos y limites
 
-- Cooldown propio: si, `traversal_cooldown_duration` (ver Implementado).
+- Sin cooldown del brazo: colgarse de un bloque no gasta nada, y cada interactuable fucsia responde
+  segun su propio cooldown (ver [[brazo-interactuables|Interactuables del Brazo]]).
 - No consume meter ni ningun otro recurso.
 - Sin limite de usos en el aire.
-- Los bloques de dash no filtran por mundo (no tienen `WorldMembership`) — el brazo no puede
-  fallar por mundo equivocado hoy.
-- Puede fallar por estar fuera del cono/rango de traversal; no hay chequeo de linea de vision
-  (un bloque detras de una pared en rango igual se marca).
-
-Los interactuables fucsia tienen su propio cooldown, por objeto y no por brazo (ver
-[[brazo-interactuables|Interactuables del Brazo]]).
+- Los bloques no filtran por mundo (no tienen `WorldMembership`) — el brazo no puede fallar por
+  mundo equivocado hoy.
+- Pide linea de vista, como todo interactuable.
 
 ## Relacion con mundos
 

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://cefdfrt07xvbu" path="res://visual/pixel_art/shaders/pixel_toon.gdshader" id="1_toon"]
+[ext_resource type="Texture2D" uid="uid://b3ac37gxc20qg" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_826a42c4-355d-4ef8-aa9f-ae2d168d1c5e_0_0.jpg" id="2_albedo"]
+
+[resource]
+resource_name = "M_SK_Egoista_Llucho"
+shader = ExtResource("1_toon")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/albedo_texture = ExtResource("2_albedo")
+shader_parameter/emission_color = Color(1, 1, 1, 1)
+shader_parameter/emission_energy = 0.0

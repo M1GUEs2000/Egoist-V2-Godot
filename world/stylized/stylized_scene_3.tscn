@@ -41,7 +41,9 @@
 [ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="76_vcr5g"]
 [ext_resource type="PackedScene" uid="uid://51v0rh3otqk5" path="res://world/stylized_3/puente/puente_v6.tscn" id="78_fy2ae"]
 [ext_resource type="PackedScene" uid="uid://bbxdc26dgkdu3" path="res://world/interactables/arm_rail_grab.tscn" id="79_aq351"]
+[ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="79_j441l"]
 [ext_resource type="PackedScene" path="res://enemies/lift_orb_enemy.tscn" id="80_y4daj"]
+[ext_resource type="PackedScene" uid="uid://dvgjc0dt5hwh0" path="res://assets/models/characters/SM_Egoista_toon_test.glb" id="81_oywt5"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
 [ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
 [ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
@@ -115,7 +117,7 @@ volumetric_fog_length = 32.0
 script = ExtResource("8_3nq48")
 metadata/_custom_type_script = "uid://brv8rbt3fwed4"
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_4ty4q"]
+[sub_resource type="ViewportTexture" id="ViewportTexture_fgg8o"]
 viewport_path = NodePath("PixelArtViewport")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_campo"]
@@ -158,7 +160,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.883362, 3.0858097, -6.617737)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 308.01898, 11.838068, 476.91644)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -259,7 +261,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("ViewportTexture_4ty4q")
+texture = SubResource("ViewportTexture_fgg8o")
 expand_mode = 1
 
 [node name="WorldScan" type="Node3D" parent="." unique_id=816576963]
@@ -288,7 +290,7 @@ clump_softness = 0.05
 clump_height_gain = 0.59
 flower_threshold = 1.0
 follow_player = true
-ground_bounds = Rect2(-249.95818, -250.34323, 500, 500)
+ground_bounds = Rect2(-250.42336, -250.59894, 500, 500)
 avoid_collisions = true
 
 [node name="Area" type="Node" parent="Campo" unique_id=43551690]
@@ -534,6 +536,8 @@ flash_duration = -999.0
 transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 316.62088, 12.477661, 477.54523)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
+poise_max = 0.0
+armor_poise_bonus = 0.0
 parry_tuning = ExtResource("52_joaf7")
 
 [node name="WorldVisual" type="Node" parent="." unique_id=1682628352]
@@ -608,7 +612,7 @@ script = ExtResource("76_vcr5g")
 metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
 [node name="PuenteV6" parent="." unique_id=952151751 instance=ExtResource("78_fy2ae")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.28879, -0.38272095, 476.41812)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.35602, 1.3892021, 475.22284)
 
 [node name="Node3D2" type="Node3D" parent="PuenteV6" unique_id=1607238101]
 transform = Transform3D(-1.2537745, 0, -8.742277e-08, 0, 1, 0, 1.0960844e-07, 0, -1, 237.34521, 30.505331, 53.680267)
@@ -649,16 +653,68 @@ glow_max_energy = 9.0
 flash_energy = 0.25
 flash_duration = -999.0
 
+[node name="RespawnZone2" parent="PuenteV6" unique_id=207181166 instance=ExtResource("79_j441l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 196.50217, -51.23302, -0.17633057)
+width = 500.0
+length = 500.0
+
 [node name="ArmRailGrab180" parent="." unique_id=898223051 instance=ExtResource("79_aq351")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 294.77756, 15.31567, 465.02805)
-camera_follow_seconds = 0.25
-camera_turn_seconds = 0.35
+transform = Transform3D(-2.7101061e-08, 0, 0.62, 0, 0.62, 0, -0.62, 0, -2.7101061e-08, 294.77756, 17.059555, 461.5103)
 
 [node name="ArmRailGrab90" parent="." unique_id=621099200 instance=ExtResource("79_aq351")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 303, 15.51567, 481)
 turn = 0
-camera_follow_seconds = 0.25
-camera_turn_seconds = 0.35
 
-[node name="LiftOrbEnemy" parent="." unique_id=784037897 instance=ExtResource("80_y4daj")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 2.3, -11.6)
+[node name="Node3D" type="Node3D" parent="." unique_id=1008396599]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.032471, 0, 0)
+
+[node name="LiftOrbEnemy" parent="Node3D" unique_id=784037897 instance=ExtResource("80_y4daj")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 241.27316, 16.033619, 503.2974)
+trip_duration = 10.0
+direction = Vector3(0, -1, 0)
+distance = 10.0
+
+[node name="LiftOrbEnemy4" parent="Node3D" unique_id=822280074 instance=ExtResource("80_y4daj")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 297.83887, 10.054459, 498.61343)
+trip_duration = 10.0
+direction = Vector3(0, -1, 0)
+distance = 10.0
+
+[node name="LiftOrbEnemy5" parent="Node3D" unique_id=535752898 instance=ExtResource("80_y4daj")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 353.47934, 16.033619, 493.6223)
+trip_duration = 10.0
+direction = Vector3(0, -1, 0)
+distance = 10.0
+
+[node name="LiftOrbEnemy8" parent="Node3D" unique_id=1583417600 instance=ExtResource("80_y4daj")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 411.1699, 10.054459, 492.06598)
+trip_duration = 10.0
+direction = Vector3(0, -1, 0)
+distance = 10.0
+
+[node name="LiftOrbEnemy9" parent="Node3D" unique_id=753553158 instance=ExtResource("80_y4daj")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 465.94968, 16.033619, 494.60443)
+trip_duration = 10.0
+direction = Vector3(0, -1, 0)
+distance = 10.0
+
+[node name="EgoistaToonTest" parent="." unique_id=54272612 instance=ExtResource("81_oywt5")]
+transform = Transform3D(-0.08830298, 0, -1.6876916, 0, 1.6899999, 0, 1.6876916, 0, -0.08830298, 306, 7.7526894, 478.5)
+
+[node name="TraversalBlock" parent="." unique_id=451737907 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 326.1878, 15.8566, 499.34082)
+enable_launch = true
+launch_distance = 20.17
+launch_apex_height = 3.79
+launch_duration = 0.49
+
+[node name="@Node3D@1018" parent="." unique_id=1267016485 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 315.3602, 10.875741, 497.98773)
+enable_dash = true
+dash_distance = 19.195
+dash_bop_forward_speed = 9.71
+dash_vertical_bop_speed = 13.68
+
+[node name="@Node3D@1019" parent="." unique_id=1057024156 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 305.56754, 8.922449, 496.45395)
+enable_world_switch = true

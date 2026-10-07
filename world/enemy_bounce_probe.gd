@@ -19,7 +19,7 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	_frames += 1
-	if not _requested and World.now() - _player.enemy_bounce._last_contact_time \
+	if not _requested and World.real_now() - _player.enemy_bounce._last_contact_time \
 			<= _player.tuning.enemy_bounce_grace * 0.5:
 		_requested = true
 		if _player.enemy_bounce.try_bounce(Vector3.FORWARD):

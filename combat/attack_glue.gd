@@ -51,6 +51,9 @@ var _push_repeat_kind: StringName = &""
 var _push_repeat_with_meter := false
 var _push_repeat_streak := 0
 var _push_repeat_scored_routine_id := -1
+## El cuerpo que ataca (Player o EnemyBase). Decide el reloj de las esperas: el Player no se frena con
+## la camara lenta (ver World.is_time_exempt).
+var _attacker: Node
 
 @onready var _blade_hitbox: Hitbox = $Hand/Pivot/BladeHitbox
 
@@ -71,6 +74,7 @@ func _ready() -> void:
 ## Enchufa los dos subsistemas contra el atacante real. Lo llama el `setup()` propio de cada
 ## subclase (con su tipo concreto de atacante: `Player` o `EnemyBase`).
 func _configure_engine(attacker: Node) -> void:
+	_attacker = attacker
 	_sequence_runner.setup(self, attacker)
 	_movement.setup(self, attacker)
 
@@ -394,7 +398,8 @@ func _scaled_push_settings(settings: PushSettings) -> PushSettings:
 	return scaled
 
 func wait_seconds(seconds: float) -> void:
-	await get_tree().create_timer(maxf(0.01, seconds)).timeout
+	await get_tree().create_timer(maxf(0.01, seconds), true, false,
+			World.is_time_exempt(_attacker)).timeout
 
 ## Arma el arco propio del atacante (auto-empuje al conectar). Default no-op: hoy solo el Player
 ## lo usa (`WeaponBase.arm_player_pusher`, via `MoverSettings.pusher`); ningún atacante enemigo

@@ -98,23 +98,23 @@ Diseño nuevo (2026-08-04): el Brazo va a tener tres variantes de golpe, cada un
 
 ## Estado Godot
 
-- Implementado: combate (tap sobre el target del lock-on pasivo), traversal (teletransporte +
-  activacion de bloques de dash verdes) e interactuables fucsia con area propia. Ver
+- Implementado: combate (tap sobre el target del lock-on pasivo), traversal (los bloques de
+  traversal son interactuables: la cuerda te cuelga de su cintura como de un filo, sin activarlos) e
+  interactuables fucsia. Ver
   [[brazo-combate|Brazo Combate]], [[brazo-traversal|Brazo Traversal]] y
   [[brazo-interactuables|Interactuables del Brazo]].
 - Entro en H1, adelantado respecto al roadmap original que lo preveia para H2.
 - Nace como sistema propio del player (`PlayerArm` + `ArmTuning`), no como `WeaponBase`.
 - El objetivo pasivo prioriza combate: si hay un enemigo en el cono de mira/lock, el tap le
-  pega; si no, el interactuable fucsia cuya area contenga al jugador; si no, un [[Ledge Grab|borde]]
-  hacia donde mira, detectado en la geometria del nivel (a 3 m, o en el volumen mas abierto de la
-  pared si venis deslizando); si no, el bloque de dash mas cercano
-  en su cono/rango de traversal. En bordes el marcador es un circulo fucsia; los otros casos
+  pega; si no, el interactuable fucsia mas centrado en el lock-on del brazo (bloques de traversal
+  incluidos); si no, un [[Ledge Grab|borde]] hacia donde mira, detectado en la geometria del nivel
+  (dentro de la caja `ledge_lock_box_*` plantada delante del jugador, o en el volumen mas abierto de
+  la pared si venis deslizando). En bordes el marcador es un circulo fucsia; los otros casos
   conservan `ArmMarker`.
-- Golpe con reaccion propia sobre el movimiento de los dos cuerpos: cada paso del `AttackSequence`
-  del tap declara su propio `Mover` (`AttackStep.movement`, mismo modelo que la Espada), que
-  resuelve tanto el recorrido como el hang (`float_duration`/`float_fall_scale`). Ya NO existe un
-  floater universal aparte del Brazo (`Player.register_arm_air_hit` se borro). Ver
-  [[brazo-combate|Brazo Combate]] y [[Plan Autoridad Vertical]].
+- El golpe a un enemigo viaja por la cuerda (ya no se teletransporta) y al conectar TIRA con las
+  mecanicas del Push: el enemigo vuela hacia vos si su poise lo deja, o vos hacia el si lo
+  resiste. Lanzarla en el aire te deja flotando 0.2 s al 20% de gravedad. Ver
+  [[brazo-combate|Brazo Combate]].
 - Solo esta implementado el **brazo normal** (tap por tap). **Brazo burst** y **brazo fuerte**
   (launcher) estan pendientes de especificar — ver mas abajo.
 

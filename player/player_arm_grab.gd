@@ -136,6 +136,12 @@ var _rope_wraps: PackedVector3Array = PackedVector3Array()
 var _reach_ledge: LedgeProbe
 ## El interactuable al que vuela la cuerda. Excluyente con `_reach_ledge`: la cuerda va a UNA cosa.
 var _reach_interactable: ArmInteractable
+## El enemigo al que vuela la cuerda del golpe de combate. Excluyente con los otros dos destinos.
+var _reach_enemy: EnemyBase
+## El enemigo ENGANCHADO: el puño ya llego y la cuerda sigue tendida hasta `_hook_until` (la ventana
+## del golpe, ver `_hook_holds`). Despues se recoge como siempre.
+var _hooked_enemy: EnemyBase
+var _hook_until := 0.0
 ## Rapidez de la punta de la cuerda. Arranca en `ledge_reach_speed` y crece con
 ## `ledge_reach_acceleration`, igual que el viaje del cuerpo.
 var _reach_speed := 0.0
@@ -191,6 +197,10 @@ func sync_tether() -> void:
 
 func is_grabbing() -> bool:
 	return _mode != Mode.NONE
+
+## Sujeto ahora mismo de `point` (lo usa el bloque de traversal para soltarte antes de empujarte).
+func is_grabbing_point(point: Node3D) -> bool:
+	return _mode != Mode.NONE and _point == point
 
 func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
@@ -261,7 +271,7 @@ func hang(point: Node3D, pivot: Node3D, rest_offset: Vector3, outward: Vector3,
 	_snap_from = _player.global_position
 	_snap_elapsed = 0.0
 	_snap_duration = maxf(0.0, snap_duration)
-	_expires_at = World.now() + max_duration if max_duration > 0.0 else INF
+	_expires_at = World.real_now() + max_duration if max_duration > 0.0 else INF
 
 ## Cuelga de `pivot` DESDE DONDE ESTA el jugador: no viaja hasta el objeto. La cuerda mide la
 ## distancia al engancharse (entre `min_length` y `max_length`) y arranca inclinada hacia donde
@@ -359,7 +369,9 @@ func start_ledge_reach(ledge: LedgeProbe) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
 	_reach_ledge = ledge
-	_begin_reach()
+	_hooked_enemy = null
+	var tuning: ArmTuning = _player.arm.tuning
+	_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale)
 
 ## Lo mismo hacia un interactuable: el objeto no se activa al apretar sino cuando la punta lo toca.
 ## Mismo vuelo y mismo corte que el filo — para el brazo son la misma cuerda.
@@ -367,17 +379,34 @@ func start_interactable_reach(interactable: ArmInteractable) -> void:
 	if _player == null or interactable == null:
 		return
 	_reach_interactable = interactable
-	_begin_reach()
+	_hooked_enemy = null
+	var tuning: ArmTuning = _player.arm.tuning
+	_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale)
 
-func _begin_reach() -> void:
+## La cuerda del golpe de combate: el antebrazo vuela hasta el enemigo y el golpe conecta cuando
+## llega (ver PlayerArm.connect_enemy). Su flote en el aire NO se corta al llegar: es el que te
+## sostiene mientras lo traes. Una cuerda nueva reemplaza al enganche anterior.
+func start_enemy_reach(enemy: EnemyBase) -> void:
+	if _player == null or enemy == null:
+		return
+	_clear_reach()
+	_hooked_enemy = null
+	_reach_enemy = enemy
+	var tuning: ArmTuning = _player.arm.tuning
+	_begin_reach(tuning.enemy_reach_air_float_duration, tuning.enemy_reach_air_float_fall_scale)
+
+## La cuerda vuela hacia un enemigo: el golpe todavia no conecto.
+func is_reaching_enemy() -> bool:
+	return _reach_enemy != null
+
+func _begin_reach(air_float_duration: float, air_float_fall_scale: float) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	_reach_boost = tuning.wall_boost_scale(_player.wall_slide.is_boosted)
 	_reach_speed = maxf(0.0, tuning.ledge_reach_speed) * _reach_boost
 	_reach_travelled = 0.0
 	_reach_distance = _tether_anchor_on_player().distance_to(_reach_target_position())
 	if _player.is_airborne():
-		_player.floater.start_float(tuning.ledge_reach_air_float_duration,
-				tuning.ledge_reach_air_float_fall_scale)
+		_player.floater.start_float(air_float_duration, air_float_fall_scale)
 
 ## Adonde apunta la punta AHORA. Se recalcula cada frame en vez de congelarse al lanzar: un
 ## interruptor montado sobre una plataforma se mueve mientras la cuerda vuela.
@@ -388,11 +417,17 @@ func _reach_target_position() -> Vector3:
 		# Al MARCADOR y no al centro del cuerpo: la punta tiene que llegar donde el jugador vio el
 		# circulo. El fogonazo de la activacion si sale del cuerpo, que es otra cosa.
 		return _reach_interactable.marker_position(_tether_anchor_on_player())
+	if is_instance_valid(_reach_enemy):
+		return _enemy_anchor(_reach_enemy)
 	return _tether_anchor_on_player()
+
+## Donde se engancha la cuerda en un enemigo: a la altura del torso, la misma que en el jugador.
+func _enemy_anchor(enemy: EnemyBase) -> Vector3:
+	return enemy.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
 
 ## Hay cuerda en vuelo: ya apretaste, pero todavia no se agarro nada.
 func is_reaching() -> bool:
-	return _reach_ledge != null or _reach_interactable != null
+	return _reach_ledge != null or _reach_interactable != null or _reach_enemy != null
 
 ## El filo al que apunta la cuerda en vuelo, para que el marcador no se re-escanee mientras viaja.
 func ledge_reach_target() -> LedgeProbe:
@@ -415,6 +450,9 @@ func tick_reach(delta: float) -> void:
 	if _reach_interactable != null and not is_instance_valid(_reach_interactable):
 		_clear_reach()
 		return
+	if _reach_enemy != null and (not is_instance_valid(_reach_enemy) or not _reach_enemy.can_receive_hit()):
+		_clear_reach()
+		return
 	var tuning: ArmTuning = _player.arm.tuning
 	_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * delta
 	_reach_travelled += _reach_speed * delta
@@ -422,7 +460,14 @@ func tick_reach(delta: float) -> void:
 		return
 	var ledge := _reach_ledge
 	var interactable := _reach_interactable
+	var enemy := _reach_enemy
 	_clear_reach()
+	if enemy != null:
+		# El flote de la cuerda al enemigo NO se corta: te sostiene mientras lo traes.
+		_hooked_enemy = enemy
+		_hook_until = World.now() + _player.arm.hit_window()
+		_player.arm.connect_enemy(enemy)
+		return
 	# El flote era para el vuelo de la cuerda: llegando ya no hace falta y estorbaria al empujon,
 	# que impone su propia vertical.
 	_player.floater.cancel_float()
@@ -432,9 +477,10 @@ func tick_reach(delta: float) -> void:
 		_player.arm.connect_interactable(interactable)
 
 ## Corta la cuerda antes de que llegue (soltar L1, otro L1, stun, respawn). No hay trayecto que
-## devolver ni impulso que dar: nunca llego a agarrarse nada.
+## devolver ni impulso que dar: nunca llego a agarrarse nada. La cuerda a un ENEMIGO no se corta
+## por aca: es un tap (apretar y soltar), y soltar L1 no puede matar el golpe que ya salio.
 func cancel_ledge_reach() -> bool:
-	if not is_reaching():
+	if not is_reaching() or is_reaching_enemy():
 		return false
 	_clear_reach()
 	return true
@@ -442,6 +488,7 @@ func cancel_ledge_reach() -> bool:
 func _clear_reach() -> void:
 	_reach_ledge = null
 	_reach_interactable = null
+	_reach_enemy = null
 	_reach_speed = 0.0
 	_reach_travelled = 0.0
 	_reach_distance = 0.0
@@ -491,6 +538,7 @@ func _begin(point: Node3D, mode: Mode, exit_mode: Exit) -> void:
 	_mode = mode
 	_exit = exit_mode
 	_expires_at = INF
+	_hooked_enemy = null  # el agarre nuevo se queda con la cuerda
 	_player.cancel_jump_arc()
 	_player.floater.cancel_float()
 	_player.dash.cancel()
@@ -545,6 +593,9 @@ func _update_tether() -> void:
 		if is_reaching():
 			_draw_reach_tether()
 			return
+		if _hook_holds():
+			_draw_tether(PackedVector3Array([_enemy_anchor(_hooked_enemy)]))
+			return
 		if not _player.wall_slide.is_ledge_swinging:
 			_clear_tether()
 			return
@@ -562,6 +613,17 @@ func _update_tether() -> void:
 		_draw_tether(_rope_draw_path())
 		return
 	_draw_tether(PackedVector3Array([origin]))
+
+## La cuerda sigue tendida al enemigo enganchado durante la ventana del golpe. Despues se suelta y se
+## recoge como latigo (igual que al soltar un filo) mientras el push lanza a uno hacia el otro: el
+## tiron SE VE en esa recogida.
+func _hook_holds() -> bool:
+	if _hooked_enemy == null:
+		return false
+	if is_instance_valid(_hooked_enemy) and World.now() < _hook_until:
+		return true
+	_hooked_enemy = null
+	return false
 
 ## La cuerda EN VUELO: solo se dibuja el tramo que su punta ya recorrio. El vinculo con el filo
 ## recien existe cuando llega — antes seria mentir sobre un agarre que no hay. El progreso sale del
@@ -619,7 +681,7 @@ func _tether_anchor_on_player() -> Vector3:
 	return _player.global_position + Vector3.UP * _player.arm.tuning.grab_tether_player_offset_y
 
 func _tick_hang(delta: float) -> void:
-	if World.now() >= _expires_at or not is_instance_valid(_hang_pivot):
+	if World.real_now() >= _expires_at or not is_instance_valid(_hang_pivot):
 		release()
 		return
 	# El rebote de salida sigue al punto: si lo que lleva el agarre gira, el wall jump sale hacia
@@ -777,7 +839,14 @@ func _capture_ledge() -> bool:
 	_ledge_rope_length = _player.arm.tuning.ledge_hang_drop
 	_rope_wraps = PackedVector3Array()
 	_mode = Mode.LEDGE_HOLD
+	_face_block_ledge()
 	return true
+
+## Agarrado a un bloque de traversal el cuerpo lo ENCARA: es de lo que te colgas para pegarle, y el
+## golpe sale hacia donde miras. Los filos del mundo no lo piden — ahi no hay nada que golpear.
+func _face_block_ledge() -> void:
+	if _ledge is BlockLedgeProbe:
+		_player.locomotion.set_facing(_ledge.inward())
 
 ## Agarrado al filo el STICK NO SUBE NI BAJA: lo unico que hace es recorrer el borde. Subir y bajar
 ## son botones —saltar monta la plataforma (ver `try_jump_from_grab`), dash vuelve a la cuerda— y esa
@@ -802,6 +871,7 @@ func _tick_ledge_hold(delta: float) -> void:
 		_move_ledge_body(target - _player.global_position)
 		_ledge = moved
 		_point = moved.collider
+		_face_block_ledge()
 
 func _ledge_pivot() -> Vector3:
 	return _ledge.anchor + _ledge.outward * _player.arm.tuning.ledge_hang_wall_clearance
@@ -969,6 +1039,14 @@ func _jump_from_ledge_hold() -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	var input := _player.locomotion.read_move_input()
 	var aim := _player.locomotion.camera_relative(input)
+	# Del bloque de traversal no se sube (arriba no hay piso) ni hace falta pared real: el bloque ES el
+	# apoyo. Saltar te suelta con el rebote del wall jump hacia donde apunta el stick; sin stick, hacia
+	# afuera del bloque.
+	if _ledge is BlockLedgeProbe:
+		var outward := _ledge.outward
+		release()
+		_player.wall_slide.launch_from_support(outward, aim, tuning.ledge_wall_jump_power_percent)
+		return
 	if not _player.locomotion.has_move_input(input) or _ledge.wants_climb(aim, tuning):
 		_start_ledge_climb()
 		return
@@ -985,7 +1063,7 @@ func _wants_ledge_blocked_boost() -> bool:
 		return false
 	var tuning: ArmTuning = _player.arm.tuning
 	return tuning.ledge_blocked_boost_height > 0.0 \
-			and World.now() - _ledge_blocked_tap_at <= tuning.ledge_blocked_boost_window
+			and World.real_now() - _ledge_blocked_tap_at <= tuning.ledge_blocked_boost_window
 
 ## Suelta el filo y sale RECTO hacia arriba: sin rumbo horizontal, ni el del stick ni el que traias.
 ## La rapidez se despeja de la altura pedida con la gravedad real del player, igual que el jalon al
@@ -1010,7 +1088,7 @@ func _start_ledge_climb() -> void:
 	_ledge_climb_elapsed = 0.0
 	_ledge_climb_blocked = not _can_climb()
 	if _ledge_climb_blocked:
-		_ledge_blocked_tap_at = World.now()
+		_ledge_blocked_tap_at = World.real_now()
 	_ledge_climb_duration = maxf(0.01, _player.arm.tuning.ledge_climb_blocked_duration
 			if _ledge_climb_blocked else _player.arm.tuning.ledge_climb_duration)
 

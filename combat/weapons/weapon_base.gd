@@ -490,6 +490,8 @@ func _on_parried(hurtbox: Hurtbox) -> void:
 	var is_deflect := hurtbox != null and hurtbox.owner_node is Projectile
 	_register_meter_boost(PlayerMeterBoost.Action.DEFLECT if is_deflect \
 			else PlayerMeterBoost.Action.PARRY)
+	GameManager.slow_motion(GameManager.SlowMotionTrigger.DEFLECT if is_deflect \
+			else GameManager.SlowMotionTrigger.PARRY)
 	if not is_deflect:
 		_spawn_parry_vfx(hurtbox)
 

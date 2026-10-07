@@ -42,7 +42,7 @@ func before_dealing_hit(hurtbox: Hurtbox) -> void:
 	var hold: _Hold = _holds.get(health)
 	if hold == null:
 		hold = _Hold.new()
-		hold.started_at = World.now()
+		hold.started_at = World.real_now()
 		_holds[health] = hold
 		health.hold_death(self)
 	hold.weapon = weapon
@@ -63,7 +63,7 @@ func unpin(health: Health) -> void:
 		hold.pins = maxi(0, hold.pins - 1)
 
 func _physics_process(_delta: float) -> void:
-	var now := World.now()
+	var now := World.real_now()
 	for key: Variant in _holds.keys():
 		var hold: _Hold = _holds[key]
 		if not is_instance_valid(key) or not is_instance_valid(hold.weapon):
@@ -92,6 +92,7 @@ func _release(health: Health, hold: _Hold) -> void:
 	if health.release_death(self):
 		# Todo Finisher costo barra (cargado, sweet spot o RT): el meter por kill no aplica.
 		hold.weapon.reward_kill(true)
+		GameManager.slow_motion(GameManager.SlowMotionTrigger.FINISHER_KILL)
 
 ## El Player muere o sale del arbol: nadie queda colgado en 0.
 func _exit_tree() -> void:

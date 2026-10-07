@@ -248,6 +248,6 @@ metadata/_custom_type_script = "uid://b1755lpansqbo"
 [resource]
 script = ExtResource("5_sequence")
 steps = Array[ExtResource("4_step")]([SubResource("Resource_step_1"), SubResource("Resource_step_2"), SubResource("Resource_m478f")])
-step_time = 0.2
+step_time = 0.25
 chain_window = 0.45
 recovery = 0.3

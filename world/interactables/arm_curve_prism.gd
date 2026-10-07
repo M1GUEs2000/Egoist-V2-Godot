@@ -14,8 +14,8 @@ class_name ArmCurvePrism extends ArmBar
 ## esquinas — una que va de subir a avanzar recto, o de avanzar a bajar — y no para cualquier lado.
 ## Se rota el nodo hasta que la curva del preview sea la esquina que necesita el nivel.
 ##
-## EL ALCANCE ES EL DEL BRAZO, como en cualquier interactuable: el mismo cono y rango del lock-on
-## (`ledge_lock_*`, ver PlayerArm._nearest_interactable).
+## EL ALCANCE ES EL DEL BRAZO, como en cualquier interactuable: el mismo volumen del lock-on
+## (`ledge_lock_box_*`, ver PlayerArm._nearest_interactable).
 ##
 ## LA ESQUINA ES DE DOBLE MANO Y LA MANO LA ELIGE LA CARA. El prisma tiene tres caras largas —la base
 ## y las dos iguales— y esas tres parten el aire a su alrededor sin huecos ni solapes: de la que te

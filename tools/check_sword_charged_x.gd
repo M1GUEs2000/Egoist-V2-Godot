@@ -26,20 +26,10 @@ func _check_tuning(tuning: SwordTuning, failures: Array[String]) -> void:
 	if tuning.charged_x_dash_hit_radius <= 0.0:
 		failures.append("charged_x_dash_hit_radius debe ser positivo")
 	_check_travel_step("charged_x_sequence", tuning.charged_x_sequence, &"air_charged_x", failures)
+	_check_travel_step("charged_x_sweet_sequence", tuning.charged_x_sweet_sequence, &"air_charged_x",
+			failures)
 	_check_travel_step("ground_charged_x_sequence", tuning.ground_charged_x_sequence,
 			&"ground_charged_x", failures)
-	if tuning.charged_x_follow_up == null or tuning.charged_x_follow_up.steps.is_empty():
-		failures.append("charged_x_follow_up vacio: el aereo sin sweet spot no remata")
-	if tuning.charged_x_hit_gap < 0.0:
-		failures.append("charged_x_hit_gap no puede ser negativo")
-	if tuning.charged_x_sweet_overshoot < 0.0:
-		failures.append("charged_x_sweet_overshoot no puede ser negativo")
-	if tuning.charged_x_sweet_return_gap < 0.0:
-		failures.append("charged_x_sweet_return_gap no puede ser negativo")
-	for field: String in ["charged_x_sweet_first_floater", "charged_x_sweet_second_floater"]:
-		var floater := tuning.get(field) as FloaterSettings
-		if floater == null or floater.duration <= 0.0:
-			failures.append("%s vacio: el sweet spot aereo deja caer a Player y enemigo" % field)
 	if tuning.ground_charged_x_sweet_launch == null:
 		failures.append("ground_charged_x_sweet_launch es null: el sweet spot de suelo no lanza")
 

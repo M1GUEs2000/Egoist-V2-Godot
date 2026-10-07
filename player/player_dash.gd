@@ -88,14 +88,14 @@ func max_charges() -> int:
 ## de `dodge()` corta antes de llegar a gastar cuando no queda margen, así que si la recuperación
 ## dependiera de un dodge el jugador quedaría sin dash para siempre al agotarse.
 func _process(_delta: float) -> void:
-	if _charges_used <= 0 or World.now() < _refill_at:
+	if _charges_used <= 0 or World.real_now() < _refill_at:
 		return
 	_charges_used = 0
 	charges_changed.emit(charges_available(), max_charges())
 
 func _spend_charge() -> void:
 	_charges_used = mini(_charges_used + 1, max_charges())
-	_refill_at = World.now() + _body.tuning.dash_charge_refill_delay
+	_refill_at = World.real_now() + _body.tuning.dash_charge_refill_delay
 	charges_changed.emit(charges_available(), max_charges())
 
 func cancel() -> void:
@@ -187,7 +187,7 @@ func tick(delta: float) -> void:
 	_hitbox.position = Vector3.UP * _body.tuning.dash_hit_vertical_offset \
 			+ _body.global_basis.inverse() * (_dash_dir * _body.tuning.dash_hit_forward_offset)
 	_body.velocity = _dash_dir * speed + _body.bump_velocity
-	_body.move_and_slide()
+	World.move_and_slide(_body)
 	_activate_overlapping_traversal_blocks()
 	# Siluetas del dash. Va acá y no en _start_dash porque el pedido se re-extiende solo: así cubre
 	# igual un dodge corto que un force_dash largo, sin que la duración se tenga que declarar dos

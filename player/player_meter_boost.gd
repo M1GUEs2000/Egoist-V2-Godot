@@ -18,7 +18,7 @@ enum Action { NORMAL, CHARGED, RT, SWEET_SPOT, ARM, PARRY, DEFLECT }
 
 var _body: Player
 var _boost := 0.0
-## Identidad de gesto -> `World.now()` de la ultima vez que conecto. El set de identidades es chico
+## Identidad de gesto -> `World.real_now()` de la ultima vez que conecto. El set de identidades es chico
 ## y acotado (armas x kinds x tiers), asi que no crece sin control.
 var _last_used: Dictionary[StringName, float] = {}
 var _last_gain_time := -999.0
@@ -56,16 +56,16 @@ func multiplier() -> float:
 ## enemigos entra una sola vez.
 func register_hit(identity: StringName, action: Action) -> void:
 	var freshness := _freshness(identity)
-	_last_used[identity] = World.now()
+	_last_used[identity] = World.real_now()
 	# Un gesto repetido NO compra tregua: solo uno lo bastante fresco posterga el decaimiento.
 	# Sin esta condicion, machacar el mismo boton congelaba el medidor —cada golpe reiniciaba la
 	# gracia— en vez de dejarlo caer, que es exactamente lo que la mecanica quiere castigar.
 	if freshness >= _body.tuning.boost_decay_pause_freshness:
-		_last_gain_time = World.now()
+		_last_gain_time = World.real_now()
 	else:
 		# Golpe gastado: marca que estas MACHACANDO, que se castiga mas duro que no hacer nada
 		# (ver _decay_rate). Insistir con el mismo gesto tiene que costar, no solo no rendir.
-		_last_stale_hit_time = World.now()
+		_last_stale_hit_time = World.real_now()
 	_add(_gain_for(action) * freshness)
 
 ## Frescura del gesto: `boost_repeat_floor` recien usado, 1.0 tras `boost_variety_recovery` segundos,
@@ -76,7 +76,7 @@ func _freshness(identity: StringName) -> float:
 		return 1.0
 	# `.get()` devuelve Variant aunque el Dictionary este tipado: el tipo va explicito.
 	var last_used: float = _last_used.get(identity, -999.0)
-	var elapsed := World.now() - last_used
+	var elapsed := World.real_now() - last_used
 	var floor_scale := clampf(_body.tuning.boost_repeat_floor, 0.0, 1.0)
 	return lerpf(floor_scale, 1.0, clampf(elapsed / recovery, 0.0, 1.0))
 
@@ -106,9 +106,9 @@ func _gain_for(action: Action) -> float:
 ## —tocar fondo ya es el castigo maximo, seguir escalando sobre un medidor vacio no castiga nada.
 func on_damaged() -> void:
 	var t := _body.tuning
-	var chained := World.now() - _last_damage_time <= t.boost_damage_chain_window
+	var chained := World.real_now() - _last_damage_time <= t.boost_damage_chain_window
 	_damage_streak = _damage_streak + 1 if chained else 1
-	_last_damage_time = World.now()
+	_last_damage_time = World.real_now()
 	_add(-max_value() * t.boost_damage_penalty_step * float(_damage_streak))
 	if _boost <= 0.0:
 		_damage_streak = 0
@@ -117,7 +117,8 @@ func on_damaged() -> void:
 ## decaimiento, lento pero constante. Sostener el boost cuesta variedad continua — dejar de pelear
 ## lo baja, y seguir pegando lo mismo tambien, porque un golpe repetido no posterga esto.
 func _process(delta: float) -> void:
-	if World.now() - _last_gain_time < _body.tuning.boost_idle_grace:
+	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
+	if World.real_now() - _last_gain_time < _body.tuning.boost_idle_grace:
 		return
 	_add(-_decay_rate() * delta)
 
@@ -132,7 +133,7 @@ func _process(delta: float) -> void:
 ##   asi el premio no se queda pegado solo, pero los tramos bajos siguen siendo comodos de construir.
 func _decay_rate() -> float:
 	var t := _body.tuning
-	var spamming := World.now() - _last_stale_hit_time <= t.boost_idle_grace
+	var spamming := World.real_now() - _last_stale_hit_time <= t.boost_idle_grace
 	var rate := t.boost_decay_per_second * (t.boost_repeat_decay_scale if spamming else 1.0)
 	return rate * lerpf(1.0, t.boost_decay_top_scale, _boost / max_value())
 

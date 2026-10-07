@@ -125,7 +125,7 @@ func active_weapon() -> WeaponBase:
 	return _active_weapon
 
 func weapons_out() -> bool:
-	return World.now() - _last_attack_time < _body.tuning.weapons_out_duration
+	return World.real_now() - _last_attack_time < _body.tuning.weapons_out_duration
 
 func _input(event: InputEvent) -> void:
 	if _body != null and _body.is_stunned():
@@ -176,18 +176,18 @@ func _track_lock_direction_tap() -> void:
 	_lock_direction_tap_armed = false
 	if _body.locomotion.input_is_away_from_locked_target(input):
 		if slot_y != null and slot_y.lock_back_y_launcher_window() > 0.0:
-			_lock_back_tap_until = World.now() + slot_y.lock_back_y_launcher_window()
+			_lock_back_tap_until = World.real_now() + slot_y.lock_back_y_launcher_window()
 		if slot_x != null and slot_x.lock_back_x_retreat_window() > 0.0:
-			_lock_back_x_tap_until = World.now() + slot_x.lock_back_x_retreat_window()
+			_lock_back_x_tap_until = World.real_now() + slot_x.lock_back_x_retreat_window()
 	if _body.locomotion.input_is_toward_locked_target(input):
 		if slot_y != null and slot_y.lock_forward_y_push_window() > 0.0:
-			_lock_forward_tap_until = World.now() + slot_y.lock_forward_y_push_window()
+			_lock_forward_tap_until = World.real_now() + slot_y.lock_forward_y_push_window()
 		if slot_x != null and slot_x.lock_forward_x_static_spin_window() > 0.0:
-			_lock_forward_x_tap_until = World.now() + slot_x.lock_forward_x_static_spin_window()
+			_lock_forward_x_tap_until = World.real_now() + slot_x.lock_forward_x_static_spin_window()
 
 ## Y consume el tap adelante una vez para el push propio del arma equipada.
 func _try_lock_forward_y_push() -> bool:
-	if _body == null or World.now() > _lock_forward_tap_until or slot_y == null:
+	if _body == null or World.real_now() > _lock_forward_tap_until or slot_y == null:
 		return false
 	if slot_y.lock_forward_y_push_window() <= 0.0:
 		return false
@@ -198,7 +198,7 @@ func _try_lock_forward_y_push() -> bool:
 ## Y consume el gesto una vez y lo convierte en el launcher propio del arma equipada. Entra como
 ## ataque normal: no carga, no gasta meter y no espera a que se suelte Y.
 func _try_lock_back_y_launcher() -> bool:
-	if _body == null or World.now() > _lock_back_tap_until or slot_y == null:
+	if _body == null or World.real_now() > _lock_back_tap_until or slot_y == null:
 		return false
 	if slot_y.lock_back_y_launcher_window() <= 0.0:
 		return false
@@ -208,7 +208,7 @@ func _try_lock_back_y_launcher() -> bool:
 
 ## X consume el tap adelante una vez para la vuelta estatica propia del arma equipada.
 func _try_lock_forward_x_static_spin() -> bool:
-	if _body == null or World.now() > _lock_forward_x_tap_until or slot_x == null:
+	if _body == null or World.real_now() > _lock_forward_x_tap_until or slot_x == null:
 		return false
 	if slot_x.lock_forward_x_static_spin_window() <= 0.0:
 		return false
@@ -218,7 +218,7 @@ func _try_lock_forward_x_static_spin() -> bool:
 
 ## X consume el tap atras una vez para el retroceso propio del arma equipada.
 func _try_lock_back_x_retreat() -> bool:
-	if _body == null or World.now() > _lock_back_x_tap_until or slot_x == null:
+	if _body == null or World.real_now() > _lock_back_x_tap_until or slot_x == null:
 		return false
 	if slot_x.lock_back_x_retreat_window() <= 0.0:
 		return false
@@ -246,7 +246,7 @@ func _start_lock_special(weapon: WeaponBase, slot: World.Slot, start_special: Ca
 	_set_active_weapon(weapon)
 	attack_telegraphed.emit(_body.global_position, _body.forward())
 	_body.fire_action_world_switch()
-	_last_attack_time = World.now()
+	_last_attack_time = World.real_now()
 	var started: bool = start_special.call()
 	if not started:
 		_charging_weapon = null
@@ -283,7 +283,7 @@ func _on_press(weapon: WeaponBase, slot: World.Slot) -> void:
 	_press_id += 1
 	attack_telegraphed.emit(_body.global_position, _body.forward())
 	_body.fire_action_world_switch()
-	_last_attack_time = World.now()
+	_last_attack_time = World.real_now()
 	_charging_weapon = weapon
 	_charging_slot = slot
 	# Baseline: el press arranca como tap (NORMAL). Si escala a hold, _fire_hold lo pasa a cargado
@@ -333,6 +333,7 @@ func current_parry_poise() -> float:
 
 ## Armas guardadas: rotan a la pose inactiva (hoja hacia abajo) al pasar el rato.
 func _process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	if _body == null:
 		return
 	_track_lock_direction_tap()

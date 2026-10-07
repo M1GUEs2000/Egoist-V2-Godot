@@ -49,7 +49,7 @@ func spend_bars(amount: float) -> bool:
 ## (habilidad especial de la Espada) y la ganancia por arma no aplica. Si no, la que
 ## traiga la fuente.
 func gain_on_kill(bars_amount: float) -> void:
-	if World.now() <= _charged_kill_expiry:
+	if World.real_now() <= _charged_kill_expiry:
 		_charged_kill_expiry = -999.0
 		_add(1.0)
 	else:
@@ -73,7 +73,7 @@ func spend_charged(bars_to_spend: int = 1, opens_kill_window: bool = false,
 		return false
 	_add(-cost)
 	if opens_kill_window:
-		_charged_kill_expiry = World.now() + _body.tuning.meter_charged_kill_window
+		_charged_kill_expiry = World.real_now() + _body.tuning.meter_charged_kill_window
 	return true
 
 ## El Meter Boost multiplica lo que se GANA, nunca lo que se gasta: por eso el multiplicador se

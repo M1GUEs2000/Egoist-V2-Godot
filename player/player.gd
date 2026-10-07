@@ -418,6 +418,7 @@ func _add_saved_copy(root: Node, source: Node3D) -> void:
 			child.owner = root
 
 func _physics_process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # la camara lenta frena al mundo, no al Player
 	stun.tick()
 	if is_stunned():
 		_stop_movement_fx()
@@ -536,7 +537,7 @@ func _physics_process(delta: float) -> void:
 	# mover, y contra una pared eso borra la componente hacia el muro. Quien necesite el ángulo con
 	# el que chocaste tiene que leer esto, no `velocity`.
 	approach_velocity = velocity
-	move_and_slide()
+	World.move_and_slide(self)
 	floor_snap_length = base_snap_length
 	mover.finish_partial_vertical(before_move)
 	wall_slide.update_after_move(horizontal + bump_velocity)
@@ -610,14 +611,14 @@ func _arm_coyote_window() -> void:
 		return  # ya venía en el aire: la ventana se abre una sola vez, al despegarse
 	if _jump_control != JumpControl.NONE or vertical_velocity > 0.0:
 		return  # subiendo por un impulso propio, no cayéndose de un borde
-	if World.now() < _launch_until:
+	if World.real_now() < _launch_until:
 		return  # el arco del bloque es dueño de la vertical
-	_coyote_until = World.now() + tuning.jump_coyote_time
+	_coyote_until = World.real_now() + tuning.jump_coyote_time
 
 ## Un salto pedido AHORA cuenta como salto de piso: hay suelo real o la ventana de coyote sigue
 ## abierta. Es el único criterio de "estoy en el piso" del salto; no consultar on_solid_floor suelto.
 func _can_ground_jump() -> bool:
-	return World.on_solid_floor(self) or World.now() < _coyote_until
+	return World.on_solid_floor(self) or World.real_now() < _coyote_until
 
 ## El salto se carga al presionar y se ejecuta al soltar. Asi el hold elige la altura ANTES
 ## del despegue: cada salto completo usa una sola velocidad inicial y una sola gravedad.
@@ -630,12 +631,12 @@ func _begin_jump_charge() -> void:
 	if _jump_charge_active:
 		return
 	_jump_charge_active = true
-	_jump_charge_started_at = World.now()
+	_jump_charge_started_at = World.real_now()
 
 func _release_jump_charge() -> void:
 	if not _jump_charge_active:
 		return
-	var held_seconds := maxf(0.0, World.now() - _jump_charge_started_at)
+	var held_seconds := maxf(0.0, World.real_now() - _jump_charge_started_at)
 	_cancel_jump_charge()
 	# El press ya decidió que este salto es de piso (la carga solo se activa con suelo o coyote): si
 	# el borde se perdió mientras cargaba, despega igual con la altura acumulada en vez de gastar el
@@ -676,7 +677,7 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
 		floater.cancel_float()  # el rebote impone su propia vertical: el hang la re-pisaria a 0
 		air_state = AirState.AIRBORNE
-	elif World.now() < _coyote_until:
+	elif World.real_now() < _coyote_until:
 		# Caerse de un borde NO gasta el doble salto: dentro de la ventana el salto sigue siendo el
 		# de piso, con su alcance mínimo y todo. _start_jump_impulse cierra la ventana al despegar.
 		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
@@ -888,7 +889,7 @@ func _jump_apex_speed_multiplier() -> float:
 func _active_gravity() -> float:
 	if _jump_control != JumpControl.NONE:
 		return _jump_gravity
-	if World.now() < _launch_until and _launch_gravity < 0.0:
+	if World.real_now() < _launch_until and _launch_gravity < 0.0:
 		return _launch_gravity
 	return tuning.gravity
 
@@ -1148,14 +1149,6 @@ func end_maintain_animation() -> void:
 	if ac != null:
 		ac.end_maintain_animation()
 
-## Oculta el cuerpo visible: `Visual` (maniqui, brazo y la hoja colgada del hueso). La estela del
-## arma es top_level y cuelga del arma, no de Visual, asi que sigue dibujandose. Lo usa el X cargado
-## aereo con sweet spot, donde del Player solo se ve la estela.
-func set_body_hidden(hidden: bool) -> void:
-	var visual := get_node_or_null("Visual") as Node3D
-	if visual != null:
-		visual.visible = not hidden
-
 ## Techo del momentum. `sprint_scaled` decide QUIÉN es dueño de la velocidad resultante:
 ## - false (default): la fuente es EXTERNA y manda ella — bloque de launch, knockback, spike wall.
 ##   Capea contra el techo base para que el impulso sea el mismo se venga corriendo o sprinteando:
@@ -1194,8 +1187,8 @@ func launch_arc(dir: Vector3, h_speed: float, v_speed: float, arc_gravity: float
 		return
 	_launch_gravity = arc_gravity
 	# La gravedad propia dura todo el vuelo; el lock del stick, solo el tramo pedido.
-	_launch_until = World.now() + maxf(0.0, lock_time) + _launch_air_time(v_speed, arc_gravity)
-	_launch_lock_until = World.now() + maxf(0.0, lock_time)
+	_launch_until = World.real_now() + maxf(0.0, lock_time) + _launch_air_time(v_speed, arc_gravity)
+	_launch_lock_until = World.real_now() + maxf(0.0, lock_time)
 
 ## Segundos hasta que el arco vuelve a la altura de salida, con la gravedad del propio launch.
 func _launch_air_time(v_speed: float, arc_gravity: float) -> float:
@@ -1204,7 +1197,7 @@ func _launch_air_time(v_speed: float, arc_gravity: float) -> float:
 ## El launch bloquea SOLO el input de movimiento (mismo criterio que el wall jump). Saltar o
 ## dashear siguen disponibles y cancelan el arco por su cuenta.
 func launch_blocks_move_input() -> bool:
-	return World.now() < _launch_lock_until and not is_on_floor()
+	return World.real_now() < _launch_lock_until and not is_on_floor()
 
 ## Apaga el input de movimiento por unos segundos, sin tocar la vertical ni el momentum: lo pide
 ## quien ya eligio la direccion del cuerpo y no quiere que el stick se la corrija (hoy, cortar el
@@ -1212,10 +1205,10 @@ func launch_blocks_move_input() -> bool:
 func lock_move_input(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
-	_momentum_lock_until = World.now() + seconds
+	_momentum_lock_until = World.real_now() + seconds
 
 func momentum_blocks_move_input() -> bool:
-	return World.now() < _momentum_lock_until and not is_on_floor()
+	return World.real_now() < _momentum_lock_until and not is_on_floor()
 
 func _cancel_launch_arc() -> void:
 	_launch_gravity = 0.0
@@ -1279,7 +1272,7 @@ func _tick_stunned(delta: float) -> void:
 	# clavado en la cabeza del otro): el knockback vive en bump, el desapilado se suma aparte.
 	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
 	velocity = bump_velocity + unstack + Vector3(0.0, vertical_velocity, 0.0)
-	move_and_slide()
+	World.move_and_slide(self)
 	if is_on_floor():
 		vertical_velocity = -1.0
 		air_state = AirState.GROUNDED
@@ -1329,14 +1322,14 @@ func _update_run_smoke(delta: float) -> void:
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
 	var running := World.on_solid_floor(self) and planar_speed >= tuning.run_dust_min_speed
 	if running and not _was_running:
-		_run_dust_burst_until = World.now() + tuning.run_dust_burst_duration
+		_run_dust_burst_until = World.real_now() + tuning.run_dust_burst_duration
 	_was_running = running
 	_update_step_smoke(delta, running, planar_speed)
 	if not running:
 		_set_run_smoke(false)
 		return
 	var sprinting := sprint_level() >= tuning.sprint_afterimages_min_level
-	_set_run_smoke(sprinting or World.now() < _run_dust_burst_until)
+	_set_run_smoke(sprinting or World.real_now() < _run_dust_burst_until)
 
 ## Pisadas: un puff chico y corto cada `run_step_smoke_distance` metros de avance. Es una capa
 ## APARTE de RunSmoke — la ráfaga de arranque dice "arranqué" y el sprint dice "voy lanzado";
@@ -1438,6 +1431,7 @@ func setup_poise() -> void:
 	poise.decay_per_second = tuning.poise_decay_per_second
 	poise.break_levels = tuning.poise_break_levels
 	poise.recovery_time = tuning.poise_recovery_time
+	poise.clock_owner = self
 	poise.reset()
 
 ## Fogonazo blanco del golpe que comió poise sin quebrarme. Solo emisión: el material vuelve a

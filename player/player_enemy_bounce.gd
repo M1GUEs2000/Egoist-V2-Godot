@@ -90,7 +90,7 @@ func try_bounce(input_dir: Vector3) -> bool:
 	return true
 
 func is_holding() -> bool:
-	return World.now() < _hold_until
+	return World.real_now() < _hold_until
 
 ## La pausa tiene el cuerpo tomado. La llama Player despues de la gravedad y antes del move: durante
 ## la espera anula la vertical y devuelve horizontal cero; al vencer suelta el rebote guardado, que
@@ -102,7 +102,7 @@ func apply_hold(horizontal: Vector3) -> Vector3:
 	if _body.is_on_floor():
 		cancel()
 		return horizontal
-	if World.now() < _hold_until:
+	if World.real_now() < _hold_until:
 		_body.vertical_velocity = 0.0
 		return Vector3.ZERO
 	_hold_until = -999.0
@@ -112,7 +112,7 @@ func apply_hold(horizontal: Vector3) -> Vector3:
 func blocks_move_input() -> bool:
 	if _body == null or _body.is_on_floor():
 		return false
-	return is_holding() or World.now() < _move_lock_until
+	return is_holding() or World.real_now() < _move_lock_until
 
 func cancel() -> void:
 	_enemy = null
@@ -135,7 +135,7 @@ func _release_enemy() -> void:
 
 func _mark_bounced() -> void:
 	_bounced_id = _enemy.get_instance_id()
-	_bounce_time = World.now()
+	_bounce_time = World.real_now()
 
 ## Arranca el rebote ya resuelto. El golpe visual y el stun del enemigo salen AL APRETAR —es lo que
 ## hace legible la pausa y deja al enemigo quieto—; el impulso del jugador y el push del enemigo
@@ -151,7 +151,7 @@ func _start(launch: Vector3, away: Vector3, locks: bool, vfx_pos: Vector3, vfx_n
 	_pending_launch = launch
 	_pending_away = away
 	_pending_locks = locks
-	_hold_until = World.now() + pause
+	_hold_until = World.real_now() + pause
 	# El enemigo queda pegado al jugador durante la espera: sin esto el knockback del stun, la
 	# gravedad o el descenso del plunge lo separan antes de que salgan los impulsos.
 	if is_instance_valid(_pending_enemy) and _pending_enemy.has_method("hold_in_place"):
@@ -166,13 +166,13 @@ func _fire(launch: Vector3, away: Vector3, locks: bool) -> void:
 	_body.vertical_velocity = launch.y
 	_body.air_state = Player.AirState.AIRBORNE
 	if locks:
-		_move_lock_until = World.now() + _body.tuning.enemy_bounce_lock_time
+		_move_lock_until = World.real_now() + _body.tuning.enemy_bounce_lock_time
 	_push_enemy(away)
 
 func _can_bounce() -> bool:
 	if not _body_can_bounce():
 		return false
-	if World.now() - _contact_time > _body.tuning.enemy_bounce_grace:
+	if World.real_now() - _contact_time > _body.tuning.enemy_bounce_grace:
 		return false
 	return _enemy_can_be_bounced(_enemy)
 
@@ -189,7 +189,7 @@ func _enemy_can_be_bounced(enemy: Node) -> bool:
 	if not is_instance_valid(enemy):
 		return false
 	return not (enemy.get_instance_id() == _bounced_id \
-			and World.now() - _bounce_time < _body.tuning.enemy_bounce_cooldown)
+			and World.real_now() - _bounce_time < _body.tuning.enemy_bounce_cooldown)
 
 ## Contacto por la caja del enganche asistido (la `WallSlideBox`, la misma del muro) contra la
 ## capsula del enemigo. Los enemigos muertos o del otro mundo apagan su `collision_layer`, asi que la
@@ -228,7 +228,7 @@ func _remember_contact_if_enemy(collider: Node, normal: Vector3, contact_speed: 
 	_enemy = collider
 	_normal = normal
 	_contact_speed = contact_speed
-	_contact_time = World.now()
+	_contact_time = World.real_now()
 	return true
 
 ## Reaccion del enemigo: stun primero, push despues. Ese orden es obligatorio y es el mismo que usan

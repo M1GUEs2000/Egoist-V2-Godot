@@ -31,12 +31,12 @@ func setup(body: Player, cam: Camera3D) -> void:
 ## Hay un golpe terrestre en curso (ventana de lunge activa) y qué tan avanzado está (0-1).
 ## Lo usa el glue para decidir si el dodge cancela el ataque o se buferea hasta que termine.
 func is_attacking() -> bool:
-	return World.now() < _lunge_until
+	return World.real_now() < _lunge_until
 
 func attack_progress() -> float:
 	if _lunge_until <= _lunge_start:
 		return 1.0
-	return clampf((World.now() - _lunge_start) / (_lunge_until - _lunge_start), 0.0, 1.0)
+	return clampf((World.real_now() - _lunge_start) / (_lunge_until - _lunge_start), 0.0, 1.0)
 
 func read_move_input() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_down", "move_up")
@@ -106,14 +106,14 @@ func tick(delta: float, air_acceleration_scale := 1.0,
 	var input := read_move_input()
 	var camera_dir := camera_relative(input)
 	var dir := movement_direction(input, camera_dir)
-	if World.now() < _movement_lock_until:
+	if World.real_now() < _movement_lock_until:
 		_air_velocity = Vector3.ZERO
 		return Vector3.ZERO
 	# Durante un ataque que fijó su mira, el input puede mover pero no cambia el facing. Y con un
 	# estado a cargo del encare (wall slide, rebote) el stick tampoco gira: ese encare lo aplica el
 	# glue con el rumbo real, acá solo hay que no pisarlo (ver Player._apply_state_facing).
 	if dir != Vector3.ZERO and not _body.facing_is_locked() \
-			and World.now() >= maxf(_lunge_until, _facing_lock_until):
+			and World.real_now() >= maxf(_lunge_until, _facing_lock_until):
 		set_facing(dir)
 	# El sprint escala la velocidad acá, en el consumidor, y nunca sobre el Resource: `move_speed`
 	# tiene que seguir valiendo lo mismo para quien la usa como unidad de medida (ver PlayerSprint).
@@ -162,15 +162,15 @@ func attack_step(duration: float) -> void:
 	dir = dir.normalized()
 	set_facing(dir)
 	_lunge_velocity = dir * (_body.tuning.attack_step_distance / maxf(0.01, duration))
-	_lunge_start = World.now()
-	_lunge_until = World.now() + duration
+	_lunge_start = World.real_now()
+	_lunge_until = World.real_now() + duration
 
 ## Hard primero; sin hard, el soft usa el cono del stick de movimiento.
 ## Sin candidato conserva el frente actual y fija la direccion solo al iniciar el golpe.
 func _attack_direction() -> Vector3:
-	var target: EnemyBase = _body.lock_on.attack_target()
+	var target: Node3D = _body.lock_on.attack_target()
 	if target != null:
-		var to_target := _direction_to(target.global_position)
+		var to_target := _direction_to(_body.lock_on.aim_point(target))
 		if to_target != Vector3.ZERO:
 			return to_target
 	var dir := _body.forward()
@@ -178,7 +178,7 @@ func _attack_direction() -> Vector3:
 	return dir
 
 func lunge_velocity() -> Vector3:
-	return _lunge_velocity if World.now() < _lunge_until else Vector3.ZERO
+	return _lunge_velocity if World.real_now() < _lunge_until else Vector3.ZERO
 
 func cancel_lunge() -> void:
 	_lunge_until = 0.0
@@ -187,12 +187,12 @@ func cancel_lunge() -> void:
 
 ## Fija solo el facing por `duration`; no agrega lunge ni altera la velocidad del Player.
 func lock_facing(duration: float) -> void:
-	_facing_lock_until = maxf(_facing_lock_until, World.now() + maxf(0.0, duration))
+	_facing_lock_until = maxf(_facing_lock_until, World.real_now() + maxf(0.0, duration))
 
 ## Bloquea el input horizontal sin agregar un lunge. El ataque debe limpiar tambien cualquier
 ## bump si quiere una trayectoria completamente recta.
 func lock_movement(duration: float) -> void:
-	_movement_lock_until = maxf(_movement_lock_until, World.now() + maxf(0.0, duration))
+	_movement_lock_until = maxf(_movement_lock_until, World.real_now() + maxf(0.0, duration))
 	_air_velocity = Vector3.ZERO
 
 func set_facing(dir: Vector3) -> void:

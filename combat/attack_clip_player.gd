@@ -49,6 +49,7 @@ func _ready() -> void:
 	set_process(false)
 
 func _process(delta: float) -> void:
+	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	if not _playing:
 		return
 	if _slow_active and _animation_player != null:
