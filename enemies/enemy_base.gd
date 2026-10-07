@@ -797,7 +797,13 @@ func slam_arc(down_speed: float, bounce_dir: Vector3, bounce_up_speed: float,
 ## try_apply_stun de apply_spike_hit), asi que alcanza con is_stunned(): si el enemigo aguanto la
 ## reserva, no se mueve. El rebote del jugador (PlayerEnemyBounce) no trae poise propio, asi que
 ## solo empuja a un enemigo ya stuneado.
-func push(direction: Vector3, settings: PushSettings) -> void:
+##
+## `aim_at` (opcional) apunta el arco a un PUNTO en vez de solo a un rumbo: la rapidez horizontal y
+## la aceleracion siguen siendo las de `settings`, pero la vertical inicial se calcula para que el
+## arco pase por la altura de ese punto al llegar a el. Es el tiron del Brazo: si el jugador esta
+## arriba, el enemigo sube hasta el; si esta abajo, baja. Sin `aim_at`, la vertical sale del
+## `angle_degrees` como siempre.
+func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> void:
 	# Pasa por el gate universal, no por is_stunned() a mano: asi el enemigo aereo (que no tiene
 	# poise que oponer) recibe el push completo aunque nunca haya entrado en STUNNED.
 	if not can_receive_hit() or not _breaks_poise() or _ragdolling:
@@ -821,6 +827,10 @@ func push(direction: Vector3, settings: PushSettings) -> void:
 	_push_floor_bounces = 0
 	_push_floor_slide_active = false
 	_start_push_arc(direction.normalized())
+	if aim_at.is_finite():
+		var aimed := settings.aimed_vertical_speed(global_position, aim_at, velocity)
+		if not is_nan(aimed):
+			velocity.y = aimed
 	# Empujado = cae acostado. Un push sobre un enemigo en el piso tambien lo acuesta: entra igual
 	# a AIRBORNE (arco bajo), sigue su trayectoria y el ragdoll arranca al tocar el suelo.
 	_set_lying(true)

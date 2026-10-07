@@ -53,6 +53,10 @@ vuelo de filos e interactuables (`PlayerArmGrab.start_enemy_reach`, rapidez `led
 queda en cola y su vencimiento no corre hasta que conecta. Soltar L1 no corta esta cuerda (si la de
 filos). La cuerda queda tendida durante la ventana del golpe y despues se recoge como latigo.
 
+- **Alcance**: `enemy_reach_range` (11 m, torso a torso al lanzar, `ArmTuning`). Un enemigo mas
+  lejos se sigue marcando y el tap sale (gasta carga), pero la cuerda vuela solo 11 m en su
+  direccion, no engancha nada y vuelve como latigo: sin golpe ni tiron.
+
 - **Flote al lanzar**: si estas en el aire, lanzar la cuerda a un enemigo te suspende
   `enemy_reach_air_float_duration` (0.2 s) con `enemy_reach_air_float_fall_scale` (0.2 de
   gravedad), en `ArmTuning` grupo "Combate: cuerda al enemigo". A diferencia del filo, NO se corta
@@ -64,9 +68,16 @@ otro, con todas las mecanicas del Push (arco, humo, cae acostado, botes, slide).
 
 | Caso | Quien vuela | Dato |
 |---|---|---|
-| El enemigo acepta control (en el aire, stuneado, o el golpe le quiebra el poise) | El enemigo, HACIA VOS | `movement.enemy_push` (`EnemyBase.push` con la direccion dada vuelta) |
+| El enemigo acepta control (en el aire, stuneado, o el golpe le quiebra el poise) | El enemigo, HACIA VOS | `movement.enemy_push` (`EnemyBase.push` con la direccion dada vuelta y `aim_at`) |
 | El enemigo resiste (en el piso, poise entero) | Vos, hacia el | `movement.player_travel.pusher` (Pusher del Player) |
 | El enemigo esta en ragdoll | Nadie | — |
+
+**El arco apunta a la altura del otro cuerpo**, en los dos sentidos: la rapidez horizontal y la
+aceleracion son las del `PushSettings`, pero la vertical inicial se calcula
+(`PushSettings.aimed_vertical_speed`) para que el arco pase por la altura del otro a
+`pull_stop_distance` (1.5 m, `ArmTuning`) antes de llegar a el. El enemigo tirado sube o baja hasta
+vos; vos, si el enemigo resiste, subis o bajas hasta el. Despues sigue el vuelo de push normal. El
+`angle_degrees` de estos pushes no se usa mientras haya avance horizontal.
 
 El pull **nunca** se salta el poise. `enemy_push_at` / `pusher_at` se leen sobre la ventana del
 golpe (`step_time`); hoy en 0 = en el acto. `enemy_travel` y el hang por golpe ya no se usan en el

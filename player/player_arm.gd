@@ -792,14 +792,28 @@ func _apply_step_movement(hurtbox: Hurtbox) -> void:
 			return  # un cuerpo en ragdoll no se empuja (ver EnemyBase.push), y nadie mas viaja
 		await _wait_hit_fraction(movement.enemy_push_at)
 		if is_instance_valid(enemy):
-			enemy.push(_player.global_position - enemy.global_position, movement.enemy_push)
+			enemy.push(_player.global_position - enemy.global_position, movement.enemy_push,
+					_stop_short_of(_player.global_position, enemy.global_position))
 		return
 	var travel := movement.player_travel
 	if travel == null or travel.pusher == null:
 		return
 	await _wait_hit_fraction(travel.pusher_at)
 	if is_instance_valid(enemy):
-		_player.request_pusher(travel.pusher, enemy.global_position - _player.global_position)
+		_player.request_pusher(travel.pusher, enemy.global_position - _player.global_position,
+				_stop_short_of(enemy.global_position, _player.global_position))
+
+## Adonde apunta el arco del que sale volando: a la ALTURA de `destination`, `pull_stop_distance`
+## antes de llegar a el en planta (del lado de `traveler`). Asi el tiron sube si el otro esta arriba
+## y baja si esta abajo, en vez de salir siempre con el angulo fijo del push. Sirve para los dos
+## sentidos: el enemigo tirado hacia vos (EnemyBase.push) y vos hacia el (PlayerPusher), ambos con
+## `aim_at`.
+func _stop_short_of(destination: Vector3, traveler: Vector3) -> Vector3:
+	var back_toward_traveler := traveler - destination
+	back_toward_traveler.y = 0.0
+	if back_toward_traveler.length_squared() < 0.0001:
+		return destination
+	return destination + back_toward_traveler.normalized() * tuning.pull_stop_distance
 
 ## Espera `fraction` de la ventana del golpe. 0 = en el acto, sin pasar por un timer.
 func _wait_hit_fraction(fraction: float) -> void:

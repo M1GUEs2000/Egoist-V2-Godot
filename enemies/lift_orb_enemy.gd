@@ -100,7 +100,7 @@ func apply_stun(duration: float, feedback_color := Color.TRANSPARENT) -> void:
 func can_accept_vertical_control(_stun: StunSettings = null) -> bool:
 	return false
 
-func push(_direction: Vector3, _settings: PushSettings) -> void:
+func push(_direction: Vector3, _settings: PushSettings, _aim_at := Vector3.INF) -> void:
 	pass
 
 func slam(_down_speed: float) -> void:

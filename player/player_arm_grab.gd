@@ -138,6 +138,9 @@ var _reach_ledge: LedgeProbe
 var _reach_interactable: ArmInteractable
 ## El enemigo al que vuela la cuerda del golpe de combate. Excluyente con los otros dos destinos.
 var _reach_enemy: EnemyBase
+## La cuerda al enemigo salio sin alcance (`enemy_reach_range`): vuela hasta este punto fijo, no
+## engancha y se recoge. INF = la cuerda va al enemigo de verdad.
+var _reach_miss_point := Vector3.INF
 ## El enemigo ENGANCHADO: el puño ya llego y la cuerda sigue tendida hasta `_hook_until` (la ventana
 ## del golpe, ver `_hook_holds`). Despues se recoge como siempre.
 var _hooked_enemy: EnemyBase
@@ -393,6 +396,12 @@ func start_enemy_reach(enemy: EnemyBase) -> void:
 	_hooked_enemy = null
 	_reach_enemy = enemy
 	var tuning: ArmTuning = _player.arm.tuning
+	# Fuera de alcance la punta va a un punto CONGELADO al largo maximo, sobre la linea al enemigo: la
+	# cuerda tiene que verse quedarse corta, no perseguirlo.
+	var origin := _tether_anchor_on_player()
+	var to_enemy := _enemy_anchor(enemy) - origin
+	if to_enemy.length() > tuning.enemy_reach_range:
+		_reach_miss_point = origin + to_enemy.normalized() * tuning.enemy_reach_range
 	_begin_reach(tuning.enemy_reach_air_float_duration, tuning.enemy_reach_air_float_fall_scale)
 
 ## La cuerda vuela hacia un enemigo: el golpe todavia no conecto.
@@ -417,6 +426,8 @@ func _reach_target_position() -> Vector3:
 		# Al MARCADOR y no al centro del cuerpo: la punta tiene que llegar donde el jugador vio el
 		# circulo. El fogonazo de la activacion si sale del cuerpo, que es otra cosa.
 		return _reach_interactable.marker_position(_tether_anchor_on_player())
+	if _reach_miss_point.is_finite():
+		return _reach_miss_point
 	if is_instance_valid(_reach_enemy):
 		return _enemy_anchor(_reach_enemy)
 	return _tether_anchor_on_player()
@@ -450,7 +461,9 @@ func tick_reach(delta: float) -> void:
 	if _reach_interactable != null and not is_instance_valid(_reach_interactable):
 		_clear_reach()
 		return
-	if _reach_enemy != null and (not is_instance_valid(_reach_enemy) or not _reach_enemy.can_receive_hit()):
+	# Un tiro fallido no depende del enemigo: la punta va a un punto fijo y vuelve igual.
+	if _reach_enemy != null and not _reach_miss_point.is_finite() \
+			and (not is_instance_valid(_reach_enemy) or not _reach_enemy.can_receive_hit()):
 		_clear_reach()
 		return
 	var tuning: ArmTuning = _player.arm.tuning
@@ -461,7 +474,10 @@ func tick_reach(delta: float) -> void:
 	var ledge := _reach_ledge
 	var interactable := _reach_interactable
 	var enemy := _reach_enemy
+	var missed := _reach_miss_point.is_finite()
 	_clear_reach()
+	if missed:
+		return  # sin alcance: la cuerda se queda corta y se recoge sola (ver _update_tether)
 	if enemy != null:
 		# El flote de la cuerda al enemigo NO se corta: te sostiene mientras lo traes.
 		_hooked_enemy = enemy
@@ -489,6 +505,7 @@ func _clear_reach() -> void:
 	_reach_ledge = null
 	_reach_interactable = null
 	_reach_enemy = null
+	_reach_miss_point = Vector3.INF
 	_reach_speed = 0.0
 	_reach_travelled = 0.0
 	_reach_distance = 0.0

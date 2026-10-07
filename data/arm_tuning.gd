@@ -40,6 +40,15 @@ class_name ArmTuning extends Resource
 @export_range(0.0, 2.0, 0.01, "suffix:s") var enemy_reach_air_float_duration := 0.2
 ## Cuanta gravedad conservas durante ese flote. 0 = suspension total; 1 = caida normal.
 @export_range(0.0, 1.0, 0.01) var enemy_reach_air_float_fall_scale := 0.2
+## Alcance de la cuerda contra un enemigo, en metros, medido torso a torso al lanzar. Un enemigo mas
+## lejos se sigue marcando y el tap igual sale, pero la cuerda vuela solo hasta este largo en su
+## direccion, no engancha nada y vuelve como latigo (sin golpe, sin tiron).
+@export_range(1.0, 40.0, 0.5, "suffix:m") var enemy_reach_range := 11.0
+## A cuantos metros del otro cuerpo apunta el arco del tiron, en los dos sentidos: el enemigo tirado
+## pasa por TU altura a esta distancia delante tuyo, y vos (si el enemigo resiste) pasas por la
+## altura DEL ENEMIGO a esta distancia antes de llegar a el. Sube si el otro esta arriba, baja si
+## esta abajo; despues sigue el vuelo de push normal. 0 = apunta a los pies del otro.
+@export_range(0.0, 5.0, 0.05, "suffix:m") var pull_stop_distance := 1.5
 
 @export_group("Ledges: lock-on")
 ## El volumen del lock-on fuera de la pared es una CAJA plantada delante del jugador, girada con su

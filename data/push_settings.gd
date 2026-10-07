@@ -53,6 +53,23 @@ func floor_bounce_scale(index: int) -> float:
 	var retained := clampf(1.0 - floor_bounce_decay_percent * 0.01, 0.0, 1.0)
 	return pow(retained, max(0, index) + 1)
 
+## Vertical inicial para que un arco que sale de `from` con `planar_velocity` (la horizontal que ya
+## le dio `initial_velocity`) pase por la altura de `target` al llegar a el en planta. Con rapidez
+## horizontal h y distancia d sobre el rumbo, llega en T = d/h; para estar a `rise` metros de altura
+## en ese instante con `acceleration` a hace falta vy = rise/T - a*T/2. Devuelve NAN si no hay T que
+## resolver (push vertical, o un target que no queda por delante del rumbo): ahi manda el angulo.
+## Lo usa el tiron del Brazo en los dos cuerpos (EnemyBase.push y PlayerPusher.start_pusher).
+func aimed_vertical_speed(from: Vector3, target: Vector3, planar_velocity: Vector3) -> float:
+	var planar := Vector2(planar_velocity.x, planar_velocity.z)
+	var planar_speed := planar.length()
+	if planar_speed < 0.01:
+		return NAN
+	var planar_distance := Vector2(target.x - from.x, target.z - from.z).dot(planar / planar_speed)
+	if planar_distance < 0.05:
+		return NAN
+	var time := planar_distance / planar_speed
+	return (target.y - from.y) / time - acceleration * time * 0.5
+
 func stops_on(condition: int) -> bool:
 	return (stop_on & condition) != 0
 

@@ -23,7 +23,10 @@ func cancel() -> void:
 	_restore_enemy_collision()
 	pusher_ended.emit()
 
-func start_pusher(settings: PushSettings, direction: Vector3) -> void:
+## `aim_at` (opcional): la vertical inicial se calcula para que el arco pase por la altura de ese
+## punto (ver PushSettings.aimed_vertical_speed). Es el tiron del Brazo hacia un enemigo que resiste:
+## si esta abajo bajas hasta el, si esta arriba subis. Sin el, manda el `angle_degrees`.
+func start_pusher(settings: PushSettings, direction: Vector3, aim_at := Vector3.INF) -> void:
 	if _body == null or settings == null:
 		return
 	direction.y = 0.0
@@ -35,6 +38,10 @@ func start_pusher(settings: PushSettings, direction: Vector3) -> void:
 	# El ataque ya lo empuja y el Player debe atravesar ESE cuerpo, igual que un dash ofensivo.
 	_body.collision_mask &= ~World.LAYER_ENEMY
 	_start_arc(direction.normalized())
+	if aim_at.is_finite():
+		var aimed := settings.aimed_vertical_speed(_body.global_position, aim_at, _body.velocity)
+		if not is_nan(aimed):
+			_body.velocity.y = aimed
 	pusher_started.emit()
 
 func tick(delta: float) -> void:

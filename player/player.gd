@@ -1116,7 +1116,7 @@ func push(direction: Vector3, settings: PushSettings) -> void:
 
 ## Pide un arco cinematico para el Player. Solo lo llama WeaponBase al resolver el Pusher que
 ## vive dentro del MoverSettings del ataque.
-func request_pusher(settings: PushSettings, direction: Vector3) -> void:
+func request_pusher(settings: PushSettings, direction: Vector3, aim_at := Vector3.INF) -> void:
 	if settings == null:
 		return
 	_dodge_queued = false
@@ -1130,7 +1130,7 @@ func request_pusher(settings: PushSettings, direction: Vector3) -> void:
 	_cancel_jump_impulse()
 	air_state = AirState.AIRBORNE
 	vertical_velocity = 0.0
-	pusher.start_pusher(settings, direction)
+	pusher.start_pusher(settings, direction, aim_at)
 
 func attack_step(duration: float) -> void:
 	locomotion.attack_step(duration)
