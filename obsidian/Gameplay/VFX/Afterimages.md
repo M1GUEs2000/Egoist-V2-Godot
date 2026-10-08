@@ -51,7 +51,7 @@ sale entero del `.tres` de esa fuente. Ningun sistema pasa colores ni tiempos.
 | `Source` | Quien la pide | Perfil | Ritmo |
 |---|---|---|---|
 | `COMBAT` | `WeaponBase.mark_current_attack_paid_meter()` | `mesh_afterimages_tuning.tres` | por gesto |
-| `DASH` | `PlayerDash.tick()` | `mesh_afterimages_dash_tuning.tres` | continuo |
+| `DASH` | `PlayerDash.tick()`, solo en `force_dash` (el dodge y el airdash usan el dash de humo desde 2026-10-08, ver [[Dash y Airdash]]) | `mesh_afterimages_dash_tuning.tres` | continuo |
 | `DOUBLE_JUMP` | `Player._burst_double_jump()` | `mesh_afterimages_double_jump_tuning.tres` | pulso |
 | `SPRINT` | `Player._set_traversal_afterimages()` | `mesh_afterimages_sprint_tuning.tres` | continuo |
 | `WALL_SLIDE` | `Player._set_traversal_afterimages()` | `mesh_afterimages_wall_slide_tuning.tres` | continuo |

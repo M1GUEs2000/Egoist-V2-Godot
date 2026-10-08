@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://visual/dash_smoke_ribbon.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/max_alpha = 1.8
+shader_parameter/base_width = 0.1
+shader_parameter/width_growth = 0.3
+shader_parameter/noise_scale = 2.4
+shader_parameter/noise_stretch = Vector3(0.25, 1.5, 5)
+shader_parameter/noise_lo = 0.42
+shader_parameter/noise_hi = 0.58
+shader_parameter/head_color = Color(0.93, 1, 0.63, 1)
+shader_parameter/mid_color = Color(0.757, 0.996, 0.102, 1)
+shader_parameter/tail_color = Color(0.38, 0.66, 0, 1)
+shader_parameter/mid_position = 0.2
+shader_parameter/brightness = 1.5

@@ -78,6 +78,9 @@ var _step_smoke_distance := 0.0
 ## Siluetas congeladas al gastar meter (ver visual/mesh_afterimages.gd). Opcional: sin el nodo en la
 ## escena el juego corre igual, simplemente no deja estelas de pose.
 @onready var afterimages: MeshAfterimages = get_node_or_null("Afterimages") as MeshAfterimages
+## Dash de humo (ver visual/dash_smoke.gd): media figura se deshace en humo verde y negro durante el
+## dodge de suelo y el empujon aereo. Opcional: sin el nodo esos dos vuelven a las siluetas.
+@onready var dash_smoke: DashSmoke = get_node_or_null("DashSmoke") as DashSmoke
 ## Floater (primitiva vertical): politica de caida temporal. Se instancia por codigo en _ready, no
 ## es nodo de escena. Ver combat/floater.gd y obsidian/Plan Autoridad Vertical.
 var floater: Floater
@@ -176,6 +179,8 @@ func _ready() -> void:
 	arm.setup(self)
 	if afterimages != null:
 		afterimages.setup(self)
+	if dash_smoke != null:
+		dash_smoke.setup(self, get_node_or_null("Visual"))
 	stun.stunned_started.connect(_on_stunned_started)
 	stun.stunned_ended.connect(_on_stunned_ended)
 
@@ -778,9 +783,14 @@ func _burst_double_jump() -> void:
 	# Acostado mirando arriba: el impulso del doble salto sale hacia arriba, contra el aire.
 	_burst_air_impulse(Vector3.UP, tuning.double_jump_burst_vfx_offset)
 
-## El mismo estallido del doble salto para el empujón del dodge aéreo: `aim` es la dirección de
-## salida, así que el aro queda PARADO detrás del jugador y se lee de dónde se impulsó.
+## Feedback del empujón del dodge aéreo: el dash de humo, con `aim` como dirección de salida. El
+## fallback (sin DashSmoke) es el estallido del doble salto con el aro PARADO detrás del jugador.
 func burst_air_push(aim: Vector3) -> void:
+	# El empujon aereo sale en humo, igual que el dodge de suelo: ya no comparte el paquete del doble
+	# salto (aro + siluetas + estela). Sin DashSmoke en la escena vuelve a ese paquete.
+	if dash_smoke != null:
+		dash_smoke.burst(aim)
+		return
 	_burst_air_impulse(aim, tuning.airdash_push_vfx_offset, tuning.airdash_push_vfx_duration_scale)
 
 ## Aro + siluetas + estela verde: el paquete entero del doble salto, compartido con el empujón aéreo.

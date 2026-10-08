@@ -247,7 +247,8 @@ func tick(delta: float) -> void:
 	# igual un dodge corto que un force_dash largo, sin que la duración se tenga que declarar dos
 	# veces. Un force_dash pedido por un arma que costó barra NO se pinta de verde — la ventana de
 	# combate tiene prioridad y ya está abierta (ver MeshAfterimages._priority).
-	if _body.afterimages != null:
+	# El dodge propio ya no las pide: sale en humo (DashSmoke, ver _uses_smoke).
+	if _body.afterimages != null and not _uses_smoke():
 		_body.afterimages.activate(MeshAfterimages.Source.DASH)
 	if _timer <= 0.0:
 		_end_dash(true)
@@ -274,9 +275,14 @@ func _start_dash(dir: Vector3, distance: float, duration: float, boost_bump_mome
 		_body.collision_mask &= ~World.LAYER_ENEMY  # solo el dash ofensivo atraviesa enemigos
 	if deal_damage:
 		_hitbox.begin_swing()
-	_set_particles(true)
+	if _uses_smoke():
+		_body.dash_smoke.start(dir)
+	else:
+		_set_particles(true)
 
 func _end_dash(apply_exit_bop := false) -> void:
+	if _uses_smoke():
+		_body.dash_smoke.stop()
 	is_dashing = false
 	_is_forced_dash = false
 	_iframe_timer = 0.0
@@ -320,6 +326,12 @@ func _burst_exit_bop() -> void:
 			World.COLOR_TRAVERSAL_DASH, World.COLOR_TRAVERSAL_DASH_EMISSION,
 			t.dash_bop_burst_amount, t.dash_bop_burst_speed, t.dash_bop_burst_gravity,
 			t.dash_bop_burst_lifetime, t.dash_bop_burst_size)
+
+## El dodge del jugador (no forzado) sale en humo: el cuerpo se parte y deja estelas verdes y humo
+## negro. El force_dash de armas y bloques conserva siluetas y particulas — no es un dash del
+## jugador sino el desplazamiento de un ataque o de un bloque, y su color lo decide quien lo pide.
+func _uses_smoke() -> bool:
+	return not _is_forced_dash and _body.dash_smoke != null
 
 func _set_particles(active: bool) -> void:
 	if _particles != null and _particles.emitting != active:

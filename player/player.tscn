@@ -46,6 +46,7 @@
 [ext_resource type="ArrayMesh" uid="uid://cwjeti4fyvr08" path="res://assets/models/characters/SK_Egoista_Llucho_Brazo_mesh.res" id="53_brazo_mesh"]
 [ext_resource type="Skin" uid="uid://bg08g8uvd3vt6" path="res://assets/models/characters/SK_Egoista_Llucho_skin.tres" id="54_llucho_skin"]
 [ext_resource type="Script" uid="uid://fcg83qxf78ix" path="res://player/player_arm_bone_driver.gd" id="55_arm_bone_driver"]
+[ext_resource type="PackedScene" path="res://visual/dash_smoke.tscn" id="56_dash_smoke"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -18078,6 +18079,8 @@ dash_tuning = ExtResource("33_afterimages_dash")
 double_jump_tuning = ExtResource("34_afterimages_djump")
 sprint_tuning = ExtResource("35_afterimages_sprint")
 wall_slide_tuning = ExtResource("36_afterimages_wall")
+
+[node name="DashSmoke" parent="." instance=ExtResource("56_dash_smoke")]
 
 [node name="Dash" type="Node3D" parent="." unique_id=1956062227]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9275011, 0)

@@ -1,0 +1,64 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://visual/dash_smoke.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/dash_smoke_tuning.tres" id="2_tuning"]
+[ext_resource type="Material" path="res://visual/dash_smoke_estela.tres" id="3_estela"]
+[ext_resource type="Material" path="res://visual/dash_smoke_highlight.tres" id="4_highlight"]
+[ext_resource type="Material" path="res://visual/dash_smoke_humo.tres" id="5_humo"]
+[ext_resource type="Shader" path="res://visual/dash_smoke_flake.gdshader" id="6_flake"]
+
+[sub_resource type="Curve" id="Curve_flake_scale"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.4, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_flake_scale"]
+curve = SubResource("Curve_flake_scale")
+
+[sub_resource type="Gradient" id="Gradient_flake_alpha"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture_flake_alpha"]
+gradient = SubResource("Gradient_flake_alpha")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_flakes"]
+emission_shape = 3
+emission_box_extents = Vector3(0.2, 0.35, 0.2)
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.4
+initial_velocity_max = 1.8
+gravity = Vector3(0, 0.8, 0)
+damping_min = 1.5
+damping_max = 3.0
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.04
+scale_max = 0.1
+scale_curve = SubResource("CurveTexture_flake_scale")
+color_ramp = SubResource("GradientTexture_flake_alpha")
+
+[sub_resource type="ShaderMaterial" id="Mat_flake"]
+render_priority = 0
+shader = ExtResource("6_flake")
+
+[sub_resource type="QuadMesh" id="Quad_flake"]
+material = SubResource("Mat_flake")
+
+[node name="DashSmoke" type="Node3D"]
+script = ExtResource("1_script")
+tuning = ExtResource("2_tuning")
+streak_material = ExtResource("3_estela")
+highlight_material = ExtResource("4_highlight")
+smoke_material = ExtResource("5_humo")
+
+[node name="Flakes" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+cast_shadow = 0
+emitting = false
+amount = 48
+lifetime = 0.55
+local_coords = false
+visibility_aabb = AABB(-8, -4, -8, 16, 8, 16)
+process_material = SubResource("PPM_flakes")
+draw_pass_1 = SubResource("Quad_flake")

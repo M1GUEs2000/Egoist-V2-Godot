@@ -67,14 +67,24 @@ instance uniform vec4 tint_color : source_color = vec4(1.0, 0.767, 0.312, 1.0);
 instance uniform vec4 fringe_color : source_color = vec4(1.0, 0.381, 0.0, 1.0);
 instance uniform float brightness = 1.0;
 
-// Bayer 4x4: 0 8 2 10 / 12 4 14 6 / 3 11 1 9 / 15 7 13 5, normalizada a (v + 0.5) / 16. Misma
-// matriz que pixel_toon_bayer() y smoke_dither: el impacto trama con el mismo grano que el mundo.
-const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0,
-		15.0, 7.0, 13.0, 5.0);
-
+// Bayer 4x4: 0 8 2 10 / 12 4 14 6 / 3 11 1 9 / 15 7 13 5, normalizada a (v + 0.5) / 16. Copia
+// literal de pixel_toon_bayer() (cadena de ternarios, sin array constante): el impacto trama con el
+// mismo grano que el mundo.
 float bayer(vec2 fragcoord) {
-	ivec2 c = ivec2(mod(floor(fragcoord / dither_pixel_size), 4.0));
-	return (BAYER[c.y * 4 + c.x] + 0.5) / 16.0;
+	vec2 cell = floor(fragcoord / dither_pixel_size);
+	float x = mod(cell.x, 4.0);
+	float y = mod(cell.y, 4.0);
+	float threshold;
+	if (y < 1.0) {
+		threshold = x < 1.0 ? 0.0 : (x < 2.0 ? 8.0 : (x < 3.0 ? 2.0 : 10.0));
+	} else if (y < 2.0) {
+		threshold = x < 1.0 ? 12.0 : (x < 2.0 ? 4.0 : (x < 3.0 ? 14.0 : 6.0));
+	} else if (y < 3.0) {
+		threshold = x < 1.0 ? 3.0 : (x < 2.0 ? 11.0 : (x < 3.0 ? 1.0 : 9.0));
+	} else {
+		threshold = x < 1.0 ? 15.0 : (x < 2.0 ? 7.0 : (x < 3.0 ? 13.0 : 5.0));
+	}
+	return (threshold + 0.5) / 16.0;
 }
 
 float shape_line(vec2 uv) {
