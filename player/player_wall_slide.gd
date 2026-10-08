@@ -763,7 +763,10 @@ func _clear_pending_jump() -> void:
 ## No reusa `_wall_jump_velocity` a proposito: ese reparte la salida entre alejarse del muro y seguir
 ## tu rumbo lateral, que es lo correcto deslizando. Colgado de un punto no hay rampa ni rumbo previo,
 ## y esa mezcla terminaba empujando contra la pared en vez de hacia donde apunta el jugador.
-func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent := 100.0) -> void:
+## `elevation_deg` >= 0 redistribuye la MISMA fuerza a ese ángulo sobre el horizonte, en vez del
+## reparto h_max/v_max. Lo pide el empujón del dodge aéreo (ver PlayerDash.dodge).
+func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent := 100.0,
+		elevation_deg := -1.0) -> void:
 	if _body == null:
 		return
 	var normal := outward.normalized() if outward.length_squared() > 0.0001 else Vector3.ZERO
@@ -774,9 +777,14 @@ func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent :=
 		direction = _body.forward()
 	direction = direction.normalized()
 	var t := _body.tuning
-	var power_frac := clampf(power_percent, 0.0, 100.0) * 0.01
+	var power_frac := maxf(0.0, power_percent) * 0.01  # el rebote del rol puede pasar el 100 %
 	var h_speed := t.wall_slide_wall_jump_h_max * power_frac * _body.sprint_scale(PlayerSprint.WALL_JUMP_H)
 	var v_speed := t.wall_slide_wall_jump_v_max * power_frac * _body.sprint_scale(PlayerSprint.WALL_JUMP_V)
+	if elevation_deg >= 0.0:
+		var power := Vector2(h_speed, v_speed).length()
+		var elevation := deg_to_rad(elevation_deg)
+		h_speed = power * cos(elevation)
+		v_speed = power * sin(elevation)
 	_body.set_momentum(direction * h_speed, true)
 	_body.vertical_velocity = v_speed
 	_body.spawn_traversal_bounce_vfx(_body.global_position - direction * 0.35, direction)

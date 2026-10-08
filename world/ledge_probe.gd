@@ -63,8 +63,8 @@ func wants_climb(aim: Vector3, tuning: ArmTuning) -> bool:
 	return planar.normalized().dot(inward()) >= tuning.ledge_climb_input_threshold
 
 ## Este filo esta "a tu altura o por debajo", o sea que se le puede pasar POR ENCIMA en vez de tener
-## que subirlo. Es la pregunta que decide las dos cosas del filo de abajo: si el brazo empuja en vez
-## de colgar, y si el filo se ofrece siquiera estando parado en el piso.
+## que subirlo. Decide si agarrarlo es la correa (cuerda floja que te deja moverte, ver
+## PlayerArmGrab.start_leash) en vez del impulso hacia el filo, y si el tap lo toma parado en el piso.
 func is_below(feet_y: float, tuning: ArmTuning) -> bool:
 	return anchor.y <= feet_y + tuning.ledge_hop_max_rise
 
@@ -126,7 +126,6 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 	reach *= tuning.wall_boost_scale(player.wall_slide.is_boosted)
 	var vertical_half: float = tuning.wall_ledge_lock_vertical_half_angle
 	var feet := player.global_position
-	var grounded := player.air_state != Player.AirState.AIRBORNE
 	var best: LedgeProbe = null
 	var best_score := INF
 	# El volumen de pared barre en LOS DOS EJES y con su propia densidad. Es la diferencia que hace
@@ -155,12 +154,6 @@ static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
 				direction = direction.rotated(side, deg_to_rad(pitch_offset))
 			var found := probe_forward(space, feet, direction, tuning, exclude, reach, samples)
 			if found == null:
-				continue
-			# Con los pies en el piso, un filo a tu altura o mas abajo no se ofrece: el brazo lo
-			# resolveria empujandote a cruzarlo (ver PlayerArmGrab._push_toward_ledge) y eso es un gesto
-			# aereo — tirarte de un borde estando parado al lado no es traversal, es caerte. Ni marcador
-			# ni agarre, asi que el filtro va aca y no en el agarre.
-			if grounded and found.is_below(feet.y, tuning):
 				continue
 			var to := found.anchor - feet
 			if to.length_squared() < 0.0001 or to.length() > reach:
@@ -266,7 +259,6 @@ static func _scan_box(player: Player, tuning: ArmTuning, space: PhysicsDirectSpa
 		return null
 	var right := forward.cross(Vector3.UP)
 	var feet := player.global_position
-	var grounded := player.air_state != Player.AirState.AIRBORNE
 	var bottom := tuning.ledge_lock_box_bottom
 	var top := bottom + tuning.ledge_lock_box_height
 	var half_width := tuning.ledge_lock_box_width * 0.5
@@ -289,10 +281,6 @@ static func _scan_box(player: Player, tuning: ArmTuning, space: PhysicsDirectSpa
 				continue
 			var found := _resolve_lip(space, hit, feet.y + bottom, feet.y + top, tuning, exclude)
 			if found == null:
-				continue
-			# Con los pies en el piso, un filo a tu altura o mas abajo no se ofrece (ver el mismo filtro
-			# en el volumen de pared).
-			if grounded and found.is_below(feet.y, tuning):
 				continue
 			var local := lock_box_local(found.anchor, feet, forward)
 			if not lock_box_contains(local, tuning):

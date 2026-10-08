@@ -42,6 +42,11 @@ var _pending_tap := false
 var _pending_tap_expires_at := -999.0
 var _next_tap_ready_at := -999.0
 
+## Cuando se apreto L1 por ultima vez, y si ese apreton puede volverse el TAP de empujon al soltarlo
+## rapido: solo si fue al filo o a nada (combate e interactuables tienen su propio tap).
+var _press_at := -INF
+var _tap_push_eligible := false
+
 @onready var _hitbox: Hitbox = $ArmHitbox
 @onready var _marker: MeshInstance3D = $ArmMarker
 var _ledge_marker: MeshInstance3D
@@ -60,6 +65,8 @@ var _lock_box: MeshInstance3D
 var _wall_dome: MeshInstance3D
 ## El material del domo, para poder recolorearlo por frame sin rearmarlo.
 var _wall_dome_material: StandardMaterial3D
+## Caja de debug del tap de empujon, en naranja, con una cruz en el punto al que iria el tap ahora.
+var _tap_push_box: MeshInstance3D
 
 ## Azul del volumen de pared, y el VERDE con el que se pinta cuando el muro esta rindiendo de mas
 ## (ver PlayerWallSlide.is_boosted): asi se ve de un vistazo cuando el bono esta entrando y cuanto
@@ -69,6 +76,10 @@ const DOME_COLOR := Color(0.2, 0.55, 1.0)
 const DOME_EMISSION := Color(0.1, 0.35, 0.85)
 const DOME_BOOST_COLOR := Color(0.25, 1.0, 0.4)
 const DOME_BOOST_EMISSION := Color(0.1, 0.7, 0.25)
+const TAP_PUSH_COLOR := Color(1.0, 0.5, 0.1)
+const TAP_PUSH_EMISSION := Color(0.9, 0.35, 0.05)
+## Medio largo de los brazos de la cruz que marca el punto del tap, en metros.
+const TAP_PUSH_CROSS_SIZE := 0.35
 
 ## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
@@ -154,6 +165,8 @@ func _process(_delta: float) -> void:
 	if ledge == null:
 		ledge = _player.arm_grab.ledge_reach_target()
 	if ledge == null:
+		ledge = _player.arm_grab.leash_ledge()
+	if ledge == null:
 		ledge = _nearest_ledge()
 	if ledge != null:
 		_ledge_marker.visible = true
@@ -216,7 +229,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).is_echo():
 		return  # mantener la tecla no genera taps adicionales
 	if event.is_action_pressed("arm_attack"):
+		_press_at = World.real_now()
+		_tap_push_eligible = false
 		_try_tap()
+	elif event.is_action_released("arm_attack") and _tap_push_eligible:
+		_tap_push_eligible = false
+		if World.real_now() - _press_at <= tuning.tap_push_max_press:
+			_tap_push()
 
 func setup(player: Player) -> void:
 	_player = player
@@ -266,11 +285,28 @@ func _setup_lock_box() -> void:
 	_wall_dome.visible = false
 	add_child(_wall_dome)
 
+	# La caja naranja del tap de empujon: otro volumen con sus propios knobs, y su propio interruptor.
+	_tap_push_box = MeshInstance3D.new()
+	_tap_push_box.name = "TapPushBox"
+	_tap_push_box.top_level = true
+	_tap_push_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tap_push_box.mesh = ImmediateMesh.new()
+	var push_material := StandardMaterial3D.new()
+	push_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	push_material.albedo_color = TAP_PUSH_COLOR
+	push_material.emission_enabled = true
+	push_material.emission = TAP_PUSH_EMISSION
+	push_material.no_depth_test = true
+	_tap_push_box.material_override = push_material
+	_tap_push_box.visible = false
+	add_child(_tap_push_box)
+
 ## Redibuja los dos volumenes del lock-on. Cada uno sale de los MISMOS knobs que usa la seleccion,
 ## asi que lo dibujado es literalmente lo que se mide — si un volumen miente, es un bug del dibujo.
 func _update_lock_debug() -> void:
 	_draw_lock_box()
 	_draw_wall_dome()
+	_draw_tap_push_box()
 
 ## La caja del lock-on: sus doce aristas, plantadas en los pies y giradas con el frente del cuerpo.
 ## Se dibuja tambien deslizando (con su interruptor prendido) para poder tunearla en cualquier lado,
@@ -292,10 +328,40 @@ func _draw_lock_box() -> void:
 	var mesh := _lock_box.mesh as ImmediateMesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var right := forward.cross(Vector3.UP) * (tuning.ledge_lock_box_width * 0.5)
-	var ahead := forward * tuning.ledge_lock_box_length
-	var base := _player.global_position + Vector3.UP * tuning.ledge_lock_box_bottom
-	var up := Vector3.UP * tuning.ledge_lock_box_height
+	_add_box(mesh, forward, tuning.ledge_lock_box_width, tuning.ledge_lock_box_length,
+			tuning.ledge_lock_box_height, tuning.ledge_lock_box_bottom)
+	mesh.surface_end()
+
+## La caja naranja del tap de empujon, con una cruz en el punto al que iria el tap si soltaras ahora.
+## El punto sale de la MISMA eleccion que usa el tap (ver _tap_push_destination).
+func _draw_tap_push_box() -> void:
+	if _tap_push_box == null:
+		return
+	_tap_push_box.visible = tuning.debug_tap_push_box and tuning.tap_push_enabled
+	if not _tap_push_box.visible:
+		return
+	var forward := LedgeProbe.lock_box_forward(_player)
+	if forward == Vector3.ZERO:
+		return
+	_tap_push_box.global_position = Vector3.ZERO
+	var mesh := _tap_push_box.mesh as ImmediateMesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	_add_box(mesh, forward, tuning.tap_push_box_width, tuning.tap_push_box_length,
+			tuning.tap_push_box_height, tuning.tap_push_box_bottom)
+	var target := _tap_push_destination()
+	if target.is_finite():
+		for axis: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+			_add_segment(mesh, target - axis * TAP_PUSH_CROSS_SIZE, target + axis * TAP_PUSH_CROSS_SIZE)
+	mesh.surface_end()
+
+## Las doce aristas de una caja plantada en los pies y girada con `forward`.
+func _add_box(mesh: ImmediateMesh, forward: Vector3, width: float, length: float, height: float,
+		bottom: float) -> void:
+	var right := forward.cross(Vector3.UP) * (width * 0.5)
+	var ahead := forward * length
+	var base := _player.global_position + Vector3.UP * bottom
+	var up := Vector3.UP * height
 	# Las cuatro esquinas de la base, en orden alrededor del rectangulo.
 	var corners: Array[Vector3] = [base - right, base + right, base + right + ahead, base - right + ahead]
 	for index in range(4):
@@ -304,7 +370,6 @@ func _draw_lock_box() -> void:
 		_add_segment(mesh, corner, next)  # base
 		_add_segment(mesh, corner + up, next + up)  # techo
 		_add_segment(mesh, corner, corner + up)  # arista vertical
-	mesh.surface_end()
 
 ## La semiesfera del lock-on de pared. Se dibuja SIEMPRE que el interruptor este prendido, tambien
 ## fuera del slide: es el unico modo de tunear su alcance y sus aperturas sin tener que estar pegado
@@ -504,6 +569,8 @@ func _try_tap() -> void:
 	if ledge != null:
 		_grab_ledge(ledge)
 	# sin enemigo, objeto ni cornisa marcados: apreton gratis, no gasta carga
+	# Al filo o a nada: si se suelta rapido es el tap de empujon (ver _tap_push).
+	_tap_push_eligible = tuning.tap_push_enabled
 
 func _fire_tap(target: EnemyBase) -> void:
 	_next_tap_ready_at = World.real_now() + tuning.tap_cadence
@@ -730,6 +797,90 @@ func connect_ledge(ledge: LedgeProbe) -> void:
 	else:
 		_player.arm_grab.grab_ledge(ledge)
 	_spawn_hit_vfx_at(ledge.collider, ledge.anchor)
+
+## El apreton al filo todavia puede ser un tap: L1 sigue apretado y no paso `tap_push_max_press`. La
+## cuerda que llega al filo en esta ventana espera antes de agarrar (ver PlayerArmGrab.tick_reach).
+func is_tap_undecided() -> bool:
+	return _tap_push_eligible and Input.is_action_pressed("arm_attack") \
+			and World.real_now() - _press_at <= tuning.tap_push_max_press
+
+## TAP de L1: en vez de colgarse, la cuerda va al filo fucsia (o, sin filo, al punto mas lejano de la
+## caja naranja) y al llegar te tira hacia el. La cuerda que volaba al filo se reemplaza: nunca llego
+## a agarrar.
+func _tap_push() -> void:
+	if _player.is_stunned() or _player.arm_grab.is_grabbing():
+		return
+	var target := _tap_push_destination()
+	if not target.is_finite():
+		return  # ni filo fucsia ni nada que topar en la caja: el tap no hace nada
+	_player.wall_slide.release_ledge_swing()
+	_player.arm_grab.start_push_reach(target)
+
+## La cuerda del tap llego al punto: recien ahora sale el jalon (ver PlayerArmGrab.push_toward).
+func connect_tap_push(point: Vector3) -> void:
+	_player.arm_grab.push_toward(point, tuning.tap_push_angle, tuning.tap_push_overshoot_percent,
+			tuning.tap_push_max_speed)
+	_spawn_hit_vfx_at(null, point)
+
+## Adonde va el tap: el MISMO filo que marca la fucsia (el que agarraria mantener), parado encima de
+## su borde como el jalon del filo por debajo. Sin filo marcado, el punto mas lejano de la naranja.
+func _tap_push_destination() -> Vector3:
+	var ledge := _player.wall_slide.ledge_swing_target
+	if ledge == null:
+		ledge = _player.arm_grab.ledge_reach_target()
+	if ledge == null:
+		ledge = _nearest_ledge()
+	# Parado, el tap es para subir: un filo a tu altura o mas abajo (que la fucsia ahora si ofrece, para
+	# la correa) no cuenta, y manda la naranja con su propio filtro.
+	if ledge != null and World.on_solid_floor(_player) \
+			and ledge.is_below(_player.global_position.y, tuning):
+		ledge = null
+	if ledge != null:
+		return ledge.climb_position(tuning)
+	return _tap_push_target()
+
+## El punto de superficie MAS LEJANO dentro de la caja naranja. Rayos verticales que bajan desde el
+## techo de la caja en una grilla de `tap_push_scan_lanes` x `tap_push_scan_rows`, recorrida del fondo
+## hacia el jugador: gana la primera fila que toca algo (la mas lejana) y, dentro de ella, el carril
+## mas centrado. En el piso solo valen superficies por encima de los pies (`tap_push_ground_min_rise`).
+## La cuerda tiene que poder llegar: un punto tapado por el mundo se saltea. INF = no hay.
+func _tap_push_target() -> Vector3:
+	var forward := LedgeProbe.lock_box_forward(_player)
+	if forward == Vector3.ZERO:
+		return Vector3.INF
+	var feet := _player.global_position
+	var right := forward.cross(Vector3.UP)
+	var top := feet.y + tuning.tap_push_box_bottom + tuning.tap_push_box_height
+	var lowest := feet.y + tuning.tap_push_box_bottom
+	if World.on_solid_floor(_player):
+		lowest = maxf(lowest, feet.y + tuning.tap_push_ground_min_rise)
+	if lowest >= top:
+		return Vector3.INF
+	var space := _player.get_world_3d().direct_space_state
+	var exclude: Array[RID] = [_player.get_rid()]
+	var origin := _tether_origin()
+	var lanes := maxi(2, tuning.tap_push_scan_lanes)
+	var rows := maxi(2, tuning.tap_push_scan_rows)
+	# Carriles ordenados del centro hacia afuera: en cada fila gana el mas centrado.
+	var lane_offsets: Array[float] = []
+	for lane in range(lanes):
+		lane_offsets.append((float(lane) / float(lanes - 1) - 0.5) * tuning.tap_push_box_width)
+	lane_offsets.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
+	for row in range(rows):
+		var ahead := tuning.tap_push_box_length * (1.0 - float(row) / float(rows))
+		for offset in lane_offsets:
+			var column := feet + forward * ahead + right * offset
+			var params := PhysicsRayQueryParameters3D.create(Vector3(column.x, top, column.z),
+					Vector3(column.x, lowest, column.z), World.LAYER_WORLD, exclude)
+			params.hit_back_faces = false
+			var hit := space.intersect_ray(params)
+			if hit.is_empty():
+				continue
+			var point: Vector3 = hit.position
+			if _tether_blocked(origin, point, hit.collider as Node3D):
+				continue
+			return point
+	return Vector3.INF
 
 ## Borde mas centrado hacia donde mira el jugador, dentro del volumen del lock-on. NO hay nodos colocados a
 ## mano: `LedgeProbe` lee la geometria del nivel, asi que cualquier filo del mundo es agarrable sin

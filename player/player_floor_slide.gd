@@ -55,6 +55,11 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 	_slide_velocity.y = 0.0
 	return _slide_velocity
 
+## Velocidad a partir de la cual el regulador engancha en suelo comun. INF sin regulador. Es el
+## techo del rol al aterrizar (PlayerLandingRoll): por encima manda el slide.
+func momentum_enter_speed() -> float:
+	return momentum_tuning.min_enter_speed if momentum_tuning != null else INF
+
 ## Despues de move_and_slide: engancha/desengancha segun el suelo real bajo el jugador.
 func update_after_move(horizontal_velocity: Vector3, _input_dir: Vector3) -> void:
 	if _body == null:

@@ -129,6 +129,16 @@ var _ledge_rope_length := 0.0
 ## Los quiebres de la cuerda, del ancla hacia el jugador. Vacio = cuerda recta desde el ancla.
 ## El ultimo es el pivote que de verdad manda el giro (ver `_wrap_rope`).
 var _rope_wraps: PackedVector3Array = PackedVector3Array()
+# --- LEDGE LEASH ---
+## La CORREA: cuerda floja atada a un filo a tu altura o mas abajo. No es un modo del agarre — el
+## jugador sigue siendo dueño de su cuerpo; la cuerda solo frena al llegar a `_leash_length` (en el
+## piso) o, en el aire, se tensa y pasa a colgar como siempre (ver constrain_leash). null = no hay.
+var _leash_ledge: LedgeProbe
+var _leash_length := 0.0
+## El ultimo `_move_ledge_body` choco contra algo que mira hacia arriba: colgado, eso es pisar suelo.
+var _ledge_floor_hit := false
+## Desde que inclinacion una cara cuenta como piso (componente vertical de su normal).
+const FLOOR_NORMAL_MIN_UP := 0.7
 # --- LEDGE REACH ---
 ## Filo al que la cuerda esta VIAJANDO (null = no hay cuerda en vuelo). Mientras vive, el jugador
 ## sigue siendo dueno de su cuerpo: la cuerda todavia no lo agarro, asi que gravedad, locomocion y
@@ -141,6 +151,9 @@ var _reach_enemy: EnemyBase
 ## La cuerda al enemigo salio sin alcance (`enemy_reach_range`): vuela hasta este punto fijo, no
 ## engancha y se recoge. INF = la cuerda va al enemigo de verdad.
 var _reach_miss_point := Vector3.INF
+## La cuerda del TAP de empujon vuela a este punto de superficie y al llegar te tira hacia el (ver
+## PlayerArm.connect_tap_push). INF = no hay. Excluyente con los otros destinos.
+var _reach_push_point := Vector3.INF
 ## El enemigo ENGANCHADO: el puño ya llego y la cuerda sigue tendida hasta `_hook_until` (la ventana
 ## del golpe, ver `_hook_holds`). Despues se recoge como siempre.
 var _hooked_enemy: EnemyBase
@@ -404,6 +417,21 @@ func start_enemy_reach(enemy: EnemyBase) -> void:
 		_reach_miss_point = origin + to_enemy.normalized() * tuning.enemy_reach_range
 	_begin_reach(tuning.enemy_reach_air_float_duration, tuning.enemy_reach_air_float_fall_scale)
 
+## La cuerda del tap de empujon (ver PlayerArm._tap_push): reemplaza a la cuerda que estaba volando
+## al filo y va al punto. Como la del enemigo, soltar L1 no la corta: el tap ES soltar.
+func start_push_reach(point: Vector3) -> void:
+	if _player == null or not point.is_finite():
+		return
+	_clear_reach()
+	_hooked_enemy = null
+	_reach_push_point = point
+	var tuning: ArmTuning = _player.arm.tuning
+	_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale)
+	# Esta cuerda vuela mas rapido que la del filo: velocidad y aceleracion escalan juntas.
+	var speed_scale := maxf(0.0, tuning.tap_push_reach_speed_percent) * 0.01
+	_reach_boost *= speed_scale
+	_reach_speed *= speed_scale
+
 ## La cuerda vuela hacia un enemigo: el golpe todavia no conecto.
 func is_reaching_enemy() -> bool:
 	return _reach_enemy != null
@@ -426,6 +454,8 @@ func _reach_target_position() -> Vector3:
 		# Al MARCADOR y no al centro del cuerpo: la punta tiene que llegar donde el jugador vio el
 		# circulo. El fogonazo de la activacion si sale del cuerpo, que es otra cosa.
 		return _reach_interactable.marker_position(_tether_anchor_on_player())
+	if _reach_push_point.is_finite():
+		return _reach_push_point
 	if _reach_miss_point.is_finite():
 		return _reach_miss_point
 	if is_instance_valid(_reach_enemy):
@@ -438,7 +468,8 @@ func _enemy_anchor(enemy: EnemyBase) -> Vector3:
 
 ## Hay cuerda en vuelo: ya apretaste, pero todavia no se agarro nada.
 func is_reaching() -> bool:
-	return _reach_ledge != null or _reach_interactable != null or _reach_enemy != null
+	return _reach_ledge != null or _reach_interactable != null or _reach_enemy != null \
+			or _reach_push_point.is_finite()
 
 ## El filo al que apunta la cuerda en vuelo, para que el marcador no se re-escanee mientras viaja.
 func ledge_reach_target() -> LedgeProbe:
@@ -471,13 +502,22 @@ func tick_reach(delta: float) -> void:
 	_reach_travelled += _reach_speed * delta
 	if _reach_travelled < _reach_distance:
 		return
+	# Llego al filo antes de saber si el apreton era tap o mantener: espera a que se decida. Si era
+	# tap, la cuerda se cambia al empujon (ver PlayerArm._tap_push) sin haber agarrado nada.
+	if _reach_ledge != null and _player.arm.is_tap_undecided():
+		return
 	var ledge := _reach_ledge
 	var interactable := _reach_interactable
 	var enemy := _reach_enemy
 	var missed := _reach_miss_point.is_finite()
+	var push_point := _reach_push_point
 	_clear_reach()
 	if missed:
 		return  # sin alcance: la cuerda se queda corta y se recoge sola (ver _update_tether)
+	if push_point.is_finite():
+		_player.floater.cancel_float()  # el jalon impone su propia vertical
+		_player.arm.connect_tap_push(push_point)
+		return
 	if enemy != null:
 		# El flote de la cuerda al enemigo NO se corta: te sostiene mientras lo traes.
 		_hooked_enemy = enemy
@@ -496,7 +536,7 @@ func tick_reach(delta: float) -> void:
 ## devolver ni impulso que dar: nunca llego a agarrarse nada. La cuerda a un ENEMIGO no se corta
 ## por aca: es un tap (apretar y soltar), y soltar L1 no puede matar el golpe que ya salio.
 func cancel_ledge_reach() -> bool:
-	if not is_reaching() or is_reaching_enemy():
+	if not is_reaching() or is_reaching_enemy() or _reach_push_point.is_finite():
 		return false
 	_clear_reach()
 	return true
@@ -506,21 +546,22 @@ func _clear_reach() -> void:
 	_reach_interactable = null
 	_reach_enemy = null
 	_reach_miss_point = Vector3.INF
+	_reach_push_point = Vector3.INF
 	_reach_speed = 0.0
 	_reach_travelled = 0.0
 	_reach_distance = 0.0
 	_reach_boost = 1.0
 
-## Desde abajo: impulso unico y cuerda que sostiene si no alcanza. Desde arriba: jalon balistico.
+## Desde abajo: impulso unico y cuerda que sostiene si no alcanza. A tu altura o mas abajo: correa.
 func grab_ledge(ledge: LedgeProbe, apply_impulse: bool = true) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
 	var tuning: ArmTuning = _player.arm.tuning
-	# Un filo que esta a tu altura o POR DEBAJO no se cuelga: si podes pasarle por encima, le pasas
-	# por encima y el brazo te empuja para eso (ver _push_toward_ledge). Colgarse es para los filos a
-	# los que hay que SUBIR de verdad. Estando en el piso estos filos ni se ofrecen, asi que aca solo
-	# llegan por aire (ver LedgeProbe.scan).
-	if apply_impulse and ledge.is_below(_player.global_position.y, tuning) and _push_toward_ledge(ledge):
+	# Un filo a tu altura o POR DEBAJO no te acerca: la cuerda queda floja y seguis moviendote (la
+	# correa). El empujon hacia el es del TAP (ver PlayerArm._tap_push).
+	if apply_impulse and ledge.is_below(_player.global_position.y, tuning):
+		start_leash(ledge, maxf(tuning.ledge_rope_max_length,
+				_player.global_position.distance_to(_leash_pivot(ledge))))
 		return
 	var incoming := _player.velocity
 	_begin(ledge.collider, Mode.LEDGE_IMPULSE if apply_impulse else Mode.LEDGE_ROPE, Exit.JUMP)
@@ -532,6 +573,125 @@ func grab_ledge(ledge: LedgeProbe, apply_impulse: bool = true) -> void:
 	_rope_wraps = PackedVector3Array()
 	_ledge_rope_length = maxf(tuning.ledge_hang_drop,
 			_player.global_position.distance_to(_ledge_pivot()))
+
+## Ata la CORREA al filo: cuerda floja de `length` metros. No toma el cuerpo — solo lo frena o lo
+## cuelga cuando la cuerda se tensa (ver constrain_leash).
+func start_leash(ledge: LedgeProbe, length: float) -> void:
+	if _player == null or ledge == null or ledge.collider == null:
+		return
+	_leash_ledge = ledge
+	_leash_length = maxf(_player.arm.tuning.ledge_hang_drop, length)
+	grabbed.emit(ledge.collider)
+
+func is_leashed() -> bool:
+	return _leash_ledge != null
+
+## El filo de la correa, para que el marcador se quede en el mientras dure.
+func leash_ledge() -> LedgeProbe:
+	return _leash_ledge
+
+## Corta la correa (soltar L1, stun, respawn). No le da nada al jugador: ya era dueño de su cuerpo.
+func end_leash() -> void:
+	if _leash_ledge == null:
+		return
+	var point := _leash_ledge.collider
+	_leash_ledge = null
+	_clear_tether()
+	released.emit(point)
+
+## La correa despues del move del jugador (ver Player._physics_process). Floja no hace nada. Pasado el
+## largo hay dos respuestas, y la frontera entre ellas es lo que evita que la cuerda tiemble:
+## - **Colgar**: solo en el AIRE y con el cuerpo al menos `leash_hang_min_drop` por DEBAJO del filo.
+##   Quedas colgado como en cualquier agarre, con lo que traias menos lo que tiraba hacia afuera.
+## - **Frenar**: en el piso, o en el aire todavia cerca de la altura del filo. La cuerda no te toma: te
+##   devuelve al largo y te quita lo que empujaba hacia afuera, y seguis siendo dueño del cuerpo.
+## Colgado, la cuerda se afloja al pasar POR ENCIMA del filo o al pisar suelo (ver _tick_ledge): como
+## colgar pide estar bastante mas abajo, entre una cosa y la otra queda un margen y no rebota.
+func constrain_leash() -> void:
+	if _leash_ledge == null:
+		return
+	if not is_instance_valid(_leash_ledge.collider):
+		end_leash()
+		return
+	var pivot := _leash_pivot(_leash_ledge)
+	var offset := _player.global_position - pivot
+	var distance := offset.length()
+	if distance <= _leash_length:
+		return
+	var outward := offset / distance
+	var below := _leash_ledge.anchor.y - _player.global_position.y
+	var grounded := World.on_solid_floor(_player)
+	if not grounded and below >= _player.arm.tuning.leash_hang_min_drop:
+		_hang_from_leash(outward)
+		return
+	if grounded:
+		# En el piso se frena SOLO en planta: corregir hacia el filo (que suele estar abajo) metia el
+		# cuerpo contra el suelo, el choque se comia el movimiento y la cuerda no frenaba nada.
+		var flat_offset := Vector3(offset.x, 0.0, offset.z)
+		var flat_reach := sqrt(maxf(0.0, _leash_length * _leash_length - offset.y * offset.y))
+		if flat_offset.length() <= flat_reach:
+			return
+		outward = flat_offset.normalized()
+		_player.move_and_collide(outward * flat_reach - flat_offset)
+	else:
+		_player.move_and_collide(pivot + outward * _leash_length - _player.global_position)
+	var outgoing := maxf(0.0, _player.velocity.dot(outward))
+	if outgoing <= 0.0:
+		return
+	# Lo que tiraba hacia afuera se pierde contra la cuerda: el momentum en planta y la vertical. La
+	# locomocion no hace falta tocarla — se recalcula del stick cada frame y la posicion ya quedo al largo.
+	_player.bump_velocity -= Vector3(outward.x, 0.0, outward.z) * outgoing
+	_player.vertical_velocity -= outward.y * outgoing
+
+## La correa se tenso en el aire bastante por debajo del filo: pasa a ser la cuerda de siempre.
+func _hang_from_leash(outward: Vector3) -> void:
+	var ledge := _leash_ledge
+	var length := _leash_length
+	var incoming := _player.velocity
+	_leash_ledge = null  # sin released: la cuerda sigue, solo se tenso
+	_begin(ledge.collider, Mode.LEDGE_ROPE, Exit.JUMP)
+	_ledge = ledge
+	_ledge_velocity = incoming - outward * maxf(0.0, incoming.dot(outward))
+	_rope_wraps = PackedVector3Array()
+	_ledge_rope_length = length
+
+## Colgado, la cuerda se AFLOJA: el cuerpo vuelve al jugador con lo que traia y queda la correa. Pasa
+## al pasar por encima del filo (sigue en el aire) o al pisar suelo (`grounded`: sigue caminando).
+## La correa vuelve a su largo entero: floja, la cuerda se da sola hasta el tope.
+func _slacken_rope(grounded: bool) -> void:
+	var ledge := _ledge
+	var travel := _ledge_velocity
+	_reset_grab()  # sin _clear_tether ni released: la cuerda sigue, solo se aflojo
+	_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
+	if grounded:
+		_player.vertical_velocity = -1.0
+		_player.air_state = Player.AirState.GROUNDED
+	else:
+		_player.vertical_velocity = travel.y
+		_player.air_state = Player.AirState.AIRBORNE
+	_leash_ledge = ledge
+	_leash_length = _player.arm.tuning.ledge_rope_max_length
+
+## La cuerda floja: de la punta (el filo) al muñon, con ondas que corren y una panza hacia abajo,
+## las dos proporcionales a cuanta cuerda sobra. Tirante es una recta.
+func _draw_leash_tether() -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	var anchor := _leash_ledge.anchor
+	var near := _tether_visual_origin()
+	var span := near - anchor
+	var slack := clampf(1.0 - span.length() / maxf(0.01, _leash_length), 0.0, 1.0)
+	var side := span.cross(Vector3.UP)
+	side = side.normalized() if side.length_squared() > 0.0001 else Vector3.RIGHT
+	var time: float = World.now() * tuning.leash_wave_speed
+	var points := PackedVector3Array()
+	var segments := maxi(3, tuning.leash_segments)
+	# Sin el ultimo punto: _draw_tether agrega el muñon.
+	for index in range(segments):
+		var t := float(index) / float(segments)
+		var envelope := sin(PI * t)  # las puntas quedan clavadas: el filo y la mano
+		var wave: float = sin(TAU * tuning.leash_wave_frequency * t - time) * tuning.leash_wave_amplitude
+		points.append(anchor + span * t + (side * wave + Vector3.DOWN * tuning.leash_sag) * envelope * slack)
+	_draw_tether(points)
 
 ## Base del plano de giro para un tubo: `u` apunta del eje al jugador (el giro arranca donde esta
 ## parado, sin saltos al enganchar) y `v` la completa. Es `static` porque el tubo la necesita ANTES
@@ -609,6 +769,9 @@ func _update_tether() -> void:
 	if _mode == Mode.NONE:
 		if is_reaching():
 			_draw_reach_tether()
+			return
+		if is_leashed():
+			_draw_leash_tether()
 			return
 		if _hook_holds():
 			_draw_tether(PackedVector3Array([_enemy_anchor(_hooked_enemy)]))
@@ -817,9 +980,19 @@ func _tick_ledge(delta: float) -> void:
 	var radial := target - pivot
 	if radial.length() > free:
 		target = pivot + radial.normalized() * free
-	# El pendulo no lleva el cuerpo por encima del ancla.
+	# Colgado, pasar por ENCIMA del filo afloja la cuerda: dejas de colgar y volas con lo que traias,
+	# atado por la correa. El impulso inicial no: ese viaje va hacia el filo y lo topa como siempre.
+	if target.y > _ledge.anchor.y and _mode != Mode.LEDGE_IMPULSE:
+		_slacken_rope(false)
+		return
 	target.y = minf(target.y, _ledge.anchor.y)
+	_ledge_floor_hit = false
 	_move_ledge_body(target - _player.global_position)
+	# Colgado, pisar suelo (llegar arriba por poco, o dar cuerda hasta el piso) te devuelve el cuerpo:
+	# seguis caminando atado. El impulso inicial no: suele arrancar desde el piso.
+	if _ledge_floor_hit and _mode != Mode.LEDGE_IMPULSE:
+		_slacken_rope(true)
+		return
 	radial = _player.global_position - pivot
 	if radial.length() >= free - 0.01:
 		var direction := radial.normalized()
@@ -891,7 +1064,11 @@ func _tick_ledge_hold(delta: float) -> void:
 		_face_block_ledge()
 
 func _ledge_pivot() -> Vector3:
-	return _ledge.anchor + _ledge.outward * _player.arm.tuning.ledge_hang_wall_clearance
+	return _leash_pivot(_ledge)
+
+## De donde cuelga la cuerda de un filo: el ancla corrida hacia afuera de la pared.
+func _leash_pivot(ledge: LedgeProbe) -> Vector3:
+	return ledge.anchor + ledge.outward * _player.arm.tuning.ledge_hang_wall_clearance
 
 ## Cuanto se despega un quiebre de la cara que lo produjo. Sin esto el rayo del frame siguiente
 ## vuelve a golpear la misma pared en el mismo punto y la cuerda se quiebra infinitas veces.
@@ -1003,33 +1180,27 @@ func _move_ledge_body(motion: Vector3) -> void:
 		if collision == null:
 			break
 		var normal := collision.get_normal()
+		if normal.dot(Vector3.UP) >= FLOOR_NORMAL_MIN_UP:
+			_ledge_floor_hit = true
 		_ledge_velocity = _ledge_velocity.slide(normal)
 		motion = collision.get_remainder().slide(normal)
 
-## EMPUJON hacia el filo que esta abajo. No es un viaje y no es un riel: el brazo te tira UNA vez, en
-## el momento del apreton, y desde ahi volas por tu cuenta con la gravedad y el control de siempre.
-## Por eso no toma autoridad, no hay modo que sostener y el aterrizaje no esta garantizado —
-## quedarse corto o pasarse de largo son resultados validos, no bugs. Es un jalon, no un teleport.
+## EMPUJON del tap (ver PlayerArm._tap_push). No es un viaje y no es un riel: el brazo te tira UNA
+## vez y desde ahi volas por tu cuenta con la gravedad y el control de siempre. Por eso no toma
+## autoridad y el aterrizaje no esta garantizado — quedarse corto o pasarse son resultados validos.
 ##
-## Sale a `ledge_hop_angle` grados hacia arriba y la fuerza crece con la DISTANCIA: un filo lejano
-## jala mas que uno cercano, que es lo que hace que el gesto se sienta como tirar de una cuerda.
-##
-## SE SUMA a lo que ya traias, no lo pisa: llegar con viada y jalar tiene que dar mas que jalar
-## parado. Por eso no usa `Player.bump`, que pisa el momentum a proposito — ese contrato es de los
-## bloques, que prometen una distancia y tienen que entregarla vengas como vengas.
-##
-## La fuerza es la que SUPERA el borde y nada mas: se despeja del tiro parabolico que aterrizaria
-## justo pasando el filo, con la gravedad real del player, y `ledge_hop_overshoot_percent` le suma
-## el margen para pasarlo en vez de rozarlo. El objetivo del empujon es cruzar; DONDE caes no lo
-## decide esta cuenta sino lo que traias encima, que se suma sin corregirse despues.
-func _push_toward_ledge(ledge: LedgeProbe) -> bool:
-	var tuning: ArmTuning = _player.arm.tuning
-	var offset := ledge.climb_position(tuning) - _player.global_position
+## Sale a `angle_deg` hacia arriba y la fuerza crece con la DISTANCIA: se despeja del tiro parabolico
+## que caeria justo en `target`, con la gravedad real del player, y `overshoot_percent` le suma margen.
+## SE SUMA a lo que ya traias, no lo pisa: por eso no usa `Player.bump`, que pisa el momentum a
+## proposito (ese contrato es de los bloques). False si el punto esta justo debajo de los pies.
+func push_toward(target: Vector3, angle_deg: float, overshoot_percent: float,
+		max_speed: float) -> bool:
+	var offset := target - _player.global_position
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	var distance := horizontal.length()
 	if distance < 0.0001:
 		return false  # justo debajo de los pies: no hay hacia donde empujar
-	var angle := deg_to_rad(clampf(tuning.ledge_hop_angle, 1.0, 89.0))
+	var angle := deg_to_rad(clampf(angle_deg, 1.0, 89.0))
 	# Cuanto CAE el tiro respecto de la recta que sale con este angulo. Con el borde por debajo
 	# siempre es positivo, pero un borde a tu altura y pegado puede quedar POR ENCIMA de esa recta:
 	# ahi el angulo no da para alcanzarlo y la cuenta se iria a infinito o a raiz negativa. El piso
@@ -1038,10 +1209,10 @@ func _push_toward_ledge(ledge: LedgeProbe) -> bool:
 	var drop := maxf(distance * tan(angle) - offset.y, 0.01)
 	var speed := sqrt(absf(_player.tuning.gravity) * distance * distance
 			/ (2.0 * pow(cos(angle), 2.0) * drop))
-	speed *= maxf(0.0, tuning.ledge_hop_overshoot_percent) * 0.01
+	speed *= maxf(0.0, overshoot_percent) * 0.01
 	# El tope recorta el JALON, no el resultado: lo que traias encima se suma despues y lo vuelve a
 	# pasar. Es a proposito — el techo es de la fuerza del brazo, no de que tan rapido podes ir.
-	speed = minf(speed, maxf(0.0, tuning.ledge_hop_max_speed))
+	speed = minf(speed, maxf(0.0, max_speed))
 	_player.add_momentum(horizontal / distance * (speed * cos(angle)))
 	_player.vertical_velocity += speed * sin(angle)
 	# Sin esto el piso se come el tirón vertical cuando el jalón sale estando parado en un borde.
@@ -1084,7 +1255,7 @@ func _wants_ledge_blocked_boost() -> bool:
 
 ## Suelta el filo y sale RECTO hacia arriba: sin rumbo horizontal, ni el del stick ni el que traias.
 ## La rapidez se despeja de la altura pedida con la gravedad real del player, igual que el jalon al
-## filo (`_push_toward_ledge`).
+## del tap (`push_toward`).
 func _boost_up_from_ledge() -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	_ledge_blocked_tap_at = -INF
@@ -1263,6 +1434,9 @@ func _release_along_tangent() -> void:
 ##
 ## La cuerda requiere L1; agarrado al filo o montando la plataforma ya no hace falta mantenerlo.
 func release_on_input_release() -> bool:
+	if is_leashed():
+		end_leash()  # la correa se sostiene con el boton
+		return true
 	if is_holding_ledge() or _mode == Mode.LEDGE_CLIMB:
 		return false
 	if is_on_ledge():
@@ -1299,9 +1473,17 @@ func release_carried(point: Node3D, jumping := false) -> void:
 ## cuelgue y cualquier cancelacion externa (stun, respawn).
 func release() -> void:
 	_clear_reach()  # una cuerda en vuelo tampoco sobrevive al stun ni al respawn
+	end_leash()  # ni la correa
 	if _mode == Mode.NONE:
 		return
 	var point := _point
+	_reset_grab()
+	_clear_tether()
+	released.emit(point)
+
+## Vacia el estado del agarre sin tocar la cuerda dibujada ni avisar. Lo comparten release() y el
+## aflojarse de la cuerda (que sigue atada como correa).
+func _reset_grab() -> void:
 	_mode = Mode.NONE
 	_point = null
 	_hang_pivot = null
@@ -1310,8 +1492,6 @@ func release() -> void:
 	_swing_velocity = Vector3.ZERO
 	_pivot_velocity = Vector3.ZERO
 	_angle_budget = INF
-	_clear_tether()
-	released.emit(point)
 
 ## Salida por dash: solo desde el CUELGUE. Girando (spin o curva) el dash esta prohibido — el tubo
 ## es dueño del recorrido hasta que termina, asi que devuelve false y el dodge se descarta.

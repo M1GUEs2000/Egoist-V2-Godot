@@ -39,6 +39,38 @@ export `momentum_tuning` del nodo `FloorSlide` (null = sin regulador; el exceso 
 - Saltar durante el slide conserva `jump_momentum_keep` de la velocidad que se lleva **en ese
   momento**, ya frenada — no el pico de entrada.
 
+## Rol al aterrizar (por debajo del slide)
+
+Escalón intermedio entre aterrizar normal y el regulador. Modulo hermano `PlayerLandingRoll`
+(nodo `LandingRoll` del player), mismo contrato `setup(body)` y las mismas dos fases. *(2026-10-07)*
+
+| Velocidad horizontal al tocar piso | Resultado |
+|---|---|
+| < `landing_roll_min_speed` (apenas sobre `move_speed`) | aterrizaje normal (`NinjaJump_Land`) |
+| entre ese umbral y el `min_enter_speed` del regulador | **rol** |
+| ≥ `min_enter_speed` del regulador | floor slide (manda el slide, el rol no entra) |
+
+- **Solo en el aterrizaje** (AIRBORNE → suelo), no al correr. El techo sale del `momentum_slide.tres`
+  (`PlayerFloorSlide.momentum_enter_speed()`), asi el rango queda pegado al slide si se tunea.
+- **Distancia** de `landing_roll_min_distance` a `landing_roll_max_distance` (2-4 m), lineal segun
+  donde cayo la velocidad dentro del rango. Dura `landing_roll_duration` en linea recta por el rumbo de
+  llegada: dueño del horizontal y del encare, y consume el `bump_velocity` como el slide.
+- **Salto desde el rol = wall jump, no salto de piso.** Sale por `PlayerWallSlide.launch_from_support`
+  (el mismo rebote del agarre y del airdash) hacia el stick; sin stick, por el rumbo del rol. Potencia
+  de `landing_roll_jump_power_min_percent` a `_max_percent` del wall jump pleno
+  (`wall_slide_wall_jump_h_max`/`_v_max`, con sprint), misma proporcion que la distancia; toda la
+  fuerza sale a `landing_roll_jump_angle` sobre el horizonte. Como todo wall jump: impulso en
+  `bump_velocity`, lock de input `wall_slide_wall_jump_lock_time`, no gasta el doble salto. Rodando
+  **no hay carga**: el salto queda **en cola**. Un corte externo (stun, dash...) lo descarta. *(2026-10-08)*
+- **Punto de salida** del salto en cola: `landing_roll_jump_release_point` (0-1 de la duracion del rol).
+  1 = al terminar el rol; 0.8 = le corta el ultimo 20 %. Pedido pasado ese punto, sale al toque. *(2026-10-08)*
+- Rodar fuera de un borde vuelca la velocidad del rol como momentum. Stun / dash / mover / agarre lo
+  cortan como al slide.
+- **Animacion**: clip `Roll` de UAL1 (el del esquive enemigo), estirado para durar
+  `landing_roll_duration`. Capa propia en el controlador, entre slide y aire; reemplaza al Land.
+
+Knobs en `PlayerTuning`, grupo **Landing roll**.
+
 ## Como se marca una plataforma
 
 Se le agrega un nodo hijo **`FloorSlideSurface`** al cuerpo de la plataforma (StaticBody3D u otro

@@ -132,6 +132,34 @@ class_name PlayerTuning extends Resource
 ## Lado de cada mota del estallido en metros.
 @export_range(0.01, 0.5, 0.01) var double_jump_burst_size := 0.12
 
+@export_group("Landing roll")
+## Rol al aterrizar rapido: entre correr y el slide por exceso de velocidad. Apagado = se aterriza
+## como siempre (NinjaJump_Land) a cualquier velocidad por debajo del slide.
+@export var landing_roll_enabled := true
+## Velocidad horizontal (m/s) a partir de la cual tocar el piso rueda. Va por encima de move_speed:
+## llegar corriendo normal no rueda. El techo es el min_enter_speed del slide por exceso
+## (momentum_slide.tres): de ahi para arriba manda el slide, no el rol.
+@export var landing_roll_min_speed := 11.0
+## Metros que recorre el rol al aterrizar justo en landing_roll_min_speed.
+@export var landing_roll_min_distance := 2.0
+## Metros que recorre el rol al aterrizar justo por debajo del umbral del slide.
+@export var landing_roll_max_distance := 4.0
+## Duracion del rol en segundos. Con la distancia define su velocidad (distancia / duracion); el
+## clip Roll se estira o comprime para durar exactamente esto.
+@export_range(0.1, 1.5, 0.01) var landing_roll_duration := 0.4
+## El salto pedido durante el rol es un rebote de wall jump (no un salto de piso). Potencia como
+## porcentaje del wall jump pleno (`wall_slide_wall_jump_h_max` y `_v_max`, con sprint encima), al
+## aterrizar justo en landing_roll_min_speed.
+@export_range(0.0, 200.0, 1.0) var landing_roll_jump_power_min_percent := 60.0
+## Potencia del rebote del rol al aterrizar justo por debajo del umbral del slide.
+@export_range(0.0, 200.0, 1.0) var landing_roll_jump_power_max_percent := 100.0
+## Angulo de salida del rebote del rol sobre el horizonte, en grados. Toda la fuerza se reparte a
+## este angulo: mas bajo = mas lejos y rasante, mas alto = mas alto y corto.
+@export_range(0.0, 90.0, 1.0) var landing_roll_jump_angle := 30.0
+## En que punto del rol sale el salto en cola (0-1 de su duracion). 1 = al terminar el rol entero;
+## 0.8 = casi al final, cortandole el ultimo 20 %. Un salto pedido pasado este punto sale al toque.
+@export_range(0.0, 1.0, 0.01) var landing_roll_jump_release_point := 1.0
+
 @export_group("Wall slide")
 ## Cuánto vale un toque del botón de wall slide (LT) para engancharse, en segundos. El enganche ya
 ## no es automático: hace falta pedirlo. La ventana existe para no exigir el frame exacto — se puede
@@ -449,6 +477,21 @@ class_name PlayerTuning extends Resource
 ## Segundos sin dashear que hacen falta para recuperar TODAS las cargas de suelo de una vez.
 ## No hay cooldown entre dashes: el reloj se reinicia con cada dodge y recarga el pool entero.
 @export var dash_charge_refill_delay := 0.5
+## El dodge AÉREO no es un dash: es un empujón con la misma fuerza del wall jump pleno, hacia donde
+## apunta el stick (sin stick, hacia adelante). Ángulo de salida sobre el horizonte, en grados.
+@export_range(0.0, 90.0, 1.0) var airdash_push_angle := 15.0
+## Fuerza del empujón aéreo como porcentaje del wall jump pleno (`wall_slide_wall_jump_h_max` y
+## `_v_max`, con sprint encima). La distancia sale de acá: más fuerza, más lejos.
+@export_range(0.0, 100.0, 1.0) var airdash_push_power_percent := 100.0
+## Segundos que el jugador queda QUIETO en el aire entre apretar y salir empujado. En cero sale
+## en el acto.
+@export_range(0.0, 1.0, 0.01) var airdash_push_delay := 0.1
+## Dónde nace el aro del empujón (el mismo del doble salto, pero parado mirando hacia la salida),
+## relativo al jugador.
+@export var airdash_push_vfx_offset := Vector3(0.0, 0.9, 0.0)
+## Multiplicador de la duración del aro del empujón (el del doble salto no se toca). 1 = lo mismo
+## que el doble salto; más alto, el aro tarda más en abrirse y desvanecerse.
+@export_range(0.5, 10.0, 0.1) var airdash_push_vfx_duration_scale := 3.0
 ## Al dashear con momentum (bump) activo: multiplicador del momentum que ya traías.
 @export var dash_bump_momentum_multiplier := 1.5
 ## Al dashear con momentum: cuánto aporta la velocidad propia del dash al bump resultante.

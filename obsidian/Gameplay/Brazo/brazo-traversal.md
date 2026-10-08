@@ -23,6 +23,32 @@ El agarre remoto a bordes se documenta en [[Ledge Grab]]. Entra despues de los i
 la prioridad del tap. Busca dentro de una caja plantada delante del jugador (`ledge_lock_box_*`), y **deslizando una pared** dentro de
 un volumen aparte, mas abierto y con su propio alcance.
 
+### Tap de empujon (caja naranja)
+
+**Mantener L1** es el agarre de siempre. **Tap de L1** (soltar antes de `tap_push_max_press`, 0,15 s)
+no cuelga: la cuerda va al punto de superficie **mas lejano** dentro de una caja propia, en naranja,
+y al llegar te tira hacia el con un jalon balistico (`PlayerArmGrab.push_toward`). Mantener sobre un
+filo de abajo ya no empuja: es la [[Ledge Grab#Al filo que esta ABAJO: la correa|correa]]. *(2026-10-08, pendiente de probar jugando)*
+
+- **Como se decide tap o mantener**: la cuerda sale al apretar, como siempre. Si soltas dentro de la
+  ventana, la cuerda al filo se reemplaza por la del empujon. Una cuerda que llega al filo antes de
+  que la ventana se cierre **espera** a saber que era antes de agarrar.
+- **Adonde va**: si la caja fucsia tiene un filo marcado, a **ese mismo filo** (el que agarraria
+  mantener), apuntando a pararse encima de su borde. Solo sin filo marcado busca en la naranja.
+  *(2026-10-08)*
+- **Que punto de la naranja**: rayos verticales que bajan desde el techo de la caja en una grilla
+  (`tap_push_scan_lanes` x `tap_push_scan_rows`); gana la fila mas lejana que toca algo y, en ella,
+  el carril mas centrado. La cuerda tiene que poder llegar (linea de vista).
+- **Piso vs aire**: en el piso solo valen superficies por encima de los pies
+  (`tap_push_ground_min_rise`); en el aire, cualquier altura dentro de la caja.
+- **Prioridad**: combate e interactuables mandan antes; el tap a ellos no cambia. El empujon solo
+  sale cuando el apreton iba a un filo o a nada.
+- Knobs en `ArmTuning`, grupo **Tap de empujon (caja naranja)**: medidas de la caja
+  (`tap_push_box_*`, mismas que la fucsia de entrada), `tap_push_angle`, `tap_push_overshoot_percent`,
+  `tap_push_max_speed`, `tap_push_reach_speed_percent` (la cuerda del tap vuela al 150 % de la
+  normal). `tap_push_enabled` apaga el tap entero. `debug_tap_push_box` la dibuja con una cruz en el
+  punto elegido.
+
 Los puntos de agarre, tubos y mecanismos fucsia tienen su propio nodo:
 [[brazo-interactuables|Interactuables del Brazo]].
 

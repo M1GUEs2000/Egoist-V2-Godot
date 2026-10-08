@@ -202,7 +202,7 @@ Lo que cambia, y solo para estos filos:
 |---|---|---|
 | De donde sale | Rayos contra `LAYER_WORLD` | La forma del bloque (`TraversalBlock.ring_point`), respetando escala y giro |
 | Shimmy | Re-sondea; se corta donde se acaba el borde | Camina el anillo por angulo y **da la vuelta entera** |
-| Filo por debajo | Empujon por encima | Siempre cuelga (`is_below` es falso): arriba no hay piso |
+| Filo por debajo | Correa floja | Siempre cuelga (`is_below` es falso): arriba no hay piso |
 | Agarrado | Encare libre | **Encara al bloque**, para pegarle |
 | Saltar agarrado | Sube, o wall jump libre si hay pared | **Nunca sube**: wall jump hacia el stick (sin stick, hacia afuera), con el bloque como apoyo |
 
@@ -230,7 +230,7 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
 - **Salto con muro durante la trepada:** impulsa perpendicular **sin soltar la cuerda**.
   Conserva el ancla y su largo; solo soltar L1 libera el agarre. Sin contacto hace el salto
   normal de apoyo. El salto del columpio de wall slide tambien conserva su eje.
-- **Desde encima del borde:** conserva el jalon balistico descrito abajo.
+- **Desde encima del borde:** la correa (cuerda floja) descrita abajo.
 
 El salto de pared usa `ledge_wall_jump_power_percent`, independiente del impulso inicial
 `ledge_pull_impulse`. El agarre conserva los recursos aereos; no recarga por sostener L1.
@@ -324,60 +324,39 @@ quiebra infinitas veces sobre si misma.
 Nada de esto es tuneable: son rayos contra `LAYER_WORLD` y la geometria decide. Agarrado **al filo**
 no corre —ahi no colgas de ninguna cuerda— y los quiebres se tiran al capturar.
 
-## Al filo que esta ABAJO no te colgas: te empuja
+## Al filo que esta ABAJO: la correa
 
-Colgarse es para los filos a los que hay que **subir**. Si el borde esta por debajo tuyo ya lo estas
-sobrevolando, y bajar a colgarte para despues trepar deshace el camino que ya tenias hecho.
+Si el filo esta **a tu altura o por debajo** (`ledge_hop_max_rise` decide cuanto puede asomar sobre
+tus pies y todavia contar), agarrarlo no te acerca: la cuerda queda **floja**, serpenteando, y vos
+seguis siendo dueño del cuerpo — caminas, saltas, todo. Es la **correa** (`PlayerArmGrab.start_leash`).
+Vale en el piso y en el aire, y por eso parado el lock-on ahora **si ofrece** estos filos.
+*(2026-10-08, pendiente de probar jugando)*
 
-Ahi el agarre no es un agarre: es un **empujon**. El brazo te tira UNA vez, en el momento del
-apreton, y desde ahi volas por tu cuenta con la gravedad y el control de siempre. No hay modo, no
-hay autoridad, no hay cuerda y no hay trayecto —por eso tampoco hay tether que dibujar—. Es un
-jalon, no un teleport: **el aterrizaje no esta garantizado**, y quedarse corto o pasarse de largo
-son resultados validos y no bugs.
+- **Largo**: `ledge_rope_max_length` (12 m). Floja no hace nada.
+- **En el piso** al llegar al largo la cuerda **frena** en planta: no te podes alejar mas y seguis
+  en el piso.
+- **En el aire** al llegar al largo se **tensa**, pero solo te **cuelga** (`LEDGE_ROPE`: trepar, dar
+  cuerda, mecerte, bombear, agarrarte al filo) si estas al menos `leash_hang_min_drop` (1,5 m) por
+  **debajo** del filo. Mas arriba solo te frena y seguis con tu control.
+- **Colgado, la cuerda se afloja** al pasar por encima del filo (seguis volando con lo que traias) o al
+  **pisar suelo** (seguis caminando, en el piso, no en el aire). Queda la correa con el largo entero.
+  El impulso inicial desde abajo (`LEDGE_IMPULSE`) no se afloja: ese viaje va hacia el filo.
+- **Por que el margen**: colgar pide estar bastante por debajo y aflojar pasa por encima, asi que entre
+  una cosa y la otra hay espacio y la cuerda no rebota entre colgar y soltar a la altura del filo.
+- Verificacion: `tools/check_ledge_leash.gd` (caer del borde, tope en el piso, pasar por encima y
+  aterrizar, colgado tocando un piso de abajo).
+- **Se sostiene con L1**: soltarlo la corta. Stun y respawn tambien.
+- La cuerda floja se dibuja con ondas y panza proporcionales a cuanta cuerda sobra: knobs
+  `leash_*` en `ArmTuning`, grupo **Ledges: correa (cuerda floja)**.
 
-> [!important] Es un gesto AEREO
-> Con los pies en el piso, un filo a tu altura o mas abajo **ni se ofrece**: no lo marca el circulo y
-> no se agarra. Tirarte de un borde estando parado al lado no es traversal, es caerte. El filtro
-> vive en `LedgeProbe.scan`, o sea en el barrido del lock-on, justamente para que el marcador y el
-> agarre digan lo mismo.
+El **empujon** por encima del filo ya no sale del agarre: es del **tap** de L1 (ver
+[[brazo-traversal#Tap de empujon (caja naranja)]]), con sus knobs `tap_push_*`. Los knobs viejos
+`ledge_hop_angle` / `_overshoot_percent` / `_max_speed` se borraron.
 
-Estando en el aire, va el empujon si el filo esta **a tu altura o por debajo**. `ledge_hop_max_rise` decide cuanto puede
-asomar sobre tus pies y todavia contar como "a tu altura": hasta ahi le pasas por encima, y mas
-arriba que eso hay que subir de verdad y vuelve a ser el cuelgue de siempre.
-
-### La fuerza es la que SUPERA el borde, no la que aterriza en el
-
-Sale a `ledge_hop_angle` grados hacia arriba, siempre, vengas de donde vengas: la inclinacion es el
-gesto y no depende de nada. La FUERZA se despeja del tiro parabolico que aterrizaria justo pasando
-el filo, con la gravedad real del jugador, y `ledge_hop_overshoot_percent` le suma el margen para
-**pasarlo en vez de rozarlo**. Por eso escala sola con la distancia sin que nadie la calibre: un
-borde lejano jala mas que uno cercano porque cruzarlo cuesta mas.
-
-| Knob (`ArmTuning`) | Que decide |
-|---|---|
-| `ledge_hop_angle` | Con cuantos grados hacia arriba sale el jalon. Fijo. |
-| `ledge_hop_overshoot_percent` | Cuanto se pasa del minimo que alcanza el borde. 100 lo roza —te podes quedar colgando del canto—; de ahi para arriba lo supera con margen. |
-| `ledge_hop_max_rise` | Cuanto puede asomar el filo sobre tus pies y todavia contar como "a tu altura". En 0 solo cuentan los estrictamente por debajo. |
-| `ledge_hop_max_speed` | Techo de la rapidez del jalon. Recorta la FUERZA DEL BRAZO antes de sumarla, no el resultado: pasado cierto punto el borde deja de cruzarse de una, y eso es lo que le pone un limite util al alcance. |
-
-Un borde **a tu altura y pegado** puede quedar por encima de la recta que sale con el angulo: ahi la
-inclinacion no da para alcanzarlo y la cuenta se iria a infinito. Ese caso sale como **jalon a
-fondo** —con todo, y el techo de rapidez decide cuanto es todo—, que es la respuesta honesta: el
-brazo tira lo que puede.
-
-> [!important] El objetivo es cruzar, no aterrizar en un punto
-> La cuenta apunta a **superar el borde**. No decide donde caes, y no hay que confundir las dos
-> cosas: es la diferencia entre un empujon con intencion y un riel.
-
-De donde sale la imprecision, entonces: el jalon **se suma** a lo que ya traias y despues nadie lo
-corrige. Llegar con viada y jalar da mas que jalar parado, asi que el mismo borde desde el mismo
-lugar te deja en sitios distintos segun como llegaste. Por eso no pasa por `Player.bump`, que pisa
-el momentum a proposito — ese contrato es de los [[Bloques]], que prometen una distancia y tienen
-que entregarla vengas como vengas. El techo global del momentum sigue mandando, asi que encadenar
-jalones no acumula infinito.
-
-Un filo justo debajo de los pies no tiene distancia horizontal para el jalon: entra en el
-agarre con cuerda.
+> [!warning] Pendiente
+> El borde de la plataforma donde estas parado sigue sin verse: los rayos del barrido salen por debajo
+> de los pies desde DENTRO de la plataforma y no ven su propia cara. Lo que se marca abajo es siempre
+> otra geometria.
 
 Deslizando una pared no hay jalon: el filo de abajo arma el **columpio espejo** — pasas por encima
 del punto, bajas del otro lado y suelta sin colgarte (ver

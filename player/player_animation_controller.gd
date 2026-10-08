@@ -17,7 +17,7 @@ class_name PlayerAnimationController extends Node
 ## se copian en runtime al AnimationPlayer de UAL2 (igual que en el piloto de enemigos).
 
 const UAL1_SCENE := preload("res://assets/animations/Universal Animation Library[Standard]/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb")
-const UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Sprint"]
+const UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Sprint", &"Roll"]
 
 # Clips WIP fuera de UAL1/UAL2, todavia sin aprobar jugando.
 # Mismo mecanismo de copia a la libreria que _import_ual1_animations.
@@ -43,6 +43,9 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 # wall_slide_tilt_degrees. Hubo un clip propio (Wall_Run, de Mixamo) y se descartó.
 @export var slide_loop_animation: StringName = &"Sprint"
 @export var slide_exit_animation: StringName = &"Slide_Exit"
+## Rol al aterrizar rapido (PlayerLandingRoll). Es el mismo clip del esquive enemigo (UAL1); se
+## estira o comprime para durar landing_roll_duration.
+@export var roll_animation: StringName = &"Roll"
 ## Ropa horneada en Blender que se suma a un clip: clave = clip, valor = Animation con solo los
 ## huesos de la ropa (hoy los flecos de atras del poncho, `poncho_back_*`). Ver _apply_cloth_overlays.
 @export var cloth_overlays: Dictionary[StringName, Animation] = {
@@ -136,6 +139,7 @@ var _was_airborne := false
 var _prev_vertical_velocity := 0.0
 var _land_until := -INF
 var _slide_active := false
+var _roll_active := false
 var _slide_loop_starts_at := -INF
 var _slide_exit_until := -INF
 var _override_active := false
@@ -244,6 +248,8 @@ func _physics_process(delta: float) -> void:
 			_freeze_attack_pose()
 		return
 	if _update_slide_visual(delta):
+		return
+	if _update_roll_visual():
 		return
 	if _update_air_visual():
 		return
@@ -684,6 +690,24 @@ func _face_wall_normal(wall_normal: Vector3, delta: float) -> void:
 func _stop_slide_rotation() -> void:
 	if _visual != null:
 		_visual.rotation = Vector3.ZERO
+
+# ---- Rol al aterrizar ----
+
+## Reemplaza al NinjaJump_Land: el rol arranca en el frame del aterrizaje, asi que la capa de aire
+## no tiene que ver ese aterrizaje (si no, al terminar el rol re-dispararia el Land).
+func _update_roll_visual() -> bool:
+	if not _player.landing_roll.is_rolling:
+		_roll_active = false
+		return false
+	if not _roll_active:
+		_roll_active = true
+		_was_airborne = false
+		_air_phase = AirPhase.NONE
+		_land_until = -INF
+		_play_one_shot(roll_animation)
+		var duration := maxf(0.01, _player.tuning.landing_roll_duration)
+		_animation_player.speed_scale = _animation_length(roll_animation) / duration
+	return true
 
 # ---- Capa 3: aire (ninja jump) ----
 

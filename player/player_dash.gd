@@ -25,6 +25,9 @@ var _is_forced_dash := false
 var _iframe_timer := 0.0
 var _exit_bop_velocity := Vector3.ZERO
 var _exit_bop_vertical_speed := 0.0
+## Empujón aéreo esperando su `airdash_push_delay`. Rumbo congelado al apretar.
+var _push_pending := false
+var _push_aim := Vector3.ZERO
 ## Cargas de suelo gastadas. El aire NO las toca: allá manda `_can_airdash` (uno por salto).
 var _charges_used := 0
 ## Instante en que vuelve el pool ENTERO. Cada dodge de suelo lo re-arma, así que no es un
@@ -99,6 +102,11 @@ func _spend_charge() -> void:
 	charges_changed.emit(charges_available(), max_charges())
 
 func cancel() -> void:
+	if _push_pending:
+		# Cortado durante la espera (golpe, Mover...): el empujón no sale, pero el airdash ya se gastó.
+		_push_pending = false
+		is_dashing = false
+		return
 	if is_dashing:
 		_end_dash()
 
@@ -116,10 +124,11 @@ func dodge(forced_dir := Vector3.ZERO) -> void:
 	elif not _can_airdash:
 		return
 	_body.fire_action_world_switch()
-	if grounded:
-		_spend_charge()
-	else:
+	if not grounded:
 		_set_airdash_available(false)
+		_air_push(forced_dir)
+		return
+	_spend_charge()
 	# El dodge golpea SOLO si había barra: spend_dash devuelve si alcanzaba el coste
 	# (igual mueve sin barra, solo que sin daño).
 	var had_bar := _body.meter != null and _body.meter.spend_dash()
@@ -146,6 +155,48 @@ func dodge(forced_dir := Vector3.ZERO) -> void:
 	# Clampeado a _active_duration: el timer de tick() solo corre mientras is_dashing, así que
 	# un i-frame más largo que el dash nunca se apagaría solo.
 	_iframe_timer = minf(_body.tuning.dodge_iframe_duration, _active_duration)
+
+## Dodge AÉREO: no es un dash sino un empujón con la fuerza del wall jump, hacia donde apunta el
+## stick y a `airdash_push_angle` sobre el horizonte. Después mandan la gravedad y el momentum, como
+## tras cualquier wall jump. Sin stick sale hacia adelante.
+func _air_push(forced_dir: Vector3) -> void:
+	var aim := forced_dir
+	if aim.length_squared() < 0.0001:
+		var input := _loco.read_move_input()
+		if _loco.has_move_input(input):
+			aim = _loco.movement_direction(input, _loco.camera_relative(input))
+		else:
+			aim = _body.forward()
+	cancel()
+	_cancel_controlled_movement.call()
+	_body.cancel_jump_arc()
+	_push_aim = aim
+	if _body.tuning.airdash_push_delay <= 0.0:
+		_fire_air_push()
+		return
+	# La espera usa `is_dashing` a propósito: mientras dura, Player le cede el cuerpo a tick() y
+	# gravedad, wall slide y rebote no corren. Por eso el jugador queda clavado donde apretó.
+	_push_pending = true
+	is_dashing = true
+	_timer = _body.tuning.airdash_push_delay
+	_body.vertical_velocity = 0.0
+
+func _tick_air_push_hold(delta: float) -> void:
+	_timer -= delta
+	_body.velocity = Vector3.ZERO
+	World.move_and_slide(_body)
+	if _timer <= 0.0:
+		_fire_air_push()
+
+func _fire_air_push() -> void:
+	_push_pending = false
+	is_dashing = false
+	var t := _body.tuning
+	_body.wall_slide.launch_from_support(_push_aim, _push_aim, t.airdash_push_power_percent,
+			t.airdash_push_angle)
+	var elevation := deg_to_rad(t.airdash_push_angle)
+	var flat := Vector3(_push_aim.x, 0.0, _push_aim.z).normalized()
+	_body.burst_air_push(flat * cos(elevation) + Vector3.UP * sin(elevation))
 
 ## Dash dirigido por otra mecánica (dash cargado de la espada, paso del Mazo, bloque verde).
 ## Por defecto SOLO movimiento; con `deals_damage` prende el DashHitbox propio del player y
@@ -180,6 +231,9 @@ func is_invulnerable() -> bool:
 	return _iframe_timer > 0.0
 
 func tick(delta: float) -> void:
+	if _push_pending:
+		_tick_air_push_hold(delta)
+		return
 	_timer -= delta
 	_iframe_timer -= delta
 	var speed := _active_distance / _active_duration

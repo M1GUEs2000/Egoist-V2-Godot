@@ -63,6 +63,7 @@ var _step_smoke_distance := 0.0
 @onready var dash: PlayerDash = $Dash
 @onready var wall_slide: PlayerWallSlide = $WallSlide
 @onready var floor_slide: PlayerFloorSlide = $FloorSlide
+@onready var landing_roll: PlayerLandingRoll = $LandingRoll
 @onready var enemy_bounce: PlayerEnemyBounce = $EnemyBounce
 @onready var air_kill_reset: PlayerAirKillReset = $AirKillReset
 @onready var stun: PlayerStun = $Stun
@@ -145,6 +146,7 @@ func _ready() -> void:
 	_setup_player_emission()
 	wall_slide.setup(self)
 	floor_slide.setup(self)
+	landing_roll.setup(self)
 	enemy_bounce.setup(self)
 	air_kill_reset.setup(self)
 	floater = Floater.new()
@@ -221,10 +223,10 @@ func aim_forward() -> Vector3:
 ## Hay un estado a cargo del encare y el stick no debe girarte. Lo consulta PlayerLocomotion para no
 ## pisar lo que el estado dicta; quien lo aplica es `_apply_state_facing`.
 func facing_is_locked() -> bool:
-	return wall_slide.controls_facing()
+	return wall_slide.controls_facing() or landing_roll.is_rolling
 
 ## Encara hacia donde el estado activo dice que te dirigís. Hoy lo dictan el wall slide (el rumbo
-## real sobre la pared) y el lock del rebote (hacia dónde saltaste).
+## real sobre la pared), el lock del rebote (hacia dónde saltaste) y el rol al aterrizar (su rumbo).
 ##
 ## El encare sale HORIZONTAL aunque el rumbo venga inclinado: la cápsula de colisión y el Hurtbox
 ## cuelgan del cuerpo, así que un pitch acá los acostaría. Cuando el rumbo se va a plomo contra el
@@ -236,7 +238,7 @@ func facing_is_locked() -> bool:
 func _apply_state_facing() -> void:
 	if not facing_is_locked():
 		return
-	var aim := wall_slide.facing_direction()
+	var aim := landing_roll.direction() if landing_roll.is_rolling else wall_slide.facing_direction()
 	if aim == Vector3.ZERO:
 		return  # el estado manda pero no tiene rumbo nuevo: se conserva el que ya tenías
 	locomotion.set_facing(aim)
@@ -298,6 +300,7 @@ func return_to_spawn() -> void:
 	dash.cancel()
 	wall_slide.cancel()
 	floor_slide.cancel()
+	landing_roll.cancel()
 	enemy_bounce.cancel()
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 	pusher.cancel()
@@ -436,6 +439,7 @@ func _physics_process(delta: float) -> void:
 		_stop_movement_fx()
 		wall_slide.cancel()
 		floor_slide.cancel()
+		landing_roll.cancel()
 		enemy_bounce.cancel()
 		arm_grab.tick(delta)
 		air_state = AirState.AIRBORNE
@@ -444,6 +448,7 @@ func _physics_process(delta: float) -> void:
 		_stop_movement_fx()
 		wall_slide.cancel()
 		floor_slide.cancel()
+		landing_roll.cancel()
 		enemy_bounce.cancel()
 		_start_push_smoke()  # respaldo por frame: no depende de que la señal coincida con el primer tick
 		pusher.tick(delta)
@@ -459,6 +464,7 @@ func _physics_process(delta: float) -> void:
 		_stop_movement_fx()
 		wall_slide.cancel()
 		floor_slide.cancel()
+		landing_roll.cancel()
 		enemy_bounce.cancel()
 		mover.tick(delta)
 		return
@@ -472,11 +478,13 @@ func _physics_process(delta: float) -> void:
 		_stop_movement_fx()
 		wall_slide.cancel()
 		floor_slide.cancel()
+		landing_roll.cancel()
 		enemy_bounce.cancel()
 		dash.tick(delta)
 		_bleed_momentum(delta)
 		return
 
+	_fire_roll_released_jump()
 	var input_dir := locomotion.camera_relative(locomotion.read_move_input())
 	var jump_locked := _tick_jump_impulse(delta)
 	var horizontal := Vector3.ZERO
@@ -516,11 +524,13 @@ func _physics_process(delta: float) -> void:
 	if arm_grab.is_grabbing():
 		_stop_movement_fx()
 		floor_slide.cancel()
+		landing_roll.cancel()
 		enemy_bounce.cancel()
 		arm_grab.tick(delta)
 		air_state = AirState.AIRBORNE
 		return
 	horizontal_with_momentum = floor_slide.apply_slide_velocity(horizontal_with_momentum, input_dir, delta)
+	horizontal_with_momentum = landing_roll.apply_roll_velocity(horizontal_with_momentum)
 	# Wall Impulse tiene su propio techo por superficie y puede superar `max_speed`; limitarlo acá
 	# le recortaba la velocidad justo al recorrer curvas, donde necesita conservar su magnitud.
 	if not wall_slide.is_impulsing:
@@ -545,6 +555,10 @@ func _physics_process(delta: float) -> void:
 	mover.finish_partial_vertical(before_move)
 	wall_slide.update_after_move(horizontal + bump_velocity)
 	floor_slide.update_after_move(horizontal + bump_velocity, input_dir)
+	landing_roll.update_after_move()
+	# La correa del Brazo frena en el piso o, tensa en el aire, te cuelga (toma el cuerpo el frame
+	# siguiente, ver PlayerArmGrab.constrain_leash).
+	arm_grab.constrain_leash()
 	# Después del move: acá el estado del slide ya está resuelto para el frame, así que el encare
 	# sale del rumbo definitivo y no de uno a medio calcular.
 	_apply_state_facing()
@@ -561,6 +575,9 @@ func _physics_process(delta: float) -> void:
 		# fuerza venía cayendo, y esa fuerza es la que decide si el aterrizaje se anuncia o no.
 		if air_state == AirState.AIRBORNE:
 			_burst_land_smoke(-vertical_velocity)
+			# Aterrizar rapido (mas que correr, menos que el slide) rueda. Va despues del update del
+			# floor slide: si el slide engancho este frame, el rol no entra.
+			landing_roll.try_start(horizontal + bump_velocity)
 		vertical_velocity = -1.0
 		air_state = AirState.GROUNDED
 		dash.restore_airdash()
@@ -606,6 +623,21 @@ func _try_step_up(planar_velocity: Vector3, delta: float) -> bool:
 	global_transform = raised_transform
 	return true
 
+## Salto pedido durante el rol: el rol termino el frame anterior y el salto sale ahora, al principio
+## del frame y no al final del anterior — ahi el chequeo de aterrizaje lo cortaria en el acto. No es
+## un salto de piso: es el rebote del wall jump hacia el stick (sin stick, por el rumbo del rol), con
+## la potencia del rol a `landing_roll_jump_angle`. Como todo wall jump, no gasta el doble salto.
+func _fire_roll_released_jump() -> void:
+	if not landing_roll.take_released_jump():
+		return
+	_dodge_queued = false
+	pusher.cancel()
+	_cancel_jump_charge()
+	wall_slide.launch_from_support(landing_roll.released_jump_direction(),
+			locomotion.camera_relative(locomotion.read_move_input()),
+			landing_roll.released_jump_power_percent(), tuning.landing_roll_jump_angle)
+	air_state = AirState.AIRBORNE
+
 ## Abre la ventana de coyote, y SOLO si el suelo se perdió cayéndose. Irse del piso saltando,
 ## rebotando o lanzado por un bloque ya gastó un impulso propio: dar gracia ahí regalaría un salto
 ## de piso extra en pleno aire. Se llama en la transición GROUNDED -> AIRBORNE.
@@ -626,6 +658,12 @@ func _can_ground_jump() -> bool:
 ## El salto se carga al presionar y se ejecuta al soltar. Asi el hold elige la altura ANTES
 ## del despegue: cada salto completo usa una sola velocidad inicial y una sola gravedad.
 func _begin_jump_charge() -> void:
+	# Rodando no hay carga: el salto queda en cola hasta que el rol termine (ver
+	# _fire_roll_released_jump) y sale como rebote de wall jump.
+	if landing_roll.is_rolling:
+		_cancel_jump_charge()
+		landing_roll.queue_jump()
+		return
 	# El salto aéreo es un tap inmediato y siempre usa el arco máximo. Solo el suelo (o el coyote)
 	# deja cargar, porque ahí el jugador puede elegir la altura sin retrasar una corrección aérea.
 	if not _can_ground_jump():
@@ -666,6 +704,9 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		# Saltar desde un floor slide conserva jump_momentum_keep del slide como momentum aereo.
 		if floor_slide.is_sliding:
 			floor_slide.launch_into_jump()
+		# El salto pedido rodando no pasa por aca (queda en cola, ver _begin_jump_charge): esto solo
+		# asegura que un salto de piso nunca conviva con un rol.
+		landing_roll.cancel()
 		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
 		air_state = AirState.AIRBORNE
 	elif wall_slide.try_wall_jump(locomotion.camera_relative(locomotion.read_move_input())):
@@ -735,10 +776,20 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: boo
 ## que lo sigue, cada una desvaneciendose sola.
 func _burst_double_jump() -> void:
 	# Acostado mirando arriba: el impulso del doble salto sale hacia arriba, contra el aire.
-	_spawn_traversal_burst(tuning.double_jump_burst_vfx, tuning.double_jump_burst_vfx_offset,
-			tuning.double_jump_burst_vfx_scale, Vector3.UP)
-	# Siluetas del impulso. Es la única fuente que se pide UNA vez y no por frame: el doble salto es
-	# un instante, no un estado, así que su ventana la define entera su `active_time`.
+	_burst_air_impulse(Vector3.UP, tuning.double_jump_burst_vfx_offset)
+
+## El mismo estallido del doble salto para el empujón del dodge aéreo: `aim` es la dirección de
+## salida, así que el aro queda PARADO detrás del jugador y se lee de dónde se impulsó.
+func burst_air_push(aim: Vector3) -> void:
+	_burst_air_impulse(aim, tuning.airdash_push_vfx_offset, tuning.airdash_push_vfx_duration_scale)
+
+## Aro + siluetas + estela verde: el paquete entero del doble salto, compartido con el empujón aéreo.
+func _burst_air_impulse(aim: Vector3, offset: Vector3, duration_scale := 1.0) -> void:
+	_spawn_traversal_burst(tuning.double_jump_burst_vfx, offset,
+			tuning.double_jump_burst_vfx_scale, aim, duration_scale)
+	# Siluetas del impulso (las mismas del sprint, con el perfil del doble salto). Es la única fuente
+	# que se pide UNA vez y no por frame: el impulso es un instante, no un estado, así que su ventana
+	# la define entera su `active_time`.
 	if afterimages != null:
 		afterimages.activate(MeshAfterimages.Source.DOUBLE_JUMP)
 	if not tuning.double_jump_burst_enabled:
@@ -757,12 +808,13 @@ func _burst_double_jump() -> void:
 ## salto lo deja ACOSTADO mirando arriba (la patada va contra el suelo). El efecto no es billboard
 ## justamente para que esa orientación se lea.
 func _spawn_traversal_burst(scene: PackedScene, offset: Vector3, burst_scale: float,
-		aim: Vector3) -> void:
+		aim: Vector3, duration_scale := 1.0) -> void:
 	if scene == null:
 		return
 	var host := get_parent()
 	VfxInjector.spawn_impact(scene, host if host != null else self,
-			global_position + offset, burst_scale, false, Color.WHITE, Color.WHITE, 1.0, aim)
+			global_position + offset, burst_scale, false, Color.WHITE, Color.WHITE, 1.0, aim,
+			duration_scale)
 
 ## Impacto blanco comun de traversal. El modulo que dispara conserva la normal/direccion del
 ## contacto; Player solo centraliza el tuning y el padre para que wall/enemy/pusher no diverjan.
@@ -1008,6 +1060,7 @@ func apply_stun(duration: float = -1.0, mode := PlayerStun.Mode.STILL,
 	locomotion.cancel_lunge()
 	wall_slide.cancel()
 	floor_slide.cancel()
+	landing_roll.cancel()
 	enemy_bounce.cancel()
 	mover.cancel_mover(Mover.CancelReason.STUN)  # el stun corta un launch en curso
 	pusher.cancel()
@@ -1073,6 +1126,7 @@ func request_mover(settings: MoverSettings) -> void:
 	if settings.mode == MoverSettings.Mode.TOTAL and not settings.only_floater:
 		wall_slide.cancel()
 		floor_slide.cancel()
+		landing_roll.cancel()
 		enemy_bounce.cancel()
 	pusher.cancel()
 	stun.cancel()
@@ -1123,6 +1177,7 @@ func request_pusher(settings: PushSettings, direction: Vector3, aim_at := Vector
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 	wall_slide.cancel()
 	floor_slide.cancel()
+	landing_roll.cancel()
 	enemy_bounce.cancel()
 	stun.cancel()
 	dash.cancel()
@@ -1222,6 +1277,7 @@ func bump(dir: Vector3, h_speed: float, v_speed: float) -> void:
 	_dodge_queued = false
 	wall_slide.cancel()
 	floor_slide.cancel()
+	landing_roll.cancel()
 	enemy_bounce.cancel()
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)  # un bump corta un launch en curso
 	pusher.cancel()
@@ -1246,6 +1302,7 @@ func force_dash(dir: Vector3, distance: float, duration: float, boost_bump_momen
 	pusher.cancel()
 	wall_slide.cancel()
 	floor_slide.cancel()
+	landing_roll.cancel()
 	enemy_bounce.cancel()
 	dash.force_dash(dir, distance, duration, boost_bump_momentum, deals_damage)
 
@@ -1268,6 +1325,7 @@ func _cancel_controlled_movement() -> void:
 func _tick_stunned(delta: float) -> void:
 	wall_slide.cancel()
 	floor_slide.cancel()
+	landing_roll.cancel()
 	enemy_bounce.cancel()
 	locomotion.set_air_velocity(Vector3.ZERO)  # el golpe pisa la inercia del input; el knockback vive en bump
 	vertical_velocity += tuning.gravity * tuning.stun_gravity_scale * delta

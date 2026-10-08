@@ -24,6 +24,7 @@
 [ext_resource type="Script" uid="uid://clt0r7s6l4m2q" path="res://player/player_air_kill_reset.gd" id="21_air_kill"]
 [ext_resource type="Shader" uid="uid://bqgtdcihxx5tp" path="res://player/reticle_fill.gdshader" id="22_reticle_fill"]
 [ext_resource type="Script" uid="uid://dte2ds8u4qy0y" path="res://player/player_floor_slide.gd" id="23_floor_slide"]
+[ext_resource type="Script" path="res://player/player_landing_roll.gd" id="23_landing_roll"]
 [ext_resource type="Script" uid="uid://buvv27yee6pvs" path="res://player/player_arm.gd" id="24_arm"]
 [ext_resource type="Resource" uid="uid://bwwexiev2m8bu" path="res://data/momentum_slide.tres" id="24_momentum_slide"]
 [ext_resource type="Resource" uid="uid://27h3b56dj2pl" path="res://data/arm_tuning.tres" id="25_arm_tuning"]
@@ -18105,6 +18106,9 @@ script = ExtResource("16_wall_slide")
 [node name="FloorSlide" type="Node" parent="." unique_id=771034512]
 script = ExtResource("23_floor_slide")
 momentum_tuning = ExtResource("24_momentum_slide")
+
+[node name="LandingRoll" type="Node" parent="."]
+script = ExtResource("23_landing_roll")
 
 [node name="EnemyBounce" type="Node" parent="." unique_id=193226634]
 script = ExtResource("20_enemy_bounce")

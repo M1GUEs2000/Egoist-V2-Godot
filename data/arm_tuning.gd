@@ -191,22 +191,10 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.1, 3.0, 0.05) var ledge_hang_drop := 1.1
 ## Separacion hacia afuera de la pared para que la capsula no quede metida en la geometria.
 @export_range(0.0, 2.0, 0.05) var ledge_hang_wall_clearance := 0.45
-## Con cuantos grados HACIA ARRIBA sale el empujon contra un filo que esta ABAJO. A ese filo no se
-## cuelga: el brazo te tira una vez y desde ahi volas por tu cuenta. El angulo es fijo, salgas de
-## donde salgas — lo que cambia con la distancia es la fuerza, no la inclinacion.
-@export_range(1.0, 89.0, 1.0) var ledge_hop_angle := 15.0
-## Cuanto se pasa el empujon del minimo que alcanza el borde, en porcentaje. 100 llega justo al filo
-## —o sea lo roza y te podes quedar colgando del canto—, y de ahi para arriba lo supera con margen.
-## No decide DONDE caes: eso lo pone la viada que traias, que se suma encima y no se corrige.
-@export_range(100.0, 250.0, 1.0, "suffix:%") var ledge_hop_overshoot_percent := 115.0
-## Techo de la rapidez del jalon, en m/s. La fuerza crece con la distancia al borde, asi que sin
-## tope un filo lejano te dispara; con el tope, a partir de cierta distancia el jalon deja de crecer
-## y el borde simplemente no se cruza de una. Recorta el jalon ANTES de sumarlo, asi que es distinto
-## del techo global del momentum, que recorta el total ya sumado.
-@export_range(1.0, 60.0, 0.5) var ledge_hop_max_speed := 25.0
 ## Cuanto puede asomar el filo POR ENCIMA de tus pies y todavia contar como "a tu altura", en
-## metros. Hasta ahi el brazo te empuja para pasarle por encima; mas arriba que eso hay que subir de
-## verdad y vuelve a ser el cuelgue de siempre. En 0 solo cuentan los filos estrictamente por debajo.
+## metros. Hasta ahi agarrarlo es la CORREA (cuerda floja, te seguis moviendo); mas arriba que eso
+## hay que subir de verdad y vuelve a ser el impulso de siempre. En 0 solo cuentan los filos
+## estrictamente por debajo.
 @export_range(0.0, 4.0, 0.05) var ledge_hop_max_rise := 1.0
 ## Rapidez del COLUMPIO llegando lento (ver Ledge Grab > Columpio desde el wall slide). Es el PISO:
 ## por debajo del filo la cuerda te sostiene a esta rapidez y el arco no se muere a mitad de vuelta.
@@ -319,6 +307,68 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.05, 1.0, 0.01, "suffix:s") var ledge_blocked_boost_window := 0.35
 ## Altura del impulso recto del doble tap, en metros sobre donde soltaste. 0 = apagado.
 @export_range(0.0, 10.0, 0.05, "suffix:m") var ledge_blocked_boost_height := 3.0
+
+@export_group("Ledges: correa (cuerda floja)")
+## Agarrarte a un filo a tu altura o mas abajo es la CORREA: la cuerda no te acerca, queda floja y
+## vos seguis caminando y saltando. Frena en `ledge_rope_max_length`; si se tensa en el aire quedas
+## colgado como siempre, y colgado, pasar por encima del filo o pisar suelo la vuelve a aflojar.
+## Soltar L1 la corta.
+##
+## Cuanto por DEBAJO del filo tiene que estar el cuerpo, en metros, para que la correa tensa en el aire
+## te cuelgue. Mas arriba que eso la cuerda solo te frena y seguis con tu control. Es el margen que
+## evita que la cuerda rebote entre colgar y aflojarse a la altura del filo.
+@export_range(0.0, 10.0, 0.05, "suffix:m") var leash_hang_min_drop := 1.5
+## Cuanto serpentea la cuerda floja hacia los costados, en metros, con la correa del todo floja. Se
+## achica a medida que se tensa: tirante es una recta.
+@export_range(0.0, 3.0, 0.05, "suffix:m") var leash_wave_amplitude := 0.35
+## Cuantas ondas entran a lo largo de la cuerda floja.
+@export_range(0.0, 10.0, 0.1) var leash_wave_frequency := 2.0
+## Velocidad con la que corren las ondas por la cuerda.
+@export_range(0.0, 30.0, 0.1) var leash_wave_speed := 6.0
+## Cuanto cuelga hacia abajo el medio de la cuerda floja, en metros, del todo floja.
+@export_range(0.0, 5.0, 0.05, "suffix:m") var leash_sag := 0.6
+## Puntos con los que se dibuja la cuerda floja. Mas = ondas mas suaves.
+@export_range(3, 48, 1) var leash_segments := 16
+
+@export_group("Tap de empujon (caja naranja)")
+## Un TAP de L1 (soltar antes de `tap_push_max_press`) no cuelga: la cuerda vuela al punto de
+## superficie MAS LEJANO dentro de la caja naranja y al llegar te tira hacia el, con el mismo jalon
+## balistico del filo por debajo. Combate e interactuables mandan antes: el tap a ellos no cambia.
+@export var tap_push_enabled := true
+## Segundos maximos entre apretar y soltar L1 para que cuente como tap. Mas que esto es mantener, y
+## manda el agarre de siempre. Una cuerda que llega al filo antes de este tiempo espera a saber si
+## era tap o mantener antes de agarrar.
+@export_range(0.05, 0.5, 0.01, "suffix:s") var tap_push_max_press := 0.15
+## Ancho de la caja naranja, en metros, centrado en el jugador. Plantada en los pies y girada con el
+## frente del cuerpo, igual que la fucsia.
+@export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_box_width := 6.0
+## Largo de la caja hacia adelante desde los pies.
+@export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_box_length := 8.0
+## Alto de la caja, contado desde su base (`tap_push_box_bottom`).
+@export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_box_height := 9.05
+## Base de la caja respecto de los pies. Negativa = baja por debajo de ellos (solo cuenta en el aire:
+## en el piso manda `tap_push_ground_min_rise`).
+@export_range(-15.0, 10.0, 0.05, "suffix:m") var tap_push_box_bottom := -3.05
+## Rayos a lo ancho de la caja. Cada uno baja de arriba hacia abajo buscando superficie.
+@export_range(2, 32, 1) var tap_push_scan_lanes := 9
+## Filas de rayos a lo largo de la caja. Se recorren del fondo hacia vos: gana la primera con
+## superficie, o sea la mas lejana. Mas filas = el punto lejano se encuentra con mas precision.
+@export_range(2, 64, 1) var tap_push_scan_rows := 16
+## En el PISO solo valen superficies por encima de tus pies al menos esto, en metros: parado, el tap
+## es para subir. En el aire vale cualquier altura dentro de la caja.
+@export_range(0.0, 5.0, 0.05, "suffix:m") var tap_push_ground_min_rise := 0.3
+## Con cuantos grados hacia arriba sale el jalon. Fijo: la distancia cambia la fuerza, no el angulo.
+@export_range(1.0, 89.0, 1.0) var tap_push_angle := 30.0
+## Cuanto se pasa el jalon del tiro que caeria justo en el punto, en porcentaje. 100 = cae en el
+## punto (sin contar la viada que traias, que se suma encima).
+@export_range(25.0, 250.0, 1.0, "suffix:%") var tap_push_overshoot_percent := 100.0
+## Techo de la rapidez del jalon, en m/s. Recorta la fuerza del brazo antes de sumarla.
+@export_range(1.0, 60.0, 0.5) var tap_push_max_speed := 30.0
+## Rapidez de la cuerda del tap respecto de la del filo (`ledge_reach_speed` y
+## `ledge_reach_acceleration`), en porcentaje. 150 = 50 % mas rapida.
+@export_range(10.0, 500.0, 1.0, "suffix:%") var tap_push_reach_speed_percent := 150.0
+## Dibuja la caja naranja mientras jugas, y una cruz en el punto al que iria el tap ahora.
+@export var debug_tap_push_box := true
 
 @export_group("VFX")
 ## Efecto que vive permanentemente sobre el hombro izquierdo Y que aparece en cada impacto del

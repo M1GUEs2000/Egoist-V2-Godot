@@ -9,8 +9,8 @@ class_name BlockLedgeProbe extends LedgeProbe
 ##   (`TraversalBlock.ring_point`), asi que el borde existe aunque no haya pared.
 ## - **El shimmy da la vuelta entera**: `step_along` camina el anillo por angulo y nunca devuelve null,
 ##   porque un anillo no tiene extremo.
-## - **Nunca esta "abajo"**: un filo de abajo te empuja por encima en vez de colgarte (ver
-##   PlayerArmGrab._push_toward_ledge), y arriba del bloque no hay donde pararse.
+## - **Nunca esta "abajo"**: un filo de abajo es una correa floja en vez de un cuelgue (ver
+##   PlayerArmGrab.start_leash), y arriba del bloque no hay donde pararse.
 ##
 ## Lo crea `TraversalBlockArmHandle` cuando llega la cuerda; no lo devuelve el barrido de filos.
 
