@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dx054uwrtgiyf"]
 
-[ext_resource type="Shader" path="res://world/stylized_3/cesped_campo.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://dnsv5xvfcwov7" path="res://world/stylized_3/cesped_campo.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" uid="uid://cd52fybxnwcxm" path="res://assets/textures/grass_4.png" id="2_alpha"]
 [ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_wind"]
 [ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="4_zone2"]
@@ -9,26 +9,39 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
 shader_parameter/albedo1 = Color(0.58558065, 0.8002763, 0.7515352, 1)
 shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
 shader_parameter/albedo3 = Color(0.500007, 0.7635567, 0.7955359, 1)
 shader_parameter/albedo2_noise = ExtResource("4_zone2")
 shader_parameter/albedo3_noise = ExtResource("5_zone3")
-shader_parameter/albedo2_patch_size = 76.0
-shader_parameter/albedo3_patch_size = 64.7
-shader_parameter/albedo2_threshold = 0.53
-shader_parameter/albedo3_threshold = 0.59
+shader_parameter/albedo2_patch_size = 45.8
+shader_parameter/albedo3_patch_size = 39.0
+shader_parameter/albedo2_threshold = 0.34
+shader_parameter/albedo3_threshold = 0.735
 shader_parameter/albedo1_dark = Color(0.16831376, 0.4367059, 0.29568633, 1)
 shader_parameter/albedo2_dark = Color(0.12054906, 0.43443137, 0.47992158, 1)
 shader_parameter/albedo3_dark = Color(0.10690196, 0.4344314, 0.4389804, 1)
 shader_parameter/shade_noise = ExtResource("3_wind")
-shader_parameter/shade_scale = 0.339
-shader_parameter/shade_steps = 8.0
-shader_parameter/shade_floor = 0.57
-shader_parameter/shade_amount = 0.55
+shader_parameter/shade_scale = 0.02800000133
+shader_parameter/shade_steps = 4.0
+shader_parameter/shade_floor = 0.0
+shader_parameter/shade_amount = 1.0
 shader_parameter/albedo1_tip = Color(0.88, 0.95, 0.8, 1)
 shader_parameter/albedo2_tip = Color(0.7866587, 1.1481158, 1.1707069, 1)
 shader_parameter/albedo3_tip = Color(0.8, 0.94, 0.95, 1)
+shader_parameter/dead_albedo1 = Color(0.35283554, 0.12768745, 0.48356688, 1)
+shader_parameter/dead_albedo2 = Color(0.2503515, 0.20330477, 0.39280978, 1)
+shader_parameter/dead_albedo3 = Color(0.5828534, 0.26162347, 0.41830742, 1)
+shader_parameter/dead_albedo1_dark = Color(0.24765474, 0.1402317, 0.33084738, 1)
+shader_parameter/dead_albedo2_dark = Color(0.15303835, 0.0957933, 0.17337719, 1)
+shader_parameter/dead_albedo3_dark = Color(0.2394143, 0.12393283, 0.111485414, 1)
+shader_parameter/dead_albedo1_tip = Color(0.7865936, 0.58532155, 0.77963096, 1)
+shader_parameter/dead_albedo2_tip = Color(0.52058876, 0.34026936, 0.5495477, 1)
+shader_parameter/dead_albedo3_tip = Color(0.7306274, 0.508178, 0.5380443, 1)
 shader_parameter/grass_alpha = ExtResource("2_alpha")
 shader_parameter/alpha_threshold = 0.35
 shader_parameter/alpha_uv_scale = 1.73999996669552
@@ -40,6 +53,10 @@ shader_parameter/wind_strength = 0.4
 shader_parameter/wind_direction = Vector3(0, 0, 1)
 shader_parameter/wind_noise = ExtResource("3_wind")
 shader_parameter/sway_back = 1.0
+shader_parameter/player_position = Vector3(100000, 100000, 100000)
+shader_parameter/player_radius = 1.4
+shader_parameter/player_falloff_power = 2.0
+shader_parameter/player_strength = 0.8490000403275
 shader_parameter/tip_start = 0.48
 shader_parameter/tip_brightness = 0.51
 shader_parameter/tip_curve = 1.0
@@ -48,8 +65,8 @@ shader_parameter/tip_glow_start = 0.64
 shader_parameter/tip_glow_threshold = 0.58
 shader_parameter/dither_pattern = 0
 shader_parameter/dither_pixel_size = 1.0
-shader_parameter/outline_mask = 1.0
-shader_parameter/near_visibility = 0.9
+shader_parameter/near_visibility = 1.0
 shader_parameter/far_visibility = 0.3
 shader_parameter/fade_start = 18.0
 shader_parameter/fade_end = 70.0
+shader_parameter/outline_mask = 1.0

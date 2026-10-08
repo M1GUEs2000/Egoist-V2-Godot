@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="AreaData" format=3 uid="uid://4bfr1obr4qga"]
 
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="1_2e5rj"]
-[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="2_1j0ki"]
+[ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="2_1j0ki"]
 [ext_resource type="Script" uid="uid://pcgfqadam38y" path="res://world/area_shape/area_data.gd" id="3_3ln32"]
 [ext_resource type="Script" uid="uid://bfis7g0ijxp5x" path="res://world/area_shape/wall_data.gd" id="4_1klhg"]
 
