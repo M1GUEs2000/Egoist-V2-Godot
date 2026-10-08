@@ -1,0 +1,24 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://visual/vfx_hit_linea.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://yrorb4qx0ib4" path="res://assets/vfx/HitLinea.glb" id="2_model"]
+
+[sub_resource type="Curve" id="Curve_line"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.267, 1), 0.0, 0.0, 0, 0, Vector2(0.8, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_spark"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.133, 1), 0.0, 0.0, 0, 0, Vector2(0.333, 0.9), 0.0, 0.0, 0, 0, Vector2(0.933, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_flash"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(0.533, 0.2), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[node name="VfxHitLinea" type="Node3D"]
+script = ExtResource("1_script")
+heat_line = SubResource("Curve_line")
+heat_spark = SubResource("Curve_spark")
+heat_flash = SubResource("Curve_flash")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
