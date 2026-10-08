@@ -522,8 +522,8 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	_update_arrow()
 
 ## Arma la rampa al enganchar. Un solo numero (`frac`, que tan rasante llegaste medido contra
-## `move_speed`) elige a la vez el arranque Y el techo: llegar lanzado te da un tramo mas rapido y
-## ademas apuntando mas alto. La RAPIDEZ es absoluta, no se le suma a la que traias — por eso
+## `wall_slide_entry_speed_min/max`) elige a la vez el arranque Y el techo: llegar lanzado te da un
+## tramo mas rapido y ademas apuntando mas alto. La RAPIDEZ es absoluta, no se le suma a la que traias — por eso
 ## encadenar paredes ya no acumula: entres con 5 o con 40, la rampa termina en el mismo techo.
 ## Lo que traias no se tira: define el rumbo y donde caes dentro de los dos rangos.
 func _begin_slide(horizontal_velocity: Vector3) -> void:
@@ -551,7 +551,10 @@ func _begin_slide(horizontal_velocity: Vector3) -> void:
 		if not keeps_rail:
 			_open_fall()
 		return
-	var frac := clampf(entry_speed / maxf(0.001, t.move_speed), 0.0, 1.0)
+	var frac := 1.0
+	if t.wall_slide_entry_speed_max > t.wall_slide_entry_speed_min:
+		frac = clampf(inverse_lerp(
+				t.wall_slide_entry_speed_min, t.wall_slide_entry_speed_max, entry_speed), 0.0, 1.0)
 	# El rumbo sale inclinado hacia arriba `wall_slide_start_angle`: es el "poquito para arriba" de
 	# cada enganche, y la ÚNICA subida del sistema. Se fija acá y no se toca más — el stick puede
 	# cambiar el lado, nunca la altura.

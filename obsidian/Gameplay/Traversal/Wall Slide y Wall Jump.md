@@ -12,7 +12,7 @@ hito: H1
 
 # Wall Slide y Wall Jump
 
-Movimiento de pared implementado como modulo componible `PlayerWallSlide` (nodo hijo `WallSlide` del player). `Player` orquesta; la decision fina vive en el modulo. Tuning en `PlayerTuning` grupo `Wall slide`.
+Movimiento de pared implementado como modulo componible `PlayerWallSlide` (nodo hijo `WallSlide` del player). `Player` orquesta; la decision fina vive en el modulo. Tuning en `PlayerTuning`: grupo `Wall slide` (subcarpetas Enganche, Rumbo y freno, Rampa, Caida, Combate en pared) y grupo `Wall jump` aparte.
 
 ## La maquina de estados
 
@@ -44,11 +44,11 @@ cualquiera ─(piso, dash, perder el muro, cancel)─▶ NONE
 
 El slide es **un solo tramo de aceleracion**. Al enganchar se arranca en una velocidad inicial y se acelera hacia una velocidad final; al tocar la final empieza la caida.
 
-Los dos extremos salen de **rangos**, y el punto dentro del rango lo elige un solo numero: que tan rasante se llego, medido contra `move_speed` (tangente 0 → min, tangente >= `move_speed` → max). Llegar lanzado da un tramo mas rapido **y** un techo mas alto.
+Los dos extremos salen de **rangos**, y el punto dentro del rango lo elige un solo numero: que tan rasante se llego: la velocidad tangente de llegada medida contra `wall_slide_entry_speed_min/max` (en el min o menos → min, en el max o mas → max), el mismo patron que la `entry_speed_min/max` de la [[brazo-interactuables|ArmBar]]. Llegar lanzado da un tramo mas rapido **y** un techo mas alto.
 
 | Fase | Que pasa | Knobs |
 |---|---|---|
-| **1 — Rampa** | Acelera de la velocidad inicial a la final. La pared **sostiene**: no se cae nada. | `wall_slide_initial_speed_min/max`, `wall_slide_final_speed_min/max`, `wall_slide_acceleration` |
+| **1 — Rampa** | Acelera de la velocidad inicial a la final. La pared **sostiene**: no se cae nada. | `wall_slide_entry_speed_min/max`, `wall_slide_initial_speed_min/max`, `wall_slide_final_speed_min/max`, `wall_slide_acceleration` |
 | **2 — Caida** | Arranca la gravedad. El slide aguanta al 100% y despues se drena. | `wall_slide_fall_hold_time`, `wall_slide_fall_lateral_halflife`, `wall_slide_gravity_scale`, `wall_slide_max_fall_speed` |
 
 - **La duracion del slide la decide `wall_slide_acceleration`**: el tramo tarda `(final − inicial) / aceleracion` segundos. Es el knob para alargar o acortar el deslice.

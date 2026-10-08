@@ -161,6 +161,7 @@ class_name PlayerTuning extends Resource
 @export_range(0.0, 1.0, 0.01) var landing_roll_jump_release_point := 1.0
 
 @export_group("Wall slide")
+@export_subgroup("Enganche")
 ## Cuánto vale un toque del botón de wall slide (LT) para engancharse, en segundos. El enganche ya
 ## no es automático: hace falta pedirlo. La ventana existe para no exigir el frame exacto — se puede
 ## pedir el slide un instante ANTES de tocar la pared y engancha igual al llegar. Una vez enganchado
@@ -174,12 +175,8 @@ class_name PlayerTuning extends Resource
 ## Ventana de gracia (coyote) tras perder contacto con la pared antes de cortar el slide,
 ## en segundos. Evita que el estado titile en esquinas o micro-separaciones del muro.
 @export var wall_slide_release_grace := 0.12
-## Velocidad máxima de caída deslizando, una vez que la rampa terminó y empezó la caída (m/s).
-@export var wall_slide_max_fall_speed := 3.4
-## Fracción de la gravedad aplicada durante la CAÍDA del slide (0 = no cae, 1 = gravedad completa).
-## Solo actúa después de que la rampa llegó a su velocidad final: mientras acelerás, la pared te
-## sostiene y no caés nada.
-@export_range(0.0, 1.0) var wall_slide_gravity_scale := 0.35
+
+@export_subgroup("Rumbo y freno")
 ## Autoridad del input vivo para REDIRIGIR el rumbo a lo largo de la pared (0-1). Ojo: el input ya
 ## no cambia la RAPIDEZ (esa la manda la rampa entera), solo hacia qué lado deslizás. 0 = el rumbo
 ## de entrada es inamovible; 1 = girás en ~1.4 s de un extremo al otro de la pared.
@@ -212,20 +209,29 @@ class_name PlayerTuning extends Resource
 ## Subirlo mucho devuelve la sensación de escalera que el sistema evita a propósito.
 @export_range(0.0, 89.0, 1.0) var wall_slide_start_angle := 30.0
 
+@export_subgroup("Rampa")
 # ────────────────────────────────────────────────────────────────────────────────────────────────
 # LA RAMPA. El slide es un solo tramo de aceleración: al enganchar arrancás en una velocidad INICIAL
 # y acelerás hacia una velocidad FINAL. Cuando llegás a la final, la pared deja de sostenerte y
 # empieza la caída. Los dos extremos salen de rangos y el punto dentro del rango lo elige qué tan
-# rasante llegaste (tangente 0 → min, tangente >= move_speed → max), así llegar lanzado te da un
-# tramo más rápido Y un techo más alto.
+# rasante llegaste: la velocidad tangente de llegada se mide contra `wall_slide_entry_speed_min/max`
+# (en el min o menos → min, en el max o más → max), así llegar lanzado te da un tramo más rápido Y
+# un techo más alto.
 #
 # Por qué rangos absolutos y no multiplicadores: la salida del slide queda ANCLADA a la velocidad
 # final pase lo que pase. Entrés con 5 o con 40, terminás en el mismo techo. Por eso encadenar
 # paredes converge en vez de acelerarse rebote a rebote (que era el bug viejo del h_boost).
 # ────────────────────────────────────────────────────────────────────────────────────────────────
+## Velocidad de llegada (m/s) A LO LARGO del muro que rinde el MÍNIMO de los dos rangos (arranque y
+## techo). Por debajo, todo es mínimo. Solo cuenta la componente tangente: llegar de frente es 0.
+@export var wall_slide_entry_speed_min := 0.0
+## Velocidad de llegada (m/s) A LO LARGO del muro que rinde el MÁXIMO de los dos rangos. Por encima,
+## todo es máximo (no escala infinito). Mismo patrón que `entry_speed_min/max` de la ArmBar.
+## Antes era `move_speed` fijo: ahora se tunea aparte sin tocar cómo camina el personaje.
+@export var wall_slide_entry_speed_max := 10.0
 ## Velocidad (m/s) con la que ARRANCA el deslice llegando de frente al muro (sin componente lateral).
 @export var wall_slide_initial_speed_min := 6.0
-## Velocidad (m/s) con la que ARRANCA el deslice llegando rasante (tangente >= move_speed).
+## Velocidad (m/s) con la que ARRANCA el deslice llegando rasante (tangente >= wall_slide_entry_speed_max).
 @export var wall_slide_initial_speed_max := 10.0
 ## Velocidad (m/s) a la que LLEGA la rampa si enganchaste de frente. Es el techo del tramo lento.
 @export var wall_slide_final_speed_min := 10.0
@@ -237,6 +243,7 @@ class_name PlayerTuning extends Resource
 ## techo enseguida y la caída empieza casi de una.
 @export var wall_slide_acceleration := 8.0
 
+@export_subgroup("Caida")
 # CAÍDA. Al tocar la velocidad final el lateral no se corta de golpe: aguanta un momento al 100% y
 # después se drena exponencialmente. Así la potencia del wall jump se degrada suave (tenés margen
 # para reaccionar) en vez de desplomarse al mínimo en un par de frames.
@@ -247,7 +254,21 @@ class_name PlayerTuning extends Resource
 ## a la MITAD. Al ser exponencial nunca llega a cero seco — se desploma rápido al principio y va
 ## aflojando. Más bajo = pierde el lateral de golpe; más alto = sigue avanzando de costado al caer.
 @export_range(0.05, 3.0, 0.01) var wall_slide_fall_lateral_halflife := 0.35
+## Velocidad máxima de caída deslizando, una vez que la rampa terminó y empezó la caída (m/s).
+@export var wall_slide_max_fall_speed := 3.4
+## Fracción de la gravedad aplicada durante la CAÍDA del slide (0 = no cae, 1 = gravedad completa).
+## Solo actúa después de que la rampa llegó a su velocidad final: mientras acelerás, la pared te
+## sostiene y no caés nada.
+@export_range(0.0, 1.0) var wall_slide_gravity_scale := 0.35
 
+@export_subgroup("Combate en pared")
+## Cuántos golpes del combo AÉREO se pueden encadenar pegado a la pared (0 = sin tope, la cadena
+## entera). Atacar desde el muro es un recurso de tránsito, no el lugar donde se cierra un combo: con
+## el tope en 2 salen los dos primeros golpes y la cadena corta ahí, sin llegar al finisher que
+## spikea o empuja. Vive acá y no en el arma porque es una regla del wall slide: vale para cualquiera.
+@export_range(0, 8, 1) var wall_slide_attack_max_steps := 2
+
+@export_group("Wall jump")
 # ────────────────────────────────────────────────────────────────────────────────────────────────
 # EL WALL JUMP. Rangos absolutos, igual que la rampa: hay un rebote mínimo y uno máximo, y tu
 # velocidad del momento a lo largo del muro decide dónde caés dentro de ellos. Sin multiplicadores,
@@ -283,19 +304,14 @@ class_name PlayerTuning extends Resource
 ## DEBUG: muestra una flecha de ~2 m mientras deslizás, apuntando al ángulo al que te va a lanzar el
 ## wall jump ahora mismo (ayuda visual para tunear). Apagar para jugar limpio.
 @export var wall_slide_show_jump_arrow := true
-## Cuántos golpes del combo AÉREO se pueden encadenar pegado a la pared (0 = sin tope, la cadena
-## entera). Atacar desde el muro es un recurso de tránsito, no el lugar donde se cierra un combo: con
-## el tope en 2 salen los dos primeros golpes y la cadena corta ahí, sin llegar al finisher que
-## spikea o empuja. Vive acá y no en el arma porque es una regla del wall slide: vale para cualquiera.
-@export_range(0, 8, 1) var wall_slide_attack_max_steps := 2
 
 ## WALL BOUNCE: el rebote que sale de solo TOCAR la pared y saltar, sin haber deslizado nunca. Es un
 ## gesto propio y no un wall jump degradado — de paso, para corregir el rumbo a mitad de un salto, no
 ## el remate de una rampa ejecutada. Por eso tiene su pausa y su potencia aparte.
 ##
-## Grupo PROPIO y no un subgrupo de "Wall slide", aunque el código viva en el mismo módulo: son dos
+## Grupo PROPIO y no un subgrupo de "Wall slide" ni de "Wall jump", aunque el código viva en el mismo módulo: son dos
 ## gestos que se tunean por separado y mezclarlos obliga a leer veinte knobs ajenos para encontrar
-## cuatro. Queda pegado abajo del wall slide igual, que es de donde toma prestado lo que no define:
+## cuatro. Queda pegado abajo del wall jump igual, que es de donde toma prestado lo que no define:
 ## el ángulo y los rangos de empuje los sigue mandando el wall jump
 ## (`wall_slide_wall_jump_*`), que es la forma de movimiento del personaje, y la saturación sale de
 ## `wall_slide_wall_jump_full_power_percent`.
