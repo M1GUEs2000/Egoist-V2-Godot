@@ -13,9 +13,9 @@
 [sub_resource type="Resource" id="Resource_slash_recto_up"]
 script = ExtResource("7_slash")
 scene = ExtResource("8_recto")
-offset = Vector3(0, 3.3, -0.85)
+offset = Vector3(0, 3.8, -3.6)
 rotation_degrees = Vector3(70, 0, -90)
-scale = 1.1
+scale = 1.5
 
 [sub_resource type="Resource" id="Resource_slash_recto_down"]
 script = ExtResource("7_slash")

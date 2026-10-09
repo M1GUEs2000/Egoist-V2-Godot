@@ -98,11 +98,16 @@ subida.
 
 | Paso | `rotation_degrees` | `offset` | `scale` | Lee como |
 |---|---|---|---|---|
-| Subida | (70, 0, -90) | (0, 3.3, -0.85) | 1.1 (~5 m de largo) | La franja sube con el Player, filo al frente, del suelo al apice. |
+| Subida | (70, 0, -90) | (0, 3.8, -3.6) | 1.5 (~6.7 m de largo) | La franja sube con el Player, filo al frente, del suelo hasta pasar el apice. Toda delante del Player: Base desde ~0.2 m, filo ~1 m, viento ~2 m (como el basico). |
 | Bajada (remate, clip al reves) | (-90, 90, 0) + `mirror` | (0, 1.3, -0.9) | 0.55 | Corte vertical corto hacia abajo. `mirror` anula el espejado automatico del clip al reves, que si no daria vuelta el filo hacia atras. |
 
 Si se cambia el `pitch` o la `distance` del Mover de `sword_x_jump.tres`, la card de la subida se
 re-tunea a mano: no lee el Mover.
+
+> [!important] Mas grande = `scale`, mas adelante = `offset.z`; nunca escalar por eje
+> La primera version (escala 1.1, centro a 0.85 m) metia la Base 1.6 m DETRAS del Player: leia como
+> que salia del cuerpo. Se corrigio solo con escala uniforme y corriendo el centro hacia el frente:
+> estirar un eje deforma la franja y se ve raro (Tutupa, 2026-10-09).
 
 > [!warning] La ventana vertical no conocia la card del paso
 > Los dos pasos del X + Salto usan el hitbox vertical del launcher, y esa ventana
