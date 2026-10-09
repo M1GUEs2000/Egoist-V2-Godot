@@ -250,5 +250,5 @@ metadata/_custom_type_script = "uid://b1755lpansqbo"
 [resource]
 script = ExtResource("3_sequence")
 steps = Array[ExtResource("2_step")]([SubResource("Resource_step_1"), SubResource("Resource_step_2"), SubResource("Resource_kbavi"), SubResource("Resource_4mqvc")])
-step_time = 0.35
+step_time = 0.25
 chain_window = 0.45
