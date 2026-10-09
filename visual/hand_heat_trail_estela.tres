@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://visual/hand_heat_trail_estela.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/max_alpha = 1.4
+shader_parameter/fade_power = 1.2
+shader_parameter/core = 0.35
+shader_parameter/breakup = 0.6
+shader_parameter/noise_scale = 6.0
+shader_parameter/noise_speed = 3.0
+shader_parameter/color = Color(1, 1, 1, 1)
+shader_parameter/brightness = 1.3
+shader_parameter/dither_pixel_size = 3.0

@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://visual/hand_heat_trail_calor.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/max_alpha = 1.0
+shader_parameter/fade_power = 1.2
+shader_parameter/core = 0.6
+shader_parameter/breakup = 0.3
+shader_parameter/strength = 0.012
+shader_parameter/noise_scale = 7.0
+shader_parameter/noise_speed = 3.0
+shader_parameter/heat_tint = Color(1, 0.85, 0.6, 0)
+shader_parameter/dither_pixel_size = 3.0

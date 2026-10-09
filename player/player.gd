@@ -81,6 +81,9 @@ var _step_smoke_distance := 0.0
 ## Dash de humo (ver visual/dash_smoke.gd): media figura se deshace en humo verde y negro durante el
 ## dodge de suelo y el empujon aereo. Opcional: sin el nodo esos dos vuelven a las siluetas.
 @onready var dash_smoke: DashSmoke = get_node_or_null("DashSmoke") as DashSmoke
+## Trail de calor de las manos (ver visual/hand_heat_trail.gd): sale en los saltos de rebote — wall
+## jump, Wall Bounce y el salto del rol. Opcional.
+@onready var hand_heat_trail: HandHeatTrail = get_node_or_null("HandHeatTrail") as HandHeatTrail
 ## Floater (primitiva vertical): politica de caida temporal. Se instancia por codigo en _ready, no
 ## es nodo de escena. Ver combat/floater.gd y obsidian/Plan Autoridad Vertical.
 var floater: Floater
@@ -181,6 +184,8 @@ func _ready() -> void:
 		afterimages.setup(self)
 	if dash_smoke != null:
 		dash_smoke.setup(self, get_node_or_null("Visual"))
+	if hand_heat_trail != null:
+		hand_heat_trail.setup(self, get_node_or_null("Visual"))
 	stun.stunned_started.connect(_on_stunned_started)
 	stun.stunned_ended.connect(_on_stunned_ended)
 
@@ -642,6 +647,8 @@ func _fire_roll_released_jump() -> void:
 			locomotion.camera_relative(locomotion.read_move_input()),
 			landing_roll.released_jump_power_percent(), tuning.landing_roll_jump_angle)
 	air_state = AirState.AIRBORNE
+	if hand_heat_trail != null:
+		hand_heat_trail.burst()
 
 ## Abre la ventana de coyote, y SOLO si el suelo se perdió cayéndose. Irse del piso saltando,
 ## rebotando o lanzado por un bloque ya gastó un impulso propio: dar gracia ahí regalaría un salto
