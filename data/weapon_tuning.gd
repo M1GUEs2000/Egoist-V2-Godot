@@ -92,6 +92,13 @@ class_name WeaponTuning extends Resource
 @export_range(0.5, 4.0, 0.05) var sweet_spot_vfx_scale := 1.0
 @export var sweet_spot_vfx_offset := Vector3(0.0, 0.9, 0.0)
 
+@export_group("Slash card")
+## Arco de slash autorado (VfxSlashArc) de cada ANIMACION del arma, por nombre de clip
+## (AttackClip.clip). Todo golpe que use ese clip —en cualquier combo, cargado o tap— lo dibuja en
+## vez de la estela de la hoja, asi una animacion repetida no hay que configurarla golpe por golpe.
+## Un clip con `play_backwards` lo barre espejado. AttackStep.slash pisa esta tabla para un golpe.
+@export var slash_by_clip: Dictionary[StringName, SlashPlacement] = {}
+
 @export_group("VFX de impacto")
 ## Efecto (ParticleBurstVFX, FlipbookVFX o Binbun) que se instancia en cada golpe conectado.
 ## null = sin VFX. Contrato: one_shot/play()/finished (ver VfxInjector).

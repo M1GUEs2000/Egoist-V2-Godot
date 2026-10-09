@@ -16,10 +16,11 @@
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="13_c06jm"]
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="14_c06jm"]
 [ext_resource type="Resource" uid="uid://cqxame12hd5js" path="res://data/weapons/sword/attacks/sword_tap_back_y_air.tres" id="17_cjmb2"]
+[ext_resource type="PackedScene" path="res://visual/vfx_slash_basico.tscn" id="17_x44t6"]
 [ext_resource type="Resource" uid="uid://c74plpcxhwj56" path="res://data/weapons/sword/attacks/sword_tap_back_y_ground.tres" id="18_alivo"]
 [ext_resource type="PackedScene" uid="uid://cdaqq8pwbm647" path="res://visual/vfx_sword_slash.tscn" id="18_slash"]
 [ext_resource type="Resource" uid="uid://b6o7mn3n42fdr" path="res://data/weapons/sword/attacks/sword_tap_forward_x_air.tres" id="19_0xx8f"]
-[ext_resource type="PackedScene" uid="uid://hx5yb66myep0" path="res://visual/vfx_sword_impact.tscn" id="19_hit_vfx"]
+[ext_resource type="PackedScene" path="res://visual/vfx_hit_linea.tscn" id="19_hit_vfx"]
 [ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="20_clash_vfx"]
 [ext_resource type="Resource" uid="uid://d0mt6oeaedokk" path="res://data/weapons/sword/attacks/sword_tap_forward_x_ground.tres" id="20_gg8lr"]
 [ext_resource type="Resource" uid="uid://cj54aytla6ylx" path="res://data/weapons/sword/attacks/sword_tap_forward_y_air.tres" id="21_15hb6"]
@@ -28,6 +29,7 @@
 [ext_resource type="Resource" uid="uid://creocl3rimlpx" path="res://data/weapons/sword/attacks/sword_ground_charged_x.tres" id="24_ground_cx"]
 [ext_resource type="Resource" uid="uid://c8ky45d2v5pg7" path="res://data/weapons/sword/attacks/sword_air_charged_x_sweet.tres" id="26_cx_sweet"]
 [ext_resource type="Resource" uid="uid://07tjkm028457" path="res://data/weapons/sword/attacks/sword_x_jump.tres" id="40_xjump"]
+[ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="41_slash"]
 
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
@@ -54,6 +56,22 @@ metadata/_custom_type_script = "uid://w0b3i18w442a"
 
 [sub_resource type="Resource" id="Resource_swordpush"]
 script = ExtResource("3_push")
+
+[sub_resource type="Resource" id="slash_dash"]
+script = ExtResource("41_slash")
+mirror = true
+
+[sub_resource type="Resource" id="slash_launcher"]
+script = ExtResource("41_slash")
+rotation_degrees = Vector3(0, 0, -90)
+
+[sub_resource type="Resource" id="slash_regular_a"]
+script = ExtResource("41_slash")
+rotation_degrees = Vector3(0, 0, -30)
+
+[sub_resource type="Resource" id="slash_regular_c"]
+script = ExtResource("41_slash")
+mirror = true
 
 [sub_resource type="Resource" id="Resource_swordstun"]
 script = ExtResource("2_stun")
@@ -273,7 +291,14 @@ sweet_spot_start = 0.4
 sweet_spot_duration = 0.15
 sweet_spot_meter_discount = 0.4
 sweet_spot_vfx_scene = ExtResource("23_sweet_vfx")
+slash_by_clip = Dictionary[StringName, ExtResource("41_slash")]({
+&"Sword_Dash": SubResource("slash_dash"),
+&"Sword_Launcher": SubResource("slash_launcher"),
+&"Sword_Regular_A": SubResource("slash_regular_a"),
+&"Sword_Regular_C": SubResource("slash_regular_c")
+})
 hit_vfx_scene = ExtResource("19_hit_vfx")
+hit_vfx_scale = 2.0
 hit_vfx_inset = 1.0
 hit_slow_speed = 0.1
 hit_slow_hold = 0.15

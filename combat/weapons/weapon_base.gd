@@ -85,10 +85,20 @@ var _boost_scored_window_id := -1
 ## La ventana de dano quiso apagar la estela pero un Mover con `maintain_animation` sostenia la pose
 ## del golpe: queda pendiente hasta que cierre el recorrido (ver stop_trail).
 var _trail_waits_for_mover := false
+## Slash card propia del paso cuya ventana esta por abrir (AttackStep.slash, pisa la tabla). La deja
+## `begin_sequence_step_damage_window` y la consume el proximo swing (`emit_trail`).
+var _pending_slash: SlashPlacement
+## Ultimo clip de ataque que arranco: de su nombre sale la slash card del swing (slash_by_clip). Lo
+## consume el proximo swing, asi una ventana sin clip nuevo no hereda el arco del golpe anterior.
+var _last_clip: AttackClip
+## Arco de slash de la ventana en curso (null si el golpe salio con la estela). El impacto se cruza
+## perpendicular a su plano (ver `_hit_vfx_aim`).
+var _slash_arc: Node3D
 func _ready() -> void:
 	super._ready()
 	if tuning == null:
 		tuning = _default_tuning()
+	visual_clip_started.connect(func(clip: AttackClip) -> void: _last_clip = clip)
 
 func setup(player: Player) -> void:
 	_player = player
@@ -263,6 +273,55 @@ func _on_damage_window_closed() -> void:
 	if _air_disc_hitbox != null:
 		_air_disc_hitbox.end_swing()
 
+## Un paso con `slash` propio lo deja anotado para su swing; el resto sale de la tabla del arma.
+func begin_sequence_step_damage_window(step: AttackStep, duration: float,
+		runs_profile_hooks: bool, clip: AttackClip) -> void:
+	_pending_slash = step.slash
+	super.begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)
+
+## La slash card del swing que arranca: la del paso o la que el arma le da a su animacion. Cuelga de
+## `emit_trail` porque ese es el UNICO punto por el que pasan todos los swings —la hoja, el hitbox
+## vertical del launcher, el dash del X cargado, la ventana diferida—; colgada de la ventana de la
+## hoja, el launcher y el dash cargado salian con la estela.
+##
+## Barre lo que el clip tiene abierta la hoja. Un clip al reves barre espejado.
+func _begin_swing_slash() -> void:
+	var clip := _last_clip
+	var slash := _pending_slash
+	_last_clip = null
+	_pending_slash = null
+	if slash == null and clip != null and tuning != null:
+		slash = tuning.slash_by_clip.get(clip.clip)
+	_trail.visible = slash == null
+	_slash_arc = null
+	if slash == null:
+		return
+	var window := clip.open_seconds(clip.duration) if clip != null and clip.duration > 0.0 else 0.0
+	_slash_arc = _spawn_slash(slash, window, clip != null and clip.play_backwards)
+
+## La estela se sigue MUESTREANDO, solo que invisible: de sus muestras salen la tangente del swing y
+## el punto de contacto con que se orientan los impactos (`_hit_vfx_aim`, `_vfx_point`).
+func _spawn_slash(placement: SlashPlacement, window_time: float, flip := false) -> Node3D:
+	if placement.scene == null or _player == null:
+		return null
+	var vfx := placement.scene.instantiate()
+	var arc := vfx as Node3D
+	if arc == null:
+		vfx.queue_free()
+		return null
+	if "sweep_time" in vfx and window_time > 0.0:
+		vfx.set("sweep_time", window_time * placement.sweep_scale)
+	var local := Transform3D(Basis.from_euler(placement.rotation_degrees * (PI / 180.0)),
+			placement.offset)
+	local = local.scaled_local(Vector3(-1.0 if placement.mirror != flip else 1.0, 1.0, 1.0) * placement.scale)
+	if placement.follow_player:
+		_player.add_child(arc)
+		arc.transform = local
+	else:
+		_player.get_parent().add_child(arc)
+		arc.global_transform = _player.global_transform * local
+	return arc
+
 func end_vertical_window() -> void:
 	_vertical_window_id += 1
 	if _active_vertical_hitbox != null:
@@ -287,6 +346,7 @@ func emit_trail() -> void:
 	_trail_waits_for_mover = false
 	_trail.set_meter(_swing_paid_meter)
 	_trail.emit()
+	_begin_swing_slash()
 
 ## Corta el muestreo. stop() y no un borrado: la cola que ya se dibujó se desvanece sola por su
 ## lifetime, así un golpe interrumpido no hace desaparecer el arco de golpe.
@@ -595,7 +655,7 @@ func _push_vfx_point(hurtbox: Hurtbox) -> Vector3:
 ## centro. Lo usan el impacto y el push con distinto hundido.
 func _vfx_point(hurtbox: Hurtbox, inset: float) -> Vector3:
 	var bounds := _hit_vfx_bounds(hurtbox)
-	var center := bounds.get_center()
+	var center := _body_center(hurtbox, bounds)
 	var marker := hurtbox.owner_node.get_node_or_null(HIT_VFX_ORIGIN) as Node3D
 	if marker != null:
 		center = marker.global_position
@@ -604,6 +664,16 @@ func _vfx_point(hurtbox: Hurtbox, inset: float) -> Vector3:
 	var blade: Vector3 = _trail.closest_point_on_ribbon(center)
 	var contact := VfxInjector.clamp_to_bounds(blade, bounds)
 	return contact.lerp(center, clampf(inset, 0.0, 1.0))
+
+## La mitad del cuerpo: el centro de la forma del hurtbox. La caja de la mesh no sirve de centro
+## porque junta todo lo visible del enemigo —la esfera de debug del rebote, arriba de la cabeza, la
+## estiraba hacia arriba—; se sigue usando solo para recortar el contacto. Sin forma, la caja.
+func _body_center(hurtbox: Hurtbox, bounds: AABB) -> Vector3:
+	for child in hurtbox.get_children():
+		var shape := child as CollisionShape3D
+		if shape != null and not shape.disabled:
+			return shape.global_position
+	return bounds.get_center()
 
 ## Caja de lo que se VE del enemigo. Vive en VfxInjector porque la onda de corte la necesita igual
 ## (ver Projectile.hit_vfx_scene): el golpe melee la mide contra la hoja y el proyectil contra su
@@ -618,7 +688,12 @@ func _hit_vfx_bounds(hurtbox: Hurtbox) -> AABB:
 ## El fallback al frente del Player cubre el golpe que conecta en el PRIMER frame de la ventana:
 ## ahi todavia no hay dos muestras de la punta y no hay tangente que medir. Sin el, ese golpe salia
 ## con la rotacion que le tocara — es la mitad del "aparece donde quiere".
+##
+## Con un arco de slash vivo el impacto NO sigue la tangente: se cruza perpendicular a la carta (su
+## normal, la Y local del arco), asi el corte y el impacto dibujan una cruz.
 func _hit_vfx_aim() -> Vector3:
+	if is_instance_valid(_slash_arc):
+		return _slash_arc.global_basis.y.normalized()
 	if _trail == null:
 		return Vector3.ZERO
 	var sweep := _trail.sweep_direction()

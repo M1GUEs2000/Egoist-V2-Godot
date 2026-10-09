@@ -160,6 +160,12 @@ static func _default_movement() -> AttackMovementProfile:
 ## parte mecanica. Es un escape hatch: si algo se puede expresar como campo del paso, va como campo.
 @export var choreography: StringName = &""
 
+@export_group("VFX")
+## Arco de slash autorado (VfxSlashArc) SOLO para este golpe. null = el que el arma le asigna a su
+## animacion (WeaponTuning.slash_by_clip), o la estela de siempre si el clip no tiene. Ver
+## data/slash_placement.gd.
+@export var slash: SlashPlacement
+
 @export_group("Rama por espera")
 ## Segundos que hay que tardar en encadenar DESPUES de este golpe para desviar la cadena. Se mide
 ## entre el fin de este paso y el tap que pide el siguiente, siempre dentro de `chain_window`:
