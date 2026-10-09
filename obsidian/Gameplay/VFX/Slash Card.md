@@ -1,0 +1,149 @@
+---
+title: Slash Card
+tags:
+  - egoist
+  - gameplay
+  - vfx
+  - combate
+status: active
+system_status: E3
+hito: H1
+---
+
+# Slash Card
+
+Arco de corte autorado en Blender que **reemplaza a la [[Trail|estela procedural]]** en los golpes de
+la [[Espada]] cuya animacion tiene card asignada. Subnota de [[VFX]]. Es el intercambio que
+[[Animacion Espada]] > H3 dejaba para mas adelante, adelantado a pedido de Tutupa (2026-10-08).
+
+| Pieza | Archivo |
+|---|---|
+| Geometria | `assets/vfx/SlashBasico.glb` (coleccion SlashBasico de `tools/art_sources/slash_vfx_anatomy.blend`) · variantes `SlashCirculo.glb` y `SlashRecto.glb`, ver abajo |
+| Nodo | `visual/vfx_slash_arc.gd` (`VfxSlashArc`) · escenas `visual/vfx_slash_{basico,circulo,recto}.tscn` |
+| Shader | `visual/vfx_slash_arc.gdshader` (port del grupo `SlashMask` de Blender) |
+| Capas | `visual/vfx_slash_basico_{wind,base,highlight,specks}.tres` (las variantes solo traen Base propia) |
+| Ubicacion por golpe | `SlashPlacement` (`data/slash_placement.gd`) |
+| Tabla por animacion | `WeaponTuning.slash_by_clip` → `data/weapons/sword/sword_tuning.tres` |
+| Check | `tests/test_slash_by_clip.gd` |
+
+## Division Blender ↔ Godot
+
+La misma que el impacto `VfxHitLinea` (ver [[VFX]]):
+
+- **Blender pone la geometria**: una media luna plana de 300° (o el circulo / la franja recta, ver
+  [[#Variantes de forma]]) con cuatro capas coplanares (Wind, Base,
+  Highlight, Specks), UV "Arc" (a lo largo) y UV2 "Local". Re-exportar el glb cambia la forma sin
+  tocar Godot. Las capas `Impact*` del glb se ocultan: el impacto lo pone el arma.
+- **Godot pone la forma del corte, el color y el tiempo**: los drivers `slash_progress` /
+  `slash_erode` de Blender son las `instance uniform` `progress` / `erode` de cada capa.
+
+Va en `blend_mix`, no aditivo: sale al aire libre contra el mundo gris claro (ver
+[[VFX#Aditivo o mezcla: lo decide el FONDO contra el que sale el efecto]]).
+
+## Es de la ANIMACION, no del golpe
+
+> [!important] Una animacion, una card
+> `WeaponTuning.slash_by_clip` mapea el nombre del clip (`AttackClip.clip`) a su `SlashPlacement`.
+> Todo golpe que use ese clip —en cualquier combo, cargado o tap— dibuja la misma card. Las
+> animaciones se repiten mucho entre gestos, asi que configurarla golpe por golpe era repetir lo
+> mismo en cada `.tres`.
+
+| Clip | Card |
+|---|---|
+| `Sword_Regular_A` | Diagonal, derecha → izquierda, de abajo hacia arriba (alabeo -30°) |
+| `Sword_Dash` | Horizontal, izquierda → derecha (`mirror`) |
+| `Sword_Regular_C` | La vuelta, izquierda → derecha (`mirror`) |
+| `Sword_Launcher` | Vertical, de abajo hacia arriba (alabeo -90°) |
+
+- Un clip con `play_backwards` barre **espejado** solo.
+- `AttackStep.slash` pisa la tabla para un golpe puntual.
+- Un clip sin entrada sigue con la estela de siempre.
+
+### Gestos con card propia (`AttackStep.slash`)
+
+Dos gestos piden una forma que su animacion no puede imponer a todos los que la comparten, asi que
+la card va en el paso y no en la tabla:
+
+| Gesto | Pasos | Card | Por que no va en la tabla |
+|---|---|---|---|
+| Adelante + X en piso (`sword_tap_forward_x_ground.tres`) | Los dos giros (`Sword_Regular_C`) | `vfx_slash_circulo.tscn`, `mirror` como la vuelta | `Sword_Regular_C` tambien es la vuelta del combo terrestre y del aereo, que conservan su media luna. |
+| X + Salto (`sword_x_jump.tres`) | Subida (`Sword_Launcher`) y bajada (`Sword_Launcher` al reves) | `vfx_slash_recto.tscn`, de pie en el plano del swing | `Sword_Launcher` lo comparten media docena de gestos con el arco vertical de la tabla. |
+
+> [!note] Si un dia la vuelta TODA debe ser circulo
+> Es mover la entrada `Sword_Regular_C` de `slash_by_clip` a la escena del circulo y sacar el
+> `slash` de los pasos. Hoy no: Tutupa lo pidio para el gesto.
+
+## Variantes de forma
+
+Las tres salen de la misma anatomia (cuatro capas, mismo shader, mismos UV): solo cambia la malla.
+Cada una tiene **su propia escena en el `.blend`**, con camara y curvas `slash_progress`/`slash_erode`
+propias, para no tocar la de las otras.
+
+| Variante | Escena Blender | Forma | Diferencia en Godot |
+|---|---|---|---|
+| Basico | `Scene` | Media luna de 300° | — |
+| Circulo | `SlashCirculo` | El mismo arco estirado a 360° | Base con `length_` 1.0 y `taper` 0.35: con los valores del basico la cola se apagaba y dejaba un hueco, y no se leia como circulo cerrado. |
+| Recto | `SlashRecto` | Franja de ~4.5 × 1.8 m (escala 1), casi recta, con la cola curvada hacia el lado concavo | La misma Base que el circulo. Sin girar queda acostada y barre de atras (+Z) hacia el frente (-Z); el lado convexo (filo + viento) es +X. |
+
+> [!important] La curva y el ancho del Recto estan en la MALLA
+> Cuanto se dobla la cola y la proporcion ancho/largo no son uniforms: cambiarlos es regenerar la
+> malla en Blender (script de la escena `SlashRecto`) y re-exportar. El resto se tunea en el `.tres`.
+
+El X + Salto la para con `rotation_degrees` (90, 90, 0): el largo apunta arriba, el convexo hacia el
+frente y la cola se dobla hacia los pies. La bajada usa (-90, 90, 0) con `mirror` para anular el
+espejado automatico del clip al reves, que si no daria vuelta el filo hacia atras.
+
+## Sale en `emit_trail`, que es donde pasan todos los swings
+
+La card se resuelve en `WeaponBase._begin_swing_slash()`, colgado de `emit_trail()`. Es la misma
+leccion que la estela (ver [[Trail#El arco es del GESTO, no del hitbox]]): colgada de la ventana de
+la hoja, el launcher (hitbox vertical) y el dash del X cargado (hitbox propio) salian sin card.
+
+- El clip sale de la señal `visual_clip_started` (el ultimo que arranco) y se **consume** en el
+  swing: una ventana sin clip nuevo no hereda la card del golpe anterior.
+- La estela se sigue muestreando **invisible**: de ella salen el punto de contacto y la orientacion
+  del impacto.
+- La card barre lo que el clip tiene abierta la hoja (`open_seconds`).
+
+## Queda clavada en el aire
+
+`SlashPlacement.follow_player = false` por default: la card se planta en el mundo donde arranco el
+swing y no viaja con el Player. Tutupa lo pidio asi — siguiendolo leia como pegada al cuerpo.
+
+## Tuning
+
+| Donde | Knob | Que decide |
+|---|---|---|
+| `SlashPlacement` | `offset`, `rotation_degrees`, `mirror` | Donde y hacia donde barre. Sin girar esta acostada y barre derecha → izquierda por el frente. |
+| `SlashPlacement` | `scale` (1.9) | Del porte del hitbox de la hoja y un poco por fuera: ~1.05 m adentro, ~3.1 m afuera. |
+| `SlashPlacement` | `sweep_scale`, `follow_player` | Largo del barrido respecto de la ventana; si viaja con el Player. |
+| `vfx_slash_basico.tscn` | `erode_start` (0.4), `erode_time` (0.12 s), `erode_end` | Cuando arranca a comerse y cuanto tarda. Tutupa la pidio rapida, dos veces. |
+| Capas `.tres` | `length_`, `taper`, `edge`, `noise_*`, `color`, `strength` | La forma de cada capa, valores tomados de Blender. |
+
+## El impacto se cruza con la card
+
+Con una card viva el impacto de la Espada (`VfxHitLinea`) no sigue la tangente del swing: encara la
+**normal** del plano de la card, asi corte e impacto dibujan una cruz. Ver [[VFX#El impacto vive en el ENEMIGO, y la hoja solo lo apunta]].
+
+## Verificacion
+
+E3: implementado y con el feel del combo terrestre aprobado por Tutupa jugando (2026-10-08). El
+launcher y el dash cargado se sumaron al final y falta que los pruebe. El circulo y el recto
+(2026-10-09) tambien falta probarlos jugando; `tests/test_slash_by_clip.gd` vigila que sus pasos
+conserven la card y que cada glb ligue sus cuatro capas.
+
+## Pendiente
+
+- Combo aereo: Tutupa va a describir sus swings; hoy hereda las cards por animacion.
+- `Sword_Heavy_Combo` y `Sword_Regular_B` no tienen card.
+- Tinte por golpe pagado (el rojo de `meter_tint` de la estela) todavia no llega a la card.
+- Probar jugando el circulo (Adelante + X) y el recto (X + Salto): `offset` (0, 1.3, -0.9) y
+  `scale` 0.55 del recto son un primer disparo, sin ver en juego.
+
+## Relacionado
+
+- [[VFX]]
+- [[Trail]]
+- [[Espada]]
+- [[Animacion Espada]]
+- [[Blender Pipeline]]
