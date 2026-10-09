@@ -89,9 +89,27 @@ propias, para no tocar la de las otras.
 > Cuanto se dobla la cola y la proporcion ancho/largo no son uniforms: cambiarlos es regenerar la
 > malla en Blender (script de la escena `SlashRecto`) y re-exportar. El resto se tunea en el `.tres`.
 
-El X + Salto la para con `rotation_degrees` (90, 90, 0): el largo apunta arriba, el convexo hacia el
-frente y la cola se dobla hacia los pies. La bajada usa (-90, 90, 0) con `mirror` para anular el
-espejado automatico del clip al reves, que si no daria vuelta el filo hacia atras.
+### El recto del X + Salto acompana TODA la subida
+
+El X + Salto es un golpe que eleva: el Mover del Player sale a `pitch` 70° y recorre 5 m. La card no
+viaja con el Player (`follow_player = false`), asi que para leerse como la estela de la subida tiene
+que **cubrir el trayecto entero** desde donde arranca: inclinada como el Mover y del largo de la
+subida.
+
+| Paso | `rotation_degrees` | `offset` | `scale` | Lee como |
+|---|---|---|---|---|
+| Subida | (70, 0, -90) | (0, 3.3, -0.85) | 1.1 (~5 m de largo) | La franja sube con el Player, filo al frente, del suelo al apice. |
+| Bajada (remate, clip al reves) | (-90, 90, 0) + `mirror` | (0, 1.3, -0.9) | 0.55 | Corte vertical corto hacia abajo. `mirror` anula el espejado automatico del clip al reves, que si no daria vuelta el filo hacia atras. |
+
+Si se cambia el `pitch` o la `distance` del Mover de `sword_x_jump.tres`, la card de la subida se
+re-tunea a mano: no lee el Mover.
+
+> [!warning] La ventana vertical no conocia la card del paso
+> Los dos pasos del X + Salto usan el hitbox vertical del launcher, y esa ventana
+> (`WeaponBase.run_vertical_window_from_profile`) no pasa por `begin_sequence_step_damage_window`,
+> que es donde se anotaba `AttackStep.slash`. Resultado: salia la card de la tabla para
+> `Sword_Launcher` (el arco vertical) en vez del recto. Ahora el runner le pasa `step.slash` a la
+> ventana vertical. *(2026-10-09)*
 
 ## Sale en `emit_trail`, que es donde pasan todos los swings
 
@@ -137,8 +155,8 @@ conserven la card y que cada glb ligue sus cuatro capas.
 - Combo aereo: Tutupa va a describir sus swings; hoy hereda las cards por animacion.
 - `Sword_Heavy_Combo` y `Sword_Regular_B` no tienen card.
 - Tinte por golpe pagado (el rojo de `meter_tint` de la estela) todavia no llega a la card.
-- Probar jugando el circulo (Adelante + X) y el recto (X + Salto): `offset` (0, 1.3, -0.9) y
-  `scale` 0.55 del recto son un primer disparo, sin ver en juego.
+- Probar jugando el circulo (Adelante + X) y el recto (X + Salto). La card de la subida esta
+  calculada contra el Mover, no vista en juego; la de la bajada es un primer disparo.
 
 ## Relacionado
 

@@ -37,6 +37,20 @@ func test_gesture_steps_override_their_slash() -> void:
 				with_card += 1
 		assert_true(with_card >= 2, "%s: %d pasos con %s" % [path.get_file(), with_card, cases[path].get_file()])
 
+## El recto del X + Salto acompana la subida: su largo (-Z del arco) apunta arriba y al frente, como
+## el Mover del Player (pitch 70), y su filo convexo (+X del arco) mira al frente.
+func test_x_jump_slash_follows_the_rise() -> void:
+	var seq := ResourceLoader.load("res://data/weapons/sword/attacks/sword_x_jump.tres", "",
+			ResourceLoader.CACHE_MODE_REPLACE_DEEP) as AttackSequence
+	var slash := seq.steps[0].slash
+	assert_true(slash != null, "la subida tiene card propia")
+	if slash == null:
+		return
+	var basis := Basis.from_euler(slash.rotation_degrees * (PI / 180.0))
+	var length_dir := basis * Vector3.FORWARD
+	assert_true(length_dir.y > 0.9 and length_dir.z < -0.2, "el largo sube hacia el frente: %s" % length_dir)
+	assert_true((basis * Vector3.RIGHT).z < -0.5, "el filo mira al frente: %s" % (basis * Vector3.RIGHT))
+
 ## El glb nuevo tiene que traer las cuatro capas con el nombre que VfxSlashArc busca por sufijo.
 func test_new_arcs_bind_four_layers() -> void:
 	for path: String in ["res://visual/vfx_slash_recto.tscn", "res://visual/vfx_slash_circulo.tscn"]:

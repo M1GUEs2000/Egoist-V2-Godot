@@ -815,8 +815,13 @@ func _on_vertical_about_to_hit(hurtbox: Hurtbox) -> void:
 ## los dos Movers ya resueltos. El del Enemy se pasa solo si el perfil pidio BEFORE_DAMAGE: es el
 ## unico momento que esta ventana sabe cobrar (los otros dos los cobran _on_hit y el cierre de la
 ## ventana de dano). Que el Player se mueva o no sale de que su slot este puesto, no de un bool.
+##
+## `slash` es la card propia del paso (AttackStep.slash): esta ventana no pasa por
+## begin_sequence_step_damage_window, asi que sin esto el launcher caia siempre en la de la tabla.
 func run_vertical_window_from_profile(hitbox: Hitbox, profile: AttackMovementProfile,
-		routine_id: int, duration: float, delay := 0.05, with_meter := false) -> void:
+		routine_id: int, duration: float, delay := 0.05, with_meter := false,
+		slash: SlashPlacement = null) -> void:
+	_pending_slash = slash
 	run_attack_movement(profile, routine_id, with_meter, false)
 	var player_mover: MoverSettings = null
 	var enemy_mover: MoverSettings = null
