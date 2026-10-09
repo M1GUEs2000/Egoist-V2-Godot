@@ -126,6 +126,9 @@ var _spin_reference_speed := 0.0
 var _ledge: LedgeProbe
 var _ledge_velocity := Vector3.ZERO
 var _ledge_rope_length := 0.0
+## Lo que se movio el cuerpo a lo largo del filo en el ultimo tick del shimmy, en m/s. Cero si el stick
+## estaba quieto o el paso choco. Solo lo lee la animacion (ver `ledge_shimmy_velocity`).
+var _shimmy_velocity := Vector3.ZERO
 ## Los quiebres de la cuerda, del ancla hacia el jugador. Vacio = cuerda recta desde el ancla.
 ## El ultimo es el pivote que de verdad manda el giro (ver `_wrap_rope`).
 var _rope_wraps: PackedVector3Array = PackedVector3Array()
@@ -1019,6 +1022,16 @@ func catch_ledge(ledge: LedgeProbe) -> bool:
 func is_holding_ledge() -> bool:
 	return _mode == Mode.LEDGE_HOLD
 
+## El filo del que estas agarrado, o null fuera de LEDGE_HOLD. Lo lee la animacion: encara el maniqui
+## a la pared y pega manos y pies (el cuerpo fisico conserva su encare, ver `_face_block_ledge`).
+func grabbed_ledge() -> LedgeProbe:
+	return _ledge if _mode == Mode.LEDGE_HOLD else null
+
+## Velocidad del shimmy de este frame, o Vector3.ZERO fuera de LEDGE_HOLD. Su signo contra el filo dice
+## hacia que lado se recorre el borde.
+func ledge_shimmy_velocity() -> Vector3:
+	return _shimmy_velocity if _mode == Mode.LEDGE_HOLD else Vector3.ZERO
+
 func _capture_ledge() -> bool:
 	var target := _ledge.hang_position(_player.arm.tuning)
 	# No cambiar de estado si un obstaculo impide alcanzar la pose.
@@ -1029,6 +1042,7 @@ func _capture_ledge() -> bool:
 	_ledge_rope_length = _player.arm.tuning.ledge_hang_drop
 	_rope_wraps = PackedVector3Array()
 	_mode = Mode.LEDGE_HOLD
+	_shimmy_velocity = Vector3.ZERO
 	_face_block_ledge()
 	return true
 
@@ -1052,12 +1066,15 @@ func _tick_ledge_hold(delta: float) -> void:
 		_mode = Mode.LEDGE_ROPE
 		_tick_ledge(delta)
 		return
+	_shimmy_velocity = Vector3.ZERO
 	var step := aim.dot(_ledge.tangent) * tuning.ledge_traverse_speed * delta
 	var moved := _ledge.step_along(_player.get_world_3d().direct_space_state, step, tuning, [_player.get_rid()])
 	if moved == null:
 		return
 	var target := moved.hang_position(tuning)
 	if not _player.test_move(_player.global_transform, target - _player.global_position):
+		if delta > 0.0:
+			_shimmy_velocity = (target - _player.global_position) / delta
 		_move_ledge_body(target - _player.global_position)
 		_ledge = moved
 		_point = moved.collider
@@ -1310,6 +1327,7 @@ func _tick_ledge_climb_blocked() -> void:
 		_move_ledge_body(_ledge_climb_from - _player.global_position)
 		_ledge_climb_blocked = false
 		_mode = Mode.LEDGE_HOLD
+		_shimmy_velocity = Vector3.ZERO
 		_exit = Exit.JUMP
 		_ledge_velocity = Vector3.ZERO
 
@@ -1332,6 +1350,7 @@ func _tick_ledge_climb(delta: float) -> void:
 	if _player.global_position.distance_to(target) > 0.05:
 		# Techo u obstaculo: volver al cuelgue, sin teleportar ni completar dentro del muro.
 		_mode = Mode.LEDGE_HOLD
+		_shimmy_velocity = Vector3.ZERO
 		_exit = Exit.JUMP
 		_ledge_velocity = Vector3.ZERO
 		return

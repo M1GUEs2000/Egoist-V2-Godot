@@ -7,6 +7,8 @@ Death01
 Farm_Harvest
 Farm_PlantSeed
 Farm_Watering
+Hanging_Idle
+Hanging_Moving
 Hit_Knockback
 Idle
 Idle_FoldArms

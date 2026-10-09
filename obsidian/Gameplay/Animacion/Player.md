@@ -6,7 +6,7 @@ tags:
   - animacion
   - sistema
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -124,6 +124,39 @@ El loop es el **mismo `Sprint` del suelo**: contra la pared se lee como slide po
 - **Contra la pared** ([[Wall Slide y Wall Jump]]): el maniqui rota según la dirección de la pared, no queda fijo al forward del player. Se dispara por CONTACTO (`wall_slide.can_attach`), no por el slide: la pose avisa que engancharse esta disponible antes de apretar el boton.
 - **En el suelo** ([[Floor Slide]]): se dispara con `floor_slide.is_sliding` y el maniqui queda derecho, sin tilt ni `look_at`. Como el loop es `Sprint`, el tramo del medio se lee igual que correr: lo que distingue al slide de suelo son la entrada, la salida y la velocidad.
 
+## Colgado del filo (agregado post-plan)
+
+Agarrado al filo ([[Ledge Grab]], `LEDGE_HOLD`) hay capa propia, por encima del slide y debajo del
+golpe. Los clips son de Blender sobre el Llucho: `animaciones/Hanging_Idle.glb` y
+`animaciones/Hanging_Moving.glb`.
+
+| Momento | Clip |
+|---|---|
+| Agarrado y quieto | `Hanging_Idle` en loop |
+| Shimmy hacia la derecha del personaje | `Hanging_Moving` |
+| Shimmy hacia la izquierda | `Hanging_Moving_Mirror`, el espejo que se arma en runtime |
+
+- **Encara la pared.** Solo gira el `Visual`, igual que el wall slide: el encare de gameplay no se toca.
+- **El espejo** no intercambia los tracks `_l`/`_r`: refleja la pose entera en el plano X = 0 del
+  esqueleto y la vuelve a pasar a local (`_mirrored_animation`). Se arma al cargar.
+- **El shimmy repite un tramo**, no el clip entero: lo de antes de `ledge_shimmy_loop_start` es la
+  entrada desde el cuelgue quieto y se ve una vez. Cambiar de lado salta al mismo segundo del otro clip.
+- **Manos al filo, pies a la pared**: `LedgeHangLimbIK` (`player/ledge_hang_limb_ik.gd`) es un IK de
+  dos huesos por extremidad que corre despues del clip. Cada mano va al punto del filo mas cercano a
+  donde la puso el clip, y cada pie a la pared que tiene enfrente; codo y rodilla doblan como en el
+  clip. Un golpe o un stun colgado lo apagan.
+- **Posicion del cuerpo**: `ledge_hang_visual_drop` lo baja (quieto y shimmy) y
+  `ledge_hang_visual_wall_offset` lo acerca a la pared solo quieto. Son visuales: la capsula sigue en
+  la pose de agarre.
+
+> [!warning] El nodo raiz del .glb se llama `Armature`
+> Las rutas de los tracks salen del nombre del armature. Exportado como `ARM_Egoista_Llucho`, el clip
+> se reproduce sin error pero no mueve ningun hueso: el maniqui queda en la pose de aire.
+
+Knobs en el `AnimationController`: `ledge_shimmy_clip_goes_right`, `ledge_shimmy_loop_start/end`,
+`ledge_shimmy_min_speed`, `ledge_hang_orientation_blend_time`, `ledge_hang_visual_drop`,
+`ledge_hang_visual_wall_offset`, `ledge_hang_limb_ik`, `ledge_hand_offset`, `ledge_foot_wall_gap`.
+
 ## Relacionado
 
 - [[Animacion]]
@@ -131,3 +164,4 @@ El loop es el **mismo `Sprint` del suelo**: contra la pared se lee como slide po
 - [[Animacion Mazo]]
 - [[Combate]]
 - [[Traversal]]
+- [[Ledge Grab]]

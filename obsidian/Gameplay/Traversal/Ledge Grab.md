@@ -415,6 +415,13 @@ horizontal y vertical del salto perpendicular. Los knobs de deteccion, cuerda en
 por encima conservan su funcion. `ledge_swing_*` vuelve a gobernar el columpio que entra desde
 wall slide; la trepada desde el aire usa los parametros de cuerda.
 
+## Animacion
+
+Agarrado al filo el maniqui encara la pared, cuelga con `Hanging_Idle`, hace el shimmy con
+`Hanging_Moving` (o su espejo, segun el lado) y pega manos al filo y pies a la pared por IK. El agarre
+solo expone `grabbed_ledge()` y `ledge_shimmy_velocity()`; todo lo visual vive en
+`PlayerAnimationController`. Ver [[Player#Colgado del filo (agregado post-plan)]].
+
 ## VFX
 
 El circulo usa `visual/ledge_lock_marker.gdshader`: base ancha + highlight pulsante en un solo quad
