@@ -81,6 +81,9 @@ var _step_smoke_distance := 0.0
 ## Dash de humo (ver visual/dash_smoke.gd): media figura se deshace en humo verde y negro durante el
 ## dodge de suelo y el empujon aereo. Opcional: sin el nodo esos dos vuelven a las siluetas.
 @onready var dash_smoke: DashSmoke = get_node_or_null("DashSmoke") as DashSmoke
+## El mismo dash de humo con los colores de las siluetas de combate: sale mientras un golpe pagado
+## (RT o cargado) desplaza al jugador. Opcional.
+@onready var meter_dash_smoke: DashSmoke = get_node_or_null("MeterDashSmoke") as DashSmoke
 ## Trail de calor de las manos (ver visual/hand_heat_trail.gd): sale en los saltos de rebote — wall
 ## jump, Wall Bounce y el salto del rol. Opcional.
 @onready var hand_heat_trail: HandHeatTrail = get_node_or_null("HandHeatTrail") as HandHeatTrail
@@ -184,6 +187,8 @@ func _ready() -> void:
 		afterimages.setup(self)
 	if dash_smoke != null:
 		dash_smoke.setup(self, get_node_or_null("Visual"))
+	if meter_dash_smoke != null:
+		meter_dash_smoke.setup(self, get_node_or_null("Visual"))
 	if hand_heat_trail != null:
 		hand_heat_trail.setup(self, get_node_or_null("Visual"))
 	stun.stunned_started.connect(_on_stunned_started)
@@ -436,6 +441,9 @@ func _add_saved_copy(root: Node, source: Node3D) -> void:
 func _physics_process(delta: float) -> void:
 	delta = World.unscaled_delta(delta)  # la camara lenta frena al mundo, no al Player
 	stun.tick()
+	# Antes de cualquier return: el golpe pagado mueve al cuerpo por dash, Mover o Pusher, y esas
+	# ramas cortan el frame mas abajo.
+	_update_meter_dash_smoke()
 	if is_stunned():
 		_stop_movement_fx()
 		_tick_stunned(delta)
@@ -1474,6 +1482,15 @@ func _stop_movement_fx() -> void:
 	# Las pisadas ya emitidas se apagan solas (son one-shot), pero el contador sí se reinicia: salir
 	# de un dash o de un stun no puede soltar una pisada en el primer frame de vuelta.
 	_step_smoke_distance = 0.0
+
+## Dash de humo de los golpes pagados: lo pide cada frame mientras el gesto que costo barra siga
+## corriendo; DashSmoke.follow decide con la velocidad si el cuerpo se esta moviendo.
+func _update_meter_dash_smoke() -> void:
+	if meter_dash_smoke == null:
+		return
+	var weapon := combat.active_weapon()
+	var paid := weapon != null and weapon.is_paid_attack_playing() and not is_stunned()
+	meter_dash_smoke.follow(velocity, paid, paid and weapon.sweet_spot)
 
 ## Siluetas de los dos estados SOSTENIDOS de traversal (ver visual/mesh_afterimages.gd). Se piden
 ## cada frame a propósito: `activate` extiende la ventana en vez de reiniciarla, así que pedirlas

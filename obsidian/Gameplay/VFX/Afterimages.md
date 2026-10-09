@@ -134,6 +134,13 @@ un arma de que color brilla (y el [[Mazo]] ni siquiera tiene estela), y un perfi
 lea la constante no se podria sacar de la familia cuando haga falta. Si se retunean, se mueven a
 mano — es el precio de no acoplar el Player al arma ni el `.tres` a una `const`.
 
+> [!note] El perfil COMBAT tiene un segundo lector
+> `mesh_afterimages_tuning.tres` tambien pinta el **dash de humo de los golpes pagados**
+> (`MeterDashSmoke.color_profile`, ver [[Dash y Airdash]]): sus estelas, filo y escamas salen del
+> mismo `tint` ↔ `gradient_tint` con el mismo ritmo. Aca SI se lee el recurso en vez de copiarlo: es
+> el mismo gesto diciendo "esto costo barra", y retunear el gradiente tiene que mover los dos.
+> *(2026-10-09)*
+
 > [!note] El reloj de carga usa su propio color
 > `WeaponTuning.sweet_spot_indicator_color` pinta los aros y el preview del HUD. La silueta mantiene
 > su paleta porque sale junto con la estela del gesto, no junto con la carga. *(actualizado 2026-09-01)*

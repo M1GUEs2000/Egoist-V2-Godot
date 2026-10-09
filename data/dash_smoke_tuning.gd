@@ -72,6 +72,17 @@ class_name DashSmokeTuning extends Resource
 ## El empujon aereo no tiene estado de dash: emite humo estos segundos desde que sale.
 @export var air_emit_time := 0.22
 
+@export_group("Golpe pagado")
+## El dash de los golpes pagados (RT y cargados, nodo MeterDashSmoke) solo sale mientras el cuerpo
+## vaya al menos a esta velocidad horizontal, en m/s: es lo que lo prende cuando el golpe te mueve y
+## lo apaga cuando el golpe queda quieto.
+@export var follow_min_speed := 3.0
+## Si el cargado se solto en sweet spot: estelas verdes de mas (mismas reglas de altura y ancho).
+@export var sweet_spot_extra_streaks := 3
+## Si el cargado se solto en sweet spot: multiplica la cantidad de highlights (2 = el doble). Los
+## de mas se intercalan entre los de siempre, dentro de `highlight_height`.
+@export var sweet_spot_highlight_multiplier := 2
+
 @export_group("Escamas")
 ## Verde de las escamas.
 @export var flake_color := Color(0.757, 0.996, 0.102)

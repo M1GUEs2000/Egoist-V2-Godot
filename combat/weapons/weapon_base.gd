@@ -889,6 +889,12 @@ func mark_current_attack_paid_meter() -> void:
 	if _player != null and _player.afterimages != null:
 		_player.afterimages.activate(MeshAfterimages.Source.COMBAT, sweet_spot)
 
+## Hay un gesto pagado (RT o cargado) todavia corriendo. `_swing_paid_meter` solo no alcanza: queda
+## en true despues de que el gesto termina, hasta la proxima rutina. Lo lee el dash de los golpes
+## pagados del Player (MeterDashSmoke).
+func is_paid_attack_playing() -> bool:
+	return _swing_paid_meter and is_chain_playing()
+
 ## Hook de los gestos direccionales que permiten cargar durante su animacion. El arma concreta
 ## devuelve true hasta que su movimiento actual termina; PlayerCombat retiene el hold mientras tanto.
 func directional_special_is_active() -> bool:

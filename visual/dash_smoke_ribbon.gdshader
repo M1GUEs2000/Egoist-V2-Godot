@@ -45,6 +45,15 @@ uniform vec4 tail_color : source_color = vec4(0.38, 0.66, 0.0, 1.0);
 uniform float mid_position : hint_range(0.01, 0.99, 0.01) = 0.2;
 // Multiplica la rampa. >1 entra en el bloom (glow_hdr_threshold = 1).
 uniform float brightness : hint_range(0.0, 4.0, 0.01) = 1.5;
+// La rampa sale del COLOR de vertice en vez de los tres colores de arriba. Lo prende el dash de los
+// golpes pagados: DashSmoke pinta cada muestra con el gradiente de las siluetas de combate. Apagado
+// por default, asi que los materiales verdes se ven igual que siempre.
+uniform bool use_vertex_color = false;
+// Con use_vertex_color: cuanto se aclara hacia blanco la cabeza y el medio, y cuanto se oscurece la
+// cola. Imitan la rampa verde (cabeza palida, medio puro, cola a la mitad).
+uniform float head_whiten : hint_range(0.0, 1.0, 0.01) = 0.6;
+uniform float mid_whiten : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float tail_shade : hint_range(0.0, 1.5, 0.01) = 0.5;
 
 group_uniforms Trama;
 uniform float dither_pixel_size : hint_range(1.0, 6.0, 1.0) = 3.0;
@@ -116,8 +125,16 @@ void fragment() {
 	if (alpha < smoke_bayer(FRAGCOORD.xy)) {
 		discard;
 	}
+	vec3 head_c = head_color.rgb;
+	vec3 mid_c = mid_color.rgb;
+	vec3 tail_c = tail_color.rgb;
+	if (use_vertex_color) {
+		head_c = mix(COLOR.rgb, vec3(1.0), head_whiten);
+		mid_c = mix(COLOR.rgb, vec3(1.0), mid_whiten);
+		tail_c = COLOR.rgb * tail_shade;
+	}
 	vec3 col = age < mid_position
-			? mix(head_color.rgb, mid_color.rgb, age / mid_position)
-			: mix(mid_color.rgb, tail_color.rgb, (age - mid_position) / (1.0 - mid_position));
+			? mix(head_c, mid_c, age / mid_position)
+			: mix(mid_c, tail_c, (age - mid_position) / (1.0 - mid_position));
 	ALBEDO = col * brightness;
 }
