@@ -124,6 +124,10 @@ estás aéreo o grounded** — las cuatro combinaciones dan ataques distintos. L
   ventana de timing, **no** el nivel máximo de carga). Ej. Espada X cargado → todo lo tocado explota
   después; Mazo X cargado → congela hasta la última vuelta.
 - El nivel se resuelve **al disparar el hold**, no al presionar (para no regalar niveles por buffer).
+- **Stab_State** (`SwordStab`, verbo `is_stabbing`): el sweet spot del X cargado **aéreo** de la
+  Espada. Al conectar te **clavás** al enemigo y quedan pegados como un solo cuerpo, cayendo juntos;
+  salto, X, atrás + X y adelante + X pasan a ser sus cuatro salidas, y a los 2 s te soltás solo con
+  un enemy bounce. El stab no hace daño. Fuente: [[Espada]].
 
 ## Launch
 
@@ -349,6 +353,14 @@ colores viven en `World` (no en la escena) y nunca reusan un color de mundo. Fue
 
 Otros bloques: **Breakable wall** (`BreakOnDeath` + `Health`, desaparece al romperse) y **Spike wall**
 (`SpikeWall`: stun PUSH rojo + rebote, restaura doble salto y airdash, existe en los dos mundos).
+
+## Impulse Area (Zona Verde)
+
+Volumen interactivo de traversal (`GreenJumpZone`, `world/green_jump_zone.tscn`): zona verde lima
+que empuja al jugador con un wall jump al **120%** (o el porcentaje del tuning) distribuido con un
+ángulo de elevación configurable (45° por defecto). Es **bidireccional** a lo largo de su eje principal
+(evalúa la dirección de llegada para impulsarte en ese sentido o rebotar según su modo), muestra una
+flecha 3D en el viewport y recarga los recursos aéreos (`restore_air_resources`). Fuente: [[Impulse Area]].
 
 ---
 

@@ -30,6 +30,8 @@
 [ext_resource type="Resource" uid="uid://c8ky45d2v5pg7" path="res://data/weapons/sword/attacks/sword_air_charged_x_sweet.tres" id="26_cx_sweet"]
 [ext_resource type="Resource" uid="uid://07tjkm028457" path="res://data/weapons/sword/attacks/sword_x_jump.tres" id="40_xjump"]
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="41_slash"]
+[ext_resource type="Resource" uid="uid://ds756gflhcduc" path="res://data/weapons/sword/attacks/sword_stab_back_x.tres" id="42_stab_back"]
+[ext_resource type="Resource" uid="uid://c23tmw77wqwkv" path="res://data/weapons/sword/attacks/sword_stab_forward_x.tres" id="43_stab_forward"]
 
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
@@ -72,6 +74,18 @@ rotation_degrees = Vector3(0, 0, -30)
 [sub_resource type="Resource" id="slash_regular_c"]
 script = ExtResource("41_slash")
 mirror = true
+
+[sub_resource type="Resource" id="Resource_stab_jump_push"]
+script = ExtResource("3_push")
+angle_degrees = 20.0
+
+[sub_resource type="Resource" id="Resource_stab_jump_stun"]
+script = ExtResource("2_stun")
+poise_damage = 6.0
+grounded = 0.5
+airborne = 0.5
+meter_gain_on_hit = 0.07
+damage = 5.0
 
 [sub_resource type="Resource" id="Resource_swordstun"]
 script = ExtResource("2_stun")
@@ -256,6 +270,16 @@ ground_charged_x_sweet_launch = SubResource("Resource_ground_cx_launch")
 ground_charged_x_sweet_launch_stun = SubResource("Resource_ground_cx_launch_stun")
 charged_x_sequence = ExtResource("5_f61fr")
 charged_x_sweet_sequence = ExtResource("26_cx_sweet")
+stab_float_duration = 1.5
+stab_float_fall_scale = 0.05
+stab_duration = 2.0
+stab_gap = 0.8
+stab_camera_distance = 8.0
+stab_jump_angle = 50.0
+stab_jump_stun = SubResource("Resource_stab_jump_stun")
+stab_jump_enemy_push = SubResource("Resource_stab_jump_push")
+stab_back_x_sequence = ExtResource("42_stab_back")
+stab_forward_x_sequence = ExtResource("43_stab_forward")
 ground_charged_y_sequence = ExtResource("6_4xhsx")
 x_jump_sequence = ExtResource("40_xjump")
 aerial_charged_y_sequence = ExtResource("1_474jx")

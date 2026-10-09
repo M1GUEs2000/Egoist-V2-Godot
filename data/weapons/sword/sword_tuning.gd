@@ -98,6 +98,43 @@ class_name SwordTuning extends WeaponTuning
 ## Mover. null = el sweet spot usa `charged_x_sequence`.
 @export var charged_x_sweet_sequence: AttackSequence
 
+@export_group("X cargado aereo — Stab_State (sweet spot)", "stab_")
+## Al conectar el sweet spot aereo el Player se CLAVA al enemigo (Stab_State): quedan pegados, caen
+## juntos y los inputs cambian a cuatro salidas (salto, X, atras + X, adelante + X). El stab NO hace
+## daño: lo hacen el salto y los ataques que salen de el. false = el sweet spot es solo el recorrido.
+@export var stab_enabled := true
+## Segundos que el Floater sostiene a los dos al clavarse. Despues caen juntos con gravedad normal.
+@export_range(0.0, 2.0, 0.05) var stab_float_duration := 0.3
+## Escala de caida de ese Floater (0 = quietos, 1 = gravedad normal).
+@export_range(0.0, 1.0, 0.05) var stab_float_fall_scale := 0.1
+## Segundos pegados. Al vencer, el Player se suelta solo con un enemy bounce (el de PlayerTuning).
+@export_range(0.1, 5.0, 0.05) var stab_duration := 1.0
+## Metros entre el Player y el centro del enemigo mientras estan pegados (debajo de 0.8 se solapan).
+@export_range(0.0, 3.0, 0.05) var stab_gap := 0.9
+## Distancia de la camara al Player mientras dura el stab, en metros. Entra y sale con
+## `event_zoom_blend_time` del CameraTuning. 0 = sin zoom.
+@export_range(0.0, 40.0, 0.5) var stab_camera_distance := 10.0
+## Altura del punto de mira sobre los pies del Player durante el stab (1.0 = la pelvis).
+@export_range(0.0, 3.0, 0.05) var stab_camera_focus_height := 1.0
+## Que tan alineado tiene que estar el stick con el enemigo para leer adelante/atras + X (producto
+## punto: 1 = exacto, 0 = cualquier cosa del semiplano).
+@export_range(0.0, 1.0, 0.05) var stab_direction_dot := 0.5
+## Salto: potencia del rebote de wall jump (100 = el maximo del wall jump).
+@export_range(0.0, 200.0, 5.0) var stab_jump_power_percent := 100.0
+## Salto con stick: angulo de salida sobre el horizonte, hacia donde apunta el stick.
+@export_range(0.0, 90.0, 1.0) var stab_jump_angle := 45.0
+## Salto con stick neutro: angulo de salida (90 = derecho para arriba).
+@export_range(0.0, 90.0, 1.0) var stab_jump_neutral_angle := 90.0
+## Salto: golpe al enemigo al despegarse (`damage` es el daño). Sale antes del empujon.
+@export var stab_jump_stun: StunSettings
+## Salto: empujon del enemigo, hacia el lado contrario del salto (con stick neutro, hacia afuera).
+@export var stab_jump_enemy_push: PushSettings
+## Atras + X (alejandose del enemigo): spike, el mismo remate hacia abajo del tercer golpe del combo
+## aereo. X solo sigue con el combo aereo desde el golpe A.
+@export var stab_back_x_sequence: AttackSequence
+## Adelante + X (hacia el enemigo): lo saca hacia arriba y adelante con el push de tap atras + Y aereo.
+@export var stab_forward_x_sequence: AttackSequence
+
 @export_group("X cargado — hitbox (suelo y aire)", "charged_x_")
 ## Radio del hitbox y del barrido que acompañan al recorrido (lo comparten el X cargado de suelo y
 ## los dos aereos).

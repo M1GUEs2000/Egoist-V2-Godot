@@ -372,6 +372,7 @@ Su salto con contacto de muro tampoco suelta: entra en `LEDGE_JUMP` y conserva e
 ## Feedback visual
 
 - Humo mientras se desliza: emisor `WallSlideSmoke` (`SmokeStylizedVFX`) hijo del player, que `PlayerWallSlide` prende/apaga al entrar y salir del slide. Sus nubes usan coordenadas de mundo, por lo que terminan de disolverse en la pared cuando el player se despega.
+- Al despegar de un wall jump o un Wall Bounce (no al apretar: la pausa es quieta) las manos dejan el [[Trail de Calor]] (`PlayerWallSlide._fire_wall_jump`).
 - Mientras se desliza, la camara se planta sola frente a la pared en vez de responder al stick, y se abre a vista 2D cuando la bajada es vertical seca (ver [[Camara]]).
 
 ## Wall Impulse

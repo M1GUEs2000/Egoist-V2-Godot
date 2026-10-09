@@ -229,6 +229,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).is_echo():
 		return  # mantener la tecla no genera taps adicionales
 	if event.is_action_pressed("arm_attack"):
+		if _player != null and _player.combat.is_stabbing():
+			return  # clavado en el enemigo el Brazo no sale
 		_press_at = World.real_now()
 		_tap_push_eligible = false
 		_try_tap()

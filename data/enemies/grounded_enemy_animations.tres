@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="EnemyAnimationSet" format=3 uid="uid://hcernfkuf4tx"]
+
+[ext_resource type="Script" uid="uid://brloech7hs3tw" path="res://data/enemy_animation_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://bm4x4r5nbbaoq" path="res://data/animation_segment.gd" id="2_segment"]
+
+[sub_resource type="Resource" id="Segment_air_stun"]
+script = ExtResource("2_segment")
+clip = &"Hit_Knockback"
+start_time = 0.15
+end_time = 0.25
+
+[sub_resource type="Resource" id="Segment_chase"]
+script = ExtResource("2_segment")
+clip = &"Jog_Fwd"
+
+[sub_resource type="Resource" id="Segment_death"]
+script = ExtResource("2_segment")
+clip = &"Death01"
+
+[sub_resource type="Resource" id="Segment_defend"]
+script = ExtResource("2_segment")
+clip = &"Sword_Block"
+
+[sub_resource type="Resource" id="Segment_evade"]
+script = ExtResource("2_segment")
+clip = &"Roll"
+
+[sub_resource type="Resource" id="Segment_flee"]
+script = ExtResource("2_segment")
+clip = &"Sprint"
+
+[sub_resource type="Resource" id="Segment_ground_stun"]
+script = ExtResource("2_segment")
+clip = &"Zombie_Scratch"
+end_time = 0.4
+
+[sub_resource type="Resource" id="Segment_idle"]
+script = ExtResource("2_segment")
+clip = &"Idle"
+
+[sub_resource type="Resource" id="Segment_push"]
+script = ExtResource("2_segment")
+clip = &"Hit_Knockback"
+start_time = 0.15
+end_time = 0.25
+
+[sub_resource type="Resource" id="Segment_ragdoll_recovery"]
+script = ExtResource("2_segment")
+clip = &"LayToIdle"
+speed_bonus = 50.0
+
+[sub_resource type="Resource" id="Segment_roam"]
+script = ExtResource("2_segment")
+clip = &"Walk"
+
+[resource]
+script = ExtResource("1_set")
+idle = SubResource("Segment_idle")
+roam = SubResource("Segment_roam")
+chase = SubResource("Segment_chase")
+flee = SubResource("Segment_flee")
+evade = SubResource("Segment_evade")
+defend = SubResource("Segment_defend")
+ground_stun = SubResource("Segment_ground_stun")
+air_stun = SubResource("Segment_air_stun")
+push = SubResource("Segment_push")
+ragdoll_recovery = SubResource("Segment_ragdoll_recovery")
+death = SubResource("Segment_death")

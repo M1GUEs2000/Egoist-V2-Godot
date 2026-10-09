@@ -24,6 +24,18 @@ UAL2 aporta combate, reacciones y recuperacion; UAL1 completa locomocion, esquiv
 
 ## Enemigo animado
 
+> [!tip] Los tramos son datos: `EnemyAnimationSet`
+> Que clip se ve en cada estado ya no vive en el codigo: `data/enemies/grounded_enemy_animations.tres` (`EnemyAnimationSet`) tiene un `AnimationSegment` por estado — `clip` (desplegable), `start_time`/`end_time` en segundos, `play_backwards` y `speed_bonus` en %. Es el equivalente de `AttackSequence` para lo que no es golpe; los golpes siguen en los `AttackClip` del `MeleeAttack`. El controlador solo decide **cuando** entra cada estado y si va **en loop** (idle, roam, chase, flee, evade, defend) o **sostiene la pose final** (stuns, push, levantarse, muerte).
+>
+> **Preview en el editor**: en `grounded_enemy.tscn` > `AnimationController` > grupo *Preview en el editor*, elegir en `preview_target` un estado o un paso de golpe (combo y opciones del `MeleeAttack`) y apretar **Play**: el maniqui lo reproduce en loop en el viewport. **Stop** (o guardar la escena) lo devuelve a su pose. Un cambio en el `.tres` se ve al volver a apretar Play. Los golpes se previsualizan a su velocidad natural con su `speed_bonus`; en juego los estira el `step_time` de la cadena. `air_stun` y `push` se previsualizan **acostados** (`preview_lying`), con el mismo `lie_angle` del enemigo que se les suma en juego: el clip y el giro de 90° se componen, y un clip que ya tira el cuerpo hacia atras (`Hit_Knockback`) queda de cabeza.
+
+> [!note] Maniqui, colision y Hurtbox son un solo bloque centrado
+> - **Maniqui centrado**: los clips que corren la cadera (`Hit_Knockback`, `Death01`, `Roll`...) ya no sacan el mesh de la capsula. `EnemyAnimationController` cancela cada frame el corrimiento X/Z del hueso `pelvis` (`center_bone_name`) en espacio del modelo; la altura se respeta. Tambien en el preview.
+> - **Torso alineado acostado**: con el cuerpo inclinado, el eje `pelvis` → `neck_01` (`spine_end_bone_name`) se alinea con la capsula, mezclado por cuanto esta inclinado el `Visual` respecto de `lie_angle`. Un clip que tira el torso hacia atras (`Hit_Knockback`) ya no se suma a los 90° de la pose acostada: el maniqui queda horizontal. Corre en cada frame de fisica, no solo en `skeleton_updated`: con el clip congelado el esqueleto no se actualiza pero el `Visual` sigue girando.
+> - **Capsula del cuerpo y Hurtbox**: giran con el `Visual` sobre el mismo pivote (`EnemyBase.body_collision_follows_pose`). Acostado, el bloque baja hasta apoyarse en los pies (`EnemyBase._lie_drop`): girar sobre el centro dejaba los pies medio metro bajo el piso al aterrizar y el enemigo se paraba hundido.
+>
+> **Aterrizar acostado** (sin ragdoll, `_land_lying`): el `Visual` vuelve neutro y se juega `ragdoll_recovery` (`LayToIdle`, `speed_bonus` 50%) **entero**; mientras dura el enemigo esta stuneado (`hold_stun_for_getup`): no camina ni ataca, y un golpe lo interrumpe con el stun normal. El `push` en el aire usa el mismo tramo que `air_stun` (`Hit_Knockback` 0.15-0.25 sostenido): el clip completo terminaba tirado de espaldas y con la pose acostada quedaba dado vuelta.
+
 | Momento | Condicion | Clip | Biblioteca |
 |---|---|---|---|
 | Guardia, idle, actividad | Sin desplazamiento | `Idle` | UAL1 |

@@ -22,7 +22,10 @@ const OUTPUT_PATH := "res://data/clip_names.txt"
 # not found: WorldManager". Si cambian alla, cambiar aca — desincronizarse solo cuesta una sugerencia
 # de mas o de menos en el inspector, nunca comportamiento.
 const UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Sprint"]
-const CUSTOM_ANIMATIONS := [&"Sword_Launcher"]
+const CUSTOM_ANIMATIONS := [&"Sword_Launcher", &"Sword_Lunge", &"Sword_Stab_Idle"]
+# COPIA DELIBERADA de EnemyAnimationController.UAL1_ANIMATIONS, por el mismo motivo: los estados del
+# enemigo (AnimationSegment) usan esta misma lista para su desplegable.
+const ENEMY_UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Jog_Fwd", &"Sprint", &"Roll", &"Death01"]
 
 func _initialize() -> void:
 	var names := PackedStringArray()
@@ -35,6 +38,9 @@ func _initialize() -> void:
 		names.append(String(animation_name))
 	for animation_name in CUSTOM_ANIMATIONS:
 		names.append(String(animation_name))
+	for animation_name in ENEMY_UAL1_ANIMATIONS:
+		if not names.has(String(animation_name)):
+			names.append(String(animation_name))
 	names.sort()
 
 	var out := FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)

@@ -231,6 +231,7 @@ Acciones nuevas en `project.godot`:
 | `distance` | Distancia camara-target en modo libre. Default 18 |
 | `damping` | Suavizado del follow de posicion. Default 5 |
 | `orthographic_size` | Tamano vertical del encuadre ortogonal (zoom); 0 = conserva el `size` de la `Camera3D` de la escena. Default 0 |
+| `event_zoom_blend_time` | Segundos de entrada y salida del zoom de evento que pide un gesto con `CameraRig.request_zoom(source, distancia, altura_de_mira)`: lleva la camara a esa distancia, libre o en lock-on, y sube el punto de mira desde los pies. Hoy lo pide el Stab_State de la [[Espada]] (10 m, pelvis a 1.0 m). Default 0.2 |
 | `yaw_snap_steps` | Posiciones equidistantes a las que salta el stick; 0 = giro libre, N = salto de `360/N` grados por pulsacion (ej. 4 = esquinas isometricas). Default 0 |
 | `yaw_speed` | Velocidad de giro mientras se sostiene el stick (grados/seg) en modo libre, sin recentrado. Default 90 |
 | `input_deadzone` | Zona muerta del eje del stick. Default 0.2 |

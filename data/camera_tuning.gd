@@ -172,6 +172,11 @@ class_name CameraTuning extends Resource
 ## soltarse (ver PlayerArmGrab.spin_focus). 0 = corte seco.
 @export_range(0.0, 2.0, 0.05) var spin_focus_blend_time := 0.35
 
+@export_group("Zoom de evento")
+## Segundos que tarda en entrar y en salir el zoom que pide un gesto (hoy el Stab_State de la Espada,
+## ver CameraRig.request_zoom). 0 = corte seco.
+@export_range(0.0, 2.0, 0.05) var event_zoom_blend_time := 0.2
+
 @export_group("Latigazo al agarrar")
 ## Al ENGANCHARTE a un agarre del Brazo frenas de golpe (el agarre te pone la velocidad en cero). El
 ## latigazo es la inercia de ese frenazo: la camara sale disparada hacia donde ELLA venia yendo y

@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="13_clash_vfx"]
 [ext_resource type="Script" uid="uid://dovrlefoxx4qi" path="res://data/mace_tuning.gd" id="14_8ymjl"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="15_3ng6f"]
+[ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="15_x7ttk"]
 [ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="16_sweet_vfx"]
 
 [sub_resource type="Resource" id="Resource_air_hit_player_floater"]

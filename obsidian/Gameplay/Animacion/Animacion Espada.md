@@ -6,7 +6,7 @@ tags:
   - animacion
   - combate
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -25,6 +25,13 @@ Clips en `assets/animations/Universal Animation Library 2[Standard]/.../Unreal-G
 | `Sword_Regular_C` | 2.00 s |
 | `Sword_Dash` | 1.567 s |
 | `Sword_Heavy_Combo` | 4.333 s (se usa por tramos) |
+| `Sword_Lunge` | 0.30 s — hecho por Tutupa en Blender, ver abajo |
+| `Sword_Stab_Idle` | 1.50 s, loop — idle con espada hecho por Tutupa; importado (`animaciones/Sword_Stab_Idle.glb`, loop por `_subresources` del `.import`), **todavía sin asignar** |
+
+> [!note] `Sword_Lunge` (2026-10-09)
+> Animado sobre el Llucho en `Documents/Blender/Arbol_Anime/Tipejo llucho pruebas.blend` (acción `Sword_Lunge`, 30 fps) y exportado a `animaciones/Sword_Lunge.glb`. `PlayerAnimationController` lo copia a la librería del maniquí por `CUSTOM_ANIMATION_SOURCES`, igual que `Sword_Launcher`.
+> Para que la copia funcione, el export lleva el armature renombrado a `Armature` (las rutas de track tienen que ser `Armature/Skeleton3D:<hueso>`) y **solo los 65 huesos UAL**: se le quitan del `.glb` los canales `poncho_*` y `brazo_rojo_*`, para que la ropa siga con sus overlays y el brazo rojo con `BrazoIdlePlayer`.
+> Todavía no tiene slash card: `slash_by_clip` no la mapea.
 
 > [!warning]
 > `Sword_Regular_A_Rec` / `Sword_Regular_B_Rec` (clips de recuperación) existen en UAL2 pero no están pedidos en este plan — quedan disponibles si el combo terrestre necesita un respiro entre golpes mas adelante.
@@ -52,7 +59,7 @@ Espejo del terrestre: diagonales con A/B, vueltas de la rama espera con C y el h
 
 | Move | Clip / tramo |
 |---|---|
-| X cargado (piso y aire — dash ofensivo) | `Sword_Dash` completo |
+| X cargado (piso, aire y aire sweet — dash ofensivo) | `Sword_Lunge` completo (antes `Sword_Dash` de 0.30 a 0.50 s) |
 | Y cargado en piso (launcher) | `Sword_Heavy_Combo` de 0.90 a 1.30 s |
 | Y cargado en aire | `Sword_Heavy_Combo` de 2.40 a 2.70 s |
 
@@ -64,6 +71,10 @@ prende y apaga la ventana de daño del golpe — no hay un segundo lugar donde e
 desincronizarse de la animación.
 
 ## H3
+
+> [!note] Adelantado en parte (2026-10-08)
+> Tutupa pidio probar la card antes de H3: ver [[Slash Card]]. El coste de "alinear a mano golpe por
+> golpe" se bajo asignando la card por **animacion** (`slash_by_clip`), no por golpe.
 
 Cambiar la estela procedural por una **slash card**: mesh de arco autorado con UV espejada y textura
 channel-packed, compuesta en capas base / highlight / support.

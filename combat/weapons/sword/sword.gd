@@ -30,6 +30,10 @@ var _charged_x_target: Node3D
 var _charged_x_hits: Array[Hurtbox] = []
 ## Donde estaba el barrido el frame anterior: cada frame barre desde ahi hasta donde esta ahora.
 var _charged_x_sweep_from := Vector3.ZERO
+## Este X cargado aereo es sweet spot y termina en Stab_State si conecta (ver SwordStab). Se decide al
+## soltar la carga: `sweet_spot` se limpia en el press siguiente.
+var _charged_x_stab_armed := false
+var _stab: SwordStab
 ## X cargado de SUELO (corte pasante, ver `_begin_ground_charged_x_window`). Reusa el hitbox y el
 ## barrido del dash aereo, pero no se corta en el primer impacto: le pega una vez a cada Hurtbox del
 ## camino. `_ground_charged_x_hits` es el MISMO array que `_already_hit` del hitbox (share_already_hit),
@@ -71,6 +75,10 @@ func setup(player: Player) -> void:
 	_charged_x_dash_hitbox.can_be_parried = true
 	(_charged_x_dash_shape.shape as SphereShape3D).radius = _t().charged_x_dash_hit_radius
 	_charged_x_dash_hitbox.landed.connect(_on_charged_x_dash_hit)
+	_stab = SwordStab.new()
+	_stab.name = "Stab"
+	add_child(_stab)
+	_stab.setup(player, _t())
 
 	# El spike del Enemy en la Y cargada aerea ya no se engancha acá: es `enemy_travel` en ON_HIT
 	# dentro de su perfil, y lo cobra WeaponBase._on_hit para cualquier golpe del arma.
@@ -203,6 +211,8 @@ func directional_special_is_active() -> bool:
 			and (not _directional_x_animation_done or _directional_x_mover_pending)
 
 func cancel_routines() -> void:
+	if _stab != null:
+		_stab.end()
 	_stop_charged_x_dash()
 	_stop_ground_charged_x()
 	super.cancel_routines()
@@ -398,7 +408,8 @@ func _begin_air_charged_x_window(step: AttackStep) -> void:
 	var id := _charged_x_dash_id
 	_charged_x_dash_connected = false
 	_charged_x_hits.clear()
-	_charged_x_dash_hitbox.damage = _blade_hitbox.damage
+	# El stab no hace daño: lo hacen el salto y los ataques que salen de el.
+	_charged_x_dash_hitbox.damage = 0.0 if _charged_x_stab_armed else _blade_hitbox.damage
 	_charged_x_dash_hitbox.stun = step.stun if step.stun != null else tuning.stun
 	_charged_x_dash_hitbox.share_already_hit(_charged_x_hits)
 	_charged_x_dash_direction = _player.forward()
@@ -509,6 +520,76 @@ func _apply_charged_x_dash_contact(hurtbox: Hurtbox, died := false,
 	_end_charged_x_hitbox_mid_window.call_deferred(_charged_x_dash_id)
 	# Con stop_on Hit en el Mover del paso, el dash frena en el enemigo; sin Hit sigue de largo.
 	_player.mover.notify_owner_landed_hit()
+	if _charged_x_stab_armed and not died:
+		# Diferido: corre despues de que el golpe y el cierre del Mover terminen de repartir sus
+		# Floaters/Movers, y el stab los pisa con los suyos.
+		_begin_stab.call_deferred(hurtbox)
+
+func _begin_stab(hurtbox: Hurtbox) -> void:
+	if is_instance_valid(hurtbox):
+		_stab.begin(hurtbox)
+
+func is_stabbing() -> bool:
+	return _stab != null and _stab.is_active()
+
+## X dentro del Stab_State. El stick se lee contra el enemigo clavado, no contra el lock-on: atras
+## (alejandose) = spike, adelante (hacia el) = lo saca hacia arriba y adelante, neutro o de costado =
+## el combo aereo desde el golpe A.
+func try_stab_x() -> bool:
+	if not is_stabbing():
+		return false
+	var t := _t()
+	var to_enemy := _stab.direction_to_enemy()
+	var kind: StringName = &"air"
+	var sequence := t.air_combo
+	var input := _player.locomotion.read_move_input()
+	if _player.locomotion.has_move_input(input):
+		var dot := _player.locomotion.camera_relative(input).normalized().dot(to_enemy)
+		if dot <= -t.stab_direction_dot and t.stab_back_x_sequence != null:
+			kind = &"stab_back_x"
+			sequence = t.stab_back_x_sequence
+		elif dot >= t.stab_direction_dot and t.stab_forward_x_sequence != null:
+			kind = &"stab_forward_x"
+			sequence = t.stab_forward_x_sequence
+	_stab.end_for_attack()
+	cancel_routines()
+	reset_hit_profile()
+	_face_flat(to_enemy)
+	if kind == &"air":
+		run_attack_sequence(kind, sequence, false, false, wall_slide_chain_cap())
+		return true
+	_player.locomotion.lock_facing(tuning.swing_time)
+	_player.locomotion.lock_movement(tuning.swing_time)
+	run_attack_sequence(kind, sequence)
+	return true
+
+## Salto dentro del Stab_State: el cuerpo lo saca SwordStab.jump; aca se cobra el golpe al enemigo y
+## su empujon hacia el lado contrario del salto.
+func try_stab_jump(aim: Vector3) -> bool:
+	if not is_stabbing():
+		return false
+	var hurtbox := _stab.hurtbox()
+	var push_direction := _stab.jump(aim)
+	cancel_routines()
+	_hit_stab_enemy(hurtbox, push_direction)
+	return true
+
+## Golpe del salto del stab: daño y stun de `stab_jump_stun`, y despues el push (el push exige el
+## stun previo, ver EnemyBase.push).
+func _hit_stab_enemy(hurtbox: Hurtbox, push_direction: Vector3) -> void:
+	if hurtbox == null or not is_instance_valid(hurtbox) or not hurtbox.can_receive_hit():
+		return
+	var t := _t()
+	var stun := t.stab_jump_stun
+	var damage := stun.damage if stun != null and stun.damage >= 0.0 else _blade_hitbox.damage
+	var died := hurtbox.receive_hit(_player, damage, push_direction, stun)
+	ComboTracker.register_hit()
+	register_weapon_hit(hurtbox, died, false, false, stun)
+	_spawn_hit_vfx(hurtbox)
+	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
+	var target := hurtbox.owner_node
+	if not died and t.stab_jump_enemy_push != null and target != null and target.has_method("push"):
+		target.call("push", push_direction, t.stab_jump_enemy_push)
 
 ## Apaga solo el Area3D, con la ventana todavia abierta. Diferido por la misma razon que
 ## `_end_charged_x_dash_swing`.
@@ -560,6 +641,7 @@ func _hold_x() -> void:
 	# Aire con tracking: captura un solo objetivo al soltar la carga (hard primero, soft como
 	# asistencia) y lo sigue durante el recorrido aunque cambie el stick. Sin objetivo va recto.
 	_charged_x_target = null
+	_charged_x_stab_armed = not grounded and sweet_spot and _t().stab_enabled
 	if not grounded and air_sequence != null and air_sequence.tracking:
 		_charged_x_target = _player.lock_on.attack_target()
 	var cost_scale := tuning.meter_cost_scale(sweet_spot)

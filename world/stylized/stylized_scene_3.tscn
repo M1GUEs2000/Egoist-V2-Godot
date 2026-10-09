@@ -44,6 +44,7 @@
 [ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="79_j441l"]
 [ext_resource type="PackedScene" path="res://enemies/lift_orb_enemy.tscn" id="80_y4daj"]
 [ext_resource type="PackedScene" uid="uid://dvgjc0dt5hwh0" path="res://assets/models/characters/SM_Egoista_toon_test.glb" id="81_oywt5"]
+[ext_resource type="PackedScene" uid="uid://da2jrd3ciu1i8" path="res://world/green_jump_zone.tscn" id="83_hgm02"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
 [ext_resource type="ArrayMesh" uid="uid://cjwo0ccm4r8js" path="res://world/stylized_3/arboles_anime/arbusto_leaves.res" id="an_arbusto_leaves"]
 [ext_resource type="ArrayMesh" uid="uid://dt8xcy8s1gdrm" path="res://world/stylized_3/arboles_anime/arbusto_trunk.res" id="an_arbusto_trunk"]
@@ -620,7 +621,7 @@ script = ExtResource("76_vcr5g")
 metadata/_custom_type_script = "uid://bwmucxp58uvvt"
 
 [node name="PuenteV6" parent="." unique_id=952151751 instance=ExtResource("78_fy2ae")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.35602, 1.3892021, 475.22284)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.31241, 1.389204, 475.25845)
 
 [node name="Node3D2" type="Node3D" parent="PuenteV6" unique_id=1607238101]
 transform = Transform3D(-1.2537745, 0, -8.742277e-08, 0, 1, 0, 1.0960844e-07, 0, -1, 237.34521, 30.505331, 53.680267)
@@ -714,7 +715,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 326.1878, 15.8566, 499.34082)
 enable_launch = true
 launch_distance = 20.17
 launch_apex_height = 3.79
-launch_duration = 0.49
+launch_duration = 1.5
 
 [node name="@Node3D@1018" parent="." unique_id=1267016485 instance=ExtResource("55_ulmm2")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 315.3602, 10.875741, 497.98773)
@@ -726,3 +727,12 @@ dash_vertical_bop_speed = 13.68
 [node name="@Node3D@1019" parent="." unique_id=1057024156 instance=ExtResource("55_ulmm2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 305.56754, 8.922449, 496.45395)
 enable_world_switch = true
+
+[node name="GreenJumpZone" parent="." unique_id=797063315 instance=ExtResource("83_hgm02")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 282.75726, -14.058038, 532.08923)
+
+[node name="GreenJumpZone2" parent="." unique_id=2002999813 instance=ExtResource("83_hgm02")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 337.68552, -7.6702976, 528.5085)
+
+[node name="GreenJumpZone3" parent="." unique_id=1803409727 instance=ExtResource("83_hgm02")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 337.68552, -9.543685, 471.25568)

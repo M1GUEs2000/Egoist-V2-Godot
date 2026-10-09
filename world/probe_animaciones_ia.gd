@@ -185,8 +185,11 @@ func _expect_phase(label: String, animation: StringName, seconds: float) -> void
 	print("PROBE animaciones_ia=%s" % label)
 	await get_tree().create_timer(seconds).timeout
 
+## Los clips viven en el EnemyAnimationSet del controlador: "idle_animation" -> set.idle.clip.
 func _clip(property: StringName) -> StringName:
-	return StringName(_controller.get(property))
+	var animation_set := _controller.get("animation_set") as EnemyAnimationSet
+	var segment := animation_set.get(String(property).trim_suffix("_animation")) as AnimationSegment
+	return segment.clip if segment != null else &""
 
 func _tick_controller() -> void:
 	_controller.call("_physics_process", 0.0)

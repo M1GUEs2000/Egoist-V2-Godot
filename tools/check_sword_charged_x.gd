@@ -34,7 +34,7 @@ func _check_tuning(tuning: SwordTuning, failures: Array[String]) -> void:
 		failures.append("ground_charged_x_sweet_launch es null: el sweet spot de suelo no lanza")
 
 ## Los dos X cargados son un solo paso cuyo Mover del Player ES el recorrido: sin `player_travel`
-## no se mueve, sin `maintain_animation` pierde la pose de Sword_Dash y sin WALL atraviesa paredes.
+## no se mueve, sin `maintain_animation` pierde la pose de Sword_Lunge y sin WALL atraviesa paredes.
 func _check_travel_step(field: String, sequence: AttackSequence, choreography: StringName,
 		failures: Array[String]) -> void:
 	if sequence == null or sequence.steps.size() != 1:

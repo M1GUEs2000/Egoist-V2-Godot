@@ -46,6 +46,7 @@ arma porque debe seguir el hueso durante toda la carga.
 | Sistema | Campo | Cuando |
 |---|---|---|
 | Armas ([[Espada]], [[Mazo]]) | `WeaponTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`WeaponBase`). |
+| Armas ([[Slash Card]]) | `WeaponTuning.slash_by_clip` | Al arrancar cada swing cuyo clip tiene card: reemplaza a la estela. Una card por **animacion**, no por golpe. |
 | Armas | `WeaponTuning.hit_vfx_empowered_*` | El MISMO impacto, mas grande y mas rojo, cuando el golpe vale mas (RT / cargado / sweet spot). Ver abajo. |
 | Armas | `WeaponTuning.push_vfx_scene` · `push_vfx_scale` · `push_vfx_inset` | Al empujar un cuerpo. `VfxClash`, ver abajo. |
 | Armas | `WeaponTuning.parry_vfx_scene` · `parry_vfx_scale` · `parry_vfx_duration_scale` | Al parriar (solo melee; el deflect de proyectil no lo usa). `VfxClash`. |
@@ -59,6 +60,7 @@ arma porque debe seguir el hueso durante toda la carga.
 | [[Areas]] | `CheckpointTuning.activate_vfx_*` | Al activar un checkpoint invisible: el MISMO `VfxSweetSpotActivate`, recoloreado a azul oscuro. Confirma el nuevo respawn sin decidir gameplay. |
 | [[Enemigos]] | nodo `PushSmoke` en la escena | Mientras dura el push (ver [[Humo del Push]]). No sale por `VfxInjector` ni se declara en un tuning: esta cableado en `grounded_enemy.tscn`. |
 | Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Al deslizarse en pared, y al correr por el suelo — pero **continuo solo con sprint**: sin sprint es una ráfaga de arranque (`run_dust_burst_duration`, ver [[Sprint]]). Tampoco salen por `VfxInjector`: son emisores cableados en `player.tscn`, y su look vive entero ahí (nadie los tinta en runtime). |
+| Player ([[Trail de Calor]]) | nodo `HandHeatTrail` + `data/hand_heat_trail_tuning.tres` | Estela de calor en las manos tras wall jump, Wall Bounce y el salto del rol. Tampoco sale por `VfxInjector`. |
 | Player ([[Afterimages]]) | nodo `Afterimages` + un `data/mesh_afterimages_*_tuning.tres` por fuente | Cinco fuentes: gesto de arma que gasta barra (magenta) + dash, doble salto, sprint y wall slide (lima de traversal). Tampoco sale por `VfxInjector`. |
 
 ## Reproductores
@@ -71,7 +73,8 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | `ParticleBurstVFX` | Burst de `GPUParticles3D` con un sprite suelto. El script solo pone sprite y tinte: amount, lifetime, spread y velocidad se tunean en el inspector nativo de Godot. |
 | `SmokeStylizedVFX` | Nubes 3D con volumen y shader propio, no billboards. Lo usan la estela del push y el feedback continuo del Player (correr y wall slide; ver [[Humo del Push]]). |
 | [[Humo Dither]] | Columna de humo de ambiente: cards billboard opacas que se deshacen por dither Bayer al subir. Dos versiones: `vfx_smoke_dither.tscn` (particulas) y `SmokeColumn` (`vfx_smoke_column.tscn`, MultiMesh animada en shader, con LOD). No es one-shot ni sale por `VfxInjector`. |
-| `VfxSwordImpact` | Impacto propio de la [[Espada]] (`visual/vfx_sword_impact.tscn`): tajo recto (`vfx_slash_impact.gdshader`, SDF procedural) + flash chico + motas disparadas en la tangente. Disenado para leer CORTE; vive en el enemigo y lo apunta la hoja, ver abajo. |
+| `VfxHitLinea` | Impacto actual de la [[Espada]] (`visual/vfx_hit_linea.tscn`, `hit_vfx_scale` 2): linea roja con chispas y destellos, autorada en Blender (`assets/vfx/HitLinea.glb`). La linea se acuesta sobre el eje que le da `aim` y su plano mira a la camara. Con una [[Slash Card]] viva se cruza **perpendicular** a ella. |
+| `VfxSwordImpact` | Impacto anterior de la [[Espada]] (`visual/vfx_sword_impact.tscn`), reemplazado por `VfxHitLinea` el 2026-10-08; lo sigue usando la onda de corte: tajo recto (`vfx_slash_impact.gdshader`, SDF procedural) + flash chico + motas disparadas en la tangente. Disenado para leer CORTE; vive en el enemigo y lo apunta la hoja, ver abajo. |
 | `VfxArmImpact` | Zarpazo del [[Brazo]] (`visual/vfx_arm_impact.tscn`): el **mismo** script y el mismo shader que el tajo de la Espada, con dos capas cruzadas en X y en morado/azul. Ver abajo. |
 | `VfxMaceImpact` | Impacto propio del [[Mazo]] (`visual/vfx_mace_impact.tscn`): flash con punch de escala + anillo de choque aplastado (`vfx_impact_ring.gdshader`, SDF procedural sin textura) + escombros con gravedad. Disenado para leer PESO; curvas y colores tuneables en el inspector. |
 | `VfxClash` | Estallido de CHOQUE del parry y del push (`visual/vfx_clash.tscn`). Aro hueco + cruces que lo atraviesan. Unico efecto que va en **mezcla** y no en aditivo, ver abajo. |
@@ -79,6 +82,7 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | `VfxRadialBurst` | Corona de puas alrededor de un centro vacio + chispas (`visual/vfx_radial_burst.tscn`). Marca el ARRANQUE de una habilidad. Lo usa el doble salto (`PlayerTuning.double_jump_burst_vfx`). No billboardea: su plano lo fija el `aim`. |
 | `VfxTraversalBounce` | Estallido con fragmentos con volumen (`visual/vfx_traversal_bounce.tscn`): cada cono apunta a una profundidad distinta para leerse contra una pared. Lo usa el rebote de traversal (`PlayerTuning.traversal_bounce_vfx`). |
 | [[VfxSlashBurst]] | Burst radial corto que complementa al tajo del impacto. |
+| [[Slash Card]] | `VfxSlashArc`: arco autorado en Blender (`SlashBasico.glb`, cuatro capas) que reemplaza a la estela en los golpes cuya animacion tiene card. Queda clavado en el aire. |
 | [[Trail]] | Estela de la hoja. **No** es one-shot ni sale por `VfxInjector`: genera su geometria en runtime y lo prenden las ventanas de dano del golpe. Su color dice si el golpe pago barra. |
 | [[Afterimages]] | Siluetas congeladas del maniqui. Tampoco sale por `VfxInjector`: hornea la pose del esqueleto (`bake_mesh_from_current_skeleton_pose`) y cuelga cada ghost del mundo. Unico efecto compartido por combate y traversal, con **un perfil por fuente**; el de combate ademas escala con el sweet spot. |
 | `SwordSlashWave` | Onda de corte de la [[Espada]] (`visual/vfx_sword_slash.tscn`): la media luna que sale del tap atras + X con RT. Tampoco sale por `VfxInjector` — **tiene hitbox propia**, ver abajo. |
@@ -112,8 +116,8 @@ El impacto sale en `WeaponBase._on_hit`, y ahi hay tres datos que decidir:
 | Dato | De donde sale | Por que |
 |---|---|---|
 | Padre | El enemigo golpeado (`Hurtbox.owner_node`). | El golpe es algo que le pasa a **él**: tiene que viajar con él. Colgado del mundo en una posicion fija, un enemigo empujado o lanzado deja el efecto flotando atras. |
-| Posicion | La caja de sus **meshes visibles** (`_hit_vfx_bounds`), con el punto de la hoja recortado dentro y hundido segun `hit_vfx_inset`. | La mesh dice donde esta el cuerpo de verdad. La capsula de fisica es un cilindro fijo y la hitbox es **generosa a proposito** —se ensancha por feel—, asi que ninguna de las dos sabe donde termina el enemigo. |
-| Orientacion | `RibbonTrail.sweep_direction()`: por donde iba la punta de la hoja. | Es lo unico que tiene que ser exacto. Un impacto sin direccion sale de frente y deja de leer como corte. |
+| Posicion | El punto de la hoja recortado dentro de la caja de sus **meshes visibles** (`_hit_vfx_bounds`) y hundido segun `hit_vfx_inset` hacia el **centro del hurtbox** (`_body_center`). La Espada usa inset 1: nace en la mitad del cuerpo. | La mesh dice donde esta el cuerpo de verdad. La capsula de fisica es un cilindro fijo y la hitbox es **generosa a proposito** —se ensancha por feel—, asi que ninguna de las dos sabe donde termina el enemigo. |
+| Orientacion | `RibbonTrail.sweep_direction()`: por donde iba la punta de la hoja. Con una [[Slash Card]] viva, la **normal** de su plano: el impacto se cruza perpendicular al corte. | Es lo unico que tiene que ser exacto. Un impacto sin direccion sale de frente y deja de leer como corte. |
 
 > [!important] El punto de la hoja se RECORTA contra la mesh
 > Un golpe que conecta con el borde generoso del hurtbox tiene la hoja lejos del cuerpo; sin
@@ -124,6 +128,11 @@ El impacto sale en `WeaponBase._on_hit`, y ahi hay tres datos que decidir:
 > de particulas, y sigue la pose del maniqui. Un enemigo sin ninguna mesh visible cae al centro del
 > hurtbox. Un `Marker3D` llamado `HitVfxOrigin` en el enemigo pisa el centro calculado, por si algun
 > enemigo raro lo necesita — hoy ninguno lo usa.
+
+> [!warning] La caja de la mesh NO sirve de centro
+> Junta todo lo visible del enemigo, incluida la `DebugSphere` del `BounceHitbox` arriba de la
+> cabeza: el impacto salia corrido hacia arriba. El centro sale de la `CollisionShape3D` del hurtbox
+> (`_body_center`); la caja queda solo para recortar el contacto. *(2026-10-08)*
 
 > [!important] No hay una segunda hitbox "fina" para el VFX
 > La tentacion es marcar el filo con otra Area3D para saber de donde salen los tajos. Seria una

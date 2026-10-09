@@ -171,14 +171,17 @@ Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27).
 - Falta la capa de **highlight** (ver [[Animacion Espada]] > H3): sobre lo que ya existe es una
   segunda tira mas delgada con su propio gradiente. `base_fade` es hoy un sustituto pobre.
 
-## H3
+## La slash card ya la reemplaza en parte
 
-Cambiar la estela procedural por una **slash card** — mesh de arco autorado, capas base / highlight
-/ support. El intercambio completo y por que espera a H3 estan en [[Animacion Espada]] > H3.
+Desde 2026-10-08 los golpes cuya animacion tiene card en `WeaponTuning.slash_by_clip` dibujan la
+[[Slash Card]] en vez de la estela. La estela **se sigue muestreando invisible** en esos golpes: el
+impacto saca de ella el punto de contacto. La card cuelga de `emit_trail()` por la misma razon que
+la estela (todos los swings pasan por ahi). Los clips sin card siguen con la estela.
 
 ## Relacionado
 
 - [[VFX]]
+- [[Slash Card]]
 - [[Animacion Espada]]
 - [[Espada]]
 - [[Contrato AttackClip]]

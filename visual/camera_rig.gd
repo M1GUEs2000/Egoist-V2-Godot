@@ -103,6 +103,13 @@ var _spin_focus_blend := 0.0
 ## foco, para que el blend de vuelta se haga contra el mismo valor con el que entro y no pegue un
 ## salto de tamano a mitad de camino.
 var _spin_zoom := 1.0
+## Zoom de evento (ver request_zoom): quien lo pidio, a que distancia deja la camara, cuanto sube el
+## punto de mira y cuanto pesa (0-1). Los valores se conservan al soltarlo para que la salida vuelva
+## desde los mismos.
+var _event_zoom_source: Node
+var _event_zoom_distance := 0.0
+var _event_zoom_focus_height := 0.0
+var _event_zoom_blend := 0.0
 ## Último punto mirado del agarre. Se conserva al perder el target para que el foco se retire desde
 ## donde estaba en vez de saltar al centro. El bool lo acompaña porque Vector3.ZERO es una posición
 ## válida (el origen del mundo), no un "todavía nada".
@@ -237,6 +244,8 @@ func _physics_process(delta: float) -> void:
 		enemy = player.lock_on.current_target
 	_wall_yaw_active = false
 	_event_yaw_delta = 0.0
+	_event_zoom_blend = move_toward(_event_zoom_blend, 1.0 if _event_zoom_source != null else 0.0,
+			delta / maxf(0.001, tuning.event_zoom_blend_time))
 	if enemy != null:
 		_update_locked(delta, enemy)
 	else:
@@ -370,6 +379,7 @@ func _update_free(delta: float, player: Player) -> void:
 	# alejarse es lo unico que abre el plano. El proyecto tiene camaras de las dos clases, asi que
 	# el zoom se aplica en los dos lados y en cada camara surte efecto el que corresponde.
 	distance *= lerpf(1.0, _spin_zoom, _spin_focus_blend)
+	distance = _apply_event_zoom(distance)
 	# Solo la DIRECCIÓN del orbital: la distancia se decide abajo, después de saber si hace falta
 	# alejarse para que entren los dos.
 	var orbit := Basis(Vector3.RIGHT, deg_to_rad(-tuning.pitch)) * Vector3.BACK
@@ -379,6 +389,7 @@ func _update_free(delta: float, player: Player) -> void:
 	# vale mientras estén cerca, y en un tramo largo uno se va de pantalla.
 	if _wall_focus_blend > 0.001 and _wall_focus_point_set:
 		distance = maxf(distance, _focus_fit_distance(follow_point, direction, focus_amount))
+	follow_point += _event_focus_lift()
 	# La cámara no se corre a lo largo del muro por su cuenta: se traslada porque el PUNTO DE MIRA se
 	# fue hacia el medio entre vos y el agarre, y el rig se planta a distancia fija de ese punto.
 	var camera_point := follow_point + direction * distance + Vector3.UP * _manual_height_offset
@@ -390,7 +401,8 @@ func _update_free(delta: float, player: Player) -> void:
 func _update_locked(delta: float, enemy: EnemyBase) -> void:
 	var separation := enemy.global_position.distance_to(target.global_position)
 	var zoom_t := clampf(inverse_lerp(tuning.lock_zoom_near_separation, tuning.lock_zoom_far_separation, separation), 0.0, 1.0)
-	var lock_distance := lerpf(tuning.lock_zoom_min_distance, tuning.lock_zoom_max_distance, zoom_t)
+	var lock_distance := _apply_event_zoom(
+			lerpf(tuning.lock_zoom_min_distance, tuning.lock_zoom_max_distance, zoom_t))
 	var yaw := tuning.center_yaw + _yaw_offset
 	var offset := Basis(Vector3.UP, deg_to_rad(yaw)) \
 			* (Basis(Vector3.RIGHT, deg_to_rad(-tuning.pitch)) * Vector3(0.0, 0.0, lock_distance))
@@ -399,6 +411,7 @@ func _update_locked(delta: float, enemy: EnemyBase) -> void:
 	# anclara al lerp, un target alto la dejaría arriba y al soltar el lock el jugador quedaría
 	# fuera del tope con el ancla ya congelada (la cámara no volvía a bajar nunca).
 	focus.y += _clamp_vertical(target.global_position.y, delta) - target.global_position.y
+	focus += _event_focus_lift()
 	_move_to(focus + offset + Vector3.UP * _manual_height_offset, focus, delta)
 
 ## Corre el punto de mira hacia el agarre que tenés por delante en la pared, para que lo veas venir.
@@ -766,6 +779,37 @@ static func request_shake(source: Node, kind: ShakeSource) -> void:
 	var rig := source.get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if rig != null:
 		rig.add_trauma(kind)
+
+## Zoom de evento: un gesto pide dejar la camara a `distance` metros del punto de mira mientras dura,
+## mirando `focus_height` metros por encima del origen del jugador (la pelvis, no los pies). Hoy lo
+## pide el Stab_State de la Espada. Uno a la vez; el ultimo pedido manda. Lo suelta `release_zoom`
+## del mismo `source`.
+static func request_zoom(source: Node, distance: float, focus_height := 0.0) -> void:
+	var rig := _find_rig(source)
+	if rig != null and distance > 0.0:
+		rig._event_zoom_source = source
+		rig._event_zoom_distance = distance
+		rig._event_zoom_focus_height = focus_height
+
+static func release_zoom(source: Node) -> void:
+	var rig := _find_rig(source)
+	if rig != null and rig._event_zoom_source == source:
+		rig._event_zoom_source = null
+
+static func _find_rig(source: Node) -> CameraRig:
+	if source == null or not source.is_inside_tree():
+		return null
+	return source.get_tree().get_first_node_in_group("camera_rig") as CameraRig
+
+## Lleva la distancia de la camara a la del zoom de evento, con su blend de entrada y salida.
+func _apply_event_zoom(distance: float) -> float:
+	if _event_zoom_blend <= 0.0:
+		return distance
+	return lerpf(distance, _event_zoom_distance, _event_zoom_blend)
+
+## Cuanto sube el punto de mira el zoom de evento (de los pies a la pelvis), con el mismo blend.
+func _event_focus_lift() -> Vector3:
+	return Vector3.UP * _event_zoom_focus_height * _event_zoom_blend
 
 ## Suma sacudida pendiente. Es ADITIVO con tope en 1: dos impactos seguidos se refuerzan en vez de
 ## pisarse (un golpe que pushea a tres enemigos pide tres veces y sacude más), pero el clamp evita

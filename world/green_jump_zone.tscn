@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://da2jrd3ciu1i8"]
+
+[ext_resource type="Script" uid="uid://jiomuwjxbnr2" path="res://world/green_jump_zone.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_green_zone"]
+resource_local_to_scene = true
+size = Vector3(6, 6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_green_zone"]
+resource_local_to_scene = true
+size = Vector3(6, 6, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xbh4u"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.75686276, 0.99607843, 0.101960786, 0.3)
+
+[node name="GreenJumpZone" type="Area3D" unique_id=797063315]
+script = ExtResource("1_script")
+width = 6.0
+length = 1.0
+height = 6.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1029642030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+shape = SubResource("BoxShape3D_green_zone")
+
+[node name="VisualVolume" type="MeshInstance3D" parent="." unique_id=557879912]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_green_zone")
+surface_material_override/0 = SubResource("StandardMaterial3D_xbh4u")
+
+[node name="ArrowPivot" type="Node3D" parent="." unique_id=1296442747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)

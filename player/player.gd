@@ -518,7 +518,7 @@ func _physics_process(delta: float) -> void:
 	if air_state == AirState.AIRBORNE and not jump_locked and not arm_grab.is_grabbing():
 		horizontal += _landing_help_velocity()
 	if wall_slide.blocks_move_input() or enemy_bounce.blocks_move_input() \
-			or launch_blocks_move_input() or momentum_blocks_move_input():
+			or launch_blocks_move_input() or momentum_blocks_move_input() or combat.is_stabbing():
 		horizontal = Vector3.ZERO
 		# El impulso del wall jump/rebote vive en bump_velocity: la inercia aérea del input
 		# se borra para que al soltarse el lock no reaparezca el rumbo previo al salto.
@@ -728,6 +728,13 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		# asegura que un salto de piso nunca conviva con un rol.
 		landing_roll.cancel()
 		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
+		air_state = AirState.AIRBORNE
+	elif combat.try_stab_jump(locomotion.camera_relative(locomotion.read_move_input())):
+		# Stab_State: el salto es un rebote de wall jump que despega del enemigo clavado. No gasta
+		# el doble salto.
+		_cancel_jump_impulse()
+		enemy_bounce.cancel()
+		mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
 		air_state = AirState.AIRBORNE
 	elif wall_slide.try_wall_jump(locomotion.camera_relative(locomotion.read_move_input())):
 		# Contra una pared el salto SIEMPRE es rebote hacia afuera (aunque el slide se
@@ -992,6 +999,8 @@ func _cancel_jump_impulse() -> void:
 	_jump_forward_scale = 1.0
 
 func _on_dodge() -> void:
+	if combat.is_stabbing():
+		return  # clavado en el enemigo no hay dodge: las salidas son el salto y X
 	# En el filo B bombea el pendulo: no cancela el agarre ni consume airdash.
 	if arm_grab.is_grabbing() and not arm_grab.release_into_dash():
 		return

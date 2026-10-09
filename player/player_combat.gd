@@ -134,6 +134,15 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("attack_x"):
 		_last_x_press_at = World.real_now()
+		# Stab_State: X es la salida del stab (combo, spike o lanzamiento). El press no carga: su
+		# release se descarta.
+		if slot_x != null and slot_x.try_stab_x():
+			_ignored_attack_x_press = true
+			_attack_kind = AttackKind.NORMAL
+			_set_active_weapon(slot_x)
+			attack_telegraphed.emit(_body.global_position, _body.forward())
+			_last_attack_time = World.real_now()
+			return
 		if _locked_attack_weapon() != null:
 			_ignored_attack_x_press = true
 			_on_press(slot_x, World.Slot.X)
@@ -147,6 +156,9 @@ func _input(event: InputEvent) -> void:
 			return
 		buffer.release()
 	elif event.is_action_pressed("attack_y"):
+		if is_stabbing():
+			_ignored_attack_y_press = true  # clavado en el enemigo, Y no tiene salida
+			return
 		if _locked_attack_weapon() != null:
 			_ignored_attack_y_press = true
 			_on_press(slot_y, World.Slot.Y)
@@ -183,6 +195,21 @@ func try_x_jump() -> bool:
 	attack_telegraphed.emit(_body.global_position, _body.forward())
 	_last_attack_time = World.real_now()
 	return true
+
+## Stab_State de cualquier arma equipada (ver WeaponBase.is_stabbing). Lo consultan el salto, el
+## dodge y el Brazo, que cambian o se bloquean mientras el Player esta clavado.
+func is_stabbing() -> bool:
+	for weapon in _weapons():
+		if weapon.is_stabbing():
+			return true
+	return false
+
+## Salto dentro del Stab_State: el arma clavada lo resuelve (rebote + golpe al enemigo).
+func try_stab_jump(aim: Vector3) -> bool:
+	for weapon in _weapons():
+		if weapon.is_stabbing():
+			return weapon.try_stab_jump(aim)
+	return false
 
 ## Solo registra la primera direccion despues de neutral. Asi girar el stick de forma continua
 ## no abre un especial adelante/atras y el gesto sigue siendo relativo al target lockeado.

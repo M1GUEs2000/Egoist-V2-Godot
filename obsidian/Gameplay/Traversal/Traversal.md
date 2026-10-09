@@ -42,6 +42,7 @@ Esta nota es el indice del sistema. El detalle vive en una subnota por modulo o 
 | Cadenas | `PlayerSwing` | E0 | [[Cadenas]] |
 | Occlusion fade de camara | `CameraOcclusionFade` | E2 | [[Occlusion Fade de Camara]] |
 | Landing indicator | `LandingIndicator` | E4 | [[Landing Indicator]] |
+| Impulse Area (zona verde) | `GreenJumpZone`, `GreenJumpZoneTuning` | E2 | [[Impulse Area]] |
 | Colores de mundo | `World.world_color()` | E2 | [[Colores de mundo]] |
 
 ## Reglas madre del nodo

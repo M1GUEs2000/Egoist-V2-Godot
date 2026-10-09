@@ -168,6 +168,19 @@ func try_x_jump() -> bool:
 func x_jump_window() -> float:
 	return 0.0
 
+## Stab_State (hoy solo la Espada, ver SwordStab): el Player esta clavado en un enemigo. Mientras dura
+## el salto, X, Y, el dodge y el Brazo cambian de significado o se bloquean.
+func is_stabbing() -> bool:
+	return false
+
+## Salto dentro del Stab_State. `aim` es el stick ya relativo a camara. true = el salto se consumio.
+func try_stab_jump(_aim: Vector3) -> bool:
+	return false
+
+## X dentro del Stab_State. true = el press se consumio.
+func try_stab_x() -> bool:
+	return false
+
 ## Nivel de carga (1-based) para una duración de hold sostenida. Default: un solo
 ## nivel (comportamiento actual de la Espada, que ignora _level). El Mazo lo
 ## sobreescribe para sus 3 niveles de vueltas cargadas.

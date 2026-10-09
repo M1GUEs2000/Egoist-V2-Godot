@@ -107,6 +107,10 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 @export var use_ragdoll := false
 ## Angulo de la pose acostada durante el vuelo, en grados. 90 = horizontal pleno.
 @export var lie_angle := 90.0
+## La capsula de colision del cuerpo y el Hurtbox giran junto con el Visual, sobre el mismo pivote
+## (pose acostada e inclinacion del stun): maniqui, colision y blanco son un solo bloque. Apagada,
+## quedan siempre verticales aunque el maniqui este acostado.
+@export var body_collision_follows_pose := true
 ## Segundos que el cuerpo rueda como RigidBody en el piso antes de pararse. Es el "se para en X".
 @export var ragdoll_getup_delay := 0.5
 ## Segundos del tween de pararse (de acostado a vertical) al terminar el ragdoll.
@@ -299,9 +303,17 @@ var floater: Floater
 ## Mover (primitiva vertical): recorrido por trayectoria; hoy lleva la subida del launch (ex
 ## _launch_routine). Se instancia por codigo en _ready. Ver combat/mover.gd.
 var mover: Mover
+## Transform de escena de la capsula del cuerpo: la base sobre la que gira con el Visual.
+var _body_shape_rest := Transform3D.IDENTITY
+## Transform de escena del Hurtbox, idem.
+var _hurtbox_rest := Transform3D.IDENTITY
 
 func _ready() -> void:
 	add_to_group("enemy")
+	if _body_shape != null:
+		_body_shape_rest = _body_shape.transform
+	if hurtbox != null:
+		_hurtbox_rest = hurtbox.transform
 	collision_layer = World.LAYER_ENEMY
 	collision_mask = World.LAYER_WORLD | World.LAYER_PLAYER | World.LAYER_ENEMY
 	_setup_bounce_hitbox()
@@ -1251,8 +1263,27 @@ func _lie_pivot() -> Vector3:
 ## origin = pivot - R*pivot. Setea rotacion y posicion por separado para NO pisar la escala del
 ## squash, que corre en su propio tween en paralelo.
 func _apply_visual_rotation(q: Quaternion, pivot: Vector3) -> void:
+	var pose := Transform3D(Basis(q), pivot - Basis(q) * pivot + Vector3.DOWN * _lie_drop(q, pivot))
 	visual.quaternion = q
-	visual.position = pivot - Basis(q) * pivot
+	visual.position = pose.origin
+	# La capsula del cuerpo gira igual, sobre el mismo pivote: acostado, el cuerpo fisico tambien.
+	if body_collision_follows_pose:
+		if _body_shape != null:
+			_body_shape.transform = pose * _body_shape_rest
+		if hurtbox != null:
+			hurtbox.transform = pose * _hurtbox_rest
+
+## Cuanto baja el cuerpo al acostarse para quedar APOYADO sobre los pies del CharacterBody, no
+## flotando a la altura del centro. Girar la capsula sobre su centro (0.9 m) dejaba su costado a
+## 0.5 m del origen: al aterrizar acostado los pies quedaban medio metro bajo el piso y al pararse el
+## enemigo quedaba hundido. Crece con la inclinacion (1 - cos): la del stun en tierra, que pivota en
+## los pies, no baja nada.
+func _lie_drop(q: Quaternion, pivot: Vector3) -> float:
+	if pivot == Vector3.ZERO:
+		return 0.0
+	var capsule := _body_shape.shape as CapsuleShape3D if _body_shape != null else null
+	var radius := capsule.radius if capsule != null else 0.4
+	return maxf(0.0, _body_center_height() - radius) * (1.0 - cos(q.get_angle()))
 
 func _tween_visual_rotation(t: float, from_q: Quaternion, to_q: Quaternion, pivot: Vector3) -> void:
 	_apply_visual_rotation(from_q.slerp(to_q, t), pivot)
@@ -1278,8 +1309,7 @@ func _start_ragdoll() -> void:
 			velocity.y = 0.0
 			_end_push()
 			return
-		_set_lying(false)
-		_land()
+		_land_lying()
 		return
 	_ragdolling = true
 	air_state = AirState.GROUNDED
@@ -1350,8 +1380,29 @@ func _tick_push_floor_slide_character_body(delta: float) -> void:
 func _finish_push_floor_slide_character_body() -> void:
 	_push_floor_slide_active = false
 	_stop_push_smoke()
-	_set_lying(false)
+	_land_lying()
+
+## Aterrizaje acostado sin ragdoll: se apoya en el piso y se levanta con la animacion, igual que
+## al salir del ragdoll (ragdoll_recovered). El Visual vuelve neutro de golpe porque el clip de
+## levantarse ya arranca tirado en el piso: sumarle la inclinacion procedural lo doblaria.
+func _land_lying() -> void:
 	_land()
+	_lying = false
+	if _stun_tween != null:
+		_stun_tween.kill()
+	if visual != null:
+		_apply_visual_rotation(Quaternion.IDENTITY, Vector3.ZERO)
+	ragdoll_recovered.emit()
+	_refresh_visual_state()
+
+## Mientras se levanta del piso cuenta como stun: no camina, no ataca, y un golpe lo interrumpe
+## (entra el stun normal). Lo pide EnemyAnimationController con el largo real del clip.
+func hold_stun_for_getup(seconds: float) -> void:
+	if _dead or seconds <= 0.0:
+		return
+	combat_state = CombatState.STUNNED
+	_stunned_until = maxf(_stunned_until, World.now() + seconds)
+	_refresh_visual_state()
 
 ## El ragdoll fisico sigue siendo una capsula por ahora, pero su visual es el maniqui UAL. Se deja
 ## congelado en una pose de impacto para que ruede como un cuerpo y no como una capsula visible.
@@ -1449,7 +1500,8 @@ func _floor_y_below(pos: Vector3, fallback: float) -> float:
 
 ## Altura del centro de la capsula sobre los pies (el CollisionShape del cuerpo esta offset +Y).
 func _body_center_height() -> float:
-	return _body_shape.position.y if _body_shape != null else 0.9
+	# La de escena, no la actual: la capsula gira con la pose y su altura no es la del centro.
+	return _body_shape_rest.origin.y if _body_shape != null else 0.9
 
 ## Eje horizontal, perpendicular a la direccion del golpe, sobre el que voltea el ragdoll al rodar.
 func _ragdoll_spin_axis() -> Vector3:

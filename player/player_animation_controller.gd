@@ -22,10 +22,16 @@ const UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Sprint", &"Roll"]
 # Clips WIP fuera de UAL1/UAL2, todavia sin aprobar jugando.
 # Mismo mecanismo de copia a la libreria que _import_ual1_animations.
 const SWORD_LAUNCHER_SCENE := preload("res://animaciones/Sword_LauncherV1.glb")
+## Hecho en Blender sobre el Llucho; el .glb lleva solo los 65 huesos UAL (sin poncho ni brazo rojo,
+## que siguen con sus overlays y su BrazoIdlePlayer).
+const SWORD_LUNGE_SCENE := preload("res://animaciones/Sword_Lunge.glb")
+const SWORD_STAB_IDLE_SCENE := preload("res://animaciones/Sword_Stab_Idle.glb")
 ## Cada fuente WIP con los clips que aporta. Agregar un clip nuevo = una línea acá (y su gemela en
 ## tools/generate_clip_names.gd, que mantiene copia deliberada).
 const CUSTOM_ANIMATION_SOURCES := [
 	[SWORD_LAUNCHER_SCENE, [&"Sword_Launcher"]],
+	[SWORD_LUNGE_SCENE, [&"Sword_Lunge"]],
+	[SWORD_STAB_IDLE_SCENE, [&"Sword_Stab_Idle"]],
 ]
 const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 
@@ -46,6 +52,8 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 ## Rol al aterrizar rapido (PlayerLandingRoll). Es el mismo clip del esquive enemigo (UAL1); se
 ## estira o comprime para durar landing_roll_duration.
 @export var roll_animation: StringName = &"Roll"
+## Pose mientras el Player esta clavado en un enemigo (Stab_State, ver SwordStab). Corre en loop.
+@export var stab_animation: StringName = &"Sword_Stab_Idle"
 ## Ropa horneada en Blender que se suma a un clip: clave = clip, valor = Animation con solo los
 ## huesos de la ropa (hoy los flecos de atras del poncho, `poncho_back_*`). Ver _apply_cloth_overlays.
 @export var cloth_overlays: Dictionary[StringName, Animation] = {
@@ -236,6 +244,8 @@ func _physics_process(delta: float) -> void:
 		_update_stun_visual()
 		return
 	_stop_stun_visual()
+	if _update_stab_visual():
+		return
 	if _override_active:
 		_hold_wall_slide_orientation(delta)
 		return
@@ -707,6 +717,19 @@ func _update_roll_visual() -> bool:
 		_play_one_shot(roll_animation)
 		var duration := maxf(0.01, _player.tuning.landing_roll_duration)
 		_animation_player.speed_scale = _animation_length(roll_animation) / duration
+	return true
+
+# ---- Stab_State: clavado en el enemigo ----
+
+## Manda sobre el golpe y su pose congelada: el clip del X cargado que trajo el stab (y la ventana de
+## maintain_animation de su Mover) pueden seguir abiertos cuando el Player ya quedo clavado. Al
+## soltarse, la cascada sigue sola: aire, o el clip de la salida (X), que vuelve a tomar la capa 1.
+func _update_stab_visual() -> bool:
+	if not _player.combat.is_stabbing():
+		return false
+	end_maintain_animation()
+	_release_override()
+	_play_loop(stab_animation)
 	return true
 
 # ---- Capa 3: aire (ninja jump) ----
