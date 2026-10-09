@@ -39,6 +39,7 @@ data/       PlayerTuning, MaceTuning, WeaponTuning, StunSettings, PushSettings, 
             weapons/mace/     attacks/ (AttackSequence de cada gesto del Mazo; su MaceTuning sigue en data/)
             enemies/attacks/  AttackSequence de cada enemigo
 player/     Player glue + Locomotion, Dash, Launcher, Meter, Finisher, Combat, LockOn, Arm, ArmGrab, ArmForearm (visual), Swing, WallSlide, EnemyBounce, AirKillReset, Stun, AnimationController
+            LedgeHangLimbIK (ledge_hang_limb_ik.gd): IK de manos al filo y pies a la pared, colgado (ver Player)
 enemies/    EnemyBase, GroundedEnemy, FlyingEnemy, LiftOrbEnemy (orbe de impulso), Perception, GroundLocomotion, attacks/ (MeleeAttack extends AttackGlue, RangedAttack, Projectile, AttackLoadout)
             ai/       EnemyAIBlackboard, EnemyLimboTreeBuilder, tasks/ (hojas BTAction/BTCondition)
             ai_spec/  spec YAML del arbol: estados, blackboard, perfiles, hojas

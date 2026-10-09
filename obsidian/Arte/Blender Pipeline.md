@@ -65,6 +65,17 @@ Ejemplo completo con splat: `Varas`, en [[Superficies Splat]].
 > plano**. Paso con las `Varas` (tablas de 0.28 m). Se probo aceptar filos finos por codigo y se
 > descarto: cambiaba la regla de que es un borde para todo el juego. Se resuelve en el modelo.
 
+## Clips del player
+
+Las animaciones hechas sobre el Llucho (`Tipejo llucho pruebas.blend`) van una por `.glb` a
+`animaciones/`, y `PlayerAnimationController` las copia a su libreria (`CUSTOM_ANIMATION_SOURCES`):
+
+- Un clip por archivo, con el nombre del clip, a 30 fps.
+- Solo los 65 huesos UAL: `poncho_*` y `brazo_rojo_*` tienen sus propias capas (overlays de ropa y
+  `BrazoIdlePlayer`).
+- El nodo raiz del armature se llama `Armature`. Las rutas de los tracks salen de ese nombre: con
+  otro, el clip se reproduce sin mover ningun hueso.
+
 ## Convenciones
 
 - `SK_` para skeletal.
@@ -78,4 +89,5 @@ Ejemplo completo con splat: `Varas`, en [[Superficies Splat]].
 - [[Playa Arte]]
 - [[Enemigos Arte]]
 - [[Superficies Splat]]
+- [[Player]]
 

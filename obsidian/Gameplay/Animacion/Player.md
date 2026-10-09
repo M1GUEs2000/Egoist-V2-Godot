@@ -141,7 +141,7 @@ golpe. Los clips son de Blender sobre el Llucho: `animaciones/Hanging_Idle.glb` 
   esqueleto y la vuelve a pasar a local (`_mirrored_animation`). Se arma al cargar.
 - **El shimmy repite un tramo**, no el clip entero: lo de antes de `ledge_shimmy_loop_start` es la
   entrada desde el cuelgue quieto y se ve una vez. Cambiar de lado salta al mismo segundo del otro clip.
-- **Manos al filo, pies a la pared**: `LedgeHangLimbIK` (`player/ledge_hang_limb_ik.gd`) es un IK de
+- **Manos al filo, pies a la pared** *(pendiente de probar)*: `LedgeHangLimbIK` (`player/ledge_hang_limb_ik.gd`) es un IK de
   dos huesos por extremidad que corre despues del clip. Cada mano va al punto del filo mas cercano a
   donde la puso el clip, y cada pie a la pared que tiene enfrente; codo y rodilla doblan como en el
   clip. Un golpe o un stun colgado lo apagan.
@@ -149,9 +149,7 @@ golpe. Los clips son de Blender sobre el Llucho: `animaciones/Hanging_Idle.glb` 
   `ledge_hang_visual_wall_offset` lo acerca a la pared solo quieto. Son visuales: la capsula sigue en
   la pose de agarre.
 
-> [!warning] El nodo raiz del .glb se llama `Armature`
-> Las rutas de los tracks salen del nombre del armature. Exportado como `ARM_Egoista_Llucho`, el clip
-> se reproduce sin error pero no mueve ningun hueso: el maniqui queda en la pose de aire.
+Como se exportan estos clips desde Blender: [[Blender Pipeline#Clips del player]].
 
 Knobs en el `AnimationController`: `ledge_shimmy_clip_goes_right`, `ledge_shimmy_loop_start/end`,
 `ledge_shimmy_min_speed`, `ledge_hang_orientation_blend_time`, `ledge_hang_visual_drop`,

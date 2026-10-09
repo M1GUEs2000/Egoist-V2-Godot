@@ -314,6 +314,14 @@ tiene `steer_control` recortado y al salir vuelca el exceso a `bump_velocity`. E
 recién construido, **aún no probado** (headless/probe pendientes, feel desconocido). Fuente:
 [[Floor Slide]].
 
+## Ledge grab
+
+Agarre de bordes con el [[Brazo]]. Los filos no se colocan: se **detectan** en la geometría
+(`LedgeProbe`). La cuerda te lleva hasta el filo y ahí quedás **agarrado** (`LEDGE_HOLD`): el stick
+solo hace el **shimmy** (recorrer el borde de costado, re-sondeándolo a cada paso y doblando
+esquinas), saltar **monta** la plataforma y dash vuelve a la cuerda. Colgado, el maniquí encara la
+pared con las manos en el filo y los pies en la pared. Fuente: [[Ledge Grab]], [[Player]].
+
 ## Reset aéreo por kill
 
 Puente combate↔traversal (`AirKillReset`): si el jugador **mata estando en el aire**, resetea sus
