@@ -106,6 +106,13 @@ const ALL_STATE_FLAGS := (
 ## inicial y la sostiene antes de avanzar hacia el impacto.
 @export_range(0.0, 3.0, 0.05) var reactive_opening_attack_windup := 0.7
 
+@export_group("Turnos de ataque")
+## Pide turno al AttackDirector antes de comprometerse a atacar: con varios enemigos contra el
+## mismo target solo entran los que tienen token y el resto orbita mas abierto esperando. Apagado,
+## este enemigo ataca por su cuenta como un lobo solitario (cuantos tokens hay y el ritmo viven en
+## data/attack_director_tuning.tres).
+@export var uses_attack_director := true
+
 @export_group("Compromiso del combo", "combo_")
 ## Grados por segundo que puede corregir su orientacion ENTRE golpes del combo. El giro libre
 ## solo existe antes de comprometer el ataque; adentro del combo esto es todo lo que tiene.
@@ -156,6 +163,7 @@ var _evade_starts_at := INF
 var _evade_ends_at := -999.0
 var _last_evade_at := -999.0
 var _evade_from := Vector3.ZERO
+var _holds_attack_token := false
 
 @onready var perception: Perception = get_node_or_null("Perception") as Perception
 @onready var locomotion: GroundLocomotion = get_node_or_null("GroundLocomotion") as GroundLocomotion
@@ -173,6 +181,12 @@ func _ready() -> void:
 		locomotion.setup(self, func() -> bool: return is_airborne() or is_stunned() or is_ragdolling())
 	if health != null and not health.damaged.is_connected(_on_damaged):
 		health.damaged.connect(_on_damaged)
+	# El token se suelta tambien por las salidas que NO pasan por la cadencia: stun (a veces sigue en
+	# ragdoll, donde tick_base corta antes), muerte y salir del arbol.
+	stun_started.connect(_release_attack_token.unbind(1))
+	if health != null:
+		health.died.connect(_release_attack_token)
+	tree_exiting.connect(_release_attack_token)
 	_collect_attacks()
 	_connect_player_telegraph()
 	_setup_limbo_backend()
@@ -506,16 +520,39 @@ func _max_attack_range() -> float:
 ## Radio en el que ya esta "en combate" y deja de perseguir. Incluye el ring, no solo el alcance:
 ## si el melee espera su ventana MAS lejos de lo que pega, un radio igual al alcance lo dejaria
 ## saliendo del engage apenas retrocede, y volveria a entrar persiguiendo — un yo-yo.
+## Esperando turno el ring se abre (`_waiting_ring_scale`), y el radio lo acompana por la misma
+## razon: sin eso el que espera retrocederia hasta salir del engage y volveria persiguiendo.
 func _engage_radius() -> float:
 	var radius := 0.0
+	var waiting_scale := _waiting_ring_scale()
 	for attack in _attacks:
 		if not _state_allowed(_attack_state_for(attack)):
 			continue
 		var attack_range := _attack_max_range(attack)
 		var spacing_range := _attack_spacing_range(attack)
 		var fraction := ranged_ring_fraction if attack is RangedAttack else melee_ring_fraction
-		radius = maxf(radius, maxf(attack_range, spacing_range * fraction))
+		radius = maxf(radius, maxf(attack_range, spacing_range * fraction * waiting_scale))
 	return radius
+
+## Pide turno al AttackDirector para comprometerse con `attack` contra `target`. Sin director (o con
+## `uses_attack_director` apagado) siempre hay turno.
+func _claim_attack_token(attack: Node, target: Node3D) -> bool:
+	if not uses_attack_director:
+		return true
+	var kind := AttackDirector.KIND_RANGED if attack is RangedAttack else AttackDirector.KIND_MELEE
+	_holds_attack_token = AttackDirector.request(self, kind, target)
+	return _holds_attack_token
+
+func _release_attack_token() -> void:
+	if not _holds_attack_token:
+		return
+	_holds_attack_token = false
+	AttackDirector.release(self)
+
+func _waiting_ring_scale() -> float:
+	if not uses_attack_director or _holds_attack_token:
+		return 1.0
+	return AttackDirector.waiting_ring_scale_for(self)
 
 func _any_attacking() -> bool:
 	for attack in _attacks:
@@ -642,19 +679,24 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	if World.now() >= _next_attack_at:
 		# La ventana se decide UNA vez aca: primero filtra bandas/cooldowns y despues sortea por peso.
 		# Asi dos ataques solapados dan variedad sin cambiar de plan aleatoriamente cada tick.
+		# Sin token no hay compromiso: ni lanza el ataque ni entra a buscarlo. Cae al orbitado de
+		# abajo y vuelve a pedir el proximo tick (ver AttackDirector).
 		var selected := _select_attack(distance, -1, true)
 		if selected != null:
 			var selected_state := _attack_state_for(selected)
-			if _state_allowed(selected_state):
+			if _state_allowed(selected_state) and _claim_attack_token(selected, target):
 				_change_state(selected_state)
 				if _start_attack_node(selected, target):
 					return
+				_release_attack_token()
 		# Si ninguna banda alcanza todavia, entra hasta la banda mas lejana que puede ganar
 		# ACERCANDOSE. Una variante cuyo minimo queda mas lejos no se elige: avanzar no la habilita.
+		# El acercamiento ya pide token: si no, todos entrarian juntos y se apilarian en el alcance.
 		if not _has_attack_at_distance(distance):
 			var approach := _best_approach_attack(distance)
 			var approach_range := _attack_approach_range(approach, distance)
-			if approach != null and approach_range > 0.0 and _state_allowed(AIState.CHASE):
+			if approach != null and approach_range > 0.0 and _state_allowed(AIState.CHASE) \
+					and _claim_attack_token(approach, target):
 				_change_state(_fallback_state(AIState.CHASE))
 				blackboard.move_to(
 						target.global_position,
@@ -666,7 +708,8 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	var attack_state := _best_attack_state_for_range(distance)
 	var reference_range := _range_of_attack_state(attack_state, attack_range)
 	var is_melee := attack_state == AIState.ATTACK_MELEE
-	var ring := reference_range * (melee_ring_fraction if is_melee else ranged_ring_fraction)
+	var ring := reference_range * (melee_ring_fraction if is_melee else ranged_ring_fraction) \
+			* _waiting_ring_scale()
 
 	if not _state_allowed(AIState.EVADE):
 		face_current_target()
@@ -759,10 +802,17 @@ func _evade_window_active() -> bool:
 ## Al cerrar un combo sortea la pausa antes del proximo: la ventana en la que el enemigo rodea
 ## en vez de re-atacar. La transicion true→false de _any_attacking se detecta en el tick, fuera
 ## del arbol de LimboAI, para que la cadencia valga sin importar que hoja este corriendo.
+##
+## Es tambien donde se suelta el token del AttackDirector: al cerrar el ataque, o si lo retuvo
+## acercandose mas de `approach_timeout` sin llegar a atacar (el target se alejo).
 func _update_attack_cadence() -> void:
 	var attacking := _any_attacking()
 	if _was_attacking and not attacking:
 		_next_attack_at = World.now() + randf_range(attack_pause_min, attack_pause_max)
+		_release_attack_token()
+	elif _holds_attack_token and not attacking \
+			and AttackDirector.held_time(self) > AttackDirector.approach_timeout():
+		_release_attack_token()
 	_was_attacking = attacking
 
 func _process_chase(delta: float, target: Node3D, effective_hostility: int) -> void:

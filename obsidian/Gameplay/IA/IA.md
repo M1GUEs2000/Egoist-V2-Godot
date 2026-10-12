@@ -46,7 +46,21 @@ El enum `AIState` de `GroundedEnemy` es un catalogo comun a todos los enemigos. 
 Catalogo completo, que hace cada uno en general y cuales tienen logica real implementada: [[Comportamientos]]. *(2026-07-08)*
 
 > [!warning]
-> `ATTACK_GROUP`, `DEFEND` y `CALL_HELP` son solo enum/flag hoy — ninguna hoja del arbol los produce ni los maneja. Ver detalle en [[Comportamientos]].
+> `DEFEND` y `CALL_HELP` son solo enum/flag hoy — ninguna hoja del arbol los produce ni los maneja. `ATTACK_GROUP` tampoco es un estado: la coordinacion de grupo la resuelve el [[#Director de ataques]], no el arbol. Ver detalle en [[Comportamientos]].
+
+## Director de ataques
+
+`AttackDirector` (autoload, `autoload/attack_director.gd`) reparte **tokens de ataque**: cuantos enemigos pueden pegarle a la vez a un mismo target. Antes cada enemigo atacaba cuando su propia cadencia lo dejaba, y con varios cerca salian rafagas aleatorias. *(2026-10-12)*
+
+- **Pedir**: `GroundedEnemy._process_engage` pide token antes de comprometerse — tanto para lanzar el ataque como para **entrar a buscarlo** (si el acercamiento no pidiera, todos entrarian juntos y se apilarian en el alcance). Sin token cae al orbitado de siempre y vuelve a pedir el proximo tick.
+- **Soltar**: al cerrar el ataque (`_update_attack_cadence`, transicion atacando→no), al stunearse, al morir o al salir del arbol. Un token de acercamiento que no se convierte en ataque en `approach_timeout` se suelta solo.
+- **Pools** por target y por familia (melee / ranged): un tirador no le roba el turno a un espadachin, y una pelea entre enemigos no afecta la del jugador.
+- **Fila por antiguedad**: entra el que mas tiempo lleva esperando. Sin eso ganaria siempre el primero del arbol de escena, porque todos piden en el mismo frame.
+- **Respiro tras golpe**: despues de que el target recibe dano no se conceden tokens nuevos por `quiet_after_target_hit` — evita que el siguiente enemigo remate en cadena al jugador recien golpeado. Los ataques ya lanzados siguen.
+- **Espera visible**: el que espera turno orbita con el ring abierto (`waiting_ring_scale`), y `_engage_radius` lo acompana para no salir del engage y volver persiguiendo.
+- Knobs en `data/attack_director_tuning.tres` (`AttackDirectorTuning`): `enabled` (apagado = comportamiento previo, para comparar jugando), `melee_tokens` (2), `ranged_tokens` (1), `ranged_gap` (0.8 s), `quiet_after_target_hit` (0.6 s), `approach_timeout` (1.5 s), `waiting_ring_scale` (1.3). Primer pase, **pendiente de tunear jugando**.
+- Por enemigo: `GroundedEnemy.uses_attack_director` (default true). Apagado = lobo solitario, ataca por su cuenta.
+- Contratos: `tests/test_attack_director.gd`.
 
 ## Fuera del mundo del jugador
 
@@ -98,7 +112,9 @@ La intencion por nivel (`PASSIVE`, `REACTIVE`, `AGGRESSIVE`, `ULTRA_AGGRESSIVE`)
 
 - Tuning por escena de rangos, cooldowns, vision y homing (los valores son de primer pase).
 - Tunear jugando las bandas/pesos de ataque y el lunge cargado (implementacion E2, 2026-08-28).
-- Implementar (o borrar del enum si se descartan) `ATTACK_GROUP` (coord/director, H3+), `DEFEND` (decide; el receptor del telegraph ya escribe `incoming_attack_until`, H2), `CALL_HELP` (coord ligera, H2). Ver [[Comportamientos]].
+- Tunear jugando el [[#Director de ataques]] (tokens, respiro, ring de espera).
+- Decidir que hacer con el valor `ATTACK_GROUP` del enum ahora que lo cubre el director. Borrarlo corre los bits de `allowed_state_flags` en todas las escenas (es un `@export_flags` guardado como entero), asi que no se hace al pasar.
+- Implementar (o borrar del enum si se descartan) `DEFEND` (decide; el receptor del telegraph ya escribe `incoming_attack_until`, H2), `CALL_HELP` (coord ligera, H2). Ver [[Comportamientos]].
 
 ## Pendiente diferido
 

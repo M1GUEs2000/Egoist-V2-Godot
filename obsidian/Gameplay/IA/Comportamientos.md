@@ -44,7 +44,7 @@ Ya no son huecos "a ciegas": cada uno tiene su capa y diseno destino en `enemies
 |---|---|---|---|---|
 | `CALL_HELP` | coord | Pide refuerzos. | Coordinacion **ligera**: generaliza `_provoke_nearby` via señal a grupo (`blackboard.coordination`). Godot-native, sin director. | H2 |
 | `DEFEND` | decide | Postura defensiva. | Rama de alta prioridad. La condicion `IncomingAttack` ya esta servida: el receptor del telegraph escribe `combat.incoming_attack_until`. Falta la hoja que la consume. | H2 |
-| `ATTACK_GROUP` | coord | Ataque coordinado en grupo. | Coordinacion **fuerte**: NO es estado por-enemigo, pide un **director de equipo** (autoload con tokens de ataque). Reusa el target scoring por utility. | H3+ |
+| `ATTACK_GROUP` | coord | Ataque coordinado en grupo. | **Cubierto por el director**: la coordinacion vive en `AttackDirector` (tokens de ataque por target), no en un estado por enemigo — ver [[IA#Director de ataques]]. El valor del enum queda sin uso. | H1 |
 
 Mientras no se implementen, dejarlos fuera de `allowed_state_flags` en las escenas no cambia nada — nunca se llegan a producir de todas formas.
 

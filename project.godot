@@ -21,6 +21,7 @@ WorldManager="*res://autoload/world_manager.gd"
 GameManager="*res://autoload/game_manager.gd"
 ComboTracker="*res://autoload/combo_tracker.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+AttackDirector="*res://autoload/attack_director.gd"
 
 [display]
 
