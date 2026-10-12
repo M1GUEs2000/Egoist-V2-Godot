@@ -52,9 +52,9 @@ La zona se alinea sobre su eje forward local (`-Z` en Godot, proyectado horizont
 - **Previsualización `@tool`:** Al editar en el inspector, las dimensiones (`width`, `length`, `height`), la flecha y los frustums wireframe de ambos lados se regeneran en vivo en el viewport de Godot.
 - **Feedback al activar:** Dispara las partículas de impacto de traversal (`_body.spawn_traversal_bounce_vfx`), la estela térmica de las manos (`hand_heat_trail.burst()`) y bloquea temporalmente el input de movimiento (`wall_slide_wall_jump_lock_time`) mientras reorienta el encare del maniquí.
 
-## Tether Remoto y Búsqueda Frustum 3D Bidireccional (~30 m)
+## Helping Hand: Asistencia Remota y Frustum 3D Bidireccional (~30 m)
 
-La zona incluye un sistema de búsqueda y atracción asistida en **ambas direcciones** con hitboxes dedicadas para enlazar plataformas distantes con el [[Brazo]]:
+La zona integra la primera variante del sistema [[Helping Hand]] ("Mano Amiga"), proyectando zarcillos reactivos de asistencia en **ambas direcciones** con hitboxes dedicadas para enlazar plataformas distantes con el [[Brazo]]:
 
 - **Dos Hitboxes / Áreas de Detección (`SearchAreaFront` y `SearchAreaBack`):** La zona genera dos `Area3D` hijas con formas convexas (`ConvexPolygonShape3D`) que cubren sendos troncos de pirámide extendiéndose hasta **30 metros** (`search_distance`) hacia adelante (`-Z`) y hacia atrás (`+Z`).
 - **Frustums 3D con Guía Wireframe:** En el editor se previsualizan las pirámides de búsqueda verde fosforescente brotando de la cara frontal (`FrontAnchor`, `z = -half_len`) y de la cara trasera (`BackAnchor`, `z = +half_len`).
@@ -115,6 +115,7 @@ Vive en `data/green_jump_zone_tuning.gd` y su instancia por defecto en `data/gre
 - [[Dash y Airdash]]
 - [[Brazo]]
 - [[brazo-interactuables|Interactuables del Brazo]]
+- [[Helping Hand]]
 - [[Colores de mundo]]
 - [[Valores Traversal]]
 - [[Traversal]]

@@ -482,11 +482,17 @@ trabajo**. Los knobs son el bloque `wall_focus_*` del `CameraTuning`; ver [[Cama
 Para que se dispare, el interactuable tiene que estar **montado sobre la pared** por la que
 deslizas (dentro de `wall_focus_plane_margin`). Uno suelto en el aire cerca del muro no cuenta.
 
+## Helping Hand (Mano Amiga)
+
+A diferencia de los interactuables de anclaje estático fijo (`ArmGrabPoint`, barras, prismas), las [[Helping Hand]] son apéndices dinámicos y reactivos del mundo proyectados hacia el jugador. Cuentan con percepción 3D de largo alcance (30 m), reposo orgánico aleatorio y una punta interactuable (`GreenJumpZoneTetherTip` extends `ArmInteractable`) que se extiende hacia el jugador para ofrecerse al lock-on del Brazo. Al enganchar con **L1**, ejecuta una asistencia guiada (arrastre al núcleo y disparo potenciado). Ver nodo completo en [[Helping Hand]].
+
 ## Relacionado
 
 - [[Camara]]
 - [[Brazo]]
 - [[brazo-traversal|Brazo Traversal]]
+- [[Helping Hand]]
+- [[Impulse Area]]
 - [[Bloques]]
 - [[Wall Slide y Wall Jump]]
 - [[Traversal]]

@@ -1,6 +1,6 @@
 @tool
 class_name GreenJumpZoneTetherTip extends ArmInteractable
-## Punta interactuable del tether proyectado por GreenJumpZone.
+## Punta interactuable de la Helping Hand (zarcillo/mano amiga reactiva) proyectada por GreenJumpZone.
 ## Responde al lock-on del Brazo (L1). Al activarse, inicia el arrastre del jugador hacia el centro de la zona.
 
 var zone: Node3D

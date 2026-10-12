@@ -544,6 +544,16 @@ Entró en H1, adelantado respecto al roadmap original (H2). Nace como sistema pr
 como `WeaponBase`. Estado **E2**. Fuente: [[Brazo]], [[brazo-combate|Brazo Combate]],
 [[brazo-traversal|Brazo Traversal]].
 
+## Helping Hand
+
+Familia de apéndices, hilos y zarcillos reactivos del entorno que asisten al jugador en el traversal
+mediante el [[Brazo]]. Tienen **reposo orgánico** (`idle_wander`), **percepción volumétrica 3D** (~30m)
+y **reacción rápida** (0.2s al detectar al jugador) proyectando un anclaje interactuable (`ArmInteractable`).
+Al presionar **L1**, el Brazo conecta con la punta y ejecuta una asistencia mecánica. El primer tipo
+implementado brota de la [[Impulse Area]] (zona verde), jalando al jugador a 35 m/s hacia su núcleo para
+dispararlo con un wall jump al 120% y snap de cámara. Habrá más tipos a futuro (columpio, rescate, catapulta).
+Fuente: [[Helping Hand]], [[Impulse Area]], [[Brazo]], [[brazo-interactuables]].
+
 ---
 
 # Cámara

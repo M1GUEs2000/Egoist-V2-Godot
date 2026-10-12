@@ -4,8 +4,8 @@ class_name GreenJumpZone extends Area3D
 ## (o el valor del tuning) hacia una dirección específica según por dónde entra el jugador
 ## (bidireccional sobre su eje principal).
 ##
-## Incluye sistema de búsqueda con volumen frustum 3D (~30m) y tether extensible (~10m)
-## con punta interactuable para el Brazo (L1) que arrastra al jugador directamente al centro.
+## Incluye Helping Hand (Mano Amiga): sistema de búsqueda con volumen frustum 3D (~30m) y tether extensible (~10m)
+## con punta interactuable para el Brazo (L1) que arrastra al jugador directamente al centro y ajusta la cámara.
 
 signal triggered(player: Player, direction: Vector3, power_percent: float, angle_deg: float)
 

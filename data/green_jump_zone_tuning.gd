@@ -59,8 +59,8 @@ class_name GreenJumpZoneTuning extends Resource
 ## Opacidad de la flecha direccional (0 = transparente, 1 = sólida).
 @export_range(0.1, 1.0, 0.05) var arrow_alpha := 0.85
 
-@export_group("Búsqueda y Frustum (Tether)")
-## Si el sistema de búsqueda y tether hacia el jugador está activo.
+@export_group("Búsqueda y Frustum (Helping Hand)")
+## Si el sistema de búsqueda y Helping Hand (tether) hacia el jugador está activo.
 @export var search_enabled := true
 
 ## Distancia máxima hacia adelante del volumen de búsqueda, en metros.
@@ -87,8 +87,8 @@ class_name GreenJumpZoneTuning extends Resource
 ## Si se dibuja el frustum de búsqueda en el juego (debug).
 @export var show_frustum_in_game := false
 
-@export_group("Tether: Alcance y Visual")
-## Largo máximo del tether de la zona que se extiende hacia el jugador, en metros.
+@export_group("Helping Hand: Alcance y Visual")
+## Largo máximo del tether de la Helping Hand que se extiende hacia el jugador, en metros.
 @export_range(2.0, 30.0, 0.5, "suffix:m") var tether_max_length := 10.0
 
 ## Ancho visual de la cinta del tether, en metros.
@@ -109,8 +109,8 @@ class_name GreenJumpZoneTuning extends Resource
 ## Margen de despeje con respecto a la pared cuando el tether es bloqueado, en metros.
 @export_range(0.01, 0.5, 0.01, "suffix:m") var tether_wall_margin := 0.1
 
-@export_group("Tether: Movimiento Idle y Búsqueda")
-## Si el tether permanece visible siempre realizando movimientos orgánicos aleatorios en reposo.
+@export_group("Helping Hand: Movimiento Idle y Búsqueda")
+## Si el tether de la Helping Hand permanece visible siempre realizando movimientos orgánicos aleatorios en reposo.
 @export var idle_tether_always_active := true
 
 ## Largo del tether en reposo (cuando no está siguiendo al jugador), en metros.
@@ -122,13 +122,13 @@ class_name GreenJumpZoneTuning extends Resource
 ## Amplitud o dispersión lateral del movimiento aleatorio en reposo, en metros.
 @export_range(0.1, 3.0, 0.1, "suffix:m") var idle_wander_amplitude := 1.2
 
-## Tiempo en segundos que tarda el tether en pasar del movimiento aleatorio a buscar y fijarse al jugador.
+## Tiempo en segundos que tarda la Helping Hand en pasar del movimiento aleatorio a buscar y fijarse al jugador.
 @export_range(0.05, 1.0, 0.05, "suffix:s") var seek_transition_time := 0.2
 
 ## Tiempo en segundos que tarda en regresar al movimiento aleatorio cuando el jugador sale del área de búsqueda.
 @export_range(0.05, 1.0, 0.05, "suffix:s") var return_transition_time := 0.35
 
-@export_group("Tether: Arrastre al Centro")
+@export_group("Helping Hand: Arrastre al Centro")
 ## Velocidad de arrastre del jugador hacia el centro de la zona al engancharse de la punta, en m/s.
 @export_range(5.0, 100.0, 1.0, "suffix:m/s") var pull_speed := 35.0
 
@@ -137,4 +137,5 @@ class_name GreenJumpZoneTuning extends Resource
 
 ## Duración máxima del viaje hacia el centro, en segundos.
 @export_range(0.1, 2.0, 0.05, "suffix:s") var pull_max_duration := 0.35
+
 
