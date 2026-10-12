@@ -28,9 +28,9 @@ uniform float core_energy : hint_range(0.0, 12.0, 0.1) = 3.0;
 group_uniforms Trenza;
 // Cuanto se aleja cada hebra del eje, en fraccion del medio ancho de la tira. Chico = la trenza
 // abraza la linea como un contorno.
-uniform float braid_radius : hint_range(0.0, 1.0, 0.005) = 0.11;
+uniform float braid_radius : hint_range(0.0, 1.0, 0.005) = 0.09;
 // Medio grosor de cada hebra, en fraccion del medio ancho.
-uniform float strand_half : hint_range(0.005, 0.6, 0.005) = 0.06;
+uniform float strand_half : hint_range(0.005, 0.6, 0.005) = 0.05;
 // Vueltas de la trenza por metro. En Blender, 22 vueltas en 4 m.
 uniform float twists_per_meter : hint_range(0.5, 20.0, 0.1) = 5.5;
 // Energia de la trenza.
