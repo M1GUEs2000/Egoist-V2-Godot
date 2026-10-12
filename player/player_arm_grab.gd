@@ -205,7 +205,7 @@ func setup(player: Player) -> void:
 	_tether = VfxTether.new()
 	add_child(_tether)
 	_tether.configure_arm(tuning)
-	_tether.set_colors(World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION)
+	_tether.set_colors(tuning.grab_tether_braid_color, tuning.grab_tether_core_color)
 
 ## Refresca la cinta cuando NO hay agarre — con uno vivo `tick` ya la actualizó este frame. Existe
 ## solo por el columpio al filo, que cuelga de la misma cuerda pero no pasa por `tick`. Lo llama el
@@ -277,6 +277,7 @@ func hang(point: Node3D, pivot: Node3D, rest_offset: Vector3, outward: Vector3,
 		return
 	_begin(point, Mode.HANG, Exit.JUMP)
 	_hang_pivot = pivot
+	spawn_grab_star(pivot.global_position)
 	_rest_offset = rest_offset if rest_offset.length_squared() > 0.0001 else Vector3.DOWN
 	_swing_stiffness = maxf(0.0, stiffness)
 	_swing_inertia = maxf(0.0, inertia)
@@ -330,6 +331,7 @@ func orbit(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular
 	_begin(point, Mode.ORBIT, exit_mode)
 	var normalized_axis := axis.normalized()
 	_center = center
+	spawn_grab_star(center)
 	_radius = maxf(0.05, radius)
 	_angular_speed = angular_speed
 	_angle_budget = angle_budget
@@ -447,6 +449,7 @@ func _begin_reach(air_float_duration: float, air_float_fall_scale: float) -> voi
 	_reach_distance = _tether_anchor_on_player().distance_to(_reach_target_position())
 	if _player.is_airborne():
 		_player.floater.start_float(air_float_duration, air_float_fall_scale)
+	_spawn_reach_burst()
 
 ## Adonde apunta la punta AHORA. Se recalcula cada frame en vez de congelarse al lanzar: un
 ## interruptor montado sobre una plataforma se mueve mientras la cuerda vuela.
@@ -785,14 +788,10 @@ func _update_tether() -> void:
 		origin = _player.wall_slide.ledge_swing_anchor
 	elif _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		origin = _hang_pivot.global_position
-	elif is_holding_ledge() or _mode == Mode.LEDGE_CLIMB:
-		# Agarrado al filo ya no colgas de una cuerda: tenes las manos en el borde. La cinta miente
-		# ahi, asi que se apaga al capturar y no vuelve hasta que sueltes a la cuerda otra vez.
-		_clear_tether()
-		return
 	elif is_on_ledge() and _ledge != null:
 		# La cuerda del filo puede venir quebrada contra el mundo: se dibuja por su recorrido real,
-		# o la cinta cruzaria por dentro del bloque que la esta doblando.
+		# o la cinta cruzaria por dentro del bloque que la esta doblando. Colgado del filo y subiendo
+		# tambien: el puño del Brazo sigue clavado en el borde y recien vuelve al soltarte.
 		_draw_tether(_rope_draw_path())
 		return
 	_draw_tether(PackedVector3Array([origin]))
@@ -842,14 +841,44 @@ func _clear_tether() -> void:
 	if _tether != null:
 		_tether.clear_tether()
 
-## El antebrazo encajo en el muñon: el mismo estallido del wall bounce, en el fucsia del Brazo.
+## El antebrazo encajo en el muñon: el estallido del Brazo, el mismo de la salida. Sin escena en
+## `burst_vfx_scene` cae al estallido del wall bounce en fucsia, como estaba antes.
 func _on_forearm_retracted(at: Vector3, aim: Vector3) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	var host := _player.get_parent()
+	if tuning.burst_vfx_scene != null:
+		# Cuelga del Player, no del nivel: el antebrazo encaja en el muñon y el estallido tiene que
+		# seguir ahi aunque el cuerpo se mueva, no quedarse flotando donde encajo.
+		VfxInjector.spawn_impact_recolored(tuning.burst_vfx_scene, _player, at,
+				tuning.retract_snap_vfx_scale, tuning.burst_core_color, tuning.burst_edge_color,
+				tuning.retract_snap_vfx_brightness)
+		return
 	VfxInjector.spawn_impact_recolored(_player.tuning.traversal_bounce_vfx,
 			host if host != null else _player, at, tuning.retract_snap_vfx_scale,
 			World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION,
 			tuning.retract_snap_vfx_brightness, aim)
+
+## La cuerda sale: el estallido del Brazo en el muñon, de donde se la ve nacer.
+func _spawn_reach_burst() -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	if tuning.burst_vfx_scene == null:
+		return
+	var host := _player.get_parent()
+	VfxInjector.spawn_impact_recolored(tuning.burst_vfx_scene, host if host != null else _player,
+			_tether_visual_origin(), tuning.reach_burst_scale, tuning.burst_core_color,
+			tuning.burst_edge_color, tuning.reach_burst_brightness)
+
+## El puño se agarro de algo: la estrella del Brazo en `at`. Devuelve false si `ArmTuning` no tiene
+## escena, para que el llamador decida si cae a otro efecto.
+func spawn_grab_star(at: Vector3) -> bool:
+	var tuning: ArmTuning = _player.arm.tuning
+	if tuning.grab_star_vfx_scene == null:
+		return false
+	var host := _player.get_parent()
+	VfxInjector.spawn_impact_recolored(tuning.grab_star_vfx_scene, host if host != null else _player,
+			at, tuning.grab_star_scale, tuning.burst_core_color, tuning.burst_edge_color,
+			tuning.grab_star_brightness)
+	return true
 
 ## De donde SE VE salir la cuerda: el corte del muñon del Brazo, o el torso si no hay antebrazo.
 ## Solo dibujo: el vuelo y los alcances se miden desde `_tether_anchor_on_player`.

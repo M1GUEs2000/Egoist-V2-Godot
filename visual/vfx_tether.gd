@@ -10,6 +10,8 @@ class_name VfxTether extends MeshInstance3D
 ## dos fuentes de verdad de frame y la cinta podria dibujarse contra las posiciones del frame anterior.
 
 const SHADER := preload("res://visual/vfx_tether.gdshader")
+## La cuerda del Brazo: linea brillante + trenza con dither (ver configure_arm).
+const ARM_ROPE_SHADER := preload("res://visual/vfx_arm_rope.gdshader")
 
 var _tuning: TraversalBlockTuning
 var _immediate: ImmediateMesh
@@ -62,6 +64,9 @@ func configure_arm(tuning: ArmTuning) -> void:
 	arm_tether_tuning.tether_fade_at_block = 0.02
 	arm_tether_tuning.tether_fade_at_player = 0.08
 	configure(arm_tether_tuning)
+	# La geometria es la misma cinta; solo cambia como se pinta. Los bloques siguen con SHADER.
+	_material.shader = ARM_ROPE_SHADER
+	_material.set_shader_parameter(&"brightness", tuning.grab_tether_brightness)
 
 ## Cambia la ondulacion en caliente: la vuelta del antebrazo del Brazo la usa para el latigazo y la
 ## devuelve a recta al terminar. Toca solo la copia de tuning de ESTA cinta (la de `configure_arm`
@@ -94,6 +99,9 @@ func update_tether(from: Vector3, to: Vector3, intensity: float) -> void:
 		return
 	visible = true
 	_material.set_shader_parameter(&"intensity", intensity)
+	# Solo lo lee la cuerda del Brazo (vueltas de la trenza por metro); el shader de los bloques no
+	# tiene el uniform y lo ignora.
+	_material.set_shader_parameter(&"rope_length", length)
 
 	var forward := axis / length
 	# Dos perpendiculares al eje: la ondulacion vive en ESE plano, asi la cinta serpentea en 3D de
@@ -129,6 +137,7 @@ func update_tether_path(path: PackedVector3Array, intensity: float) -> void:
 		return
 	visible = true
 	_material.set_shader_parameter(&"intensity", intensity)
+	_material.set_shader_parameter(&"rope_length", total)
 	var points := PackedVector3Array()
 	for i in range(path.size() - 1):
 		var from := path[i]

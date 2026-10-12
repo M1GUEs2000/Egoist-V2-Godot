@@ -1,6 +1,7 @@
 class_name PlayerLandingRoll extends Node
 ## Rol al aterrizar rapido. Tocar el piso por encima de `landing_roll_min_speed` (mas que correr
-## normal) pero por debajo del umbral del slide por exceso de velocidad rueda: un tramo corto en
+## normal) pero por debajo del umbral del slide por exceso de velocidad rueda; caer por encima de
+## `landing_roll_min_fall_speed` tambien rueda, aunque no traigas horizontal: un tramo corto en
 ## linea recta, de `landing_roll_min_distance` a `landing_roll_max_distance` segun cuanto se acerco
 ## la llegada al slide. Saltar durante el rol NO lo corta en el acto: el salto queda en cola y sale
 ## al llegar a `landing_roll_jump_release_point` (1 = rol entero). No es un salto de piso sino un
@@ -33,21 +34,33 @@ func setup(body: Player) -> void:
 	_body = body
 
 ## Lo llama el Player en el frame del aterrizaje (AIRBORNE -> suelo), despues de que el floor slide
-## ya resolvio: si el slide engancho, el rol no entra.
-func try_start(landing_velocity: Vector3) -> bool:
+## ya resolvio: si el slide engancho, el rol no entra. Rueda si el horizontal pasa
+## `landing_roll_min_speed` o si la caida (`fall_speed`, positiva hacia abajo) pasa
+## `landing_roll_min_fall_speed`; la intensidad es la mayor de las dos.
+func try_start(landing_velocity: Vector3, fall_speed: float, input_dir: Vector3) -> bool:
 	var tuning := _body.tuning
 	if not tuning.landing_roll_enabled or _body.floor_slide.is_sliding:
 		return false
 	var planar := Vector3(landing_velocity.x, 0.0, landing_velocity.z)
 	var speed := planar.length()
 	var slide_speed := _body.floor_slide.momentum_enter_speed()
-	if speed < tuning.landing_roll_min_speed or speed >= slide_speed:
+	if speed >= slide_speed:
 		return false
-	_intensity = clampf(inverse_lerp(tuning.landing_roll_min_speed, slide_speed, speed), 0.0, 1.0) \
-			if is_finite(slide_speed) else 0.0
+	var by_speed := speed >= tuning.landing_roll_min_speed
+	var by_fall := fall_speed >= tuning.landing_roll_min_fall_speed
+	if not by_speed and not by_fall:
+		return false
+	var speed_intensity := 0.0
+	if by_speed and is_finite(slide_speed):
+		speed_intensity = clampf(inverse_lerp(tuning.landing_roll_min_speed, slide_speed, speed), 0.0, 1.0)
+	var fall_intensity := 0.0
+	if by_fall and tuning.landing_roll_max_fall_speed > tuning.landing_roll_min_fall_speed:
+		fall_intensity = clampf(inverse_lerp(tuning.landing_roll_min_fall_speed,
+				tuning.landing_roll_max_fall_speed, fall_speed), 0.0, 1.0)
+	_intensity = maxf(speed_intensity, fall_intensity)
 	var distance := lerpf(tuning.landing_roll_min_distance, tuning.landing_roll_max_distance, _intensity)
 	var duration := maxf(0.01, tuning.landing_roll_duration)
-	_direction = planar / speed
+	_direction = _roll_direction(planar, speed, input_dir)
 	_speed = distance / duration
 	_ends_at = World.real_now() + duration
 	# El rol es dueño del horizontal: el exceso que traia bump_velocity se sumaria encima y lo
@@ -97,6 +110,16 @@ func released_jump_direction() -> Vector3:
 ## Rumbo del rol (horizontal, normalizado). Zero si no rueda.
 func direction() -> Vector3:
 	return _direction if is_rolling else Vector3.ZERO
+
+## Rumbo del rol: el del horizontal con que se llego. Una caida casi a plomo (la que rueda solo por
+## la vertical) no trae rumbo propio: rueda hacia el stick, y sin stick hacia donde encaras.
+func _roll_direction(planar: Vector3, speed: float, input_dir: Vector3) -> Vector3:
+	if speed > 0.5:
+		return planar / speed
+	var stick := Vector3(input_dir.x, 0.0, input_dir.z)
+	if stick.length_squared() > 0.0001:
+		return stick.normalized()
+	return _body.forward()
 
 ## Potencia del rebote (% del wall jump pleno) segun que tan rapido se aterrizo.
 func _jump_power_percent() -> float:

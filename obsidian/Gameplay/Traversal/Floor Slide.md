@@ -50,10 +50,14 @@ Escalón intermedio entre aterrizar normal y el regulador. Modulo hermano `Playe
 | entre ese umbral y el `min_enter_speed` del regulador | **rol** |
 | ≥ `min_enter_speed` del regulador | floor slide (manda el slide, el rol no entra) |
 
+- **Tambien por caida**: si la velocidad de caida al tocar piso pasa `landing_roll_min_fall_speed`, rueda
+  aunque el horizontal no llegue (pasa uno u otro umbral). Intensidad = la mayor entre la del horizontal
+  y la de la caida (`landing_roll_min_fall_speed` → `landing_roll_max_fall_speed`). Cayendo casi a plomo
+  rueda hacia el stick; sin stick, hacia donde encaras. *(2026-10-12)*
 - **Solo en el aterrizaje** (AIRBORNE → suelo), no al correr. El techo sale del `momentum_slide.tres`
   (`PlayerFloorSlide.momentum_enter_speed()`), asi el rango queda pegado al slide si se tunea.
 - **Distancia** de `landing_roll_min_distance` a `landing_roll_max_distance` (2-4 m), lineal segun
-  donde cayo la velocidad dentro del rango. Dura `landing_roll_duration` en linea recta por el rumbo de
+  donde cayo la velocidad dentro del rango (o la caida, la que de mas). Dura `landing_roll_duration` en linea recta por el rumbo de
   llegada: dueño del horizontal y del encare, y consume el `bump_velocity` como el slide.
 - **Salto desde el rol = wall jump, no salto de piso.** Sale por `PlayerWallSlide.launch_from_support`
   (el mismo rebote del agarre y del airdash) hacia el stick; sin stick, por el rumbo del rol. Potencia

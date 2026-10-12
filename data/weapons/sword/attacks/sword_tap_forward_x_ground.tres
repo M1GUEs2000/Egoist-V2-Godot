@@ -10,11 +10,6 @@
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="8_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_slash_circulo.tscn" id="9_circulo"]
 
-[sub_resource type="Resource" id="Resource_slash_circulo"]
-script = ExtResource("8_slash")
-scene = ExtResource("9_circulo")
-mirror = true
-
 [sub_resource type="Resource" id="Resource_clip_spin"]
 script = ExtResource("1_clip")
 clip = &"Sword_Regular_C"
@@ -35,6 +30,11 @@ script = ExtResource("4_foryh")
 player_travel = SubResource("Resource_m478f")
 rt_animation_speed_bonus = 100.0
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+
+[sub_resource type="Resource" id="Resource_slash_circulo"]
+script = ExtResource("8_slash")
+scene = ExtResource("9_circulo")
+mirror = true
 
 [sub_resource type="Resource" id="Resource_didyn"]
 script = ExtResource("6_cwwfw")

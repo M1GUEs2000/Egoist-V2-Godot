@@ -75,7 +75,12 @@ func fly_to(tip: Vector3, direction: Vector3) -> Vector3:
 		dock()
 		return origin
 	var axis := direction.normalized()
-	var cut := origin + axis * maxf(0.0, (tip - origin).dot(axis) - fist_reach)
+	# Los nudillos van EN la punta y el corte queda un antebrazo atras, sobre el ultimo tramo. No se
+	# proyecta desde el muñon: con la cuerda ondulada (la correa) el ultimo tramo no apunta al muñon y
+	# la proyeccion dejaba el puño pasado del filo.
+	var cut := origin
+	if (tip - origin).dot(axis) > fist_reach:
+		cut = tip - axis * fist_reach
 	_place(cut, axis)
 	return cut
 

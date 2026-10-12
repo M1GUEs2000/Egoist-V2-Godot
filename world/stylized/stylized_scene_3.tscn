@@ -35,7 +35,10 @@
 [ext_resource type="Resource" path="res://data/ecosystem_tuning.tres" id="61_4ty4q"]
 [ext_resource type="PackedScene" uid="uid://b40ko6iwqdse5" path="res://world/interactables/arm_spin_bar.tscn" id="62_ngg6v"]
 [ext_resource type="Material" uid="uid://ce87sqggf0480" path="res://world/stylized_3/arboles_anime/arbusto_corteza.tres" id="62_oywt5"]
+[ext_resource type="Script" uid="uid://dqbvuwx3ik41w" path="res://world/blocks/traversal_block.gd" id="63_ismtp"]
+[ext_resource type="Resource" uid="uid://dx62a8crs57t2" path="res://data/traversal_block_tuning.tres" id="64_oypel"]
 [ext_resource type="PackedScene" path="res://world/stylized_3/varas/varas.tscn" id="70_t2kuy"]
+[ext_resource type="Script" uid="uid://6lxu6ob4jhq4" path="res://enemies/grounded_enemy.gd" id="74_15h0a"]
 [ext_resource type="PackedScene" uid="uid://c7bbk3guk17q4" path="res://world/stylized_3/puente/puente.tscn" id="74_n541j"]
 [ext_resource type="PackedScene" uid="uid://bi2hxvh0qo32g" path="res://world/stylized_3/puente/puente_v4.tscn" id="75_7v11j"]
 [ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="76_vcr5g"]
@@ -161,7 +164,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 308.01898, 11.838068, 476.91644)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 312.4535, 11.83819, 527.1702)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -441,10 +444,13 @@ transform = Transform3D(26.99, 0, 0, 0, 26.99, 0, 0, 0, 26.99, -21.11842, -41.44
 [node name="SoulGothicFreeSample0014" type="MeshInstance3D" parent="Campo/Cosas" unique_id=1828645083]
 transform = Transform3D(19.215626, 0, 19.215626, 0, 27.175, 0, -19.215626, 0, 19.215626, 147.41908, 0, 333.01233)
 
-[node name="TraversalBlock" parent="Campo" unique_id=441635832 instance=ExtResource("55_ulmm2")]
+[node name="TraversalBlock" type="Node3D" parent="Campo" unique_id=441635832 instance=ExtResource("55_ulmm2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.60513, 1.238875, 33.696747)
+script = ExtResource("63_ismtp")
+tuning = ExtResource("64_oypel")
 enable_world_switch = true
 world_switch_max_radius = 500.0
+boost_existing_bump_momentum = true
 
 [node name="MuroPrueba" type="Node3D" parent="Campo" unique_id=1934153364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.569103, 1.8589425, -6.924616)
@@ -533,21 +539,47 @@ glow_max_energy = 9.0
 flash_energy = 0.25
 flash_duration = -999.0
 
-[node name="AggressiveEnemyA" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
-transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 316.62088, 12.477661, 477.54523)
+[node name="AggressiveEnemyA" type="CharacterBody3D" parent="." unique_id=1176923943 instance=ExtResource("51_ulmm2")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 26.083221, 12.477722, -58.04883)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
+script = ExtResource("74_15h0a")
+allowed_state_flags = 32762
+passive_remembers_attackers = true
+evade_chance = 0.81
+evade_reaction_time = 0.1
+evade_cooldown = 1.0
+evade_distance = 5.0
+evade_duration = 0.3
+evade_range = 6.0
+alert_radius = 20.0
+armored = true
+armor_hits_to_break = 10
 poise_max = 0.0
 armor_poise_bonus = 0.0
 parry_tuning = ExtResource("52_joaf7")
+airborne_gravity = -15.0
 
-[node name="AggressiveEnemyA2" parent="." unique_id=1170766333 instance=ExtResource("51_ulmm2")]
+[node name="AggressiveEnemyA2" type="CharacterBody3D" parent="." unique_id=1170766333 instance=ExtResource("51_ulmm2")]
 transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 361.82108, 14.744043, 468.6362)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
+script = ExtResource("74_15h0a")
+allowed_state_flags = 32762
+passive_remembers_attackers = true
+evade_chance = 0.81
+evade_reaction_time = 0.1
+evade_cooldown = 1.0
+evade_distance = 5.0
+evade_duration = 0.3
+evade_range = 6.0
+alert_radius = 20.0
+armored = true
+armor_hits_to_break = 10
 poise_max = 100.0
 armor_poise_bonus = 0.0
 parry_tuning = ExtResource("52_joaf7")
+airborne_gravity = -15.0
 
 [node name="WorldVisual" type="Node" parent="." unique_id=1682628352]
 script = ExtResource("51_lhopp")
@@ -678,13 +710,13 @@ turn = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.032471, 0, 0)
 
 [node name="LiftOrbEnemy" parent="Node3D" unique_id=784037897 instance=ExtResource("80_y4daj")]
-transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 241.27316, 16.033619, 503.2974)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -49.264496, 16.03368, -32.29666)
 trip_duration = 10.0
 direction = Vector3(0, -1, 0)
 distance = 10.0
 
 [node name="LiftOrbEnemy4" parent="Node3D" unique_id=822280074 instance=ExtResource("80_y4daj")]
-transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 297.83887, 10.054459, 498.61343)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 7.3012085, 10.05452, -36.98062)
 trip_duration = 10.0
 direction = Vector3(0, -1, 0)
 distance = 10.0
@@ -708,28 +740,37 @@ direction = Vector3(0, -1, 0)
 distance = 10.0
 
 [node name="EgoistaToonTest" parent="." unique_id=54272612 instance=ExtResource("81_oywt5")]
-transform = Transform3D(-0.08830298, 0, -1.6876916, 0, 1.6899999, 0, 1.6876916, 0, -0.08830298, 306, 7.7526894, 478.5)
+transform = Transform3D(-0.08830298, 0, -1.6876916, 0, 1.6899999, 0, 1.6876916, 0, -0.08830298, 15.462341, 7.7527504, -57.094055)
 
-[node name="TraversalBlock" parent="." unique_id=451737907 instance=ExtResource("55_ulmm2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 326.1878, 15.8566, 499.34082)
+[node name="TraversalBlock" type="Node3D" parent="." unique_id=451737907 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.650146, 15.856661, -36.253235)
+script = ExtResource("63_ismtp")
+tuning = ExtResource("64_oypel")
 enable_launch = true
 launch_distance = 20.17
 launch_apex_height = 3.79
 launch_duration = 1.5
+boost_existing_bump_momentum = true
 
-[node name="@Node3D@1018" parent="." unique_id=1267016485 instance=ExtResource("55_ulmm2")]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 315.3602, 10.875741, 497.98773)
+[node name="@Node3D@1018" type="Node3D" parent="." unique_id=1267016485 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 24.82254, 10.875802, -37.606323)
+script = ExtResource("63_ismtp")
+tuning = ExtResource("64_oypel")
 enable_dash = true
 dash_distance = 19.195
 dash_bop_forward_speed = 9.71
 dash_vertical_bop_speed = 13.68
+boost_existing_bump_momentum = true
 
-[node name="@Node3D@1019" parent="." unique_id=1057024156 instance=ExtResource("55_ulmm2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 305.56754, 8.922449, 496.45395)
+[node name="@Node3D@1019" type="Node3D" parent="." unique_id=1057024156 instance=ExtResource("55_ulmm2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.029877, 8.92251, -39.140106)
+script = ExtResource("63_ismtp")
+tuning = ExtResource("64_oypel")
 enable_world_switch = true
+boost_existing_bump_momentum = true
 
 [node name="GreenJumpZone" parent="." unique_id=797063315 instance=ExtResource("83_hgm02")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 282.75726, -14.058038, 532.08923)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -7.7803955, -14.057977, -3.5048218)
 
 [node name="GreenJumpZone2" parent="." unique_id=2002999813 instance=ExtResource("83_hgm02")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 337.68552, -7.6702976, 528.5085)

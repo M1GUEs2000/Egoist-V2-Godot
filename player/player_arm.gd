@@ -782,7 +782,7 @@ func connect_interactable(interactable: ArmInteractable) -> void:
 func _use_interactable(interactable: ArmInteractable) -> void:
 	if not interactable.interact(_player):
 		return  # en cooldown: el apreton no hace nada
-	_spawn_hit_vfx_at(interactable, interactable.activation_point())
+	_spawn_reach_vfx_at(interactable, interactable.activation_point())
 
 ## El apreton solo LANZA la cuerda. Que hace el filo se decide cuando la punta llega
 ## (ver connect_ledge): hasta entonces no pasa nada.
@@ -798,7 +798,7 @@ func connect_ledge(ledge: LedgeProbe) -> void:
 		_player.wall_slide.start_ledge_swing(ledge)
 	else:
 		_player.arm_grab.grab_ledge(ledge)
-	_spawn_hit_vfx_at(ledge.collider, ledge.anchor)
+	_spawn_reach_vfx_at(ledge.collider, ledge.anchor)
 
 ## El apreton al filo todavia puede ser un tap: L1 sigue apretado y no paso `tap_push_max_press`. La
 ## cuerda que llega al filo en esta ventana espera antes de agarrar (ver PlayerArmGrab.tick_reach).
@@ -822,7 +822,7 @@ func _tap_push() -> void:
 func connect_tap_push(point: Vector3) -> void:
 	_player.arm_grab.push_toward(point, tuning.tap_push_angle, tuning.tap_push_overshoot_percent,
 			tuning.tap_push_max_speed)
-	_spawn_hit_vfx_at(null, point)
+	_spawn_reach_vfx_at(null, point)
 
 ## Adonde va el tap: el MISMO filo que marca la fucsia (el que agarraria mantener), parado encima de
 ## su borde como el jalon del filo por debajo. Sin filo marcado, el punto mas lejano de la naranja.
@@ -981,9 +981,15 @@ func _spawn_impact_vfx(hurtbox: Hurtbox) -> void:
 	var at := hurtbox.global_position if hurtbox != null else _hitbox.global_position
 	_spawn_hit_vfx_at((hurtbox.owner_node if hurtbox != null else null) as Node3D, at)
 
+## El puño LLEGO a algo que no es un enemigo (un filo, el punto del tap, un objeto): agarra, no
+## golpea, asi que sale la estrella del agarre. El zarpazo queda solo para los golpes. Sin estrella en
+## ArmTuning cae al zarpazo, como estuvo hasta ahora.
+func _spawn_reach_vfx_at(host: Node3D, at: Vector3) -> void:
+	if not _player.arm_grab.spawn_grab_star(at):
+		_spawn_hit_vfx_at(host, at)
+
 ## El zarpazo del Brazo en un punto concreto, colgado de `host` si hay uno (asi acompaña al cuerpo
-## si el golpe lo mueve). Lo comparten el golpe a un enemigo y el uso sobre un ArmInteractable: los
-## dos tienen que verse como "el brazo llego hasta ahi".
+## si el golpe lo mueve). Es el del golpe a un enemigo; lo demas pasa por `_spawn_reach_vfx_at`.
 func _spawn_hit_vfx_at(host: Node3D, at: Vector3) -> void:
 	if tuning.hit_vfx_scene == null:
 		VfxInjector.spawn_impact(tuning.vfx_scene, _player.get_parent(), at, tuning.vfx_impact_scale,

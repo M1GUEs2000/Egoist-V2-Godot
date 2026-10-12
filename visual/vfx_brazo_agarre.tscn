@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://visual/vfx_brazo_burst.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://yqrthyia2eeg" path="res://assets/vfx/BrazoAgarre.glb" id="2_model"]
+
+[node name="VfxBrazoAgarre" type="Node3D"]
+script = ExtResource("1_script")
+heat_flash = 0.6
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

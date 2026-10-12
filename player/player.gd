@@ -593,9 +593,9 @@ func _physics_process(delta: float) -> void:
 		# fuerza venía cayendo, y esa fuerza es la que decide si el aterrizaje se anuncia o no.
 		if air_state == AirState.AIRBORNE:
 			_burst_land_smoke(-vertical_velocity)
-			# Aterrizar rapido (mas que correr, menos que el slide) rueda. Va despues del update del
-			# floor slide: si el slide engancho este frame, el rol no entra.
-			landing_roll.try_start(horizontal + bump_velocity)
+			# Aterrizar rapido (mas que correr, menos que el slide, o cayendo de altura) rueda. Va
+			# despues del update del floor slide: si el slide engancho este frame, el rol no entra.
+			landing_roll.try_start(horizontal + bump_velocity, -vertical_velocity, input_dir)
 		vertical_velocity = -1.0
 		air_state = AirState.GROUNDED
 		dash.restore_airdash()

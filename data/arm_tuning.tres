@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" uid="uid://ccg2qrwq3kse7" path="res://visual/arm_vfx_pulse.tscn" id="3_vk5ia"]
 [ext_resource type="PackedScene" uid="uid://lrsc0kdysdda" path="res://visual/vfx_arm_impact.tscn" id="6_hit_vfx"]
 [ext_resource type="Resource" uid="uid://ddidxm1eo5bu8" path="res://data/arm_tap_sequence.tres" id="7_sequence"]
+[ext_resource type="PackedScene" path="res://visual/vfx_brazo_salida.tscn" id="8_burst"]
+[ext_resource type="PackedScene" path="res://visual/vfx_brazo_agarre.tscn" id="9_star"]
 
 [resource]
 script = ExtResource("1_tuning")
@@ -87,6 +89,8 @@ hit_vfx_scene = ExtResource("6_hit_vfx")
 grab_tether_width = 0.5
 grab_tether_player_offset_y = 1.1
 grab_tether_brightness = 3.4
+burst_vfx_scene = ExtResource("8_burst")
+grab_star_vfx_scene = ExtResource("9_star")
 retract_speed_scale = 1.0
 retract_wave_amplitude = 1.0
 retract_wave_frequency = 1.3

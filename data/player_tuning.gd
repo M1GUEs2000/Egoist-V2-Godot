@@ -140,6 +140,13 @@ class_name PlayerTuning extends Resource
 ## llegar corriendo normal no rueda. El techo es el min_enter_speed del slide por exceso
 ## (momentum_slide.tres): de ahi para arriba manda el slide, no el rol.
 @export var landing_roll_min_speed := 11.0
+## Velocidad de caida (m/s) a partir de la cual tocar el piso rueda aunque no vengas rapido en
+## horizontal. Va por encima de la caida de un salto pleno en llano (~20 m/s): caer de un salto
+## normal no rueda, caer de altura si. Rueda si se pasa este umbral O el horizontal.
+@export var landing_roll_min_fall_speed := 22.0
+## Velocidad de caida (m/s) que da el rol mas largo y el rebote mas fuerte (intensidad 1). La
+## intensidad final es la mayor entre la del horizontal y la de la caida.
+@export var landing_roll_max_fall_speed := 35.0
 ## Metros que recorre el rol al aterrizar justo en landing_roll_min_speed.
 @export var landing_roll_min_distance := 2.0
 ## Metros que recorre el rol al aterrizar justo por debajo del umbral del slide.

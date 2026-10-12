@@ -451,6 +451,32 @@ func wall_boost_scale(boosted: bool) -> float:
 @export var grab_tether_player_offset_y := 1.0
 ## Brillo de la cinta. Valores por encima de 1 entran en el bloom del proyecto.
 @export_range(0.0, 8.0, 0.1) var grab_tether_brightness := 2.0
+## Linea brillante del centro de la cuerda (visual/vfx_arm_rope.gdshader).
+@export var grab_tether_core_color := Color(1.0, 0.0, 0.45)
+## Trenza fina que envuelve la linea, la que se trama con dither hacia las puntas.
+@export var grab_tether_braid_color := Color(1.0, 0.02, 0.06)
+
+@export_group("Estallido de salida y vuelta")
+## Estallido que sale del muñon cuando la cuerda arranca y cuando el antebrazo encaja de vuelta
+## (VfxBrazoBurst, visual/vfx_brazo_salida.tscn). Vacio = la vuelta cae al estallido del wall
+## bounce, como estuvo hasta ahora, y la salida no tiene efecto.
+@export var burst_vfx_scene: PackedScene
+## Nucleo caliente del estallido.
+@export var burst_core_color := Color(1.0, 0.3, 0.62)
+## Borde de las lenguas y chispas: el fucsia del Brazo.
+@export var burst_edge_color := Color(0.9333, 0.0, 0.3529)
+## Tamaño del estallido al salir la cuerda. A 1 las lenguas llegan a ~1.5 m del muñon.
+@export_range(0.05, 3.0, 0.01) var reach_burst_scale := 0.5
+## Brillo del estallido al salir la cuerda. Por encima de 1 entra en el bloom.
+@export_range(0.0, 10.0, 0.1) var reach_burst_brightness := 1.0
+## Estrella que sale donde el puño se agarra: un filo, un punto de agarre o un tubo (VfxBrazoBurst,
+## visual/vfx_brazo_agarre.tscn). Usa los colores del estallido. Vacio = el filo cae al zarpazo
+## (`hit_vfx_scene`), como estuvo hasta ahora, y los objetos no tienen efecto.
+@export var grab_star_vfx_scene: PackedScene
+## Tamaño de la estrella del agarre.
+@export_range(0.05, 4.0, 0.01) var grab_star_scale := 1.6
+## Brillo de la estrella del agarre. Por encima de 1 entra en el bloom.
+@export_range(0.0, 10.0, 0.1) var grab_star_brightness := 3.0
 
 @export_group("Vuelta del antebrazo")
 ## Cuanto mas rapido que la cuerda de ida vuelve el antebrazo al muñon. Multiplica

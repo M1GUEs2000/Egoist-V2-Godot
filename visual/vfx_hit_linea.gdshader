@@ -55,6 +55,14 @@ uniform float strength : hint_range(0.0, 10.0, 0.05) = 2.5;
 // Energia minima sobre la forma (que el borde no se apague del todo).
 uniform float base_energy : hint_range(0.0, 1.0, 0.01) = 0.15;
 
+group_uniforms Disolucion;
+// Chispa: tramo de UV.x donde la forma se BORRA hacia la punta ancha (1 -> 0 entre x e y). Fuera
+// de 0..1 (el default) no borra nada: es lo de las lenguas del Brazo (VfxBrazoBurst), cuya cabeza
+// ancha se lee mal y tiene que desvanecerse.
+uniform vec2 tip_fade = vec2(2.0, 3.0);
+// Largo del borde suave del `fade` por instancia, en UV.x.
+uniform float fade_soft : hint_range(0.01, 1.0, 0.01) = 0.3;
+
 group_uniforms Trama;
 // Cobertura del dither: sube = mas pixeles encendidos en los bordes.
 uniform float dither_gain : hint_range(0.0, 4.0, 0.05) = 1.3;
@@ -66,6 +74,8 @@ instance uniform float heat = 1.0;
 instance uniform vec4 tint_color : source_color = vec4(1.0, 0.767, 0.312, 1.0);
 instance uniform vec4 fringe_color : source_color = vec4(1.0, 0.381, 0.0, 1.0);
 instance uniform float brightness = 1.0;
+// Borrado desde la BASE de la chispa (UV.x): lo visible empieza en `fade`. El default deja todo.
+instance uniform float fade = -10.0;
 
 // Bayer 4x4: 0 8 2 10 / 12 4 14 6 / 3 11 1 9 / 15 7 13 5, normalizada a (v + 0.5) / 16. Copia
 // literal de pixel_toon_bayer() (cadena de ternarios, sin array constante): el impacto trama con el
@@ -133,8 +143,15 @@ void fragment() {
 	} else {
 		f = shape_flash(UV);
 	}
+	// Disolucion de la chispa: desde la base (`fade`) y hacia la punta ancha (`tip_fade`). Con los
+	// defaults vale 1 y no cambia nada.
+	float keep = 1.0;
+	if (shape == 1) {
+		keep = clamp((UV.x - fade) / fade_soft, 0.0, 1.0)
+				* (1.0 - clamp((UV.x - tip_fade.x) / max(tip_fade.y - tip_fade.x, 0.0001), 0.0, 1.0));
+	}
 	// Screen-door: la forma decide cuantos pixeles se encienden, no cuan transparentes son.
-	float mask = step(bayer(FRAGCOORD.xy), clamp(f * dither_gain, 0.0, 1.0));
-	ALBEDO = heat_ramp(f) * strength * (f + base_energy) * brightness;
+	float mask = step(bayer(FRAGCOORD.xy), clamp(f * dither_gain, 0.0, 1.0) * keep);
+	ALBEDO = heat_ramp(f) * strength * (f + base_energy) * brightness * keep;
 	ALPHA = mask;
 }

@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://visual/vfx_hit_linea.gdshader" id="1"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/shape = 1
+shader_parameter/ramp_stops = Vector4(0.15, 0.4, 0.7, 0.88)
+shader_parameter/strength = 2.5
+shader_parameter/base_energy = 0.1
+shader_parameter/tip_fade = Vector2(0.35, 0.85)
+shader_parameter/fade_soft = 0.3
+shader_parameter/dither_gain = 1.4
