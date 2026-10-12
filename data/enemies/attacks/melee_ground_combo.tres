@@ -3,131 +3,205 @@
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
 [ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
-[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="4_3gdsg"]
-[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_82yne"]
-[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="4_inmt8"]
-[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="4_mmrfx"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="6_stun"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="7_push"]
 
-[sub_resource type="Resource" id="Resource_clip_dash"]
-script = ExtResource("1_clip")
-clip = &"Sword_Dash"
-speed_bonus = -90.0
-hitbox_open = 0.227
-hitbox_close = 0.644
-metadata/_custom_type_script = "uid://b0xd72invappo"
+[ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="8_slash"]
+[ext_resource type="PackedScene" path="res://visual/vfx_slash_blanco.tscn" id="9_slash_blanco"]
 
-[sub_resource type="Resource" id="Resource_pxuq7"]
-script = ExtResource("4_inmt8")
-only_floater = true
-distance = 5.0
-speed = 20.0
-acceleration = 10.0
-stop_on = 15
+[sub_resource type="Resource" id="Resource_dash_push"]
+script = ExtResource("7_push")
 
-[sub_resource type="Resource" id="Resource_5a3f3"]
-script = ExtResource("4_inmt8")
-only_floater = true
-distance = 5.0
-speed = 20.0
-acceleration = 10.0
-stop_on = 15
+[sub_resource type="Resource" id="Resource_slash_regular_a"]
+script = ExtResource("8_slash")
+scene = ExtResource("9_slash_blanco")
+rotation_degrees = Vector3(0, 0, -30)
 
-[sub_resource type="Resource" id="Resource_rubrh"]
-script = ExtResource("4_82yne")
-player_travel = SubResource("Resource_5a3f3")
-enemy_travel = SubResource("Resource_pxuq7")
+[sub_resource type="Resource" id="Resource_slash_mirrored"]
+script = ExtResource("8_slash")
+scene = ExtResource("9_slash_blanco")
+mirror = true
 
-[sub_resource type="Resource" id="Resource_1quki"]
-script = ExtResource("4_3gdsg")
-poise_damage = 100.0
-metadata/_custom_type_script = "uid://w0b3i18w442a"
-
-[sub_resource type="Resource" id="Resource_step_dash"]
-script = ExtResource("2_step")
-clip = SubResource("Resource_clip_dash")
-stun = SubResource("Resource_1quki")
-movement = SubResource("Resource_rubrh")
-choreography = &"dash"
-metadata/_custom_type_script = "uid://b1755lpansqbo"
-
-[sub_resource type="Resource" id="Resource_clip_a"]
+[sub_resource type="Resource" id="Resource_clip_1"]
 script = ExtResource("1_clip")
 clip = &"Sword_Regular_A"
-hitbox_open = 0.227
-hitbox_close = 0.644
-metadata/_custom_type_script = "uid://b0xd72invappo"
+end_time = 0.9
+speed_bonus = 15.0
 
-[sub_resource type="Resource" id="Resource_tl7sn"]
-script = ExtResource("4_inmt8")
+[sub_resource type="Resource" id="Resource_enemy_travel_1"]
+script = ExtResource("5_mover")
 only_floater = true
 distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
 
-[sub_resource type="Resource" id="Resource_tocut"]
-script = ExtResource("4_inmt8")
+[sub_resource type="Resource" id="Resource_player_travel_1"]
+script = ExtResource("5_mover")
 only_floater = true
 distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
 
-[sub_resource type="Resource" id="Resource_402uj"]
-script = ExtResource("4_82yne")
-player_travel = SubResource("Resource_tocut")
-enemy_travel = SubResource("Resource_tl7sn")
+[sub_resource type="Resource" id="Resource_movement_1"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_player_travel_1")
+enemy_travel = SubResource("Resource_enemy_travel_1")
 
-[sub_resource type="Resource" id="Resource_4mqvc"]
-script = ExtResource("4_3gdsg")
+[sub_resource type="Resource" id="Resource_stun_1"]
+script = ExtResource("6_stun")
 poise_damage = 100.0
-metadata/_custom_type_script = "uid://w0b3i18w442a"
+grounded = 0.7
+meter_gain_on_hit = 0.05
 
-[sub_resource type="Resource" id="Resource_step_a"]
+[sub_resource type="Resource" id="Resource_step_1"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_a")
-stun = SubResource("Resource_4mqvc")
-movement = SubResource("Resource_402uj")
-choreography = &"a"
-metadata/_custom_type_script = "uid://b1755lpansqbo"
+clip = SubResource("Resource_clip_1")
+stun = SubResource("Resource_stun_1")
+movement = SubResource("Resource_movement_1")
+choreography = &"ground_swing_l"
+slash = SubResource("Resource_slash_regular_a")
 
-[sub_resource type="Resource" id="Resource_clip_launcher"]
+[sub_resource type="Resource" id="Resource_clip_2"]
 script = ExtResource("1_clip")
-clip = &"Sword_Launcher"
-start_time = 0.3
-end_time = 0.7
-hitbox_open = 0.227
-hitbox_close = 0.644
-metadata/_custom_type_script = "uid://b0xd72invappo"
+clip = &"Sword_Dash"
+start_time = 0.2
+end_time = 0.8
+speed_bonus = 10.0
 
-[sub_resource type="Resource" id="Resource_pghew"]
-script = ExtResource("4_mmrfx")
-initial_speed = 10.0
-floor_bounce_times = 3
-metadata/_custom_type_script = "uid://cprdodv3kypq1"
+[sub_resource type="Resource" id="Resource_enemy_travel_2"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
 
-[sub_resource type="Resource" id="Resource_q7pyu"]
-script = ExtResource("4_82yne")
-enemy_push = SubResource("Resource_pghew")
-enemy_push_at = 0.0
-metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+[sub_resource type="Resource" id="Resource_player_travel_2"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
 
-[sub_resource type="Resource" id="Resource_m478f"]
-script = ExtResource("4_3gdsg")
+[sub_resource type="Resource" id="Resource_movement_2"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_player_travel_2")
+enemy_travel = SubResource("Resource_enemy_travel_2")
+enemy_push = SubResource("Resource_dash_push")
+enemy_push_at = 0.65
+
+[sub_resource type="Resource" id="Resource_stun_2"]
+script = ExtResource("6_stun")
 poise_damage = 100.0
-metadata/_custom_type_script = "uid://w0b3i18w442a"
+grounded = 0.7
+airborne = 0.5
+meter_gain_on_hit = 0.05
+damage = 5.0
 
-[sub_resource type="Resource" id="Resource_step_launcher"]
+[sub_resource type="Resource" id="Resource_step_2"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_launcher")
-stun = SubResource("Resource_m478f")
-movement = SubResource("Resource_q7pyu")
-choreography = &"launcher"
-metadata/_custom_type_script = "uid://b1755lpansqbo"
+clip = SubResource("Resource_clip_2")
+stun = SubResource("Resource_stun_2")
+movement = SubResource("Resource_movement_2")
+choreography = &"ground_swing_r"
+slash = SubResource("Resource_slash_mirrored")
+
+[sub_resource type="Resource" id="Resource_clip_3"]
+script = ExtResource("1_clip")
+clip = &"Sword_Regular_C"
+start_time = 0.12
+end_time = 0.97
+speed_bonus = 22.0
+
+[sub_resource type="Resource" id="Resource_enemy_travel_3"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_player_travel_3"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_movement_3"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_player_travel_3")
+enemy_travel = SubResource("Resource_enemy_travel_3")
+
+[sub_resource type="Resource" id="Resource_stun_3"]
+script = ExtResource("6_stun")
+poise_damage = 100.0
+grounded = 0.7
+airborne = 0.5
+meter_gain_on_hit = 0.05
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_step_3"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_3")
+stun = SubResource("Resource_stun_3")
+movement = SubResource("Resource_movement_3")
+slash = SubResource("Resource_slash_mirrored")
+
+[sub_resource type="Resource" id="Resource_clip_4"]
+script = ExtResource("1_clip")
+clip = &"Sword_Dash"
+end_time = 1.0
+speed_bonus = 17.0
+
+[sub_resource type="Resource" id="Resource_enemy_travel_4"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_player_travel_4"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_movement_4"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_player_travel_4")
+enemy_travel = SubResource("Resource_enemy_travel_4")
+enemy_push = SubResource("Resource_dash_push")
+enemy_push_at = 0.65
+
+[sub_resource type="Resource" id="Resource_stun_4"]
+script = ExtResource("6_stun")
+poise_damage = 100.0
+grounded = 0.7
+airborne = 0.5
+meter_gain_on_hit = 0.07
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_step_4"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_4")
+stun = SubResource("Resource_stun_4")
+movement = SubResource("Resource_movement_4")
+slash = SubResource("Resource_slash_mirrored")
 
 [resource]
 script = ExtResource("3_sequence")
-steps = Array[ExtResource("2_step")]([SubResource("Resource_step_dash"), SubResource("Resource_step_a"), SubResource("Resource_step_launcher")])
-step_time = 0.33
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_1"), SubResource("Resource_step_2"), SubResource("Resource_step_3"), SubResource("Resource_step_4")])
+step_time = 0.25
+chain_window = 0.45
 auto_chain = true
 metadata/_custom_type_script = "uid://b1oxel8llcohe"

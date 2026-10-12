@@ -46,9 +46,33 @@ Donde vive que cosa.
 
 El combo (`data/enemies/attacks/melee_ground_combo.tres`, un `AttackSequence`) es dato, no codigo:
 un `AttackStep` por golpe con su `AttackClip`, `damage_scale` y `stun` propios, igual que un combo
-de arma. El combo base de `GroundedEnemy` es `Sword_Dash` → `Sword_Regular_A` → `Sword_Launcher`; el
-launcher trae ademas un `AttackMovementProfile.enemy_push` (`PushSettings`) que lanza al player por
-el aire al conectar.
+de arma. *(2026-10-12)* El combo base de `GroundedEnemy` es una **copia del combo terrestre de la
+Espada** (`sword_ground_combo.tres`, rama principal, valores de Tutupa): `Sword_Regular_A` →
+`Sword_Dash` → `Sword_Regular_C` → `Sword_Dash`, con sus mismos clips, tiempos y Movers. Diferencias
+con el del player, todas a proposito:
+
+- `auto_chain = true`: el enemigo no aprieta botones; sin esto el runner espera un tap entre pasos.
+- Sin `wait_steps` (la rama por espera del giro es del player).
+- `poise_damage` 100 en los cuatro golpes: **todo golpe enemigo stunea al player** (reserva 6).
+  Duraciones las del player (0.7 s piso / 0.5 s aire).
+- Los dos `Sword_Dash` traen `enemy_push` (`PushSettings` por defecto, `enemy_push_at` 0.65): el
+  mismo empujon que el giro del player les mete a ellos, cobrado con `Player.push()`.
+- Cada paso trae su `AttackStep.slash` con la card `vfx_slash_blanco.tscn` (ver Efectos).
+
+El combo viejo (`Sword_Dash` → `Sword_Regular_A` → `Sword_Launcher`, con el launcher que lanzaba al
+player por el aire y un primer golpe a `speed_bonus` -90 que se sentia en camara lenta) se reemplazo
+entero.
+
+### Efectos del golpe enemigo
+
+`MeleeAttack` dibuja los mismos efectos que `WeaponBase` (grupo de exports "Efectos"):
+
+- **Slash card** al abrir la hoja: la del paso (`AttackStep.slash`, hoy la Blanca) o, si el paso no
+  trae, la que `vfx_tuning.slash_by_clip` le da a su animacion (por defecto `sword_tuning.tres`).
+  La prestada del player sale atenuada a `slash_opacity` (0.5); una propia conserva la `opacity` de
+  su escena. Ver [[Slash Card]].
+- **Impacto** al conectar: el `hit_vfx_scene` de `vfx_tuning`, sobre el golpeado, recortado contra
+  su cuerpo y hundido `hit_vfx_inset`, cruzado perpendicular a la card como en el player.
 
 **Arma e hitbox reparentados al hueso real**, mismo patron que el player: `EnemyAnimationController`
 reparenta (no copia) los nodos `BladeMesh`/`BladeHitbox` del grupo `hand_attachment_payload` a un

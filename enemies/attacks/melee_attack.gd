@@ -45,6 +45,16 @@ signal parry_window_changed(open: bool)
 ## Metros extra que se extiende la mano durante las estocadas 3 y 4.
 @export var thrust_reach := 0.8
 
+@export_group("Efectos")
+## Arma de la que el enemigo toma sus efectos: la slash card de cada animacion (`slash_by_clip`) y
+## el impacto al conectar (`hit_vfx_*`). Por defecto la Espada del Player: el enemigo pega con su
+## mismo combo terrestre, asi que dibuja los mismos cortes. Vacio = sin efectos.
+@export var vfx_tuning: WeaponTuning = preload("res://data/weapons/sword/sword_tuning.tres")
+## Opacidad de la slash card que el enemigo toma prestada del Player (`slash_by_clip`), mas baja
+## para que su corte se lea como amenaza sin tapar la pelea. Un paso con su propia carta
+## (`AttackStep.slash`) conserva la opacidad que trae esa escena.
+@export_range(0.0, 1.0, 0.01) var slash_opacity := 0.5
+
 ## Delegar en `is_chain_playing()` (AttackGlue) evita un bool propio que se pueda desincronizar
 ## del runner: GroundedEnemy lo lee por duck typing (`attack.get("is_attacking")`).
 var is_attacking: bool:
@@ -68,6 +78,13 @@ var _thrust_from := Quaternion.IDENTITY
 var _current_sequence: AttackSequence
 ## Invalida la corutina de tracking de `is_in_swing`/parry de un paso anterior si uno nuevo arranca.
 var _step_track_id := 0
+## Ultimo clip de ataque que arranco: de su nombre sale la slash card del swing. Se consume al abrir
+## la ventana, asi una ventana sin clip nuevo no repite el arco anterior.
+var _last_clip: AttackClip
+## Carta propia del paso en curso (`AttackStep.slash`); pisa la que el arma le da a su animacion.
+var _pending_slash: SlashPlacement
+## Arco de slash del swing en curso: el impacto se cruza perpendicular a el, como en el Player.
+var _slash_arc: Node3D
 
 @onready var _hand: Node3D = $Hand
 @onready var _pivot: Node3D = $Hand/Pivot
@@ -85,6 +102,8 @@ func setup(body: EnemyBase) -> void:
 	_blade_hitbox.stun = stun
 	_blade_hitbox.can_be_parried = false
 	_blade_hitbox.landed.connect(register_step_hit.unbind(1))
+	_blade_hitbox.landed.connect(_spawn_hit_vfx.unbind(1))
+	visual_clip_started.connect(func(clip: AttackClip) -> void: _last_clip = clip)
 	parry_window_changed.connect(body.set_parry_telegraph)
 	# Nada corre `_can_continue()` por fuera de la secuencia (a diferencia del `_run_combo` viejo,
 	# que lo chequeaba el mismo cada frame): un stun o la muerte a mitad de combo cancelan la
@@ -231,6 +250,83 @@ func _begin_option_lunge(option: EnemyMeleeAttackOption) -> void:
 	if _owner.has_method("begin_attack_lunge"):
 		_owner.call("begin_attack_lunge", _target.global_position, option.lunge_max_distance,
 				option.lunge_stop_distance, option.lunge_duration)
+
+# ---- Efectos: los mismos del Player (WeaponBase), con la carta mas tenue ----
+
+## Un paso con `slash` propio lo deja anotado para su swing, como WeaponBase.
+func begin_sequence_step_damage_window(step: AttackStep, duration: float,
+		runs_profile_hooks: bool, clip: AttackClip) -> void:
+	_pending_slash = step.slash
+	super.begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)
+
+## Al abrir la hoja sale la slash card del paso, o si no trae, la de su animacion en el arma, igual
+## que en el Player (WeaponBase._begin_swing_slash): barre lo que el clip tiene abierto el hitbox.
+func _on_damage_window_opened() -> void:
+	var clip := _last_clip
+	var own := _pending_slash
+	_last_clip = null
+	_pending_slash = null
+	_slash_arc = null
+	if clip == null or _owner == null:
+		return
+	var placement := own
+	if placement == null and vfx_tuning != null:
+		placement = vfx_tuning.slash_by_clip.get(clip.clip) as SlashPlacement
+	if placement == null or placement.scene == null:
+		return
+	var window := clip.open_seconds(clip.duration) if clip.duration > 0.0 else 0.0
+	_slash_arc = _spawn_slash(placement, window, clip.play_backwards, own == null)
+
+## Mismo armado que WeaponBase._spawn_slash, contra el cuerpo del enemigo en vez del Player.
+## `borrowed` = la carta es la del Player: se atenua con `slash_opacity`.
+func _spawn_slash(placement: SlashPlacement, window_time: float, flip: bool,
+		borrowed: bool) -> Node3D:
+	var arc := placement.scene.instantiate() as Node3D
+	if arc == null:
+		return null
+	if "sweep_time" in arc and window_time > 0.0:
+		arc.set("sweep_time", window_time * placement.sweep_scale)
+	if borrowed and "opacity" in arc:
+		arc.set("opacity", slash_opacity)
+	var local := Transform3D(Basis.from_euler(placement.rotation_degrees * (PI / 180.0)),
+			placement.offset)
+	local = local.scaled_local(Vector3(-1.0 if placement.mirror != flip else 1.0, 1.0, 1.0) \
+			* placement.scale)
+	if placement.follow_player:
+		_owner.add_child(arc)
+		arc.transform = local
+	else:
+		_owner.get_parent().add_child(arc)
+		arc.global_transform = _owner.global_transform * local
+	return arc
+
+## El impacto que pinta el Player al conectar, ahora sobre quien recibe el golpe del enemigo. Nace
+## donde toco la hoja recortado contra lo que se ve del cuerpo, hundido `hit_vfx_inset` hacia su
+## centro, y cuelga del golpeado para viajar con el si sale empujado.
+func _spawn_hit_vfx(hurtbox: Hurtbox) -> void:
+	if vfx_tuning == null or vfx_tuning.hit_vfx_scene == null or hurtbox == null:
+		return
+	var host := hurtbox.owner_node as Node3D
+	if host == null:
+		return
+	var bounds := VfxInjector.visible_bounds(host, hurtbox.global_position)
+	var center := bounds.get_center()
+	for child in hurtbox.get_children():
+		var shape := child as CollisionShape3D
+		if shape != null and not shape.disabled:
+			center = shape.global_position
+			break
+	var contact := VfxInjector.clamp_to_bounds(_blade_hitbox.global_position, bounds)
+	var point := contact.lerp(center, clampf(vfx_tuning.hit_vfx_inset, 0.0, 1.0))
+	VfxInjector.spawn_impact(vfx_tuning.hit_vfx_scene, host, point, vfx_tuning.hit_vfx_scale,
+			false, Color.WHITE, Color.WHITE, 1.0, _hit_vfx_aim())
+
+## Con el arco vivo el impacto se cruza perpendicular a la carta (su Y local), como en el Player;
+## sin arco, hacia donde encara el enemigo.
+func _hit_vfx_aim() -> Vector3:
+	if is_instance_valid(_slash_arc):
+		return _slash_arc.global_basis.y.normalized()
+	return -_owner.global_basis.z if _owner != null else Vector3.ZERO
 
 # ---- Ganchos que AttackGlue/AttackSequenceRunner piden overrideados ----
 

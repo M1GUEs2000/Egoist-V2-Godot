@@ -44,7 +44,7 @@ UAL2 aporta combate, reacciones y recuperacion; UAL1 completa locomocion, esquiv
 | Huida | `FLEE` | `Sprint` | UAL1 |
 | Esquive | `EVADE` | `Roll` | UAL1 |
 | Defensa | `DEFEND` | `Sword_Block` | UAL2 |
-| Ataque melee | Cada paso del combo (`AttackSequence` del `MeleeAttack`) | Un `AttackClipPlayer` propio reproduce el clip real de ese paso — mismo mecanismo que el player, ver [[Armas]] > Los combos tambien son datos. Combo base de `GroundedEnemy`: `Sword_Dash` → `Sword_Regular_A` → `Sword_Launcher` | UAL2 + `animaciones/Sword_LauncherV1.glb` |
+| Ataque melee | Cada paso del combo (`AttackSequence` del `MeleeAttack`) | Un `AttackClipPlayer` propio reproduce el clip real de ese paso — mismo mecanismo que el player, ver [[Armas]] > Los combos tambien son datos. Combo base de `GroundedEnemy`: `Sword_Regular_A` → `Sword_Dash` → `Sword_Regular_C` → `Sword_Dash` (copia del combo terrestre del player, ver [[Ataques Enemigos]]) | UAL2 |
 | Primer ataque reactivo | Windup activo (`MeleeAttack.is_in_opening_windup`) | Se muestra la pose inicial del primer clip del combo y se congela a los 0.10 s hasta que el windup termine | UAL2 |
 | Dano sin romper poise | `Health.damaged`, pero sigue estable o armado | Sin animacion; solo feedback de impacto | - |
 | Stun en suelo | Entra o se extiende `STUNNED` en suelo | `Zombie_Scratch`, de 0.00 a 0.40 s; sostiene la pose final hasta terminar el stun | UAL2 |

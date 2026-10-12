@@ -237,7 +237,8 @@ El camino difiere por familia de ataque:
 
 - **Melee** (`MeleeAttack`, sobre `AttackGlue`): pega via `Hitbox`/`Hurtbox` como cualquier arma. El
   stun sale del contrato generico `Player.on_hurtbox_hit` (modo `STILL`, ver mas abajo). El empujon
-  extra de un golpe puntual (el launcher del combo) es un `AttackMovementProfile.enemy_push` que se
+  extra de un golpe puntual (los dos `Sword_Dash` del combo, ver [[Ataques Enemigos]]; todo golpe
+  del combo trae `poise_damage` 100, asi que siempre stunea) es un `AttackMovementProfile.enemy_push` que se
   cobra con `Player.push()` — el mismo contrato que ya usaba `EnemyBase.push()` del lado enemigo — y
   exige `is_stunned() == true`: por eso el stun de `on_hurtbox_hit` tiene que correr primero (y
   corre, porque `Hurtbox.receive_hit` aplica dano+stun ANTES de emitir `landed`, que es lo que arma

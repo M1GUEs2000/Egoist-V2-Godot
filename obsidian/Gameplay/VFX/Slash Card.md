@@ -18,8 +18,8 @@ la [[Espada]] cuya animacion tiene card asignada. Subnota de [[VFX]]. Es el inte
 
 | Pieza | Archivo |
 |---|---|
-| Geometria | `assets/vfx/SlashBasico.glb` (coleccion SlashBasico de `tools/art_sources/slash_vfx_anatomy.blend`) · variantes `SlashCirculo.glb` y `SlashRecto.glb`, ver abajo |
-| Nodo | `visual/vfx_slash_arc.gd` (`VfxSlashArc`) · escenas `visual/vfx_slash_{basico,circulo,recto}.tscn` |
+| Geometria | `assets/vfx/SlashBasico.glb` (coleccion SlashBasico de `tools/art_sources/slash_vfx_anatomy.blend`) · variantes `SlashCirculo.glb`, `SlashRecto.glb` y `SlashBlanco.glb`, ver abajo |
+| Nodo | `visual/vfx_slash_arc.gd` (`VfxSlashArc`) · escenas `visual/vfx_slash_{basico,circulo,recto,blanco}.tscn` |
 | Shader | `visual/vfx_slash_arc.gdshader` (port del grupo `SlashMask` de Blender) |
 | Capas | `visual/vfx_slash_basico_{wind,base,highlight,specks}.tres` (las variantes solo traen Base propia) |
 | Ubicacion por golpe | `SlashPlacement` (`data/slash_placement.gd`) |
@@ -69,6 +69,13 @@ la card va en el paso y no en la tabla:
 | Adelante + X en piso (`sword_tap_forward_x_ground.tres`) | Los dos giros (`Sword_Regular_C`) | `vfx_slash_circulo.tscn`, `mirror` como la vuelta | `Sword_Regular_C` tambien es la vuelta del combo terrestre y del aereo, que conservan su media luna. |
 | X + Salto (`sword_x_jump.tres`) | Subida (`Sword_Launcher`) y bajada (`Sword_Launcher` al reves) | `vfx_slash_recto.tscn`, de pie en el plano del swing | `Sword_Launcher` lo comparten media docena de gestos con el arco vertical de la tabla. |
 
+### En los enemigos
+
+`MeleeAttack` dibuja la card con el mismo armado que `WeaponBase._spawn_slash`, contra el cuerpo del
+enemigo: primero `AttackStep.slash`, si no la de `vfx_tuning.slash_by_clip`. `VfxSlashArc.opacity`
+(alpha real del tinte en el shader) deja que su card sea translucida; la del player sigue en 1. Ver
+[[Ataques Enemigos]] > Efectos del golpe enemigo.
+
 > [!note] Si un dia la vuelta TODA debe ser circulo
 > Es mover la entrada `Sword_Regular_C` de `slash_by_clip` a la escena del circulo y sacar el
 > `slash` de los pasos. Hoy no: Tutupa lo pidio para el gesto.
@@ -84,6 +91,7 @@ propias, para no tocar la de las otras.
 | Basico | `Scene` | Media luna de 300° | — |
 | Circulo | `SlashCirculo` | El mismo arco estirado a 360° | Base con `length_` 1.0 y `taper` 0.35: con los valores del basico la cola se apagaba y dejaba un hueco, y no se leia como circulo cerrado. |
 | Recto | `SlashRecto` | Franja de ~4.5 × 1.8 m (escala 1), casi recta, con la cola curvada hacia el lado concavo | La misma Base que el circulo. Sin girar queda acostada y barre de atras (+Z) hacia el frente (-Z); el lado convexo (filo + viento) es +X. |
+| Blanco | `SlashBlanco` | Arco eliptico de 220° (radio 1.6 m, eje menor al 75%, se cierra un 5% en espiral) y banda angosta (~0.6 m): envuelve al cuerpo en vez de llenar el disco | Blanco y translucido: `opacity` 0.6 en la escena (alpha real, no dither) y Base propia blanca (`vfx_slash_blanco_base.tres`, forma del circulo, `strength` 1). Es la **card de los enemigos**: la llevan los cuatro pasos de `melee_ground_combo.tres` (giro y `mirror` copiados de la tabla del player por animacion). |
 
 > [!important] La curva y el ancho del Recto estan en la MALLA
 > Cuanto se dobla la cola y la proporcion ancho/largo no son uniforms: cambiarlos es regenerar la
