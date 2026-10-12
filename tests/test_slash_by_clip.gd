@@ -53,7 +53,8 @@ func test_x_jump_slash_follows_the_rise() -> void:
 
 ## El glb nuevo tiene que traer las cuatro capas con el nombre que VfxSlashArc busca por sufijo.
 func test_new_arcs_bind_four_layers() -> void:
-	for path: String in ["res://visual/vfx_slash_recto.tscn", "res://visual/vfx_slash_circulo.tscn"]:
+	for path: String in ["res://visual/vfx_slash_recto.tscn", "res://visual/vfx_slash_circulo.tscn",
+			"res://visual/vfx_slash_blanco.tscn"]:
 		var scene := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP) as PackedScene
 		assert_true(scene != null, "carga %s" % path)
 		if scene == null:

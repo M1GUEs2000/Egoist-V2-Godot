@@ -125,5 +125,7 @@ void fragment() {
 	}
 	float bright = (1.0 - head_boost) + clamp(age, 0.0, 1.0) * head_boost;
 	ALBEDO = color.rgb * tint_color.rgb * bright * strength * brightness;
-	ALPHA = 1.0;
+	// El alpha del tinte es la opacidad de la carta entera (VfxSlashArc.opacity): 1 = opaca, como
+	// la del Player; el enemigo la baja para que su corte se lea como amenaza y no tape el combate.
+	ALPHA = tint_color.a;
 }

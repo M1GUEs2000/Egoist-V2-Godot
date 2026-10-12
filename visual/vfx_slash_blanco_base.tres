@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://visual/vfx_slash_arc.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/length_ = 1.0
+shader_parameter/taper = 0.35
+shader_parameter/edge = 0.25
+shader_parameter/inner_soft = 2.0
+shader_parameter/outer_soft = 6.0
+shader_parameter/circle = 0.0
+shader_parameter/head_taper = 0.1
+shader_parameter/head_boost = 0.4
+shader_parameter/noise_amount = 0.35
+shader_parameter/noise_stretch = 6.0
+shader_parameter/progress_offset = 0.0
+shader_parameter/erode_offset = 0.0
+shader_parameter/color = Color(1, 1, 1, 1)
+shader_parameter/strength = 1.0
+shader_parameter/dither_pixel_size = 3.0

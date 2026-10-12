@@ -49,6 +49,12 @@ const IGNORED_PREFIX := "Impact"
 	set(v):
 		brightness = v
 		_apply_look()
+## Opacidad de la carta entera (0 invisible, 1 opaca). La del Player sale en 1; el golpe de un
+## enemigo la baja (MeleeAttack.slash_opacity).
+@export_range(0.0, 1.0, 0.01) var opacity := 1.0:
+	set(v):
+		opacity = v
+		_apply_look()
 
 @export_group("Capas")
 @export var wind_material: ShaderMaterial
@@ -125,5 +131,6 @@ func _set_time(progress: float, erode: float) -> void:
 
 func _apply_look() -> void:
 	for mesh in _meshes:
-		mesh.set_instance_shader_parameter(&"tint_color", tint_color)
+		mesh.set_instance_shader_parameter(&"tint_color",
+				Color(tint_color, tint_color.a * opacity))
 		mesh.set_instance_shader_parameter(&"brightness", brightness)
