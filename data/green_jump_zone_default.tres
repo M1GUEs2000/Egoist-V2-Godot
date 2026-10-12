@@ -6,3 +6,7 @@
 script = ExtResource("1_tuning")
 jump_angle_deg = 25.0
 trigger_cooldown = 0.2
+search_end_width = 30.0
+search_end_height = 30.0
+show_frustum_in_game = true
+tether_max_length = 15.0

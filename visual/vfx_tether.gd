@@ -228,7 +228,10 @@ func _tangent_at(points: PackedVector3Array, i: int, last: int) -> Vector3:
 	return (points[i + 1] - points[i - 1]).normalized()
 
 func _camera_position(fallback: Vector3) -> Vector3:
-	var camera := get_viewport().get_camera_3d()
+	var vp := get_viewport()
+	if vp == null:
+		return fallback + Vector3.UP * 10.0
+	var camera := vp.get_camera_3d()
 	if camera == null:
 		return fallback + Vector3.UP * 10.0
 	return camera.global_position
