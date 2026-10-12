@@ -426,12 +426,13 @@ solo expone `grabbed_ledge()` y `ledge_shimmy_velocity()`; todo lo visual vive e
 
 El circulo usa `visual/ledge_lock_marker.gdshader`: base ancha + highlight pulsante en un solo quad
 billboard, `blend_mix`, sin samplers ni luces. Durante la cuerda se reutiliza `VfxTether.configure_arm`
-con `World.COLOR_ARM_INTERACT`; no hay un efecto paralelo. La cinta sale del muñon del brazo y el
-antebrazo viaja en su punta (ver [[Brazo#Como se ve: muñon, antebrazo y cuerda]]).
+(la cuerda del Brazo, linea brillante + trenza); no hay un efecto paralelo. La cinta sale del muñon del
+brazo y el antebrazo viaja en su punta (ver [[Brazo#Como se ve: muñon, antebrazo y cuerda]]). Al
+conectar con el filo sale la estrella del agarre.
 
-La cinta dibuja lo que te sostiene, asi que **se apaga al agarrarse del filo**: ahi tenes las manos
-en el borde y no colgas de ninguna cuerda, y el antebrazo vuelve al muñon. Reaparece si el dash te
-devuelve a la cuerda.
+**Colgado del filo la cinta sigue**: el puño del Brazo queda clavado en el borde mientras colgas o
+subis, y recien vuelve al muñon al soltarte o al terminar de subir. *(Hasta 2026-10-12 se apagaba al
+agarrarse y el antebrazo volvia: la mano se veia irse del filo.)*
 
 Y se dibuja por el **recorrido real**: `VfxTether.update_tether_path` muestrea cada tramo por
 separado y los concatena, de modo que la cinta dobla en la esquina en vez de cruzar por dentro del

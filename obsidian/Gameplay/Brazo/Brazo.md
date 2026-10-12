@@ -47,21 +47,34 @@ fucsia (`VfxTether`) —[[Ledge Grab|filos]], columpio desde wall slide e
 [[brazo-interactuables|interactuables]]— lo dibuja igual, desde `PlayerArmGrab._draw_tether`:
 
 - **El antebrazo es la punta.** `PlayerArmForearm` (`player/player_arm_forearm.gd`, nodo `%ArmForearm`)
-  pone el puño donde esta la punta de la cuerda, apuntando al objetivo; la cinta termina en su corte.
-  Con la punta mas cerca que el largo del antebrazo (`fist_reach`, 0.213 m) el corte se queda en el
-  muñon y el puño asoma por delante.
+  pone los nudillos **exactamente** en la punta de la cuerda, con el antebrazo atras sobre el ultimo
+  tramo; la cinta termina en su corte. No se proyecta desde el muñon: con la cuerda ondulada de la
+  correa el ultimo tramo no apunta al muñon y la proyeccion dejaba el puño pasado del filo. Con la
+  punta mas cerca que el largo del antebrazo (`fist_reach`) el corte se queda en el muñon.
 - **La cuerda nace del muñon**, en el corte del codo (`split_point`), no del torso.
 - **El muñon apunta al hilo.** Cuelga de `ArmShoulder`, un pivote en la base del brazo que gira para
   que el muñon mire al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre. Con la
   cuerda en vuelo mira al objetivo real. El giro se calcula siempre desde la pose de reposo.
-- **Vuelve como latigo.** Al apagarse la cuerda (soltar, agarrarse al filo, terminar un prisma,
+- **Colgado del filo el puño sigue en el borde.** La cuerda se dibuja tambien en `LEDGE_HOLD` y
+  `LEDGE_CLIMB`: el puño queda clavado donde agarro y recien vuelve al soltarte o al terminar de subir.
+- **Vuelve como latigo.** Al apagarse la cuerda (soltar, terminar de subir un filo, terminar un prisma,
   stun) el antebrazo no se teletransporta: recoge la cuerda con la velocidad y aceleracion de ida
   (`ledge_reach_speed` / `ledge_reach_acceleration`) por `retract_speed_scale`, el muñon lo sigue y la
   cinta serpentea con una amplitud que se achica con lo que queda por recoger. Una cuerda nueva corta
   la vuelta en curso.
-- **Encaja con un estallido**: el mismo `traversal_bounce_vfx` del wall bounce, recoloreado al fucsia
-  del Brazo (`World.COLOR_ARM_INTERACT`) y orientado hacia donde venia el antebrazo (senal
-  `PlayerArmForearm.retracted`).
+- **Sale y encaja con un estallido**: lenguas en anillo + chispas + estrella (`VfxBrazoBurst`,
+  `visual/vfx_brazo_salida.tscn`, autorado en Blender). Sale en el muñon al lanzar la cuerda y cuando
+  el antebrazo encaja de vuelta (senal `PlayerArmForearm.retracted`). El de la vuelta **cuelga del
+  Player**, asi te acompaña en vez de quedar flotando donde encajo.
+- **Agarra con una estrella**: cuando el puño llega a algo que no es un enemigo —un filo, un punto de
+  agarre, un tubo, el punto del tap o un objeto que se usa— sale la estrella sola
+  (`visual/vfx_brazo_agarre.tscn`). El zarpazo en X queda **solo** para el golpe a un enemigo
+  (`PlayerArm._spawn_reach_vfx_at` vs `_spawn_hit_vfx_at`).
+- **La cuerda es una linea brillante con un contorno trenzado.** `VfxTether.configure_arm` cambia la
+  cinta del Brazo a `visual/vfx_arm_rope.gdshader`: linea fucsia saturada en el centro y tres hebras
+  rojas finas que la envuelven, tramadas con dither Bayer de 0 en el medio a 80 % en las puntas. Los
+  bloques de traversal siguen con `vfx_tether.gdshader`. Grosores en el material (`core_half`,
+  `braid_radius`, `strand_half`).
 
 > [!important] Es solo visual
 > Alcance, linea de vista, vuelo y distancias se siguen midiendo desde el torso
@@ -77,9 +90,21 @@ Knobs de la vuelta (`ArmTuning`, grupo "Vuelta del antebrazo"):
 | `retract_wave_speed` | 17 | Velocidad de la onda, rad/s: alta = tiron seco |
 | `retract_segments` | 9 | Tramos de la cinta durante la vuelta |
 | `retract_snap_vfx_scale` | 0.6 | Tamaño del estallido al encajar |
-| `retract_snap_vfx_brightness` | 5.0 | Brillo del estallido |
+| `retract_snap_vfx_brightness` | 5.0 | Brillo del estallido (calibrado para el estallido viejo; bajarlo si quema en blanco) |
 
-*(2026-09-29, pendiente de aprobar jugando)*
+Knobs del look (`ArmTuning`):
+
+| Knob | Valor | Que hace |
+|---|---|---|
+| `grab_tether_core_color` | (1, 0, 0.45) | Linea brillante de la cuerda |
+| `grab_tether_braid_color` | (1, 0.02, 0.06) | Trenza que la envuelve |
+| `burst_vfx_scene` | `vfx_brazo_salida.tscn` | Estallido de salida y vuelta. Vacio = la vuelta cae al `traversal_bounce_vfx` |
+| `burst_core_color` / `burst_edge_color` | (1, 0.3, 0.62) / (0.93, 0, 0.35) | Colores del estallido y de la estrella |
+| `reach_burst_scale` / `reach_burst_brightness` | 0.5 / 1.0 | Estallido al lanzar la cuerda |
+| `grab_star_vfx_scene` | `vfx_brazo_agarre.tscn` | Estrella del agarre. Vacio = cae al zarpazo |
+| `grab_star_scale` / `grab_star_brightness` | 1.6 / 3.0 | Tamaño y brillo de la estrella |
+
+*(vuelta 2026-09-29; look nuevo, estallidos y estrella 2026-10-12, aprobados por Tutupa jugando)*
 
 ## Decisiones abiertas
 

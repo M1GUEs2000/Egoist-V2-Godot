@@ -54,9 +54,11 @@ arma porque debe seguir el hueso durante toda la carga.
 | Armas ([[Sweet Spots]]) | `WeaponTuning.sweet_spot_vfx_scene` · `sweet_spot_vfx_scale` · `sweet_spot_vfx_offset` | Al soltar dentro de la ventana: `VfxSweetSpotActivate` confirma el acierto. |
 | proyectil (onda de corte) | `Projectile.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al atravesar un cuerpo con `pierce = true`. Cada objetivo recibe su propio impacto usando el mismo `VfxSwordImpact`; `aim` sale de `_velocity` del proyectil. Ver abajo. |
 | [[Brazo]] | `ArmTuning.vfx_scene` | Aura permanente colgada de un `BoneAttachment3D`. Tambien es el impacto **si** no hay zarpazo. |
-| [[Brazo]] | `ArmTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe (`PlayerArm._spawn_impact_vfx`). El zarpazo en X, ver abajo. |
+| [[Brazo]] | `ArmTuning.hit_vfx_scene` · `hit_vfx_scale` · `hit_vfx_inset` | Al conectar un golpe **a un enemigo** (`PlayerArm._spawn_impact_vfx`). El zarpazo en X, ver abajo. |
+| [[Brazo]] | `ArmTuning.burst_vfx_scene` · `reach_burst_*` · `retract_snap_vfx_*` · `burst_*_color` | Estallido `VfxBrazoBurst` en el muñon: al lanzar la cuerda y al encajar el antebrazo (el de la vuelta cuelga del Player). Ver [[#VfxBrazoBurst: estallidos del Brazo]]. |
+| [[Brazo]] | `ArmTuning.grab_star_vfx_scene` · `grab_star_scale` · `grab_star_brightness` | La estrella del agarre: el puño llega a un filo, punto de agarre, tubo, punto del tap u objeto (`PlayerArm._spawn_reach_vfx_at`, `PlayerArmGrab.spawn_grab_star`). |
 | [[Brazo]] | `ArmTuning.ready_vfx_*` | Al marcar un [[brazo-interactuables\|interactuable]]: el MISMO `VfxSweetSpotActivate`, recoloreado a fucsia (objeto) y morado (hombro). Unico efecto que sale por `spawn_impact_recolored` — ver [[brazo-interactuables#El aviso de "desde ahora podes"\|el aviso del Brazo]]. |
-| [[Ledge Grab]] | `ArmTuning.ledge_marker_*` + `grab_tether_*` | Circulo billboard procedural al adquirir el borde; durante el agarre extiende el mismo `VfxTether` fucsia entre borde y torso. |
+| [[Ledge Grab]] | `ArmTuning.ledge_marker_*` + `grab_tether_*` | Circulo billboard procedural al adquirir el borde; durante el agarre extiende la cuerda del Brazo (`VfxTether` con `vfx_arm_rope.gdshader`: linea + trenza con dither) entre borde y muñon. |
 | [[Areas]] | `CheckpointTuning.activate_vfx_*` | Al activar un checkpoint invisible: el MISMO `VfxSweetSpotActivate`, recoloreado a azul oscuro. Confirma el nuevo respawn sin decidir gameplay. |
 | [[Enemigos]] | nodo `PushSmoke` en la escena | Mientras dura el push (ver [[Humo del Push]]). No sale por `VfxInjector` ni se declara en un tuning: esta cableado en `grounded_enemy.tscn`. |
 | Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Al deslizarse en pared, y al correr por el suelo — pero **continuo solo con sprint**: sin sprint es una ráfaga de arranque (`run_dust_burst_duration`, ver [[Sprint]]). Tampoco salen por `VfxInjector`: son emisores cableados en `player.tscn`, y su look vive entero ahí (nadie los tinta en runtime). |
@@ -75,6 +77,7 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | [[Humo Dither]] | Columna de humo de ambiente: cards billboard opacas que se deshacen por dither Bayer al subir. Dos versiones: `vfx_smoke_dither.tscn` (particulas) y `SmokeColumn` (`vfx_smoke_column.tscn`, MultiMesh animada en shader, con LOD). No es one-shot ni sale por `VfxInjector`. |
 | `VfxHitLinea` | Impacto actual de la [[Espada]] (`visual/vfx_hit_linea.tscn`, `hit_vfx_scale` 2): linea roja con chispas y destellos, autorada en Blender (`assets/vfx/HitLinea.glb`). La linea se acuesta sobre el eje que le da `aim` y su plano mira a la camara. Con una [[Slash Card]] viva se cruza **perpendicular** a ella. |
 | `VfxSwordImpact` | Impacto anterior de la [[Espada]] (`visual/vfx_sword_impact.tscn`), reemplazado por `VfxHitLinea` el 2026-10-08; lo sigue usando la onda de corte: tajo recto (`vfx_slash_impact.gdshader`, SDF procedural) + flash chico + motas disparadas en la tangente. Disenado para leer CORTE; vive en el enemigo y lo apunta la hoja, ver abajo. |
+| `VfxBrazoBurst` | Estallidos del [[Brazo]] autorados en Blender (`visual/vfx_brazo_burst.gd`): `vfx_brazo_salida.tscn` (lenguas + chispas + estrella) y `vfx_brazo_agarre.tscn` (solo la estrella). Mismo shader que `VfxHitLinea`; colores reemplazables por `apply_look`. Ver abajo. |
 | `VfxArmImpact` | Zarpazo del [[Brazo]] (`visual/vfx_arm_impact.tscn`): el **mismo** script y el mismo shader que el tajo de la Espada, con dos capas cruzadas en X y en morado/azul. Ver abajo. |
 | `VfxMaceImpact` | Impacto propio del [[Mazo]] (`visual/vfx_mace_impact.tscn`): flash con punch de escala + anillo de choque aplastado (`vfx_impact_ring.gdshader`, SDF procedural sin textura) + escombros con gravedad. Disenado para leer PESO; curvas y colores tuneables en el inspector. |
 | `VfxClash` | Estallido de CHOQUE del parry y del push (`visual/vfx_clash.tscn`). Aro hueco + cruces que lo atraviesan. Unico efecto que va en **mezcla** y no en aditivo, ver abajo. |
@@ -185,6 +188,32 @@ separa es el `roll` de su material.
 > a la camara y el billboard cilindrico se queda sin plano (cae al degenerado). Con el lateral, la X
 > queda de frente. Es la unica libertad que se toma respecto al tajo de la Espada, que si tiene una
 > tangente de swing de verdad.
+
+## VfxBrazoBurst: estallidos del Brazo
+
+Misma division que `VfxHitLinea`: **Blender pone la geometria y el timing, Godot la forma y el
+color.** Las escenas `BrazoSalida` y `BrazoAgarre` de `tools/art_sources/slash_vfx_anatomy.blend` se
+exportan a `assets/vfx/BrazoSalida.glb` / `BrazoAgarre.glb` (una sola animacion,
+`ACTIVE_ACTIONS`). El `.import` de cada glb mapea sus materiales por nombre a
+`visual/vfx_brazo_{lengua,chispa,destello}.tres`, todos sobre `vfx_hit_linea.gdshader`. Los colores
+son `instance uniform` (`tint_color`, `fringe_color`, `brightness`): el mismo efecto sirve en
+cualquier color, y por eso sale por `spawn_impact_recolored`.
+
+- **De frente a la camara cada frame.** El import glTF (Z-arriba → Y-arriba) acuesta el efecto en XZ;
+  `_face_camera` lo levanta con un giro fijo de 90° y le copia la basis de la camara.
+- **El borrado de las lenguas** (propiedad `fade` animada en Blender) no viaja en glTF: lo reproduce el
+  script con `tongue_fade_from/to` y `tongue_stagger`.
+- **Radial y redondo.** Las lenguas llegan igual de lejos para los cuatro lados (~2 m a escala 1).
+
+> [!warning] Escala 0 en Blender rompe la rotacion exportada
+> Una clave de escala en **0** (el "crece desde nada") deja la matriz degenerada y el exportador glTF
+> saca mal la rotacion: cada lengua llegaba girada a otro angulo y el estallido se veia aplastado. Las
+> claves van a **0.001**. Ademas el empty raiz de cada escena esta inclinado para su camara de
+> Blender: se exporta con su transform en identidad y se restaura despues.
+
+`tests/test_vfx_brazo_burst.gd` vigila capas y materiales, la animacion unica, el plano XZ del glb,
+que el estallido sea redondo y centrado, el color reemplazable, el shader de la cuerda y que
+`ArmTuning` apunte a las dos escenas.
 
 ## La onda de corte es la excepcion a "ningun VFX abre hitboxes"
 
