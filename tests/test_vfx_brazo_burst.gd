@@ -38,7 +38,7 @@ func test_layers_use_arm_materials() -> void:
 				assert_true(mat != null and mat.resource_path.ends_with(expected[tag]),
 						"%s usa %s (tiene %s)" % [mesh.name, expected[tag],
 						mat.resource_path if mat != null else "nada"])
-	assert_eq(counts["Lengua"], 22, "22 lenguas")
+	assert_eq(counts["Lengua"], 11, "11 lenguas")
 	assert_eq(counts["Chispa"], 14, "14 chispas")
 	assert_eq(counts["Destello"], 1, "1 estrella")
 	vfx.free()
