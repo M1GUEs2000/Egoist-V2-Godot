@@ -332,8 +332,12 @@ func return_to_spawn() -> void:
 
 ## Cambia el respawn de esta instancia. Lo llama Checkpoint al activarse; el teletransporte real
 ## sigue viviendo en return_to_spawn() para que el checkpoint no conozca los modulos del Player.
+##
+## Del punto solo se toman la posicion y el giro, nunca la escala: un checkpoint colgado de algo
+## escalado (una RespawnZone estirada en el editor, por ejemplo) estiraba al Player al respawnear —
+## se veia todo mas ancho y Jolt rechazaba la escala no uniforme de todos sus cuerpos.
 func set_respawn_transform(next_spawn: Transform3D) -> void:
-	_spawn_transform = next_spawn
+	_spawn_transform = Transform3D(next_spawn.basis.orthonormalized(), next_spawn.origin)
 
 ## Piso de depuracion para greybox: una caja simple, sin escena propia, con la cara de arriba
 ## a la altura de los pies. ponytail: cheat de sesion de prueba, no un sistema de gameplay.
