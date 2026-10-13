@@ -5,12 +5,18 @@ shader_type sky;
 // Existe porque PanoramaSkyMaterial no sabe mezclar: tiene una sola textura, asi que con el vira el
 // cielo solo podria cambiar de golpe. Y el cielo NO puede usar el barrido por posicion como el
 // cesped o los arboles: se dibuja al infinito, no tiene una posicion contra la que medir el frente.
-// Por eso lee `world_blend`, el numero global que publica WorldVisual y que viaja de 0 a 1 en el
-// mismo tiempo que la onda tarda en barrer la geometria: el fondo y el piso terminan juntos.
+// Por eso lee el viraje de WorldVisual, que viaja de 0 a 1 en el mismo tiempo que la onda tarda en
+// barrer la geometria: el fondo y el piso terminan juntos.
 //
-// Sin un nodo WorldVisual en la escena el global queda en 0 y esto dibuja el panorama vivo, que es
-// exactamente lo que hacia el PanoramaSkyMaterial que habia antes.
-global uniform float world_blend;
+// NO lee el global `world_blend` sino este uniform PROPIO, que WorldVisual escribe en el material.
+// Con el global el cielo visible cambiaba pero la NIEBLA no: con `fog_aerial_perspective` la niebla
+// toma su color del reflejo del cielo (radiance), y Godot solo lo recalcula cuando el MATERIAL del
+// cielo cambia — mover un global no lo marca. Este shader no usa TIME, asi que nada mas lo forzaba y
+// la niebla se quedaba con el cielo vivo para siempre.
+//
+// Sin un nodo WorldVisual en la escena queda en 0 y esto dibuja el panorama vivo, que es exactamente
+// lo que hacia el PanoramaSkyMaterial que habia antes.
+uniform float sky_world_blend : hint_range(0.0, 1.0) = 0.0;
 
 uniform sampler2D panorama_living : source_color, filter_linear, hint_default_black;
 uniform sampler2D panorama_dead : source_color, filter_linear, hint_default_black;
@@ -26,5 +32,5 @@ void sky() {
 	);
 	vec3 living = texture(panorama_living, uv).rgb;
 	vec3 dead = texture(panorama_dead, uv).rgb;
-	COLOR = mix(living, dead, clamp(world_blend, 0.0, 1.0)) * energy;
+	COLOR = mix(living, dead, clamp(sky_world_blend, 0.0, 1.0)) * energy;
 }

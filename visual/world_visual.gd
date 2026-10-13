@@ -324,6 +324,11 @@ func _push_color(material: ShaderMaterial, uniform: StringName, value: Variant) 
 ## el Environment y la luz: todo lo demas de este script solo mueve el numero.
 func _apply(blend: float) -> void:
 	RenderingServer.global_shader_parameter_set(BLEND_GLOBAL, blend)
+	# Al cielo tambien por su MATERIAL: es lo que le avisa a Godot que recalcule el reflejo del cielo,
+	# de donde la niebla saca su color (ver campo_sky.gdshader). En un cielo sin este uniform no hace
+	# nada.
+	if _sky_material != null:
+		_sky_material.set_shader_parameter(&"sky_world_blend", blend)
 	if tuning == null:
 		return
 	if _environment != null:
