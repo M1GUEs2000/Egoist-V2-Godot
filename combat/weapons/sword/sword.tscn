@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="3_hitbox"]
 [ext_resource type="Script" uid="uid://sb1saxg44ie4" path="res://visual/sword_trail.gd" id="4_2j5np"]
 [ext_resource type="PackedScene" uid="uid://bmi1rj2m3m08h" path="res://assets/models/weapons/SM_Espada.glb" id="4_fsoeg"]
+[ext_resource type="PackedScene" uid="uid://u33tsm7qgvns" path="res://assets/models/weapons/SM_Espada_LowPoly.glb" id="4_prd4s"]
 [ext_resource type="Resource" uid="uid://bj1w8k3yyuhrq" path="res://data/weapons/sword/sword_trail_tuning.tres" id="5_fsoeg"]
 [ext_resource type="PackedScene" path="res://visual/sweet_spot_indicator.tscn" id="6_sweet_indicator"]
 
@@ -33,12 +34,16 @@ transform = Transform3D(-4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0, 1, 0, 0
 
 [node name="SM_Espada" parent="Hand/Pivot/BladeMesh" unique_id=1525346160 instance=ExtResource("4_fsoeg")]
 transform = Transform3D(1.54, -6.731555e-08, 0, 0, -6.731554e-08, 1.54, -6.731555e-08, -1.54, -6.731554e-08, 0, 0, 1.2525375)
+visible = false
 
 [node name="TrailBase" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=1507836108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8015423)
 
 [node name="TrailTip" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=809545687]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, -0.87070227)
+
+[node name="SM_Espada_LowPoly" parent="Hand/Pivot/BladeMesh" unique_id=1586379727 instance=ExtResource("4_prd4s")]
+transform = Transform3D(1.54, 0, 0, 0, 1.1626676e-07, 1.54, 0, -1.54, 1.1626676e-07, 0.516, 0, 1.242)
 
 [node name="BladeHitbox" type="Area3D" parent="Hand/Pivot" unique_id=2004569022 groups=["hand_attachment_payload"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.75)
