@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ig00kryk6ikl"]
 
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="1_rig"]
 [ext_resource type="Shader" uid="uid://bavgx8ow7lheu" path="res://world/stylized_3/campo_sky.gdshader" id="1_rn603"]
@@ -43,6 +43,7 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fmdk8"]
 shader = ExtResource("1_rn603")
+shader_parameter/sky_world_blend = 0.0
 shader_parameter/panorama_living = ExtResource("3_ngg6v")
 shader_parameter/panorama_dead = ExtResource("2_3odw8")
 shader_parameter/energy = 1.0
@@ -110,7 +111,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=974004145 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.088204384, 0)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
