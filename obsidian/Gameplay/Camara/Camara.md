@@ -46,15 +46,18 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
   el destino ya). La **esquina del Brazo** (`ArmCurvePrism`, ver [[brazo-interactuables|Interactuables
   del Brazo]]) le pasa **lo que dura su recorrido**, asi que el giro reparte los 70° a lo largo del
   arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. El **riel**
-  (`ArmRailGrab`) lo re-apunta cada frame para verte de costado mientras te lleva, y al lanzarte lo
-  apunta a la salida (ver [[brazo-interactuables|Interactuables del Brazo]]).
+  (`ArmRailGrab`) lo re-apunta cada frame para ir detras de tu rumbo por la curva, abierto hacia
+  afuera, asi que al lanzarte ya mira la salida (ver [[brazo-interactuables|Interactuables del Brazo]]).
   Mientras dura, el giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado.
   El lateral se abre siempre hacia el mismo lado, salvo que la pieza pida `nearest_side`: ahi se
-  toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Lo usa el
-  **tubo** (`ArmSpinBar`), al que se llega desde cualquier lado; el prisma no, porque su lateral es
-  una decision de diseno de la pieza y no del rumbo. *(2026-08-30)*
-- **Giro en tubo**: dando vueltas en un `ArmSpinBar` la camara hace dos cosas, y ninguna es elegir
-  angulo — el stick sigue siendo tuyo toda la vuelta.
+  toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Hoy ninguna pieza
+  lo pide. *(2026-08-30)*
+- **Giro en tubo**: al **engancharte** a un `ArmSpinBar` la camara se planta detras del rumbo con el
+  que te tiraste al tubo, en el plano del giro (`camera_turn_seconds` de la pieza): queda del lado
+  del que viniste, mirando hacia donde te balanceas, llegues por arriba o por abajo del eje. Sin
+  rumbo util (llegaste casi quieto) mira hacia el tubo desde el lado del que te agarraste. Del tubo
+  se sale adelante o atras por ese plano, asi que **al soltarte ya mira la salida y no gira de
+  nuevo**. *(2026-10-13, pendiente de probar jugando)* Ademas, mientras girás:
   - **Mira el tubo**: el punto de mira deja de ser el jugador y pasa al **eje del tubo**, asi que el
     cuerpo da vueltas dentro del cuadro. Seguir el cuerpo haria girar el encuadre con el, que marea
     y no deja leer la vuelta.
@@ -64,10 +67,6 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
     de la camara, en perspectiva la distancia del rig.
   Las dos entran y salen juntas a lo largo de `spin_focus_blend_time` y **nunca cortan**: al soltarte
   se queda el ultimo eje y el blend hace el regreso.
-  El angulo recien se decide **al soltarte**, cuando ya existe una direccion real que mostrar: ahi la
-  camara se planta detras de la direccion en la que el tubo te lanzo (`snap_behind`), abierta
-  `camera_side_offset_degrees` hacia el lateral mas cercano. Mientras girabas no habia salida que
-  encarar — depende de donde te sueltes. *(2026-08-30)*
 - **Reposicionamientos que no leer como movimiento** (`absorb_teleport`): el enganche asistido del
   wall slide acerca al jugador hasta un metro de golpe (`PlayerWallSlide._snap_to_box_wall`) y ese
   metro no lo recorrio. La camara se lo come, pero **repartido** en `wall_slide_snap_absorb_time`

@@ -1466,9 +1466,6 @@ func _release_along_tangent() -> void:
 	# medio cuadro tarde deja de ser la diferencia entre salir disparado y salir escupido al piso.
 	if bar != null:
 		tangent = bar.assist_exit(tangent)
-		# La camara se pone detras de la salida recien AHORA: mientras girabas no existia todavia una
-		# direccion real que mostrar, porque depende de donde te sueltes.
-		bar.snap_camera_to_exit(tangent)
 	# Lo que queda de impulso: si dejaste que el columpio se apague, la tangente ya no rinde. Con el
 	# giro entero (o mas rapido por bombeo) rinde la velocidad de salida completa.
 	var intensity := 1.0

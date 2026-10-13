@@ -102,15 +102,14 @@ const CONTRARY_MARGIN := 0.1
 @export_range(0.0, 89.0, 0.5) var exit_angle_max_degrees := 35.0
 
 @export_group("Camara")
-## Durante el viaje la camara mira PERPENDICULAR al riel y lo sigue: te ve de costado todo el
-## recorrido. Encendido mira desde AFUERA de la curva hacia su centro; apagado, desde adentro.
-@export var camera_from_outside := true
-## Cuanto tarda en llegar a la perpendicular desde que te enganchas; despues va clavada al carro.
+## Durante el viaje la camara va DETRAS tuyo mirando hacia donde vas —la tangente del riel en el
+## punto del carro— y la sigue por toda la curva. Al soltarte ya esta mirando la salida.
+## Cuanto tarda en llegar a ese encuadre desde que te enganchas; despues va clavada al carro.
 @export_range(0.05, 2.0, 0.05) var camera_follow_seconds := 0.25
-## Al lanzarte mira hacia donde saliste, abierta estos grados hacia el mismo lado desde el que
-## miraba de costado (90 seria seguir perpendicular, 0 justo detras).
+## Cuanto se abre la camara hacia AFUERA de la curva, todo el recorrido y en la salida. 0 = justo
+## detras; 90 = de costado, perpendicular al riel.
 @export_range(0.0, 90.0, 1.0) var camera_side_offset_degrees := 70.0
-## En cuanto pasa del costado a la salida.
+## Al soltarte saca el adelanto que llevaba contra el damping (ver `_follow_camera`) en este tiempo.
 @export_range(0.0, 2.0, 0.05) var camera_turn_seconds := 0.35
 
 @export_group("Choque")
@@ -171,7 +170,7 @@ var _rider: Player
 var _rod_dir := Vector3.DOWN
 var _rod_velocity := Vector3.ZERO
 var _carriage_previous_velocity := Vector3.ZERO
-## Segundos desde que arranco el viaje: la camara llega a la perpendicular en `camera_follow_seconds`.
+## Segundos desde que arranco el viaje: la camara llega a su encuadre en `camera_follow_seconds`.
 var _camera_elapsed := 0.0
 
 var _rail: MeshInstance3D
@@ -247,46 +246,44 @@ func exit_velocity(carried: Vector3, jumping: bool) -> Vector3:
 	var angle := deg_to_rad(lerpf(exit_angle_min_degrees, exit_angle_max_degrees, ratio))
 	return direction * cos(angle) * speed + Vector3.UP * sin(angle) * speed
 
-## Hacia donde MIRA la camara de costado en el punto del carro: la perpendicular horizontal al riel,
-## hacia el centro de la curva (desde afuera) o hacia afuera (desde adentro).
-func _camera_side() -> Vector3:
+## Hacia el centro de la curva desde el punto del carro, horizontal.
+func _inward() -> Vector3:
 	var carriage := global_transform * _local_point(_s / rail_radius)
 	var inward := global_position - carriage
 	inward.y = 0.0
-	inward = inward.normalized()
-	return inward if camera_from_outside else -inward
+	return inward.normalized()
 
-## Pone la camara mirando `facing` (solo el yaw), llegando en `seconds`.
-func _aim_camera(facing: Vector3, seconds: float) -> void:
-	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
-	if camera_rig != null and facing.length_squared() > 0.0001:
-		camera_rig.snap_behind(facing, 0.0, seconds)
+## Hacia donde MIRA la camara en el punto del carro: tu rumbo, girado `camera_side_offset_degrees`
+## hacia el centro de la curva. Mirar hacia adentro es estar parada AFUERA: detras tuyo y abierta
+## hacia el lado de afuera de la curva.
+func _camera_facing() -> Vector3:
+	var angle := deg_to_rad(camera_side_offset_degrees)
+	return _travel_heading() * cos(angle) + _inward() * sin(angle)
 
-## Colgado en pleno viaje: de costado, perpendicular al riel, siguiendo al carro. Se re-apunta cada
-## frame con el tiempo que FALTA para `camera_follow_seconds` desde el enganche: llega a la
-## perpendicular en ese tiempo y desde ahi va clavada. Un seguimiento suave de tiempo fijo no sirve:
+## Colgado en pleno viaje: detras tuyo, abierta hacia afuera, siguiendo la tangente del carro. Se
+## re-apunta cada frame con el tiempo que FALTA para `camera_follow_seconds` desde el enganche: llega
+## al encuadre en ese tiempo y desde ahi va clavada. Un seguimiento suave de tiempo fijo no sirve:
 ## el carro gira cientos de grados por segundo y la camara quedaba siempre atras.
 ##
 ## Ademas se ADELANTA: el CameraRig suaviza su posicion (`damping`), y un encuadre que gira rapido
 ## queda atrasado atan(ω / damping) — con el carro a 25 m/s en un riel de 3 m son ~50°. Se apunta ese
-## tanto por delante del giro para que lo que se VE quede perpendicular.
+## tanto por delante del giro, hacia donde dobla la curva, para que lo que se VE quede en su lugar.
 func _follow_camera(delta: float) -> void:
 	_camera_elapsed += delta
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig == null or camera_rig.tuning == null:
 		return
-	var side := _camera_side()
-	# La perpendicular gira hacia atras del avance mirando desde afuera, y hacia adelante desde adentro.
-	var turning := _travel_heading() * (-1.0 if camera_from_outside else 1.0)
 	var lead := atan(absf(_speed) / rail_radius / maxf(0.01, camera_rig.tuning.damping))
-	camera_rig.snap_behind(side * cos(lead) + turning * sin(lead), 0.0,
+	# La curva dobla hacia su centro: el adelanto gira el encuadre hacia ese mismo lado.
+	var turn_sign := signf(_travel_heading().cross(_inward()).y)
+	camera_rig.snap_behind(_camera_facing().rotated(Vector3.UP, lead * turn_sign), 0.0,
 			maxf(0.0, camera_follow_seconds - _camera_elapsed))
 
-## Al lanzarte: hacia tu rumbo de salida, abierta `camera_side_offset_degrees` hacia el lado desde el
-## que miraba de costado. Del costado a la salida es un giro corto y sin cruzar.
+## Al lanzarte la camara ya mira tu salida: solo saca el adelanto del viaje, en `camera_turn_seconds`.
 func _camera_to_exit() -> void:
-	var angle := deg_to_rad(camera_side_offset_degrees)
-	_aim_camera(_travel_heading() * cos(angle) + _camera_side() * sin(angle), camera_turn_seconds)
+	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if camera_rig != null:
+		camera_rig.snap_behind(_camera_facing(), 0.0, camera_turn_seconds)
 
 ## Rumbo horizontal del carro ahora: la tangente del riel en su punto, hacia donde avanza.
 func _travel_heading() -> Vector3:
@@ -303,8 +300,7 @@ func _travel_direction() -> Vector3:
 	direction.y = 0.0
 	return direction.normalized()
 
-## Al soltarte en pleno viaje —choque, L1, salto, dash o golpe— la camara pasa del costado a tu
-## salida.
+## Al soltarte en pleno viaje —choque, L1, salto, dash o golpe— la camara se asienta en tu salida.
 func _on_rider_released(point: Node3D) -> void:
 	if point != self:
 		return

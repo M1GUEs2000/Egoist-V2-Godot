@@ -25,10 +25,9 @@ class_name ArmSpinBar extends ArmBar
 ## soltarse arriba o abajo dejaba de rendir recorrido y era la forma de desperdiciar la vuelta.
 ## Ver `assist_exit`.
 ##
-## Mientras girás la camara solo se ALEJA (`camera_zoom_out`) y sigue respondiendo al stick: no elige
-## angulo, porque hasta que no te soltes no hay salida que mostrar. Al SOLTARTE gira hasta quedar
-## detras de la direccion en la que te lanzo, abierta 70 grados, igual que el prisma. Ver
-## `snap_camera_to_exit`.
+## Al ENGANCHARTE la camara se planta detras del rumbo con el que te tiraste al tubo, en el plano del
+## giro: mira hacia donde te balanceas, asi que al soltarte ya esta mirando la salida y no gira de
+## nuevo. Mientras girás ademas se ALEJA (`camera_zoom_out`). Ver `_snap_camera_behind_swing`.
 ##
 ## El dash esta prohibido mientras giras: el tubo es dueño del recorrido hasta que salgas.
 
@@ -68,13 +67,13 @@ class_name ArmSpinBar extends ArmBar
 ##
 ## Entra y sale con el `spin_focus_blend_time` de la camara, junto con el foco que pasa al eje.
 @export_range(1.0, 3.0, 0.05) var camera_zoom_out := 1.4
-## Cuanto se abre la camara hacia un lateral de la SALIDA al soltarte. 0 = detras exacto, y el
-## recorrido se hunde hacia el fondo de la pantalla; 70 lo deja cruzando el cuadro en diagonal.
-## Mismo knob que el del prisma.
-@export_range(-89.0, 89.0, 1.0) var camera_side_offset_degrees := 70.0
-## Segundos que tarda ese giro. 0 lo planta de una, como hace el bloque de traversal (ahi el launch
-## es instantaneo y hay que ver el destino YA); un valor chico lo reparte para que no sea un corte.
+## Segundos que tarda la camara en plantarse detras de tu balanceo al engancharte. 0 lo planta de
+## una; un valor chico lo reparte para que no sea un corte.
 @export_range(0.0, 2.0, 0.05) var camera_turn_seconds := 0.2
+
+## Por debajo de esta velocidad (m/s, horizontal y perpendicular al tubo) no hay rumbo de llegada que
+## seguir: la camara mira hacia el tubo desde el lado del que te agarraste.
+const CAMERA_MIN_SWING_SPEED := 0.5
 
 func interact(by: Node) -> bool:
 	if not super.interact(by):
@@ -85,31 +84,34 @@ func interact(by: Node) -> bool:
 	var speed := player.velocity.length()
 	var ratio := entry_ratio(speed)
 	var angular := deg_to_rad(lerpf(spin_speed_min, spin_speed_max, ratio)) * _spin_sign(player)
+	_snap_camera_behind_swing(player)
 	player.arm_grab.spin(self, axis(), grab_center(player.global_position), orbit_radius_for(player.global_position),
 			angular, exit_speed_for(ratio), TAU * maxf(0.0, min_spins), spin_slowdown_halflife,
 			deg_to_rad(spin_speed_min), deg_to_rad(swing_gravity_degrees),
 			deg_to_rad(steer_acceleration_degrees), deg_to_rad(spin_speed_max))
 	return true
 
-## Al SOLTARTE, pone la camara detras de la direccion en la que el tubo te acaba de lanzar, abierta
-## `camera_side_offset_degrees` hacia el lateral que tengas mas cerca. Mismo gesto que el prisma,
-## pero en el momento del lanzamiento: mientras girabas no habia nada que mostrar todavia —la salida
-## depende de donde te sueltes— y recien al salir existe una direccion real que encarar.
+## Al ENGANCHARTE, pone la camara detras del rumbo con el que te tiraste al tubo: tu velocidad
+## horizontal, sin lo que va a lo largo del eje, o sea la direccion hacia la que te balanceas. Llegues
+## por arriba o por abajo del tubo, la camara queda del lado del que viniste mirando hacia donde vas.
+## Sin rumbo util (llegaste casi quieto) mira hacia el tubo desde el lado del que te agarraste.
 ##
-## `direction` es la salida YA corregida por `assist_exit`, o sea por donde vas a viajar de verdad.
-## `snap_behind` se queda solo con su horizontal.
-##
-## El lateral se abre hacia el lado mas cercano (`nearest_side`): los dos encuadran la misma salida,
-## y con el lado fijo la camara cruzaba de largo para terminar en el espejo del que ya tenia al lado.
-##
-## Arranca desde donde la camara este mirando, asi que salir de frente o de costado cambia CUANTO
-## gira, no cuanto tarda. Mientras dura manda el giro; despues el stick vuelve a ser tuyo.
-func snap_camera_to_exit(direction: Vector3) -> void:
-	if direction.length_squared() < 0.0001:
-		return
+## Del tubo se sale adelante o atras por ese mismo plano, asi que al soltarte ya esta mirando la
+## salida. Despues del giro el stick vuelve a ser tuyo.
+func _snap_camera_behind_swing(player: Player) -> void:
+	var flat_axis := Vector3(axis().x, 0.0, axis().z)
+	var facing := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	if flat_axis.length_squared() > 0.0001:
+		flat_axis = flat_axis.normalized()
+		facing -= flat_axis * facing.dot(flat_axis)
+	if facing.length() < CAMERA_MIN_SWING_SPEED:
+		facing = grab_center(player.global_position) - player.global_position
+		facing.y = 0.0
+		if flat_axis.length_squared() > 0.0001:
+			facing -= flat_axis * facing.dot(flat_axis)
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
-	if camera_rig != null:
-		camera_rig.snap_behind(direction, camera_side_offset_degrees, camera_turn_seconds, true)
+	if camera_rig != null and facing.length_squared() > 0.0001:
+		camera_rig.snap_behind(facing, 0.0, camera_turn_seconds)
 
 ## Sentido del giro: el que ya traia el jugador (su velocidad proyectada sobre la tangente). Sin
 ## velocidad util cae al default del tubo, `spin_reversed`.

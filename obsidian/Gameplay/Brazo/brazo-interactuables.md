@@ -320,18 +320,22 @@ es un recorrido, no un lugar donde pararse.
 mece (`ledge_rope_sway_acceleration`). Dar cuerda se corta si abajo hay mundo: el cuelgue mueve el
 cuerpo sin colisionar.
 
-**La camara te ve de costado y al final mira hacia donde saliste.** Durante el viaje mira
-**perpendicular al riel** y sigue al carro: desde afuera de la curva hacia su centro
-(`camera_from_outside`; apagado, desde adentro). Llega a la perpendicular en `camera_follow_seconds`
-(0.25 s) desde el enganche y despues va clavada. Como el `CameraRig` suaviza su posicion (`damping`),
-un giro de cientos de grados por segundo lo dejaba ~50° atrasado; el riel apunta atan(ω / damping)
-por delante para que lo que se ve quede perpendicular.
+**La camara va detras tuyo, mirando hacia donde vas, abierta hacia afuera de la curva.** Durante el
+viaje sigue la **tangente del riel** en el punto del carro, abierta `camera_side_offset_degrees`
+(30° en la escena) hacia el lado de **afuera** de la curva — igual en el de 90 y en el de 180. Llega a
+ese encuadre en `camera_follow_seconds` (0.3 s) desde el enganche y despues va clavada al carro. Como
+el `CameraRig` suaviza su posicion (`damping`), un giro de cientos de grados por segundo lo dejaba
+~50° atrasado; el riel apunta atan(ω / damping) por delante, hacia donde dobla la curva, para que lo
+que se ve quede en su lugar.
 
-Al lanzarte —choque, L1, salto— pasa a mirar tu rumbo de salida, abierta
-`camera_side_offset_degrees` (70°) hacia el mismo lado desde el que miraba de costado, el del lado
-opuesto a donde empezaste: del costado a la salida son 20° y no cruza. Tarda `camera_turn_seconds`
-(0.35 s). Todo por `CameraRig.snap_behind`; el encuadre de viaje colgado del grab point no corre en el
-riel.
+Al lanzarte —choque, L1, salto— **ya esta mirando la salida**: no hay segundo giro, solo se saca el
+adelanto del viaje en `camera_turn_seconds` (0.4 s). Todo por `CameraRig.snap_behind`; el encuadre de
+viaje colgado del grab point no corre en el riel.
+
+> [!note] Lo que se cambio
+> Antes miraba **de costado**, perpendicular al riel desde afuera (`camera_from_outside`), y recien al
+> soltarte giraba hacia la salida. Eran dos giros peleandose y se veia hecho pedazos. *(2026-10-13,
+> pendiente de probar jugando)*
 
 **Solo te lleva si lo tomas desde atras.** Engancharte del lado hacia el que va el recorrido es
 agarrarlo de frente: te quedas colgado y el carro no arranca. Soltando, vuelve a estar disponible.
@@ -380,7 +384,7 @@ Mientras se mueve sin nadie, la manija **no se ofrece**: solo se agarra quieta e
 | `min_rope_length` / `max_rope_length` | 1.3 / 8 m | Topes del largo de la cuerda que sale de donde te enganchaste |
 | `swing_damping` | 1.5 | Cuanto se apaga el vaiven (mas bajo que el grab point, para que se lea) |
 | `entry_speed_min` / `max` | 4 / 25 m/s | Llegadas que dan el viaje lento y el rapido |
-| `ride_speed_min` / `max` | 8 / 25 m/s | Crucero del carro segun la llegada |
+| `ride_speed_min` / `max` | 15 / 35 m/s | Crucero del carro segun la llegada |
 | `ride_acceleration` | 37 m/s² | Arranque del carro |
 | `exit_speed_scale` | 1.5 | Cuanto de la velocidad del carro te llevas al salir |
 | `return_speed` / `return_acceleration` / `return_delay` | 10 / 15 / 0.3 s | La vuelta sola al inicio |
@@ -419,7 +423,9 @@ Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes dond
 
 El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`). Sin animacion todavia.
 
-**Girando, la camara mira el TUBO y se aleja**: el foco pasa a su eje —el jugador da vueltas dentro del cuadro— y el encuadre se abre por `camera_zoom_out`, que declara cada tubo. Las dos cosas viajan a lo largo de `spin_focus_blend_time` y **nunca cortan**. El angulo no se toca mientras giras: el stick sigue siendo tuyo. Al **soltarte** la camara se planta detras de la direccion en la que el tubo te lanzo, abierta `camera_side_offset_degrees` (70°) hacia el lateral mas cercano, en `camera_turn_seconds`. Mientras girabas no habia salida que mostrar — depende de donde te sueltes. Ver [[Camara]].
+**Al engancharte la camara se planta detras de tu balanceo**: detras del rumbo con el que te tiraste al tubo (tu velocidad horizontal, sin lo que va a lo largo del eje), en `camera_turn_seconds`. Llegues por arriba o por abajo del eje, queda del lado del que viniste mirando hacia donde te balanceas; llegando casi quieto, mira hacia el tubo desde el lado del que te agarraste. Del tubo se sale adelante o atras por ese mismo plano, asi que **al soltarte ya mira la salida y no gira de nuevo**. *(2026-10-13, pendiente de probar jugando)*
+
+**Girando, ademas, la camara mira el TUBO y se aleja**: el foco pasa a su eje —el jugador da vueltas dentro del cuadro— y el encuadre se abre por `camera_zoom_out`, que declara cada tubo. Las dos cosas viajan a lo largo de `spin_focus_blend_time` y **nunca cortan**. Despues del giro de enganche el stick vuelve a ser tuyo. Ver [[Camara]].
 
 ### El prisma — esquina
 

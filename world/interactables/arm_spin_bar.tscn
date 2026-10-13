@@ -31,7 +31,6 @@ spin_slowdown_halflife = 3.0
 swing_gravity_degrees = 406.36
 steer_acceleration_degrees = 712.675
 camera_zoom_out = 1.75
-camera_side_offset_degrees = 80.0
 bar_length = 15.0
 orbit_radius = 1.5
 min_orbit_radius = 2.0
