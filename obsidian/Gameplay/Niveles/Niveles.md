@@ -97,6 +97,10 @@ Las medidas salen de la **escala del Empty, en metros**. Se rota el Empty para o
 - Greybox hasta H3: colores planos por mundo (gris neutro, verde vivo, violeta muerto, celeste ambos,
   naranja alterna) para leer el nivel en Blender.
 - `show_name` prendido en los Empties para leer el nivel desde el viewport.
+- **Referencias que no van al juego** (el personaje para escala, mallas que miden saltos): en un
+  nivel con `blender/nodes/visible=2` (Renderable) en su `.import`, se les apaga el render en
+  Blender (icono de camara en el Outliner) y Godot no las importa. Sin eso, toda malla es geometria
+  con colision.
 
 ## Cuidados
 
@@ -115,6 +119,7 @@ Las medidas salen de la **escala del Empty, en metros**. Se rota el Empty para o
 | Nivel | Carpeta | Que es |
 |---|---|---|
 | Playa con escombros | `world/levels/playa_escombros/` | Greybox de prueba con todas las piezas y los cuatro mundos. |
+| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una sobre el piso del origen) para duplicar al armar. Importa solo lo renderizable. |
 
 ## Relacionado
 
