@@ -17,6 +17,8 @@
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
 [ext_resource type="Script" uid="uid://c8f5turf5grg8" path="res://world/stylized/stylized_fireflies.gd" id="35_4w4o7"]
+[ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="41_l0q2y"]
+[ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="42_p1p6l"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -111,7 +113,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=974004145 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.088204384, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23571777, 27.801735, -0.8504267)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -248,3 +250,38 @@ dead_blend = 1.0
 avoid_collisions = true
 
 [node name="Nivel" parent="." unique_id=1344337438 instance=ExtResource("nivel")]
+
+[node name="RespawnZone2" parent="." unique_id=719451248 instance=ExtResource("41_l0q2y")]
+transform = Transform3D(-1.6305127, 0, -0.21783508, 0, 1, 0, 0.19672133, 0, -1.8055128, -128.70963, -131.69363, 68.7784)
+width = 500.0
+length = 500.0
+
+[node name="Checkpoint3" parent="RespawnZone2" unique_id=1415818494 instance=ExtResource("42_p1p6l")]
+transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.9905755, -82.55572, 140.50317, 30.119545)
+width = 15.0
+length = 15.0
+height = 15.0
+
+[node name="Checkpoint4" parent="RespawnZone2" unique_id=1963810359 instance=ExtResource("42_p1p6l")]
+transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.9905755, -69.867874, 140.50317, -64.84998)
+width = 15.0
+length = 15.0
+height = 15.0
+
+[node name="Checkpoint5" parent="RespawnZone2" unique_id=1594213762 instance=ExtResource("42_p1p6l")]
+transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.9905755, 41.69683, 140.50317, -88.57006)
+width = 15.0
+length = 15.0
+height = 15.0
+
+[node name="Checkpoint6" parent="RespawnZone2" unique_id=1508739569 instance=ExtResource("42_p1p6l")]
+transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.9905755, 84.48178, 140.50317, -26.50725)
+width = 15.0
+length = 15.0
+height = 15.0
+
+[node name="Checkpoint7" parent="RespawnZone2" unique_id=773285047 instance=ExtResource("42_p1p6l")]
+transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.9905755, 19.647491, 130.00352, 80.71846)
+width = 15.0
+length = 15.0
+height = 15.0

@@ -7,11 +7,12 @@ extends EditorScenePostImport
 ##
 ## Cada objeto de Blender se lee por sus Custom Properties (llegan como el metadata `extras`):
 ##
-## - `egoist_tipo`: QUE es. Un Empty con tipo se REEMPLAZA por la escena de la pieza:
+## - `egoist_tipo`: QUE es. Un objeto con tipo (Empty, o la malla con la forma de la pieza que se
+##   usa en Blender para verla) se REEMPLAZA por la escena de la pieza:
 ##     `punto` ArmGrabPoint · `tubo` ArmSpinBar · `riel` ArmRailGrab (tambien las esquinas: el riel
 ##     de 90 grados reemplaza al prisma) ·
-##     `plataforma` Platform · `mano_hold` (Helping Hand hold, todavia sin mecanica: queda un
-##     marcador visible con su destino).
+##     `plataforma` Platform · `zona_verde` GreenJumpZone (Helping Hand pull) · `mano_hold`
+##     (Helping Hand hold, todavia sin mecanica: queda un marcador visible con su destino).
 ##   Una malla SIN tipo es geometria del nivel: se queda como esta y se le arma colision estatica.
 ##   Una malla con `muro_impulso` es geometria igual, y ademas su colision es una pared de Wall
 ##   Impulse (WallImpulseSurface; `tuning` = ruta a otro WallImpulseTuning, si no el default).
@@ -20,9 +21,9 @@ extends EditorScenePostImport
 ## - Parametros por tipo (ver `_configure`). Ademas, cualquier propiedad con el nombre EXACTO de un
 ##   export de la pieza (`trip_duration`, `spin_speed_max`...) se aplica tal cual.
 ##
-## Las medidas salen de la ESCALA del Empty, en metros: el largo de `tubo` es su escala X,
-## el radio de `riel` su escala X, y el tamaño de `plataforma` la escala en los tres ejes. Los
-## recorridos (`plataforma` que se mueve, `mano_hold`) se marcan con un Empty HIJO con
+## Las medidas salen de la ESCALA del objeto, en metros: el largo de `tubo` es su escala X,
+## el radio de `riel` su escala X, y el tamaño de `plataforma` y `zona_verde` la escala en los tres
+## ejes. Los recorridos (`plataforma` que se mueve, `mano_hold`) se marcan con un Empty HIJO con
 ## `egoist_tipo = destino`: el glTF no exporta curvas, y un punto alcanza.
 
 const PIECES := {
@@ -30,6 +31,7 @@ const PIECES := {
 	"tubo": "res://world/interactables/arm_spin_bar.tscn",
 	"riel": "res://world/interactables/arm_rail_grab.tscn",
 	"plataforma": "res://world/platform.tscn",
+	"zona_verde": "res://world/green_jump_zone.tscn",
 }
 
 ## Nombres en español de Blender -> export de la pieza. Lo que no esta aca se busca por su nombre.
@@ -116,6 +118,11 @@ func _configure(piece: Node3D, tipo: String, extras: Dictionary, scale: Vector3,
 				var offset: Vector3 = piece.transform.basis.inverse() * (destination - piece.transform.origin)
 				piece.set(&"direction", offset.normalized())
 				piece.set(&"distance", offset.length())
+		"zona_verde":
+			# La caja nace en el origen y crece hacia arriba: en Blender, la base de la forma.
+			piece.set(&"width", scale.x)
+			piece.set(&"height", scale.y)
+			piece.set(&"length", scale.z)
 	for key: String in extras:
 		if key in RESERVED:
 			continue
@@ -190,6 +197,10 @@ func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> StaticBody3D:
 		wrapper.add_child(mesh)
 		_own(wrapper)
 		owner_node = wrapper
+	# world_burn lleva el recorte de CameraOcclusionFade: con el material de Blender el muro tapa al
+	# jugador sin abrirse. Siempre AMBOS: el mundo lo sigue resolviendo el WorldMembership (cascara),
+	# el shader no descarta nada por su cuenta.
+	WorldBurnPaint.apply(owner_node, WorldBurnPaint.AFFILIATION_BOTH)
 	var body: StaticBody3D = null
 	if bool(extras.get("colision", true)) and mesh.mesh != null:
 		body = StaticBody3D.new()

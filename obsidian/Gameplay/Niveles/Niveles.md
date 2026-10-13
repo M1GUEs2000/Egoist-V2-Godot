@@ -56,7 +56,7 @@ escena jugable (.tscn) = ambientacion + Player + instancia del .blend  <--------
 
 | Custom Property | Que dice | Valores |
 |---|---|---|
-| `egoist_tipo` | Que es | Empties: `punto`, `tubo`, `riel`, `plataforma`, `mano_hold`, `destino` · Mallas: `muro_impulso` |
+| `egoist_tipo` | Que es | Piezas: `punto`, `tubo`, `riel`, `plataforma`, `zona_verde`, `mano_hold` · Empty hijo: `destino` · Geometria: `muro_impulso` |
 | `egoist_mundo` | En que mundo existe (cualquier objeto: malla o Empty) | `vivo`, `muerto`, `ambos`, `alterna` |
 
 Sin `egoist_tipo`, una malla es **geometria**: se queda como esta y recibe colision estatica con su
@@ -73,16 +73,21 @@ que se ve en esas caras); sin caras pintadas el muro funciona igual, solo brilla
 
 ### Piezas
 
-Las medidas salen de la **escala del Empty, en metros**. Se rota el Empty para orientar la pieza.
+Cada pieza es un objeto **malla con la forma real de la pieza** (la del juego, en metros), asi el
+nivel se lee y se mide en Blender. La malla no llega al juego: el import la reemplaza por la escena
+de la pieza. Las medidas salen de la **escala del objeto**; se rota el objeto para orientar la pieza.
+Para poner una pieza nueva se **duplica** una del catalogo (`Shift+D`; si tiene `destino`, con el
+hijo seleccionado tambien). Las mallas `Forma_*` son compartidas: no editarlas en Edit Mode.
 
-| `egoist_tipo` | Pieza en Godot | Empty en Blender | Medida / props |
+| `egoist_tipo` | Pieza en Godot | Forma en Blender | Medida / props |
 |---|---|---|---|
-| `punto` | ArmGrabPoint | Esfera | — |
-| `tubo` | ArmSpinBar | Cubo, tamaño 0.5 | Largo = escala X |
-| `riel` | ArmRailGrab | Circulo, tamaño 1 | Radio = escala X · `giro` 90 o 180 · `espejo` |
-| `plataforma` | Platform | Cubo, tamaño 0.5 | Tamaño = escala (3 ejes) · `mover`, `girar`, `caer`, `tiempo_viaje`, `tiempo_giro` |
-| `mano_hold` | Marcador (sin mecanica aun) | Cono | Hijo `destino` · `velocidad` |
-| `destino` | — (lo lee su padre) | Flecha, **hijo** de la pieza | A donde va la pieza |
+| `punto` | ArmGrabPoint | Disco fucsia (`Forma_Punto`) | — |
+| `tubo` | ArmSpinBar | Barra sobre X (`Forma_Tubo`) | Largo = escala X |
+| `riel` | ArmRailGrab | Arco + bola en la entrada (nodos `Egoist_Riel`) | Radio = escala X (uniforme) · `giro` 90 o 180 · `espejo` |
+| `plataforma` | Platform | Caja gris centrada (`Forma_Plataforma`) | Tamaño = escala (3 ejes) · `mover`, `girar`, `caer`, `tiempo_viaje`, `tiempo_giro` |
+| `zona_verde` | GreenJumpZone ([[Helping Hand]] pull) | Caja verde que nace en el origen (`Forma_ZonaVerde`) | Ancho = escala X · largo = escala Y · alto = escala Z |
+| `mano_hold` | Marcador (sin mecanica aun) | Cono verde (`Forma_ManoHold`) | Hijo `destino` · `velocidad` |
+| `destino` | — (lo lee su padre) | Empty flecha, **hijo** de la pieza | A donde va la pieza |
 
 - **Esquinas = `riel` de 90.** El prisma (ArmCurvePrism) ya no se usa en niveles.
 - **Riel**: es horizontal a la altura del Empty y su centro es el origen. Se entra por el lado −X
@@ -93,7 +98,13 @@ Las medidas salen de la **escala del Empty, en metros**. Se rota el Empty para o
 - **Cualquier export de la pieza** se puede poner como Custom Property con su nombre exacto
   (`trip_duration`, `spin_speed_max`, `fall_delay`...) y se aplica tal cual. Si el nombre no existe,
   el import avisa con un warning.
-- La [[Helping Hand]] **pull** (zona verde) todavia no tiene tipo: se coloca en Godot.
+- **Riel**: el arco lo dibujan nodos leyendo `giro` y `espejo` del propio objeto (drivers), asi que
+  cambiar esas propiedades redibuja la forma. La bola marca por donde se entra.
+- **Zona verde**: el origen es la base de la caja; el lado largo de la lamina (escala X) es el
+  ancho, y el jugador la cruza a lo largo de Y de Blender. Sus exports (`mode`, `tuning`...) van como
+  Custom Property con el nombre exacto.
+- Un Empty con `egoist_tipo` sigue funcionando igual (la playa esta armada asi); la forma es solo
+  para verla.
 
 ### Convenciones
 
@@ -126,7 +137,7 @@ Las medidas salen de la **escala del Empty, en metros**. Se rota el Empty para o
 | Nivel | Carpeta | Que es |
 |---|---|---|
 | Playa con escombros | `world/levels/playa_escombros/` | Greybox de prueba con todas las piezas y los cuatro mundos. |
-| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una sobre el piso del origen) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). Importa solo lo renderizable. |
+| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una con su forma real, incluida la `zona_verde`) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). Importa solo lo renderizable. |
 
 ## Relacionado
 

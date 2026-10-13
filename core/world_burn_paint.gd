@@ -26,7 +26,11 @@ const FINISH_MARGIN := 1.4
 ## apuntando a materiales viejos y su onda local no barrería nada.
 static func apply(target: Node3D, affiliation: int) -> Array[ShaderMaterial]:
 	var materials: Array[ShaderMaterial] = []
-	for mesh: MeshInstance3D in target.find_children("*", "MeshInstance3D", true, false):
+	# find_children no se incluye a si mismo: una malla suelta de nivel ES la pieza.
+	var meshes: Array[Node] = target.find_children("*", "MeshInstance3D", true, false)
+	if target is MeshInstance3D:
+		meshes.push_front(target)
+	for mesh: MeshInstance3D in meshes:
 		if mesh.mesh == null or _keeps_own_color(mesh, target):
 			continue
 		# `material_override` wins over every surface override. Preserve its current look, then
@@ -85,6 +89,9 @@ static func tail_distance(target: Node3D) -> float:
 static func _burn_material(source: Material, affiliation: int) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = BURN_SHADER
+	# El nombre viaja: hay piezas que reconocen una superficie por su material (WallImpulseEmit).
+	if source != null:
+		material.resource_name = source.resource_name
 	var color := Color.WHITE
 	if source is StandardMaterial3D:
 		var standard := source as StandardMaterial3D
