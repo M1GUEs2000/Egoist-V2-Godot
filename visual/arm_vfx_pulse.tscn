@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ccg2qrwq3kse7"]
 
 [ext_resource type="Script" uid="uid://bap6bnkhexwcb" path="res://visual/particle_burst_vfx.gd" id="1_burst"]
-[ext_resource type="Texture2D" uid="uid://c0tqggawmf1h2" path="res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/particles/alpha/star_08_a.png" id="1_x0i07"]
+[ext_resource type="Texture2D" uid="uid://gwbu0hff23nx" path="res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/particles/alpha/star_08_a.png" id="1_x0i07"]
 
 [sub_resource type="Gradient" id="Gradient_pulse"]
 offsets = PackedFloat32Array(0, 0.6, 1)

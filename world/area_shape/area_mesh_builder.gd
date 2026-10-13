@@ -70,13 +70,16 @@ static func build(area: AreaData) -> ArrayMesh:
 	# El césped es cosa de un bloque de terreno: en una habitación iría por
 	# dentro y en una pared suelta no hay arriba que valga.
 	var grass: bool = area.grass_cap and area.solid and area.closed
+	var bottom_color: Variant = null
+	var top_color: Variant = null
+	if grass:
+		bottom_color = area.rock_bottom_color
+		top_color = area.grass_color
 	if area.closed:
-		_build_cap(mesh, per, area, 0.0, not area.solid, area.floor_material,
-			area.rock_bottom_color if grass else null)
+		_build_cap(mesh, per, area, 0.0, not area.solid, area.floor_material, bottom_color)
 	_build_walls(mesh, per, area)
 	if area.closed:
-		_build_cap(mesh, per, area, area.height, area.solid, area.ceiling_material,
-			area.grass_color if grass else null)
+		_build_cap(mesh, per, area, area.height, area.solid, area.ceiling_material, top_color)
 	return mesh
 
 
@@ -190,7 +193,7 @@ static func _v3(p: Vector2, y: float) -> Vector3:
 
 # ------------------------------------------------------------ suelo y techo --
 
-static func _build_cap(mesh: ArrayMesh, per: Perimeter, area: AreaData, y: float, face_up: bool, mat: Material, color: Variant = null) -> void:
+static func _build_cap(mesh: ArrayMesh, per: Perimeter, _area: AreaData, y: float, face_up: bool, mat: Material, color: Variant = null) -> void:
 	var indices := Geometry2D.triangulate_polygon(per.poly)
 	if indices.is_empty():
 		push_error("Perímetro no triangulable: la curva se autointersecta. Separá los puntos de control o bajá smoothness.")

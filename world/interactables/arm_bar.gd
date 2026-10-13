@@ -122,20 +122,20 @@ func _apply_bar_length() -> void:
 func _stretch_along_bar(node: Node3D, length: float) -> void:
 	if node == null:
 		return
-	var basis := node.transform.basis
-	if basis.x.length_squared() < 0.000001 or basis.y.length_squared() < 0.000001 \
-			or basis.z.length_squared() < 0.000001:
+	var node_basis := node.transform.basis
+	if node_basis.x.length_squared() < 0.000001 or node_basis.y.length_squared() < 0.000001 \
+			or node_basis.z.length_squared() < 0.000001:
 		return
-	var along_x := absf(basis.x.normalized().x)
-	var along_y := absf(basis.y.normalized().x)
-	var along_z := absf(basis.z.normalized().x)
+	var along_x := absf(node_basis.x.normalized().x)
+	var along_y := absf(node_basis.y.normalized().x)
+	var along_z := absf(node_basis.z.normalized().x)
 	if along_x >= along_y and along_x >= along_z:
-		basis.x = basis.x.normalized() * length
+		node_basis.x = node_basis.x.normalized() * length
 	elif along_y >= along_z:
-		basis.y = basis.y.normalized() * length
+		node_basis.y = node_basis.y.normalized() * length
 	else:
-		basis.z = basis.z.normalized() * length
-	node.transform.basis = basis
+		node_basis.z = node_basis.z.normalized() * length
+	node.transform.basis = node_basis
 
 ## Planta una tapa en una punta. Solo la mueve a lo largo del eje: el offset perpendicular que tenga
 ## es tuning de la escena y no se toca.

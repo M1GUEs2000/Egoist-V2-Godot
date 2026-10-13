@@ -679,12 +679,12 @@ func _tick_whip(delta: float) -> void:
 		return
 	_whip_elapsed += delta
 	if _whip_phase == WhipPhase.OUT:
-		var duration := maxf(0.001, tuning.grab_whip_out_seconds)
-		var t := clampf(_whip_elapsed / duration, 0.0, 1.0)
+		var out_duration := maxf(0.001, tuning.grab_whip_out_seconds)
+		var out_t := clampf(_whip_elapsed / out_duration, 0.0, 1.0)
 		# Ease-out cúbico: arranca a toda velocidad y frena contra el tope. Es la forma del golpe —
 		# con una rampa lineal la salida no se siente disparada.
-		_whip_offset = _whip_direction * _whip_reach * (1.0 - pow(1.0 - t, 3.0))
-		if t >= 1.0:
+		_whip_offset = _whip_direction * _whip_reach * (1.0 - pow(1.0 - out_t, 3.0))
+		if out_t >= 1.0:
 			_whip_phase = WhipPhase.RETURN
 			_whip_elapsed = 0.0
 		return

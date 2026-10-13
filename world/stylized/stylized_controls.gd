@@ -1105,16 +1105,16 @@ func _load_panorama(preset: int) -> Texture2D:
 	return texture
 
 ## El cesped no comparte el `_push` del toon: su material usa otro shader, con otros uniforms.
-func _push_grass(name: StringName, value: Variant) -> void:
+func _push_grass(param: StringName, value: Variant) -> void:
 	if grass_material != null:
-		grass_material.set_shader_parameter(name, value)
+		grass_material.set_shader_parameter(param, value)
 	# Comparte paleta/parches; forma y amplitud del arbol son propias.
-	if name in [&"albedo1", &"albedo2", &"albedo3", &"dead_albedo1", &"dead_albedo2", &"dead_albedo3",
+	if param in [&"albedo1", &"albedo2", &"albedo3", &"dead_albedo1", &"dead_albedo2", &"dead_albedo3",
 			&"albedo2_noise", &"albedo3_noise", &"albedo2_threshold", &"albedo3_threshold",
 			&"albedo2_patch_size", &"albedo3_patch_size", &"random_variation"]:
 		for tree_material: ShaderMaterial in tree_materials:
 			if tree_material != null:
-				tree_material.set_shader_parameter(name, value)
+				tree_material.set_shader_parameter(param, value)
 
 func _apply_grass_material() -> void:
 	if _grass != null:
@@ -1297,10 +1297,10 @@ func _apply_fireflies() -> void:
 
 ## El follaje tiene su propio shader: comparte la paleta con el cesped (eso lo hace _push_grass) pero
 ## la forma, el viento y la densidad de la copa son suyos y van por aca.
-func _push_tree(name: StringName, value: Variant) -> void:
+func _push_tree(param: StringName, value: Variant) -> void:
 	for tree_material: ShaderMaterial in tree_materials:
 		if tree_material != null:
-			tree_material.set_shader_parameter(name, value)
+			tree_material.set_shader_parameter(param, value)
 
 func _apply_tree_uniforms() -> void:
 	_push_tree(&"texture_scale", tree_texture_scale)
@@ -1319,10 +1319,10 @@ func _apply_tree_uniforms() -> void:
 	_push_tree(&"wind_direction", tree_wind_direction)
 	_push_tree(&"foliage_density", tree_foliage_density)
 
-func _push(name: StringName, value: Variant) -> void:
+func _push(param: StringName, value: Variant) -> void:
 	for material in materials:
 		if material != null:
-			material.set_shader_parameter(name, value)
+			material.set_shader_parameter(param, value)
 
 ## Empuja los dos anchos de trama de una, filtrados por el interruptor. Van juntos a proposito: son
 ## el mismo efecto en dos ramas del shader (direccional y puntual), y apagar una sola deja la mitad

@@ -36,7 +36,6 @@ var _can_double_jump := true
 var _dodge_queued := false  # dodge pedido tarde en un golpe: sale al terminarlo
 var _jump_control := JumpControl.NONE
 var _jump_direction := Vector3.ZERO
-var _jump_hold_time := 0.0
 var _jump_charge_active := false
 var _jump_charge_started_at := -999.0
 ## Coyote: hasta cuándo un salto pedido en el aire sigue contando como salto de PISO. Solo se abre
@@ -216,8 +215,8 @@ func can_receive_hit() -> bool:
 ## dueño. Un golpe que ya venia con su propio empujon (PushSettings.enemy_push, ver
 ## AttackGlue.register_step_hit) necesita is_stunned()==true para poder empujarte (ver Player.push):
 ## este metodo es lo que lo deja en true.
-func on_hurtbox_hit(_from: Node, _damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
-	receive_stun(stun, PlayerStun.Mode.STILL, hit_direction)
+func on_hurtbox_hit(_from: Node, _damage: float, hit_direction: Vector3, stun_settings: StunSettings) -> void:
+	receive_stun(stun_settings, PlayerStun.Mode.STILL, hit_direction)
 
 func forward() -> Vector3:
 	return -global_basis.z
@@ -904,8 +903,8 @@ func _moving_platform_velocity() -> Vector3:
 			continue
 		var platform := collision.get_collider() as Platform
 		if platform != null:
-			var velocity := platform.velocity_at(global_position)
-			return Vector3(velocity.x, 0.0, velocity.z)
+			var platform_velocity := platform.velocity_at(global_position)
+			return Vector3(platform_velocity.x, 0.0, platform_velocity.z)
 	return Vector3.ZERO
 
 ## Solo las superficies marcadas explícitamente con MovementSurface modifican la velocidad.

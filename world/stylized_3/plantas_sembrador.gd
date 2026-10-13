@@ -279,8 +279,8 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 				var from_center: Vector3 = holder.position + offset
 				if Vector2(from_center.x, from_center.z).length() < clear_radius:
 					continue
-			var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size)
-			placements.append(Transform3D(basis, offset))
+			var placement_basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size)
+			placements.append(Transform3D(placement_basis, offset))
 
 	var bounds: AABB = _sector_bounds()
 	for layer: int in meshes.size():

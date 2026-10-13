@@ -370,23 +370,23 @@ func _resolved_ground() -> Array[ShaderMaterial]:
 		return [DEFAULT_GROUND] as Array[ShaderMaterial]
 	return ground_materials
 
-func _push_medium(name: StringName, value: Variant) -> void:
+func _push_medium(param: StringName, value: Variant) -> void:
 	for material in _resolved_medium():
 		if material != null:
-			material.set_shader_parameter(name, value)
+			material.set_shader_parameter(param, value)
 
-func _push_tall(name: StringName, value: Variant) -> void:
-	DEFAULT_GRASS_TALL.set_shader_parameter(name, value)
+func _push_tall(param: StringName, value: Variant) -> void:
+	DEFAULT_GRASS_TALL.set_shader_parameter(param, value)
 
-func _push_ground(name: StringName, value: Variant) -> void:
+func _push_ground(param: StringName, value: Variant) -> void:
 	for material in _resolved_ground():
 		if material != null:
-			material.set_shader_parameter(name, value)
+			material.set_shader_parameter(param, value)
 
 ## El piso sigue la paleta de Medium; Tall es completamente independiente.
-func _push_medium_and_ground(name: StringName, value: Variant) -> void:
-	_push_medium(name, value)
-	_push_ground(name, value)
+func _push_medium_and_ground(param: StringName, value: Variant) -> void:
+	_push_medium(param, value)
+	_push_ground(param, value)
 
 ## Los COLORES se ceden cuando la escena tiene un WorldVisual: ahi la paleta de los dos mundos sale
 ## de su tuning, que es la fuente unica. Lo que sigue siendo del panel es la FORMA — tamaño de
@@ -395,15 +395,15 @@ func _push_medium_and_ground(name: StringName, value: Variant) -> void:
 ##
 ## Van por funciones aparte y no por un `if` adentro de _push_*: asi se lee de un vistazo cual de los
 ## treinta empujes de _apply_all es color y cual no.
-func _push_color_medium_and_ground(name: StringName, value: Variant) -> void:
+func _push_color_medium_and_ground(param: StringName, value: Variant) -> void:
 	if WorldVisual.exists_in(self):
 		return
-	_push_medium_and_ground(name, value)
+	_push_medium_and_ground(param, value)
 
-func _push_color_tall(name: StringName, value: Variant) -> void:
+func _push_color_tall(param: StringName, value: Variant) -> void:
 	if WorldVisual.exists_in(self):
 		return
-	_push_tall(name, value)
+	_push_tall(param, value)
 
 func _apply_all() -> void:
 	_push_color_medium_and_ground(&"albedo1", albedo1)

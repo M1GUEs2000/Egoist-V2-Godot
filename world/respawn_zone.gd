@@ -19,7 +19,6 @@ class_name RespawnZone extends Area3D
 		height = maxf(0.5, value)
 		_refresh_area()
 
-@onready var _collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var _editor_volume: MeshInstance3D = $EditorVolume
 
 func _ready() -> void:

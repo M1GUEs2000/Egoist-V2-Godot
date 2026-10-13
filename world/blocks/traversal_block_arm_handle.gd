@@ -1,3 +1,4 @@
+@tool
 class_name TraversalBlockArmHandle extends ArmInteractable
 ## Lo que hace de un TraversalBlock un interactuable del Brazo (ver obsidian/Gameplay/Brazo/
 ## brazo-interactuables). El bloque lo crea por codigo al nacer; no se coloca a mano.

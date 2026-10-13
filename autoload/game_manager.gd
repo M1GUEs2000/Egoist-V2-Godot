@@ -138,6 +138,6 @@ func _restore_world_freeze_exempts() -> void:
 	for index: int in _world_freeze_exempts.size():
 		var node := _world_freeze_exempts[index]
 		if is_instance_valid(node):
-			node.process_mode = _world_freeze_exempt_process_modes[index]
+			node.process_mode = _world_freeze_exempt_process_modes[index] as Node.ProcessMode
 	_world_freeze_exempts.clear()
 	_world_freeze_exempt_process_modes.clear()

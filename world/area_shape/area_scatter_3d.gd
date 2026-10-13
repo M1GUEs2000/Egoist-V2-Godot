@@ -460,7 +460,7 @@ func _membresia(indice: int, total: int) -> WorldMembership:
 	wm.mode = WorldMembership.Mode.FIXED
 	# Mitad y mitad exactas, con la cadena entera del mismo lado. Cortar por
 	# `total / 2` da el reparto parejo aunque climbable_ratio no sea 0.5.
-	wm.affiliation = World.Kind.LIVING if indice < total / 2 else World.Kind.DEAD
+	wm.affiliation = World.Kind.LIVING if indice < floori(total / 2.0) else World.Kind.DEAD
 	wm.other_world_echo_enabled = true
 	# Las mallas de una isla son generadas y no tienen owner, así que la cáscara
 	# que la vista previa les pinta encima no se guarda en ningún lado. Por eso

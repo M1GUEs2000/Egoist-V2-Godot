@@ -607,13 +607,13 @@ func _sow_grass() -> void:
 					var factor: float = maxf(0.1, 1.0 + rng.randf_range(-size_variation, size_variation))
 					if dice > density:
 						continue
-					var position: Vector3 = a + edge_b * r1 + edge_c * r2
+					var spot: Vector3 = a + edge_b * r1 + edge_c * r2
 					var variant: int = 0 if choice < 0.40 else (1 if choice < 0.90 else 2)
-					var cell: Vector2i = Vector2i(floori(position.x / SECTOR_SIZE), floori(position.z / SECTOR_SIZE))
+					var cell: Vector2i = Vector2i(floori(spot.x / SECTOR_SIZE), floori(spot.z / SECTOR_SIZE))
 					if not floor_cards.has(cell):
 						floor_cards[cell] = []
 						floor_rows[cell] = PackedFloat32Array()
-					floor_cards[cell].append(Transform3D(Basis(Vector3.UP, spin).scaled(mesh_scale * factor), position))
+					floor_cards[cell].append(Transform3D(Basis(Vector3.UP, spin).scaled(mesh_scale * factor), spot))
 					floor_rows[cell].append(float(VARIANT_ROW[variant]))
 					floor_total += 1
 					if floor_total >= max_blades:
@@ -638,7 +638,7 @@ func _sow_grass() -> void:
 					if dice > density:
 						continue
 					# Despegue configurable de la pared para evitar z-fighting e interseccion
-					var position: Vector3 = a + edge_b * r1 + edge_c * r2 + up * wall_leaves_wall_offset
+					var spot: Vector3 = a + edge_b * r1 + edge_c * r2 + up * wall_leaves_wall_offset
 					var z_axis: Vector3 = up
 					var proj_up: Vector3 = Vector3.UP - z_axis * z_axis.dot(Vector3.UP)
 					if proj_up.length_squared() < 0.01:
@@ -671,11 +671,11 @@ func _sow_grass() -> void:
 					var current_scale: float = wall_leaves_scale_2 if use_second_tex else wall_leaves_scale
 					var factor: float = current_scale * maxf(0.1, 1.0 + rng.randf_range(-wall_leaves_variation, wall_leaves_variation))
 					var leaf_basis: Basis = (spin_basis * Basis(x_axis, y_axis, z_axis)).scaled(Vector3.ONE * factor)
-					var cell: Vector2i = Vector2i(floori(position.x / SECTOR_SIZE), floori(position.z / SECTOR_SIZE))
+					var cell: Vector2i = Vector2i(floori(spot.x / SECTOR_SIZE), floori(spot.z / SECTOR_SIZE))
 					if not wall_cards.has(cell):
 						wall_cards[cell] = []
 						wall_tex_choice[cell] = PackedFloat32Array()
-					wall_cards[cell].append(Transform3D(leaf_basis, position))
+					wall_cards[cell].append(Transform3D(leaf_basis, spot))
 					wall_tex_choice[cell].append(1.0 if use_second_tex else 0.0)
 					wall_total += 1
 					if wall_total >= max_wall_leaves:

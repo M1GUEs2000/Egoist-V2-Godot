@@ -218,12 +218,12 @@ extends Resource
 
 ## Altura a la que termina el césped en un punto del perímetro. Depende solo de
 ## la posición, para que el borde cierre entre segmentos vecinos.
-func grass_line(p: Vector2, height: float) -> float:
+func grass_line(p: Vector2, top: float) -> float:
 	if grass_drip <= 0.0:
-		return height
+		return top
 	var w := sin(p.x * 1.7 + p.y * 0.9) * 0.5 + sin(p.x * 0.6 - p.y * 2.3) * 0.5
 	var d: float = grass_drip * (0.55 + 0.45 * (w * 0.5 + 0.5))
-	return maxf(height - d, 0.0)
+	return maxf(top - d, 0.0)
 
 
 ## Una entrada por TRAMO, es decir una por punto de control: walls[i] gobierna

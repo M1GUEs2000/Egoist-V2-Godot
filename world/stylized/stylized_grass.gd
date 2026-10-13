@@ -538,10 +538,10 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 		var offset: Vector3 = Vector3(_rng.randf_range(-half, half), 0.0, _rng.randf_range(-half, half))
 		# Los ruidos y la mascara se consultan en la posicion dentro del NODO, no en la del sector: asi
 		# los manchones quedan clavados al mundo y no viajan con el sector cuando se recicla.
-		var position: Vector3 = origin + offset
+		var spot: Vector3 = origin + offset
 		# Clump map: se decide ACA, antes de elegir variante, para no armar nada por una mata que igual
 		# no va a nacer. get_noise_2d devuelve -1..1, de ahi el remapeo a 0..1.
-		var clump: float = _clump_noise.get_noise_2d(position.x, position.z) * 0.5 + 0.5
+		var clump: float = _clump_noise.get_noise_2d(spot.x, spot.z) * 0.5 + 0.5
 		var density: float = 1.0
 		if clump_softness > 0.0:
 			density = smoothstep(clump_threshold - clump_softness, clump_threshold + clump_softness, clump)
@@ -551,7 +551,7 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 		# area, lo que queda afuera tiene que ser campo normal, no un campo de matas enanas.
 		var clump_t: float = density
 		if has_mask:
-			density *= _mask_density(position)
+			density *= _mask_density(spot)
 		# El dado se tira SIEMPRE, incluso con densidad 1, para que la tirada numero N sea la misma
 		# tenga o no mascara: si no, poner una mascara rebarajaria todo el campo y no solo lo tapado.
 		if _rng.randf() > density:
@@ -559,10 +559,10 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 		# Despues del dado y no antes: una mata que el clump map ya descarto no merece una consulta al
 		# espacio fisico. Y sin consumir azar, para que prender el carve no rebaraje el campo entero
 		# sino que solo saque las matas tapadas.
-		if carve_space != null and _is_blocked(carve_space, position):
+		if carve_space != null and _is_blocked(carve_space, spot):
 			continue
 		# Mismo criterio que el carve: sin consumir azar, el borde del piso no rebaraja el campo.
-		if bounded and not ground_bounds.has_point(Vector2(position.x, position.z)):
+		if bounded and not ground_bounds.has_point(Vector2(spot.x, spot.z)):
 			continue
 		var choice: float = _rng.randf()
 		var variant: int = 0 if choice < 0.40 else (1 if choice < 0.90 else 2)
@@ -570,7 +570,7 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 		# desperdigadas o en manchones, y flower_threshold cuantas. Con un dado por mata solo se podria
 		# elegir la cantidad, nunca la agrupacion. Sin cartas no hay flor: no existe malla 3D.
 		if billboard_cards:
-			var flower_n: float = _flower_noise.get_noise_2d(position.x, position.z) * 0.5 + 0.5
+			var flower_n: float = _flower_noise.get_noise_2d(spot.x, spot.z) * 0.5 + 0.5
 			if flower_n > flower_threshold:
 				variant = FLOWER_VARIANT
 		var factor: float = maxf(0.1, 1.0 + _rng.randf_range(-size_variation, size_variation))

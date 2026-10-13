@@ -178,5 +178,5 @@ func _face_camera() -> void:
 	var frame := _frame_node.transform.basis.orthonormalized()
 	var model := Basis(frame.x, frame.y, frame.x.cross(frame.y))
 	var stretch := Basis.from_scale(Vector3(slash_width, 1.0, 1.0))
-	var basis := (target * stretch * model.transposed()).scaled(global_basis.get_scale())
-	_pivot.global_transform = Transform3D(basis, global_position)
+	var pivot_basis := (target * stretch * model.transposed()).scaled(global_basis.get_scale())
+	_pivot.global_transform = Transform3D(pivot_basis, global_position)

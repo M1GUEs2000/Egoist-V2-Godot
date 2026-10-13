@@ -109,8 +109,8 @@ func slam(_down_speed: float) -> void:
 func slam_bounce(_down_speed: float, _target_world_y: Callable, _hang_time: float) -> void:
 	pass
 
-func slam_arc(_down_speed: float, _bounce_dir: Vector3, _bounce_up_speed: float,
-		_bounce_forward_speed: float, _bounce_gravity: float) -> void:
+func slam_arc(_down_speed: float, _dir: Vector3, _up_speed: float,
+		_forward_speed: float, _gravity: float) -> void:
 	pass
 
 ## El impulso se difiere al final del frame: la muerte llega en medio del golpe que la causo, y las

@@ -37,18 +37,18 @@ func direction_to_enemy() -> Vector3:
 	var flat := Vector3(_offset.x, 0.0, _offset.z)
 	return flat.normalized() if flat.length_squared() > 0.0001 else _player.forward()
 
-## Se clava en el dueño de `hurtbox`. Solo en un enemigo vivo cuyo poise ya no aguanta: la sujecion
+## Se clava en el dueño de `target`. Solo en un enemigo vivo cuyo poise ya no aguanta: la sujecion
 ## lo desplaza, y el gate universal de desplazamiento (ver Stun) manda tambien aca.
-func begin(hurtbox: Hurtbox) -> bool:
-	if _player == null or hurtbox == null or not is_instance_valid(hurtbox):
+func begin(target: Hurtbox) -> bool:
+	if _player == null or target == null or not is_instance_valid(target):
 		return false
-	var enemy := hurtbox.owner_node as EnemyBase
+	var enemy := target.owner_node as EnemyBase
 	if enemy == null or enemy.is_dead() or not enemy.can_accept_vertical_control():
 		return false
 	if _player.is_stunned() or World.on_solid_floor(_player):
 		return false
 	_enemy = enemy
-	_hurtbox = hurtbox
+	_hurtbox = target
 	var flat := enemy.global_position - _player.global_position
 	flat.y = 0.0
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else _player.forward()

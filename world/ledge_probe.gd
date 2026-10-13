@@ -318,21 +318,21 @@ static func _sight_blocked(space: PhysicsDirectSpaceState3D, from: Vector3, to: 
 ## Cada paso pasa por `step_along`, asi que hereda todo lo del shimmy: sigue la geometria de verdad,
 ## dobla esquinas mientras el giro entre en `ledge_shimmy_max_turn_degrees` y devuelve null en el
 ## extremo del borde. El recorrido se corta ahi o cuando el punto siguiente ya no entra en `reach`.
-static func _slide_toward_reach(space: PhysicsDirectSpaceState3D, seed: LedgeProbe, feet: Vector3,
+static func _slide_toward_reach(space: PhysicsDirectSpaceState3D, start_probe: LedgeProbe, feet: Vector3,
 		aim: Vector3, tuning: ArmTuning, exclude: Array[RID], reach: float) -> LedgeProbe:
-	if seed == null:
-		return seed
+	if start_probe == null:
+		return start_probe
 	var bias := clampf(tuning.wall_ledge_lock_reach_bias * 0.01, 0.0, 1.0)
 	if is_zero_approx(bias):
-		return seed
+		return start_probe
 	# El lado hacia el que se camina es el que coincide con tu rumbo: "el mas lejano" es el mas lejano
 	# HACIA DONDE VAS, no el mas lejano a secas — el de atras esta igual de lejos y no te sirve.
-	var direction := 1.0 if seed.tangent.dot(aim) >= 0.0 else -1.0
+	var direction := 1.0 if start_probe.tangent.dot(aim) >= 0.0 else -1.0
 	# La resolucion del paseo. Mas fino solo cuesta rayos: lo que decide hasta donde se llega es el
 	# borde y el alcance, no esto.
 	var step: float = reach / float(REACH_WALK_STEPS)
-	var chain: Array[LedgeProbe] = [seed]
-	var walker := seed
+	var chain: Array[LedgeProbe] = [start_probe]
+	var walker := start_probe
 	for _index in range(REACH_WALK_STEPS):
 		# `step_along` ya deja la tangente del paso nuevo alineada con la del anterior, asi que el
 		# sentido se conserva solo al doblar una esquina y no hay que recalcularlo.

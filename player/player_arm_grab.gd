@@ -1193,9 +1193,9 @@ func _rope_pivot() -> Vector3:
 func _rope_free_length() -> float:
 	var spent := 0.0
 	var previous := _ledge_pivot()
-	for wrap: Vector3 in _rope_wraps:
-		spent += previous.distance_to(wrap)
-		previous = wrap
+	for wrap_point: Vector3 in _rope_wraps:
+		spent += previous.distance_to(wrap_point)
+		previous = wrap_point
 	return maxf(0.1, _ledge_rope_length - spent)
 
 ## El recorrido de la cuerda para DIBUJARLA: nace en el filo mismo (no en el pivote corrido hacia

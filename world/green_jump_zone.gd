@@ -67,10 +67,6 @@ var _pull_elapsed := 0.0
 var _active_search_side := SearchSide.NONE
 var _pull_side := SearchSide.FRONT
 
-@onready var _collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D")
-@onready var _visual_volume: MeshInstance3D = get_node_or_null("VisualVolume")
-@onready var _arrow_pivot: Node3D = get_node_or_null("ArrowPivot")
-
 var _center_anchor: Marker3D
 var _front_anchor: Marker3D
 var _back_anchor: Marker3D

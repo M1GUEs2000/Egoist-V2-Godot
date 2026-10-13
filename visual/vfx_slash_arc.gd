@@ -62,7 +62,7 @@ const IGNORED_PREFIX := "Impact"
 @export var highlight_material: ShaderMaterial
 @export var specks_material: ShaderMaterial
 
-@export_tool_button("Play") var _play_button := play
+@export_tool_button("Play") var _play_button := func() -> void: play()
 
 var _meshes: Array[MeshInstance3D] = []
 var _time := 0.0

@@ -1013,7 +1013,7 @@ func _setup_world_burn() -> void:
 
 ## Solo la intermitente lo necesita: repinta al color del mundo nuevo sin recrear materiales
 ## (recrearlos dejaría a WorldMembership barriendo materiales viejos).
-func _on_membership_changed(_active: bool) -> void:
+func _on_membership_changed(_is_active: bool) -> void:
 	WorldBurnPaint.recolor(_burn_materials, World.world_color(_membership.affiliation))
 
 func _burn_affiliation() -> int:
