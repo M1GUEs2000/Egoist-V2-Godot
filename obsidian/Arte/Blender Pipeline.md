@@ -61,14 +61,14 @@ import se pierde en el proximo.
 
 | Custom Property | Que dice | Valores |
 |---|---|---|
-| `egoist_tipo` | Que es (solo en Empties) | `punto`, `tubo`, `esquina`, `riel`, `plataforma`, `mano_hold`, `destino` |
+| `egoist_tipo` | Que es (solo en Empties) | `punto`, `tubo`, `riel`, `plataforma`, `mano_hold`, `destino` |
 | `egoist_mundo` | En que mundo existe (cualquier objeto) | `vivo`, `muerto`, `ambos`, `alterna`; sin ella, solido en los dos |
 
 - **Empty con tipo** → se reemplaza por la escena de la pieza (ArmGrabPoint, ArmSpinBar,
-  ArmCurvePrism, ArmRailGrab, Platform). `mano_hold` deja un marcador visible hasta que exista la
+  ArmRailGrab, Platform; las esquinas son rieles de 90, el prisma ya no se usa). `mano_hold` deja un marcador visible hasta que exista la
   [[Helping Hand]] hold.
 - **Malla sin tipo** → geometria: colision estatica con su forma. `colision = false` la deja sin.
-- **Medidas = escala del Empty, en metros**: largo de `tubo`/`esquina` (X), radio de `riel` (X, con
+- **Medidas = escala del Empty, en metros**: largo de `tubo` (X), radio de `riel` (X, con
   `giro` 90/180 y `espejo`), tamaño de `plataforma` (los tres ejes; Empty cubo de tamaño 0.5).
 - **Recorridos** (`plataforma` que se mueve, `mano_hold`): Empty hijo con `egoist_tipo = destino`.
   El glTF no exporta curvas.

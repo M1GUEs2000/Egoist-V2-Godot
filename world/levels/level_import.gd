@@ -8,7 +8,8 @@ extends EditorScenePostImport
 ## Cada objeto de Blender se lee por sus Custom Properties (llegan como el metadata `extras`):
 ##
 ## - `egoist_tipo`: QUE es. Un Empty con tipo se REEMPLAZA por la escena de la pieza:
-##     `punto` ArmGrabPoint · `tubo` ArmSpinBar · `esquina` ArmCurvePrism · `riel` ArmRailGrab ·
+##     `punto` ArmGrabPoint · `tubo` ArmSpinBar · `riel` ArmRailGrab (tambien las esquinas: el riel
+##     de 90 grados reemplaza al prisma) ·
 ##     `plataforma` Platform · `mano_hold` (Helping Hand hold, todavia sin mecanica: queda un
 ##     marcador visible con su destino).
 ##   Una malla SIN tipo es geometria del nivel: se queda como esta y se le arma colision estatica.
@@ -17,7 +18,7 @@ extends EditorScenePostImport
 ## - Parametros por tipo (ver `_configure`). Ademas, cualquier propiedad con el nombre EXACTO de un
 ##   export de la pieza (`trip_duration`, `spin_speed_max`...) se aplica tal cual.
 ##
-## Las medidas salen de la ESCALA del Empty, en metros: el largo de `tubo` y `esquina` es su escala X,
+## Las medidas salen de la ESCALA del Empty, en metros: el largo de `tubo` es su escala X,
 ## el radio de `riel` su escala X, y el tamaño de `plataforma` la escala en los tres ejes. Los
 ## recorridos (`plataforma` que se mueve, `mano_hold`) se marcan con un Empty HIJO con
 ## `egoist_tipo = destino`: el glTF no exporta curvas, y un punto alcanza.
@@ -25,7 +26,6 @@ extends EditorScenePostImport
 const PIECES := {
 	"punto": "res://world/interactables/arm_grab_point.tscn",
 	"tubo": "res://world/interactables/arm_spin_bar.tscn",
-	"esquina": "res://world/interactables/arm_curve_prism.tscn",
 	"riel": "res://world/interactables/arm_rail_grab.tscn",
 	"plataforma": "res://world/platform.tscn",
 }
@@ -94,7 +94,7 @@ func _replace(marker: Node3D, tipo: String, extras: Dictionary) -> void:
 
 func _configure(piece: Node3D, tipo: String, extras: Dictionary, scale: Vector3, destination: Variant) -> void:
 	match tipo:
-		"tubo", "esquina":
+		"tubo":
 			piece.set(&"bar_length", scale.x)
 		"riel":
 			piece.set(&"rail_radius", scale.x)
