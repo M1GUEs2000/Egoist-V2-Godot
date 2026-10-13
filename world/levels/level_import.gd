@@ -1,6 +1,6 @@
 @tool
 extends EditorScenePostImport
-## Import de niveles armados en Blender. Godot importa el `.blend` directo (Blender corre en segundo
+## Import de niveles armados en Blender (el metodo completo: obsidian/Gameplay/Niveles/Niveles.md). Godot importa el `.blend` directo (Blender corre en segundo
 ## plano, ver Editor Settings > filesystem/import/blender), y este script convierte lo que llega en
 ## piezas del juego. Guardar el `.blend` y volver a Godot reimporta el nivel solo: Blender es la
 ## fuente, y lo que se toque a mano en el resultado del import se pierde en el proximo.

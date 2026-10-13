@@ -48,7 +48,7 @@ visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, World
             grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
             plantado por el Instancer de Terrain3D): ver Cesped
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
-world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GreenJumpZone (zona verde de impulso / impulse_area), Helping Hand (zarcillos reactivos de asistencia / green_jump_zone_tether_tip), GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups
+world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GreenJumpZone (zona verde de impulso / impulse_area), Helping Hand (zarcillos reactivos de asistencia / green_jump_zone_tether_tip), GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups, levels (niveles armados en Blender + level_import.gd, ver [[Niveles]])
             LedgeProbe (ledge_probe.gd): detecta bordes agarrables en la geometria, sin nodos (ver Ledge Grab)
             Platform (plataforma componible: viaje, giro y caida por exports) y sus presets
             MovingPlatform / FallingPlatform, que son la misma pieza con un toggle prendido

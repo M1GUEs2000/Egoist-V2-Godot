@@ -50,6 +50,7 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[Exploracion]] | Runas, consumibles, secretos y recompensas opcionales. |
 | [[Animacion]] | Pipeline UAL, enemigo animado H1 y retarget/personaje final H3. |
 | [[VFX]] | Efectos visuales: contrato VfxInjector, reproductores (flipbook, particulas, humo) y la estela de la hoja. |
+| [[Niveles]] | **Como se hace un nivel**: armado en Blender con Empties etiquetados, importado y convertido solo. Leer antes de tocar cualquier nivel. |
 | [[Blender Pipeline]] | Regla de arte, targets tecnicos y workflow por asset. |
 | [[Direccion de Arte]] | Estilo visual objetivo (H3): 3D pixel art estilo t3ssel8r — stack tecnico e impacto en camara/glow. |
 | [[Viraje de Mundo]] | Como cambia el arte al switchear: `world_blend`, quien pinta cielo/mar/cesped/luz y con que tiempos. |
@@ -63,6 +64,10 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[ideas]] | Ideas potenciales, no comprometidas. |
 
 ## Reglas madre
+
+> [!important] Hacer un nivel
+> Todo nivel se arma con el metodo de [[Niveles]] (Blender + `level_import.gd`). Antes de crear,
+> modificar o revisar un nivel, se lee ese nodo primero.
 
 > [!important]
 > El world switch ya no vive en dodge por default. Se gana por triggers: pickup, muerte, modificador de accion, HUD o especiales.
