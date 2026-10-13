@@ -13,6 +13,8 @@ extends EditorScenePostImport
 ##     `plataforma` Platform · `mano_hold` (Helping Hand hold, todavia sin mecanica: queda un
 ##     marcador visible con su destino).
 ##   Una malla SIN tipo es geometria del nivel: se queda como esta y se le arma colision estatica.
+##   Una malla con `muro_impulso` es geometria igual, y ademas su colision es una pared de Wall
+##   Impulse (WallImpulseSurface; `tuning` = ruta a otro WallImpulseTuning, si no el default).
 ## - `egoist_mundo`: en que mundo existe (`vivo`, `muerto`, `ambos`, `alterna`). Vale para cualquier
 ##   cosa, malla o pieza. Sin la propiedad, la cosa es solida en los dos mundos.
 ## - Parametros por tipo (ver `_configure`). Ademas, cualquier propiedad con el nombre EXACTO de un
@@ -42,6 +44,8 @@ const ALIASES := {
 ## Propiedades que no son parametros de la pieza: el import las consume aparte.
 const RESERVED := ["egoist_tipo", "egoist_mundo", "colision", "giro", "espejo", "velocidad"]
 
+const WALL_IMPULSE_TUNING := "res://data/wall_impulse_default.tres"
+
 const HOLD_COLOR := Color(0.35, 1.0, 0.45, 0.45)
 
 var _root: Node
@@ -63,6 +67,10 @@ func _post_import(scene: Node) -> Object:
 			_hand_hold(node as Node3D, extras)
 		elif tipo == "" and node is MeshInstance3D and not _under_marker(node):
 			_solidify(node as MeshInstance3D, extras)
+		elif tipo == "muro_impulso" and node is MeshInstance3D:
+			# Sin colision no hay pared que deslizar: el muro de impulso la lleva siempre.
+			var body := _solidify(node as MeshInstance3D, extras.merged({"colision": true}, true))
+			_wall_impulse(body, extras)
 	return scene
 
 
@@ -169,8 +177,8 @@ func _hand_hold(marker: Node3D, extras: Dictionary) -> void:
 
 ## Malla de nivel: colision estatica con la forma exacta de la malla. Si pertenece a un mundo se
 ## envuelve en un Node3D, porque WorldMembership vacia en cascara las mallas que cuelgan de su padre
-## y no al padre mismo.
-func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> void:
+## y no al padre mismo. Devuelve el cuerpo de colision, o null si la malla queda sin.
+func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> StaticBody3D:
 	var owner_node: Node3D = mesh
 	if extras.has("egoist_mundo"):
 		var wrapper := Node3D.new()
@@ -182,8 +190,9 @@ func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> void:
 		wrapper.add_child(mesh)
 		_own(wrapper)
 		owner_node = wrapper
+	var body: StaticBody3D = null
 	if bool(extras.get("colision", true)) and mesh.mesh != null:
-		var body := StaticBody3D.new()
+		body = StaticBody3D.new()
 		body.name = "StaticBody3D"
 		var shape := CollisionShape3D.new()
 		shape.name = "CollisionShape3D"
@@ -193,6 +202,23 @@ func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> void:
 		_own(body)
 	if owner_node != mesh:
 		_add_membership(owner_node, extras)
+	return body
+
+
+## Muro de Wall Impulse: PlayerWallSlide busca la WallImpulseSurface entre los hijos del cuerpo
+## que toca, y la superficie busca la malla (su abuelo) para sembrar las particulas.
+func _wall_impulse(body: StaticBody3D, extras: Dictionary) -> void:
+	if body == null:
+		push_warning("Nivel: el muro de impulso no tiene malla para armarle colision.")
+		return
+	var surface := WallImpulseSurface.new()
+	surface.name = "WallImpulseSurface"
+	surface.tuning = load(str(extras.get("tuning", WALL_IMPULSE_TUNING))) as WallImpulseTuning
+	if surface.tuning == null:
+		push_warning("Nivel: '%s' no es un WallImpulseTuning; se usa el default." % extras["tuning"])
+		surface.tuning = load(WALL_IMPULSE_TUNING) as WallImpulseTuning
+	body.add_child(surface)
+	_own(surface)
 
 
 func _add_membership(target: Node3D, extras: Dictionary) -> void:

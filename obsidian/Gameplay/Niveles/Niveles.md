@@ -56,13 +56,20 @@ escena jugable (.tscn) = ambientacion + Player + instancia del .blend  <--------
 
 | Custom Property | Que dice | Valores |
 |---|---|---|
-| `egoist_tipo` | Que es (solo en Empties) | `punto`, `tubo`, `riel`, `plataforma`, `mano_hold`, `destino` |
+| `egoist_tipo` | Que es | Empties: `punto`, `tubo`, `riel`, `plataforma`, `mano_hold`, `destino` · Mallas: `muro_impulso` |
 | `egoist_mundo` | En que mundo existe (cualquier objeto: malla o Empty) | `vivo`, `muerto`, `ambos`, `alterna` |
 
 Sin `egoist_tipo`, una malla es **geometria**: se queda como esta y recibe colision estatica con su
 forma exacta (`colision = false` la deja sin). Sin `egoist_mundo`, la cosa es solida en los dos
 mundos. Con mundo recibe un [[Afiliacion de Mundo|WorldMembership]]: fuera de su mundo se ve como
 cascara y no choca; `alterna` es el modo TIMED (cambia sola cada tantos segundos).
+
+Una malla con `egoist_tipo = muro_impulso` es geometria igual (colision siempre, `colision` se
+ignora) y ademas es una pared de [[Wall Slide y Wall Jump#Wall Impulse|Wall Impulse]]: su cuerpo
+recibe una `WallImpulseSurface` con `data/wall_impulse_default.tres`. Con la Custom Property
+`tuning` (ruta `res://` a otro `WallImpulseTuning`) usa ese. La senal verde permanente sale de las
+caras pintadas con el material `WallImpulseEmit` (y la malla necesita otro material mas, que es el
+que se ve en esas caras); sin caras pintadas el muro funciona igual, solo brilla al usarlo.
 
 ### Piezas
 
@@ -119,7 +126,7 @@ Las medidas salen de la **escala del Empty, en metros**. Se rota el Empty para o
 | Nivel | Carpeta | Que es |
 |---|---|---|
 | Playa con escombros | `world/levels/playa_escombros/` | Greybox de prueba con todas las piezas y los cuatro mundos. |
-| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una sobre el piso del origen) para duplicar al armar. Importa solo lo renderizable. |
+| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una sobre el piso del origen) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). Importa solo lo renderizable. |
 
 ## Relacionado
 
