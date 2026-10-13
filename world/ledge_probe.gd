@@ -442,9 +442,11 @@ static func _resolve_lip(space: PhysicsDirectSpaceState3D, wall_hit: Dictionary,
 	return probe
 
 ## Un filo sirve solo si va a SEGUIR ESTANDO AHI. El agarre congela un punto del espacio, asi que
-## todo lo que se mueva o desaparezca miente: colgarte de una plataforma que viaja te deja pegado al
-## aire que ella dejo atras, y de algo que vive en un solo mundo te deja colgado de nada apenas
-## cambia. No se corrige el agarre para que siga al cuerpo — directamente no es candidato.
+## todo lo que se mueva miente: colgarte de una plataforma que viaja te deja pegado al aire que ella
+## dejo atras. No se corrige el agarre para que siga al cuerpo — directamente no es candidato.
+##
+## Lo que vive en UN mundo si es candidato mientras este en el actual: es solido y se ve. Cuando se
+## va del mundo, el agarre se suelta (ver `is_still_there`, que PlayerArmGrab mira cada frame).
 static func _is_anchorable(body: Node3D) -> bool:
 	if body == null:
 		return false
@@ -453,10 +455,33 @@ static func _is_anchorable(body: Node3D) -> bool:
 	var platform := body as Platform
 	if platform != null and (platform.enable_move or platform.enable_spin or platform.enable_fall):
 		return false
-	# ponytail: se busca el hijo por nombre, que es como esta puesto en todo el proyecto. Si alguna
-	# escena lo renombra, sale a un grupo o a una interfaz.
-	var membership := body.get_node_or_null(^"WorldMembership") as WorldMembership
-	return membership == null or membership.mode == WorldMembership.Mode.BOTH
+	return is_still_there(body)
+
+## El cuerpo del filo sigue en ESTE mundo. Falso apenas su WorldMembership lo pasa al otro (y le
+## apaga la colision): colgado de el, el jugador estaria agarrado de aire.
+static func is_still_there(body: Node3D) -> bool:
+	if not is_instance_valid(body):
+		return false
+	var membership := membership_of(body)
+	return membership == null or membership.is_active
+
+## El WorldMembership que manda sobre `body`. NO es siempre hijo directo del cuerpo que golpea el
+## rayo: en las piezas generadas (islas de AreaScatter3D, niveles de Blender) el modulo cuelga del
+## nodo de la pieza y la colision es un StaticBody3D nieto. Antes se buscaba solo como hijo directo,
+## y en esas piezas no se encontraba nunca: un filo de un solo mundo pasaba por neutro y el agarre
+## seguia firme despues del cambio. Se sube por los padres hasta el primero que lo tenga.
+##
+## ponytail: se busca el hijo por nombre, que es como esta puesto en todo el proyecto. Si alguna
+## escena lo renombra, sale a un grupo o a una interfaz.
+static func membership_of(body: Node) -> WorldMembership:
+	var scene_root: Node = body.get_tree().current_scene if body.is_inside_tree() else null
+	var node: Node = body
+	while node != null and node != scene_root:
+		var membership := node.get_node_or_null(^"WorldMembership") as WorldMembership
+		if membership != null:
+			return membership
+		node = node.get_parent()
+	return null
 
 ## Bajo el filo tiene que seguir habiendo pared: sin eso no es una cornisa, es el canto de una
 ## repisa flotante y el cuerpo quedaria colgado del aire.

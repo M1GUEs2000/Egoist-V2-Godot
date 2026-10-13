@@ -1126,6 +1126,11 @@ func start_ledge_swing(ledge: LedgeProbe) -> void:
 ## es de PlayerArmGrab y el slide no entrega velocidad ninguna.
 func _tick_ledge_swing() -> bool:
 	var tuning: ArmTuning = _body.arm.tuning
+	# El filo se fue al otro mundo a mitad de arco: no hay de que columpiarse. Se suelta con el vuelo
+	# que llevaba, igual que al soltar el boton.
+	if _swing_ledge != null and not LedgeProbe.is_still_there(_swing_ledge.collider):
+		release_ledge_swing()
+		return true
 	# SWING_PAUSE: clavado contra el muro, sin arco, sin caída y sin buscar cornisa. Va antes que todo
 	# lo demás justo por eso — durante la pausa el columpio existe pero no avanza.
 	if state == State.SWING_PAUSE:

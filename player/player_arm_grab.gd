@@ -616,7 +616,7 @@ func end_leash() -> void:
 func constrain_leash() -> void:
 	if _leash_ledge == null:
 		return
-	if not is_instance_valid(_leash_ledge.collider):
+	if not LedgeProbe.is_still_there(_leash_ledge.collider):
 		end_leash()
 		return
 	var pivot := _leash_pivot(_leash_ledge)
@@ -741,7 +741,10 @@ func _begin(point: Node3D, mode: Mode, exit_mode: Exit) -> void:
 func tick(delta: float) -> void:
 	if _mode == Mode.NONE:
 		return
-	if not is_instance_valid(_point):
+	# Lo que sostiene se fue: borrado, o pasado al otro mundo (su WorldMembership le apago la
+	# colision). Colgado de eso el jugador quedaria agarrado de aire, asi que se suelta y cae con lo
+	# que traia. Vale para todo agarre: filo, punto, tubo o riel de una pieza de un solo mundo.
+	if not LedgeProbe.is_still_there(_point):
 		release()
 		return
 	_player.velocity = Vector3.ZERO
