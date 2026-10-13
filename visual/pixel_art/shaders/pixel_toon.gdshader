@@ -23,6 +23,18 @@ uniform sampler2D albedo_texture : source_color, filter_nearest_mipmap, repeat_e
 uniform vec4 emission_color : source_color = vec4(1.0);
 uniform float emission_energy : hint_range(0.0, 4.0, 0.01) = 0.0;
 
+// Puntas del poncho (SK_Egoista_Llucho_Poncho_mesh.res): el vertex color de la malla trae COLOR.r =
+// cuanto se deshace la punta (0 arriba, 1 en el borde) y COLOR.g = mascara de los huesos
+// poncho_back_*. Con `tip_dither` en 0 (el default) este bloque no corre y COLOR no se lee, asi que
+// las mallas sin vertex color no cambian.
+//   tip_dither         0 apagado. 1 = la punta se trama con Bayer hasta desaparecer en el borde.
+//   tip_shine          0 apagado. Energia del brillo de borde sobre la mascara (COLOR.g).
+//   tip_shine_edge     que tan rasante tiene que ser la cara para brillar (1 - N.V mayor a esto).
+uniform float tip_dither : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float tip_shine : hint_range(0.0, 4.0, 0.01) = 0.0;
+uniform float tip_shine_edge : hint_range(0.0, 1.0, 0.01) = 0.6;
+uniform vec4 tip_shine_color : source_color = vec4(0.88, 0.77, 0.95, 1.0);
+
 // Corte del dash de humo (DashSmoke, visual/dash_smoke.gd): media figura del jugador se deshace en
 // humo y la otra sobrevive. Son `instance uniform` que SOLO escribe el Player en sus propias mallas:
 // todo lo demas que usa este shader se queda con los defaults, que lo dejan apagado.
@@ -75,7 +87,16 @@ void fragment() {
 		dash_edge = clamp(1.0 - abs(vis) / max(dash_cut_shape.y, 0.001), 0.0, 1.0) * dash_cut_shape.z;
 	}
 
+	// Puntas del poncho: la trama decide que pixeles sobreviven segun cuanto se deshace la punta.
+	if (tip_dither > 0.0 && (1.0 - COLOR.r * tip_dither) <= pixel_toon_bayer(FRAGCOORD.xy, light_dither_pixel_size)) {
+		discard;
+	}
+	float tip_rim = 0.0;
+	if (tip_shine > 0.0) {
+		tip_rim = step(tip_shine_edge, 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0)) * COLOR.g * tip_shine;
+	}
+
 	ALBEDO = albedo_color.rgb * texture(albedo_texture, UV).rgb;
-	EMISSION = emission_color.rgb * emission_energy + dash_cut_color.rgb * dash_edge;
+	EMISSION = emission_color.rgb * emission_energy + dash_cut_color.rgb * dash_edge + tip_shine_color.rgb * tip_rim;
 	ROUGHNESS = 1.0;
 }

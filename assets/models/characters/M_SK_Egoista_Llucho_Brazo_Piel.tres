@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://visual/brazo_piel.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_0.jpg" id="2_albedo"]
+[ext_resource type="Texture2D" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_1.jpg" id="3_orm"]
+[ext_resource type="Texture2D" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_2.jpg" id="4_normal"]
+
+[resource]
+resource_name = "M_SK_Egoista_Llucho_Brazo_Piel"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo")
+shader_parameter/orm_texture = ExtResource("3_orm")
+shader_parameter/normal_texture = ExtResource("4_normal")
+shader_parameter/glow_tint = Color(1, 0.291, 0.5785, 1)
+shader_parameter/glow_tint_gain = 0.35
+shader_parameter/emission_color = Color(1, 0.1517, 0.8267, 1)
+shader_parameter/emission_gain = 0.12
+shader_parameter/alpha = 0.789

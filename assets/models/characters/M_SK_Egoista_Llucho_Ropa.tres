@@ -10,3 +10,7 @@ shader_parameter/albedo_color = Color(1, 1, 1, 1)
 shader_parameter/albedo_texture = ExtResource("2_albedo")
 shader_parameter/emission_color = Color(1, 1, 1, 1)
 shader_parameter/emission_energy = 0.0
+shader_parameter/tip_dither = 1.0
+shader_parameter/tip_shine = 1.0
+shader_parameter/tip_shine_edge = 0.6
+shader_parameter/tip_shine_color = Color(0.88, 0.77, 0.95, 1)
