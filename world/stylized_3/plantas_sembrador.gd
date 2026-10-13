@@ -94,6 +94,12 @@ class_name PlantasSembrador extends Node3D
 		_queue_rebuild()
 ## Tope de sectores que se rellenan por frame. Solo se usa con follow_player.
 @export_range(1, 16, 1) var sectors_per_frame: int = 2
+## Las plantas tapan la vista de la camara: cada una lleva una caja del tamaño de su malla en
+## `World.LAYER_OCCLUDER`, que es lo que mira el rayo de CameraOcclusionFade para abrir el agujero
+## tramado. Esa capa NO es solida —el mask del jugador no la incluye—, asi que se camina a traves
+## igual que antes. Sin cuerpo, el rayo no chocaba con nada y el arbol nunca se recortaba aunque su
+## shader (anime_plant) ya supiera hacerlo. Solo en juego: en el editor no hay camara que seguir.
+@export var occludes_camera: bool = true
 
 ## Cuanto se sale la planta de su AABB en reposo por el viento y el billboard, en metros. El AABB
 ## del sector se calcula a mano y no desde el buffer: el MultiMesh no sabe que el vertex shader
@@ -303,6 +309,49 @@ func _fill_sector(holder: Node3D, cell: Vector2i) -> void:
 		if child.get_meta("layer", -1) >= meshes.size():
 			holder.remove_child(child)
 			child.queue_free()
+
+	if occludes_camera and not Engine.is_editor_hint():
+		_fill_occluders(holder, placements)
+
+## Una caja por planta en el cuerpo oclusor del sector, con las MISMAS transforms que el MultiMesh.
+## El cuerpo se reusa entre reciclados igual que las capas; las cajas se rehacen porque la cantidad
+## de plantas cambia de celda a celda.
+func _fill_occluders(holder: Node3D, placements: Array[Transform3D]) -> void:
+	var body: StaticBody3D = holder.get_node_or_null(^"Oclusor") as StaticBody3D
+	if body == null:
+		body = StaticBody3D.new()
+		body.name = "Oclusor"
+		body.collision_layer = World.LAYER_OCCLUDER
+		body.collision_mask = 0
+		holder.add_child(body)
+	for child: Node in body.get_children():
+		body.remove_child(child)
+		child.queue_free()
+	var bounds: AABB = _plant_bounds()
+	if bounds.size.is_zero_approx():
+		return
+	for placement: Transform3D in placements:
+		# La escala va en el TAMAÑO de la caja y no en la transform: una forma escalada en Jolt es un
+		# caso especial que no hace falta pagar.
+		var size: float = placement.basis.get_scale().x
+		var turn: Basis = placement.basis.orthonormalized()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = bounds.size * size
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.shape = box
+		shape.transform = Transform3D(turn, placement.origin + turn * (bounds.get_center() * size))
+		body.add_child(shape)
+
+## La caja de una planta en reposo: la union de las mallas de todas sus capas (corteza + hojas).
+func _plant_bounds() -> AABB:
+	var bounds: AABB = AABB()
+	var first: bool = true
+	for mesh: Mesh in meshes:
+		if mesh == null:
+			continue
+		bounds = mesh.get_aabb() if first else bounds.merge(mesh.get_aabb())
+		first = false
+	return bounds
 
 ## Devuelve (creando si hace falta) el nodo de una capa dentro del sector. Cada sector tiene su
 ## PROPIO MultiMesh: compartir el recurso entre nodos haria que tocar `instance_count` en uno le
