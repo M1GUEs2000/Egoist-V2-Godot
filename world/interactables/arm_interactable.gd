@@ -56,6 +56,8 @@ var _light: OmniLight3D
 ## Opcional como nodo de escena: una pieza que arma su cuerpo por codigo (ArmRailGrab) lo asigna
 ## ella misma antes de llamar a `super._ready()`.
 @onready var _body: MeshInstance3D = get_node_or_null(^"Body")
+## Opcional: a que mundo pertenece la pieza (ver `can_interact`).
+@onready var _membership: WorldMembership = get_node_or_null(^"WorldMembership") as WorldMembership
 
 func _ready() -> void:
 	_paint_body()
@@ -110,8 +112,13 @@ func activation_point() -> Vector3:
 ## aca — es del lock-on del brazo (ver PlayerArm._nearest_interactable). Lo invisible no existe para
 ## el brazo: es lo que le permite a un dueño (la MovingPlatform con su interruptor pegado) apagar un
 ## interactuable entero con solo esconderlo.
+##
+## Tampoco existe fuera de su mundo: si la pieza trae un `WorldMembership` hijo (lo pone el import de
+## niveles de Blender, ver world/levels/level_import.gd), en el otro mundo se ve como cascara pero el
+## brazo no la agarra. Sin ese hijo la pieza es de los dos mundos, como siempre.
 func can_interact() -> bool:
-	return is_visible_in_tree() and World.now() >= _cooldown_until
+	return is_visible_in_tree() and World.now() >= _cooldown_until \
+			and (_membership == null or _membership.is_active)
 
 ## Lo llama PlayerArm con el objeto que el lock-on tiene marcado este frame.
 func set_marked(marked: bool) -> void:

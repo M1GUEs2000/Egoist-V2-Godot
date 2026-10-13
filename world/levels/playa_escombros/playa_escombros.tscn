@@ -1,0 +1,249 @@
+[gd_scene format=3 uid="uid://dk6asxj3fo02"]
+
+[ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="1_rig"]
+[ext_resource type="Shader" uid="uid://bavgx8ow7lheu" path="res://world/stylized_3/campo_sky.gdshader" id="1_rn603"]
+[ext_resource type="Texture2D" uid="uid://c5amvkhq1hxc3" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Deep Dusk Equirect.png" id="2_3odw8"]
+[ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="2_camtuning"]
+[ext_resource type="Texture2D" uid="uid://bj1acr77c7g1t" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/AllSky_Overcast4_Low.png" id="3_ngg6v"]
+[ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
+[ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
+[ext_resource type="Script" uid="uid://csoo25a6nbrli" path="res://world/stylized/stylized_controls.gd" id="4_controls"]
+[ext_resource type="Material" uid="uid://c7euyh1yd7xud" path="res://world/stylized_2/baseline/stylized_toon_ground.tres" id="5_ground"]
+[ext_resource type="Material" uid="uid://bw7jvsucgdiwf" path="res://world/stylized_2/baseline/stylized_toon_props.tres" id="6_props"]
+[ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="7_8pf5j"]
+[ext_resource type="Material" uid="uid://cawt44f1di6gb" path="res://world/stylized_2/baseline/stylized_grass_material.tres" id="7_h5vdf"]
+[ext_resource type="Script" uid="uid://brv8rbt3fwed4" path="res://data/world_visual_tuning.gd" id="8_3nq48"]
+[ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
+[ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
+[ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
+[ext_resource type="Script" uid="uid://c8f5turf5grg8" path="res://world/stylized/stylized_fireflies.gd" id="35_4w4o7"]
+[ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
+[ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
+[ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
+[ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="campo_medium"]
+[ext_resource type="Material" path="res://world/stylized_3/campo_grass_tall.tres" id="campo_tall"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/broadleaf_leaves.tres" id="leaves_0"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/spire_leaves.tres" id="leaves_1"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/windswept_leaves.tres" id="leaves_2"]
+[ext_resource type="PackedScene" uid="uid://81urb3so8wqb" path="res://world/levels/playa_escombros/nivel_playa_escombros.blend" id="nivel"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree01_material.tres" id="retro_0"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree01_winter_material.tres" id="retro_1"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree02_material.tres" id="retro_2"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree02_winter_material.tres" id="retro_3"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree03_material.tres" id="retro_4"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree03_winter_material.tres" id="retro_5"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree04_material.tres" id="retro_6"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree04_winter_material.tres" id="retro_7"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree05_material.tres" id="retro_8"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree05_winter_material.tres" id="retro_9"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree06_material.tres" id="retro_10"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree06_winter_material.tres" id="retro_11"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree07_material.tres" id="retro_12"]
+[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree08_material.tres" id="retro_13"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fmdk8"]
+shader = ExtResource("1_rn603")
+shader_parameter/panorama_living = ExtResource("3_ngg6v")
+shader_parameter/panorama_dead = ExtResource("2_3odw8")
+shader_parameter/energy = 1.0
+
+[sub_resource type="Sky" id="Sky_sky"]
+sky_material = SubResource("ShaderMaterial_fmdk8")
+
+[sub_resource type="Environment" id="Environment_env"]
+background_mode = 2
+background_energy_multiplier = 1.04
+sky = SubResource("Sky_sky")
+sky_rotation = Vector3(0, 4.764749, 0)
+ambient_light_source = 2
+ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
+fog_density = 1.0
+fog_aerial_perspective = 1.0
+fog_sky_affect = 0.0
+fog_depth_curve = 1.3
+fog_depth_begin = 0.0
+fog_depth_end = 134.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.02
+volumetric_fog_anisotropy = 0.62
+volumetric_fog_length = 32.0
+
+[sub_resource type="Resource" id="Resource_54h7g"]
+script = ExtResource("8_3nq48")
+metadata/_custom_type_script = "uid://brv8rbt3fwed4"
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_fgg8o"]
+viewport_path = NodePath("PixelArtViewport")
+
+[node name="PlayaEscombros" type="Node3D" unique_id=363601779]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=252618071]
+environment = SubResource("Environment_env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1208755238]
+transform = Transform3D(0.8991225, 0.29238534, 0.325714, -0.11573346, -0.5588558, 0.82114923, 0.42211914, -0.77600974, -0.468641, 0, 14.726322, 0)
+light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
+light_angular_distance = 0.1
+light_cull_mask = 1
+shadow_enabled = true
+shadow_opacity = 0.6
+shadow_blur = 5.36
+directional_shadow_mode = 0
+directional_shadow_max_distance = 120.0
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1553831191 node_paths=PackedStringArray("target")]
+transform = Transform3D(0.9831791, 0.120874606, -0.13602254, 0, 0.74742484, 0.6641921, 0.1819653, -0.6530991, 0.7349451, 0, 1.5, 0)
+script = ExtResource("1_rig")
+target = NodePath("../Player")
+tuning = ExtResource("2_camtuning")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1143523449]
+transform = Transform3D(1.0001237, 1.4901161e-08, -1.4901161e-08, -2.2351742e-08, 1.0001035, 0, 1.4901161e-08, 0, 1.0001013, 4.7683716e-07, 2.0381413, 29.811172)
+current = true
+fov = 60.0
+far = 400.0
+
+[node name="OcclusionFade" type="Node" parent="CameraRig" unique_id=1858508979]
+script = ExtResource("4_34c5r")
+
+[node name="Player" parent="." unique_id=974004145 instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 64)
+collision_layer = 2
+collision_mask = 5
+slide_on_ceiling = false
+
+[node name="Controls" type="Node" parent="." unique_id=1315624477 node_paths=PackedStringArray("sun")]
+script = ExtResource("4_controls")
+materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
+tree_materials = Array[ShaderMaterial]([ExtResource("leaves_0"), ExtResource("leaves_1"), ExtResource("leaves_2")])
+retro_tree_materials = Array[ShaderMaterial]([ExtResource("retro_0"), ExtResource("retro_1"), ExtResource("retro_2"), ExtResource("retro_3"), ExtResource("retro_4"), ExtResource("retro_5"), ExtResource("retro_6"), ExtResource("retro_7"), ExtResource("retro_8"), ExtResource("retro_9"), ExtResource("retro_10"), ExtResource("retro_11"), ExtResource("retro_12"), ExtResource("retro_13")])
+light_model = 1
+light_dither_enabled = false
+light_dither_width = 0.8
+light_dither_pattern = 0
+ground_material = ExtResource("5_ground")
+props_material = ExtResource("6_props")
+ground_color = Color(0.52156866, 0.7529412, 0.6313726, 1)
+grass_tuning = SubResource("Resource_54h7g")
+grass_patch2_threshold = 0.53
+grass_patch3_threshold = 0.59
+grass_patch2_size = 66.3
+grass_patch3_size = 64.7
+grass_material = ExtResource("7_h5vdf")
+grass_count = 23500
+grass_area = 30.0
+grass_blade_size = Vector2(1.01, 1)
+grass_size_variation = 0.35
+grass_wind = Vector2(1.28, 0.805)
+grass_wind_framerate = 12.0
+grass_flower_threshold = 0.74
+grass_flower_patch_size = 4.0
+grass_flower_color = Color(1.4185809, 1.4185809, 1.4185809, 1)
+grass_flower_color_dead = Color(0.6033312, 0.18995687, 0.31390914, 1)
+grass_mask_threshold = 0.25
+grass_mask_dither = 0.0
+grass_tip_glow = 0.25
+grass_tip_glow_start = 0.64
+grass_tip_glow_threshold = 0.18
+grass_tip_brightness = 0.3
+grass_wind_strength = 0.4
+grass_light_wrap = 0.5
+grass_random_variation = 0.31
+grass_player_strength = 1.05
+grass_player_radius = 3.0
+grass_player_falloff = 4.0
+grass_path = NodePath("")
+tree_alpha_threshold = 0.48
+tree_fresnel_strength = 0.21
+tree_fresnel_power = 1.55
+tree_foliage_density = 0.98
+fireflies_count = 750
+fireflies_area = 500.0
+fireflies_height = 1.0
+fireflies_bob = 0.5
+fireflies_light_energy = 2.5
+fireflies_dead_blend = 1.0
+fireflies_path = NodePath("../Fireflies")
+cloud_scale = 117.5
+cloud_world_y = 300.0
+cloud_speed = 0.00399999999999997
+cloud_contrast = 3.509
+cloud_threshold = 0.2270000000000001
+cloud_shadow_min = 0.148
+godray_fog_density = 0.02
+godray_anisotropy = 0.62
+godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
+distance_fog_enabled = true
+fog_far = 134.0
+fog_amount = 1.0
+fog_curve = 1.3
+fog_sky_affect = 0.0
+fog_aerial_perspective = 1.0
+sun_energy = 1.0
+sun_color = Color(0.9845337, 0.8962908, 0.850622, 1)
+sun = NodePath("../Sun")
+sky_preset = 3
+sky_rotation = 273.0
+
+[node name="PixelArtViewport" type="SubViewport" parent="." unique_id=416071827]
+handle_input_locally = false
+gui_disable_input = true
+render_target_update_mode = 3
+script = ExtResource("7_8pf5j")
+source_camera_path = NodePath("../CameraRig/Camera3D")
+pixel_scale = 1.5
+
+[node name="Camera3D" type="Camera3D" parent="PixelArtViewport" unique_id=1182321003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7263222, 0)
+current = true
+far = 400.0
+
+[node name="PixelArtCanvas" type="CanvasLayer" parent="." unique_id=1998165836]
+layer = -1
+
+[node name="WorldTexture" type="TextureRect" parent="PixelArtCanvas" unique_id=314239928]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("ViewportTexture_fgg8o")
+expand_mode = 1
+
+[node name="WorldScan" type="Node3D" parent="." unique_id=134338275]
+script = ExtResource("16_i8tcy")
+
+[node name="CloudShadows" type="Node" parent="." unique_id=888788939 node_paths=PackedStringArray("sun")]
+script = ExtResource("24_qkx62")
+tuning = ExtResource("25_l6htg")
+sun = NodePath("../Sun")
+
+[node name="WorldVisual" type="Node" parent="." unique_id=573571359]
+script = ExtResource("51_lhopp")
+tuning = ExtResource("52_0246r")
+grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
+
+[node name="Fireflies" type="Node3D" parent="." unique_id=1934111789]
+script = ExtResource("35_4w4o7")
+count = 750
+area = 500.0
+height = 1.0
+wander_radius = 8.0
+speed = 0.15
+bob = 0.5
+light_energy = 2.5
+light_range = 7.2
+dot_size = 0.05
+blink_speed = 0.3
+blink_depth = 0.35
+color_living = Color(0.70267856, 0.99999994, 0.54651624, 1)
+color_dead = Color(1, 0.28427836, 0.4890657, 1)
+dead_blend = 1.0
+avoid_collisions = true
+
+[node name="Nivel" parent="." unique_id=1344337438 instance=ExtResource("nivel")]

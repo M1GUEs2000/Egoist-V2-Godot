@@ -51,6 +51,34 @@ FileSystem > Import > Blender*. Con el `.blend` guardado dentro del repo, no hay
 
 Ejemplo completo con splat: `Varas`, en [[Superficies Splat]].
 
+## Niveles armados en Blender
+
+Un nivel entero se arma en un `.blend` dentro de `world/levels/<nivel>/` y su `.import` apunta a
+`world/levels/level_import.gd` (`import_script/path`). Ese script lee las **Custom Properties** de
+cada objeto (llegan como el metadata `extras`) y arma el nivel; la escena jugable instancia el
+`.blend` y le pone la ambientacion. Blender es la fuente: lo que se toque a mano en el resultado del
+import se pierde en el proximo.
+
+| Custom Property | Que dice | Valores |
+|---|---|---|
+| `egoist_tipo` | Que es (solo en Empties) | `punto`, `tubo`, `esquina`, `riel`, `plataforma`, `mano_hold`, `destino` |
+| `egoist_mundo` | En que mundo existe (cualquier objeto) | `vivo`, `muerto`, `ambos`, `alterna`; sin ella, solido en los dos |
+
+- **Empty con tipo** → se reemplaza por la escena de la pieza (ArmGrabPoint, ArmSpinBar,
+  ArmCurvePrism, ArmRailGrab, Platform). `mano_hold` deja un marcador visible hasta que exista la
+  [[Helping Hand]] hold.
+- **Malla sin tipo** → geometria: colision estatica con su forma. `colision = false` la deja sin.
+- **Medidas = escala del Empty, en metros**: largo de `tubo`/`esquina` (X), radio de `riel` (X, con
+  `giro` 90/180 y `espejo`), tamaño de `plataforma` (los tres ejes; Empty cubo de tamaño 0.5).
+- **Recorridos** (`plataforma` que se mueve, `mano_hold`): Empty hijo con `egoist_tipo = destino`.
+  El glTF no exporta curvas.
+- **Parametros**: `mover`, `girar`, `caer`, `tiempo_viaje`, `tiempo_giro` en español; cualquier otra
+  propiedad con el nombre exacto de un export de la pieza se aplica tal cual.
+- Un interactuable con `egoist_mundo` fuera de su mundo se ve como cascara y el Brazo no lo agarra
+  (`ArmInteractable.can_interact` mira su `WorldMembership`).
+
+Ejemplo: `world/levels/playa_escombros/` (playa greybox con todas las piezas).
+
 ## Geometria que el juego tiene que agarrar
 
 > [!warning] Cuidado con las estructuras finas
