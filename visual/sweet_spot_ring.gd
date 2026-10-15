@@ -8,8 +8,8 @@ class_name SweetSpotRing extends Node3D
 ##   Unido          entraste a la ventana: estalla y la estrella queda girando — "solta ahora". Si
 ##                  seguis sosteniendo, la estrella sigue girando en loop hasta que sueltes.
 ##   UnidoRevienta  soltaste dentro de la ventana (acierto).
-##   PulsaRevienta  fallaste: soltaste antes de que se una o despues de que se paso la ventana.
-##   PulsaApaga     la carga se corto sin cargado (tap, gesto que reemplaza al press, interrupcion).
+##   PulsaApaga     fallaste (soltaste antes de que se una o despues de la ventana), o la carga se
+##                  corto sin cargado. El fallo sale suave: PulsaRevienta queda en el glb sin usar.
 ##
 ## Misma division que VfxBrazoBurst: Blender pone la geometria y el timing, Godot el color
 ## (vfx_hit_linea.gdshader con instance uniforms, materiales mapeados en el .import del glb).
@@ -20,7 +20,6 @@ enum Phase { IDLE, CHARGING, WINDOW, ENDING }
 const CLIP_CHARGE := &"Previo"
 const CLIP_WINDOW := &"Unido"
 const CLIP_HIT := &"UnidoRevienta"
-const CLIP_MISS := &"PulsaRevienta"
 const CLIP_CANCEL := &"PulsaApaga"
 
 ## Las capas se reconocen por lo que CONTIENE el nombre del nodo de Blender.
@@ -137,7 +136,7 @@ func update_charge(held_time: float, sweet_start: float, sweet_duration: float,
 ## Salio el cargado: lo llama WeaponBase.arm_sweet_spot con el veredicto de la ventana.
 func resolve(sweet: bool) -> void:
 	if _phase == Phase.CHARGING or _phase == Phase.WINDOW:
-		_end(CLIP_HIT if sweet else CLIP_MISS)
+		_end(CLIP_HIT if sweet else CLIP_CANCEL)
 
 ## Los finales se quedan en el arma, igual que el resto del reloj.
 func _end(clip: StringName) -> void:

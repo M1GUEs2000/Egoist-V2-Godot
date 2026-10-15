@@ -4,7 +4,7 @@ extends McpTestSuite
 ## glb traiga sus cinco clips completos con los materiales de vfx_hit_linea, y que cada momento de la
 ## carga dispare el clip que le toca:
 ##   cargando -> Previo · ventana -> Unido · soltar en la ventana -> UnidoRevienta
-##   seguir sosteniendo -> sigue Unido · soltar antes o despues de la ventana -> PulsaRevienta
+##   seguir sosteniendo -> sigue Unido · soltar antes o despues de la ventana -> PulsaApaga
 ##   cortar sin cargado -> PulsaApaga
 ## Todo se queda en el arma: ningun clip suelta el reloj al mundo.
 
@@ -118,7 +118,7 @@ func test_release_early_is_a_miss() -> void:
 	_charge(ring, 0.3)
 	_charge(ring, 0.3, false)
 	ring.resolve(false)
-	assert_eq(_clip(ring), "PulsaRevienta", "soltar antes de unirse revienta pulsando")
+	assert_eq(_clip(ring), "PulsaApaga", "soltar antes de unirse se apaga suave")
 
 ## Mientras no sueltes, el reloj sigue unido: pasarse de la ventana no revienta nada.
 func test_holding_past_window_stays_joined() -> void:
@@ -138,7 +138,7 @@ func test_holding_past_window_stays_joined() -> void:
 			"loopea desde %s (va por %s)" % [ring.window_loop_from, anim.current_animation_position])
 	_charge(ring, 2.0, false)
 	ring.resolve(false)
-	assert_eq(_clip(ring), "PulsaRevienta", "soltar despues de la ventana revienta pulsando")
+	assert_eq(_clip(ring), "PulsaApaga", "soltar despues de la ventana se apaga suave")
 
 ## El loop no salta: chispas y onda ya se apagaron y la estrella esta a un multiplo de 90° del final
 ## (tiene 4 puntas).

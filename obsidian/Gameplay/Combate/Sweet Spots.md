@@ -73,7 +73,7 @@ Blender con cinco clips, uno por momento de la carga (ver [[VFX]] > SweetSpotRin
 | Cargando, antes de `sweet_spot_start` | `Previo` | Dos arcos del circulo grande giran y se cierran hacia el chico. |
 | Desde `sweet_spot_start`, mientras sostengas | `Unido` | El circulo se completa, estalla y la estrella queda girando: **solta ahora**. Pasarse de la ventana sosteniendo **no** revienta: la estrella sigue girando en loop hasta que sueltes. |
 | Soltar dentro de la ventana | `UnidoRevienta` | Revienta unido: confirma el acierto (es la unica confirmacion; ya no sale otro estallido). |
-| Soltar antes o despues de la ventana | `PulsaRevienta` | La estrella late cada vez mas rapido y revienta: fallaste. |
+| Soltar antes o despues de la ventana | `PulsaApaga` | Fallaste: la estrella late y se apaga suave. El que explota es solo el acierto; `PulsaRevienta` queda en el glb sin usar. |
 | La carga se corta sin cargado | `PulsaApaga` | La estrella late y se apaga (tap, gesto que reemplaza al press, interrupcion). |
 
 > [!important] El Previo no se reproduce: se posiciona
