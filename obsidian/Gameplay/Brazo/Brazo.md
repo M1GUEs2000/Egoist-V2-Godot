@@ -106,6 +106,56 @@ Knobs del look (`ArmTuning`):
 
 *(vuelta 2026-09-29; look nuevo, estallidos y estrella 2026-10-12, aprobados por Tutupa jugando)*
 
+## La cuerda CARGA y sale disparada
+
+**Toda** cuerda del Brazo carga antes de salir: [[Ledge Grab|filos]], el columpio de
+[[Wall Slide y Wall Jump|wall slide]], [[brazo-interactuables|interactuables]] (bloques de traversal
+incluidos), el [[brazo-traversal#Tap de empujon (caja naranja)|tap de empujon]] y el golpe a un
+enemigo ([[brazo-combate|Brazo Combate]]). En el piso y en el aire. *(2026-10-15, aprobado por
+Tutupa jugando)*
+
+1. **Apretas L1**: el antebrazo queda pegado al muñon apuntando al objetivo; todavia no hay cuerda.
+2. **Carga**: el reloj del [[Sweet Spots|sweet spot]] (`sweet_spot_indicator.tscn`, en fucsia) se
+   contrae en el muñon y coincide justo cuando sale el tiro.
+3. **Disparo**: sale el estallido de salida y la punta viaja a `reach_charge_shot_speed` constante.
+4. **Llega**: lo de siempre — agarre, columpio, activacion del objeto, jalon o golpe.
+
+**La carga no agrega tiempo: cambia lo que se ve.** Dura lo que hubiera tardado la cuerda normal
+(`ledge_reach_speed` / `ledge_reach_acceleration`, con los bonos de cada cuerda) **menos** lo que
+tarda el disparo: mas lejos carga mas, y el total es el de siempre. Por eso cada cuerda carga
+distinto sin knobs propios:
+
+- La del **tap de empujon** vuela a `tap_push_reach_speed_percent` (150 %), asi que carga menos.
+- Con el **muro empujando** el bono de `wall_boost_bonus_percent` acorta la cuerda y con ella la
+  carga (ver [[Ledge Grab#Con el muro empujando, el brazo rinde mas]]).
+
+La distancia se congela al apretar; el destino se sigue recalculando (un interactuable montado sobre
+una plataforma se mueve).
+
+**La carga no flota.** El agarre (filos, columpio, interactuables) no tiene flote: mientras carga
+seguis cayendo o subiendo como si nada. Los **taps** conservan el suyo tal cual: el del empujon
+(`ledge_reach_air_float_*`) y el de la cuerda al enemigo (`enemy_reach_air_float_*`), contados
+desde el apreton.
+
+- **Soltar L1** a mitad de una carga de agarre la corta, igual que a la cuerda en vuelo. La del
+  enemigo y la del empujon no se cortan soltando: son taps, soltar ES el gesto.
+- **El tap de L1** reemplaza a la carga del agarre por la suya, que arranca de nuevo al soltar.
+- **Con el columpio de wall slide ya armado no se recarga**: la cuerda esta tendida.
+- El reloj arranca visible desde el primer frame (`reveal_delay = 0`): un filo cercano carga menos
+  que el delay de 0,15 s del reloj del arma.
+
+| Knob (`ArmTuning`, grupo **Carga de la cuerda**) | Default | Que es |
+|---|---|---|
+| `reach_charge_enabled` | true | Apaga la carga entera: vuelve la cuerda que vuela (y el flote del agarre) |
+| `reach_charge_shot_speed` | 150 m/s | Rapidez del disparo; su vuelo se descuenta de la carga |
+| `reach_charge_indicator_scene` | `sweet_spot_indicator.tscn` | El reloj. Vacio = sin reloj |
+| `reach_charge_indicator_scale` | 0,6 | Tamaño del reloj respecto del del arma |
+| `reach_charge_indicator_color` | (1, 0.3, 0.62) | Color del reloj |
+
+Vive en `PlayerArmGrab._begin_reach` / `_begin_charge`: es el unico arranque de todas las cuerdas,
+asi que una cuerda nueva carga sola. Verificacion: `tools/check_arm_reach_charge.gd` (aire, wall
+slide armando el columpio, piso, tap de empujon con su cuerda mas rapida y su flote, soltar a mitad).
+
 ## Decisiones abiertas
 
 - Si el uso basico de combate es gratis y solo el cargado cuesta meter (hoy: gratis, sin

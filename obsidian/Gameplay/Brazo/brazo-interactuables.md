@@ -93,8 +93,8 @@ escena — asi lo usa la [[Plataformas Moviles|plataforma movil]] con el interru
 ## La cuerda viaja hasta el objeto
 
 El apreton **solo lanza la cuerda**; el objeto se activa cuando la punta lo toca, exactamente como el
-filo (ver [[Ledge Grab]]). Es la misma cuerda y el mismo vuelo: `ledge_reach_speed`
-y `ledge_reach_acceleration`, con el flote de lectura si salis desde el aire.
+filo (ver [[Ledge Grab]]). Es la misma cuerda y el mismo tiempo: `ledge_reach_speed`
+y `ledge_reach_acceleration` deciden cuanto carga antes de salir disparada.
 
 El destino se **recalcula cada frame** en vez de congelarse al lanzar, porque un interruptor montado
 sobre una plataforma se mueve mientras la cuerda vuela.
@@ -104,6 +104,10 @@ cooldown— la cuerda se cae sin activar nada. Y al llegar se vuelve a preguntar
 disponible: entre el apreton y el toque pasa tiempo, y en ese tiempo puede haber cambiado.
 
 Soltar L1 o apretarlo de nuevo corta la cuerda en vuelo, igual que con el filo.
+
+**La cuerda carga**: igual que hacia un filo, no vuela despacio sino que el brazo carga en el muñon
+y sale disparado, en el mismo tiempo total. Sin flote. Ver
+[[Brazo#La cuerda CARGA y sale disparada]].
 
 ## Prioridad del tap
 

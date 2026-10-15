@@ -173,6 +173,14 @@ var _reach_distance := 0.0
 ## no se recalcula: la cuerda salio rapida, llega rapida. Recalcularla la haria frenar en el aire al
 ## despegarte del muro, justo cuando ya no podes hacer nada al respecto.
 var _reach_boost := 1.0
+## CARGA de la cuerda (ver `_begin_charge`): hasta este instante del reloj del Player la punta no
+## sale del muñon. -INF = esta cuerda no carga.
+var _charge_until := -INF
+var _charge_duration := 0.0
+## La carga ya termino y la punta vuela a `reach_charge_shot_speed` constante, sin aceleracion.
+var _charge_shot := false
+## El reloj de la carga, en el muñon. Opcional: sin escena en el tuning no hay reloj.
+var _charge_indicator: SweetSpotIndicator
 
 var _ledge_climb_from := Vector3.ZERO
 var _ledge_climb_to := Vector3.ZERO
@@ -200,6 +208,13 @@ func setup(player: Player) -> void:
 	if _forearm != null:
 		_forearm.retracted.connect(_on_forearm_retracted)
 	var tuning := player.arm.tuning
+	if tuning != null and tuning.reach_charge_indicator_scene != null:
+		_charge_indicator = tuning.reach_charge_indicator_scene.instantiate() as SweetSpotIndicator
+		if _charge_indicator != null:
+			# Cuelga de un Node, no de un Node3D: su posicion es de mundo y se pone cada frame.
+			_charge_indicator.reveal_delay = 0.0  # un filo cercano carga menos que el delay del arma
+			_charge_indicator.scale = Vector3.ONE * tuning.reach_charge_indicator_scale
+			add_child(_charge_indicator)
 	if tuning == null or not tuning.grab_tether_enabled:
 		return
 	_tether = VfxTether.new()
@@ -385,14 +400,14 @@ func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_
 ## PlayerArm.connect_ledge). Hasta entonces el jugador cae y se mueve como si no hubiera apretado.
 ##
 ## Lanzarla desde el AIRE suspende la caida un instante (`ledge_reach_air_float_*`): es el tiempo de
-## leer que la cuerda salio. Al conectar se corta, aunque le sobrara.
+## leer que la cuerda salio. Al conectar se corta, aunque le sobrara. Con la carga prendida no hay
+## flote: el brazo carga y sale disparado (ver `_begin_charge`), y el flote queda para los taps.
 func start_ledge_reach(ledge: LedgeProbe) -> void:
 	if _player == null or ledge == null or ledge.collider == null:
 		return
 	_reach_ledge = ledge
 	_hooked_enemy = null
-	var tuning: ArmTuning = _player.arm.tuning
-	_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale)
+	_begin_grab_reach()
 
 ## Lo mismo hacia un interactuable: el objeto no se activa al apretar sino cuando la punta lo toca.
 ## Mismo vuelo y mismo corte que el filo — para el brazo son la misma cuerda.
@@ -401,8 +416,15 @@ func start_interactable_reach(interactable: ArmInteractable) -> void:
 		return
 	_reach_interactable = interactable
 	_hooked_enemy = null
+	_begin_grab_reach()
+
+## El agarre (filo o interactuable) no flota mientras carga: el flote del Brazo es de los taps.
+func _begin_grab_reach() -> void:
 	var tuning: ArmTuning = _player.arm.tuning
-	_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale)
+	if _can_charge():
+		_begin_reach(0.0, 0.0)
+	else:
+		_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale)
 
 ## La cuerda del golpe de combate: el antebrazo vuela hasta el enemigo y el golpe conecta cuando
 ## llega (ver PlayerArm.connect_enemy). Su flote en el aire NO se corta al llegar: es el que te
@@ -423,7 +445,8 @@ func start_enemy_reach(enemy: EnemyBase) -> void:
 	_begin_reach(tuning.enemy_reach_air_float_duration, tuning.enemy_reach_air_float_fall_scale)
 
 ## La cuerda del tap de empujon (ver PlayerArm._tap_push): reemplaza a la cuerda que estaba volando
-## al filo y va al punto. Como la del enemigo, soltar L1 no la corta: el tap ES soltar.
+## al filo y va al punto. Como la del enemigo, soltar L1 no la corta: el tap ES soltar. Vuela mas
+## rapido que la del filo (`tap_push_reach_speed_percent`), y por eso tambien carga menos.
 func start_push_reach(point: Vector3) -> void:
 	if _player == null or not point.is_finite():
 		return
@@ -431,24 +454,65 @@ func start_push_reach(point: Vector3) -> void:
 	_hooked_enemy = null
 	_reach_push_point = point
 	var tuning: ArmTuning = _player.arm.tuning
-	_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale)
-	# Esta cuerda vuela mas rapido que la del filo: velocidad y aceleracion escalan juntas.
-	var speed_scale := maxf(0.0, tuning.tap_push_reach_speed_percent) * 0.01
-	_reach_boost *= speed_scale
-	_reach_speed *= speed_scale
+	_begin_reach(tuning.ledge_reach_air_float_duration, tuning.ledge_reach_air_float_fall_scale,
+			maxf(0.0, tuning.tap_push_reach_speed_percent) * 0.01)
 
 ## La cuerda vuela hacia un enemigo: el golpe todavia no conecto.
 func is_reaching_enemy() -> bool:
 	return _reach_enemy != null
 
-func _begin_reach(air_float_duration: float, air_float_fall_scale: float) -> void:
+## Arranca cualquier cuerda del Brazo. `speed_scale` escala velocidad y aceleracion juntas. Con la
+## carga prendida la punta no sale todavia: carga en el muñon y el estallido sale con el disparo.
+func _begin_reach(air_float_duration: float, air_float_fall_scale: float,
+		speed_scale := 1.0) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
-	_reach_boost = tuning.wall_boost_scale(_player.wall_slide.is_boosted)
+	_reach_boost = tuning.wall_boost_scale(_player.wall_slide.is_boosted) * speed_scale
 	_reach_speed = maxf(0.0, tuning.ledge_reach_speed) * _reach_boost
 	_reach_travelled = 0.0
 	_reach_distance = _tether_anchor_on_player().distance_to(_reach_target_position())
 	if _player.is_airborne():
 		_player.floater.start_float(air_float_duration, air_float_fall_scale)
+	if _can_charge():
+		_begin_charge()
+	else:
+		_spawn_reach_burst()
+
+## TODA cuerda del Brazo carga — agarre, tap de empujon y golpe al enemigo, en el piso y en el aire,
+## deslizando una pared incluido (ahi la cuerda que llega arma el columpio, ver
+## PlayerArm.connect_ledge). Con el columpio YA armado no se recarga: la cuerda esta tendida.
+func _can_charge() -> bool:
+	return _player.arm.tuning.reach_charge_enabled and not _player.wall_slide.is_ledge_swinging
+
+## El brazo se queda en el muñon cargando lo que hubiera tardado la cuerda normal en llegar, menos lo
+## que tarda el disparo: el total es el de siempre. La carga no toca el cuerpo: el flote, si lo hay,
+## es el de la cuerda (los taps), y el bono del muro empujando ya entra en `_reach_speed`.
+func _begin_charge() -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	var shot_time := _reach_distance / maxf(1.0, tuning.reach_charge_shot_speed)
+	var travel_time := _reach_travel_time(_reach_distance, _reach_speed,
+			maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost)
+	_charge_duration = maxf(0.0, travel_time - shot_time)
+	_charge_until = World.real_now() + _charge_duration
+	_charge_shot = false
+
+## Segundos que tarda en recorrer `distance` algo que arranca a `speed` y acelera a `acceleration`.
+static func _reach_travel_time(distance: float, speed: float, acceleration: float) -> float:
+	if distance <= 0.0:
+		return 0.0
+	if acceleration <= 0.0:
+		return distance / maxf(speed, 0.001)
+	return (-speed + sqrt(speed * speed + 2.0 * acceleration * distance)) / acceleration
+
+## El brazo esta cargando en el muñon: la cuerda todavia no salio.
+func is_charging() -> bool:
+	return _charge_until > -INF and not _charge_shot
+
+## Termino la carga: sale el disparo, con el estallido que la cuerda normal tiene al apretar.
+func _fire_charge() -> void:
+	_charge_shot = true
+	_reach_speed = maxf(1.0, _player.arm.tuning.reach_charge_shot_speed)
+	if _charge_indicator != null:
+		_charge_indicator.hide_indicator()
 	_spawn_reach_burst()
 
 ## Adonde apunta la punta AHORA. Se recalcula cada frame en vez de congelarse al lanzar: un
@@ -504,7 +568,12 @@ func tick_reach(delta: float) -> void:
 		_clear_reach()
 		return
 	var tuning: ArmTuning = _player.arm.tuning
-	_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * delta
+	if is_charging():
+		if World.real_now() < _charge_until:
+			return
+		_fire_charge()
+	if not _charge_shot:
+		_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * delta
 	_reach_travelled += _reach_speed * delta
 	if _reach_travelled < _reach_distance:
 		return
@@ -548,6 +617,11 @@ func cancel_ledge_reach() -> bool:
 	return true
 
 func _clear_reach() -> void:
+	if _charge_until > -INF and _charge_indicator != null:
+		_charge_indicator.hide_indicator()
+	_charge_until = -INF
+	_charge_duration = 0.0
+	_charge_shot = false
 	_reach_ledge = null
 	_reach_interactable = null
 	_reach_enemy = null
@@ -819,6 +893,9 @@ func _draw_reach_tether() -> void:
 		_forearm.aim_at(_reach_target_position())
 	var from := _tether_visual_origin()
 	var progress := 1.0
+	if is_charging():
+		_draw_charge()
+		return
 	if _reach_distance > 0.0:
 		progress = clampf(_reach_travelled / _reach_distance, 0.0, 1.0)
 	_draw_tether(PackedVector3Array([from.lerp(_reach_target_position(), progress)]))
@@ -828,6 +905,23 @@ func _draw_reach_tether() -> void:
 func _draw_tether(far: PackedVector3Array) -> void:
 	if _forearm != null:
 		# El muñon mira al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre.
+## La carga: no hay cuerda todavia. El antebrazo queda pegado al muñon apuntando al objetivo y el
+## reloj del sweet spot se contrae hasta coincidir justo cuando sale el disparo.
+func _draw_charge() -> void:
+	if _forearm != null:
+		_forearm.dock()  # corta una vuelta en curso: el brazo ya esta cargando el tiro siguiente
+		_forearm.aim_at(_reach_target_position())
+	if _tether != null:
+		_tether.clear_tether()
+	if _charge_indicator == null:
+		return
+	var tuning: ArmTuning = _player.arm.tuning
+	var held := _charge_duration - maxf(0.0, _charge_until - World.real_now())
+	_charge_indicator.global_position = _tether_visual_origin()
+	# Sin ventana propia: la "ventana" es el instante del disparo, asi que el aro llega al interior
+	# justo al terminar la carga y el disparo lo apaga ahi mismo.
+	_charge_indicator.update_charge(held, _charge_duration, 1.0, tuning.reach_charge_indicator_color, true)
+
 		_forearm.aim_at(far[far.size() - 1])
 	var near := _tether_visual_origin()
 	var path := far.duplicate()

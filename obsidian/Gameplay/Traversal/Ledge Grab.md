@@ -215,6 +215,15 @@ Lo que cambia, y solo para estos filos:
 El bombeo con B pide muro real y en un bloque no hay, asi que alli solo queda el balanceo con el
 stick. El brazo **no activa** el bloque: se activa pegandole, y si te mueve, te suelta primero.
 
+## La cuerda CARGA antes de salir
+
+La cuerda al filo no vuela despacio: el brazo **carga** en el muñon (con el reloj del sweet spot) y
+sale **disparado**, en el mismo tiempo total que tardaba la cuerda. Vale en el piso, en el aire y
+deslizando una pared, donde la cuerda que llega arma el columpio como siempre. **Sin flote**:
+mientras carga seguis cayendo como si nada (`ledge_reach_air_float_*` queda solo para el tap de
+empujon). Es comun a todas las cuerdas del Brazo: ver [[Brazo#La cuerda CARGA y sale disparada]].
+*(2026-10-15, aprobado jugando)*
+
 ## Flujo jugable: trepar
 
 El boton del Brazo (`arm_attack`, L1) lanza la cuerda. Desde el aire conecta con la trepada

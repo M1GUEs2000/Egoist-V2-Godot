@@ -53,6 +53,10 @@ vuelo de filos e interactuables (`PlayerArmGrab.start_enemy_reach`, rapidez `led
 queda en cola y su vencimiento no corre hasta que conecta. Soltar L1 no corta esta cuerda (si la de
 filos). La cuerda queda tendida durante la ventana del golpe y despues se recoge como latigo.
 
+- **Carga antes de salir**: como toda cuerda del Brazo, el brazo carga en el muñon lo que la
+  cuerda hubiera tardado en llegar y sale disparado; el golpe conecta en el mismo instante que
+  antes. Ver [[Brazo#La cuerda CARGA y sale disparada]]. *(2026-10-15, aprobado jugando)*
+
 - **Alcance**: `enemy_reach_range` (11 m, torso a torso al lanzar, `ArmTuning`). Un enemigo mas
   lejos se sigue marcando y el tap sale (gasta carga), pero la cuerda vuela solo 11 m en su
   direccion, no engancha nada y vuelve como latigo: sin golpe ni tiron.

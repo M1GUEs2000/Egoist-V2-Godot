@@ -276,6 +276,25 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.0, 60.0, 0.5) var ledge_pull_impulse: float = 12.0
 ## Velocidad al recoger la cuerda con el stick hacia la pared, en m/s.
 @export_range(0.1, 20.0, 0.1) var ledge_rope_climb_speed: float = 3.0
+@export_group("Carga de la cuerda")
+## TODA cuerda del Brazo (filo, interactuable, columpio de wall slide, tap de empujon y golpe al
+## enemigo; en el piso y en el aire) no vuela despacio: el brazo se queda CARGANDO en el muñon y
+## despues sale disparado. La carga dura lo que hubiera tardado la cuerda normal (`ledge_reach_speed`
+## / `ledge_reach_acceleration`, con los bonos de cada cuerda) menos lo que tarda el disparo, asi que
+## el tiempo total no cambia: cambia lo que se ve. La carga no flota: el agarre no tiene flote y los
+## taps conservan el suyo. Apagado = vuelve la cuerda que vuela.
+@export var reach_charge_enabled := true
+## Rapidez del disparo al terminar la carga, en m/s, constante. Alta = sale casi instantaneo; su
+## tiempo de vuelo se descuenta de la carga.
+@export_range(10.0, 400.0, 1.0, "suffix:m/s") var reach_charge_shot_speed := 150.0
+## Reloj de la carga en el muñon: el aro del sweet spot que se contrae hasta coincidir justo cuando
+## sale el disparo. Vacio = sin reloj.
+@export var reach_charge_indicator_scene: PackedScene = preload("res://visual/sweet_spot_indicator.tscn")
+## Tamaño del reloj respecto de el del arma.
+@export_range(0.05, 3.0, 0.05) var reach_charge_indicator_scale := 0.6
+## Color del reloj.
+@export var reach_charge_indicator_color := Color(1.0, 0.3, 0.62)
+
 ## Velocidad al dar cuerda con el stick hacia atras, en m/s.
 @export_range(0.1, 20.0, 0.1) var ledge_rope_descend_speed: float = 3.0
 ## Longitud maxima al bajar, en metros. Un agarre inicial mas lejano conserva su alcance.

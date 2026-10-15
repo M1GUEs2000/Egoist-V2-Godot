@@ -39,6 +39,9 @@ filo de abajo ya no empuja: es la [[Ledge Grab#Al filo que esta ABAJO: la correa
 - **Que punto de la naranja**: rayos verticales que bajan desde el techo de la caja en una grilla
   (`tap_push_scan_lanes` x `tap_push_scan_rows`); gana la fila mas lejana que toca algo y, en ella,
   el carril mas centrado. La cuerda tiene que poder llegar (linea de vista).
+- **Carga**: su cuerda tambien carga en el muñon antes de salir (ver
+  [[Brazo#La cuerda CARGA y sale disparada]]), y como vuela al 150 % carga menos. Conserva su flote
+  en el aire. La carga del tap arranca al soltar, reemplazando la del agarre.
 - **Piso vs aire**: en el piso solo valen superficies por encima de los pies
   (`tap_push_ground_min_rise`); en el aire, cualquier altura dentro de la caja.
 - **Prioridad**: combate e interactuables mandan antes; el tap a ellos no cambia. El empujon solo
