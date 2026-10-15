@@ -4,7 +4,9 @@ extends McpTestSuite
 ## glb traiga sus cinco clips completos con los materiales de vfx_hit_linea, y que cada momento de la
 ## carga dispare el clip que le toca:
 ##   cargando -> Previo · ventana -> Unido · soltar en la ventana -> UnidoRevienta
-##   soltar antes o pasarse -> PulsaRevienta · cortar sin cargado -> PulsaApaga
+##   seguir sosteniendo -> sigue Unido · soltar antes o despues de la ventana -> PulsaRevienta
+##   cortar sin cargado -> PulsaApaga
+## Todo se queda en el arma: ningun clip suelta el reloj al mundo.
 
 const SCENE := "res://visual/sweet_spot_ring.tscn"
 const WEAPONS := ["res://combat/weapons/sword/sword.tscn", "res://combat/weapons/mace/mace.tscn"]
@@ -107,7 +109,7 @@ func test_release_in_window_bursts() -> void:
 	_charge(ring, 0.45, false)
 	ring.resolve(true)
 	assert_eq(_clip(ring), "UnidoRevienta", "soltar en la ventana revienta unido")
-	assert_true(ring.top_level, "el final se suelta de la mano y queda en el mundo")
+	assert_false(ring.top_level, "el final se queda en el arma")
 
 func test_release_early_is_a_miss() -> void:
 	var ring := _ring()
@@ -118,18 +120,51 @@ func test_release_early_is_a_miss() -> void:
 	ring.resolve(false)
 	assert_eq(_clip(ring), "PulsaRevienta", "soltar antes de unirse revienta pulsando")
 
-func test_window_passing_is_a_miss() -> void:
+## Mientras no sueltes, el reloj sigue unido: pasarse de la ventana no revienta nada.
+func test_holding_past_window_stays_joined() -> void:
 	var ring := _ring()
 	if ring == null:
 		return
+	var anim := _anim(ring)
 	_charge(ring, 0.3)
 	_charge(ring, 0.45)
-	_charge(ring, START + DURATION + 0.01)
-	assert_eq(_clip(ring), "PulsaRevienta", "pasarse sosteniendo revienta pulsando")
-	# Sigue el MISMO press: ni reabre el reloj ni el resolve de despues pisa el final.
-	_charge(ring, 0.8)
+	_charge(ring, START + DURATION + 0.5)
+	assert_eq(_clip(ring), "Unido", "sosteniendo despues de la ventana sigue Unido")
+	# Pasado el final del clip, la estrella vuelve a girar desde el tramo de loop.
+	ring._tick(anim.get_animation(&"Unido").length + 0.1)
+	assert_eq(_clip(ring), "Unido", "el Unido no se termina mientras sostenes")
+	assert_true(anim.current_animation_position >= ring.window_loop_from - 0.001
+			and anim.current_animation_position < 0.9,
+			"loopea desde %s (va por %s)" % [ring.window_loop_from, anim.current_animation_position])
+	_charge(ring, 2.0, false)
 	ring.resolve(false)
-	assert_eq(_clip(ring), "PulsaRevienta", "el resto del press no lo pisa")
+	assert_eq(_clip(ring), "PulsaRevienta", "soltar despues de la ventana revienta pulsando")
+
+## El loop no salta: chispas y onda ya se apagaron y la estrella esta a un multiplo de 90° del final
+## (tiene 4 puntas).
+func test_window_loop_is_seamless() -> void:
+	var ring := _ring()
+	if ring == null:
+		return
+	var anim := _anim(ring)
+	var length := anim.get_animation(&"Unido").length
+	_charge(ring, 0.45)
+	var star := ring.find_children("*Estrella*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	anim.seek(ring.window_loop_from, true)
+	var from_rot := star.rotation.y
+	var from_scale := star.scale
+	# El area del quad, no `scale.x`: la chispa esta rotada y el import reparte largo y ancho entre
+	# x y z. Apagada queda en 0.001 de largo por 0.015 de ancho; viva pasa de 0.6 x 0.07.
+	var sparks_on := 0
+	for node in ring.find_children("*Chispa*", "MeshInstance3D", true, false):
+		if absf((node as MeshInstance3D).basis.determinant()) > 0.001:
+			sparks_on += 1
+	anim.seek(length - 0.0001, true)
+	var steps := (from_rot - star.rotation.y) / (PI * 0.5)
+	assert_true(absf(steps - roundf(steps)) < 0.15 and absf(steps) >= 0.85,
+			"la estrella gira un multiplo de 90° en el loop (%s cuartos)" % steps)
+	assert_true(from_scale.is_equal_approx(star.scale), "la estrella no cambia de tamaño en el loop")
+	assert_eq(sparks_on, 0, "en el tramo de loop ya no quedan chispas")
 
 func test_cut_without_charged_fades() -> void:
 	var ring := _ring()
@@ -152,4 +187,14 @@ func test_new_press_restarts_the_clock() -> void:
 	_charge(ring, 0.05)
 	_charge(ring, 0.3)
 	assert_eq(_clip(ring), "Previo", "el press siguiente vuelve a cargar")
-	assert_false(ring.top_level, "y el reloj vuelve a la mano")
+
+## Un cargado que sale con el boton todavia apretado deja `charging` prendido: el mismo press no
+## puede volver a abrir el reloj encima de su final.
+func test_resolved_press_does_not_reopen() -> void:
+	var ring := _ring()
+	if ring == null:
+		return
+	_charge(ring, 0.45)
+	ring.resolve(true)
+	_charge(ring, 0.5)
+	assert_eq(_clip(ring), "UnidoRevienta", "el resto del mismo press no pisa el final")

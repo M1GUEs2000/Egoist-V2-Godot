@@ -5,9 +5,10 @@ class_name SweetSpotRing extends Node3D
 ##
 ##   Previo         cargando: dos arcos giran y se cierran. NO se reproduce: se posiciona con el
 ##                  tiempo sostenido, asi el circulo se completa EXACTAMENTE en sweet_spot_start.
-##   Unido          entraste a la ventana: estalla y la estrella queda girando — "solta ahora".
+##   Unido          entraste a la ventana: estalla y la estrella queda girando — "solta ahora". Si
+##                  seguis sosteniendo, la estrella sigue girando en loop hasta que sueltes.
 ##   UnidoRevienta  soltaste dentro de la ventana (acierto).
-##   PulsaRevienta  fallaste: soltaste antes de que se una, o la ventana se paso sosteniendo.
+##   PulsaRevienta  fallaste: soltaste antes de que se una o despues de que se paso la ventana.
 ##   PulsaApaga     la carga se corto sin cargado (tap, gesto que reemplaza al press, interrupcion).
 ##
 ## Misma division que VfxBrazoBurst: Blender pone la geometria y el timing, Godot el color
@@ -39,6 +40,10 @@ const _UPRIGHT := Basis(Vector3.RIGHT, PI * 0.5)
 ## Margen tras dejar de cargar antes de tomarlo como cancelado (PulsaApaga). Cubre el cargado que
 ## queda unos frames en el buffer al soltar en medio de otro golpe: si llega, gana su resultado.
 @export_range(0.0, 0.5, 0.01) var release_grace := 0.2
+## Segundo del Unido desde el que se repite mientras sigas sosteniendo. Tiene que caer despues de
+## que se apagan chispas y onda, y con la estrella a un multiplo de 90° del final del clip (gira
+## 12°/frame y tiene 4 puntas): 0.5 s = -180°, el final = -360°, el loop no salta.
+@export_range(0.0, 1.0, 0.01) var window_loop_from := 0.5
 
 @export_group("Color")
 ## Borde de arcos, chispas y estrella. El nucleo lo pone el arma (sweet_spot_indicator_color).
@@ -59,10 +64,12 @@ var _phase := Phase.IDLE
 ## Momento (reloj del Player) en que se dejo de cargar sin resolver; -1 = cargando o resuelto.
 var _uncharged_at := -1.0
 var _tint := Color.WHITE
-var _rest: Transform3D
+## El press actual ya tuvo su final. Un cargado que sale con el boton todavia apretado deja
+## `charging` en true: sin esto el mismo press volveria a abrir el reloj.
+var _press_done := false
+var _last_held := 0.0
 
 func _ready() -> void:
-	_rest = transform
 	if get_child_count() > 0:
 		_model = get_child(0) as Node3D
 	var players := find_children("*", "AnimationPlayer", true, false)
@@ -88,8 +95,12 @@ func _tick(delta: float) -> void:
 		_end(CLIP_CANCEL)
 	if _phase == Phase.WINDOW or _phase == Phase.ENDING:
 		_anim.advance(delta)
-		if _phase == Phase.ENDING and not _anim.is_playing():
-			_reset()
+		if not _anim.is_playing():
+			if _phase == Phase.ENDING:
+				_reset()
+			else:
+				_anim.play(CLIP_WINDOW)
+				_anim.seek(window_loop_from, true)
 	if _phase != Phase.IDLE:
 		_face_camera()
 
@@ -105,14 +116,13 @@ func update_charge(held_time: float, sweet_start: float, sweet_duration: float,
 			_uncharged_at = World.real_now()
 		return
 	_uncharged_at = -1.0
-	if _anim == null or sweet_duration <= 0.0 or held_time <= reveal_delay:
+	# El tiempo sostenido solo vuelve a bajar con un press nuevo.
+	if held_time < _last_held:
+		_press_done = false
+	_last_held = held_time
+	if _anim == null or sweet_duration <= 0.0 or held_time <= reveal_delay or _press_done:
 		return
-	var sweet_end := sweet_start + sweet_duration
 	if _phase == Phase.IDLE or _phase == Phase.ENDING:
-		# Un final que sigue con el MISMO press (la ventana ya se paso) no reabre el reloj.
-		if held_time > sweet_end:
-			return
-		_attach()
 		_phase = Phase.CHARGING
 		_play(CLIP_CHARGE)
 	if _phase == Phase.CHARGING:
@@ -120,35 +130,25 @@ func update_charge(held_time: float, sweet_start: float, sweet_duration: float,
 			var progress := inverse_lerp(reveal_delay, sweet_start, held_time)
 			_anim.seek(_clip_length(CLIP_CHARGE) * clampf(progress, 0.0, 1.0), true)
 			return
+		# Pasarse de la ventana sosteniendo no revienta: el fallo se decide al soltar (resolve).
 		_phase = Phase.WINDOW
 		_play(CLIP_WINDOW)
-	if _phase == Phase.WINDOW and held_time > sweet_end:
-		_end(CLIP_MISS)
 
 ## Salio el cargado: lo llama WeaponBase.arm_sweet_spot con el veredicto de la ventana.
 func resolve(sweet: bool) -> void:
 	if _phase == Phase.CHARGING or _phase == Phase.WINDOW:
 		_end(CLIP_HIT if sweet else CLIP_MISS)
 
-## Los finales se sueltan de la mano y quedan en el mundo: un cargado con desplazamiento sale del
-## aro en vez de arrastrarlo consigo.
+## Los finales se quedan en el arma, igual que el resto del reloj.
 func _end(clip: StringName) -> void:
 	_uncharged_at = -1.0
+	_press_done = true
 	_phase = Phase.ENDING
-	var world := global_transform
-	top_level = true
-	global_transform = world
 	_play(clip)
 
 func _reset() -> void:
 	_phase = Phase.IDLE
 	_show(false)
-	_attach()
-
-func _attach() -> void:
-	if top_level:
-		top_level = false
-		transform = _rest
 
 func _play(clip: StringName) -> void:
 	_show(true)

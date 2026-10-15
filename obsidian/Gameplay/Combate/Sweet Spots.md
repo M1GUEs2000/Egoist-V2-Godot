@@ -71,9 +71,9 @@ Blender con cinco clips, uno por momento de la carga (ver [[VFX]] > SweetSpotRin
 | Momento | Clip | Lectura |
 |---|---|---|
 | Cargando, antes de `sweet_spot_start` | `Previo` | Dos arcos del circulo grande giran y se cierran hacia el chico. |
-| Dentro de `sweet_spot_duration` | `Unido` | El circulo se completa, estalla y la estrella queda girando: **solta ahora**. |
+| Desde `sweet_spot_start`, mientras sostengas | `Unido` | El circulo se completa, estalla y la estrella queda girando: **solta ahora**. Pasarse de la ventana sosteniendo **no** revienta: la estrella sigue girando en loop hasta que sueltes. |
 | Soltar dentro de la ventana | `UnidoRevienta` | Revienta unido: confirma el acierto (es la unica confirmacion; ya no sale otro estallido). |
-| Soltar antes, o pasarse sosteniendo | `PulsaRevienta` | La estrella late cada vez mas rapido y revienta: fallaste. |
+| Soltar antes o despues de la ventana | `PulsaRevienta` | La estrella late cada vez mas rapido y revienta: fallaste. |
 | La carga se corta sin cargado | `PulsaApaga` | La estrella late y se apaga (tap, gesto que reemplaza al press, interrupcion). |
 
 > [!important] El Previo no se reproduce: se posiciona
@@ -84,8 +84,12 @@ Blender con cinco clips, uno por momento de la carga (ver [[VFX]] > SweetSpotRin
 - Antes de `reveal_delay = 0.15` no se dibuja nada, para que un tap no muestre el reloj.
 - El cancelado espera `release_grace = 0.2 s` antes de decidirse: un cargado que queda unos frames en
   el buffer al soltar mid-swing todavia llega a tiempo de resolverse como acierto o fallo.
-- Los tres finales se sueltan de la mano (`top_level`) y quedan en el mundo: un cargado con
-  desplazamiento sale del reloj en vez de arrastrarlo.
+- El loop del `Unido` repite desde `window_loop_from = 0.5 s`: ahi ya se apagaron chispas y onda, y la
+  estrella (4 puntas, 12°/frame) esta a -180°, multiplo de 90° del -360° final, asi que no salta. Si
+  se re-anima el `Unido` en Blender, ese punto tiene que seguir cumpliendo las dos cosas.
+- Todo el reloj, finales incluidos, se queda en el arma: viaja con la mano.
+- Un press que ya tuvo su final no reabre el reloj aunque el boton siga apretado; lo reabre el
+  press siguiente.
 - El nucleo usa `sweet_spot_indicator_color` del arma; borde, calor por capa, brillo y tamaño son
   exports de la escena.
 
