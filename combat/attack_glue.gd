@@ -36,6 +36,10 @@ var _armed_push: PushSettings
 ## propia ventana, pero el push igual debe expirar al pasar al siguiente AttackStep.
 var _push_scope_id := 0
 var _armed_push_scope_id := -1
+## Anticipo del hitstop del push en curso (ver `arm_push`): de que paso es (-1 = ninguno) y en que
+## instante real (Time.get_ticks_usec) sale el empujon.
+var _push_lead_scope_id := -1
+var _push_lead_ends_usec := -1
 ## Ultimo frame de fisica en que se dibujo el estallido del push. El empujon se resuelve POR CUERPO,
 ## pero el estallido sale del arma —o sea siempre del mismo punto—, asi que un golpe que alcanza a
 ## tres enemigos apilaria tres copias identicas y (con blend aditivo) daria un fogonazo tres veces
@@ -313,12 +317,45 @@ func arm_push(settings: PushSettings, delay: float) -> void:
 	# Captura el paso actual. Si ya avanzo al siguiente, este push tardio se descarta; una ventana
 	# vertical sigue siendo valida porque no depende de `begin_damage_window`.
 	var scope_id := _push_scope_id
-	await wait_seconds(delay)
-	if not is_routine_current(id) or _push_scope_id != scope_id:
-		return
+	# El tramo final de la espera es el ANTICIPO del hitstop del push (solo el Player lo tiene): se
+	# espera en tiempo real porque el hitstop congela el reloj del Player, y con ese reloj el push
+	# saldria recien despues de soltarse el congelado en vez de adentro.
+	var lead := minf(_push_hitstop_lead_seconds(), delay)
+	if delay - lead > 0.0:
+		await wait_seconds(delay - lead)
+		if not is_routine_current(id) or _push_scope_id != scope_id:
+			return
+	if lead > 0.0:
+		_push_lead_scope_id = scope_id
+		_push_lead_ends_usec = Time.get_ticks_usec() + int(lead * 1000000.0)
+		_on_push_lead_started()
+		while Time.get_ticks_usec() < _push_lead_ends_usec and _push_lead_scope_id == scope_id:
+			await get_tree().process_frame
+		if not is_routine_current(id) or _push_scope_id != scope_id:
+			_end_push_lead(scope_id)
+			return
 	_armed_push = settings
 	_armed_push_scope_id = scope_id
 	_push_window_hits(settings)
+	_end_push_lead(scope_id)
+
+## Anticipo del hitstop del push, en segundos. Default 0: un enemigo empuja sin frenar el juego.
+## Lo overridea WeaponBase con `PlayerTuning.hitstop_push_before_frames`.
+func _push_hitstop_lead_seconds() -> float:
+	return 0.0
+
+## Arranco el anticipo: el push programado sale en `_push_lead_ends_usec`. Default no-op.
+func _on_push_lead_started() -> void:
+	pass
+
+## Hay un push programado a punto de salir (entre `_on_push_lead_started` y el empujon).
+func is_in_push_lead() -> bool:
+	return _push_lead_scope_id >= 0 and _push_lead_scope_id == _push_scope_id
+
+func _end_push_lead(scope_id: int) -> void:
+	if _push_lead_scope_id == scope_id:
+		_push_lead_scope_id = -1
+		_push_lead_ends_usec = -1
 
 func _push_window_hits(settings: PushSettings) -> void:
 	for hurtbox in _window_hits.duplicate():

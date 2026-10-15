@@ -507,6 +507,9 @@ func _on_hit(hurtbox: Hurtbox, died: bool, source_hitbox: Hitbox) -> void:
 	_spawn_hit_vfx(hurtbox)
 	_request_hit_slow()
 	_request_hitstop(hurtbox, _player.tuning.hitstop_hit_frames if _player != null else 0)
+	# Conecto adentro del anticipo del push: su hitstop arranca YA, lo mas temprano posible.
+	if is_in_push_lead():
+		_request_push_lead_hitstop(hurtbox)
 	# La sacudida es feedback del golpe, igual que el VFX de impacto: va acá y no en
 	# AttackGlue.register_step_hit para que solo sacuda lo que golpea el PLAYER.
 	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
@@ -526,6 +529,26 @@ func _request_hitstop(hurtbox: Hurtbox, frames: int) -> void:
 	if frames <= 0 or not (hurtbox.owner_node is EnemyBase):
 		return
 	GameManager.hit_stop(frames / 60.0, _player.tuning.hitstop_curve)
+
+func _push_hitstop_lead_seconds() -> float:
+	return _player.tuning.hitstop_push_before_frames / 60.0 if _player != null else 0.0
+
+## El push programado sale en unos frames: congela YA por cada enemigo golpeado que va a salir
+## empujado. Uno que no quebro poise no sale, y frenar por el seria un push que nunca ocurre.
+func _on_push_lead_started() -> void:
+	for hurtbox in _window_hits:
+		if is_instance_valid(hurtbox):
+			_request_push_lead_hitstop(hurtbox)
+
+## Hitstop del push que arranca ANTES del empujon: dura lo que falta para que salga mas los frames
+## de despues. GameManager descarta el pedido si ya hay uno que termina mas tarde.
+func _request_push_lead_hitstop(hurtbox: Hurtbox) -> void:
+	var enemy := hurtbox.owner_node as EnemyBase
+	if _player == null or enemy == null or not enemy.can_be_pushed():
+		return
+	var until_push := maxf(0.0, (_push_lead_ends_usec - Time.get_ticks_usec()) / 1000000.0)
+	GameManager.hit_stop(until_push + _player.tuning.hitstop_push_after_frames / 60.0,
+			_player.tuning.hitstop_curve)
 
 ## El impacto del golpe, con el escalon visual del golpe potenciado encima.
 ##
@@ -634,10 +657,13 @@ func _meter_boost_action() -> PlayerMeterBoost.Action:
 ## Encara el ARCO del empujon (ver AttackGlue._push_arc_aim): queda como la puerta por la que el
 ## enemigo sale, inclinada lo que diga el angulo del push.
 ##
-## Tambien pide el hitstop del push: este es el unico gancho del Player en el push, y corre una vez
-## por frame de fisica, igual que el estallido.
+## Tambien pide el hitstop del push, una vez por frame de fisica igual que el estallido. El push
+## programado ya lo pidio antes de salir (ver `_on_push_lead_started`); aca solo entra el que no se
+## pudo anticipar —un golpe que conecta con el push ya armado—, con antes + despues de una.
 func _spawn_push_vfx(hurtbox: Hurtbox, aim: Vector3) -> void:
-	_request_hitstop(hurtbox, _player.tuning.hitstop_push_frames)
+	if not is_in_push_lead():
+		_request_hitstop(hurtbox, _player.tuning.hitstop_push_before_frames \
+				+ _player.tuning.hitstop_push_after_frames)
 	var host := _player.get_parent()
 	VfxInjector.spawn_impact(tuning.push_vfx_scene, host if host != null else _player,
 			_push_vfx_point(hurtbox), tuning.push_vfx_scale,

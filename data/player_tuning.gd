@@ -678,9 +678,14 @@ class_name PlayerTuning extends Resource
 ## Duración del hitstop, en frames (a 60 Hz reales), cuando un golpe de arma conecta con un enemigo.
 ## Frena el juego ENTERO, Player incluido. 0 lo apaga. Pegarle a una pared o a un objeto no frena nada.
 @export_range(0, 60, 1, "suffix:frames") var hitstop_hit_frames := 2
-## Duración del hitstop al EMPUJAR (push) a un enemigo. Si golpe y push caen en el mismo instante,
-## gana el más largo: los hitstops no se suman ni se acortan entre sí.
-@export_range(0, 60, 1, "suffix:frames") var hitstop_push_frames := 6
+## Hitstop del EMPUJAR (push) a un enemigo: frames que arranca ANTES de que salga el push. El juego
+## se congela, el push sale adentro del congelado y el enemigo sale despedido al soltarse. Solo se
+## puede anticipar el push programado del gesto (`enemy_push_at`); un golpe que conecta con el push
+## ya armado se empuja en el acto y su hitstop dura antes + despues, arrancando en ese instante.
+## Si golpe y push se pisan, gana el que termina mas tarde: los hitstops no se suman.
+@export_range(0, 60, 1, "suffix:frames") var hitstop_push_before_frames := 4
+## Frames que el hitstop del push sigue DESPUES de que el push salio.
+@export_range(0, 60, 1, "suffix:frames") var hitstop_push_after_frames := 6
 ## Velocidad del juego a lo largo del hitstop. X = avance del hitstop (0 = el impacto, 1 = el final),
 ## Y = escala de tiempo (0 = quieto, 1 = velocidad normal). La de fábrica arranca quieta y vuelve
 ## exponencialmente. Sin curva, quieto todo el hitstop (corte seco).

@@ -539,6 +539,11 @@ func can_attack() -> bool:
 func can_receive_hit() -> bool:
 	return _is_active and not _dead
 
+## El gate de `push`, consultable antes de empujar: lo usa el Player para arrancar el hitstop del
+## push unos frames antes de que salga (ver WeaponBase._on_push_lead_started).
+func can_be_pushed() -> bool:
+	return can_receive_hit() and _breaks_poise() and not _ragdolling
+
 var _attack_step_id := 0
 
 ## Lunge corto en la direccion que el enemigo ya esta encarando durante `duration` segundos. Mismo
@@ -889,7 +894,7 @@ func slam_arc(down_speed: float, bounce_dir: Vector3, bounce_up_speed: float,
 func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> void:
 	# Pasa por el gate universal, no por is_stunned() a mano: asi el enemigo aereo (que no tiene
 	# poise que oponer) recibe el push completo aunque nunca haya entrado en STUNNED.
-	if not can_receive_hit() or not _breaks_poise() or _ragdolling:
+	if not can_be_pushed():
 		return
 	direction.y = 0.0
 	if direction.length_squared() < 0.0001:

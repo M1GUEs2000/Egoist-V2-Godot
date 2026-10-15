@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E4
+system_status: E3
 hito: H1
 ---
 
@@ -120,6 +120,15 @@ Las armas arman push de tres formas:
 3. **Desde un proyectil:** `AttackMovementProfile.rt_projectile_enemy_pusher` viaja hasta el `Projectile`, que lo aplica al cuerpo que impacta con **su propia trayectoria** como direccion. Es **alternativa** a `rt_projectile_enemy_mover`, no acumulativo: si estan los dos, el arco balistico cancela el Mover al entrar. Ver [[Mover y Floater]].
 
 El pusher del Player (`PlayerPusher`) funciona igual que el del enemigo: usa `PushSettings`, tiene wall-bounce (termina), floor-bounce (reinicia arco), y slide al aterrizar. La diferencia clave: activa `collision_mask &= ~LAYER_ENEMY` al iniciar para atravesar cuerpos enemigos, y restaura la colision al terminar.
+
+## Hitstop del push
+
+El push del Player congela el juego **antes** de salir: el congelado arranca `hitstop_push_before_frames` (4) antes del empujon y sigue `hitstop_push_after_frames` (6) despues. Los dos viven en `PlayerTuning` y usan la misma `hitstop_curve` que el golpe (`hitstop_hit_frames`, 2). *(2026-10-15)*
+
+- **Solo se anticipa el push programado** del gesto (`enemy_push_at`): `AttackGlue.arm_push` espera ese tramo final en **tiempo real** —el hitstop congela el reloj del Player, y con ese reloj el push saldria recien al soltarse el congelado— y avisa a `WeaponBase`, que pide el hitstop por cada enemigo golpeado con `EnemyBase.can_be_pushed()`. El push sale adentro del congelado y el enemigo sale despedido al soltarse.
+- Un golpe que conecta **adentro** del anticipo arranca el hitstop en ese instante.
+- Un golpe que conecta con el push **ya armado** se empuja en el acto: ahi no hay anticipo posible y el hitstop dura antes + despues desde ese frame.
+- Los enemigos no tienen anticipo (`_push_hitstop_lead_seconds` = 0): su push no frena el juego.
 
 ## Relación con el momentum
 
