@@ -394,6 +394,10 @@ func wall_boost_scale(boosted: bool) -> float:
 ## Filas de rayos a lo largo de la caja. Se recorren del fondo hacia vos: gana la primera con
 ## superficie, o sea la mas lejana. Mas filas = el punto lejano se encuentra con mas precision.
 @export_range(2, 64, 1) var tap_push_scan_rows := 16
+## Pisos de rayos a lo ALTO para encontrar PAREDES. Cada rayo cruza el volumen a lo largo, de la cara
+## cercana a la lejana (un rayo vertical nunca toca la cara de un muro). Mas = paredes bajas o
+## angostas se encuentran mejor.
+@export_range(2, 32, 1) var tap_push_scan_levels := 6
 ## En el PISO solo valen superficies por encima de tus pies al menos esto, en metros: parado, el tap
 ## es para subir. En el aire vale cualquier altura dentro de la caja.
 @export_range(0.0, 5.0, 0.05, "suffix:m") var tap_push_ground_min_rise := 0.3

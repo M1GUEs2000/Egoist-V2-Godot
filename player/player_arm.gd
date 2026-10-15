@@ -909,52 +909,86 @@ func _tap_push_section(ahead: float) -> Vector3:
 			lerpf(tuning.tap_push_near_bottom, tuning.tap_push_far_bottom, t),
 			lerpf(tuning.tap_push_near_height, tuning.tap_push_far_height, t))
 
-## El punto de superficie MAS LEJANO dentro del volumen naranja. Rayos verticales que bajan desde el
-## techo del volumen en una grilla de `tap_push_scan_lanes` x `tap_push_scan_rows`, recorrida del fondo
-## hacia el jugador: gana la primera fila que toca algo (la mas lejana) y, dentro de ella, el carril
-## mas centrado. Cada fila usa el ancho, la base y el alto del corte a su distancia (ver
-## _tap_push_section). En el piso solo valen superficies por encima de los pies
-## (`tap_push_ground_min_rise`). La cuerda tiene que poder llegar: un punto tapado por el mundo se
-## saltea. INF = no hay.
+## El punto de superficie MAS LEJANO dentro del volumen naranja, sea piso o pared. Dos barridos:
+## - PISOS: rayos verticales que bajan desde el techo del volumen en una grilla de
+##   `tap_push_scan_lanes` x `tap_push_scan_rows`, recorrida del fondo hacia el jugador: gana la
+##   primera fila que toca algo (la mas lejana) y, dentro de ella, el carril mas centrado. Cada fila
+##   usa el ancho, la base y el alto del corte a su distancia (ver _tap_push_section).
+## - PAREDES: un rayo vertical nunca toca la cara de un muro, asi que ademas se tiran rayos que
+##   cruzan el volumen a lo largo, de un punto de la cara cercana al MISMO punto (en fraccion) de la
+##   lejana, en una grilla de `tap_push_scan_lanes` x `tap_push_scan_levels`. Siguen la forma de la
+##   piramide, nunca se salen de ella.
+## Entre los dos gana el que esta mas adelante; a igual distancia, el mas centrado. En el piso solo
+## valen superficies por encima de los pies (`tap_push_ground_min_rise`). La cuerda tiene que poder
+## llegar: un punto tapado por el mundo se saltea. INF = no hay.
 func _tap_push_target() -> Vector3:
 	var forward := LedgeProbe.lock_box_forward(_player)
 	if forward == Vector3.ZERO:
 		return Vector3.INF
 	var feet := _player.global_position
 	var right := forward.cross(Vector3.UP)
-	var on_floor := World.on_solid_floor(_player)
-	var space := _player.get_world_3d().direct_space_state
-	var exclude: Array[RID] = [_player.get_rid()]
-	var origin := _tether_origin()
+	var min_y := -INF
+	if World.on_solid_floor(_player):
+		min_y = feet.y + tuning.tap_push_ground_min_rise
 	var lanes := maxi(2, tuning.tap_push_scan_lanes)
 	var rows := maxi(2, tuning.tap_push_scan_rows)
+	var levels := maxi(2, tuning.tap_push_scan_levels)
 	# Carriles como fraccion del ancho, del centro hacia afuera: en cada fila gana el mas centrado.
 	var lane_fractions: Array[float] = []
 	for lane in range(lanes):
 		lane_fractions.append(float(lane) / float(lanes - 1) - 0.5)
 	lane_fractions.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
+	var best := _tap_push_floor_hit(forward, right, min_y, rows, lane_fractions)
+	var best_ahead := (best - feet).dot(forward) if best.is_finite() else -INF
+	var near := _tap_push_section(0.0)
+	var far := _tap_push_section(tuning.tap_push_box_length)
+	for level in range(levels):
+		var rise := float(level) / float(levels - 1)
+		for fraction in lane_fractions:
+			var from := feet + right * (fraction * near.x) + Vector3.UP * (near.y + rise * near.z)
+			var to := feet + forward * tuning.tap_push_box_length + right * (fraction * far.x) \
+					+ Vector3.UP * (far.y + rise * far.z)
+			var point := _tap_push_cast(from, to, min_y)
+			if not point.is_finite():
+				continue
+			var ahead := (point - feet).dot(forward)
+			if ahead > best_ahead + 0.01:  # los carriles van del centro afuera: el empate lo gana el centrado
+				best = point
+				best_ahead = ahead
+	return best
+
+## El barrido de PISOS de _tap_push_target: rayos verticales, del fondo hacia el jugador.
+func _tap_push_floor_hit(forward: Vector3, right: Vector3, min_y: float, rows: int,
+		lane_fractions: Array[float]) -> Vector3:
+	var feet := _player.global_position
 	for row in range(rows):
 		var ahead := tuning.tap_push_box_length * (1.0 - float(row) / float(rows))
 		var section := _tap_push_section(ahead)
 		var top := feet.y + section.y + section.z
-		var lowest := feet.y + section.y
-		if on_floor:
-			lowest = maxf(lowest, feet.y + tuning.tap_push_ground_min_rise)
+		var lowest := maxf(feet.y + section.y, min_y)
 		if lowest >= top:
 			continue
 		for fraction in lane_fractions:
 			var column := feet + forward * ahead + right * (fraction * section.x)
-			var params := PhysicsRayQueryParameters3D.create(Vector3(column.x, top, column.z),
-					Vector3(column.x, lowest, column.z), World.LAYER_WORLD, exclude)
-			params.hit_back_faces = false
-			var hit := LedgeProbe.cast(space, params)  # pasa por el grabador del debug de rayos
-			if hit.is_empty():
-				continue
-			var point: Vector3 = hit.position
-			if _tether_blocked(origin, point, hit.collider as Node3D):
-				continue
-			return point
+			var point := _tap_push_cast(Vector3(column.x, top, column.z),
+					Vector3(column.x, lowest, column.z), min_y)
+			if point.is_finite():
+				return point
 	return Vector3.INF
+
+## Un rayo del tap contra el mundo. Devuelve el punto si toca algo por encima de `min_y` y la cuerda
+## puede llegar hasta ahi; si no, INF.
+func _tap_push_cast(from: Vector3, to: Vector3, min_y: float) -> Vector3:
+	var space := _player.get_world_3d().direct_space_state
+	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, [_player.get_rid()])
+	params.hit_back_faces = false
+	var hit := LedgeProbe.cast(space, params)  # pasa por el grabador del debug de rayos
+	if hit.is_empty():
+		return Vector3.INF
+	var point: Vector3 = hit.position
+	if point.y < min_y or _tether_blocked(_tether_origin(), point, hit.collider as Node3D):
+		return Vector3.INF
+	return point
 
 ## Borde mas centrado hacia donde mira el jugador, dentro del volumen del lock-on. NO hay nodos colocados a
 ## mano: `LedgeProbe` lee la geometria del nivel, asi que cualquier filo del mundo es agarrable sin

@@ -39,10 +39,15 @@ filo de abajo ya no empuja: es la [[Ledge Grab#Al filo que esta ABAJO: la correa
   cuerpo. Cara chica pegada al jugador (`tap_push_near_width/height/bottom`) que se abre hasta una
   cara grande al fondo (`tap_push_far_*`), a `tap_push_box_length`. Entre las dos, ancho, base y
   alto se interpolan en linea recta. *(2026-10-15)*
-- **Que punto de la naranja**: rayos verticales que bajan desde el techo del volumen en una grilla
-  (`tap_push_scan_lanes` x `tap_push_scan_rows`); cada fila usa el corte del volumen a su distancia.
-  Gana la fila mas lejana que toca algo y, en ella, el carril mas centrado. La cuerda tiene que
-  poder llegar (linea de vista).
+- **Que punto de la naranja**: el **mas lejano**, sea piso o pared. *(2026-10-15)*
+  - Pisos: rayos verticales que bajan desde el techo del volumen en una grilla
+    (`tap_push_scan_lanes` x `tap_push_scan_rows`); cada fila usa el corte del volumen a su
+    distancia. Gana la fila mas lejana que toca algo y, en ella, el carril mas centrado.
+  - Paredes: un rayo vertical nunca toca la cara de un muro, asi que ademas hay rayos que cruzan la
+    piramide a lo largo, de la cara cercana a la lejana (`tap_push_scan_lanes` x
+    `tap_push_scan_levels`).
+  - Entre el mejor piso y la mejor pared gana el que esta mas adelante; a igual distancia, el mas
+    centrado. La cuerda tiene que poder llegar (linea de vista).
 - **Carga**: su cuerda tambien carga en el muñon antes de salir (ver
   [[Brazo#La cuerda CARGA y sale disparada]]), y como vuela al 150 % carga menos. Conserva su flote
   en el aire. La carga del tap arranca al soltar, reemplazando la del agarre.
