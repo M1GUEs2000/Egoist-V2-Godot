@@ -187,6 +187,12 @@ bono esta activo, y con el alcance ya multiplicado: lo que se ve es el volumen q
 midiendo. Los dos se ven **siempre** con su interruptor prendido, para poder tunearlos en cualquier
 lado; ojo entonces con que la semiesfera solo MIDE deslizando y la caja solo fuera de la pared.
 
+`debug_scan_rays` dibuja los **rayos** de los tres volumenes a la vez —caja en fucsia, semiesfera en
+azul, caja del tap en naranja—, grabados mientras se tiran (`LedgeProbe.cast`), no recalculados: cada
+rayo llega hasta donde golpeo en color pleno, y los que no tocan nada se ven apagados. Incluye los de
+apoyo (tope, pared de cuelgue, linea de vista, caminata del alcance) y barre los tres volumenes aunque
+mande uno solo, asi que cuesta rayos de mas: es solo para tunear.
+
 ## Bloques de traversal
 
 Un [[Bloques|bloque de traversal]] tambien es un filo, aunque no tenga colision: su **cintura** (el

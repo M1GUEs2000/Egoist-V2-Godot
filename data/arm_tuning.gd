@@ -93,6 +93,14 @@ class_name ArmTuning extends Resource
 ##
 ## Es una ayuda de tuning, no algo que el jugador tenga que ver.
 @export var debug_lock_box := false
+## Dibuja TODOS los rayos que tiran los volumenes del lock-on, tal cual salen este frame: la caja
+## (fucsia), la semiesfera de pared (azul) y la caja del tap (naranja). Cada rayo llega hasta donde
+## golpeo, en color pleno; los que no golpean nada se ven apagados hasta su punta. Los tres se barren
+## siempre, este mandando el que sea, asi que tambien se ve el volumen que hoy no mide.
+##
+## Incluye los rayos de apoyo de cada candidato (el del tope, la pared de cuelgue, la linea de
+## vista, la caminata del alcance). Es una ayuda de tuning y cuesta rayos de mas: apagalo al jugar.
+@export var debug_scan_rays := false
 
 @export_group("Ledges: lock-on en pared")
 ## Cuanto RINDE DE MAS el brazo mientras el muro te empuja: impulsando por una WallImpulseSurface, o

@@ -38,6 +38,15 @@ static var _clearance_shape := SphereShape3D.new()
 ## brazo. Subirlo solo gasta rayos.
 const REACH_WALK_STEPS := 12
 
+## Grabador de rayos para el debug (`ArmTuning.debug_scan_rays`). Mientras esta prendido, cada rayo
+## que tira el sondeo se anota tal cual salio: de donde a donde llego y si golpeo. Se graba en
+## `cast` y no se recalcula aparte, asi que lo dibujado es literalmente lo que se midio.
+static var _recording := false
+## Pares (desde, hasta): el hasta es el impacto si golpeo, o la punta del rayo si no.
+static var recorded_segments := PackedVector3Array()
+## Uno por par de `recorded_segments`: 1 si golpeo, 0 si no.
+static var recorded_hits := PackedByteArray()
+
 func inward() -> Vector3:
 	return -outward
 
@@ -91,9 +100,15 @@ func step_along(space: PhysicsDirectSpaceState3D, distance: float, tuning: ArmTu
 ## Barrido del lock-on. En el piso y en el aire barre la CAJA de adelante (ver `_scan_box`);
 ## deslizando una pared, la semiesfera de pared. Devuelve null si no hay ningun filo.
 static func scan(player: Player, tuning: ArmTuning) -> LedgeProbe:
+	return scan_volume(player, tuning, player.wall_slide.is_sliding)
+
+## El barrido de UN volumen elegido a mano: la semiesfera con `wall` prendido, la caja si no. Lo
+## normal es `scan`, que elige segun estes deslizando; esto existe para que el debug de rayos pueda
+## barrer los dos a la vez.
+static func scan_volume(player: Player, tuning: ArmTuning, wall: bool) -> LedgeProbe:
 	var space := player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
-	if not player.wall_slide.is_sliding:
+	if not wall:
 		return _scan_box(player, tuning, space, exclude)
 	# La MIRA y no el forward del cuerpo: deslizando una pared el rumbo se va hacia abajo y el
 	# abanico tiene que irse con el (ver Player.aim_forward). El cuerpo no puede inclinarse, la mira
@@ -275,7 +290,7 @@ static func _scan_box(player: Player, tuning: ArmTuning, space: PhysicsDirectSpa
 		for sample in range(samples):
 			var weight := float(sample) / float(samples - 1) if samples > 1 else 0.5
 			var origin := feet + right * lateral + Vector3.UP * lerpf(bottom, top, weight)
-			var hit := space.intersect_ray(_ray(origin, origin + forward * tuning.ledge_lock_box_length,
+			var hit := cast(space, _ray(origin, origin + forward * tuning.ledge_lock_box_length,
 					exclude))
 			if hit.is_empty():
 				continue
@@ -306,7 +321,7 @@ static func _sight_blocked(space: PhysicsDirectSpaceState3D, from: Vector3, to: 
 	if distance <= SIGHT_MARGIN:
 		return false
 	var end := from + span / distance * (distance - SIGHT_MARGIN)
-	return not space.intersect_ray(_ray(from, end, exclude)).is_empty()
+	return not cast(space, _ray(from, end, exclude)).is_empty()
 
 ## Corre el agarre a lo largo del filo, hacia donde vas, hasta donde el brazo todavia llega.
 ##
@@ -371,7 +386,7 @@ static func probe_forward(space: PhysicsDirectSpaceState3D, feet: Vector3, direc
 		var weight := float(index) / float(maxi(1, samples - 1)) if samples > 1 else 0.5
 		var height: float = lerpf(tuning.ledge_probe_min_height, tuning.ledge_probe_max_height, weight)
 		var origin := feet + Vector3.UP * height
-		var hit := space.intersect_ray(_ray(origin, origin + direction * reach, exclude))
+		var hit := cast(space, _ray(origin, origin + direction * reach, exclude))
 		if hit.is_empty():
 			continue
 		# Cuanto bajo (o subio) el rayo hasta tocar la pared. Es 0 exacto con la mira horizontal, asi
@@ -390,7 +405,7 @@ static func probe_at(space: PhysicsDirectSpaceState3D, near: Vector3, outward_hi
 		tuning: ArmTuning, exclude: Array[RID]) -> LedgeProbe:
 	var back: float = tuning.ledge_probe_back_distance
 	var origin: Vector3 = near + outward_hint * back + Vector3.DOWN * (tuning.ledge_hang_drop * 0.5)
-	var hit := space.intersect_ray(_ray(origin, origin - outward_hint * (back * 2.0), exclude))
+	var hit := cast(space, _ray(origin, origin - outward_hint * (back * 2.0), exclude))
 	if hit.is_empty():
 		return null
 	# La banda se mide contra el filo que se venia siguiendo y NO contra el jugador: el shimmy no
@@ -418,7 +433,7 @@ static func _resolve_lip(space: PhysicsDirectSpaceState3D, wall_hit: Dictionary,
 	top_start.y = max_y + tuning.ledge_lip_probe_margin
 	var top_end: Vector3 = top_start
 	top_end.y = wall_point.y
-	var top_hit := space.intersect_ray(_ray(top_start, top_end, exclude))
+	var top_hit := cast(space, _ray(top_start, top_end, exclude))
 	if top_hit.is_empty():
 		return null
 	var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO)
@@ -489,7 +504,7 @@ func _has_hanging_wall(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
 		exclude: Array[RID]) -> bool:
 	var depth: float = tuning.ledge_hang_drop * 0.6
 	var origin: Vector3 = anchor + outward * tuning.ledge_probe_back_distance + Vector3.DOWN * depth
-	var hit := space.intersect_ray(_ray(origin,
+	var hit := cast(space, _ray(origin,
 			origin - outward * (tuning.ledge_probe_back_distance * 2.0), exclude))
 	return not hit.is_empty()
 
@@ -504,6 +519,24 @@ func _has_body_clearance(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
 	params.collision_mask = World.LAYER_WORLD
 	params.exclude = exclude
 	return space.intersect_shape(params, 1).is_empty()
+
+## Empieza a grabar los rayos (ver `recorded_segments`). Lo de antes se descarta.
+static func begin_ray_record() -> void:
+	recorded_segments.clear()
+	recorded_hits.clear()
+	_recording = true
+
+static func end_ray_record() -> void:
+	_recording = false
+
+## `intersect_ray` con el grabador de debug enganchado. Todo rayo del lock-on pasa por aca.
+static func cast(space: PhysicsDirectSpaceState3D, params: PhysicsRayQueryParameters3D) -> Dictionary:
+	var hit := space.intersect_ray(params)
+	if _recording:
+		recorded_segments.append(params.from)
+		recorded_segments.append(params.to if hit.is_empty() else hit.position as Vector3)
+		recorded_hits.append(0 if hit.is_empty() else 1)
+	return hit
 
 static func _ray(from: Vector3, to: Vector3, exclude: Array[RID]) -> PhysicsRayQueryParameters3D:
 	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, exclude)

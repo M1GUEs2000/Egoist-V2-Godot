@@ -67,6 +67,8 @@ var _wall_dome: MeshInstance3D
 var _wall_dome_material: StandardMaterial3D
 ## Caja de debug del tap de empujon, en naranja, con una cruz en el punto al que iria el tap ahora.
 var _tap_push_box: MeshInstance3D
+## Los rayos de debug de los tres volumenes (ver ArmTuning.debug_scan_rays).
+var _scan_rays: MeshInstance3D
 
 ## Azul del volumen de pared, y el VERDE con el que se pinta cuando el muro esta rindiendo de mas
 ## (ver PlayerWallSlide.is_boosted): asi se ve de un vistazo cuando el bono esta entrando y cuanto
@@ -80,6 +82,8 @@ const TAP_PUSH_COLOR := Color(1.0, 0.5, 0.1)
 const TAP_PUSH_EMISSION := Color(0.9, 0.35, 0.05)
 ## Medio largo de los brazos de la cruz que marca el punto del tap, en metros.
 const TAP_PUSH_CROSS_SIZE := 0.35
+## Cuanto se apaga un rayo que no golpeo nada respecto de su color pleno (ver _draw_scan_rays).
+const RAY_MISS_DIM := 0.25
 
 ## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
 ## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
@@ -303,12 +307,62 @@ func _setup_lock_box() -> void:
 	_tap_push_box.visible = false
 	add_child(_tap_push_box)
 
+	# Los rayos de los tres volumenes en una sola malla: el color va por vertice, asi que cada volumen
+	# se distingue sin necesitar un material propio.
+	_scan_rays = MeshInstance3D.new()
+	_scan_rays.name = "ScanRays"
+	_scan_rays.top_level = true
+	_scan_rays.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_scan_rays.mesh = ImmediateMesh.new()
+	var rays_material := StandardMaterial3D.new()
+	rays_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rays_material.vertex_color_use_as_albedo = true
+	rays_material.no_depth_test = true
+	_scan_rays.material_override = rays_material
+	_scan_rays.visible = false
+	add_child(_scan_rays)
+
 ## Redibuja los dos volumenes del lock-on. Cada uno sale de los MISMOS knobs que usa la seleccion,
 ## asi que lo dibujado es literalmente lo que se mide — si un volumen miente, es un bug del dibujo.
 func _update_lock_debug() -> void:
 	_draw_lock_box()
 	_draw_wall_dome()
 	_draw_tap_push_box()
+	_draw_scan_rays()
+
+## Los rayos de los tres volumenes, grabados mientras se tiran (ver LedgeProbe.cast). Los tres se
+## barren aca a proposito, mande el que mande: un barrido de mas que solo existe con el debug prendido.
+func _draw_scan_rays() -> void:
+	if _scan_rays == null:
+		return
+	_scan_rays.visible = tuning.debug_scan_rays
+	if not _scan_rays.visible:
+		return
+	_scan_rays.global_position = Vector3.ZERO
+	var mesh := _scan_rays.mesh as ImmediateMesh
+	mesh.clear_surfaces()
+	var volumes: Array[Color] = [World.COLOR_ARM_INTERACT, DOME_COLOR, TAP_PUSH_COLOR]
+	var started := false
+	for index in range(volumes.size()):
+		LedgeProbe.begin_ray_record()
+		match index:
+			0: LedgeProbe.scan_volume(_player, tuning, false)
+			1: LedgeProbe.scan_volume(_player, tuning, true)
+			2: _tap_push_target()
+		LedgeProbe.end_ray_record()
+		var segments := LedgeProbe.recorded_segments
+		if segments.is_empty():
+			continue
+		if not started:
+			mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+			started = true
+		var hit_color := volumes[index]
+		var miss_color := hit_color.darkened(1.0 - RAY_MISS_DIM)
+		for pair in range(LedgeProbe.recorded_hits.size()):
+			mesh.surface_set_color(hit_color if LedgeProbe.recorded_hits[pair] == 1 else miss_color)
+			_add_segment(mesh, segments[pair * 2], segments[pair * 2 + 1])
+	if started:
+		mesh.surface_end()
 
 ## La caja del lock-on: sus doce aristas, plantadas en los pies y giradas con el frente del cuerpo.
 ## Se dibuja tambien deslizando (con su interruptor prendido) para poder tunearla en cualquier lado,
@@ -767,7 +821,7 @@ func _tether_blocked(from: Vector3, to: Vector3, target: Node3D) -> bool:
 	to = from + span / distance * (distance - TETHER_SIGHT_MARGIN)
 	var params := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, exclude)
 	params.hit_back_faces = false
-	return not _player.get_world_3d().direct_space_state.intersect_ray(params).is_empty()
+	return not LedgeProbe.cast(_player.get_world_3d().direct_space_state, params).is_empty()
 
 ## La cuerda toco el objeto: recien ACA se activa. Gemelo de `connect_ledge` — lo llama
 ## PlayerArmGrab.tick_reach cuando la punta llega.
@@ -875,7 +929,7 @@ func _tap_push_target() -> Vector3:
 			var params := PhysicsRayQueryParameters3D.create(Vector3(column.x, top, column.z),
 					Vector3(column.x, lowest, column.z), World.LAYER_WORLD, exclude)
 			params.hit_back_faces = false
-			var hit := space.intersect_ray(params)
+			var hit := LedgeProbe.cast(space, params)  # pasa por el grabador del debug de rayos
 			if hit.is_empty():
 				continue
 			var point: Vector3 = hit.position
