@@ -1,8 +1,15 @@
 extends SceneTree
-## Check del feedback que no falla en voz alta: escena de dos aros montada en cada arma,
-## WeaponBase alimentandola con el reloj real y freeze global al confirmar la ventana.
+## Check del feedback que no falla en voz alta: el reloj de Blender (SweetSpotRing, cinco clips)
+## montado en cada arma, WeaponBase alimentandolo con el reloj real y resolviendo al soltar, y freeze
+## global al confirmar la ventana.
 
-const INDICATOR := "res://visual/sweet_spot_indicator.tscn"
+const INDICATOR := "res://visual/sweet_spot_ring.tscn"
+## Un clip que falte no rompe nada en voz alta: AnimationPlayer.play avisa y el reloj se queda quieto.
+const CLIPS := [&"Previo", &"Unido", &"UnidoRevienta", &"PulsaRevienta", &"PulsaApaga"]
+## Las piezas animadas del glb. Si el import vuelve a borrar los tracks constantes
+## (remove_immutable_tracks), un clip deja de fijar el estado de las piezas que no mueve y hereda
+## lo que dejo el clip anterior: el anillo del Unido aparece en medio del Previo.
+const ANIMATED_NODES := 20
 const WEAPON_SCENES := [
 	"res://combat/weapons/sword/sword.tscn",
 	"res://combat/weapons/mace/mace.tscn",
@@ -29,24 +36,34 @@ func _check_indicator_scene() -> void:
 	if packed == null:
 		_failures.append("no carga %s" % INDICATOR)
 		return
-	var root := packed.instantiate() as SweetSpotIndicator
+	var root := packed.instantiate() as SweetSpotRing
 	if root == null:
-		_failures.append("la raiz del indicador no es SweetSpotIndicator")
+		_failures.append("la raiz del reloj no es SweetSpotRing")
 		return
-	var rings := 0
-	for child: Node in root.get_children():
-		var mesh := child as MeshInstance3D
-		if mesh == null:
+	var players := root.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		_failures.append("el reloj no trae AnimationPlayer: el glb se importo sin animaciones")
+		root.free()
+		return
+	var anim := players[0] as AnimationPlayer
+	for clip: StringName in CLIPS:
+		if not anim.has_animation(clip):
+			_failures.append("al reloj le falta el clip `%s`" % clip)
 			continue
-		var material := mesh.material_override as ShaderMaterial
-		if material == null or mesh.mesh == null:
-			_failures.append("%s no tiene mesh + ShaderMaterial" % child.name)
-			continue
-		if not material.resource_local_to_scene:
-			_failures.append("%s comparte material entre instancias" % child.name)
-		rings += 1
-	if rings != 2:
-		_failures.append("el indicador tiene %d aros; el contrato exige exactamente 2" % rings)
+		var targets := {}
+		var animation := anim.get_animation(clip)
+		for track in animation.get_track_count():
+			targets[String(animation.track_get_path(track)).get_slice(":", 0)] = true
+		if targets.size() < ANIMATED_NODES:
+			_failures.append("`%s` anima %d piezas de %d: el import borro tracks constantes"
+					% [clip, targets.size(), ANIMATED_NODES])
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var material := mesh.get_active_material(0) as ShaderMaterial
+		if material == null or material.shader == null \
+				or material.shader.resource_path != "res://visual/vfx_hit_linea.gdshader":
+			_failures.append("%s no usa vfx_hit_linea.gdshader (mapeo de materiales del .import)"
+					% mesh.name)
 	root.free()
 
 func _check_weapon(path: String) -> void:
@@ -54,9 +71,9 @@ func _check_weapon(path: String) -> void:
 	if source.is_empty():
 		_failures.append("no lee %s" % path)
 		return
-	if not source.contains("res://visual/sweet_spot_indicator.tscn") \
-			or not source.contains("[node name=\"SweetSpotIndicator\" parent=\"Hand/Pivot\""):
-		_failures.append("%s no monta SweetSpotIndicator bajo Hand/Pivot" % path.get_file())
+	if not source.contains(INDICATOR) \
+			or not source.contains("[node name=\"SweetSpotRing\" parent=\"Hand/Pivot\""):
+		_failures.append("%s no monta SweetSpotRing bajo Hand/Pivot" % path.get_file())
 	if not source.contains("groups=[\"hand_attachment_payload\"] instance=ExtResource"):
 		_failures.append("%s no moveria el indicador al hueso de la mano" % path.get_file())
 
@@ -67,9 +84,10 @@ func _check_source_contract() -> void:
 		_failures.append("PlayerCombat no alimenta el indicador con buffer.held_duration()")
 	if not weapon.contains("tuning.sweet_spot_start") or not weapon.contains("tuning.sweet_spot_duration"):
 		_failures.append("WeaponBase no comparte los limites reales de la ventana con el indicador")
-	if not weapon.contains("if sweet_spot:") or not weapon.contains("_spawn_sweet_spot_vfx()"):
-		_failures.append("WeaponBase no conserva el estallido de confirmacion al acertar")
-	var indicator := FileAccess.get_file_as_string("res://visual/sweet_spot_indicator.gd")
+	if not weapon.contains("_sweet_spot_indicator.resolve(sweet_spot)"):
+		_failures.append("WeaponBase no le avisa al reloj si el cargado acerto: no saldria ni"
+				+ " UnidoRevienta ni PulsaRevienta, solo PulsaApaga")
+	var indicator := FileAccess.get_file_as_string("res://visual/sweet_spot_ring.gd")
 	if not indicator.contains("reveal_delay := 0.15") \
 			or not indicator.contains("held_time <= reveal_delay"):
 		_failures.append("el indicador volveria a aparecer con taps de 0.15 s o menos")

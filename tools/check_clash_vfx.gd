@@ -24,8 +24,6 @@ const TUNINGS := {
 const VFX_FIELDS := ["parry_vfx_scene", "push_vfx_scene"]
 ## Debajo de esto el detalle fino del estallido no llega a ocupar pixeles en pantalla.
 const MIN_READABLE_SCALE := 0.9
-## El de sweet spot tiene el aro AUN mas fino, asi que su piso es mas alto.
-const MIN_READABLE_SCALE_SWEET := 1.0
 ## Grosor maximo del aro del sweet spot, en METROS (thickness * lado del quad / 2). Es el knob que
 ## sostiene todo el efecto: el aro tiene que medir lo mismo que el del choque —~0.024 m— sobre un
 ## quad casi tres veces mas grande. Subir `ring_thickness` "para que se vea" lo convierte otra vez
@@ -181,18 +179,6 @@ func _check_tunings() -> void:
 			elif scene.resource_path != CLASH:
 				_failures.append("%s: `%s` apunta a %s, no a %s"
 						% [weapon, field, scene.resource_path, CLASH])
-		# El estallido de sweet spot es de otra escena: la ventana acertada no es un choque.
-		var sweet := tuning.get("sweet_spot_vfx_scene") as PackedScene
-		if sweet == null:
-			_failures.append("%s: `sweet_spot_vfx_scene` esta vacio; el sweet spot saldria sin estallido"
-					% weapon)
-		elif sweet.resource_path != SWEET:
-			_failures.append("%s: `sweet_spot_vfx_scene` apunta a %s, no a %s"
-					% [weapon, sweet.resource_path, SWEET])
-		var sweet_scale := float(tuning.get("sweet_spot_vfx_scale"))
-		if sweet_scale < MIN_READABLE_SCALE_SWEET:
-			_failures.append("%s: `sweet_spot_vfx_scale` es %s; abajo de %s sus aros —mas finos que los del choque— caen por debajo del pixel"
-					% [weapon, sweet_scale, MIN_READABLE_SCALE_SWEET])
 		# El push tiene que nacer DONDE EL ARMA AGARRO al enemigo, que es de donde arranca el arco.
 		# Con el inset alto se hunde hasta el centro del cuerpo y deja de marcar el punto de partida:
 		# se ve como si el estallido acompanara al enemigo en vez de quedarse en la puerta por la que

@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://bmi1rj2m3m08h" path="res://assets/models/weapons/SM_Espada.glb" id="4_fsoeg"]
 [ext_resource type="PackedScene" uid="uid://u33tsm7qgvns" path="res://assets/models/weapons/SM_Espada_LowPoly.glb" id="4_prd4s"]
 [ext_resource type="Resource" uid="uid://bj1w8k3yyuhrq" path="res://data/weapons/sword/sword_trail_tuning.tres" id="5_fsoeg"]
-[ext_resource type="PackedScene" path="res://visual/sweet_spot_indicator.tscn" id="6_sweet_indicator"]
+[ext_resource type="PackedScene" path="res://visual/sweet_spot_ring.tscn" id="6_sweet_indicator"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fsoeg"]
 radius = 0.7192383
@@ -53,7 +53,7 @@ script = ExtResource("3_hitbox")
 transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, 0.16086769)
 shape = SubResource("CapsuleShape3D_fsoeg")
 
-[node name="SweetSpotIndicator" parent="Hand/Pivot" unique_id=857530182 groups=["hand_attachment_payload"] instance=ExtResource("6_sweet_indicator")]
+[node name="SweetSpotRing" parent="Hand/Pivot" unique_id=857530182 groups=["hand_attachment_payload"] instance=ExtResource("6_sweet_indicator")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="VerticalHitbox" type="Area3D" parent="." unique_id=138822131]

@@ -31,13 +31,12 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_world_freeze_duration` | Pausa global en tiempo real al acertar la ventana; por defecto 0.2 s. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
-| `sweet_spot_indicator_color` | Color de los dos aros que envuelven el arma y del preview del meter. |
-| `sweet_spot_vfx_*` | Escena, escala y offset del estallido que confirma un acierto al soltar. |
+| `sweet_spot_indicator_color` | Color del nucleo del reloj y del preview del meter. |
 
-Mientras se carga, `PlayerCombat` pasa la duracion real sostenida a `SweetSpotIndicator`. El aro
-exterior se contrae hacia un aro interior fijo y coincide con el durante todo el intervalo valido.
-Al disparar el hold, usa esa misma duracion para llamar `weapon.arm_sweet_spot(...)` y luego inicia
-el cargado. Un cargado bufferizado no gana tiempo extra por esperar su ejecucion.
+Mientras se carga, `PlayerCombat` pasa la duracion real sostenida al reloj (`SweetSpotRing`). Al
+disparar el hold, usa esa misma duracion para llamar `weapon.arm_sweet_spot(...)` —que le dice al
+reloj si se acerto— y luego inicia el cargado. Un cargado bufferizado no gana tiempo extra por
+esperar su ejecucion.
 
 Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa global de 0.2 s.
 Solo siguen procesando el Player y la salida completa de camara (`CameraRig` + `PixelArtViewport`):
@@ -65,21 +64,33 @@ efecto.
 
 ## El feedback es un reloj espacial
 
-`visual/sweet_spot_indicator.tscn` reemplaza el glow de carga, las motas de ventana y el estallido al
-soltar. Vive bajo `Hand/Pivot` en cada arma y `PlayerAnimationController` lo mueve al hueso junto con
-la mesh visible.
+`visual/sweet_spot_ring.tscn` (`SweetSpotRing`) es el reloj de las armas. Vive bajo `Hand/Pivot` en
+cada arma y `PlayerAnimationController` lo mueve al hueso junto con la mesh visible. Es un VFX de
+Blender con cinco clips, uno por momento de la carga (ver [[VFX]] > SweetSpotRing):
 
-| Fase | Lectura |
-|---|---|
-| Antes de `sweet_spot_start` | El aro exterior se contrae hacia el interior. |
-| Durante `sweet_spot_duration` | Ambos aros coinciden, aclaran su color y pulsan: **solta ahora**. |
-| Despues de la ventana | El exterior atraviesa el objetivo y ambos se apagan: la oportunidad paso. |
-| Al soltar/cancelar | El reloj desaparece. Si fue valido, `VfxSweetSpotActivate` confirma el acierto. |
+| Momento | Clip | Lectura |
+|---|---|---|
+| Cargando, antes de `sweet_spot_start` | `Previo` | Dos arcos del circulo grande giran y se cierran hacia el chico. |
+| Dentro de `sweet_spot_duration` | `Unido` | El circulo se completa, estalla y la estrella queda girando: **solta ahora**. |
+| Soltar dentro de la ventana | `UnidoRevienta` | Revienta unido: confirma el acierto (es la unica confirmacion; ya no sale otro estallido). |
+| Soltar antes, o pasarse sosteniendo | `PulsaRevienta` | La estrella late cada vez mas rapido y revienta: fallaste. |
+| La carga se corta sin cargado | `PulsaApaga` | La estrella late y se apaga (tap, gesto que reemplaza al press, interrupcion). |
 
-Los aros son SDF procedurales (`sweet_spot_indicator.gdshader`), sin textura ni particulas. Son dos
-quads en mezcla para conservar la silueta contra el mundo claro. La escena expone radios, grosor,
-brillo, pulso, `reveal_delay = 0.15` y `miss_fade_duration`. Antes de superar el delay permanece
-oculta para que un tap no dibuje el reloj. El color blanco crema vive en `WeaponTuning`.
+> [!important] El Previo no se reproduce: se posiciona
+> Su cabezal sale del tiempo sostenido entre `reveal_delay` y `sweet_spot_start`, asi que el circulo
+> se cierra **exactamente** cuando abre la ventana, sea cual sea el `sweet_spot_start` del arma y
+> aunque haya camara lenta. Los demas clips avanzan con el delta del Player.
+
+- Antes de `reveal_delay = 0.15` no se dibuja nada, para que un tap no muestre el reloj.
+- El cancelado espera `release_grace = 0.2 s` antes de decidirse: un cargado que queda unos frames en
+  el buffer al soltar mid-swing todavia llega a tiempo de resolverse como acierto o fallo.
+- Los tres finales se sueltan de la mano (`top_level`) y quedan en el mundo: un cargado con
+  desplazamiento sale del reloj en vez de arrastrarlo.
+- El nucleo usa `sweet_spot_indicator_color` del arma; borde, calor por capa, brillo y tamaño son
+  exports de la escena.
+
+Los aros procedurales viejos (`SweetSpotIndicator`) siguen siendo el indicador de carga del
+[[Brazo]] (`ArmTuning.reach_charge_indicator_scene`); las armas ya no los usan.
 
 ## Ejemplo: Espada
 

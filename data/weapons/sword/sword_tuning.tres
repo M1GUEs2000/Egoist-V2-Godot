@@ -25,7 +25,6 @@
 [ext_resource type="Resource" uid="uid://d0mt6oeaedokk" path="res://data/weapons/sword/attacks/sword_tap_forward_x_ground.tres" id="20_gg8lr"]
 [ext_resource type="Resource" uid="uid://cj54aytla6ylx" path="res://data/weapons/sword/attacks/sword_tap_forward_y_air.tres" id="21_15hb6"]
 [ext_resource type="Resource" uid="uid://ci25uuosadjik" path="res://data/weapons/sword/attacks/sword_tap_forward_y_ground.tres" id="22_reo43"]
-[ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="23_sweet_vfx"]
 [ext_resource type="Resource" uid="uid://creocl3rimlpx" path="res://data/weapons/sword/attacks/sword_ground_charged_x.tres" id="24_ground_cx"]
 [ext_resource type="Resource" uid="uid://c8ky45d2v5pg7" path="res://data/weapons/sword/attacks/sword_air_charged_x_sweet.tres" id="26_cx_sweet"]
 [ext_resource type="Resource" uid="uid://07tjkm028457" path="res://data/weapons/sword/attacks/sword_x_jump.tres" id="40_xjump"]
@@ -314,7 +313,6 @@ meter_gain_on_kill = 0.2
 sweet_spot_start = 0.4
 sweet_spot_duration = 0.15
 sweet_spot_meter_discount = 0.4
-sweet_spot_vfx_scene = ExtResource("23_sweet_vfx")
 slash_by_clip = Dictionary[StringName, ExtResource("41_slash")]({
 &"Sword_Dash": SubResource("slash_dash"),
 &"Sword_Launcher": SubResource("slash_launcher"),

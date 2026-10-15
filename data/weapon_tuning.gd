@@ -84,13 +84,9 @@ class_name WeaponTuning extends Resource
 @export_range(0.0, 1.0, 0.05) var sweet_spot_meter_discount := 0.3
 
 @export_subgroup("Indicador visual")
-## Color blanco crema de los dos aros. Tambien pinta el preview de gasto en el HUD.
+## Color del nucleo del reloj (SweetSpotRing). Tambien pinta el preview de gasto en el HUD.
+## La confirmacion del acierto es el propio reloj (clip UnidoRevienta), no un estallido aparte.
 @export var sweet_spot_indicator_color := Color(1.0, 0.945, 0.82)
-## Estallido que confirma el acierto al soltar dentro de la ventana. Mantiene el contrato
-## one_shot/play()/finished de VfxInjector y no depende de que el golpe conecte.
-@export var sweet_spot_vfx_scene: PackedScene
-@export_range(0.5, 4.0, 0.05) var sweet_spot_vfx_scale := 1.0
-@export var sweet_spot_vfx_offset := Vector3(0.0, 0.9, 0.0)
 
 @export_group("Slash card")
 ## Arco de slash autorado (VfxSlashArc) de cada ANIMACION del arma, por nombre de clip

@@ -74,8 +74,8 @@ var _boost_scored_window_id := -1
 @onready var _air_disc_hitbox: Hitbox = get_node_or_null("AirDiscHitbox")
 ## Instancia compartida por las armas y marcada como hand_attachment_payload: el controller la mueve
 ## junto al mesh visible al hueso de la mano, así el reloj envuelve al arma durante los clips.
-@onready var _sweet_spot_indicator: SweetSpotIndicator = \
-		get_node_or_null("Hand/Pivot/SweetSpotIndicator") as SweetSpotIndicator
+@onready var _sweet_spot_indicator: SweetSpotRing = \
+		get_node_or_null("Hand/Pivot/SweetSpotRing") as SweetSpotRing
 ## Estela de la hoja (ver visual/sword_trail.gd). Opcional: un arma sin nodo `Trail` en su escena
 ## simplemente no deja estela, que es el caso del Mazo hoy. NO lleva el grupo
 ## hand_attachment_payload a proposito — es top_level y genera sus vertices en mundo, asi que
@@ -786,22 +786,15 @@ func clear_sweet_spot() -> void:
 
 ## Marca si el cargado que sale ahora es sweet spot, segun cuanto se sostuvo el press.
 ## Lo llama PlayerCombat justo antes de hold(): el arma lee `sweet_spot` en su rutina.
+## El reloj confirma el timing al soltar (UnidoRevienta o PulsaRevienta), aunque el ataque despues
+## falle.
 func arm_sweet_spot(held_time: float) -> void:
 	sweet_spot = tuning.in_sweet_spot(held_time)
 	set_sweet_spot_charge(held_time, false)
+	if _sweet_spot_indicator != null:
+		_sweet_spot_indicator.resolve(sweet_spot)
 	if sweet_spot:
-		_spawn_sweet_spot_vfx()
 		GameManager.freeze_world(tuning.sweet_spot_world_freeze_duration, _player)
-
-## Confirma el timing al soltar, aunque el ataque despues falle. Se ancla al mundo para que un
-## cargado con desplazamiento salga del aro en vez de arrastrarlo consigo.
-func _spawn_sweet_spot_vfx() -> void:
-	if _player == null or tuning.sweet_spot_vfx_scene == null:
-		return
-	var host := _player.get_parent()
-	VfxInjector.spawn_impact(tuning.sweet_spot_vfx_scene, host if host != null else _player,
-			_player.global_position + tuning.sweet_spot_vfx_offset,
-			tuning.sweet_spot_vfx_scale)
 
 ## El recorrido del Player cerro bien. Es el UNICO punto donde los dos subsistemas se cruzan —el
 ## Mover lo cierra el movimiento, pero lo que estaba diferido es un paso de la cadena— y por eso el

@@ -215,6 +215,30 @@ cualquier color, y por eso sale por `spawn_impact_recolored`.
 que el estallido sea redondo y centrado, el color reemplazable, el shader de la cuerda y que
 `ArmTuning` apunte a las dos escenas.
 
+## SweetSpotRing: el reloj del sweet spot
+
+Misma tuberia que `VfxBrazoBurst`, pero con **varios clips** en un glb. La escena `CirculoCierre` de
+`tools/art_sources/slash_vfx_anatomy.blend` se exporta a `assets/vfx/CirculoCierre.glb` con cinco
+animaciones (`Previo`, `Unido`, `UnidoRevienta`, `PulsaRevienta`, `PulsaApaga`); que significa cada
+una y cuando sale esta en [[Sweet Spots]]. Reusa los materiales del Brazo (`vfx_brazo_chispa.tres` y
+`vfx_brazo_destello.tres`, mapeados en el `.import`). Los arcos y el anillo cambian de forma con
+**shape keys** (`Cierre`, `Onda`), que viajan como morph targets.
+
+- En Blender cada clip es una action con un slot por pieza. `CirculoCierre_Clips` es una escena de
+  previa con los cinco en grilla (copias que usan las mismas actions) y **no se exporta**.
+
+> [!warning] Exportar varios clips: pistas NLA y sin optimizar
+> - `ACTIONS` / `ACTIVE_ACTIONS` exportan **solo la action activa**. Cada pieza lleva una pista NLA
+>   muteada por clip (mismo nombre en todas) y se exporta en `NLA_TRACKS` con las pistas desmuteadas
+>   y sin action activa; despues se vuelven a mutear.
+> - `export_optimize_animation_size` **borra los canales constantes** de cada clip, y el import de
+>   Godot hace lo mismo con `remove_immutable_tracks`. Los dos van apagados: un clip tiene que fijar
+>   TODAS las piezas, o hereda lo que dejo el anterior (el anillo del Unido en medio del Previo).
+> - Igual que el Brazo: raiz en identidad al exportar, claves de escala en 0.001.
+
+`tests/test_sweet_spot_ring.gd` vigila los cinco clips completos, el shader de cada pieza, que las
+armas lo monten y cada transicion de la carga.
+
 ## La onda de corte es la excepcion a "ningun VFX abre hitboxes"
 
 `SwordSlashWave` **si** hace dano: no es un efecto sobre un ataque, **es** el ataque. Es un
