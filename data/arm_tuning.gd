@@ -364,23 +364,31 @@ func wall_boost_scale(boosted: bool) -> float:
 
 @export_group("Tap de empujon (caja naranja)")
 ## Un TAP de L1 (soltar antes de `tap_push_max_press`) no cuelga: la cuerda vuela al punto de
-## superficie MAS LEJANO dentro de la caja naranja y al llegar te tira hacia el, con el mismo jalon
+## superficie MAS LEJANO dentro del volumen naranja y al llegar te tira hacia el, con el mismo jalon
 ## balistico del filo por debajo. Combate e interactuables mandan antes: el tap a ellos no cambia.
 @export var tap_push_enabled := true
 ## Segundos maximos entre apretar y soltar L1 para que cuente como tap. Mas que esto es mantener, y
 ## manda el agarre de siempre. Una cuerda que llega al filo antes de este tiempo espera a saber si
 ## era tap o mantener antes de agarrar.
 @export_range(0.05, 0.5, 0.01, "suffix:s") var tap_push_max_press := 0.15
-## Ancho de la caja naranja, en metros, centrado en el jugador. Plantada en los pies y girada con el
-## frente del cuerpo, igual que la fucsia.
-@export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_box_width := 6.0
-## Largo de la caja hacia adelante desde los pies.
+## El volumen naranja es una PIRAMIDE TRUNCADA plantada en los pies y girada con el frente del cuerpo,
+## igual que la fucsia: una cara chica pegada al jugador (`tap_push_near_*`) que se abre hasta una cara
+## grande al fondo (`tap_push_far_*`). En el medio, ancho, alto y base se interpolan en linea recta.
+## Largo del volumen hacia adelante desde los pies (distancia entre las dos caras).
 @export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_box_length := 8.0
-## Alto de la caja, contado desde su base (`tap_push_box_bottom`).
-@export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_box_height := 9.05
-## Base de la caja respecto de los pies. Negativa = baja por debajo de ellos (solo cuenta en el aire:
-## en el piso manda `tap_push_ground_min_rise`).
-@export_range(-15.0, 10.0, 0.05, "suffix:m") var tap_push_box_bottom := -3.05
+## Ancho de la cara CERCANA (la de los pies), en metros, centrado en el jugador.
+@export_range(0.0, 30.0, 0.1, "suffix:m") var tap_push_near_width := 3.0
+## Alto de la cara cercana, contado desde su base (`tap_push_near_bottom`).
+@export_range(0.0, 30.0, 0.1, "suffix:m") var tap_push_near_height := 3.0
+## Base de la cara cercana respecto de los pies. Negativa = baja por debajo de ellos (solo cuenta en
+## el aire: en el piso manda `tap_push_ground_min_rise`).
+@export_range(-15.0, 10.0, 0.05, "suffix:m") var tap_push_near_bottom := -1.0
+## Ancho de la cara LEJANA (la del fondo), en metros, centrado en la linea del jugador.
+@export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_far_width := 6.0
+## Alto de la cara lejana, contado desde su base (`tap_push_far_bottom`).
+@export_range(0.5, 30.0, 0.1, "suffix:m") var tap_push_far_height := 9.05
+## Base de la cara lejana respecto de los pies. Negativa = baja por debajo de ellos.
+@export_range(-15.0, 10.0, 0.05, "suffix:m") var tap_push_far_bottom := -3.05
 ## Rayos a lo ancho de la caja. Cada uno baja de arriba hacia abajo buscando superficie.
 @export_range(2, 32, 1) var tap_push_scan_lanes := 9
 ## Filas de rayos a lo largo de la caja. Se recorren del fondo hacia vos: gana la primera con

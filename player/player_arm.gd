@@ -405,13 +405,30 @@ func _draw_tap_push_box() -> void:
 	var mesh := _tap_push_box.mesh as ImmediateMesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	_add_box(mesh, forward, tuning.tap_push_box_width, tuning.tap_push_box_length,
-			tuning.tap_push_box_height, tuning.tap_push_box_bottom)
+	_add_tap_push_frustum(mesh, forward)
 	var target := _tap_push_destination()
 	if target.is_finite():
 		for axis: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
 			_add_segment(mesh, target - axis * TAP_PUSH_CROSS_SIZE, target + axis * TAP_PUSH_CROSS_SIZE)
 	mesh.surface_end()
+
+## Las doce aristas de la piramide truncada del tap: la cara cercana en los pies, la lejana a
+## `tap_push_box_length`, y las cuatro aristas que las unen.
+func _add_tap_push_frustum(mesh: ImmediateMesh, forward: Vector3) -> void:
+	var right := forward.cross(Vector3.UP)
+	var feet := _player.global_position
+	var faces: Array = []
+	for ahead: float in [0.0, tuning.tap_push_box_length]:
+		var section := _tap_push_section(ahead)
+		var side := right * (section.x * 0.5)
+		var base := feet + forward * ahead + Vector3.UP * section.y
+		var up := Vector3.UP * section.z
+		faces.append([base - side, base + side, base + side + up, base - side + up])
+	for index in range(4):
+		var next := (index + 1) % 4
+		_add_segment(mesh, faces[0][index], faces[0][next])  # cara cercana
+		_add_segment(mesh, faces[1][index], faces[1][next])  # cara lejana
+		_add_segment(mesh, faces[0][index], faces[1][index])  # arista que las une
 
 ## Las doce aristas de una caja plantada en los pies y girada con `forward`.
 func _add_box(mesh: ImmediateMesh, forward: Vector3, width: float, length: float, height: float,
@@ -880,54 +897,53 @@ func connect_tap_push(point: Vector3) -> void:
 			tuning.tap_push_max_speed)
 	_spawn_reach_vfx_at(null, point)
 
-## Adonde va el tap: el MISMO filo que marca la fucsia (el que agarraria mantener), parado encima de
-## su borde como el jalon del filo por debajo. Sin filo marcado, el punto mas lejano de la naranja.
+## Adonde va el tap: SOLO el volumen naranja, nunca el filo fucsia (ese es de mantener).
 func _tap_push_destination() -> Vector3:
-	var ledge := _player.wall_slide.ledge_swing_target
-	if ledge == null:
-		ledge = _player.arm_grab.ledge_reach_target()
-	if ledge == null:
-		ledge = _nearest_ledge()
-	# Parado, el tap es para subir: un filo a tu altura o mas abajo (que la fucsia ahora si ofrece, para
-	# la correa) no cuenta, y manda la naranja con su propio filtro.
-	if ledge != null and World.on_solid_floor(_player) \
-			and ledge.is_below(_player.global_position.y, tuning):
-		ledge = null
-	if ledge != null:
-		return ledge.climb_position(tuning)
 	return _tap_push_target()
 
-## El punto de superficie MAS LEJANO dentro de la caja naranja. Rayos verticales que bajan desde el
-## techo de la caja en una grilla de `tap_push_scan_lanes` x `tap_push_scan_rows`, recorrida del fondo
+## Corte del volumen naranja a `ahead` metros de los pies: (ancho, base, alto). Lineal entre la cara
+## cercana (`tap_push_near_*`) y la lejana (`tap_push_far_*`).
+func _tap_push_section(ahead: float) -> Vector3:
+	var t := clampf(ahead / tuning.tap_push_box_length, 0.0, 1.0)
+	return Vector3(lerpf(tuning.tap_push_near_width, tuning.tap_push_far_width, t),
+			lerpf(tuning.tap_push_near_bottom, tuning.tap_push_far_bottom, t),
+			lerpf(tuning.tap_push_near_height, tuning.tap_push_far_height, t))
+
+## El punto de superficie MAS LEJANO dentro del volumen naranja. Rayos verticales que bajan desde el
+## techo del volumen en una grilla de `tap_push_scan_lanes` x `tap_push_scan_rows`, recorrida del fondo
 ## hacia el jugador: gana la primera fila que toca algo (la mas lejana) y, dentro de ella, el carril
-## mas centrado. En el piso solo valen superficies por encima de los pies (`tap_push_ground_min_rise`).
-## La cuerda tiene que poder llegar: un punto tapado por el mundo se saltea. INF = no hay.
+## mas centrado. Cada fila usa el ancho, la base y el alto del corte a su distancia (ver
+## _tap_push_section). En el piso solo valen superficies por encima de los pies
+## (`tap_push_ground_min_rise`). La cuerda tiene que poder llegar: un punto tapado por el mundo se
+## saltea. INF = no hay.
 func _tap_push_target() -> Vector3:
 	var forward := LedgeProbe.lock_box_forward(_player)
 	if forward == Vector3.ZERO:
 		return Vector3.INF
 	var feet := _player.global_position
 	var right := forward.cross(Vector3.UP)
-	var top := feet.y + tuning.tap_push_box_bottom + tuning.tap_push_box_height
-	var lowest := feet.y + tuning.tap_push_box_bottom
-	if World.on_solid_floor(_player):
-		lowest = maxf(lowest, feet.y + tuning.tap_push_ground_min_rise)
-	if lowest >= top:
-		return Vector3.INF
+	var on_floor := World.on_solid_floor(_player)
 	var space := _player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [_player.get_rid()]
 	var origin := _tether_origin()
 	var lanes := maxi(2, tuning.tap_push_scan_lanes)
 	var rows := maxi(2, tuning.tap_push_scan_rows)
-	# Carriles ordenados del centro hacia afuera: en cada fila gana el mas centrado.
-	var lane_offsets: Array[float] = []
+	# Carriles como fraccion del ancho, del centro hacia afuera: en cada fila gana el mas centrado.
+	var lane_fractions: Array[float] = []
 	for lane in range(lanes):
-		lane_offsets.append((float(lane) / float(lanes - 1) - 0.5) * tuning.tap_push_box_width)
-	lane_offsets.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
+		lane_fractions.append(float(lane) / float(lanes - 1) - 0.5)
+	lane_fractions.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
 	for row in range(rows):
 		var ahead := tuning.tap_push_box_length * (1.0 - float(row) / float(rows))
-		for offset in lane_offsets:
-			var column := feet + forward * ahead + right * offset
+		var section := _tap_push_section(ahead)
+		var top := feet.y + section.y + section.z
+		var lowest := feet.y + section.y
+		if on_floor:
+			lowest = maxf(lowest, feet.y + tuning.tap_push_ground_min_rise)
+		if lowest >= top:
+			continue
+		for fraction in lane_fractions:
+			var column := feet + forward * ahead + right * (fraction * section.x)
 			var params := PhysicsRayQueryParameters3D.create(Vector3(column.x, top, column.z),
 					Vector3(column.x, lowest, column.z), World.LAYER_WORLD, exclude)
 			params.hit_back_faces = false
@@ -982,6 +998,8 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 ## El Brazo es una cuerda que TIRA DE VOS: al conectar viajas SIEMPRE hacia el enemigo, nunca al
 ## reves, con el Pusher del Player (`movement.player_travel.pusher`). El arco apunta a la altura del
 ## enemigo y corta en seco `pull_stop_distance` delante de el: quedas enfrente, no seguis de largo.
+## Mientras viajas el enemigo queda GRABBED (EnemyBase.grab) y el tiron no lo corta nada salvo el
+## salto o el dash (PlayerPusher.release).
 ## `player_travel.pusher_at` se lee sobre la ventana del golpe (`hit_window`), igual que en un arma
 ## sobre su swing. Mientras tanto el flote de la cuerda (ver PlayerArmGrab.start_enemy_reach) te
 ## sostiene si estas en el aire.

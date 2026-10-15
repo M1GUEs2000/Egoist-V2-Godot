@@ -26,19 +26,23 @@ un volumen aparte, mas abierto y con su propio alcance.
 ### Tap de empujon (caja naranja)
 
 **Mantener L1** es el agarre de siempre. **Tap de L1** (soltar antes de `tap_push_max_press`, 0,15 s)
-no cuelga: la cuerda va al punto de superficie **mas lejano** dentro de una caja propia, en naranja,
+no cuelga: la cuerda va al punto de superficie **mas lejano** dentro de un volumen propio, en naranja,
 y al llegar te tira hacia el con un jalon balistico (`PlayerArmGrab.push_toward`). Mantener sobre un
 filo de abajo ya no empuja: es la [[Ledge Grab#Al filo que esta ABAJO: la correa|correa]]. *(2026-10-08, pendiente de probar jugando)*
 
 - **Como se decide tap o mantener**: la cuerda sale al apretar, como siempre. Si soltas dentro de la
   ventana, la cuerda al filo se reemplaza por la del empujon. Una cuerda que llega al filo antes de
   que la ventana se cierre **espera** a saber que era antes de agarrar.
-- **Adonde va**: si la caja fucsia tiene un filo marcado, a **ese mismo filo** (el que agarraria
-  mantener), apuntando a pararse encima de su borde. Solo sin filo marcado busca en la naranja.
-  *(2026-10-08)*
-- **Que punto de la naranja**: rayos verticales que bajan desde el techo de la caja en una grilla
-  (`tap_push_scan_lanes` x `tap_push_scan_rows`); gana la fila mas lejana que toca algo y, en ella,
-  el carril mas centrado. La cuerda tiene que poder llegar (linea de vista).
+- **Adonde va**: **solo** al volumen naranja. El filo fucsia es de mantener; el tap ya no lo mira.
+  *(2026-10-15)*
+- **Forma del volumen**: una **piramide truncada** plantada en los pies y girada con el frente del
+  cuerpo. Cara chica pegada al jugador (`tap_push_near_width/height/bottom`) que se abre hasta una
+  cara grande al fondo (`tap_push_far_*`), a `tap_push_box_length`. Entre las dos, ancho, base y
+  alto se interpolan en linea recta. *(2026-10-15)*
+- **Que punto de la naranja**: rayos verticales que bajan desde el techo del volumen en una grilla
+  (`tap_push_scan_lanes` x `tap_push_scan_rows`); cada fila usa el corte del volumen a su distancia.
+  Gana la fila mas lejana que toca algo y, en ella, el carril mas centrado. La cuerda tiene que
+  poder llegar (linea de vista).
 - **Carga**: su cuerda tambien carga en el muñon antes de salir (ver
   [[Brazo#La cuerda CARGA y sale disparada]]), y como vuela al 150 % carga menos. Conserva su flote
   en el aire. La carga del tap arranca al soltar, reemplazando la del agarre.
@@ -46,11 +50,11 @@ filo de abajo ya no empuja: es la [[Ledge Grab#Al filo que esta ABAJO: la correa
   (`tap_push_ground_min_rise`); en el aire, cualquier altura dentro de la caja.
 - **Prioridad**: combate e interactuables mandan antes; el tap a ellos no cambia. El empujon solo
   sale cuando el apreton iba a un filo o a nada.
-- Knobs en `ArmTuning`, grupo **Tap de empujon (caja naranja)**: medidas de la caja
-  (`tap_push_box_*`, mismas que la fucsia de entrada), `tap_push_angle`, `tap_push_overshoot_percent`,
-  `tap_push_max_speed`, `tap_push_reach_speed_percent` (la cuerda del tap vuela al 150 % de la
-  normal). `tap_push_enabled` apaga el tap entero. `debug_tap_push_box` la dibuja con una cruz en el
-  punto elegido.
+- Knobs en `ArmTuning`, grupo **Tap de empujon (caja naranja)**: medidas del volumen
+  (`tap_push_box_length`, `tap_push_near_*`, `tap_push_far_*`), `tap_push_angle`,
+  `tap_push_overshoot_percent`, `tap_push_max_speed`, `tap_push_reach_speed_percent` (velocidad de
+  la cuerda del tap respecto de la normal). `tap_push_enabled` apaga el tap entero.
+  `debug_tap_push_box` dibuja el volumen con una cruz en el punto elegido.
 
 Los puntos de agarre, tubos y mecanismos fucsia tienen su propio nodo:
 [[brazo-interactuables|Interactuables del Brazo]].
