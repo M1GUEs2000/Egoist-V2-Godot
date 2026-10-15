@@ -20,7 +20,7 @@
 [ext_resource type="Resource" uid="uid://dr1f5pcud0d3u" path="res://data/parry_tuning.tres" id="31_ox2xv"]
 [ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="41_l0q2y"]
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="42_p1p6l"]
-[ext_resource type="PackedScene" path="res://world/helping_hand_hold.tscn" id="46_ox2xv"]
+[ext_resource type="PackedScene" uid="uid://cu8c5l3g41mte" path="res://world/helping_hand_hold.tscn" id="46_ox2xv"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
