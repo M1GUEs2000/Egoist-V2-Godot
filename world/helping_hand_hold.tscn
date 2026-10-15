@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cu8c5l3g41mte"]
 
-[ext_resource type="Script" path="res://world/helping_hand_hold.gd" id="1_hold"]
+[ext_resource type="Script" uid="uid://48wx2350p2x6" path="res://world/helping_hand_hold.gd" id="1_hold"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_hand"]
 top_radius = 0.0
@@ -13,10 +13,13 @@ emission_enabled = true
 emission = Color(0.5764706, 0.75686276, 0.078431375, 1)
 emission_energy_multiplier = 1.2
 
-[node name="HelpingHandHold" type="Node3D"]
+[node name="HelpingHandHold" type="Node3D" unique_id=1085834208]
 script = ExtResource("1_hold")
+swing_acceleration = 30.0
+exit_speed_min = 20.0
+exit_speed_max = 30.0
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1167867842]
 transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0.1, 0)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_hand")

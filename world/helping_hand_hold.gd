@@ -27,7 +27,7 @@ class_name HelpingHandHold extends Node3D
 ## esta mano no: el jugador sigue siendo dueño de su ciclo fisico y la mano solo lo pone sobre el
 ## arco despues del move (ver `constrain`, que llama Player). Un wall slide sigue siendo wall slide.
 ##
-## Se suelta sola al llegar al final, y antes si el jugador salta (llevandose la rapidez del recorrido),
+## Se suelta sola al llegar al final, y antes si el jugador suelta L1 o salta (llevandose la salida),
 ## hace dash, se agarra de otra cosa, lo stunean, respawnea o la geometria lo frena lejos del arco.
 
 const TetherTipScript := preload("res://world/green_jump_zone_tether_tip.gd")
@@ -94,8 +94,12 @@ enum HoldArea { NONE, START, END }
 ## la maxima con la maxima (o mas).
 @export_range(0.5, 60.0, 0.5, "suffix:m/s") var swing_speed_min := 10.0
 @export_range(0.5, 60.0, 0.5, "suffix:m/s") var swing_speed_max := 22.0
-## Cuanto de la rapidez del recorrido te llevas al soltarte en el final, por la tangente.
-@export_range(0.0, 3.0, 0.05) var exit_speed_scale := 1.0
+## Aceleracion del recorrido, siempre: arranca a la rapidez de arriba y gana esto por segundo.
+@export_range(0.0, 200.0, 1.0, "suffix:m/s²") var swing_acceleration := 60.0
+## Rapidez con que sales por la tangente al llegar al final (o al saltar en pleno arco): la minima
+## con la rapidez de entrada minima (o menos) y la maxima con la maxima (o mas).
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var exit_speed_min := 10.0
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var exit_speed_max := 20.0
 ## Largo minimo de la cuerda del Brazo, de la bola a ti. La punta que te busca se frena a esta
 ## distancia, asi siempre se ve el brazo agarrado de la bola y no la mano pegada al cuerpo.
 @export_range(0.0, 10.0, 0.1, "suffix:m") var arm_min_length := 2.0
@@ -176,6 +180,7 @@ var _angle := 0.0
 var _arc_length := 0.0
 var _swung := 0.0
 var _swing_speed := 0.0
+var _exit_speed := 0.0
 var _ball_distance := 0.0
 var _swing_dir := Vector3.DOWN
 ## Velocidad real del cuerpo colgado: es la que se lleva al soltarse si no hay tangente.
@@ -200,7 +205,7 @@ func _physics_process(delta: float) -> void:
 		# Con dash, agarre o Mover el Player corta su frame antes del move y no llama a `constrain`: se
 		# mira aca tambien, o al terminar el dash lo volveria a poner en el arco.
 		if _wants_release(_held):
-			release(_jumped_free(_held))
+			release(_carries_out(_held))
 		return
 	_update_search(delta)
 
@@ -361,7 +366,9 @@ func on_tether_tip_interacted(player: Node3D, tip_source: Node3D = null) -> void
 	_swing_dir = offset.normalized()
 	var entry := inverse_lerp(entry_speed_min, maxf(entry_speed_min + 0.01, entry_speed_max),
 			target.velocity.length())
-	_swing_speed = lerpf(swing_speed_min, swing_speed_max, clampf(entry, 0.0, 1.0))
+	entry = clampf(entry, 0.0, 1.0)
+	_swing_speed = lerpf(swing_speed_min, swing_speed_max, entry)
+	_exit_speed = lerpf(exit_speed_min, exit_speed_max, entry)
 	_body_velocity = target.velocity
 	target.holder = self
 	if not target.respawned.is_connected(_on_held_respawned):
@@ -404,11 +411,12 @@ func constrain(player: Player) -> void:
 	if player != _held:
 		return
 	if _wants_release(player):
-		release(_jumped_free(player))
+		release(_carries_out(player))
 		return
 	var delta := get_physics_process_delta_time()
 	if delta <= 0.0:
 		return
+	_swing_speed += swing_acceleration * delta
 	_swung = minf(_arc_length, _swung + _swing_speed * delta)
 	var progress := _swung / _arc_length if _arc_length > 0.001 else 1.0
 	_angle = lerpf(_angle_start, _angle_end, progress)
@@ -428,6 +436,10 @@ func constrain(player: Player) -> void:
 		release(false)
 		return
 	_body_velocity = (player.global_position - before) / delta
+	# En un wall slide el slide sigue vivo, pero el rumbo es el de la mano: si no, el encare se iria a
+	# plomo con la caida propia del slide, que nadie esta corriendo.
+	if player.wall_slide.is_sliding:
+		player.wall_slide.carry(_body_velocity)
 	# La mano sostiene: la gravedad del jugador no se acumula mientras lo lleva.
 	player.vertical_velocity = 0.0
 	player.bump_velocity = Vector3.ZERO
@@ -440,8 +452,8 @@ func constrain(player: Player) -> void:
 		release(true)
 
 
-## Suelta al jugador donde este y la mano vuelve a buscar tras `cooldown`. `carry` le deja la rapidez
-## del recorrido por la tangente: al llegar al final, y al saltar en pleno arco. Por dash, otro agarre
+## Suelta al jugador donde este y la mano vuelve a buscar tras `cooldown`. `carry` le deja la salida
+## por la tangente: al llegar al final, al soltar L1 y al saltar en pleno arco. Por dash, otro agarre
 ## o stun no: eso ya decidio su velocidad.
 func release(carry := false) -> void:
 	if _held == null:
@@ -458,25 +470,38 @@ func release(carry := false) -> void:
 		player.respawned.disconnect(_on_held_respawned)
 	if carry:
 		var exit := _exit_velocity()
+		if player.wall_slide.is_sliding:
+			# En la pared el slide es el que manda la velocidad: se le entrega la salida a el, si no
+			# su propia rampa la pisaria y saldrias lento.
+			player.wall_slide.launch_along(exit)
+			return
 		player.set_momentum(Vector3(exit.x, 0.0, exit.z))
 		# Saltando, la vertical es del salto; al llegar al final, la del arco.
 		player.vertical_velocity = maxf(player.vertical_velocity, exit.y)
 
 
-## Por la tangente del arco, hacia el final, a la rapidez del recorrido. Sin recorrido (ya estabas en
+## Por la tangente del arco, hacia el final, a la rapidez de salida. Sin recorrido (ya estabas en
 ## el borde) no hay tangente: queda lo que el cuerpo traia.
 func _exit_velocity() -> Vector3:
 	if _arc_length <= 0.001:
 		return _body_velocity
 	var direction := signf(_angle_end - _angle_start)
 	var tangent := global_transform.basis * (Vector3(cos(_angle), sin(_angle), 0.0) * direction)
-	return tangent.normalized() * _swing_speed * exit_speed_scale
+	return tangent.normalized() * _exit_speed
 
 
-## El salto en pleno arco se lleva la rapidez del recorrido; en un wall slide no: ahi el salto es el
-## rebote de la pared y la mano no le pisa la direccion.
-func _jumped_free(player: Player) -> bool:
+## Si soltarte te deja la salida por la tangente. Soltar L1 si: te sueltas donde estes, con la salida
+## puesta. El salto en pleno arco tambien, salvo en un wall slide: ahi el salto es el rebote de la
+## pared y la mano no le pisa la direccion.
+func _carries_out(player: Player) -> bool:
+	if _let_go():
+		return true
 	return Input.is_action_just_pressed(&"jump") and not player.wall_slide.is_sliding
+
+
+## Soltaste L1: el Brazo ya no esta agarrado de la bola.
+func _let_go() -> bool:
+	return not Input.is_action_pressed(&"arm_attack")
 
 
 ## Lo que el jugador hace por su cuenta y lo saca de la mano. No se corta nada de lo suyo: el salto,
@@ -484,7 +509,7 @@ func _jumped_free(player: Player) -> bool:
 func _wants_release(player: Player) -> bool:
 	if not is_instance_valid(player) or player.is_stunned():
 		return true
-	if Input.is_action_just_pressed(&"jump"):
+	if Input.is_action_just_pressed(&"jump") or _let_go():
 		return true
 	return player.dash.is_dashing or player.arm_grab.is_grabbing() or player.pusher.is_pushing() \
 			or (player.mover.is_moving() and player.mover.is_total())

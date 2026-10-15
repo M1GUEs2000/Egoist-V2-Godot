@@ -141,6 +141,10 @@ var _slide_speed := 0.0
 ## para que la gravedad no contamine la lectura del slide: `_slide_speed` sigue siendo puro "cuánto
 ## te queda de rampa" y es lo que mide la potencia del rebote y el brillo.
 var _fall_velocity := 0.0
+## Rumbo real mientras una HelpingHandHold te lleva por la pared (ver `carry`), y el frame en que se
+## anoto: vale solo ese frame, asi que soltarte lo apaga solo.
+var _carried_velocity := Vector3.ZERO
+var _carried_frame := -1
 ## Filo que armó el columpio: el que se usa si el arco muere sin llegar a ninguna cornisa.
 var _swing_ledge: LedgeProbe
 ## Centro del giro: el filo mismo, proyectado al plano de la pared. La cuerda cuelga DEL punto, así
@@ -1072,6 +1076,9 @@ func facing_direction() -> Vector3:
 		return _jump_facing
 	if not _is_engaged:
 		return Vector3.ZERO
+	# Llevado por la mano, el rumbo es el suyo: el del slide sigue cayendo a plomo por su cuenta.
+	if _carried_frame == Engine.get_physics_frames() and _carried_velocity.length_squared() > 0.0001:
+		return _carried_velocity.normalized()
 	# Wall Impulse es un carril con su propia velocidad: ahí el rumbo real es el del riel.
 	if is_impulsing:
 		if _impulse_velocity.length_squared() < 0.0001:
@@ -1082,6 +1089,30 @@ func facing_direction() -> Vector3:
 	if aim.length_squared() < 0.0001:
 		return Vector3.ZERO
 	return aim.normalized()
+
+## La HelpingHandHold te esta llevando (la llama despues de ponerte en su arco): el slide no se corta,
+## pero el rumbo real es el de la mano. El encare y la mira apuntan hacia ahi, y la caida no se
+## acumula: al soltarte no arrastras la gravedad de todo el tramo que te llevo.
+func carry(velocity: Vector3) -> void:
+	_fall_velocity = 0.0
+	# Solo lo que va a lo largo del muro: el empuje contra la pared giraria el encare hacia ella.
+	_carried_velocity = velocity.slide(wall_normal) if wall_normal.length_squared() > 0.0001 else velocity
+	_carried_frame = Engine.get_physics_frames()
+
+## La HelpingHandHold te suelta en pleno slide: el slide sigue, pero arranca con el rumbo y la rapidez
+## con que te solto (a lo largo del muro), ya en la fase de caida. Asi la salida de la mano no se
+## pierde contra la rampa propia del slide, y se drena igual que cualquier slide.
+func launch_along(velocity: Vector3) -> void:
+	if not is_sliding or is_impulsing:
+		return
+	var along := velocity.slide(wall_normal) if wall_normal.length_squared() > 0.0001 else velocity
+	if along.length_squared() < 0.0001:
+		return
+	_slide_direction = along.normalized()
+	_slide_speed = along.length()
+	_slide_final_speed = maxf(_slide_final_speed, _slide_speed)
+	_fall_velocity = 0.0
+	_open_fall()
 
 ## Fija el rumbo que el encare va a sostener mientras dure el lock del rebote. Lo llaman los dos
 ## saltos (el de pared y el de un apoyo del Brazo) con la velocidad de salida entera, inclinación
