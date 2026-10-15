@@ -628,7 +628,7 @@ func _run_tap_step(target: EnemyBase, step: AttackStep, id: int) -> void:
 	_hitbox.global_position = target.global_position
 	_hitbox.begin_swing()
 	var duration := hit_window()
-	await get_tree().create_timer(maxf(0.01, duration), true, false, true).timeout
+	await World.wait_player_seconds(get_tree(), maxf(0.01, duration))
 	if id != _swing_id:
 		return
 	_hitbox.end_swing()
@@ -972,7 +972,7 @@ func _stop_short_of(destination: Vector3, traveler: Vector3) -> Vector3:
 func _wait_hit_fraction(fraction: float) -> void:
 	var delay := hit_window() * maxf(0.0, fraction)
 	if delay > 0.0:
-		await get_tree().create_timer(delay, true, false, true).timeout
+		await World.wait_player_seconds(get_tree(), delay)
 
 ## One-shot clavado en el punto de impacto. Con `hit_vfx_scene` es el zarpazo propio del Brazo, que
 ## cuelga del ENEMIGO (lo acompana si el golpe lo mueve) y se ubica contra la caja de sus meshes

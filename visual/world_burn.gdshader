@@ -21,8 +21,23 @@ render_mode specular_disabled;
 // `pixel_art/shaders/pixel_toon_light.gdshaderinc`. Antes acá vivía una copia del toon del pack
 // de assets (stylized.gdshader) y el greybox terminaba con dos modelos de luz distintos en el
 // mismo frame — el GridMap no ditheraba y no matcheaba con las piezas pixel_toon a su lado.
+// El modelo (Toon o Motor) lo elige el global `world_burn_light_model`, no el `light_model` del
+// material, que aca no se lee.
 // Todo lo propio de este shader está en el bloque BURN y en `fragment()`.
 
+// Toon (0) o Motor (1, luz lisa sin bandas ni trama) para TODA la geometria world_burn a la vez.
+// Es global de proyecto (Project Settings > Shader Globals) y no un uniform por material: se cambia
+// en vivo y no depende de reimportar los niveles.
+global uniform int world_burn_light_model;
+#define PIXEL_TOON_LIGHT_MODEL_SOURCE world_burn_light_model
+// Trama de las luces puntuales (luciernagas, antorchas, la luz del player) en Toon. Apagada, caen
+// lisas y las bandas quedan solo en el sol.
+global uniform bool world_burn_light_dither;
+#define PIXEL_TOON_POINT_DITHER_SOURCE world_burn_light_dither
+// Por pieza: false deja ESTA malla sin trama de luz (ni sol ni puntuales) aunque el resto la tenga.
+// En niveles de Blender es opt-in: solo la Custom Property `dither = True` lo deja en true.
+uniform bool dither_enabled = true;
+#define PIXEL_TOON_DITHER_ALLOWED dither_enabled
 #include "res://visual/pixel_art/shaders/pixel_toon_light.gdshaderinc"
 #include "res://visual/camera_occlusion.gdshaderinc"
 

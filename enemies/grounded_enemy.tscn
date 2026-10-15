@@ -72,6 +72,43 @@ particles_anim_loop = false
 material = SubResource("Mat_sparks")
 size = Vector2(0.28, 0.28)
 
+[sub_resource type="Gradient" id="Gradient_hit_exit"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(4, 0.35, 0.25, 1, 2.5, 0.08, 0.04, 1, 0.8, 0.02, 0.01, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_hit_exit"]
+gradient = SubResource("Gradient_hit_exit")
+use_hdr = true
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_hit_exit"]
+lifetime_randomness = 0.35
+emission_shape = 1
+emission_sphere_radius = 0.15
+direction = Vector3(0, 0, -1)
+spread = 28.0
+initial_velocity_min = 4.0
+initial_velocity_max = 9.0
+gravity = Vector3(0, -12, 0)
+damping_min = 3.0
+damping_max = 6.0
+scale_min = 0.5
+scale_curve = SubResource("CurveTexture_sparks")
+color_ramp = SubResource("GradientTexture1D_hit_exit")
+
+[sub_resource type="StandardMaterial3D" id="Mat_hit_exit"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_hit_exit"]
+material = SubResource("Mat_hit_exit")
+size = Vector2(0.16, 0.16)
+
 [sub_resource type="Gradient" id="Gradient_dust"]
 offsets = PackedFloat32Array(0, 0.25, 1)
 colors = PackedColorArray(0.72, 0.68, 0.58, 0, 0.7, 0.66, 0.56, 0.5, 0.6, 0.56, 0.47, 0)
@@ -249,6 +286,18 @@ randomness = 0.3
 fixed_fps = 0
 process_material = SubResource("ParticleProcessMaterial_sparks")
 draw_pass_1 = SubResource("QuadMesh_sparks")
+
+[node name="HitExitParticles" type="GPUParticles3D" parent="."]
+top_level = true
+emitting = false
+amount = 28
+lifetime = 0.45
+one_shot = true
+explosiveness = 1.0
+randomness = 0.3
+fixed_fps = 0
+process_material = SubResource("PPM_hit_exit")
+draw_pass_1 = SubResource("QuadMesh_hit_exit")
 
 [node name="RunDust" type="GPUParticles3D" parent="." unique_id=480126016]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)

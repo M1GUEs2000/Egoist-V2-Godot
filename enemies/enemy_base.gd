@@ -14,6 +14,9 @@ signal push_started
 signal push_ended
 signal ragdoll_recovered
 
+## Overlay del fogonazo blanco tramado de cada golpe (ver _play_hit_dither_flash).
+const HIT_DITHER_SHADER: Shader = preload("res://visual/hit_flash_dither.gdshader")
+
 ## La identidad de hostilidad define las alianzas de dano. No se usa la alerta temporal:
 ## un pasivo provocado sigue siendo pasivo para que los agresivos no pasen a ser aliados suyos.
 static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
@@ -141,6 +144,21 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 ## Duracion del fogonazo de impacto, en segundos.
 @export var hit_flash_time := 0.15
 
+# Fogonazo BLANCO TRAMADO de cada golpe del Player (on_hurtbox_hit): pinta encima de la malla con
+# trama Bayer y se disuelve en pixeles. Reemplaza al rojo en ese camino; el rojo sigue para el
+# hazard y el golpe entre enemigos.
+@export_group("Fogonazo blanco tramado", "hit_dither_")
+## Color del fogonazo tramado.
+@export var hit_dither_color := Color(1.0, 1.0, 1.0, 1.0)
+## Brillo HDR: por encima de 1 dispara el bloom.
+@export_range(0.0, 8.0, 0.05) var hit_dither_brightness := 1.0
+## Fraccion de pixeles encendidos al arrancar (1 = blanco solido, 0.5 = medio damero).
+@export_range(0.0, 1.0, 0.05) var hit_dither_start := 0.8
+## Segundos que tarda la trama en disolverse por completo. 0 apaga el fogonazo.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var hit_dither_time := 0.12
+## Tamaño de la celda de la trama, en pixeles de pantalla.
+@export_range(1.0, 8.0, 1.0, "suffix:px") var hit_dither_pixel_size := 2.0
+
 # Fogonazo BLANCO del golpe que come poise sin quebrarlo: "te di, pero aguanto". Es el tercer
 # color del lenguaje de impacto: amarillo = stuneado, rojo = hazard (SpikeWall), blanco = absorbido.
 # Solo emision, sin tocar el albedo: el enemigo no cambia de color, se enciende un instante.
@@ -191,6 +209,12 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 ## El maniqui UAL sobresale de la capsula de colision: 0.70 las deja fuera del mesh visible,
 ## en vez de enterrarlas en el torso al cambiar de modelo.
 @export var hit_sparks_offset := 0.7
+@export_subgroup("Salida del golpe", "hit_exit_")
+## Altura sobre los pies a la que nacen las particulas que salen por la ESPALDA, en metros.
+@export var hit_exit_height := 1.0
+## Cuanto se corren desde el eje del enemigo hacia el lado OPUESTO al atacante, en metros. El look
+## (cantidad, velocidad, abanico, color) vive en el emisor HitExitParticles de la escena.
+@export var hit_exit_offset := 0.3
 @export_subgroup("Polvo al correr", "run_dust_")
 ## Velocidad horizontal minima (m/s) a partir de la cual el enemigo levanta polvo al moverse.
 ## Solo en el suelo, activo y sin stun. El look del polvo vive en el emisor RunDust de la escena.
@@ -279,6 +303,9 @@ var _death_flash_tween: Tween
 var _chip_tween: Tween
 var _hit_flash_tween: Tween
 var _hit_flash_active := false
+## Overlay del fogonazo tramado, propio de esta instancia (se crea al primer golpe).
+var _hit_dither_material: ShaderMaterial
+var _hit_dither_tween: Tween
 var _announced_color := Color.WHITE  # ultimo color de mundo que mostro; lo hereda el fogonazo
 # Los materiales de la escena son SubResources: Godot los comparte entre instancias, asi que
 # pintarlos directo tine a TODOS los enemigos. Cada instancia se queda con su copia propia.
@@ -290,6 +317,8 @@ var _own_materials: Dictionary[MeshInstance3D, StandardMaterial3D] = {}
 @onready var visual: Node3D = get_node_or_null("Visual") as Node3D
 @onready var stun_light: OmniLight3D = get_node_or_null("StunLight") as OmniLight3D
 @onready var hit_sparks: GPUParticles3D = get_node_or_null("HitSparks") as GPUParticles3D
+## Particulas que salen por la espalda al recibir un golpe. Opcional, igual que HitSparks.
+@onready var hit_exit: GPUParticles3D = get_node_or_null("HitExitParticles") as GPUParticles3D
 @onready var run_dust: GPUParticles3D = get_node_or_null("RunDust") as GPUParticles3D
 ## Estela de humo del push. Opcional: un enemigo sin el nodo simplemente no humea.
 @onready var push_smoke: GPUParticles3D = get_node_or_null("PushSmoke") as GPUParticles3D
@@ -425,7 +454,10 @@ func _play_death_flash() -> void:
 ## el albedo no se toca, asi que no compite con el amarillo del stun ni con el color del enemigo.
 ## Si el golpe SI quiebra, nunca se llama — manda el stun.
 func _play_poise_chip_flash() -> void:
-	if _dead or not _is_active or is_stunned() or _own_materials.is_empty():
+	# Con el tramado en curso, la emision blanca solida rellenaria los huecos de la trama y el
+	# flash dejaria de leerse tramado: el del golpe del Player ya dice "te di".
+	if _dead or not _is_active or is_stunned() or _own_materials.is_empty() \
+			or _is_hit_dither_flashing():
 		return
 	if _chip_tween != null and _chip_tween.is_valid():
 		_chip_tween.kill()
@@ -1061,7 +1093,8 @@ func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: Stu
 		return
 	_remember_hit_direction(from, hit_direction)
 	_play_hit_sparks()
-	_play_hit_flash()
+	_play_hit_exit()
+	_play_hit_dither_flash()
 	if hostility == Hostility.PASSIVE:
 		_on_passive_attacked(from)
 	elif from is EnemyBase:
@@ -1602,6 +1635,59 @@ func _play_hit_flash() -> void:
 	_hit_flash_tween.tween_interval(hit_flash_time)
 	_hit_flash_tween.tween_callback(_end_hit_flash)
 	_refresh_visual_state()
+
+## Particulas por la ESPALDA: nacen en el cuerpo, corridas hacia el lado opuesto al atacante, y
+## salen en esa direccion. Le pegas de frente y le salen por atras.
+func _play_hit_exit() -> void:
+	if hit_exit == null:
+		return
+	var away := Vector3(_last_hit_direction.x, 0.0, _last_hit_direction.z)  # se aleja del atacante
+	if away.length_squared() < 0.0001:
+		away = -forward()
+	away = away.normalized()
+	var origin := global_position + Vector3.UP * hit_exit_height + away * hit_exit_offset
+	# El emisor dispara por su -Z (direction del process material): se lo apunta hacia la espalda.
+	hit_exit.global_transform = Transform3D(Basis.looking_at(away, Vector3.UP), origin)
+	hit_exit.restart()
+	hit_exit.emitting = true
+
+## Fogonazo blanco tramado: overlay sobre cada malla del cuerpo, que arranca en `hit_dither_start`
+## de pixeles encendidos y se disuelve a 0. No toca los materiales del cuerpo, asi que convive con
+## el amarillo del stun y el color de mundo sin pisarlos. Al terminar saca el overlay.
+func _play_hit_dither_flash() -> void:
+	if _dead or not _is_active or hit_dither_time <= 0.0:
+		return
+	if _hit_dither_material == null:
+		_hit_dither_material = ShaderMaterial.new()
+		_hit_dither_material.shader = HIT_DITHER_SHADER
+	_hit_dither_material.set_shader_parameter("flash_color", hit_dither_color)
+	_hit_dither_material.set_shader_parameter("brightness", hit_dither_brightness)
+	_hit_dither_material.set_shader_parameter("pixel_size", hit_dither_pixel_size)
+	_set_hit_dither_overlay(_hit_dither_material)
+	if _hit_dither_tween != null and _hit_dither_tween.is_valid():
+		_hit_dither_tween.kill()
+	_set_hit_dither_coverage(hit_dither_start)
+	_hit_dither_tween = create_tween()
+	_hit_dither_tween.tween_method(_set_hit_dither_coverage, hit_dither_start, 0.0, hit_dither_time)
+	_hit_dither_tween.tween_callback(_set_hit_dither_overlay.bind(null))
+
+func _is_hit_dither_flashing() -> bool:
+	return _hit_dither_tween != null and _hit_dither_tween.is_valid() and _hit_dither_tween.is_running()
+
+func _set_hit_dither_coverage(coverage: float) -> void:
+	_hit_dither_material.set_shader_parameter("coverage", coverage)
+
+## Pone (o saca, con null) el overlay en las mallas del cuerpo y del ragdoll. Solo pisa overlays
+## vacios o el propio: si una malla trae otro overlay de escena, se respeta.
+func _set_hit_dither_overlay(material: ShaderMaterial) -> void:
+	for mesh_root: Node in [visual, ragdoll_body]:
+		if mesh_root == null:
+			continue
+		for mesh in mesh_root.find_children("*", "MeshInstance3D", true):
+			var mesh_instance := mesh as MeshInstance3D
+			if mesh_instance.material_overlay == null \
+					or mesh_instance.material_overlay == _hit_dither_material:
+				mesh_instance.material_overlay = material
 
 func _is_hit_flashing() -> bool:
 	return _hit_flash_active and not _dead and _is_active

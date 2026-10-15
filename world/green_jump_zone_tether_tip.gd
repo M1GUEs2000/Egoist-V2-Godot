@@ -1,7 +1,9 @@
 @tool
 class_name GreenJumpZoneTetherTip extends ArmInteractable
 ## Punta interactuable de la Helping Hand (zarcillo/mano amiga reactiva) proyectada por GreenJumpZone.
-## Responde al lock-on del Brazo (L1). Al activarse, inicia el arrastre del jugador hacia el centro de la zona.
+## Responde al lock-on del Brazo (L1). Al activarse avisa a su `zone`: la GreenJumpZone arrastra al
+## jugador hacia su centro, y la HelpingHandHold lo sostiene y viaja con el. Las dos responden al mismo
+## par de metodos (`is_pulling_player`, `on_tether_tip_interacted`).
 
 var zone: Node3D
 

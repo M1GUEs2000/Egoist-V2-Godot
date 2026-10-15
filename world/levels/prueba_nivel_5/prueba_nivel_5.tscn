@@ -16,7 +16,8 @@
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
-[ext_resource type="Script" uid="uid://c8f5turf5grg8" path="res://world/stylized/stylized_fireflies.gd" id="35_4w4o7"]
+[ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="30_16y42"]
+[ext_resource type="Resource" uid="uid://dr1f5pcud0d3u" path="res://data/parry_tuning.tres" id="31_ox2xv"]
 [ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="41_l0q2y"]
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="42_p1p6l"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
@@ -28,6 +29,8 @@
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/spire_leaves.tres" id="leaves_1"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/windswept_leaves.tres" id="leaves_2"]
 [ext_resource type="PackedScene" uid="uid://b7w6a0mrywp7t" path="res://world/levels/prueba_nivel_5/nivel_prueba_nivel_5.blend" id="nivel"]
+[ext_resource type="PackedScene" path="res://visual/pixel_art/pixel_outline_post.tscn" id="outline_post"]
+[ext_resource type="PackedScene" uid="uid://51v0rh3otqk5" path="res://world/stylized_3/puente/puente_v6.tscn" id="puente_v6"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree01_material.tres" id="retro_0"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree01_winter_material.tres" id="retro_1"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree02_material.tres" id="retro_2"]
@@ -89,12 +92,10 @@ environment = SubResource("Environment_env")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1208755238]
 transform = Transform3D(0.8991225, 0.29238534, 0.325714, -0.11573346, -0.5588558, 0.82114923, 0.42211914, -0.77600974, -0.468641, 0, 14.726322, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
-light_angular_distance = 0.1
 light_cull_mask = 1
 shadow_enabled = true
 shadow_opacity = 0.6
-shadow_blur = 5.36
-directional_shadow_mode = 0
+shadow_blur = 0.0
 directional_shadow_max_distance = 120.0
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1553831191 node_paths=PackedStringArray("target")]
@@ -123,8 +124,9 @@ script = ExtResource("4_controls")
 materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
 tree_materials = Array[ShaderMaterial]([ExtResource("leaves_0"), ExtResource("leaves_1"), ExtResource("leaves_2")])
 retro_tree_materials = Array[ShaderMaterial]([ExtResource("retro_0"), ExtResource("retro_1"), ExtResource("retro_2"), ExtResource("retro_3"), ExtResource("retro_4"), ExtResource("retro_5"), ExtResource("retro_6"), ExtResource("retro_7"), ExtResource("retro_8"), ExtResource("retro_9"), ExtResource("retro_10"), ExtResource("retro_11"), ExtResource("retro_12"), ExtResource("retro_13")])
-light_model = 1
-light_dither_enabled = false
+include_world_burn = true
+toon_dither_width = 1.0
+light_dither_steps = 2
 light_dither_width = 0.8
 light_dither_pattern = 0
 ground_material = ExtResource("5_ground")
@@ -169,7 +171,7 @@ fireflies_height = 1.0
 fireflies_bob = 0.5
 fireflies_light_energy = 2.5
 fireflies_dead_blend = 1.0
-fireflies_path = NodePath("../Fireflies")
+fireflies_path = NodePath("")
 cloud_scale = 117.5
 cloud_world_y = 300.0
 cloud_speed = 0.00399999999999997
@@ -191,6 +193,22 @@ sun = NodePath("../Sun")
 sky_preset = 3
 sky_rotation = 273.0
 
+[node name="AggressiveEnemyA2" parent="Controls" unique_id=1176923943 instance=ExtResource("30_16y42")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 138.04196, 14.744043, -3.9056988)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+poise_max = 5.0
+armor_poise_bonus = 5.0
+parry_tuning = ExtResource("31_ox2xv")
+
+[node name="AggressiveEnemyA3" parent="Controls" unique_id=911760 instance=ExtResource("30_16y42")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 135.58505, 14.744043, 51.374886)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+poise_max = 5.0
+armor_poise_bonus = 5.0
+parry_tuning = ExtResource("31_ox2xv")
+
 [node name="PixelArtViewport" type="SubViewport" parent="." unique_id=416071827]
 handle_input_locally = false
 gui_disable_input = true
@@ -203,6 +221,8 @@ pixel_scale = 1.5
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7263222, 0)
 current = true
 far = 400.0
+
+[node name="PixelArtOutlinePost" parent="PixelArtViewport/Camera3D" unique_id=1565162412 instance=ExtResource("outline_post")]
 
 [node name="PixelArtCanvas" type="CanvasLayer" parent="." unique_id=1998165836]
 layer = -1
@@ -230,24 +250,6 @@ sun = NodePath("../Sun")
 script = ExtResource("51_lhopp")
 tuning = ExtResource("52_0246r")
 grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
-
-[node name="Fireflies" type="Node3D" parent="." unique_id=1934111789]
-script = ExtResource("35_4w4o7")
-count = 750
-area = 500.0
-height = 1.0
-wander_radius = 8.0
-speed = 0.15
-bob = 0.5
-light_energy = 2.5
-light_range = 7.2
-dot_size = 0.05
-blink_speed = 0.3
-blink_depth = 0.35
-color_living = Color(0.70267856, 0.99999994, 0.54651624, 1)
-color_dead = Color(1, 0.28427836, 0.4890657, 1)
-dead_blend = 1.0
-avoid_collisions = true
 
 [node name="Nivel" parent="." unique_id=1344337438 instance=ExtResource("nivel")]
 
@@ -285,3 +287,6 @@ transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.99057
 width = 15.0
 length = 15.0
 height = 15.0
+
+[node name="PuenteV6" parent="." unique_id=1047457721 instance=ExtResource("puente_v6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 0)

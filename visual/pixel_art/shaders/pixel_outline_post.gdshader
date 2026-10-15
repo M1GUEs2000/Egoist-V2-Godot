@@ -17,6 +17,14 @@ uniform float depth_threshold : hint_range(0.0001, 0.1, 0.0001) = 0.004;
 uniform float normal_threshold : hint_range(0.01, 1.0, 0.01) = 0.22;
 uniform float outline_strength : hint_range(0.0, 1.0, 0.01) = 0.85;
 uniform float outline_darkening : hint_range(0.0, 1.0, 0.01) = 0.38;
+// Desvanecido por distancia, para que el contorno se apague junto con la niebla y no quede una
+// linea oscura flotando sobre lo que ya se fundio con el aire. Misma forma que la niebla de
+// profundidad de Godot: arranca en `fade_begin`, llega a 0 en `fade_end` y `fade_curve` es su
+// exponente. Los escribe `pixel_outline_post.gd` copiando el Environment; fade_end <= fade_begin
+// lo apaga (contorno a toda distancia).
+uniform float fade_begin = 0.0;
+uniform float fade_end = 0.0;
+uniform float fade_curve = 1.0;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -30,6 +38,13 @@ vec2 snapped_uv(vec2 uv) {
 
 float depth_difference(vec2 center_uv, vec2 offset) {
 	return abs(texture(depth_texture, center_uv).r - texture(depth_texture, center_uv + offset).r);
+}
+
+// Distancia a la camara del pixel, en metros (la misma que usa la niebla de profundidad).
+float view_distance(vec2 uv, mat4 inv_projection) {
+	float depth = texture(depth_texture, uv).r;
+	vec4 view = inv_projection * vec4(uv * 2.0 - 1.0, depth, 1.0);
+	return length(view.xyz / view.w);
 }
 
 float normal_difference(vec3 center_normal, vec2 neighbor_uv) {
@@ -57,6 +72,16 @@ void fragment() {
 		smoothstep(depth_threshold, depth_threshold * 2.0, depth_edge),
 		smoothstep(normal_threshold, normal_threshold * 2.0, normal_edge)
 	) * outline_strength;
+
+	if (fade_end > fade_begin) {
+		// La silueta cae sobre el pixel del fondo: se mide contra el MAS CERCANO de los tres para que
+		// el borde de un objeto cercano no se apague por el cielo que tiene detras.
+		float distance_to_camera = min(view_distance(uv, INV_PROJECTION_MATRIX), min(
+				view_distance(uv + vec2(texel.x, 0.0), INV_PROJECTION_MATRIX),
+				view_distance(uv + vec2(0.0, texel.y), INV_PROJECTION_MATRIX)));
+		float fade = clamp((distance_to_camera - fade_begin) / (fade_end - fade_begin), 0.0, 1.0);
+		edge *= 1.0 - pow(fade, fade_curve);
+	}
 
 	// El borde conserva el matiz local (hierba verde, muro violeta, etc.) en
 	// lugar de aplicar un negro plano a toda la escena.

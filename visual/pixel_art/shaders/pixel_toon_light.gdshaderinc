@@ -28,6 +28,27 @@
 //
 // Default en Toon a proposito: este archivo lo comparten los niveles del juego, y cambiarles el
 // modelo de luz no es algo que deba pasar de refilon al tunear el sandbox.
+//
+// Quien incluya este archivo puede leer el modelo de OTRO lado definiendo
+// PIXEL_TOON_LIGHT_MODEL_SOURCE antes del #include. world_burn lo saca del global de proyecto
+// `world_burn_light_model`: la geometria de nivel la viste el import, y un uniform por material
+// queda horneado en el .scn importado con el valor que tuviera el editor en ese momento.
+#ifndef PIXEL_TOON_LIGHT_MODEL_SOURCE
+#define PIXEL_TOON_LIGHT_MODEL_SOURCE light_model
+#endif
+// Trama de las luces PUNTUALES en la rama Toon. Apagada, la puntual cae lisa (sin grano ni anillos)
+// y la trama queda solo en las sombras del sol. world_burn no lee este uniform sino el global
+// `world_burn_light_dither` (mismo motivo que light_model).
+uniform bool point_light_dither = true;
+#ifndef PIXEL_TOON_POINT_DITHER_SOURCE
+#define PIXEL_TOON_POINT_DITHER_SOURCE point_light_dither
+#endif
+// Corte por PIEZA de toda la trama de luz (sol y puntuales), encima de lo anterior. Por defecto no
+// corta nada; world_burn lo cablea a su `dither_enabled` para que una malla (un piso) quede lisa
+// mientras las de al lado siguen tramadas.
+#ifndef PIXEL_TOON_DITHER_ALLOWED
+#define PIXEL_TOON_DITHER_ALLOWED true
+#endif
 uniform int light_model : hint_enum("Toon", "Motor") = 0;
 
 uniform int toon_steps : hint_range(2, 8, 1) = 4;
@@ -217,7 +238,7 @@ float pixel_toon_shape_value(float value, vec2 uv, vec2 screen_size) {
 void light() {
 	vec3 normal = normalize(NORMAL);
 	float direct_light = max(dot(normal, normalize(LIGHT)), 0.0) * ATTENUATION;
-	if (light_model == 1) {
+	if (PIXEL_TOON_LIGHT_MODEL_SOURCE == 1) {
 		// Motor: no se toca nada. direct_light ya es N·L por ATTENUATION, o sea el angulo por la
 		// caida de distancia por la sombra, que es exactamente lo que reparte el motor. La sombra
 		// de nubes sigue siendo la excepcion y se multiplica igual que en la rama toon.
@@ -241,7 +262,7 @@ void light() {
 		float base = floor(scaled);
 		float within = scaled - base;  // posicion dentro de la banda, [0, 1)
 		float crossed;
-		if (toon_dither_width > 0.0) {
+		if (toon_dither_width > 0.0 && PIXEL_TOON_DITHER_ALLOWED) {
 			// Remapea la ventana [0.5 - w/2, 0.5 + w/2] a [0, 1] y ahi compara contra la trama:
 			// cerca del umbral la decision es 50/50 y el patron se ve entero; en los bordes de la
 			// ventana ya gana siempre el mismo lado y la trama se cierra sola.
@@ -261,7 +282,7 @@ void light() {
 		// entera. Multiplicar la banda ya elegida la hace visible en cualquier superficie sin
 		// depender del angulo del sol. Es lo mismo que hace terrain_burn_override sobre ALBEDO.
 		direct_light *= pixel_toon_cloud_shadow(v_world);
-	} else {
+	} else if (PIXEL_TOON_POINT_DITHER_SOURCE && PIXEL_TOON_DITHER_ALLOWED) {
 		// Trama al tamaño de pixel REAL del SubViewport. Mantiene el radio de la luz suave y le da
 		// a su brillo un grano de pixel en vez de bandas duras. Acá el dither sí cubre todo el
 		// rango: light_dither_steps son 8 escalones, lo bastante finos para que no se lea sucio.

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/helping_hand_hold.gd" id="1_hold"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_hand"]
+top_radius = 0.0
+bottom_radius = 0.5
+height = 1.0
+
+[node name="HelpingHandHold" type="Node3D"]
+script = ExtResource("1_hold")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0.5, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_hand")

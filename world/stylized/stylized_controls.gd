@@ -32,6 +32,18 @@ class_name StylizedControls extends Node
 		retro_tree_materials = value
 		_apply_clouds_strength()
 
+## Suma a `materials` todos los materiales `world_burn` de la escena (la geometria de un nivel de
+## Blender, plataformas, pinchos): el grupo Toon, el rim, el halftone y las nubes de este panel les
+## llegan igual. Se juntan solos porque los crea el import o la pieza en runtime, no hay .tres que
+## arrastrar. El modelo de luz y la trama de las PUNTUALES del world_burn no salen
+## de su `light_model` por material: `light_model` y `light_dither_enabled` de este panel escriben los
+## Shader Globals `world_burn_light_model` y `world_burn_light_dither`.
+@export var include_world_burn: bool = false:
+	set(value):
+		include_world_burn = value
+		if is_inside_tree():
+			_collect_world_burn.call_deferred()
+
 ## Ruidos por defecto de los parches de color. Viven como const y no solo como default del export
 ## para poder volver a ellos cuando la escena guarda un null.
 const DEFAULT_PATCH_NOISE2: Texture2D = preload("res://visual/grass_new/textures/albedo2_noise.tres")
@@ -56,19 +68,25 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 	set(value):
 		light_model = value
 		_apply_light_model()
-## Interruptor general de la TRAMA de la luz: el grano que rompe la frontera entre banda y banda.
+## Interruptor de la TRAMA de las SOMBRAS del sol: el grano que rompe la frontera entre banda y
+## banda. La de las luces puntuales va aparte, en `point_light_dither`.
 ##
 ## Apagado NO quita el toon: las bandas siguen ahi, lo que se va es el granulado del borde, que
 ## pasa a ser un corte limpio. Sirve para mirar la forma de la luz sin el ruido encima, y para
 ## juzgar si el dither esta tapando un problema de bandas en vez de arreglarlo.
 ##
-## Por dentro no hay un uniform de "apagado": pone en 0 los dos anchos de ventana a la vez
-## (`toon_dither_width` para la direccional y `light_dither_width` para las puntuales), que es como
-## los shaders colapsan al corte duro. Los valores de los sliders NO se pierden — quedan guardados
-## y vuelven tal cual al reactivarlo.
+## Por dentro no hay un uniform de "apagado": pone en 0 `toon_dither_width`, que es como el shader
+## colapsa al corte duro. El valor del slider NO se pierde — vuelve tal cual al reactivarlo.
 @export var light_dither_enabled: bool = true:
 	set(value):
 		light_dither_enabled = value
+		_apply_dither()
+## Trama de las luces PUNTUALES (luciernagas, antorchas, la luz del player, lamparas). Apagada caen
+## lisas, sin grano ni anillos, aunque las sombras del sol sigan tramadas. Prendida usa
+## `light_dither_steps`, `light_dither_width` y el patron de abajo.
+@export var point_light_dither: bool = false:
+	set(value):
+		point_light_dither = value
 		_apply_dither()
 ## Cantidad de bandas de luz en la direccional. Menos bandas = mas contraste de poster.
 @export_range(2, 8, 1) var toon_steps: int = 8:
@@ -943,6 +961,7 @@ const SKY_PANORAMAS: Array[String] = [
 const CAMPO_SKY_SHADER: Shader = preload("res://world/stylized_3/campo_sky.gdshader")
 
 var _pixel_art: PixelArtViewport
+var _burn_materials: Array[ShaderMaterial] = []
 var _grass: StylizedGrass
 var _fireflies: StylizedFireflies
 var _cloud_shadows: CloudShadows
@@ -992,6 +1011,8 @@ func _ready() -> void:
 	# Los setters corren durante la carga de la escena, cuando `materials` todavia puede estar vacio
 	# y las luces sin resolver. Esta pasada deja todo consistente una vez que el arbol existe.
 	_apply_all()
+	# Diferido: las plataformas visten su world_burn en su propio _ready, que puede correr despues.
+	_collect_world_burn.call_deferred()
 	if sun != null:
 		sun.visible = sun_enabled
 		# El encendido del sol sigue siendo del panel; su color y su fuerza no, si hay WorldVisual.
@@ -1320,9 +1341,22 @@ func _apply_tree_uniforms() -> void:
 	_push_tree(&"foliage_density", tree_foliage_density)
 
 func _push(param: StringName, value: Variant) -> void:
-	for material in materials:
+	for material in materials + _burn_materials:
 		if material != null:
 			material.set_shader_parameter(param, value)
+
+const WORLD_BURN_SHADER := "res://visual/world_burn.gdshader"
+
+func _collect_world_burn() -> void:
+	_burn_materials.clear()
+	var root := owner if owner != null else get_tree().current_scene
+	if include_world_burn and root != null:
+		for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			for surface in mesh.get_surface_override_material_count():
+				var material := mesh.get_surface_override_material(surface) as ShaderMaterial
+				if material != null and material.shader != null 						and material.shader.resource_path == WORLD_BURN_SHADER 						and not material in _burn_materials:
+					_burn_materials.append(material)
+	_apply_all()
 
 ## Empuja los dos anchos de trama de una, filtrados por el interruptor. Van juntos a proposito: son
 ## el mismo efecto en dos ramas del shader (direccional y puntual), y apagar una sola deja la mitad
@@ -1335,13 +1369,28 @@ func _push(param: StringName, value: Variant) -> void:
 func _apply_light_model() -> void:
 	_push(&"light_model", light_model)
 	_push_grass(&"light_model", light_model)
+	# El world_burn no lee su `light_model`: lee este global (ver world_burn.gdshader).
+	if include_world_burn:
+		_set_global(&"world_burn_light_model", RenderingServer.GLOBAL_VAR_TYPE_INT, light_model)
 
 func _apply_dither() -> void:
 	var toon_width: float = toon_dither_width if light_dither_enabled else 0.0
-	var light_width: float = light_dither_width if light_dither_enabled else 0.0
 	_push(&"toon_dither_width", toon_width)
 	_push_grass(&"toon_dither_width", toon_width)
-	_push(&"light_dither_width", light_width)
+	_push(&"light_dither_width", light_dither_width)
+	_push(&"point_light_dither", point_light_dither)
+	# El world_burn lee la trama de las puntuales de un global (ver world_burn.gdshader).
+	if include_world_burn:
+		_set_global(&"world_burn_light_dither", RenderingServer.GLOBAL_VAR_TYPE_BOOL, point_light_dither)
+
+## Un Shader Global recien agregado a project.godot no existe en el RenderingServer del editor hasta
+## reiniciarlo: sin registrarlo aca, el set falla y el panel no mueve nada en el viewport. En el
+## juego ya viene registrado desde project.godot (y `get_list` es solo de editor).
+func _set_global(param: StringName, type: RenderingServer.GlobalShaderParameterType, value: Variant) -> void:
+	if Engine.is_editor_hint() and not param in RenderingServer.global_shader_parameter_get_list():
+		RenderingServer.global_shader_parameter_add(param, type, value)
+	else:
+		RenderingServer.global_shader_parameter_set(param, value)
 
 func _apply_all() -> void:
 	_apply_light_model()

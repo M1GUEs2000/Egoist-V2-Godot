@@ -65,6 +65,9 @@ en `test_scene` y en `world/lvl_1_v_0_1.tscn`.
 - `visual/pixel_art/shaders/pixel_outline_post.gdshader` corre en un quad fullscreen dentro del
   SubViewport. Detecta siluetas por depth y aristas por normales; mide solo derecha/abajo para que
   el contorno ocupe un pixel interno, y oscurece el color local en vez de pintarlo negro plano.
+  Se apaga con la distancia siguiendo la niebla de profundidad: `pixel_outline_post.gd` copia cada
+  frame inicio, fin y curva del Environment y el contorno llega a 0 en `fog_depth_end + fog_margin`
+  (10 m por default). Sin niebla de profundidad, contorno a toda distancia.
 - En `test_scene`, los materiales greybox tambien usan `pixel_toon.gdshader`: la direccional se lee
   en bandas y las luces locales conservan radio suave con dithering fino. En `lvl_1_v_0_1` no se
   reemplazaron los materiales importados de rocas, paredes y texturas: el look de pantalla se aplica

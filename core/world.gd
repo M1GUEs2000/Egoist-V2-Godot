@@ -294,17 +294,27 @@ static func opposite_world(kind: Kind) -> Kind:
 # y de lo que el jugador mira (camara, HUD). Un timestamp se compara siempre contra el MISMO reloj con
 # el que se escribio: mezclarlos desfasa todo lo que cruce una camara lenta. Sin camara lenta los dos
 # dan lo mismo.
+#
+# El HITSTOP (GameManager.hit_stop) es la excepcion: frena a TODOS, Player incluido. Por eso
+# `Engine.time_scale` es el producto de las dos escalas, y el reloj del Player avanza solo a la del
+# hitstop. Fuera de un hitstop `real_now()` es el tiempo real de siempre.
 static var _world_clock_base := 0.0
 static var _world_clock_base_ticks := 0
+static var _player_clock_base := 0.0
+static var _player_clock_base_ticks := 0
+## Escala de la camara lenta (frena al mundo) y del hitstop (frena a todos).
+static var _slow_scale := 1.0
+static var _hitstop_scale := 1.0
 
 ## Reloj del MUNDO en segundos (equivale a Time.time de Unity): se frena con la camara lenta.
 static func now() -> float:
 	return _world_clock_base \
 			+ (Time.get_ticks_usec() - _world_clock_base_ticks) / 1000000.0 * Engine.time_scale
 
-## Reloj real en segundos: la camara lenta no lo frena. Es el del Player.
+## Reloj del Player en segundos: la camara lenta no lo frena, el hitstop si.
 static func real_now() -> float:
-	return Time.get_ticks_usec() / 1000000.0
+	return _player_clock_base \
+			+ (Time.get_ticks_usec() - _player_clock_base_ticks) / 1000000.0 * _hitstop_scale
 
 ## El reloj que le toca a `node`: el real si la camara lenta no lo frena, el del mundo si no. Lo usan
 ## los componentes compartidos entre Player y enemigos (runner de ataques, Floater, Poise).
@@ -315,30 +325,58 @@ static func now_for(node: Object) -> float:
 static func is_time_exempt(node: Object) -> bool:
 	return node is Player
 
-## Unica puerta a `Engine.time_scale`: re-basa `now()` en el instante del cambio para que el reloj del
-## mundo no salte, solo cambie de ritmo.
+## Escala de la CAMARA LENTA (la pone GameManager.slow_world). No toca al Player.
 static func set_time_scale(scale: float) -> void:
-	var clamped := maxf(scale, 0.01)
+	_set_scales(maxf(scale, 0.01), _hitstop_scale)
+
+## Escala del HITSTOP (la anima GameManager.hit_stop). Frena tambien al Player.
+static func set_hitstop_scale(scale: float) -> void:
+	_set_scales(_slow_scale, maxf(scale, 0.01))
+
+## Escala de la camara lenta sola, sin el hitstop: la lee el filtro que la acompaña.
+static func slow_scale() -> float:
+	return _slow_scale
+
+## Unica puerta a `Engine.time_scale`: re-basa los dos relojes en el instante del cambio para que no
+## salten, solo cambien de ritmo.
+static func _set_scales(slow: float, hitstop: float) -> void:
 	# Igualdad exacta, no aproximada: la rampa de salida pasa por 0.9999997 y el 1.0 final tiene que
 	# escribirse igual, o el mundo queda apenas frenado para siempre.
-	if clamped == Engine.time_scale:
+	if slow == _slow_scale and hitstop == _hitstop_scale:
 		return
 	_world_clock_base = now()
 	_world_clock_base_ticks = Time.get_ticks_usec()
-	Engine.time_scale = clamped
+	_player_clock_base = real_now()
+	_player_clock_base_ticks = _world_clock_base_ticks
+	_slow_scale = slow
+	_hitstop_scale = hitstop
+	Engine.time_scale = maxf(slow * hitstop, 0.0001)
 
-## Delta sin camara lenta: deshace el `Engine.time_scale` que Godot ya le aplico al delta de todos.
-## Lo usa todo lo que corre al ritmo del Player.
+## Espera `seconds` del reloj del PLAYER: la camara lenta no la estira, el hitstop si. Es lo que
+## necesita la rutina de un ataque del Player — un timer con ignore_time_scale corre en tiempo real y
+## seguiria avanzando el combo (ventanas de dano, de cancel, de buffer) con el cuerpo congelado por
+## el hitstop. Corre tambien con el arbol en pausa, como esos timers.
+static func wait_player_seconds(tree: SceneTree, seconds: float) -> void:
+	var until := real_now() + seconds
+	while real_now() < until:
+		await tree.process_frame
+
+## Cuanto mas rapido que el mundo corre el Player: deshace la camara lenta, conserva el hitstop.
+static func _player_time_ratio() -> float:
+	return _hitstop_scale / Engine.time_scale if Engine.time_scale > 0.0 else 1.0
+
+## Delta al ritmo del Player: deshace la camara lenta que Godot ya le aplico al delta de todos (el
+## hitstop queda aplicado). Lo usa todo lo que corre al ritmo del Player.
 static func unscaled_delta(delta: float) -> float:
-	return delta / Engine.time_scale if Engine.time_scale > 0.0 else delta
+	return delta * _player_time_ratio()
 
 ## `move_and_slide` que respeta la camara lenta. Godot integra con el delta de fisica ESCALADO, asi que
 ## a un cuerpo exento (el Player) se le multiplica la velocidad por la inversa de la escala durante el
 ## move y se le devuelve despues: recorre lo mismo que a velocidad normal. Los demas pasan derecho.
 static func move_and_slide(body: CharacterBody3D) -> bool:
-	if not is_time_exempt(body) or Engine.time_scale == 1.0:
+	var compensation := _player_time_ratio()
+	if not is_time_exempt(body) or compensation == 1.0:
 		return body.move_and_slide()
-	var compensation := 1.0 / Engine.time_scale
 	body.velocity *= compensation
 	var collided := body.move_and_slide()
 	body.velocity /= compensation

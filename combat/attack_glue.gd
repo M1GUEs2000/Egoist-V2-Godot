@@ -397,9 +397,12 @@ func _scaled_push_settings(settings: PushSettings) -> PushSettings:
 	scaled.initial_speed *= settings.repeat_push_scale(_push_repeat_streak - 1)
 	return scaled
 
+## El Player espera en SU reloj (la camara lenta no lo frena, el hitstop si); el resto en el del mundo.
 func wait_seconds(seconds: float) -> void:
-	await get_tree().create_timer(maxf(0.01, seconds), true, false,
-			World.is_time_exempt(_attacker)).timeout
+	if World.is_time_exempt(_attacker):
+		await World.wait_player_seconds(get_tree(), maxf(0.01, seconds))
+		return
+	await get_tree().create_timer(maxf(0.01, seconds), true, false, false).timeout
 
 ## Arma el arco propio del atacante (auto-empuje al conectar). Default no-op: hoy solo el Player
 ## lo usa (`WeaponBase.arm_player_pusher`, via `MoverSettings.pusher`); ningún atacante enemigo

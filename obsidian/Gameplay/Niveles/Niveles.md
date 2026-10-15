@@ -64,6 +64,20 @@ forma exacta (`colision = false` la deja sin). Sin `egoist_mundo`, la cosa es so
 mundos. Con mundo recibe un [[Afiliacion de Mundo|WorldMembership]]: fuera de su mundo se ve como
 cascara y no choca; `alterna` es el modo TIMED (cambia sola cada tantos segundos).
 
+Toda malla de geometria se viste con `world_burn` (el shader del world switch, que tambien abre el
+agujero de oclusion de camara): del material de Blender solo pasa el **color base**; metal,
+rugosidad, transparencia, emision y texturas se pierden. Con la Custom Property `world_burn = False`
+la malla conserva su material de Blender tal cual (vidrios, metales, emisivos), a cambio de que la
+camara no la atraviese. La trama de luz es **por objeto y opt-in**: solo la lleva la malla con
+`dither = True` (sol y puntuales); el resto queda liso aunque `Controls` tenga el dither prendido.
+La trama vive en la superficie del objeto, no en la sombra que proyecta: para que esa sombra caiga
+limpia el sol del nivel va con `shadow_blur = 0` y `light_angular_distance = 0`. El modelo de luz de todo el `world_burn` (Toon/Motor y la trama de las luces
+puntuales) son los Shader Globals `world_burn_light_model` y `world_burn_light_dither` del proyecto.
+
+**Luces**: un nivel con `blender/nodes/punctual_lights=true` en su `.import` importa las luces de
+Blender. Llegan con sombra y 12 m de alcance (Custom Property `alcance` para otro); la energia en
+Godot es la potencia de Blender / 4π (25 W ~ 2).
+
 Una malla con `egoist_tipo = muro_impulso` es geometria igual (colision siempre, `colision` se
 ignora) y ademas es una pared de [[Wall Slide y Wall Jump#Wall Impulse|Wall Impulse]]: su cuerpo
 recibe una `WallImpulseSurface` con `data/wall_impulse_default.tres`. Con la Custom Property
@@ -86,7 +100,7 @@ hijo seleccionado tambien). Las mallas `Forma_*` son compartidas: no editarlas e
 | `riel` | ArmRailGrab | Arco + bola en la entrada (nodos `Egoist_Riel`) | Radio = escala X (uniforme) · `giro` 90 o 180 · `espejo` |
 | `plataforma` | Platform | Caja gris centrada (`Forma_Plataforma`) | Tamaño = escala (3 ejes) · `mover`, `girar`, `caer`, `tiempo_viaje`, `tiempo_giro` |
 | `zona_verde` | GreenJumpZone ([[Helping Hand]] pull) | Caja verde que nace en el origen (`Forma_ZonaVerde`) | Ancho = escala X · largo = escala Y · alto = escala Z |
-| `mano_hold` | Marcador (sin mecanica aun) | Cono verde (`Forma_ManoHold`) | Hijo `destino` · `velocidad` |
+| `mano_hold` | HelpingHandHold ([[Helping Hand]] hold) | Cono verde (`Forma_ManoHold`) | Hijo `destino` · `velocidad` (m/s) |
 | `destino` | — (lo lee su padre) | Empty flecha, **hijo** de la pieza | A donde va la pieza |
 
 - **Esquinas = `riel` de 90.** El prisma (ArmCurvePrism) ya no se usa en niveles.
@@ -137,7 +151,7 @@ hijo seleccionado tambien). Las mallas `Forma_*` son compartidas: no editarlas e
 | Nivel | Carpeta | Que es |
 |---|---|---|
 | Playa con escombros | `world/levels/playa_escombros/` | Greybox de prueba con todas las piezas y los cuatro mundos. |
-| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una con su forma real, incluida la `zona_verde`) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). Importa solo lo renderizable. |
+| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una con su forma real, incluida la `zona_verde`) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). Importa solo lo renderizable y las luces. Coleccion `Sala_Materiales`: cuatro cuartos (con/sin ventanas, con/sin luces) con muestras de materiales en `world_burn` y con su material de Blender, para comparar. |
 
 ## Relacionado
 

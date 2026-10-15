@@ -674,6 +674,18 @@ class_name PlayerTuning extends Resource
 ## Velocidad de giro al cambiar el arma entre pose activa y de descanso (grados/s).
 @export var weapon_pose_rotate_speed := 720.0
 
+@export_group("Hitstop")
+## Duración del hitstop, en frames (a 60 Hz reales), cuando un golpe de arma conecta con un enemigo.
+## Frena el juego ENTERO, Player incluido. 0 lo apaga. Pegarle a una pared o a un objeto no frena nada.
+@export_range(0, 60, 1, "suffix:frames") var hitstop_hit_frames := 2
+## Duración del hitstop al EMPUJAR (push) a un enemigo. Si golpe y push caen en el mismo instante,
+## gana el más largo: los hitstops no se suman ni se acortan entre sí.
+@export_range(0, 60, 1, "suffix:frames") var hitstop_push_frames := 6
+## Velocidad del juego a lo largo del hitstop. X = avance del hitstop (0 = el impacto, 1 = el final),
+## Y = escala de tiempo (0 = quieto, 1 = velocidad normal). La de fábrica arranca quieta y vuelve
+## exponencialmente. Sin curva, quieto todo el hitstop (corte seco).
+@export var hitstop_curve: Curve
+
 @export_group("Smoke FX")
 ## Velocidad horizontal mínima (m/s) a partir de la cual el jugador deja humo al correr.
 ## Solo aplica en el suelo; el look vive ENTERO en el emisor RunSmoke — nadie lo tinta en runtime.

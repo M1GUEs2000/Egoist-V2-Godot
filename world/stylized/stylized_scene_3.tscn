@@ -162,7 +162,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 409.0441, 11.83819, 206.31834)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 314.28885, 11.83819, 471.1137)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
@@ -546,8 +546,8 @@ parry_tuning = ExtResource("52_joaf7")
 transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 361.82108, 14.744043, 468.6362)
 collision_layer = 0
 velocity = Vector3(1.4960682, 0, -0.10853507)
-poise_max = 100.0
-armor_poise_bonus = 0.0
+poise_max = 5.0
+armor_poise_bonus = 5.0
 parry_tuning = ExtResource("52_joaf7")
 
 [node name="WorldVisual" type="Node" parent="." unique_id=1682628352]

@@ -12,7 +12,7 @@ extends EditorScenePostImport
 ##     `punto` ArmGrabPoint · `tubo` ArmSpinBar · `riel` ArmRailGrab (tambien las esquinas: el riel
 ##     de 90 grados reemplaza al prisma) ·
 ##     `plataforma` Platform · `zona_verde` GreenJumpZone (Helping Hand pull) · `mano_hold`
-##     (Helping Hand hold, todavia sin mecanica: queda un marcador visible con su destino).
+##     HelpingHandHold (Helping Hand hold: viaja a su `destino` a `velocidad` m/s).
 ##   Una malla SIN tipo es geometria del nivel: se queda como esta y se le arma colision estatica.
 ##   Una malla con `muro_impulso` es geometria igual, y ademas su colision es una pared de Wall
 ##   Impulse (WallImpulseSurface; `tuning` = ruta a otro WallImpulseTuning, si no el default).
@@ -32,6 +32,7 @@ const PIECES := {
 	"riel": "res://world/interactables/arm_rail_grab.tscn",
 	"plataforma": "res://world/platform.tscn",
 	"zona_verde": "res://world/green_jump_zone.tscn",
+	"mano_hold": "res://world/helping_hand_hold.tscn",
 }
 
 ## Nombres en español de Blender -> export de la pieza. Lo que no esta aca se busca por su nombre.
@@ -44,11 +45,13 @@ const ALIASES := {
 }
 
 ## Propiedades que no son parametros de la pieza: el import las consume aparte.
-const RESERVED := ["egoist_tipo", "egoist_mundo", "colision", "giro", "espejo", "velocidad"]
+const RESERVED := ["egoist_tipo", "egoist_mundo", "colision", "world_burn", "dither", "alcance", "giro",
+		"espejo", "velocidad"]
 
 const WALL_IMPULSE_TUNING := "res://data/wall_impulse_default.tres"
 
-const HOLD_COLOR := Color(0.35, 1.0, 0.45, 0.45)
+## Alcance por defecto de una luz de Blender, en metros (Custom Property `alcance` para otro).
+const LIGHT_RANGE := 12.0
 
 var _root: Node
 
@@ -65,14 +68,14 @@ func _post_import(scene: Node) -> Object:
 		var tipo := str(extras.get("egoist_tipo", ""))
 		if PIECES.has(tipo):
 			_replace(node as Node3D, tipo, extras)
-		elif tipo == "mano_hold":
-			_hand_hold(node as Node3D, extras)
 		elif tipo == "" and node is MeshInstance3D and not _under_marker(node):
 			_solidify(node as MeshInstance3D, extras)
 		elif tipo == "muro_impulso" and node is MeshInstance3D:
 			# Sin colision no hay pared que deslizar: el muro de impulso la lleva siempre.
 			var body := _solidify(node as MeshInstance3D, extras.merged({"colision": true}, true))
 			_wall_impulse(body, extras)
+		elif node is OmniLight3D or node is SpotLight3D:
+			_light(node as Light3D, extras)
 	return scene
 
 
@@ -123,6 +126,11 @@ func _configure(piece: Node3D, tipo: String, extras: Dictionary, scale: Vector3,
 			piece.set(&"width", scale.x)
 			piece.set(&"height", scale.y)
 			piece.set(&"length", scale.z)
+		"mano_hold":
+			piece.set(&"speed", float(extras.get("velocidad", piece.get(&"speed"))))
+			if destination != null:
+				# `destination` es LOCAL a la mano, igual que el `direction` de la plataforma.
+				piece.set(&"destination", piece.transform.affine_inverse() * destination)
 	for key: String in extras:
 		if key in RESERVED:
 			continue
@@ -139,47 +147,6 @@ func _destination(marker: Node3D) -> Variant:
 		if child is Node3D and str(_extras(child).get("egoist_tipo", "")) == "destino":
 			return marker.transform * (child as Node3D).position
 	return null
-
-
-## La Helping Hand hold todavia no existe como mecanica. Queda un marcador que se ve en el juego —el
-## cono verde y su destino— para leer el nivel; cuando exista la pieza, este caso pasa a `PIECES`.
-func _hand_hold(marker: Node3D, extras: Dictionary) -> void:
-	var hand := Node3D.new()
-	hand.name = marker.name
-	hand.transform = Transform3D(Basis(), marker.transform.origin)
-	hand.set_meta(&"egoist_pendiente", "Helping Hand hold: sin mecanica todavia")
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = HOLD_COLOR
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.8
-	cone.height = 1.6
-	cone.material = material
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	body.mesh = cone
-	body.rotation_degrees.x = 180.0
-	hand.add_child(body)
-	var destination: Variant = _destination(marker)
-	if destination != null:
-		var target := Marker3D.new()
-		target.name = "Destino"
-		target.position = destination - hand.position
-		target.gizmo_extents = 1.5
-		hand.add_child(target)
-		var tip := MeshInstance3D.new()
-		tip.name = "DestinoMesh"
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.4
-		sphere.height = 0.8
-		sphere.material = material
-		tip.mesh = sphere
-		target.add_child(tip)
-	_swap(marker, hand)
-	_own(hand)
-	_add_membership(hand, extras)
 
 
 ## Malla de nivel: colision estatica con la forma exacta de la malla. Si pertenece a un mundo se
@@ -199,8 +166,14 @@ func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> StaticBody3D:
 		owner_node = wrapper
 	# world_burn lleva el recorte de CameraOcclusionFade: con el material de Blender el muro tapa al
 	# jugador sin abrirse. Siempre AMBOS: el mundo lo sigue resolviendo el WorldMembership (cascara),
-	# el shader no descarta nada por su cuenta.
-	WorldBurnPaint.apply(owner_node, WorldBurnPaint.AFFILIATION_BOTH)
+	# el shader no descarta nada por su cuenta. `world_burn = false` deja el material de Blender tal
+	# cual (metal, vidrio, emision, texturas), a cambio de que la camara no lo atraviese.
+	if bool(extras.get("world_burn", true)):
+		var burn := WorldBurnPaint.apply(owner_node, WorldBurnPaint.AFFILIATION_BOTH)
+		# La trama de luz es POR OBJETO y opt-in: solo la lleva la malla con `dither = True`. El resto
+		# queda liso aunque Controls tenga el dither prendido.
+		for material in burn:
+			material.set_shader_parameter(&"dither_enabled", bool(extras.get("dither", false)))
 	var body: StaticBody3D = null
 	if bool(extras.get("colision", true)) and mesh.mesh != null:
 		body = StaticBody3D.new()
@@ -230,6 +203,19 @@ func _wall_impulse(body: StaticBody3D, extras: Dictionary) -> void:
 		surface.tuning = load(WALL_IMPULSE_TUNING) as WallImpulseTuning
 	body.add_child(surface)
 	_own(surface)
+
+
+## Luz puntual de Blender (solo llega si el `.import` del nivel tiene `punctual_lights` prendido).
+## El glTF no trae alcance: sin esto llega con 4096 m y sin sombra, y una lampara de un cuarto
+## ilumina el nivel entero a traves de paredes y techo. La energia es la potencia de Blender / 4π
+## (25 W ~ 2).
+func _light(light: Light3D, extras: Dictionary) -> void:
+	light.shadow_enabled = true
+	var reach := float(extras.get("alcance", LIGHT_RANGE))
+	if light is OmniLight3D:
+		(light as OmniLight3D).omni_range = reach
+	else:
+		(light as SpotLight3D).spot_range = reach
 
 
 func _add_membership(target: Node3D, extras: Dictionary) -> void:

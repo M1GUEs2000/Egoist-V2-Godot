@@ -73,6 +73,7 @@ El sistema está diseñado para albergar diferentes variantes según su función
 | Tipo | Emisor / Pieza | Función | Estado |
 |---|---|---|---|
 | **1. Helping Hand de Impulso / Núcleo** *(Actual)* | `GreenJumpZone` (`world/green_jump_zone.tscn`) | Brota en ambas caras (+Z y -Z). Busca al jugador a 30 m, lo jala al centro a 35 m/s y lo dispara con un **wall jump al 120%** con snap de cámara. | **Implementado (E2)** |
+| **Hold (Mano que sostiene)** | `HelpingHandHold` (`world/helping_hand_hold.tscn`) | Busca al jugador como la del pull, pero al engancharla **no lo jala**: el jugador queda **colgado como péndulo** del zarcillo y la que viaja es la mano, hasta su `destino` a `speed`. Al llegar lo suelta con el impulso del vaivén y queda meciéndose ahí; el siguiente enganche la devuelve a donde nació. **No toma el cuerpo**: un wall slide sigue siendo wall slide, llevado por la mano. | E1 (falta feel) |
 | **2. Helping Hand de Columpio / Péndulo** *(Previsto)* | Anclajes colgantes de techo | Se descuelga ante el jugador en saltos sobre abismos ciegos, permitiendo engancharse para ganar arco de péndulo como una liana viva. | Concepto H1 |
 | **3. Helping Hand de Rescate / Salvamento** *(Previsto)* | Fosas de muerte / zonas de vacío | Brota desde salientes inferiores al detectar que el jugador agota sus recursos aéreos, ofreciendo un último agarre de emergencia. | Concepto H2 |
 | **4. Helping Hand Catapulta / Reorientación** *(Previsto)* | Nodos de esquina o curvas | Atrapa la trayectoria del jugador en el aire y lo redirecciona bruscamente en 90° sin necesidad de tocar paredes. | Concepto H2 |
@@ -103,6 +104,34 @@ if camera_rig != null and direction.length_squared() > 0.0001:
     camera_rig.snap_behind(direction, 0.0, t.camera_snap_seconds)
 ```
 Esto garantiza que la cámara se alinee en el plano horizontal detrás del maniquí en la dirección de eyección, evitando desorientación espacial en secuencias aéreas de alta velocidad.
+
+---
+
+## Implementación Técnica (Hold)
+
+- `world/helping_hand_hold.gd` (`HelpingHandHold`): la mano y su zarcillo. Reusa la punta del pull
+  (`GreenJumpZoneTetherTip`) y el `VfxTether`. La búsqueda es una **esfera** de `search_radius` alrededor
+  de la mano (no el frustum de la zona verde).
+- **No es un agarre del Brazo.** `PlayerArmGrab` es autoridad total y corta el wall slide; la mano no.
+  Al engancharla queda en `Player.holder`, y el Player la llama **después de su move**
+  (`holder.constrain(self)`, junto a la correa del filo): el jugador ya corrió todo su ciclo y la mano
+  solo lo devuelve a la punta de la cuerda, deslizando contra lo que toque.
+- **Péndulo**: la cuerda mide la distancia a la que la enganchaste (`rope_min_length`–`rope_max_length`).
+  Se integra la dirección de la cuerda, como el cuelgue de `PlayerArmGrab`: la gravedad del jugador
+  tangencial (`swing_gravity_scale`), el rezago contra el viaje de la mano (`swing_inertia`) y el
+  rozamiento (`swing_damping`). Lo que traías al engancharla se vuelve vaivén. La gravedad propia del
+  jugador no se acumula mientras cuelga.
+- **Se suelta** al llegar al destino (con la velocidad del cuerpo colgado como momentum), o antes si el jugador salta, hace dash, se agarra de otra cosa, lo
+  stunean, respawnea, o la geometría lo deja a más de `break_distance` de la mano.
+- Exports propios de la pieza (no usa `GreenJumpZoneTuning`): `destination` (local), `speed`,
+  `ease_seconds`, péndulo, búsqueda (`search_radius`, `tether_max_length`, transiciones), reposo, `break_distance`,
+  `regrab_cooldown` y colores.
+- Desde Blender: `egoist_tipo = mano_hold`, hijo `destino`, `velocidad` → `speed` (ver [[Niveles]]).
+
+> [!todo] Pendiente de feel (2026-10-15)
+> Verificado en vivo con la mano instanciada a mano: enganchada de costado cae por debajo de la mano, se
+> mece de lado a lado apagándose y queda rezagada del viaje; saltar la suelta. Falta que Tutupa lo pruebe jugando, sobre todo enganchada desde un wall slide. Sin cámara propia
+> por ahora.
 
 ---
 

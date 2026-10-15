@@ -506,6 +506,7 @@ func _on_hit(hurtbox: Hurtbox, died: bool, source_hitbox: Hitbox) -> void:
 	register_weapon_hit(hurtbox, died, not is_charged_move_active(), true, source_hitbox.stun)
 	_spawn_hit_vfx(hurtbox)
 	_request_hit_slow()
+	_request_hitstop(hurtbox, _player.tuning.hitstop_hit_frames if _player != null else 0)
 	# La sacudida es feedback del golpe, igual que el VFX de impacto: va acá y no en
 	# AttackGlue.register_step_hit para que solo sacuda lo que golpea el PLAYER.
 	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
@@ -518,6 +519,13 @@ func _request_hit_slow() -> void:
 	_hit_slow_window_id = current_window_id()
 	var min_speed := tuning.hit_slow_empowered_speed if is_empowered_hit() else tuning.hit_slow_speed
 	visual_hit_slow.emit(min_speed, tuning.hit_slow_hold, tuning.hit_slow_recover)
+
+## Congela el juego unos frames al conectar con un ENEMIGO: una pared o un objeto no frenan. Los
+## frames viven en PlayerTuning y no en el arma: el hitstop es del jugador, igual para todas.
+func _request_hitstop(hurtbox: Hurtbox, frames: int) -> void:
+	if frames <= 0 or not (hurtbox.owner_node is EnemyBase):
+		return
+	GameManager.hit_stop(frames / 60.0, _player.tuning.hitstop_curve)
 
 ## El impacto del golpe, con el escalon visual del golpe potenciado encima.
 ##
@@ -625,7 +633,11 @@ func _meter_boost_action() -> PlayerMeterBoost.Action:
 ##
 ## Encara el ARCO del empujon (ver AttackGlue._push_arc_aim): queda como la puerta por la que el
 ## enemigo sale, inclinada lo que diga el angulo del push.
+##
+## Tambien pide el hitstop del push: este es el unico gancho del Player en el push, y corre una vez
+## por frame de fisica, igual que el estallido.
 func _spawn_push_vfx(hurtbox: Hurtbox, aim: Vector3) -> void:
+	_request_hitstop(hurtbox, _player.tuning.hitstop_push_frames)
 	var host := _player.get_parent()
 	VfxInjector.spawn_impact(tuning.push_vfx_scene, host if host != null else _player,
 			_push_vfx_point(hurtbox), tuning.push_vfx_scale,

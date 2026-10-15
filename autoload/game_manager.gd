@@ -27,14 +27,27 @@ var _slow_scale := 1.0
 var _slow_duration := 0.0
 var _slow_ease_out := 0.0
 
+## Hitstop en curso (Time.get_ticks_usec() de inicio; < 0 = apagado), su duracion y su curva.
+var _hitstop_started_usec := -1
+var _hitstop_duration := 0.0
+var _hitstop_curve: Curve
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # debe poder des-pausar el arbol
 	set_process(false)
 	add_child(SlowMotionFilter.new())
 	state_changed.emit(state)
 
-## Maneja la camara lenta en tiempo REAL: la escala que ella misma pone no puede frenar su reloj.
+## Maneja la camara lenta y el hitstop en tiempo REAL: la escala que ellos mismos ponen no puede
+## frenar su reloj.
 func _process(_delta: float) -> void:
+	if _is_hit_stopping():
+		_tick_hit_stop()
+	if is_slow_motion():
+		_tick_slow_world()
+	set_process(is_slow_motion() or _is_hit_stopping())
+
+func _tick_slow_world() -> void:
 	var remaining := _slow_duration - (World.real_now() - _slow_started_at)
 	if remaining <= 0.0:
 		_end_slow_world()
@@ -82,13 +95,48 @@ func is_slow_motion() -> bool:
 func slow_motion_weight() -> float:
 	if not is_slow_motion() or _slow_scale >= 1.0:
 		return 0.0
-	return clampf((1.0 - Engine.time_scale) / (1.0 - _slow_scale), 0.0, 1.0)
+	return clampf((1.0 - World.slow_scale()) / (1.0 - _slow_scale), 0.0, 1.0)
 
 func _end_slow_world() -> void:
 	_slow_started_at = -1.0
 	World.set_time_scale(1.0)
-	set_process(false)
+	set_process(_is_hit_stopping())
 	slow_motion_changed.emit(false)
+
+## Hitstop: frena el juego ENTERO, Player incluido, durante `duration` segundos reales. La velocidad
+## sigue `curve` (x = 0..1 del hitstop, y = escala de tiempo: 0 quieto, 1 normal), asi que arranca
+## frenado y vuelve a velocidad normal con la forma que diga la curva. Sin curva, quieto todo el rato.
+##
+## No pausa el arbol: los `_input` siguen llegando y el InputBuffer los guarda con el reloj del
+## Player frenado, asi que lo que se aprieta durante el hitstop sale apenas termina.
+## Un pedido que terminaria ANTES que el hitstop en curso se descarta (push sobre golpe).
+func hit_stop(duration: float, curve: Curve) -> void:
+	if duration <= 0.0 or state != State.PLAYING:
+		return
+	var now_usec := Time.get_ticks_usec()
+	if _is_hit_stopping() and duration <= _hitstop_duration - (now_usec - _hitstop_started_usec) / 1000000.0:
+		return
+	_hitstop_started_usec = now_usec
+	_hitstop_duration = duration
+	_hitstop_curve = curve
+	World.set_hitstop_scale(_hitstop_scale_at(0.0))
+	set_process(true)
+
+func _is_hit_stopping() -> bool:
+	return _hitstop_started_usec >= 0
+
+func _tick_hit_stop() -> void:
+	var t := (Time.get_ticks_usec() - _hitstop_started_usec) / 1000000.0 / _hitstop_duration
+	if t >= 1.0:
+		_hitstop_started_usec = -1
+		World.set_hitstop_scale(1.0)
+		return
+	World.set_hitstop_scale(_hitstop_scale_at(t))
+
+func _hitstop_scale_at(t: float) -> float:
+	if _hitstop_curve == null:
+		return 0.0
+	return clampf(_hitstop_curve.sample_baked(t), 0.0, 1.0)
 
 func set_state(new_state: State) -> void:
 	if state == new_state:

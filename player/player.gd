@@ -100,6 +100,9 @@ var arm_grab: PlayerArmGrab
 ## Finisher: retiene la muerte de lo que un gesto cargado/RT deja en 0 hasta que el gesto termina.
 ## Se instancia por codigo en _ready, igual que Floater/Mover/Pusher.
 var finisher: PlayerFinisher
+## La Helping Hand que te esta sosteniendo (HelpingHandHold), o null. No es un agarre: no toma el
+## cuerpo, solo te clava a su punta despues del move (ver `_physics_process`). La pone y la saca ella.
+var holder: HelpingHandHold
 @onready var _run_smoke: SmokeStylizedVFX = get_node_or_null("RunSmoke") as SmokeStylizedVFX
 @onready var _push_smoke: SmokeStylizedVFX = get_node_or_null("PushSmoke") as SmokeStylizedVFX
 ## Puffs one-shot de traversal: la pisada al correr y el polvo del aterrizaje. Opcionales igual que
@@ -580,6 +583,10 @@ func _physics_process(delta: float) -> void:
 	# La correa del Brazo frena en el piso o, tensa en el aire, te cuelga (toma el cuerpo el frame
 	# siguiente, ver PlayerArmGrab.constrain_leash).
 	arm_grab.constrain_leash()
+	# La mano que sostiene corrige DONDE quedaste, sin tocar en que estado estas: un wall slide sigue
+	# siendo wall slide, solo que llevado por ella.
+	if holder != null:
+		holder.constrain(self)
 	# Después del move: acá el estado del slide ya está resuelto para el frame, así que el encare
 	# sale del rumbo definitivo y no de uno a medio calcular.
 	_apply_state_facing()

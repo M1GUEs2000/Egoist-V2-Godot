@@ -272,3 +272,11 @@ occlusion_strength={
 "type": "float",
 "value": 0.0
 }
+world_burn_light_model={
+"type": "int",
+"value": 0.0
+}
+world_burn_light_dither={
+"type": "bool",
+"value": false
+}
