@@ -92,6 +92,8 @@ var _current_movement: AttackMovementProfile
 ## El paso que ya se pago y espera a que la cuerda llegue al enemigo (ver _tap_enemy y
 ## connect_enemy). La carga se gasta al lanzar: el golpe ya salio, aunque todavia vuele.
 var _queued_step: AttackStep
+## Enemigo GRABBED por el tiron en curso: se suelta cuando el tiron termina (ver _apply_step_movement).
+var _grabbed_enemy: EnemyBase
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -977,16 +979,12 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
 
-## El Brazo es una cuerda que TIRA: al conectar sale volando UNO de los dos cuerpos hacia el otro,
-## nunca los dos, y siempre con las mecanicas del Push (arco balistico, humo, botes, slide).
-## - El enemigo, si su poise lo deja (en el aire, stuneado, o el golpe se lo quebro): recibe
-##   `movement.enemy_push` apuntado HACIA VOS. Es el mismo `EnemyBase.push` de la Espada, solo que
-##   con la direccion dada vuelta.
-## - Vos, si el enemigo lo resiste (en el piso y con poise entero): el Pusher del Player
-##   (`movement.player_travel.pusher`) te lanza hacia el.
-## Los momentos `enemy_push_at` / `player_travel.pusher_at` se leen sobre la ventana del golpe
-## (`hit_window`), igual que en un arma sobre su swing. Mientras tanto el flote de la cuerda (ver
-## PlayerArmGrab.start_enemy_reach) te sostiene si estas en el aire.
+## El Brazo es una cuerda que TIRA DE VOS: al conectar viajas SIEMPRE hacia el enemigo, nunca al
+## reves, con el Pusher del Player (`movement.player_travel.pusher`). El arco apunta a la altura del
+## enemigo y corta en seco `pull_stop_distance` delante de el: quedas enfrente, no seguis de largo.
+## `player_travel.pusher_at` se lee sobre la ventana del golpe (`hit_window`), igual que en un arma
+## sobre su swing. Mientras tanto el flote de la cuerda (ver PlayerArmGrab.start_enemy_reach) te
+## sostiene si estas en el aire.
 func _apply_step_movement(hurtbox: Hurtbox) -> void:
 	var movement := _current_movement
 	if movement == null or hurtbox == null:
@@ -994,27 +992,38 @@ func _apply_step_movement(hurtbox: Hurtbox) -> void:
 	var enemy := hurtbox.owner_node as EnemyBase
 	if enemy == null:
 		return
-	if enemy.can_accept_vertical_control():
-		if enemy.is_ragdolling() or movement.enemy_push == null:
-			return  # un cuerpo en ragdoll no se empuja (ver EnemyBase.push), y nadie mas viaja
-		await _wait_hit_fraction(movement.enemy_push_at)
-		if is_instance_valid(enemy):
-			enemy.push(_player.global_position - enemy.global_position, movement.enemy_push,
-					_stop_short_of(_player.global_position, enemy.global_position))
-		return
 	var travel := movement.player_travel
 	if travel == null or travel.pusher == null:
 		return
 	await _wait_hit_fraction(travel.pusher_at)
-	if is_instance_valid(enemy):
-		_player.request_pusher(travel.pusher, enemy.global_position - _player.global_position,
-				_stop_short_of(enemy.global_position, _player.global_position))
+	if not is_instance_valid(enemy):
+		return
+	var to_enemy := enemy.global_position - _player.global_position
+	to_enemy.y = 0.0
+	if to_enemy.length() <= tuning.pull_stop_distance + 0.05:
+		return  # ya estas enfrente: tirar te mandaria para atras
+	if _player.pusher.is_grab_pull():
+		return  # ya hay un tiron en curso: ese manda hasta llegar
+	_player.request_pusher(travel.pusher, to_enemy,
+			_stop_short_of(enemy.global_position, _player.global_position), true)
+	if not _player.pusher.is_grab_pull():
+		return  # el pusher no arranco (sin direccion)
+	# GRABBED: el enemigo flota quieto hasta que llegas. Se suelta cuando termina el tiron (llegaste,
+	# saltaste o dasheaste); `grab_max_duration` es solo el tope de seguridad.
+	_release_grabbed_enemy()
+	if enemy.grab(tuning.grab_enemy_fall_scale, tuning.grab_max_duration):
+		_grabbed_enemy = enemy
+		if not _player.pusher.pusher_ended.is_connected(_release_grabbed_enemy):
+			_player.pusher.pusher_ended.connect(_release_grabbed_enemy)
 
-## Adonde apunta el arco del que sale volando: a la ALTURA de `destination`, `pull_stop_distance`
-## antes de llegar a el en planta (del lado de `traveler`). Asi el tiron sube si el otro esta arriba
-## y baja si esta abajo, en vez de salir siempre con el angulo fijo del push. Sirve para los dos
-## sentidos: el enemigo tirado hacia vos (EnemyBase.push) y vos hacia el (PlayerPusher), ambos con
-## `aim_at`.
+func _release_grabbed_enemy() -> void:
+	if is_instance_valid(_grabbed_enemy):
+		_grabbed_enemy.release_grab()
+	_grabbed_enemy = null
+
+## Adonde llega el jugador: a la ALTURA de `destination`, `pull_stop_distance` antes de llegar a el
+## en planta (del lado de `traveler`). Asi el tiron sube si el enemigo esta arriba y baja si esta
+## abajo, en vez de salir siempre con el angulo fijo del push.
 func _stop_short_of(destination: Vector3, traveler: Vector3) -> Vector3:
 	var back_toward_traveler := traveler - destination
 	back_toward_traveler.y = 0.0

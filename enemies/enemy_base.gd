@@ -285,6 +285,9 @@ var _push_floor_slide_active := false
 var _push_floor_slide_direction := Vector3.ZERO
 ## Sujecion de la pausa del rebote del jugador (ver `hold_in_place`).
 var _held_until := -999.0
+## GRABBED por la cuerda del Brazo mientras el jugador llega (ver `grab`).
+var _grabbed_until := -999.0
+var _grab_fall_scale := 0.0
 ## El Mover en curso lleva el humo del push detras (ver `request_mover(..., with_smoke)`).
 var _travel_smoke := false
 var _push_floor_slide_speed := 0.0
@@ -580,6 +583,12 @@ func tick_base(delta: float) -> bool:
 		_set_run_dust(false)
 		velocity = Vector3.ZERO
 		return false
+	# GRABBED por el Brazo: flota hasta que el jugador llega, sin IA ni knockback.
+	if is_grabbed():
+		_update_combat_state()
+		_set_run_dust(false)
+		_tick_grabbed(delta)
+		return false
 	# El slide de piso es la secuela del push: tiene prioridad sobre el vencimiento del stun y sobre
 	# la IA, o el enemigo se levantaria en el frame siguiente al aterrizaje sin recorrer nada.
 	if _push_floor_slide_active:
@@ -747,6 +756,36 @@ func hold_in_place(duration: float) -> void:
 ## Suelta la sujecion antes de tiempo: el rebote la suelta justo antes de empujar, o al cancelarse.
 func release_hold() -> void:
 	_held_until = -999.0
+
+## GRABBED: la cuerda del Brazo lo agarra mientras el jugador viaja hacia el (PlayerArm). Queda
+## quieto en planta y sin IA; en el aire flota con `fall_scale` de su gravedad, arrancando sin
+## velocidad vertical (deja de subir). Corta el Mover/Float vigente. Lo suelta `release_grab` al
+## terminar el tiron, o `max_duration` como tope. Muerto o en ragdoll no se agarra.
+func grab(fall_scale: float, max_duration: float) -> bool:
+	if _dead or _ragdolling or max_duration <= 0.0:
+		return false
+	cancel_vertical_control()
+	velocity = Vector3.ZERO
+	_grab_fall_scale = clampf(fall_scale, 0.0, 1.0)
+	_grabbed_until = World.now() + max_duration
+	return true
+
+func release_grab() -> void:
+	_grabbed_until = -999.0
+
+func is_grabbed() -> bool:
+	return World.now() < _grabbed_until
+
+func _tick_grabbed(delta: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if is_airborne():
+		velocity.y += _air_gravity * _grab_fall_scale * delta
+	else:
+		velocity.y = -1.0
+	move_and_slide()
+	if is_on_floor():
+		velocity.y = 0.0
 
 ## Pide un hang sobre un enemigo ya quebrado y en el aire. Un Float no puede romper poise ni crear
 ## vuelo por si mismo: el ataque debe haber aplicado stun/quiebre o iniciado un Mover aceptado.

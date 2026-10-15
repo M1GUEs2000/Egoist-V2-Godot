@@ -100,7 +100,7 @@ hijo seleccionado tambien). Las mallas `Forma_*` son compartidas: no editarlas e
 | `riel` | ArmRailGrab | Arco + bola en la entrada (nodos `Egoist_Riel`) | Radio = escala X (uniforme) · `giro` 90 o 180 · `espejo` |
 | `plataforma` | Platform | Caja gris centrada (`Forma_Plataforma`) | Tamaño = escala (3 ejes) · `mover`, `girar`, `caer`, `tiempo_viaje`, `tiempo_giro` |
 | `zona_verde` | GreenJumpZone ([[Helping Hand]] pull) | Caja verde que nace en el origen (`Forma_ZonaVerde`) | Ancho = escala X · largo = escala Y · alto = escala Z |
-| `mano_hold` | HelpingHandHold ([[Helping Hand]] hold) | Cono verde (`Forma_ManoHold`) | Hijo `destino` · `velocidad` (m/s) |
+| `mano_hold` | HelpingHandHold ([[Helping Hand]] hold) | Cono verde (`Forma_ManoHold`) | Hijo `destino` (opcional: prende el viaje) · `velocidad` (m/s) |
 | `destino` | — (lo lee su padre) | Empty flecha, **hijo** de la pieza | A donde va la pieza |
 
 - **Esquinas = `riel` de 90.** El prisma (ArmCurvePrism) ya no se usa en niveles.

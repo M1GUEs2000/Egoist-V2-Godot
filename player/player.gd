@@ -320,7 +320,7 @@ func return_to_spawn() -> void:
 	landing_roll.cancel()
 	enemy_bounce.cancel()
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
-	pusher.cancel()
+	pusher.release()
 	floater.cancel_float()
 	arm_grab.release()
 	_cancel_jump_impulse()
@@ -659,7 +659,7 @@ func _fire_roll_released_jump() -> void:
 	if not landing_roll.take_released_jump():
 		return
 	_dodge_queued = false
-	pusher.cancel()
+	pusher.release()
 	_cancel_jump_charge()
 	wall_slide.launch_from_support(landing_roll.released_jump_direction(),
 			locomotion.camera_relative(locomotion.read_move_input()),
@@ -728,7 +728,7 @@ func _cancel_jump_charge() -> void:
 ## robarle el turno al wall jump ni al rebote, que hoy ganan cuando no hay piso.
 func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 	_dodge_queued = false  # saltar descarta un dodge bufferizado pendiente
-	pusher.cancel()
+	pusher.release()
 	# (swing release / begin — batch 6)
 	if from_ground or World.on_solid_floor(self):
 		# Saltar desde un floor slide conserva jump_momentum_keep del slide como momentum aereo.
@@ -777,7 +777,7 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 ## salto que CORTA un recorrido en curso, donde la direccion la eligio el recorrido y no el input.
 func jump_from_support(hold_ratio := 1.0, forced_direction := Vector3.ZERO) -> void:
 	_dodge_queued = false
-	pusher.cancel()
+	pusher.release()
 	_cancel_jump_charge()
 	var direction := forced_direction if forced_direction.length_squared() > 0.0001 			else _jump_direction_from_input()
 	_start_jump_impulse(direction, hold_ratio, true)
@@ -1023,7 +1023,7 @@ func _on_dodge() -> void:
 	_dodge_queued = false
 	combat.cancel_attack_routines()
 	mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
-	pusher.cancel()
+	pusher.release()
 	dash.dodge()
 
 # ---- API pública (armas, pickups, combate, traversal) ----
@@ -1098,6 +1098,8 @@ func try_apply_stun(duration: float, poise_damage: float, mode := PlayerStun.Mod
 func apply_stun(duration: float = -1.0, mode := PlayerStun.Mode.STILL,
 		push_direction := Vector3.ZERO, horizontal_speed := 0.0, vertical_speed := 0.0,
 		feedback_color := Color.TRANSPARENT) -> void:
+	if pusher.is_grab_pull():
+		return  # el tiron GRABBED del Brazo solo lo cortan el salto y el dash
 	var stun_duration := tuning.default_stun_duration if duration < 0.0 else duration
 	_stun_feedback_color = feedback_color if feedback_color.a > 0.0 else tuning.stun_color
 	_dodge_queued = false
@@ -1158,7 +1160,7 @@ func request_float(duration: float, fall_scale: float) -> void:
 ## Ejecuta un recorrido vertical ya decidido por un ataque. El Player solo prepara su estado fisico
 ## y entrega el perfil al Mover: distancia, velocidad, contactos y Float final viven en el arma.
 func request_mover(settings: MoverSettings) -> void:
-	if settings == null:
+	if settings == null or pusher.is_grab_pull():
 		return
 	_dodge_queued = false
 	# Los slides los corta el Mover que TOMA el cuerpo (mode TOTAL ejecuta su propio move_and_slide,
@@ -1214,8 +1216,11 @@ func push(direction: Vector3, settings: PushSettings) -> void:
 
 ## Pide un arco cinematico para el Player. Solo lo llama WeaponBase al resolver el Pusher que
 ## vive dentro del MoverSettings del ataque.
-func request_pusher(settings: PushSettings, direction: Vector3, aim_at := Vector3.INF) -> void:
-	if settings == null:
+## `grab`: el tiron GRABBED del Brazo (ver PlayerPusher.start_pusher). Mientras dura, ningun otro
+## pusher, Mover, bump, force_dash ni stun lo pisa: solo el salto y el dash lo sueltan.
+func request_pusher(settings: PushSettings, direction: Vector3, aim_at := Vector3.INF,
+		grab := false) -> void:
+	if settings == null or pusher.is_grab_pull():
 		return
 	_dodge_queued = false
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
@@ -1229,7 +1234,7 @@ func request_pusher(settings: PushSettings, direction: Vector3, aim_at := Vector
 	_cancel_jump_impulse()
 	air_state = AirState.AIRBORNE
 	vertical_velocity = 0.0
-	pusher.start_pusher(settings, direction, aim_at)
+	pusher.start_pusher(settings, direction, aim_at, grab)
 
 func attack_step(duration: float) -> void:
 	locomotion.attack_step(duration)
@@ -1318,6 +1323,8 @@ func _cancel_launch_arc() -> void:
 	_launch_lock_until = -999.0
 
 func bump(dir: Vector3, h_speed: float, v_speed: float) -> void:
+	if pusher.is_grab_pull():
+		return
 	_dodge_queued = false
 	wall_slide.cancel()
 	floor_slide.cancel()
@@ -1341,6 +1348,8 @@ func bump(dir: Vector3, h_speed: float, v_speed: float) -> void:
 
 func force_dash(dir: Vector3, distance: float, duration: float, boost_bump_momentum := false,
 		deals_damage := false) -> void:
+	if pusher.is_grab_pull():
+		return
 	_dodge_queued = false
 	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 	pusher.cancel()

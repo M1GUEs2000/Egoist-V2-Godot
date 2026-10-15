@@ -4,13 +4,20 @@
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_hand"]
 top_radius = 0.0
-bottom_radius = 0.5
-height = 1.0
+bottom_radius = 0.35
+height = 0.7
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hand"]
+albedo_color = Color(0.45, 0.6, 0.06, 1)
+emission_enabled = true
+emission = Color(0.5764706, 0.75686276, 0.078431375, 1)
+emission_energy_multiplier = 1.2
 
 [node name="HelpingHandHold" type="Node3D"]
 script = ExtResource("1_hold")
 
 [node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0.5, 0)
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0.1, 0)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_hand")
+surface_material_override/0 = SubResource("StandardMaterial3D_hand")

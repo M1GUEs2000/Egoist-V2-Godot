@@ -20,6 +20,7 @@
 [ext_resource type="Resource" uid="uid://dr1f5pcud0d3u" path="res://data/parry_tuning.tres" id="31_ox2xv"]
 [ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="41_l0q2y"]
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="42_p1p6l"]
+[ext_resource type="PackedScene" path="res://world/helping_hand_hold.tscn" id="46_ox2xv"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -290,3 +291,12 @@ height = 15.0
 
 [node name="PuenteV6" parent="." unique_id=1047457721 instance=ExtResource("puente_v6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 0)
+
+[node name="HelpingHandHold" parent="." unique_id=851550986 instance=ExtResource("46_ox2xv")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -13.226987, 14.514822, 31.03543)
+start_far_width = 20.0
+start_far_depth = 17.1
+end_far_width = 20.0
+end_far_depth = 17.1
+swing_speed_min = 15.0
+destination = Vector3(0, 0, -12)

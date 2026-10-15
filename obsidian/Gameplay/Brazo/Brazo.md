@@ -186,9 +186,9 @@ Diseño nuevo (2026-08-04): el Brazo va a tener tres variantes de golpe, cada un
   (dentro de la caja `ledge_lock_box_*` plantada delante del jugador, o en el volumen mas abierto de
   la pared si venis deslizando). En bordes el marcador es un circulo fucsia; los otros casos
   conservan `ArmMarker`.
-- El golpe a un enemigo viaja por la cuerda (ya no se teletransporta) y al conectar TIRA con las
-  mecanicas del Push: el enemigo vuela hacia vos si su poise lo deja, o vos hacia el si lo
-  resiste. Lanzarla en el aire te deja flotando 0.2 s al 20% de gravedad. Ver
+- El golpe a un enemigo viaja por la cuerda (ya no se teletransporta) y al conectar te TIRA a vos
+  hacia el (siempre vos, nunca el enemigo hacia vos) y te deja frenado enfrente, a 1.5 m.
+  Lanzarla en el aire te deja flotando 0.2 s al 20% de gravedad. Ver
   [[brazo-combate|Brazo Combate]].
 - Solo esta implementado el **brazo normal** (tap por tap). **Brazo burst** y **brazo fuerte**
   (launcher) estan pendientes de especificar — ver mas abajo.

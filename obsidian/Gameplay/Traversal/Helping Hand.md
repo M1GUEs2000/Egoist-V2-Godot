@@ -73,7 +73,7 @@ El sistema está diseñado para albergar diferentes variantes según su función
 | Tipo | Emisor / Pieza | Función | Estado |
 |---|---|---|---|
 | **1. Helping Hand de Impulso / Núcleo** *(Actual)* | `GreenJumpZone` (`world/green_jump_zone.tscn`) | Brota en ambas caras (+Z y -Z). Busca al jugador a 30 m, lo jala al centro a 35 m/s y lo dispara con un **wall jump al 120%** con snap de cámara. | **Implementado (E2)** |
-| **Hold (Mano que sostiene)** | `HelpingHandHold` (`world/helping_hand_hold.tscn`) | Busca al jugador como la del pull, pero al engancharla **no lo jala**: el jugador queda **colgado como péndulo** del zarcillo y la que viaja es la mano, hasta su `destino` a `speed`. Al llegar lo suelta con el impulso del vaivén y queda meciéndose ahí; el siguiente enganche la devuelve a donde nació. **No toma el cuerpo**: un wall slide sigue siendo wall slide, llevado por la mano. | E1 (falta feel) |
+| **Hold (Mano que lleva)** | `HelpingHandHold` (`world/helping_hand_hold.tscn`) | Es el pull sin el área: busca igual (mismo tuning), con un solo frustum hacia abajo **partido en dos mitades**. Al engancharla **no te jala**: es un organismo que **siempre te columpia de donde te agarraste al lado espejo**, por debajo de la mano; de qué mitad entraste dice a qué lado vas. Agarrarte cerca del medio es un arco corto, desde el borde uno largo; solo cambia la rapidez. Al final te suelta por la tangente. Opcional (`travel_enabled`): la mano además viaja a su `destino`. **No toma el cuerpo**: un wall slide sigue siendo wall slide. | E1 (falta feel) |
 | **2. Helping Hand de Columpio / Péndulo** *(Previsto)* | Anclajes colgantes de techo | Se descuelga ante el jugador en saltos sobre abismos ciegos, permitiendo engancharse para ganar arco de péndulo como una liana viva. | Concepto H1 |
 | **3. Helping Hand de Rescate / Salvamento** *(Previsto)* | Fosas de muerte / zonas de vacío | Brota desde salientes inferiores al detectar que el jugador agota sus recursos aéreos, ofreciendo un último agarre de emergencia. | Concepto H2 |
 | **4. Helping Hand Catapulta / Reorientación** *(Previsto)* | Nodos de esquina o curvas | Atrapa la trayectoria del jugador en el aire y lo redirecciona bruscamente en 90° sin necesidad de tocar paredes. | Concepto H2 |
@@ -109,29 +109,43 @@ Esto garantiza que la cámara se alinee en el plano horizontal detrás del maniq
 
 ## Implementación Técnica (Hold)
 
-- `world/helping_hand_hold.gd` (`HelpingHandHold`): la mano y su zarcillo. Reusa la punta del pull
-  (`GreenJumpZoneTetherTip`) y el `VfxTether`. La búsqueda es una **esfera** de `search_radius` alrededor
-  de la mano (no el frustum de la zona verde).
+- `world/helping_hand_hold.gd` (`HelpingHandHold extends GreenJumpZone`): es **la misma pieza que el
+  pull** —mismo `GreenJumpZoneTuning`, mismo frustum de búsqueda, mismo zarcillo en reposo, mismas
+  transiciones y la misma punta `GreenJumpZoneTetherTip`— pero con **un solo frustum mirando hacia
+  abajo** (la mano cuelga y te busca debajo) y **sin el área**. La zona arma toda su búsqueda sobre un
+  marco local (`_search_frame`, identidad en la zona) y `_is_bidirectional`; la hold gira ese marco
+  para que la cara frontal apunte a −Y y fuerza un solo lado. Sin el área:
+  su escena no trae la caja verde (colisión, volumen ni flecha), así que no hay wall jump por entrar.
+  Solo cambia lo que pasa al engancharla: `on_tether_tip_interacted` arma el columpio en vez de arrancar
+  el arrastre al centro. El pivote es el origen de la cara de la mano.
+- **El frustum partido**: las dos mitades se cortan sobre el eje X local de la mano (hitboxes propias en
+  `_update_search_hitboxes` y la línea del corte en el debug). El final es el espejo del inicio sobre ese
+  plano (`_mirror`).
 - **No es un agarre del Brazo.** `PlayerArmGrab` es autoridad total y corta el wall slide; la mano no.
   Al engancharla queda en `Player.holder`, y el Player la llama **después de su move**
   (`holder.constrain(self)`, junto a la correa del filo): el jugador ya corrió todo su ciclo y la mano
   solo lo devuelve a la punta de la cuerda, deslizando contra lo que toque.
-- **Péndulo**: la cuerda mide la distancia a la que la enganchaste (`rope_min_length`–`rope_max_length`).
-  Se integra la dirección de la cuerda, como el cuelgue de `PlayerArmGrab`: la gravedad del jugador
-  tangencial (`swing_gravity_scale`), el rezago contra el viaje de la mano (`swing_inertia`) y el
-  rozamiento (`swing_damping`). Lo que traías al engancharla se vuelve vaivén. La gravedad propia del
-  jugador no se acumula mientras cuelga.
-- **Se suelta** al llegar al destino (con la velocidad del cuerpo colgado como momentum), o antes si el jugador salta, hace dash, se agarra de otra cosa, lo
-  stunean, respawnea, o la geometría lo deja a más de `break_distance` de la mano.
-- Exports propios de la pieza (no usa `GreenJumpZoneTuning`): `destination` (local), `speed`,
-  `ease_seconds`, péndulo, búsqueda (`search_radius`, `tether_max_length`, transiciones), reposo, `break_distance`,
-  `regrab_cooldown` y colores.
-- Desde Blender: `egoist_tipo = mano_hold`, hijo `destino`, `velocidad` → `speed` (ver [[Niveles]]).
+- **El columpio no es física: es un recorrido.** La mano SIEMPRE te lleva del inicio al final por el arco
+  más corto (por debajo), a la distancia exacta a la que te agarraste. La rapidez a lo largo del arco sale
+  de la tuya al engancharte, mapeada como el riel: `entry_speed_min`–`entry_speed_max` →
+  `swing_speed_min`–`swing_speed_max`. Al llegar te suelta por la tangente (`exit_speed_scale`).
+- **La bola y el Brazo**: la mano sostiene la bola (la punta del zarcillo) y de la bola a ti va la cuerda
+  del Brazo — `PlayerArmGrab._update_tether` la dibuja mientras haya `Player.holder`. Mano, bola y
+  jugador van en línea. La punta que te busca se frena `arm_min_length` antes de llegarte, así siempre
+  se ve el brazo agarrado de la bola.
+- **Se suelta** al llegar al final, o antes si el jugador salta (se lleva la rapidez del columpio, salvo en
+  wall slide, donde el salto es el rebote), hace dash, se agarra de otra cosa, lo stunean, respawnea, o
+  la geometría lo deja a más de `break_distance` del arco. Al soltar vuelve a buscar tras el
+  `trigger_cooldown` del tuning, como el pull.
+- **Viaje** (`travel_enabled`, apagado por defecto): la mano viaja a `destination` a `speed` mientras te
+  columpia, y termina su recorrido aunque ya te haya soltado; el siguiente enganche la devuelve.
+- Desde Blender: `egoist_tipo = mano_hold`, `velocidad` → `speed`; el hijo `destino` prende el viaje.
 
 > [!todo] Pendiente de feel (2026-10-15)
-> Verificado en vivo con la mano instanciada a mano: enganchada de costado cae por debajo de la mano, se
-> mece de lado a lado apagándose y queda rezagada del viaje; saltar la suelta. Falta que Tutupa lo pruebe jugando, sobre todo enganchada desde un wall slide. Sin cámara propia
-> por ahora.
+> Verificado en vivo (2026-10-15): enganchada desde la mitad izquierda pasa por debajo y llega al espejo
+> derecho con la cuerda fija, y te suelta por la tangente hacia arriba; desde la mitad derecha el arco
+> es más corto y va a la izquierda. La cuerda del Brazo se dibuja de la bola al muñón. Falta que Tutupa
+> lo pruebe jugando, sobre todo enganchada desde un wall slide. Sin cámara propia por ahora.
 
 ---
 

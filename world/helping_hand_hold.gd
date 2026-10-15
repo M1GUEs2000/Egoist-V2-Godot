@@ -1,176 +1,419 @@
 @tool
 class_name HelpingHandHold extends Node3D
-## Helping Hand HOLD (ver obsidian/Gameplay/Traversal/Helping Hand.md): la mano que te SOSTIENE.
+## Helping Hand HOLD (ver obsidian/Gameplay/Traversal/Helping Hand.md): la mano que te LLEVA.
 ##
-## Busca al jugador igual que la del pull (zarcillo en reposo que se estira hacia el cuando entra en
-## alcance), pero al engancharla con L1 no te jala: quedas COLGADO del zarcillo, como un pendulo, y
-## la que viaja es la MANO, desde su eje hasta `destination` a `speed`. El largo de la cuerda es la
-## distancia a la que la enganchaste; la gravedad te mece y el viaje te deja rezagado, inclinado en
-## contra del movimiento. Al llegar te suelta con el impulso que traias y se queda ahi meciendose; el
-## siguiente enganche la lleva de vuelta a donde nacio.
+## Se parece a la del pull (GreenJumpZone) —te busca con un zarcillo y te enganchas de la punta con
+## L1— pero no comparte nada con ella: su busqueda, su zarcillo y su tuning son suyos.
+##
+## LAS DOS AREAS cuelgan debajo de la mano, partidas por su plano YZ local: el **inicio** hacia -X y
+## el **final** hacia +X. Cada una es su propio tronco de piramide (largo hacia abajo, ancho desde el
+## corte del medio hacia su lado, grosor sobre Z) y se edita por separado.
+##
+## EL RECORRIDO empieza donde te agarraste y termina donde termina la hitbox del final: la mano te
+## gira alrededor de su eje Z local, a la distancia a la que te agarraste, por debajo de ella, hasta
+## que el arco sale del area final. Agarrarte cerca del medio es un recorrido largo y desde el borde
+## del inicio uno mas largo todavia; la mano es un organismo y SIEMPRE te lleva hasta el final, lo
+## unico que cambia es la RAPIDEZ, que sale de la tuya al engancharte (`entry_speed_*` ->
+## `swing_speed_*`, como el riel). Al llegar te suelta por la tangente. Con `bidirectional`, el final
+## tambien te busca y te lleva al borde del inicio.
+##
+## Te quedas a la distancia a la que te agarraste: la mano sostiene la BOLA (la punta del zarcillo) y
+## de la bola al jugador va la cuerda del Brazo (ver PlayerArmGrab._update_tether), asi se lee que el
+## que esta agarrado es tu brazo. Mano, bola y jugador van siempre en linea.
+##
+## Ademas, con `travel_enabled`, la mano viaja hasta `destination` mientras te lleva.
 ##
 ## NO toma el cuerpo. El agarre del Brazo (PlayerArmGrab) es autoridad total y corta el wall slide;
-## esta mano no: el jugador sigue siendo dueño de su ciclo fisico —wall slide, animacion, estados— y
-## la mano solo lo devuelve a la punta de su cuerda despues del move (ver `constrain`, que llama
-## Player). Por eso un wall slide no se corta: sigue deslizando, pero colgado y llevado por la mano.
+## esta mano no: el jugador sigue siendo dueño de su ciclo fisico y la mano solo lo pone sobre el
+## arco despues del move (ver `constrain`, que llama Player). Un wall slide sigue siendo wall slide.
 ##
-## Se suelta sola al llegar, y antes si el jugador salta, hace dash, se agarra de otra cosa, lo
-## stunean, respawnea o la geometria lo deja demasiado lejos de la mano.
+## Se suelta sola al llegar al final, y antes si el jugador salta (llevandose la rapidez del recorrido),
+## hace dash, se agarra de otra cosa, lo stunean, respawnea o la geometria lo frena lejos del arco.
 
 const TetherTipScript := preload("res://world/green_jump_zone_tether_tip.gd")
-## Techo de la velocidad del vaiven (unidades de direccion por segundo): red de seguridad, no feel.
-const MAX_SWING_SPEED := 12.0
 
-## Hacia donde viaja la mano al sostenerte, en coordenadas LOCALES (lo pone el import desde el Empty
-## `destino`).
+enum HoldArea { NONE, START, END }
+
+@export_group("Area inicio")
+## Cuanto baja el area desde la mano, en metros.
+@export_range(0.5, 60.0, 0.5, "suffix:m") var start_length := 15.0:
+	set(value):
+		start_length = value
+		_refresh_debug()
+## Cuanto se abre hacia su lado (-X) desde el corte del medio: junto a la mano y abajo del todo.
+@export_range(0.0, 60.0, 0.25, "suffix:m") var start_near_width := 1.5:
+	set(value):
+		start_near_width = value
+		_refresh_debug()
+@export_range(0.0, 60.0, 0.25, "suffix:m") var start_far_width := 10.0:
+	set(value):
+		start_far_width = value
+		_refresh_debug()
+## Grosor total sobre Z: junto a la mano y abajo del todo.
+@export_range(0.1, 60.0, 0.25, "suffix:m") var start_near_depth := 3.0:
+	set(value):
+		start_near_depth = value
+		_refresh_debug()
+@export_range(0.1, 60.0, 0.25, "suffix:m") var start_far_depth := 10.0:
+	set(value):
+		start_far_depth = value
+		_refresh_debug()
+
+@export_group("Area final")
+## Cuanto baja el area desde la mano, en metros. El recorrido termina donde el arco sale de aca.
+@export_range(0.5, 60.0, 0.5, "suffix:m") var end_length := 15.0:
+	set(value):
+		end_length = value
+		_refresh_debug()
+## Cuanto se abre hacia su lado (+X) desde el corte del medio: junto a la mano y abajo del todo.
+@export_range(0.0, 60.0, 0.25, "suffix:m") var end_near_width := 1.5:
+	set(value):
+		end_near_width = value
+		_refresh_debug()
+@export_range(0.0, 60.0, 0.25, "suffix:m") var end_far_width := 10.0:
+	set(value):
+		end_far_width = value
+		_refresh_debug()
+## Grosor total sobre Z: junto a la mano y abajo del todo.
+@export_range(0.1, 60.0, 0.25, "suffix:m") var end_near_depth := 3.0:
+	set(value):
+		end_near_depth = value
+		_refresh_debug()
+@export_range(0.1, 60.0, 0.25, "suffix:m") var end_far_depth := 10.0:
+	set(value):
+		end_far_depth = value
+		_refresh_debug()
+## Si el final tambien te busca, y desde ahi te lleva hasta el borde del inicio.
+@export var bidirectional := true
+
+@export_group("Columpio")
+## Rapidez del jugador al engancharse que cuenta como minima y como maxima, en m/s.
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var entry_speed_min := 3.0
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var entry_speed_max := 25.0
+## Rapidez del recorrido a lo largo del arco: la minima con la rapidez de entrada minima (o menos) y
+## la maxima con la maxima (o mas).
+@export_range(0.5, 60.0, 0.5, "suffix:m/s") var swing_speed_min := 10.0
+@export_range(0.5, 60.0, 0.5, "suffix:m/s") var swing_speed_max := 22.0
+## Cuanto de la rapidez del recorrido te llevas al soltarte en el final, por la tangente.
+@export_range(0.0, 3.0, 0.05) var exit_speed_scale := 1.0
+## Largo minimo de la cuerda del Brazo, de la bola a ti. La punta que te busca se frena a esta
+## distancia, asi siempre se ve el brazo agarrado de la bola y no la mano pegada al cuerpo.
+@export_range(0.0, 10.0, 0.1, "suffix:m") var arm_min_length := 2.0
+## Si la geometria frena al jugador y queda esta distancia mas lejos del arco, se suelta: arrastrarlo
+## contra una pared no lleva a ningun lado.
+@export_range(0.5, 10.0, 0.5, "suffix:m") var break_distance := 3.0
+## Tras soltarte, cuanto tarda en volver a buscar.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var cooldown := 0.3
+
+@export_group("Zarcillo")
+## Hasta donde llega la punta que te busca.
+@export_range(1.0, 60.0, 0.5, "suffix:m") var tether_max_length := 15.0
+## Largo del zarcillo en reposo, y cuanto y que tan rapido se mece.
+@export_range(0.5, 15.0, 0.5, "suffix:m") var idle_length := 2.5
+@export_range(0.0, 3.0, 0.1, "suffix:m") var idle_wander_amplitude := 1.0
+@export_range(0.1, 5.0, 0.1) var idle_wander_speed := 1.6
+## Lo que tarda en ir del reposo a buscarte, y en volver.
+@export_range(0.05, 1.0, 0.05, "suffix:s") var seek_time := 0.2
+@export_range(0.05, 1.0, 0.05, "suffix:s") var return_time := 0.35
+## Si el zarcillo se corta contra la geometria, y a cuanto de ella queda la punta.
+@export var blocked_by_walls := true
+@export_range(0.01, 0.5, 0.01, "suffix:m") var wall_margin := 0.1
+@export var color := Color(0.75686276, 0.99607843, 0.101960786)
+@export var emission := Color(0.5764706, 0.75686276, 0.078431375)
+@export_range(0.02, 0.5, 0.01, "suffix:m") var tether_width := 0.15
+@export_range(4, 32, 2) var tether_segments := 14
+@export_range(0.5, 5.0, 0.1) var tether_brightness := 2.0
+@export_range(0.0, 1.0, 0.05) var tether_wave_amplitude := 0.15
+
+@export_group("Viaje")
+## Si la mano ademas viaja hasta `destination` mientras te lleva. El import lo prende solo si el
+## marcador de Blender tiene un hijo `destino`.
+@export var travel_enabled := false
+## Hacia donde viaja la mano, en coordenadas LOCALES (lo pone el import desde el Empty `destino`).
 @export var destination := Vector3(0.0, 0.0, -8.0)
 ## Rapidez del viaje de la mano, en m/s (Custom Property `velocidad` en Blender).
 @export_range(0.5, 60.0, 0.5, "suffix:m/s") var speed := 8.0
 ## Tramo de arranque y de frenada del viaje, en segundos: sin esto la mano pega el tiron de golpe.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var ease_seconds := 0.3
 
-@export_group("Busqueda")
-## Distancia desde la mano a la que detecta al jugador y empieza a estirarse hacia el.
-@export_range(1.0, 60.0, 0.5, "suffix:m") var search_radius := 15.0
-## Largo maximo del zarcillo hacia el jugador.
-@export_range(1.0, 30.0, 0.5, "suffix:m") var tether_max_length := 10.0
-## Cuanto tarda en pasar del reposo a apuntarle al jugador, y en volver.
-@export_range(0.05, 2.0, 0.05, "suffix:s") var seek_transition_time := 0.2
-@export_range(0.05, 2.0, 0.05, "suffix:s") var return_transition_time := 0.35
-## Margen que deja el zarcillo contra una pared que lo corta.
-@export_range(0.0, 1.0, 0.05, "suffix:m") var tether_wall_margin := 0.2
+@export_group("Debug")
+## Dibuja las dos areas: el inicio en verde y el final en amarillo.
+@export var show_areas_in_editor := true:
+	set(value):
+		show_areas_in_editor = value
+		_refresh_debug()
+@export var show_areas_in_game := true
 
-@export_group("Reposo")
-## Largo del zarcillo en reposo, y como se mece (velocidad angular y amplitud).
-@export_range(0.5, 10.0, 0.1, "suffix:m") var idle_tether_length := 3.0
-@export_range(0.1, 6.0, 0.1) var idle_wander_speed := 1.6
-@export_range(0.0, 4.0, 0.1, "suffix:m") var idle_wander_amplitude := 1.2
+const START_DEBUG_COLOR := Color(0.45, 1.0, 0.2, 0.6)
+const END_DEBUG_COLOR := Color(1.0, 0.8, 0.15, 0.6)
 
-@export_group("Pendulo")
-## Cuanto de la gravedad del jugador mece el pendulo. 1 = la de siempre; mas, se mece mas rapido.
-@export_range(0.0, 3.0, 0.05) var swing_gravity_scale := 1.0
-## Cuanto se rezaga el cuerpo mientras la mano viaja: inclina la cuerda en contra del viaje. 0 = cuelga
-## a plomo aunque la mano corra. Es feel, no fisica (igual que el cuelgue de PlayerArmGrab).
-@export_range(0.0, 3.0, 0.05) var swing_inertia := 1.0
-## Cuanto se apaga el vaiven. 0 = se mece para siempre.
-@export_range(0.0, 6.0, 0.05) var swing_damping := 0.6
-## Topes del largo de la cuerda: se toma la distancia al engancharla, recortada a esto.
-@export_range(0.5, 10.0, 0.1, "suffix:m") var rope_min_length := 2.0
-@export_range(0.5, 30.0, 0.5, "suffix:m") var rope_max_length := 10.0
-
-@export_group("Sostener")
-## Si la geometria frena al jugador y queda esta distancia mas lejos de lo que lo sostiene la mano,
-## se suelta: arrastrarlo contra una pared no lleva a ningun lado.
-@export_range(0.5, 10.0, 0.5, "suffix:m") var break_distance := 3.0
-## Segundos sin poder volver a engancharla despues de que suelta.
-@export_range(0.0, 3.0, 0.05, "suffix:s") var regrab_cooldown := 0.5
-
-@export_group("Presentacion")
-@export var color := Color(0.35, 1.0, 0.45)
-@export var emission := Color(0.2, 0.85, 0.3)
-@export_range(0.02, 0.5, 0.01, "suffix:m") var tether_width := 0.12
-
-## Donde nacio la mano (global) y hacia donde viaja ahora. Los dos extremos del recorrido se fijan al
-## arrancar el juego: la mano se mueve, su punto de partida no.
+## Donde nacio la mano (global) y hacia donde viaja. Se fijan al arrancar: la mano se mueve, sus dos
+## extremos no.
 var _home := Vector3.ZERO
 var _away := Vector3.ZERO
 var _at_away := false
+var _travelling := false
 var _travel_from := Vector3.ZERO
 var _travel_to := Vector3.ZERO
 var _travel_length := 0.0
 var _travelled := 0.0
 
-var _held: Player
-## El pendulo: largo de la cuerda, su direccion actual (de la mano al cuerpo) y la velocidad de esa
-## direccion. Se integra la DIRECCION, asi la cuerda nunca se estira (igual que PlayerArmGrab).
-var _rope_length := 1.0
-var _swing_dir := Vector3.DOWN
-var _swing_velocity := Vector3.ZERO
-var _pivot_previous := Vector3.ZERO
-## Velocidad real del cuerpo colgado: es la que se lleva al soltarse en el destino.
-var _body_velocity := Vector3.ZERO
-var _seek_weight := 0.0
-var _cooldown_until := -999.0
-
 var _tip: ArmInteractable
 var _tether: VfxTether
-@onready var _body: MeshInstance3D = get_node_or_null(^"Body")
+var _debug_mesh: MeshInstance3D
+var _seek_weight := 0.0
+var _last_release_time := -999.0
+
+var _held: Player
+## El arco, en el marco local de la mano: gira alrededor de Z, de `_angle_start` a `_angle_end`
+## (0 = justo debajo, positivo hacia el final), a `_radius` del eje y con el Z fijo en `_offset_z`.
+## `_swung` son los metros ya recorridos de `_arc_length`.
+var _radius := 1.0
+var _offset_z := 0.0
+var _angle_start := 0.0
+var _angle_end := 0.0
+var _angle := 0.0
+var _arc_length := 0.0
+var _swung := 0.0
+var _swing_speed := 0.0
+var _ball_distance := 0.0
+var _swing_dir := Vector3.DOWN
+## Velocidad real del cuerpo colgado: es la que se lleva al soltarse si no hay tangente.
+var _body_velocity := Vector3.ZERO
 
 
 func _ready() -> void:
+	_refresh_debug()
 	if Engine.is_editor_hint():
 		return
 	_home = global_position
 	_away = global_transform * destination
-	_tip = TetherTipScript.new() as ArmInteractable
-	_tip.name = "TetherTip"
-	_tip.set("zone", self)
-	add_child(_tip)
-	_tip.top_level = true
-	_tether = VfxTether.new()
-	_tether.name = "Tether"
-	add_child(_tether)
-	var look := TraversalBlockTuning.new()
-	look.tether_width = tether_width
-	look.tether_fade_at_block = 0.05
-	look.tether_fade_at_player = 0.05
-	_tether.configure(look)
-	_tether.set_colors(color, emission)
-	_paint_body()
+	_ensure_tether_nodes()
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	if _held != null:
+	if _travelling:
 		_advance_travel(delta)
+	if _held != null:
+		# Con dash, agarre o Mover el Player corta su frame antes del move y no llama a `constrain`: se
+		# mira aca tambien, o al terminar el dash lo volveria a poner en el arco.
+		if _wants_release(_held):
+			release(_jumped_free(_held))
 		return
-	_update_idle_tether(delta)
+	_update_search(delta)
 
 
-## True mientras sostiene a alguien. Lo lee la punta para no ofrecerse dos veces.
+## True mientras lleva a alguien. Lo lee la punta para no ofrecerse dos veces.
 func is_pulling_player() -> bool:
 	return _held != null
 
 
-## La punta del zarcillo fue enganchada con L1 (ver GreenJumpZoneTetherTip.interact).
-func on_tether_tip_interacted(player: Node3D, _tip_source: Node3D = null) -> void:
+## De donde brota el zarcillo y alrededor de que gira el recorrido.
+func pivot_position() -> Vector3:
+	return global_position
+
+
+## Donde la mano sostiene la bola. De ahi al jugador va la cuerda del Brazo.
+func ball_position() -> Vector3:
+	return pivot_position() + _swing_dir * _ball_distance
+
+
+## En que area esta un punto global: el inicio, el final (solo si es `bidirectional`) o ninguna.
+func area_at(world_point: Vector3) -> HoldArea:
+	var local := global_transform.affine_inverse() * world_point
+	if _inside(HoldArea.START, local, true):
+		return HoldArea.START
+	if bidirectional and _inside(HoldArea.END, local, true):
+		return HoldArea.END
+	return HoldArea.NONE
+
+
+# --- Busqueda -------------------------------------------------------------------------------------
+
+func _update_search(delta: float) -> void:
+	_ensure_tether_nodes()
+	var player := get_tree().get_first_node_in_group("player") as Player
+	var seeking := false
+	if player != null and World.real_now() >= _last_release_time + cooldown:
+		seeking = area_at(player.global_position + Vector3.UP) != HoldArea.NONE
+	var rate := delta / maxf(0.01, seek_time if seeking else return_time)
+	_seek_weight = move_toward(_seek_weight, 1.0 if seeking else 0.0, rate)
+	var pivot := pivot_position()
+	var tip := _idle_tip_position(pivot)
+	if _seek_weight > 0.001 and player != null:
+		tip = tip.lerp(_seek_tip_position(pivot, player), smoothstep(0.0, 1.0, _seek_weight))
+	_tip.visible = true
+	_tip.global_position = tip
+	_tether.visible = true
+	_tether.update_tether(pivot, tip, 1.0)
+
+
+## En reposo el zarcillo cuelga y se mece.
+func _idle_tip_position(pivot: Vector3) -> Vector3:
+	var now := World.real_now() * idle_wander_speed
+	var sway_x := (sin(now) * 0.7 + sin(now * 2.3) * 0.3) * idle_wander_amplitude
+	var sway_z := (cos(now * 1.2) * 0.7 + sin(now * 2.9) * 0.3) * idle_wander_amplitude
+	var dir := (global_transform.basis * Vector3(sway_x, -idle_length, sway_z)).normalized()
+	return _clip(pivot, pivot + dir * idle_length)
+
+
+## La punta que te busca se frena `arm_min_length` antes de llegarte: el que la agarra es el Brazo.
+func _seek_tip_position(pivot: Vector3, player: Player) -> Vector3:
+	var to_player := player.global_position + Vector3.UP - pivot
+	var reach := minf(to_player.length() - arm_min_length, tether_max_length)
+	if reach <= 0.0 or to_player.length_squared() < 0.0001:
+		return pivot
+	return _clip(pivot, pivot + to_player.normalized() * reach)
+
+
+func _clip(from: Vector3, to: Vector3) -> Vector3:
+	if not blocked_by_walls or not is_inside_tree():
+		return to
+	var query := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return to
+	return (hit.position as Vector3) + (hit.normal as Vector3) * wall_margin
+
+
+func _ensure_tether_nodes() -> void:
+	if _tip == null:
+		_tip = TetherTipScript.new() as ArmInteractable
+		_tip.name = "TetherTip"
+		_tip.set("zone", self)
+		_tip.visible = false
+		add_child(_tip)
+	if _tether == null:
+		_tether = VfxTether.new()
+		_tether.name = "Tether"
+		_tether.visible = false
+		add_child(_tether)
+		var look := TraversalBlockTuning.new()
+		look.tether_width = tether_width
+		look.tether_segments = tether_segments
+		look.tether_brightness = tether_brightness
+		look.tether_wave_amplitude = tether_wave_amplitude
+		look.tether_fade_at_block = 0.05
+		look.tether_fade_at_player = 0.05
+		_tether.configure(look)
+		_tether.set_colors(color, emission)
+
+
+# --- Areas ----------------------------------------------------------------------------------------
+
+## [largo, ancho cerca, ancho lejos, grosor cerca, grosor lejos] de un area.
+func _area(side: HoldArea) -> PackedFloat32Array:
+	if side == HoldArea.START:
+		return PackedFloat32Array([start_length, start_near_width, start_far_width,
+				start_near_depth, start_far_depth])
+	return PackedFloat32Array([end_length, end_near_width, end_far_width, end_near_depth, end_far_depth])
+
+
+## El inicio esta hacia -X y el final hacia +X; las dos bajan por -Y.
+func _side_sign(side: HoldArea) -> float:
+	return -1.0 if side == HoldArea.START else 1.0
+
+
+## Si un punto LOCAL esta dentro de un area. Sin `check_depth` solo mira el perfil XY: el recorrido
+## gira sobre Z y su final se mide en ese perfil.
+func _inside(side: HoldArea, local: Vector3, check_depth: bool) -> bool:
+	var a := _area(side)
+	var down := -local.y
+	if down < 0.0 or down > a[0]:
+		return false
+	var ratio := down / maxf(0.01, a[0])
+	var out := local.x * _side_sign(side)
+	if out < 0.0 or out > lerpf(a[1], a[2], ratio):
+		return false
+	return not check_depth or absf(local.z) <= lerpf(a[3], a[4], ratio) * 0.5
+
+
+# --- El recorrido ---------------------------------------------------------------------------------
+
+## La punta fue enganchada con L1 (ver GreenJumpZoneTetherTip.interact). Arma el recorrido: desde donde
+## estas hasta donde el arco sale del area del otro lado, y la rapidez sale de la tuya.
+func on_tether_tip_interacted(player: Node3D, tip_source: Node3D = null) -> void:
 	var target := player as Player
-	if target == null or _held != null or World.real_now() < _cooldown_until:
+	if target == null or _held != null:
 		return
+	var pivot := pivot_position()
+	var offset := target.global_position - pivot
+	if offset.length_squared() < 0.0001:
+		return
+	var local := global_transform.affine_inverse() * target.global_position
 	_held = target
-	var offset := target.global_position - global_position
-	_rope_length = clampf(offset.length(), rope_min_length, maxf(rope_min_length, rope_max_length))
-	_swing_dir = offset.normalized() if offset.length_squared() > 0.0001 else Vector3.DOWN
-	# Lo que traias se vuelve vaiven: llegar lanzado te columpia.
-	var incoming := target.velocity
-	_swing_velocity = (incoming - _swing_dir * incoming.dot(_swing_dir)) / _rope_length
-	_pivot_previous = global_position
-	_body_velocity = incoming
-	_travel_from = global_position
-	_travel_to = _home if _at_away else _away
-	_travel_length = _travel_from.distance_to(_travel_to)
-	_travelled = 0.0
+	# Te quedas a la distancia a la que te agarraste: el arco mide exacto eso, sin topes.
+	_radius = Vector2(local.x, local.y).length()
+	_offset_z = local.z
+	_angle_start = atan2(local.x, -local.y)
+	var toward := HoldArea.START if bidirectional and local.x > 0.0 else HoldArea.END
+	_angle_end = _end_angle(toward)
+	# Si ya estabas mas alla del borde no hay recorrido: te suelta en el acto.
+	if (_angle_end - _angle_start) * _side_sign(toward) < 0.0:
+		_angle_end = _angle_start
+	_angle = _angle_start
+	_arc_length = absf(_angle_end - _angle_start) * _radius
+	_swung = 0.0
+	var tip_point := tip_source.global_position if tip_source != null else pivot
+	_ball_distance = clampf(pivot.distance_to(tip_point), 0.0, maxf(0.0, offset.length() - arm_min_length))
+	_swing_dir = offset.normalized()
+	var entry := inverse_lerp(entry_speed_min, maxf(entry_speed_min + 0.01, entry_speed_max),
+			target.velocity.length())
+	_swing_speed = lerpf(swing_speed_min, swing_speed_max, clampf(entry, 0.0, 1.0))
+	_body_velocity = target.velocity
 	target.holder = self
 	if not target.respawned.is_connected(_on_held_respawned):
 		target.respawned.connect(_on_held_respawned)
-	target.arm_grab.spawn_grab_star(_tip.global_position)
+	if travel_enabled and not _travelling:
+		_travelling = true
+		_travel_from = global_position
+		_travel_to = _home if _at_away else _away
+		_travel_length = _travel_from.distance_to(_travel_to)
+		_travelled = 0.0
 
 
-## Lo llama Player despues de su move: el pendulo. El jugador ya corrio TODO su ciclo (wall slide
-## incluido) y aca solo se lo devuelve a la punta de la cuerda, asi que ningun estado suyo se corta.
+## El angulo donde el arco (a `_radius`) sale del area `toward`: el ultimo punto del arco que todavia
+## esta adentro, barriendo desde abajo hacia su lado. Si el arco no la toca nunca (el area es mas
+## corta que tu distancia), el final es tu espejo.
+func _end_angle(toward: HoldArea) -> float:
+	var toward_sign := _side_sign(toward)
+	var step := deg_to_rad(0.5)
+	var last_inside := -1.0
+	var angle := 0.0
+	while angle <= PI * 0.5 + 0.0001:
+		var point := Vector3(toward_sign * _radius * sin(angle), -_radius * cos(angle), 0.0)
+		if _inside(toward, point, false):
+			last_inside = angle
+		elif last_inside >= 0.0:
+			break
+		angle += step
+	if last_inside < 0.0:
+		return -_angle_start
+	return toward_sign * last_inside
+
+
+func _arc_point(angle: float) -> Vector3:
+	return global_transform * Vector3(_radius * sin(angle), -_radius * cos(angle), _offset_z)
+
+
+## Lo llama Player despues de su move: te pone sobre el arco. El jugador ya corrio TODO su ciclo
+## (wall slide incluido) y aca solo se corrige donde quedo, asi que ningun estado suyo se corta.
 func constrain(player: Player) -> void:
 	if player != _held:
 		return
 	if _wants_release(player):
-		release()
+		release(_jumped_free(player))
 		return
 	var delta := get_physics_process_delta_time()
 	if delta <= 0.0:
 		return
+	_swung = minf(_arc_length, _swung + _swing_speed * delta)
+	var progress := _swung / _arc_length if _arc_length > 0.001 else 1.0
+	_angle = lerpf(_angle_start, _angle_end, progress)
+	var target := _arc_point(_angle)
 	var before := player.global_position
-	_advance_swing(player, delta)
-	var target := global_position + _swing_dir * _rope_length
 	# Deslizando contra lo que toque: un solo move_and_collide se frena entero apenas roza el piso o
 	# la pared del wall slide, y la mano se iria sin el.
 	var motion := target - player.global_position
@@ -182,63 +425,62 @@ func constrain(player: Player) -> void:
 		if motion.length_squared() < 0.000001:
 			break
 	if player.global_position.distance_to(target) > break_distance:
-		release()
+		release(false)
 		return
-	# Lo que la geometria freno no sigue empujando: la direccion y su velocidad salen de donde el
-	# cuerpo QUEDO, no de donde queria ir.
-	var actual := player.global_position - global_position
-	if actual.length_squared() > 0.0001:
-		var actual_dir := actual.normalized()
-		var swung := (actual_dir - _swing_dir) / delta
-		if swung.length_squared() > 0.000001:
-			_swing_velocity = swung - actual_dir * swung.dot(actual_dir)
-		_swing_dir = actual_dir
 	_body_velocity = (player.global_position - before) / delta
-	# La cuerda sostiene: la gravedad del jugador no se acumula mientras cuelga, el pendulo ya la usa.
+	# La mano sostiene: la gravedad del jugador no se acumula mientras lo lleva.
 	player.vertical_velocity = 0.0
 	player.bump_velocity = Vector3.ZERO
-	_draw_held_tether()
+	var pivot := pivot_position()
+	var to_player := player.global_position - pivot
+	if to_player.length_squared() > 0.0001:
+		_swing_dir = to_player.normalized()
+	_draw_held_tether(pivot)
+	if progress >= 1.0:
+		release(true)
 
 
-## Gravedad real del pendulo (la del jugador, tangencial a la cuerda), el rezago contra el viaje de la
-## mano y el rozamiento. Medido contra la VELOCIDAD de la mano y no su aceleracion, la inclinacion se
-## sostiene todo el viaje en vez de volver a plomo apenas agarra ritmo.
-func _advance_swing(player: Player, delta: float) -> void:
-	var pivot_velocity := (global_position - _pivot_previous) / delta
-	_pivot_previous = global_position
-	var gravity := Vector3.UP * player.tuning.gravity * swing_gravity_scale
-	var accel := (gravity - _swing_dir * gravity.dot(_swing_dir)) / _rope_length
-	accel -= pivot_velocity * (swing_inertia / _rope_length)
-	accel -= _swing_velocity * swing_damping
-	_swing_velocity += accel * delta
-	_swing_velocity -= _swing_dir * _swing_velocity.dot(_swing_dir)
-	_swing_velocity = _swing_velocity.limit_length(MAX_SWING_SPEED)
-	var swung := _swing_dir + _swing_velocity * delta
-	_swing_dir = swung.normalized() if swung.length_squared() > 0.0001 else Vector3.DOWN
-
-
-## Suelta al jugador donde este. La mano se queda donde llego (o a mitad de camino) meciendose.
-## `carry` le deja el impulso del pendulo: solo al llegar al destino. Si se solto por algo suyo
-## (salto, dash, otro agarre) eso ya decidio su velocidad y no se pisa.
+## Suelta al jugador donde este y la mano vuelve a buscar tras `cooldown`. `carry` le deja la rapidez
+## del recorrido por la tangente: al llegar al final, y al saltar en pleno arco. Por dash, otro agarre
+## o stun no: eso ya decidio su velocidad.
 func release(carry := false) -> void:
 	if _held == null:
 		return
 	var player := _held
 	_held = null
-	_cooldown_until = World.real_now() + regrab_cooldown
+	_last_release_time = World.real_now()
 	_seek_weight = 0.0
-	if is_instance_valid(player):
-		if player.holder == self:
-			player.holder = null
-		if player.respawned.is_connected(_on_held_respawned):
-			player.respawned.disconnect(_on_held_respawned)
-		if carry:
-			player.set_momentum(Vector3(_body_velocity.x, 0.0, _body_velocity.z))
-			player.vertical_velocity = _body_velocity.y
+	if not is_instance_valid(player):
+		return
+	if player.holder == self:
+		player.holder = null
+	if player.respawned.is_connected(_on_held_respawned):
+		player.respawned.disconnect(_on_held_respawned)
+	if carry:
+		var exit := _exit_velocity()
+		player.set_momentum(Vector3(exit.x, 0.0, exit.z))
+		# Saltando, la vertical es del salto; al llegar al final, la del arco.
+		player.vertical_velocity = maxf(player.vertical_velocity, exit.y)
+
+
+## Por la tangente del arco, hacia el final, a la rapidez del recorrido. Sin recorrido (ya estabas en
+## el borde) no hay tangente: queda lo que el cuerpo traia.
+func _exit_velocity() -> Vector3:
+	if _arc_length <= 0.001:
+		return _body_velocity
+	var direction := signf(_angle_end - _angle_start)
+	var tangent := global_transform.basis * (Vector3(cos(_angle), sin(_angle), 0.0) * direction)
+	return tangent.normalized() * _swing_speed * exit_speed_scale
+
+
+## El salto en pleno arco se lleva la rapidez del recorrido; en un wall slide no: ahi el salto es el
+## rebote de la pared y la mano no le pisa la direccion.
+func _jumped_free(player: Player) -> bool:
+	return Input.is_action_just_pressed(&"jump") and not player.wall_slide.is_sliding
 
 
 ## Lo que el jugador hace por su cuenta y lo saca de la mano. No se corta nada de lo suyo: el salto,
-## el dash o el otro agarre ya salieron por su lado, la mano solo deja de clavarlo.
+## el dash o el otro agarre ya salieron por su lado, la mano solo deja de sostenerlo.
 func _wants_release(player: Player) -> bool:
 	if not is_instance_valid(player) or player.is_stunned():
 		return true
@@ -249,15 +491,12 @@ func _wants_release(player: Player) -> bool:
 
 
 func _on_held_respawned(_offset: Vector3) -> void:
-	release()
+	release(false)
 
 
-## Viaje de la mano: arranca y frena en `ease_seconds`, crucero a `speed`. Al llegar suelta.
+## Viaje de la mano: arranca y frena en `ease_seconds`, crucero a `speed`. Sigue aunque ya te haya
+## soltado: el organismo termina su recorrido. El siguiente enganche la lleva de vuelta.
 func _advance_travel(delta: float) -> void:
-	# Se mira tambien aca y no solo en `constrain`: con dash, agarre o Mover el Player corta su frame
-	# antes del move y no llama a la mano. Sin esto, al terminar el dash lo volveria a clavar.
-	if _held != null and _wants_release(_held):
-		release()
 	var current_speed := speed
 	if ease_seconds > 0.0:
 		var ramp := speed * ease_seconds * 0.5  # metros que se van en arrancar (y en frenar)
@@ -268,68 +507,67 @@ func _advance_travel(delta: float) -> void:
 	_travelled = minf(_travel_length, _travelled + current_speed * delta)
 	global_position = _travel_from.move_toward(_travel_to, _travelled)
 	if _travelled >= _travel_length - 0.001:
+		_travelling = false
 		_at_away = _travel_to.is_equal_approx(_away)
-		release(true)
-	if _held == null:
-		_update_idle_tether(delta)
 
 
-func _draw_held_tether() -> void:
-	var grip := _held.global_position + Vector3.UP
-	_tip.global_position = grip
+## El zarcillo de la mano a la bola. De la bola al jugador lo dibuja el Brazo.
+func _draw_held_tether(pivot: Vector3) -> void:
+	var ball := ball_position()
 	_tip.visible = true
+	_tip.global_position = ball
 	_tether.visible = true
-	_tether.update_tether(global_position, grip, 1.0)
+	_tether.update_tether(pivot, ball, 1.0)
 
 
-## Reposo meciendose, o estirado hacia el jugador si entro en alcance (mismo ciclo que el pull).
-func _update_idle_tether(delta: float) -> void:
-	var player := get_tree().get_first_node_in_group("player") as Player
-	var seeking := false
-	if player != null and World.real_now() >= _cooldown_until:
-		seeking = global_position.distance_to(player.global_position + Vector3.UP) <= search_radius
-	var rate := delta / maxf(0.01, seek_transition_time if seeking else return_transition_time)
-	_seek_weight = move_toward(_seek_weight, 1.0 if seeking else 0.0, rate)
-	var tip := _idle_tip()
-	if _seek_weight > 0.001 and player != null:
-		tip = tip.lerp(_seek_tip(player), smoothstep(0.0, 1.0, _seek_weight))
-	_tip.global_position = tip
-	_tip.visible = true
-	_tether.visible = true
-	_tether.update_tether(global_position, tip, 1.0)
+# --- Debug ----------------------------------------------------------------------------------------
 
-
-## La punta colgando y meciendose: ondas armonicas alrededor de la vertical de la mano.
-func _idle_tip() -> Vector3:
-	var now := World.real_now() * idle_wander_speed
-	var sway := Vector3(sin(now) * 0.7 + sin(now * 2.3) * 0.3, 0.0,
-			cos(now * 1.2) * 0.7 + sin(now * 2.9) * 0.3) * idle_wander_amplitude
-	var direction := (Vector3.DOWN * idle_tether_length + sway).normalized()
-	return _clip_to_walls(global_position, global_position + direction * idle_tether_length)
-
-
-func _seek_tip(player: Player) -> Vector3:
-	var to_player := player.global_position + Vector3.UP - global_position
-	var reach := minf(to_player.length(), tether_max_length)
-	if to_player.length_squared() < 0.0001:
-		return global_position
-	return _clip_to_walls(global_position, global_position + to_player.normalized() * reach)
-
-
-func _clip_to_walls(from: Vector3, to: Vector3) -> Vector3:
-	var query := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return to
-	return (hit.position as Vector3) + (hit.normal as Vector3) * tether_wall_margin
-
-
-func _paint_body() -> void:
-	if _body == null:
+## Las dos areas en lineas: el inicio en verde, el final en amarillo.
+func _refresh_debug() -> void:
+	if not is_node_ready():
 		return
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color.darkened(0.4)
-	material.emission_enabled = true
-	material.emission = emission
-	material.emission_energy_multiplier = 1.2
-	_body.set_surface_override_material(0, material)
+	var should_show := show_areas_in_editor if Engine.is_editor_hint() else show_areas_in_game
+	if _debug_mesh == null:
+		_debug_mesh = MeshInstance3D.new()
+		_debug_mesh.name = "AreasDebug"
+		_debug_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		_debug_mesh.material_override = mat
+		add_child(_debug_mesh)
+	_debug_mesh.visible = should_show
+	if not should_show:
+		return
+	# Se arma entero de una vez: es una malla de lineas con color por vertice, sin estado a medias.
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	_add_area_lines(points, colors, HoldArea.START, START_DEBUG_COLOR)
+	_add_area_lines(points, colors, HoldArea.END, END_DEBUG_COLOR)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+	_debug_mesh.mesh = mesh
+
+
+func _add_area_lines(points: PackedVector3Array, colors: PackedColorArray, side: HoldArea,
+		line_color: Color) -> void:
+	var a := _area(side)
+	var side_sign := _side_sign(side)
+	var corners: Array[Vector3] = []
+	for level: int in 2:
+		var down := a[0] * level
+		var w := a[1 + level] * side_sign
+		var d := a[3 + level] * 0.5
+		corners.append_array([Vector3(0.0, -down, -d), Vector3(w, -down, -d),
+				Vector3(w, -down, d), Vector3(0.0, -down, d)])
+	for i in 4:
+		for edge: Array in [[i, (i + 1) % 4], [4 + i, 4 + (i + 1) % 4], [i, 4 + i]]:
+			points.append(corners[edge[0]])
+			points.append(corners[edge[1]])
+			colors.append(line_color)
+			colors.append(line_color)

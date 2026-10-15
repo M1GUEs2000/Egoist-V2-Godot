@@ -128,6 +128,8 @@ func _configure(piece: Node3D, tipo: String, extras: Dictionary, scale: Vector3,
 			piece.set(&"length", scale.z)
 		"mano_hold":
 			piece.set(&"speed", float(extras.get("velocidad", piece.get(&"speed"))))
+			# El viaje existe solo si el marcador tiene `destino`; sin el, la mano solo columpia.
+			piece.set(&"travel_enabled", destination != null)
 			if destination != null:
 				# `destination` es LOCAL a la mano, igual que el `direction` de la plataforma.
 				piece.set(&"destination", piece.transform.affine_inverse() * destination)

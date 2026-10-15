@@ -859,6 +859,11 @@ func _update_tether() -> void:
 		if _hook_holds():
 			_draw_tether(PackedVector3Array([_enemy_anchor(_hooked_enemy)]))
 			return
+		# Llevado por una Helping Hand hold: no es un agarre, pero el que sostiene la bola es el Brazo,
+		# y se tiene que ver la cuerda de la bola hasta el muñon (ver HelpingHandHold).
+		if _player.holder != null:
+			_draw_tether(PackedVector3Array([_player.holder.ball_position()]))
+			return
 		if not _player.wall_slide.is_ledge_swinging:
 			_clear_tether()
 			return
@@ -888,23 +893,18 @@ func _hook_holds() -> bool:
 ## recien existe cuando llega — antes seria mentir sobre un agarre que no hay. El progreso sale del
 ## vuelo real (medido desde el torso); lo que se dibuja arranca en el muñon.
 func _draw_reach_tether() -> void:
+	if is_charging():
+		_draw_charge()
+		return
 	if _forearm != null:
 		# Al objetivo real: con la punta recien salida, mirar a la punta seria mirar al propio corte.
 		_forearm.aim_at(_reach_target_position())
 	var from := _tether_visual_origin()
 	var progress := 1.0
-	if is_charging():
-		_draw_charge()
-		return
 	if _reach_distance > 0.0:
 		progress = clampf(_reach_travelled / _reach_distance, 0.0, 1.0)
 	_draw_tether(PackedVector3Array([from.lerp(_reach_target_position(), progress)]))
 
-## Dibuja la cinta desde la PUNTA (`far[0]`, lo que te sostiene) pasando por los quiebres hasta el
-## muñon. Si hay antebrazo, el puño va en la punta y la cinta termina en su corte.
-func _draw_tether(far: PackedVector3Array) -> void:
-	if _forearm != null:
-		# El muñon mira al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre.
 ## La carga: no hay cuerda todavia. El antebrazo queda pegado al muñon apuntando al objetivo y el
 ## reloj del sweet spot se contrae hasta coincidir justo cuando sale el disparo.
 func _draw_charge() -> void:
@@ -922,6 +922,11 @@ func _draw_charge() -> void:
 	# justo al terminar la carga y el disparo lo apaga ahi mismo.
 	_charge_indicator.update_charge(held, _charge_duration, 1.0, tuning.reach_charge_indicator_color, true)
 
+## Dibuja la cinta desde la PUNTA (`far[0]`, lo que te sostiene) pasando por los quiebres hasta el
+## muñon. Si hay antebrazo, el puño va en la punta y la cinta termina en su corte.
+func _draw_tether(far: PackedVector3Array) -> void:
+	if _forearm != null:
+		# El muñon mira al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre.
 		_forearm.aim_at(far[far.size() - 1])
 	var near := _tether_visual_origin()
 	var path := far.duplicate()

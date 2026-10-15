@@ -66,28 +66,22 @@ filos). La cuerda queda tendida durante la ventana del golpe y despues se recoge
   gravedad), en `ArmTuning` grupo "Combate: cuerda al enemigo". A diferencia del filo, NO se corta
   al conectar: es lo que te deja arriba mientras traes al enemigo.
 
-**El tiron es un Push** (nunca un Mover): al conectar sale volando UNO de los dos cuerpos hacia el
-otro, con todas las mecanicas del Push (arco, humo, cae acostado, botes, slide). Ver
-`PlayerArm._apply_step_movement`.
+**El tiron te lleva a VOS al enemigo, siempre** *(2026-10-15, pendiente de aprobar jugando)*: al
+conectar viaja el jugador, nunca el enemigo hacia el jugador, sin importar el poise, si el enemigo
+esta en el aire o en ragdoll. Viaja con el Pusher del Player (`movement.player_travel.pusher`,
+nunca un Mover). Ver `PlayerArm._apply_step_movement`.
 
-| Caso | Quien vuela | Dato |
-|---|---|---|
-| El enemigo acepta control (en el aire, stuneado, o el golpe le quiebra el poise) | El enemigo, HACIA VOS | `movement.enemy_push` (`EnemyBase.push` con la direccion dada vuelta y `aim_at`) |
-| El enemigo resiste (en el piso, poise entero) | Vos, hacia el | `movement.player_travel.pusher` (Pusher del Player) |
-| El enemigo esta en ragdoll | Nadie | — |
+**Llegas y quedas enfrente**: el arco apunta a la altura del enemigo
+(`PushSettings.aimed_vertical_speed`) y **corta en seco** a `pull_stop_distance` (1.5 m,
+`ArmTuning`) delante de el, sin velocidad que siga (`PlayerPusher.start_pusher(..., stop_at_aim)`).
+Si ya estas a menos de esa distancia, no hay tiron. Si una pared o el piso cortan el arco antes,
+termina ahi como cualquier push. El punto de llegada se fija al conectar: si el enemigo se mueve
+durante el viaje, no lo persigue.
 
-**El arco apunta a la altura del otro cuerpo**, en los dos sentidos: la rapidez horizontal y la
-aceleracion son las del `PushSettings`, pero la vertical inicial se calcula
-(`PushSettings.aimed_vertical_speed`) para que el arco pase por la altura del otro a
-`pull_stop_distance` (1.5 m, `ArmTuning`) antes de llegar a el. El enemigo tirado sube o baja hasta
-vos; vos, si el enemigo resiste, subis o bajas hasta el. Despues sigue el vuelo de push normal. El
-`angle_degrees` de estos pushes no se usa mientras haya avance horizontal.
-
-El pull **nunca** se salta el poise. `enemy_push_at` / `pusher_at` se leen sobre la ventana del
-golpe (`step_time`); hoy en 0 = en el acto. `enemy_travel` y el hang por golpe ya no se usan en el
-Brazo (el viejo `only_floater` 0.1 s quedo reemplazado por el flote al lanzar). Los arcos de los
-tres pasos arrancan con los defaults de `PushSettings` — falta tunearlos jugando (el push no frena
-a una distancia: cae donde el arco diga). Ver [[Mover y Floater]] y [[Plan Autoridad Vertical]].
+`pusher_at` se lee sobre la ventana del golpe (`step_time`); hoy en 0 = en el acto. La rapidez
+horizontal sale del `PushSettings` de cada paso (defaults, falta tunear). `enemy_push`,
+`enemy_travel` y el hang por golpe ya no se usan en el Brazo (el viejo `only_floater` 0.1 s quedo
+reemplazado por el flote al lanzar). Ver [[Mover y Floater]] y [[Plan Autoridad Vertical]].
 
 **VFX**: `ArmTuning` trae un aura permanente colgada del hombro izquierdo (`vfx_scene`, hueso
 `clavicle_l`) y un zarpazo propio al conectar (`hit_vfx_scene`, el mismo tajo de la Espada pero en

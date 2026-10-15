@@ -30,9 +30,9 @@ class_name ArmTuning extends Resource
 @export_group("Combate: cuerda al enemigo")
 ## El golpe al enemigo ya no aparece encima suyo: sale la cuerda con el antebrazo en la punta (la
 ## misma rapidez y aceleracion que hacia un filo, `ledge_reach_*`) y el golpe conecta recien cuando
-## el puño llega. Al conectar, la cuerda tira con las mecanicas del Push: el enemigo sale volando
-## hacia vos (`AttackStep.movement.enemy_push`) si su poise lo deja, o vos hacia el
-## (`movement.player_travel.pusher`) si lo resiste (ver PlayerArm._apply_step_movement).
+## el puño llega. Al conectar, la cuerda te tira a VOS hacia el enemigo, siempre
+## (`movement.player_travel.pusher`), y el enemigo queda GRABBED hasta que llegas (ver
+## PlayerArm._apply_step_movement).
 ##
 ## Segundos que la caida queda suspendida al LANZAR la cuerda a un enemigo estando en el aire. A
 ## diferencia del filo, no se corta al conectar: es el tiempo de quedarte arriba mientras traes al
@@ -44,11 +44,16 @@ class_name ArmTuning extends Resource
 ## lejos se sigue marcando y el tap igual sale, pero la cuerda vuela solo hasta este largo en su
 ## direccion, no engancha nada y vuelve como latigo (sin golpe, sin tiron).
 @export_range(1.0, 40.0, 0.5, "suffix:m") var enemy_reach_range := 11.0
-## A cuantos metros del otro cuerpo apunta el arco del tiron, en los dos sentidos: el enemigo tirado
-## pasa por TU altura a esta distancia delante tuyo, y vos (si el enemigo resiste) pasas por la
-## altura DEL ENEMIGO a esta distancia antes de llegar a el. Sube si el otro esta arriba, baja si
-## esta abajo; despues sigue el vuelo de push normal. 0 = apunta a los pies del otro.
+## A cuantos metros delante del enemigo llegas con el tiron: el arco apunta a SU altura en ese punto
+## y corta en seco ahi, quedas enfrente. Sube si esta arriba, baja si esta abajo. Mas cerca que esto
+## no hay tiron. 0 = llegas hasta sus pies.
 @export_range(0.0, 5.0, 0.05, "suffix:m") var pull_stop_distance := 1.5
+## Gravedad que conserva el enemigo GRABBED mientras llegas: queda flotando con esta fraccion de su
+## caida, quieto en planta y sin IA. 0 = clavado en el aire; 1 = cae normal.
+@export_range(0.0, 1.0, 0.01) var grab_enemy_fall_scale := 0.2
+## Tope de seguridad del GRABBED, en segundos: si el tiron no termina antes por llegar, saltar o
+## dashear, el enemigo se suelta igual a este tiempo.
+@export_range(0.1, 5.0, 0.05, "suffix:s") var grab_max_duration := 1.5
 
 @export_group("Ledges: lock-on")
 ## El volumen del lock-on fuera de la pared es una CAJA plantada delante del jugador, girada con su
@@ -271,11 +276,6 @@ func wall_boost_scale(boosted: bool) -> float:
 ## Cuanta gravedad conservas durante ese flote. 0 = suspension total; 1 = caida normal.
 @export_range(0.0, 1.0, 0.01) var ledge_reach_air_float_fall_scale := 0.3
 
-@export_group("Ledges: trepada")
-## Impulso unico hacia el cuelgue al conectar desde abajo, en m/s. No garantiza llegar.
-@export_range(0.0, 60.0, 0.5) var ledge_pull_impulse: float = 12.0
-## Velocidad al recoger la cuerda con el stick hacia la pared, en m/s.
-@export_range(0.1, 20.0, 0.1) var ledge_rope_climb_speed: float = 3.0
 @export_group("Carga de la cuerda")
 ## TODA cuerda del Brazo (filo, interactuable, columpio de wall slide, tap de empujon y golpe al
 ## enemigo; en el piso y en el aire) no vuela despacio: el brazo se queda CARGANDO en el muñon y
@@ -295,6 +295,11 @@ func wall_boost_scale(boosted: bool) -> float:
 ## Color del reloj.
 @export var reach_charge_indicator_color := Color(1.0, 0.3, 0.62)
 
+@export_group("Ledges: trepada")
+## Impulso unico hacia el cuelgue al conectar desde abajo, en m/s. No garantiza llegar.
+@export_range(0.0, 60.0, 0.5) var ledge_pull_impulse: float = 12.0
+## Velocidad al recoger la cuerda con el stick hacia la pared, en m/s.
+@export_range(0.1, 20.0, 0.1) var ledge_rope_climb_speed: float = 3.0
 ## Velocidad al dar cuerda con el stick hacia atras, en m/s.
 @export_range(0.1, 20.0, 0.1) var ledge_rope_descend_speed: float = 3.0
 ## Longitud maxima al bajar, en metros. Un agarre inicial mas lejano conserva su alcance.
