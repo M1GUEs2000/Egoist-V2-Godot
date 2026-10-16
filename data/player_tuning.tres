@@ -144,7 +144,6 @@ weapons_out_duration = 10.0
 inactive_weapon_angle = -60.0
 hitstop_push_before_frames = 8
 hitstop_curve = SubResource("Curve_hitstop")
-hitstop_arm_charge_frames = 16
 run_dust_min_speed = 5.0
 double_jump_burst_vfx = ExtResource("5_radial_burst")
 dash_air_hit_floater = SubResource("Resource_dash_air_hit_floater")

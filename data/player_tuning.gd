@@ -690,10 +690,17 @@ class_name PlayerTuning extends Resource
 ## Y = escala de tiempo (0 = quieto, 1 = velocidad normal). La de fábrica arranca quieta y vuelve
 ## exponencialmente. Sin curva, quieto todo el hitstop (corte seco).
 @export var hitstop_curve: Curve
-## Pausa del Brazo: frames que el juego entero queda QUIETO (corte seco, sin `hitstop_curve`) justo
-## cuando termina CUALQUIER carga de la cuerda (filo, columpio, interactuable, tap de empujon, golpe
-## al enemigo), antes de que el brazo salga disparado. 0 la apaga. Ver PlayerArmGrab._begin_charge.
-@export_range(0, 60, 1, "suffix:frames") var hitstop_arm_charge_frames := 4
+## Pausas del Brazo: frames que el juego entero queda QUIETO (corte seco, sin `hitstop_curve`) justo
+## cuando termina la carga de la cuerda, antes de que el brazo salga disparado. Una por tipo de
+## cuerda; 0 la apaga. Ver PlayerArmGrab._charge_pause_frames.
+## Columpio: la cuerda al filo deslizando una pared (arma el columpio al llegar).
+@export_range(0, 60, 1, "suffix:frames") var hitstop_arm_swing_frames := 2
+## Agarre holdeando L1: la cuerda al filo (ledge grab) y a los interactuables.
+@export_range(0, 60, 1, "suffix:frames") var hitstop_arm_hold_frames := 6
+## Tap de empujon: la cuerda del tap de L1 que te tira hacia el filo o la caja.
+@export_range(0, 60, 1, "suffix:frames") var hitstop_arm_tap_frames := 4
+## Enemigos: la cuerda del golpe al enemigo (tambien la que falla y se queda corta).
+@export_range(0, 60, 1, "suffix:frames") var hitstop_arm_enemy_frames := 4
 
 @export_group("Smoke FX")
 ## Velocidad horizontal mínima (m/s) a partir de la cual el jugador deja humo al correr.
