@@ -369,8 +369,17 @@ func _fire_hold(weapon: WeaponBase, slot: World.Slot) -> void:
 	# El sweet spot se resuelve con la MISMA lectura que el nivel: held_duration ya dejo de
 	# contar al disparar el hold, asi que un cargado bufferizado no se gana la ventana por
 	# los milisegundos que tardo en ejecutarse.
-	weapon.arm_sweet_spot(buffer.held_duration())
-	weapon.hold(slot, weapon.charge_level(buffer.held_duration()))
+	var held := buffer.held_duration()
+	var level := weapon.charge_level(held)
+	# Sweet spot acertado: el mundo entero (Player incluido) queda congelado mientras revienta el
+	# reloj, y recien al terminar sale el cargado. Fallado no pausa nada y sale ya.
+	var pause := weapon.arm_sweet_spot(held)
+	if pause > 0.0:
+		var press_id := _press_id
+		await get_tree().create_timer(pause, true, false, true).timeout
+		if press_id != _press_id or not is_instance_valid(weapon):
+			return
+	weapon.hold(slot, level)
 
 ## Poise que inflige un parry hecho AHORA: sale del arma activa (su .tres) segun el tipo del
 ## ultimo ataque iniciado. Lo consulta EnemyBase.resolve_parry via Player.current_parry_poise().

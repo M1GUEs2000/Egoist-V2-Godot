@@ -138,6 +138,10 @@ func resolve(sweet: bool) -> void:
 	if _phase == Phase.CHARGING or _phase == Phase.WINDOW:
 		_end(CLIP_HIT if sweet else CLIP_CANCEL)
 
+## Cuanto dura el UnidoRevienta: WeaponBase congela el mundo (todo salvo este reloj) ese tiempo.
+func hit_length() -> float:
+	return _clip_length(CLIP_HIT) if _anim != null else 0.0
+
 ## Los finales se quedan en el arma, igual que el resto del reloj.
 func _end(clip: StringName) -> void:
 	_uncharged_at = -1.0

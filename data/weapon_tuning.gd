@@ -78,8 +78,6 @@ class_name WeaponTuning extends Resource
 @export var sweet_spot_start := 0.6
 ## Cuanto queda abierta la ventana, en segundos. Ventana = [start, start + duration].
 @export var sweet_spot_duration := 0.4
-## Segundos de tiempo real que se congela el mundo al acertar la ventana. 0 = sin congelacion.
-@export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_world_freeze_duration := 0.2
 ## Descuento de meter del cargado si sale en sweet spot. 0.3 = cuesta 30% menos barra.
 @export_range(0.0, 1.0, 0.05) var sweet_spot_meter_discount := 0.3
 
