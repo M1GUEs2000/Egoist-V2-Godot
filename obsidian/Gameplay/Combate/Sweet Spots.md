@@ -31,7 +31,8 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_freeze_duration` | Pausa total (Player incluido, salvo el reloj) al acertar; 0.4 s. 0 = sin pausa. |
 | `sweet_spot_release_at` | Fraccion de esa pausa en que se suelta el Player y sale el cargado; 0.9. |
-| `sweet_spot_negative_grow` / `_fade` | Onda de negativo al acertar: se tapa la pantalla desde el Player (0.2 s) y se destapa desde el Player (0.2 s). |
+| `sweet_spot_negative_duration` | Onda de negativo al acertar: segundos que tarda la franja en salir de la pantalla desde el Player; 0.4. |
+| `sweet_spot_negative_width` | Grosor de esa franja en altos de pantalla; 0.04. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_indicator_color` | Color del nucleo del reloj y del preview del meter. |
 
@@ -50,9 +51,8 @@ pausa. Si en el medio llega otro press, el cargado viejo se descarta.
 
 Junto con la pausa sale la onda de negativo (`visual/negative_wave_filter.gd` + `.gdshader`, la crea
 `GameManager` como `negative_wave`, mismo montaje que `SlowMotionFilter`: capa 0, sobre el mundo
-pixelado y bajo el HUD). Es un shader de pantalla que invierte solo dentro de un anillo centrado en el
-Player: el borde exterior se abre hasta tapar la pantalla y despues un agujero se abre desde el
-Player y la destapa. Corre en tiempo real, asi que el freeze no la frena.
+pixelado y bajo el HUD). Es un shader de pantalla que invierte solo dentro de un anillo fino centrado en
+el Player, que viaja hacia afuera hasta salir de la pantalla. Corre en tiempo real, asi que el freeze no la frena.
 
 Fallar la ventana no pausa nada: el cargado sale en el acto, como siempre. Al terminar se restaura el
 `process_mode` original de cada excepcion; una pausa de menu o cambio de estado nunca queda deshecha

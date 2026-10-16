@@ -84,10 +84,11 @@ class_name WeaponTuning extends Resource
 ## En que fraccion de esa pausa sale el cargado: el Player se descongela y ataca mientras el resto
 ## del mundo sigue quieto lo que falta. 1 = recien al terminar la pausa.
 @export_range(0.0, 1.0, 0.01) var sweet_spot_release_at := 0.9
-## Onda de negativo al acertar: segundos que tarda en taparse la pantalla desde el Player hacia
-## afuera, y despues en destaparse en el mismo orden. Ambos en 0 = sin onda.
-@export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_negative_grow := 0.2
-@export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_negative_fade := 0.2
+## Onda de negativo al acertar: franja que nace en el Player y sale de la pantalla en estos
+## segundos. 0 = sin onda.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_negative_duration := 0.4
+## Grosor de la franja de negativo, en altos de pantalla (0.04 = 4% del alto).
+@export_range(0.0, 0.5, 0.005) var sweet_spot_negative_width := 0.04
 ## Descuento de meter del cargado si sale en sweet spot. 0.3 = cuesta 30% menos barra.
 @export_range(0.0, 1.0, 0.05) var sweet_spot_meter_discount := 0.3
 

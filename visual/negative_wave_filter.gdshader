@@ -1,6 +1,5 @@
-// Onda de negativo (ver NegativeWaveFilter). Invierte la pantalla dentro de un anillo centrado en el
-// Player: `outer` se abre desde el Player hasta tapar la pantalla y despues `inner` abre el agujero
-// que la destapa en el mismo orden. Los radios van en unidades de alto de pantalla.
+// Onda de negativo (ver NegativeWaveFilter). Invierte la pantalla dentro de un anillo fino centrado en
+// el Player, entre `inner` y `outer`, que viaja hacia afuera. Los radios van en altos de pantalla.
 shader_type canvas_item;
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_nearest;
@@ -9,7 +8,7 @@ uniform vec2 center = vec2(0.5);
 uniform float outer = 0.0;
 uniform float inner = 0.0;
 // Ancho del borde suave, en las mismas unidades que los radios.
-uniform float softness : hint_range(0.0, 0.2, 0.001) = 0.02;
+uniform float softness : hint_range(0.0, 0.2, 0.001) = 0.006;
 
 void fragment() {
 	vec3 base = texture(screen_texture, SCREEN_UV).rgb;

@@ -1,7 +1,7 @@
 class_name NegativeWaveFilter extends CanvasLayer
-## Onda de negativo de pantalla: arranca en un nodo del mundo (el Player), el negativo se abre hasta
-## tapar la pantalla en `grow` segundos y despues se destapa, tambien desde el Player hacia afuera, en
-## `fade` segundos. La dispara el sweet spot acertado (WeaponBase.arm_sweet_spot).
+## Onda de negativo de pantalla: una franja fina de negativo nace en un nodo del mundo (el Player) y
+## viaja hacia afuera hasta salir de la pantalla en `duration` segundos. `width` es el grosor de la
+## franja en altos de pantalla. La dispara el sweet spot acertado (WeaponBase.arm_sweet_spot).
 ##
 ## Mismo montaje que SlowMotionFilter: capa 0, encima del mundo pixelado y debajo del HUD. Corre en
 ## tiempo real y con PROCESS_MODE_ALWAYS porque suele caer dentro de un freeze_world.
@@ -12,8 +12,8 @@ var _material: ShaderMaterial
 var _rect: ColorRect
 var _target: Node3D
 var _started_at := 0.0
-var _grow := 0.0
-var _fade := 0.0
+var _duration := 0.0
+var _width := 0.0
 ## Altura sobre el origen del objetivo (los pies del Player) donde nace la onda.
 var _height := 0.0
 
@@ -29,13 +29,13 @@ func _ready() -> void:
 	add_child(_rect)
 	_stop()
 
-func play(target: Node3D, grow: float, fade: float, height := 1.0) -> void:
-	if grow + fade <= 0.0:
+func play(target: Node3D, duration: float, width: float, height := 1.0) -> void:
+	if duration <= 0.0 or width <= 0.0:
 		return
 	_target = target
 	_height = height
-	_grow = grow
-	_fade = fade
+	_duration = duration
+	_width = width
 	_started_at = World.real_now()
 	visible = true
 	set_process(true)
@@ -43,7 +43,7 @@ func play(target: Node3D, grow: float, fade: float, height := 1.0) -> void:
 
 func _process(_delta: float) -> void:
 	var t := World.real_now() - _started_at
-	if t >= _grow + _fade:
+	if t >= _duration:
 		_stop()
 		return
 	var center := _screen_center()
@@ -52,9 +52,9 @@ func _process(_delta: float) -> void:
 	var reach := 0.0
 	for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
 		reach = maxf(reach, ((corner - center) * aspect).length())
-	reach += 0.05
-	var outer := reach if _grow <= 0.0 else reach * clampf(t / _grow, 0.0, 1.0)
-	var inner := 0.0 if t < _grow or _fade <= 0.0 else reach * clampf((t - _grow) / _fade, 0.0, 1.0)
+	# El borde de adentro tambien tiene que salir de la pantalla al terminar.
+	var outer := (reach + _width) * clampf(t / _duration, 0.0, 1.0)
+	var inner := outer - _width
 	_material.set_shader_parameter(&"center", center)
 	_material.set_shader_parameter(&"outer", outer)
 	_material.set_shader_parameter(&"inner", inner)
