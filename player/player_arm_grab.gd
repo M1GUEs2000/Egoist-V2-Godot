@@ -179,7 +179,7 @@ var _charge_until := -INF
 var _charge_duration := 0.0
 ## La carga ya termino y la punta vuela a `reach_charge_shot_speed` constante, sin aceleracion.
 var _charge_shot := false
-## Pausa al terminar la carga hacia un filo (`hitstop_arm_ledge_charge_frames`): el disparo sale
+## Pausa al terminar la carga (`hitstop_arm_charge_frames`): el disparo sale
 ## cuando pasa este instante en tiempo REAL, porque el hitstop congela el reloj del Player. -1 = la
 ## pausa todavia no arranco.
 var _charge_pause_ends_usec := -1
@@ -512,17 +512,15 @@ static func _reach_travel_time(distance: float, speed: float, acceleration: floa
 func is_charging() -> bool:
 	return _charge_until > -INF and not _charge_shot
 
-## Termino la carga hacia un filo: el juego entero se queda quieto `hitstop_arm_ledge_charge_frames`
+## Termino la carga (de cualquier cuerda): el juego entero se queda quieto `hitstop_arm_charge_frames`
 ## antes de que salga el disparo. El primer frame vencido pide el hitstop; el disparo espera a que
-## pase en tiempo real. Las otras cuerdas (taps, enemigo, interactuables) disparan sin pausa.
+## pase en tiempo real.
 func _charge_pause_done() -> bool:
-	if _reach_ledge == null:
-		return true
 	if _charge_pause_ends_usec < 0:
-		var frames := _player.tuning.hitstop_arm_ledge_charge_frames
+		var frames: int = _player.tuning.hitstop_arm_charge_frames
 		if frames <= 0:
 			return true
-		var duration := frames / 60.0
+		var duration: float = frames / 60.0
 		_charge_pause_ends_usec = Time.get_ticks_usec() + int(duration * 1000000.0)
 		GameManager.hit_stop(duration, null)
 		return false
