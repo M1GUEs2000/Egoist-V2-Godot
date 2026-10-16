@@ -13,8 +13,9 @@ const WEAPONS := ["res://combat/weapons/sword/sword.tscn", "res://combat/weapons
 ## Ventana de prueba (la de la Espada): abre a 0.4 s y dura 0.15 s.
 const START := 0.4
 const DURATION := 0.15
-## Piezas del glb: 2 arcos, anillo, 16 chispas y la estrella.
-const PIECES := 20
+## Piezas del glb: 2 arcos, anillo, 16 chispas y la estrella, mas el campo de estrellas del
+## UnidoRevienta (14 astros con su nucleo y 5 chispitas cada uno).
+const PIECES := 118
 
 func suite_name() -> String:
 	return "sweet_spot_ring"

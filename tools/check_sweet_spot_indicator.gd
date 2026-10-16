@@ -9,7 +9,7 @@ const CLIPS := [&"Previo", &"Unido", &"UnidoRevienta", &"PulsaRevienta", &"Pulsa
 ## Las piezas animadas del glb. Si el import vuelve a borrar los tracks constantes
 ## (remove_immutable_tracks), un clip deja de fijar el estado de las piezas que no mueve y hereda
 ## lo que dejo el clip anterior: el anillo del Unido aparece en medio del Previo.
-const ANIMATED_NODES := 20
+const ANIMATED_NODES := 118
 const WEAPON_SCENES := [
 	"res://combat/weapons/sword/sword.tscn",
 	"res://combat/weapons/mace/mace.tscn",
