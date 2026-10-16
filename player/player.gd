@@ -668,6 +668,24 @@ func _fire_roll_released_jump() -> void:
 	if hand_heat_trail != null:
 		hand_heat_trail.burst()
 
+## Salto tras dash: el mismo rebote de wall jump que el del rol, pero a `dash_jump_power_percent`
+## y `dash_jump_angle`, hacia el stick (sin stick, por el rumbo del dash). Sale en el press, sin
+## carga, y corta el dodge si seguia. Como todo wall jump, no gasta el doble salto.
+func _fire_dash_jump() -> void:
+	var dash_dir := dash.consume_dash_jump()
+	_dodge_queued = false
+	pusher.release()
+	_cancel_jump_charge()
+	_cancel_jump_impulse()
+	landing_roll.cancel()
+	floor_slide.cancel()
+	wall_slide.launch_from_support(dash_dir,
+			locomotion.camera_relative(locomotion.read_move_input()),
+			tuning.dash_jump_power_percent, tuning.dash_jump_angle)
+	air_state = AirState.AIRBORNE
+	if hand_heat_trail != null:
+		hand_heat_trail.burst()
+
 ## Abre la ventana de coyote, y SOLO si el suelo se perdió cayéndose. Irse del piso saltando,
 ## rebotando o lanzado por un bloque ya gastó un impulso propio: dar gracia ahí regalaría un salto
 ## de piso extra en pleno aire. Se llama en la transición GROUNDED -> AIRBORNE.
@@ -693,6 +711,9 @@ func _begin_jump_charge() -> void:
 	if landing_roll.is_rolling:
 		_cancel_jump_charge()
 		landing_roll.queue_jump()
+		return
+	if dash.can_dash_jump():
+		_fire_dash_jump()
 		return
 	# El salto aéreo es un tap inmediato y siempre usa el arco máximo. Solo el suelo (o el coyote)
 	# deja cargar, porque ahí el jugador puede elegir la altura sin retrasar una corrección aérea.

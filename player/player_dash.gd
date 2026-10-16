@@ -33,6 +33,10 @@ var _charges_used := 0
 ## Instante en que vuelve el pool ENTERO. Cada dodge de suelo lo re-arma, así que no es un
 ## cooldown por carga: es una ventana de inactividad (ver _refresh_charges).
 var _refill_at := -999.0
+## El dash en curso es un dodge de suelo: el unico que habilita el salto tras dash.
+var _is_ground_dodge := false
+## Hasta cuando un salto todavia cuenta como salto tras dash una vez terminado el dodge.
+var _dash_jump_until := -INF
 
 @onready var _hitbox: Hitbox = $DashHitbox
 @onready var _hitbox_shape: CollisionShape3D = $DashHitbox/CollisionShape3D
@@ -152,6 +156,7 @@ func dodge(forced_dir := Vector3.ZERO) -> void:
 			* _body.sprint_scale(PlayerSprint.DASH_DISTANCE)
 	_start_dash(_dash_dir, dash_distance, _body.tuning.dash_duration, true, false,
 			had_bar and _body.tuning.dash_deals_damage, false, false)
+	_is_ground_dodge = true
 	# Clampeado a _active_duration: el timer de tick() solo corre mientras is_dashing, así que
 	# un i-frame más largo que el dash nunca se apagaría solo.
 	_iframe_timer = minf(_body.tuning.dodge_iframe_duration, _active_duration)
@@ -226,6 +231,20 @@ func set_exit_bop(dir: Vector3, forward_speed: float, vertical_speed: float) -> 
 		_exit_bop_velocity = horizontal_dir.normalized() * forward_speed
 	_exit_bop_vertical_speed = vertical_speed
 
+## Un salto pedido AHORA sale como salto tras dash: hay un dodge de suelo corriendo o termino hace
+## menos de `dash_jump_grace`.
+func can_dash_jump() -> bool:
+	if not _body.tuning.dash_jump_enabled:
+		return false
+	return (is_dashing and _is_ground_dodge) or World.real_now() < _dash_jump_until
+
+## Corta el dodge (si sigue) y cierra la ventana. Devuelve el rumbo del dash: el Player lo usa como
+## salida del rebote cuando no hay stick.
+func consume_dash_jump() -> Vector3:
+	cancel()
+	_dash_jump_until = -INF
+	return _dash_dir
+
 ## I-frames del dodge de esquiva. force_dash (dash ofensivo) nunca los pide.
 func is_invulnerable() -> bool:
 	return _iframe_timer > 0.0
@@ -265,6 +284,8 @@ func _start_dash(dir: Vector3, distance: float, duration: float, boost_bump_mome
 	_exit_bop_vertical_speed = 0.0
 	_dash_dir = dir
 	_is_forced_dash = forced_dash
+	_is_ground_dodge = false  # dodge() lo prende despues; cualquier otro dash lo deja apagado
+	_dash_jump_until = -INF
 	_active_distance = maxf(0.01, distance)
 	_active_duration = maxf(0.01, duration)
 	if boost_bump_momentum:
@@ -286,6 +307,11 @@ func _end_dash(apply_exit_bop := false) -> void:
 	is_dashing = false
 	_is_forced_dash = false
 	_iframe_timer = 0.0
+	# Solo el final natural del dodge (apply_exit_bop) abre la gracia: uno cortado por un golpe o
+	# un Mover no deja un salto tras dash pendiente.
+	if _is_ground_dodge and apply_exit_bop:
+		_dash_jump_until = World.real_now() + _body.tuning.dash_jump_grace
+	_is_ground_dodge = false
 	_hitbox.end_swing()
 	_body.collision_mask |= World.LAYER_ENEMY
 	_set_particles(false)

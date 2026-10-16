@@ -503,6 +503,17 @@ class_name PlayerTuning extends Resource
 ## El dodge AÉREO no es un dash: es un empujón con la misma fuerza del wall jump pleno, hacia donde
 ## apunta el stick (sin stick, hacia adelante). Ángulo de salida sobre el horizonte, en grados.
 @export_range(0.0, 90.0, 1.0) var airdash_push_angle := 15.0
+## Saltar durante un dodge de SUELO (o apenas termina) no es un salto de piso: corta el dash y sale
+## el mismo rebote de wall jump que el del landing roll, hacia el stick (sin stick, por el rumbo del
+## dash). Apagado = el salto tras dash es el de siempre.
+@export var dash_jump_enabled := true
+## Fuerza del salto tras dash como porcentaje del wall jump pleno (`wall_slide_wall_jump_h_max` y
+## `_v_max`, con sprint encima).
+@export_range(0.0, 200.0, 1.0) var dash_jump_power_percent := 100.0
+## Angulo de salida del salto tras dash sobre el horizonte, en grados (como landing_roll_jump_angle).
+@export_range(0.0, 90.0, 1.0) var dash_jump_angle := 40.0
+## Segundos despues de terminar el dodge en los que saltar todavia cuenta como salto tras dash.
+@export_range(0.0, 1.0, 0.01) var dash_jump_grace := 0.12
 ## Fuerza del empujón aéreo como porcentaje del wall jump pleno (`wall_slide_wall_jump_h_max` y
 ## `_v_max`, con sprint encima). La distancia sale de acá: más fuerza, más lejos.
 @export_range(0.0, 100.0, 1.0) var airdash_push_power_percent := 100.0
