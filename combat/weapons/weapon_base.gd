@@ -799,7 +799,7 @@ func arm_sweet_spot(held_time: float) -> float:
 	if not sweet_spot:
 		return 0.0
 	GameManager.negative_wave.play(_player, tuning.sweet_spot_negative_duration,
-			tuning.sweet_spot_negative_width)
+			tuning.sweet_spot_negative_width, tuning.sweet_spot_negative_split / 100.0)
 	if tuning.sweet_spot_freeze_duration <= 0.0:
 		return 0.0
 	var pause := tuning.sweet_spot_freeze_duration

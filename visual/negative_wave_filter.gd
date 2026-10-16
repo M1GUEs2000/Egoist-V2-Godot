@@ -1,7 +1,12 @@
 class_name NegativeWaveFilter extends CanvasLayer
-## Onda de negativo de pantalla: una franja fina de negativo nace en un nodo del mundo (el Player) y
-## viaja hacia afuera hasta salir de la pantalla en `duration` segundos. `width` es el grosor de la
-## franja en altos de pantalla. La dispara el sweet spot acertado (WeaponBase.arm_sweet_spot).
+## Onda de negativo de pantalla, en dos frentes que nacen en un nodo del mundo (el Player) y salen de
+## la pantalla:
+##   negativo  tapa la pantalla durante el primer `split` (0..1) de `duration`.
+##   borrador  la destapa, tambien desde el Player, durante el resto.
+## `width` limita el grosor de la franja (en altos de pantalla): el borde de atras nunca queda mas
+## lejos que eso del de adelante. Con una franja fina el borrador nunca la alcanza y lo que se ve es
+## un anillo que cruza la pantalla en `split * duration`; con `width` grande (0.5 sobra) se ve el
+## tapar/destapar entero. La dispara el sweet spot acertado (WeaponBase.arm_sweet_spot).
 ##
 ## Mismo montaje que SlowMotionFilter: capa 0, encima del mundo pixelado y debajo del HUD. Corre en
 ## tiempo real y con PROCESS_MODE_ALWAYS porque suele caer dentro de un freeze_world.
@@ -16,6 +21,7 @@ var _target: Node3D
 var _started_at := 0.0
 var _duration := 0.0
 var _width := 0.0
+var _split := 0.5
 ## Altura sobre el origen del objetivo (los pies del Player) donde nace la onda.
 var _height := 0.0
 
@@ -32,10 +38,11 @@ func _ready() -> void:
 	add_child(_rect)
 	_stop()
 
-func play(target: Node3D, duration: float, width: float, height := 1.0) -> void:
+func play(target: Node3D, duration: float, width: float, split := 0.5, height := 1.0) -> void:
 	if duration <= 0.0 or width <= 0.0:
 		return
 	_target = target
+	_split = clampf(split, 0.0, 1.0)
 	_height = height
 	_duration = duration
 	_width = width
@@ -58,9 +65,14 @@ func _process(_delta: float) -> void:
 		reach = maxf(reach, ((corner - center) * aspect).length())
 	# El frente quemado se adelanta hasta burn_amount: tambien tiene que salir de la pantalla.
 	reach += BURN_AMOUNT
-	# El borde de adentro tambien tiene que salir de la pantalla al terminar.
-	var outer := (reach + _width) * clampf(t / _duration, 0.0, 1.0)
-	var inner := outer - _width
+	# El negativo llega hasta reach + width: asi tambien sale el borde de atras de una franja fina.
+	var cover := _split * _duration
+	var erase := _duration - cover
+	var outer := reach + _width if cover <= 0.0 else (reach + _width) * clampf(t / cover, 0.0, 1.0)
+	var eraser := 0.0
+	if t >= cover:
+		eraser = reach if erase <= 0.0 else reach * clampf((t - cover) / erase, 0.0, 1.0)
+	var inner := maxf(eraser, outer - _width)
 	_material.set_shader_parameter(&"center", center)
 	_material.set_shader_parameter(&"outer", outer)
 	_material.set_shader_parameter(&"inner", inner)
