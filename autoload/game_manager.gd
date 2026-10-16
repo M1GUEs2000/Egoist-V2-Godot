@@ -16,11 +16,11 @@ const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 
 ## preload y no class_name: el analizador del editor no ve clases nuevas desde un autoload hasta
 ## recargar el proyecto.
-const NEGATIVE_WAVE_FILTER := preload("res://visual/negative_wave_filter.gd")
+const IMPACT_FRAME_FILTER := preload("res://visual/impact_frame_filter.gd")
 
 var state := State.PLAYING
-## Onda de negativo de pantalla (ver NegativeWaveFilter). La dispara el sweet spot acertado.
-var negative_wave: NEGATIVE_WAVE_FILTER
+## Impact frame de pantalla (ver ImpactFrameFilter). Lo dispara el sweet spot acertado.
+var impact_frame: IMPACT_FRAME_FILTER
 var tuning: GameTuning = preload("res://data/game_tuning.tres")
 
 var _world_freeze_id := 0
@@ -42,8 +42,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # debe poder des-pausar el arbol
 	set_process(false)
 	add_child(SlowMotionFilter.new())
-	negative_wave = NEGATIVE_WAVE_FILTER.new()
-	add_child(negative_wave)
+	impact_frame = IMPACT_FRAME_FILTER.new()
+	add_child(impact_frame)
 	state_changed.emit(state)
 
 ## Maneja la camara lenta y el hitstop en tiempo REAL: la escala que ellos mismos ponen no puede

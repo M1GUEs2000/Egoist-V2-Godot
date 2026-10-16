@@ -84,16 +84,18 @@ class_name WeaponTuning extends Resource
 ## En que fraccion de esa pausa sale el cargado: el Player se descongela y ataca mientras el resto
 ## del mundo sigue quieto lo que falta. 1 = recien al terminar la pausa.
 @export_range(0.0, 1.0, 0.01) var sweet_spot_release_at := 0.9
-## Onda de negativo al acertar: franja que nace en el Player y sale de la pantalla en estos
-## segundos. 0 = sin onda.
-@export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_negative_duration := 0.4
-## Grosor maximo de la franja de negativo, en altos de pantalla (0.04 = 4% del alto). 2 = sin
-## limite: el negativo tapa la pantalla entera y el borrador la destapa.
-@export_range(0.0, 3.0, 0.005, "or_greater") var sweet_spot_negative_width := 0.04
-## Que porcentaje de `sweet_spot_negative_duration` se lleva el negativo (tapar desde el Player); el
-## resto es del borrador (destapar desde el Player). Con franja fina solo se ve el negativo: es lo
-## que tarda el anillo en cruzar la pantalla.
-@export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_negative_split := 50.0
+## Impact frame al acertar: cuantos frames a dos tintas con lineas de velocidad desde el Player.
+## Cada uno invierte blanco/negro respecto del anterior. 0 = sin impact frame.
+@export_range(0, 8, 1) var sweet_spot_impact_frames := 3
+## Cuanto dura cada uno de esos frames, en segundos reales (0.05 = 3 frames de juego a 60 fps).
+@export_range(0.01, 0.2, 0.005, "suffix:s") var sweet_spot_impact_frame_time := 0.05
+## Luminancia desde la que un pixel del juego pasa a papel; debajo, tinta. Subirlo = mas negro.
+@export_range(0.0, 1.0, 0.01) var sweet_spot_impact_threshold := 0.35
+## Densidad de las lineas de velocidad: fraccion de direcciones que llevan linea. 0 = sin lineas.
+@export_range(0.0, 1.0, 0.01) var sweet_spot_impact_lines := 0.35
+## Las dos tintas del impact frame (en los frames invertidos se cambian de lugar).
+@export var sweet_spot_impact_ink := Color.BLACK
+@export var sweet_spot_impact_paper := Color.WHITE
 ## Descuento de meter del cargado si sale en sweet spot. 0.3 = cuesta 30% menos barra.
 @export_range(0.0, 1.0, 0.05) var sweet_spot_meter_discount := 0.3
 

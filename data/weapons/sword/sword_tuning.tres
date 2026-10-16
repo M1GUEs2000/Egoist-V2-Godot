@@ -312,6 +312,10 @@ parry_poise_charged_y = 12.0
 meter_gain_on_kill = 0.2
 sweet_spot_start = 0.4
 sweet_spot_duration = 0.15
+sweet_spot_impact_frames = 3
+sweet_spot_impact_frame_time = 0.05
+sweet_spot_impact_threshold = 0.35
+sweet_spot_impact_lines = 0.35
 sweet_spot_meter_discount = 0.4
 slash_by_clip = Dictionary[StringName, ExtResource("41_slash")]({
 &"Sword_Dash": SubResource("slash_dash"),

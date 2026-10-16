@@ -31,9 +31,11 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_freeze_duration` | Pausa total (Player incluido, salvo el reloj) al acertar; 0.4 s. 0 = sin pausa. |
 | `sweet_spot_release_at` | Fraccion de esa pausa en que se suelta el Player y sale el cargado; 0.9. |
-| `sweet_spot_negative_duration` | Onda de negativo al acertar: segundos que tarda la franja en salir de la pantalla desde el Player; 0.4. |
-| `sweet_spot_negative_width` | Grosor maximo de esa franja en altos de pantalla; 0.04. 2 = sin limite (tapa la pantalla entera); acepta mas de 3 escribiendolo a mano. |
-| `sweet_spot_negative_split` | % de la duracion para el negativo (tapar desde el Player); el resto es del borrador (destapar). 50. Con franja fina solo cuenta el negativo. |
+| `sweet_spot_impact_frames` | Impact frame al acertar: cuantos frames a dos tintas, alternando blanco/negro; 3. 0 = apagado. |
+| `sweet_spot_impact_frame_time` | Segundos reales de cada uno de esos frames; 0.05. |
+| `sweet_spot_impact_threshold` | Luminancia desde la que un pixel es papel; debajo, tinta. Subir = mas negro. 0.35. |
+| `sweet_spot_impact_lines` | Densidad de lineas de velocidad desde el Player (fraccion de direcciones); 0.35. 0 = sin lineas. |
+| `sweet_spot_impact_ink` / `_paper` | Las dos tintas (negro y blanco por defecto); se cambian de lugar en los frames invertidos. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_indicator_color` | Color del nucleo del reloj y del preview del meter. |
 
@@ -50,10 +52,13 @@ dibujando). `arm_sweet_spot` devuelve esa pausa y `PlayerCombat._fire_hold` espe
 sale el cargado, con el resto del mundo quieto lo que falta. El nivel de carga se lee antes de la
 pausa. Si en el medio llega otro press, el cargado viejo se descarta.
 
-Junto con la pausa sale la onda de negativo (`visual/negative_wave_filter.gd` + `.gdshader`, la crea
-`GameManager` como `negative_wave`, mismo montaje que `SlowMotionFilter`: capa 0, sobre el mundo
-pixelado y bajo el HUD). Es un shader de pantalla que invierte solo dentro de un anillo fino centrado en
-el Player, que viaja hacia afuera hasta salir de la pantalla. Corre en tiempo real, asi que el freeze no la frena.
+Junto con la pausa sale el impact frame (`visual/impact_frame_filter.gd` + `.gdshader`, lo crea
+`GameManager` como `impact_frame`, mismo montaje que `SlowMotionFilter`: capa 0, sobre el mundo
+pixelado y bajo el HUD). Es un shader de pantalla: umbral de luminancia a dos tintas puras y lineas de
+velocidad radiales que nacen en el Player (con un hueco limpio a su alrededor), pintadas en la tinta
+contraria a lo que tapan. Cada frame invierte blanco/negro y cambia las lineas: el contraste entre
+frames es lo que pega. Corre en tiempo real, asi que el freeze no lo frena. Reemplazo a la onda de
+negativo (franja que salia del Player), que queda en git si se quiere volver.
 
 Fallar la ventana no pausa nada: el cargado sale en el acto, como siempre. Al terminar se restaura el
 `process_mode` original de cada excepcion; una pausa de menu o cambio de estado nunca queda deshecha
