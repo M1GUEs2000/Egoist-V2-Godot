@@ -67,8 +67,11 @@ var _tint := Color.WHITE
 ## `charging` en true: sin esto el mismo press volveria a abrir el reloj.
 var _press_done := false
 var _last_held := 0.0
+## Lugar del reloj en el arma, para volver despues de un UnidoRevienta suelto en el mundo.
+var _rest_transform := Transform3D.IDENTITY
 
 func _ready() -> void:
+	_rest_transform = transform
 	if get_child_count() > 0:
 		_model = get_child(0) as Node3D
 	var players := find_children("*", "AnimationPlayer", true, false)
@@ -138,11 +141,8 @@ func resolve(sweet: bool) -> void:
 	if _phase == Phase.CHARGING or _phase == Phase.WINDOW:
 		_end(CLIP_HIT if sweet else CLIP_CANCEL)
 
-## Cuanto dura el UnidoRevienta: WeaponBase congela el mundo (todo salvo este reloj) ese tiempo.
-func hit_length() -> float:
-	return _clip_length(CLIP_HIT) if _anim != null else 0.0
-
-## Los finales se quedan en el arma, igual que el resto del reloj.
+## Los finales se quedan en el arma, salvo el UnidoRevienta: ese queda en el mundo donde revento
+## (ver _play), asi no nos sigue cuando el Player sale con el cargado.
 func _end(clip: StringName) -> void:
 	_uncharged_at = -1.0
 	_press_done = true
@@ -152,8 +152,19 @@ func _end(clip: StringName) -> void:
 func _reset() -> void:
 	_phase = Phase.IDLE
 	_show(false)
+	_set_loose(false)
+
+## Suelto = top_level: se queda en el punto del mundo donde estaba. Al volver se recoloca en su
+## lugar del arma (top_level=false conservaria la posicion global, no la del arma).
+func _set_loose(loose: bool) -> void:
+	if loose == top_level:
+		return
+	top_level = loose
+	if not loose:
+		transform = _rest_transform
 
 func _play(clip: StringName) -> void:
+	_set_loose(clip == CLIP_HIT)
 	_show(true)
 	_anim.play(clip)
 	_anim.seek(0.0, true)

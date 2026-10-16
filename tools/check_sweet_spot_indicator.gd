@@ -100,12 +100,14 @@ func _check_world_freeze_contract() -> void:
 	var tuning := FileAccess.get_file_as_string("res://data/weapon_tuning.gd")
 	var manager := FileAccess.get_file_as_string("res://autoload/game_manager.gd")
 	if not weapon.contains("GameManager.freeze_world(pause, _sweet_spot_indicator)"):
-		_failures.append("WeaponBase no congela todo salvo el reloj durante el UnidoRevienta")
-	if tuning.contains("sweet_spot_world_freeze_duration"):
-		_failures.append("WeaponTuning conserva el freeze fijo: la pausa la marca el clip del reloj")
+		_failures.append("WeaponBase no congela todo salvo el reloj al acertar")
+	if not tuning.contains("sweet_spot_freeze_duration := 0.4") \
+			or not tuning.contains("sweet_spot_release_at := 0.9"):
+		_failures.append("WeaponTuning perdio la pausa tuneable (0.4 s, cargado al 90%)")
 	var combat := FileAccess.get_file_as_string("res://player/player_combat.gd")
-	if not combat.contains("await get_tree().create_timer(pause, true, false, true).timeout"):
-		_failures.append("PlayerCombat no espera a que termine el reloj antes de soltar el cargado")
+	if not combat.contains("await get_tree().create_timer(wait, true, false, true).timeout") \
+			or not combat.contains("GameManager.exempt_from_world_freeze(_body)"):
+		_failures.append("PlayerCombat no suelta al Player al sweet_spot_release_at de la pausa")
 	if not manager.contains("create_timer(duration, true, false, true)"):
 		_failures.append("GameManager no reanuda con un timer que ignore pausa y time scale")
 	# La camara sigue procesando para que se dibuje el reloj; el Player ya no es excepcion.

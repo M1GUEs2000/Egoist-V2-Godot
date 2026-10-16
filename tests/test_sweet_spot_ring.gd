@@ -6,7 +6,7 @@ extends McpTestSuite
 ##   cargando -> Previo · ventana -> Unido · soltar en la ventana -> UnidoRevienta
 ##   seguir sosteniendo -> sigue Unido · soltar antes o despues de la ventana -> PulsaApaga
 ##   cortar sin cargado -> PulsaApaga
-## Todo se queda en el arma: ningun clip suelta el reloj al mundo.
+## Todo se queda en el arma salvo el UnidoRevienta, que queda donde revento.
 
 const SCENE := "res://visual/sweet_spot_ring.tscn"
 const WEAPONS := ["res://combat/weapons/sword/sword.tscn", "res://combat/weapons/mace/mace.tscn"]
@@ -110,7 +110,11 @@ func test_release_in_window_bursts() -> void:
 	_charge(ring, 0.45, false)
 	ring.resolve(true)
 	assert_eq(_clip(ring), "UnidoRevienta", "soltar en la ventana revienta unido")
-	assert_false(ring.top_level, "el final se queda en el arma")
+	assert_true(ring.top_level, "el UnidoRevienta queda en el mundo: no sigue al Player")
+	# El press siguiente lo vuelve a colgar del arma, en su lugar.
+	_charge(ring, 0.05)
+	_charge(ring, 0.3)
+	assert_false(ring.top_level, "al volver a cargar el reloj vuelve al arma")
 
 func test_release_early_is_a_miss() -> void:
 	var ring := _ring()
@@ -120,6 +124,7 @@ func test_release_early_is_a_miss() -> void:
 	_charge(ring, 0.3, false)
 	ring.resolve(false)
 	assert_eq(_clip(ring), "PulsaApaga", "soltar antes de unirse se apaga suave")
+	assert_false(ring.top_level, "el fallo se queda en el arma")
 
 ## Mientras no sueltes, el reloj sigue unido: pasarse de la ventana no revienta nada.
 func test_holding_past_window_stays_joined() -> void:

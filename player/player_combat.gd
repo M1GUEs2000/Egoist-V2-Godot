@@ -372,13 +372,16 @@ func _fire_hold(weapon: WeaponBase, slot: World.Slot) -> void:
 	var held := buffer.held_duration()
 	var level := weapon.charge_level(held)
 	# Sweet spot acertado: el mundo entero (Player incluido) queda congelado mientras revienta el
-	# reloj, y recien al terminar sale el cargado. Fallado no pausa nada y sale ya.
+	# reloj. Al `sweet_spot_release_at` de la pausa el Player se suelta y sale el cargado, con el
+	# resto del mundo todavia quieto. Fallado no pausa nada y sale ya.
 	var pause := weapon.arm_sweet_spot(held)
 	if pause > 0.0:
 		var press_id := _press_id
-		await get_tree().create_timer(pause, true, false, true).timeout
+		var wait := pause * weapon.tuning.sweet_spot_release_at
+		await get_tree().create_timer(wait, true, false, true).timeout
 		if press_id != _press_id or not is_instance_valid(weapon):
 			return
+		GameManager.exempt_from_world_freeze(_body)
 	weapon.hold(slot, level)
 
 ## Poise que inflige un parry hecho AHORA: sale del arma activa (su .tres) segun el tipo del

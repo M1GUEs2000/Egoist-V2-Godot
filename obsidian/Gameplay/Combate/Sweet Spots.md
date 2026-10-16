@@ -29,6 +29,8 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 |---|---|
 | `sweet_spot_start` | Segundo desde el press en que abre la ventana. |
 | `sweet_spot_duration` | Duracion de la ventana. |
+| `sweet_spot_freeze_duration` | Pausa total (Player incluido, salvo el reloj) al acertar; 0.4 s. 0 = sin pausa. |
+| `sweet_spot_release_at` | Fraccion de esa pausa en que se suelta el Player y sale el cargado; 0.9. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_indicator_color` | Color del nucleo del reloj y del preview del meter. |
 
@@ -37,17 +39,17 @@ disparar el hold, usa esa misma duracion para llamar `weapon.arm_sweet_spot(...)
 reloj si se acerto— y luego inicia el cargado. Un cargado bufferizado no gana tiempo extra por
 esperar su ejecucion.
 
-Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa global que dura
-**exactamente el `UnidoRevienta` del reloj** (`SweetSpotRing.hit_length()`, hoy 1 s). Se congela
-**todo, Player incluido**: solo siguen procesando el reloj y la salida de camara (`CameraRig` +
-`PixelArtViewport`, para que el efecto se siga dibujando). `arm_sweet_spot` devuelve esa pausa y
-`PlayerCombat._fire_hold` la espera (timer de tiempo real) antes de llamar `hold()`: el cargado
-sale recien cuando termina el efecto. El nivel de carga se lee antes de la pausa. Si en el medio
-llega otro press, el cargado viejo se descarta.
+Al acertar la ventana, `WeaponBase` pide a `GameManager.freeze_world()` una pausa global de
+`sweet_spot_freeze_duration` (0.4 s). Se congela **todo, Player incluido**: solo siguen procesando
+el reloj y la salida de camara (`CameraRig` + `PixelArtViewport`, para que el efecto se siga
+dibujando). `arm_sweet_spot` devuelve esa pausa y `PlayerCombat._fire_hold` espera
+`sweet_spot_release_at` (90%) de ella: ahi `GameManager.exempt_from_world_freeze` suelta al Player y
+sale el cargado, con el resto del mundo quieto lo que falta. El nivel de carga se lee antes de la
+pausa. Si en el medio llega otro press, el cargado viejo se descarta.
 
 Fallar la ventana no pausa nada: el cargado sale en el acto, como siempre. Al terminar se restaura el
 `process_mode` original de cada excepcion; una pausa de menu o cambio de estado nunca queda deshecha
-por este freeze. No hay knob de duracion: si se re-anima el `UnidoRevienta`, la pausa lo sigue sola.
+por este freeze. `sweet_spot_freeze_duration = 0` desactiva la pausa.
 
 > [!warning] El flag se apaga en el press, no solo en el hold
 > `sweet_spot` solo lo ESCRIBIA `arm_sweet_spot`, que corre unicamente al soltar un cargado — nada lo
@@ -89,7 +91,9 @@ Blender con cinco clips, uno por momento de la carga (ver [[VFX]] > SweetSpotRin
 - El loop del `Unido` repite desde `window_loop_from = 0.5 s`: ahi ya se apagaron chispas y onda, y la
   estrella (4 puntas, 12°/frame) esta a -180°, multiplo de 90° del -360° final, asi que no salta. Si
   se re-anima el `Unido` en Blender, ese punto tiene que seguir cumpliendo las dos cosas.
-- Todo el reloj, finales incluidos, se queda en el arma: viaja con la mano.
+- El reloj viaja con la mano, salvo el `UnidoRevienta`: ese queda en el mundo donde revento
+  (`top_level`) para no seguir al Player cuando sale con el cargado; el press siguiente lo vuelve a
+  colgar del arma en su lugar.
 - Un press que ya tuvo su final no reabre el reloj aunque el boton siga apretado; lo reabre el
   press siguiente.
 - El nucleo usa `sweet_spot_indicator_color` del arma; borde, calor por capa, brillo y tamaño son

@@ -168,6 +168,13 @@ func freeze_world(duration: float, exempt: Node = null) -> void:
 	tree.create_timer(duration, true, false, true).timeout.connect(
 			_finish_world_freeze.bind(freeze_id))
 
+## Suelta `node` de un freeze_world en curso (vuelve a procesar mientras el resto sigue quieto). Sin
+## freeze activo no hace nada: el process_mode se restaura solo al terminar el freeze.
+func exempt_from_world_freeze(node: Node) -> void:
+	if _world_freeze_exempts.is_empty() or state != State.PLAYING:
+		return
+	_add_world_freeze_exempt(node)
+
 func _finish_world_freeze(freeze_id: int) -> void:
 	if freeze_id != _world_freeze_id:
 		return

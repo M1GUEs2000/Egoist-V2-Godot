@@ -789,17 +789,16 @@ func clear_sweet_spot() -> void:
 ## El reloj confirma el timing al soltar (UnidoRevienta o PulsaApaga), aunque el ataque despues
 ## falle.
 ##
-## Al acertar se congela TODO —Player incluido— salvo el reloj, mientras dura su UnidoRevienta.
+## Al acertar se congela TODO —Player incluido— salvo el reloj, `sweet_spot_freeze_duration`.
 ## Devuelve esa pausa en segundos (0 si no hubo): PlayerCombat la espera antes de soltar el cargado.
 func arm_sweet_spot(held_time: float) -> float:
 	sweet_spot = tuning.in_sweet_spot(held_time)
 	set_sweet_spot_charge(held_time, false)
-	if _sweet_spot_indicator == null:
+	if _sweet_spot_indicator != null:
+		_sweet_spot_indicator.resolve(sweet_spot)
+	if not sweet_spot or tuning.sweet_spot_freeze_duration <= 0.0:
 		return 0.0
-	_sweet_spot_indicator.resolve(sweet_spot)
-	if not sweet_spot:
-		return 0.0
-	var pause := _sweet_spot_indicator.hit_length()
+	var pause := tuning.sweet_spot_freeze_duration
 	GameManager.freeze_world(pause, _sweet_spot_indicator)
 	return pause
 
