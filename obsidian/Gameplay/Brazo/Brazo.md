@@ -143,6 +143,10 @@ desde el apreton.
 - **Con el columpio de wall slide ya armado no se recarga**: la cuerda esta tendida.
 - El reloj arranca visible desde el primer frame (`reveal_delay = 0`): un filo cercano carga menos
   que el delay de 0,15 s del reloj del arma.
+- **Pausa al soltar hacia un filo**: justo cuando termina la carga hacia un [[Ledge Grab|filo]], el
+  juego entero queda quieto `hitstop_arm_ledge_charge_frames` (`PlayerTuning`, grupo **Hitstop**,
+  4 frames, corte seco sin curva) y recien despues sale el disparo. Las demas cuerdas no pausan.
+  *(2026-10-16, pendiente de feel)*
 
 | Knob (`ArmTuning`, grupo **Carga de la cuerda**) | Default | Que es |
 |---|---|---|
