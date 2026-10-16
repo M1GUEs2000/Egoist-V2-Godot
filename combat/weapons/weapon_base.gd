@@ -796,7 +796,11 @@ func arm_sweet_spot(held_time: float) -> float:
 	set_sweet_spot_charge(held_time, false)
 	if _sweet_spot_indicator != null:
 		_sweet_spot_indicator.resolve(sweet_spot)
-	if not sweet_spot or tuning.sweet_spot_freeze_duration <= 0.0:
+	if not sweet_spot:
+		return 0.0
+	GameManager.negative_wave.play(_player, tuning.sweet_spot_negative_grow,
+			tuning.sweet_spot_negative_fade)
+	if tuning.sweet_spot_freeze_duration <= 0.0:
 		return 0.0
 	var pause := tuning.sweet_spot_freeze_duration
 	GameManager.freeze_world(pause, _sweet_spot_indicator)
