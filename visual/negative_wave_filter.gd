@@ -7,6 +7,8 @@ class_name NegativeWaveFilter extends CanvasLayer
 ## tiempo real y con PROCESS_MODE_ALWAYS porque suele caer dentro de un freeze_world.
 
 const SHADER := preload("res://visual/negative_wave_filter.gdshader")
+## Cuanto muerde el fuego el borde del circulo, en altos de pantalla (ver burn_amount del shader).
+const BURN_AMOUNT := 0.06
 
 var _material: ShaderMaterial
 var _rect: ColorRect
@@ -22,6 +24,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
+	_material.set_shader_parameter(&"burn_amount", BURN_AMOUNT)
 	_rect = ColorRect.new()
 	_rect.material = _material
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -37,6 +40,7 @@ func play(target: Node3D, duration: float, width: float, height := 1.0) -> void:
 	_duration = duration
 	_width = width
 	_started_at = World.real_now()
+	_material.set_shader_parameter(&"seed", randf() * 100.0)
 	visible = true
 	set_process(true)
 	_process(0.0)
@@ -52,6 +56,8 @@ func _process(_delta: float) -> void:
 	var reach := 0.0
 	for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
 		reach = maxf(reach, ((corner - center) * aspect).length())
+	# El frente quemado se adelanta hasta burn_amount: tambien tiene que salir de la pantalla.
+	reach += BURN_AMOUNT
 	# El borde de adentro tambien tiene que salir de la pantalla al terminar.
 	var outer := (reach + _width) * clampf(t / _duration, 0.0, 1.0)
 	var inner := outer - _width
