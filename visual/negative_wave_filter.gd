@@ -5,7 +5,7 @@ class_name NegativeWaveFilter extends CanvasLayer
 ##   borrador  la destapa, tambien desde el Player, durante el resto.
 ## `width` limita el grosor de la franja (en altos de pantalla): el borde de atras nunca queda mas
 ## lejos que eso del de adelante. Con una franja fina el borrador nunca la alcanza y lo que se ve es
-## un anillo que cruza la pantalla en `split * duration`; con `width` grande (0.5 sobra) se ve el
+## un anillo que cruza la pantalla en `split * duration`; con `width` grande (2 sobra) se ve el
 ## tapar/destapar entero. La dispara el sweet spot acertado (WeaponBase.arm_sweet_spot).
 ##
 ## Mismo montaje que SlowMotionFilter: capa 0, encima del mundo pixelado y debajo del HUD. Corre en

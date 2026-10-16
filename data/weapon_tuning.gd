@@ -87,9 +87,9 @@ class_name WeaponTuning extends Resource
 ## Onda de negativo al acertar: franja que nace en el Player y sale de la pantalla en estos
 ## segundos. 0 = sin onda.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_negative_duration := 0.4
-## Grosor maximo de la franja de negativo, en altos de pantalla (0.04 = 4% del alto). 0.5 = sin
+## Grosor maximo de la franja de negativo, en altos de pantalla (0.04 = 4% del alto). 2 = sin
 ## limite: el negativo tapa la pantalla entera y el borrador la destapa.
-@export_range(0.0, 0.5, 0.005) var sweet_spot_negative_width := 0.04
+@export_range(0.0, 3.0, 0.005, "or_greater") var sweet_spot_negative_width := 0.04
 ## Que porcentaje de `sweet_spot_negative_duration` se lleva el negativo (tapar desde el Player); el
 ## resto es del borrador (destapar desde el Player). Con franja fina solo se ve el negativo: es lo
 ## que tarda el anillo en cruzar la pantalla.

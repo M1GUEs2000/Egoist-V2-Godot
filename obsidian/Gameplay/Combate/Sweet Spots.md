@@ -32,7 +32,7 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_freeze_duration` | Pausa total (Player incluido, salvo el reloj) al acertar; 0.4 s. 0 = sin pausa. |
 | `sweet_spot_release_at` | Fraccion de esa pausa en que se suelta el Player y sale el cargado; 0.9. |
 | `sweet_spot_negative_duration` | Onda de negativo al acertar: segundos que tarda la franja en salir de la pantalla desde el Player; 0.4. |
-| `sweet_spot_negative_width` | Grosor maximo de esa franja en altos de pantalla; 0.04. 0.5 = sin limite (tapa la pantalla entera). |
+| `sweet_spot_negative_width` | Grosor maximo de esa franja en altos de pantalla; 0.04. 2 = sin limite (tapa la pantalla entera); acepta mas de 3 escribiendolo a mano. |
 | `sweet_spot_negative_split` | % de la duracion para el negativo (tapar desde el Player); el resto es del borrador (destapar). 50. Con franja fina solo cuenta el negativo. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_indicator_color` | Color del nucleo del reloj y del preview del meter. |
