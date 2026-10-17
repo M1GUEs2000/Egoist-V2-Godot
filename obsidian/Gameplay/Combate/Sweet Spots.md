@@ -31,10 +31,10 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_freeze_duration` | Pausa total (Player incluido, salvo el reloj) al acertar; 0.4 s. 0 = sin pausa. |
 | `sweet_spot_release_at` | Fraccion de esa pausa en que se suelta el Player y sale el cargado; 0.9. |
-| `sweet_spot_pulse_rise` | Pulso al acertar (FOV + aberracion): segundo real en que llega al pico; 0.1. |
-| `sweet_spot_pulse_end` | Segundo en que ya volvio a la normalidad; 0.3. |
-| `sweet_spot_pulse_falloff` | Curva exponencial de la vuelta: mas alto = cae de golpe y se asienta lento; 5. |
-| `sweet_spot_fov_boost` | Apertura del FOV en el pico, % del FOV actual; 20. 0 = sin FOV. |
+| `sweet_spot_fov_rise` | Pulso al acertar (dura de la pausa al final del cargado): % de esa duracion en que el FOV se abre; el resto vuelve. 30. |
+| `sweet_spot_aberration_rise` | Lo mismo para la aberracion cromatica; 10. |
+| `sweet_spot_pulse_falloff` | Curva exponencial de las vueltas: mas alto = cae de golpe y se asienta lento; 5. |
+| `sweet_spot_fov_boost` | Apertura del FOV en el pico, % del FOV actual; 50. 0 = sin FOV. |
 | `sweet_spot_aberration_amount` | Aberracion cromatica en el pico (la camara lenta usa 0.012); 0.02. 0 = sin aberracion. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_indicator_color` | Color del nucleo del reloj y del preview del meter. |
@@ -53,10 +53,14 @@ sale el cargado, con el resto del mundo quieto lo que falta. El nivel de carga s
 pausa. Si en el medio llega otro press, el cargado viejo se descarta.
 
 Junto con la pausa sale un pulso de golpe (`GameManager.punch_pulse`, en tiempo real, asi que el
-freeze no lo frena): sube hasta su pico en `sweet_spot_pulse_rise` y vuelve a cero en
-`sweet_spot_pulse_end` con una caida exponencial. Un solo peso mueve dos cosas a la vez: el FOV de
-`CameraRig` (se multiplica encima del FOV del sprint) y la aberracion cromatica de
-`PunchPulseFilter` (mismo shader y montaje que `SlowMotionFilter`, material propio). Antes probamos
+freeze no lo frena). Dura desde que arranca la pausa hasta que termina el golpe: la parte de la
+pausa que el Player espera (`freeze_duration * release_at`) + `WeaponBase.charged_duration(slot)`,
+que cada arma predice con la misma eleccion de secuencia que hace al salir (la Espada usa
+`automatic_sequence_duration`; un arma que no la implementa devuelve 0 y el pulso dura solo la
+pausa —hoy el Mazo—). Sobre ese total corren dos curvas con el mismo reloj: el FOV de `CameraRig`
+(se multiplica encima del FOV del sprint) sube en el `fov_rise` % y vuelve en el resto, y la
+aberracion cromatica de `PunchPulseFilter` (mismo shader y montaje que `SlowMotionFilter`, material
+propio) hace lo mismo con `aberration_rise`. Las vueltas son exponenciales. Antes probamos
 una onda de negativo y un impact frame a dos tintas; los dos quedan en git.
 
 Fallar la ventana no pausa nada: el cargado sale en el acto, como siempre. Al terminar se restaura el

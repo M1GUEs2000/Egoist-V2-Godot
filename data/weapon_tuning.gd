@@ -84,12 +84,13 @@ class_name WeaponTuning extends Resource
 ## En que fraccion de esa pausa sale el cargado: el Player se descongela y ataca mientras el resto
 ## del mundo sigue quieto lo que falta. 1 = recien al terminar la pausa.
 @export_range(0.0, 1.0, 0.01) var sweet_spot_release_at := 0.9
-## Pulso al acertar (FOV + aberracion cromatica, ver GameManager.punch_pulse): segundo, en tiempo
-## real, en que llega a su pico.
-@export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_pulse_rise := 0.1
-## Segundo en que ya volvio a la normalidad. Igual o menor que `rise` = sin pulso.
-@export_range(0.0, 2.0, 0.01, "suffix:s") var sweet_spot_pulse_end := 0.3
-## Curva exponencial de la vuelta: mas alto = cae de golpe al principio y se asienta lento. 0.1 ≈
+## Pulso al acertar (FOV + aberracion cromatica, ver GameManager.punch_pulse). Dura desde la pausa
+## hasta que termina el cargado. Este es el % de esa duracion que tarda el FOV en abrirse; el resto
+## es la vuelta a la normalidad.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_fov_rise := 30.0
+## Lo mismo para la aberracion cromatica: % en activarse, el resto en volver.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_aberration_rise := 10.0
+## Curva exponencial de las vueltas: mas alto = cae de golpe al principio y se asienta lento. 0.1 ≈
 ## lineal.
 @export_range(0.1, 20.0, 0.1) var sweet_spot_pulse_falloff := 5.0
 ## Cuanto se abre el FOV en el pico, en % del FOV actual. 0 = sin FOV.

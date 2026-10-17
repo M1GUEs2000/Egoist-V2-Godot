@@ -791,21 +791,31 @@ func clear_sweet_spot() -> void:
 ##
 ## Al acertar se congela TODO —Player incluido— salvo el reloj, `sweet_spot_freeze_duration`.
 ## Devuelve esa pausa en segundos (0 si no hubo): PlayerCombat la espera antes de soltar el cargado.
-func arm_sweet_spot(held_time: float) -> float:
+##
+## El pulso de golpe (FOV + aberracion) dura desde la pausa hasta que termina el cargado de `slot`:
+## la parte de la pausa que el Player espera quieto + `charged_duration(slot)`.
+func arm_sweet_spot(held_time: float, slot: World.Slot) -> float:
 	sweet_spot = tuning.in_sweet_spot(held_time)
 	set_sweet_spot_charge(held_time, false)
 	if _sweet_spot_indicator != null:
 		_sweet_spot_indicator.resolve(sweet_spot)
 	if not sweet_spot:
 		return 0.0
-	GameManager.punch_pulse(tuning.sweet_spot_pulse_rise, tuning.sweet_spot_pulse_end,
+	var pause := maxf(tuning.sweet_spot_freeze_duration, 0.0)
+	GameManager.punch_pulse(pause * tuning.sweet_spot_release_at + charged_duration(slot),
+			tuning.sweet_spot_fov_rise / 100.0, tuning.sweet_spot_aberration_rise / 100.0,
 			tuning.sweet_spot_pulse_falloff, tuning.sweet_spot_fov_boost / 100.0,
 			tuning.sweet_spot_aberration_amount)
-	if tuning.sweet_spot_freeze_duration <= 0.0:
+	if pause <= 0.0:
 		return 0.0
-	var pause := tuning.sweet_spot_freeze_duration
 	GameManager.freeze_world(pause, _sweet_spot_indicator)
 	return pause
+
+## Segundos que dura el cargado de `slot` si sale ahora, con el `sweet_spot` ya armado. Lo usa el
+## pulso del sweet spot para estirarse hasta el final del golpe. 0 = el arma no lo sabe: el pulso
+## dura solo la pausa.
+func charged_duration(_slot: World.Slot) -> float:
+	return 0.0
 
 ## El recorrido del Player cerro bien. Es el UNICO punto donde los dos subsistemas se cruzan —el
 ## Mover lo cierra el movimiento, pero lo que estaba diferido es un paso de la cadena— y por eso el

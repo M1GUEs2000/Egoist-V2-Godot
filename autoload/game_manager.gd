@@ -23,8 +23,9 @@ var tuning: GameTuning = preload("res://data/game_tuning.tres")
 
 ## Pulso de golpe en curso (World.real_now() de inicio; < 0 = apagado) y su perfil. Ver punch_pulse.
 var _pulse_started_at := -1.0
-var _pulse_rise := 0.0
-var _pulse_end := 0.0
+var _pulse_duration := 0.0
+var _pulse_fov_rise := 0.0
+var _pulse_aberration_rise := 0.0
 var _pulse_falloff := 1.0
 var _pulse_fov_boost := 0.0
 var _pulse_aberration := 0.0
@@ -110,42 +111,46 @@ func slow_motion_weight() -> float:
 		return 0.0
 	return clampf((1.0 - World.slow_scale()) / (1.0 - _slow_scale), 0.0, 1.0)
 
-## Pulso de golpe en tiempo real: sube hasta su pico en `rise` segundos y vuelve a cero en `end`
-## con una curva exponencial (`falloff`). Lo leen la camara (abre el FOV `fov_boost`, 0.2 = +20%)
-## y PunchPulseFilter (aberracion cromatica `aberration`). Un pedido a mitad de otro lo reinicia.
-func punch_pulse(rise: float, end: float, falloff: float, fov_boost: float, aberration: float) -> void:
-	if end <= rise or end <= 0.0:
+## Pulso de golpe en tiempo real durante `duration` segundos. Tiene dos curvas con el mismo reloj:
+## el FOV sube hasta su pico en la fraccion `fov_rise` (0..1) de la duracion y la aberracion en
+## `aberration_rise`; el resto de cada una es la vuelta a cero, exponencial (`falloff`). Lo leen la
+## camara (abre el FOV `fov_boost`, 0.2 = +20%) y PunchPulseFilter (aberracion `aberration`). Un
+## pedido a mitad de otro lo reinicia.
+func punch_pulse(duration: float, fov_rise: float, aberration_rise: float, falloff: float,
+		fov_boost: float, aberration: float) -> void:
+	if duration <= 0.0:
 		return
 	_pulse_started_at = World.real_now()
-	_pulse_rise = maxf(rise, 0.0)
-	_pulse_end = end
+	_pulse_duration = duration
+	_pulse_fov_rise = clampf(fov_rise, 0.0, 1.0)
+	_pulse_aberration_rise = clampf(aberration_rise, 0.0, 1.0)
 	_pulse_falloff = maxf(falloff, 0.1)
 	_pulse_fov_boost = fov_boost
 	_pulse_aberration = aberration
 
-## Cuanto pesa el pulso AHORA: 0 apagado, 1 en el pico.
-func punch_pulse_weight() -> float:
-	if _pulse_started_at < 0.0:
-		return 0.0
-	var t := World.real_now() - _pulse_started_at
-	if t >= _pulse_end:
-		_pulse_started_at = -1.0
-		return 0.0
-	if t < _pulse_rise:
-		var r := t / _pulse_rise
-		return 1.0 - (1.0 - r) * (1.0 - r)
-	# Caida exponencial normalizada: 1 en el pico, 0 justo en `end`.
-	var u := (t - _pulse_rise) / (_pulse_end - _pulse_rise)
-	var floor_value := exp(-_pulse_falloff)
-	return (exp(-_pulse_falloff * u) - floor_value) / (1.0 - floor_value)
-
 ## Multiplicador del FOV que pide el pulso en este momento (1 = sin pulso).
 func punch_pulse_fov_scale() -> float:
-	return 1.0 + _pulse_fov_boost * punch_pulse_weight()
+	return 1.0 + _pulse_fov_boost * _punch_pulse_weight(_pulse_fov_rise)
 
 ## Aberracion cromatica que pide el pulso en este momento (0 = sin pulso).
 func punch_pulse_aberration() -> float:
-	return _pulse_aberration * punch_pulse_weight()
+	return _pulse_aberration * _punch_pulse_weight(_pulse_aberration_rise)
+
+## Cuanto pesa AHORA una curva del pulso con su pico en la fraccion `rise`: 0 apagado, 1 en el pico.
+func _punch_pulse_weight(rise: float) -> float:
+	if _pulse_started_at < 0.0:
+		return 0.0
+	var x := (World.real_now() - _pulse_started_at) / _pulse_duration
+	if x >= 1.0:
+		_pulse_started_at = -1.0
+		return 0.0
+	if x < rise:
+		var r := x / rise
+		return 1.0 - (1.0 - r) * (1.0 - r)
+	# Caida exponencial normalizada: 1 en el pico, 0 justo al terminar.
+	var u := (x - rise) / (1.0 - rise) if rise < 1.0 else 1.0
+	var floor_value := exp(-_pulse_falloff)
+	return (exp(-_pulse_falloff * u) - floor_value) / (1.0 - floor_value)
 
 func _end_slow_world() -> void:
 	_slow_started_at = -1.0

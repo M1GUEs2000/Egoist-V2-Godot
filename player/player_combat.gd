@@ -374,7 +374,7 @@ func _fire_hold(weapon: WeaponBase, slot: World.Slot) -> void:
 	# Sweet spot acertado: el mundo entero (Player incluido) queda congelado mientras revienta el
 	# reloj. Al `sweet_spot_release_at` de la pausa el Player se suelta y sale el cargado, con el
 	# resto del mundo todavia quieto. Fallado no pausa nada y sale ya.
-	var pause := weapon.arm_sweet_spot(held)
+	var pause := weapon.arm_sweet_spot(held, slot)
 	if pause > 0.0:
 		var press_id := _press_id
 		var wait := pause * weapon.tuning.sweet_spot_release_at

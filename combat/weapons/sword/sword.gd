@@ -946,6 +946,28 @@ func _aerial_charged_y() -> void:
 ##
 ## `_aerial_charged_y_active` se apaga aunque la secuencia la corten a mitad: run_attack_sequence
 ## retorna al invalidarse la rutina, y el await de acá resume igual.
+## La misma eleccion de secuencia (y de `with_meter`) que hacen _hold_x / _hold_y al salir.
+func charged_duration(slot: World.Slot) -> float:
+	var t := _t()
+	var grounded := not _player.is_airborne()
+	var sequence: AttackSequence
+	var with_meter := sweet_spot
+	if slot == World.Slot.X:
+		if grounded:
+			sequence = t.ground_charged_x_sequence
+		elif sweet_spot and t.charged_x_sweet_sequence != null:
+			sequence = t.charged_x_sweet_sequence
+		else:
+			sequence = t.charged_x_sequence
+	elif grounded:
+		sequence = t.ground_charged_y_sequence
+	else:
+		with_meter = false
+		sequence = t.aerial_charged_y_sequence
+		if sweet_spot and t.aerial_charged_y_sweet_sequence != null:
+			sequence = t.aerial_charged_y_sweet_sequence
+	return automatic_sequence_duration(sequence, with_meter)
+
 func _run_aerial_charged_y(is_sweet_spot: bool) -> void:
 	var t := _t()
 	var sequence := t.aerial_charged_y_sequence
