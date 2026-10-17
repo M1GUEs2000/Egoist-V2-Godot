@@ -31,8 +31,9 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_freeze_duration` | Pausa total (Player incluido, salvo el reloj) al acertar; 0.4 s. 0 = sin pausa. |
 | `sweet_spot_release_at` | Fraccion de esa pausa en que se suelta el Player y sale el cargado; 0.9. |
-| `sweet_spot_fov_rise` | Pulso al acertar (dura de la pausa al final del cargado): % de esa duracion en que el FOV se abre; el resto vuelve. 30. |
-| `sweet_spot_aberration_rise` | Lo mismo para la aberracion cromatica; 10. |
+| `sweet_spot_fov_rise` | Pulso al acertar (dura de la pausa al final del cargado): % de esa duracion en que el FOV se abre; 30. |
+| `sweet_spot_fov_fall` | % en que vuelve a la normalidad, justo despues; 70. Si rise + fall < 100 el FOV ya volvio antes del final del golpe. |
+| `sweet_spot_aberration_rise` / `_fall` | Lo mismo para la aberracion cromatica; 10 / 90. |
 | `sweet_spot_pulse_falloff` | Curva exponencial de las vueltas: mas alto = cae de golpe y se asienta lento; 5. |
 | `sweet_spot_fov_boost` | Apertura del FOV en el pico, % del FOV actual; 50. 0 = sin FOV. |
 | `sweet_spot_aberration_amount` | Aberracion cromatica en el pico (la camara lenta usa 0.012); 0.02. 0 = sin aberracion. |
@@ -58,9 +59,9 @@ pausa que el Player espera (`freeze_duration * release_at`) + `WeaponBase.charge
 que cada arma predice con la misma eleccion de secuencia que hace al salir (la Espada usa
 `automatic_sequence_duration`; un arma que no la implementa devuelve 0 y el pulso dura solo la
 pausa —hoy el Mazo—). Sobre ese total corren dos curvas con el mismo reloj: el FOV de `CameraRig`
-(se multiplica encima del FOV del sprint) sube en el `fov_rise` % y vuelve en el resto, y la
-aberracion cromatica de `PunchPulseFilter` (mismo shader y montaje que `SlowMotionFilter`, material
-propio) hace lo mismo con `aberration_rise`. Las vueltas son exponenciales. Antes probamos
+(se multiplica encima del FOV del sprint) sube en el `fov_rise` % y vuelve en el `fov_fall` %
+siguiente, y la aberracion cromatica de `PunchPulseFilter` (mismo shader y montaje que
+`SlowMotionFilter`, material propio) hace lo mismo con los suyos. Las vueltas son exponenciales. Antes probamos
 una onda de negativo y un impact frame a dos tintas; los dos quedan en git.
 
 Fallar la ventana no pausa nada: el cargado sale en el acto, como siempre. Al terminar se restaura el

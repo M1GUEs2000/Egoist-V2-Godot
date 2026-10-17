@@ -803,7 +803,8 @@ func arm_sweet_spot(held_time: float, slot: World.Slot) -> float:
 		return 0.0
 	var pause := maxf(tuning.sweet_spot_freeze_duration, 0.0)
 	GameManager.punch_pulse(pause * tuning.sweet_spot_release_at + charged_duration(slot),
-			tuning.sweet_spot_fov_rise / 100.0, tuning.sweet_spot_aberration_rise / 100.0,
+			tuning.sweet_spot_fov_rise / 100.0, tuning.sweet_spot_fov_fall / 100.0,
+			tuning.sweet_spot_aberration_rise / 100.0, tuning.sweet_spot_aberration_fall / 100.0,
 			tuning.sweet_spot_pulse_falloff, tuning.sweet_spot_fov_boost / 100.0,
 			tuning.sweet_spot_aberration_amount)
 	if pause <= 0.0:

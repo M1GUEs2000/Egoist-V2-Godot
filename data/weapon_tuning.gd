@@ -85,18 +85,22 @@ class_name WeaponTuning extends Resource
 ## del mundo sigue quieto lo que falta. 1 = recien al terminar la pausa.
 @export_range(0.0, 1.0, 0.01) var sweet_spot_release_at := 0.9
 ## Pulso al acertar (FOV + aberracion cromatica, ver GameManager.punch_pulse). Dura desde la pausa
-## hasta que termina el cargado. Este es el % de esa duracion que tarda el FOV en abrirse; el resto
-## es la vuelta a la normalidad.
+## hasta que termina el cargado. Este es el % de esa duracion que tarda el FOV en abrirse.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_fov_rise := 30.0
-## Lo mismo para la aberracion cromatica: % en activarse, el resto en volver.
+## % de la duracion que tarda el FOV en volver a la normalidad, justo despues de abrirse. Si
+## rise + fall < 100 el FOV ya volvio antes de que termine el golpe; se recorta a lo que quede.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_fov_fall := 70.0
+## Lo mismo para la aberracion cromatica: % en activarse...
 @export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_aberration_rise := 10.0
+## ...y % en volver a la normalidad.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_aberration_fall := 90.0
 ## Curva exponencial de las vueltas: mas alto = cae de golpe al principio y se asienta lento. 0.1 ≈
 ## lineal.
 @export_range(0.1, 20.0, 0.1) var sweet_spot_pulse_falloff := 5.0
 ## Cuanto se abre el FOV en el pico, en % del FOV actual. 0 = sin FOV.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_fov_boost := 20.0
 ## Aberracion cromatica en el pico (la camara lenta usa 0.012). 0 = sin aberracion.
-@export_range(0.0, 0.1, 0.001) var sweet_spot_aberration_amount := 0.02
+@export_range(0.0, 0.3, 0.001, "or_greater") var sweet_spot_aberration_amount := 0.02
 ## Descuento de meter del cargado si sale en sweet spot. 0.3 = cuesta 30% menos barra.
 @export_range(0.0, 1.0, 0.05) var sweet_spot_meter_discount := 0.3
 
