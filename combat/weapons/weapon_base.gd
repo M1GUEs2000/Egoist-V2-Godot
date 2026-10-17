@@ -798,10 +798,9 @@ func arm_sweet_spot(held_time: float) -> float:
 		_sweet_spot_indicator.resolve(sweet_spot)
 	if not sweet_spot:
 		return 0.0
-	GameManager.impact_frame.play(_player, tuning.sweet_spot_impact_frames,
-			tuning.sweet_spot_impact_frame_time, tuning.sweet_spot_impact_threshold,
-			tuning.sweet_spot_impact_lines, tuning.sweet_spot_impact_ink,
-			tuning.sweet_spot_impact_paper)
+	GameManager.punch_pulse(tuning.sweet_spot_pulse_rise, tuning.sweet_spot_pulse_end,
+			tuning.sweet_spot_pulse_falloff, tuning.sweet_spot_fov_boost / 100.0,
+			tuning.sweet_spot_aberration_amount)
 	if tuning.sweet_spot_freeze_duration <= 0.0:
 		return 0.0
 	var pause := tuning.sweet_spot_freeze_duration

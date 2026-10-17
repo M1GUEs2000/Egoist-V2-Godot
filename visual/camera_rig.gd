@@ -272,19 +272,19 @@ func _update_sprint_fov(delta: float, player: Player) -> void:
 				player.sprint.block_boost_remaining_ratio())
 	if _sprint_fov_phase != SprintFovPhase.NONE and not is_equal_approx(target_scale, 1.0):
 		_tick_sprint_fov_pulse(delta, target_scale)
-		_camera.fov = _base_fov * _sprint_fov_scale
+		_camera.fov = _base_fov * _sprint_fov_scale * GameManager.punch_pulse_fov_scale()
 		return
 	_sprint_fov_phase = SprintFovPhase.NONE
 	if block_boost_active:
 		_sprint_fov_scale = target_scale
-		_camera.fov = _base_fov * _sprint_fov_scale
+		_camera.fov = _base_fov * _sprint_fov_scale * GameManager.punch_pulse_fov_scale()
 		return
 	var duration := maxf(0.01, tuning.sprint_fov_impact_seconds \
 			if not is_equal_approx(target_scale, 1.0) else tuning.sprint_fov_release_seconds)
 	var scale_speed := absf(full_bonus) / duration
 	_sprint_fov_scale = target_scale if is_zero_approx(scale_speed) else move_toward(
 			_sprint_fov_scale, target_scale, scale_speed * delta)
-	_camera.fov = _base_fov * _sprint_fov_scale
+	_camera.fov = _base_fov * _sprint_fov_scale * GameManager.punch_pulse_fov_scale()
 
 func _on_block_boost_activated() -> void:
 	_sprint_fov_phase_elapsed = 0.0

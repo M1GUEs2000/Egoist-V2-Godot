@@ -16,12 +16,18 @@ const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 
 ## preload y no class_name: el analizador del editor no ve clases nuevas desde un autoload hasta
 ## recargar el proyecto.
-const IMPACT_FRAME_FILTER := preload("res://visual/impact_frame_filter.gd")
+const PUNCH_PULSE_FILTER := preload("res://visual/punch_pulse_filter.gd")
 
 var state := State.PLAYING
-## Impact frame de pantalla (ver ImpactFrameFilter). Lo dispara el sweet spot acertado.
-var impact_frame: IMPACT_FRAME_FILTER
 var tuning: GameTuning = preload("res://data/game_tuning.tres")
+
+## Pulso de golpe en curso (World.real_now() de inicio; < 0 = apagado) y su perfil. Ver punch_pulse.
+var _pulse_started_at := -1.0
+var _pulse_rise := 0.0
+var _pulse_end := 0.0
+var _pulse_falloff := 1.0
+var _pulse_fov_boost := 0.0
+var _pulse_aberration := 0.0
 
 var _world_freeze_id := 0
 var _world_freeze_exempts: Array[Node] = []
@@ -42,8 +48,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # debe poder des-pausar el arbol
 	set_process(false)
 	add_child(SlowMotionFilter.new())
-	impact_frame = IMPACT_FRAME_FILTER.new()
-	add_child(impact_frame)
+	add_child(PUNCH_PULSE_FILTER.new())
 	state_changed.emit(state)
 
 ## Maneja la camara lenta y el hitstop en tiempo REAL: la escala que ellos mismos ponen no puede
@@ -104,6 +109,43 @@ func slow_motion_weight() -> float:
 	if not is_slow_motion() or _slow_scale >= 1.0:
 		return 0.0
 	return clampf((1.0 - World.slow_scale()) / (1.0 - _slow_scale), 0.0, 1.0)
+
+## Pulso de golpe en tiempo real: sube hasta su pico en `rise` segundos y vuelve a cero en `end`
+## con una curva exponencial (`falloff`). Lo leen la camara (abre el FOV `fov_boost`, 0.2 = +20%)
+## y PunchPulseFilter (aberracion cromatica `aberration`). Un pedido a mitad de otro lo reinicia.
+func punch_pulse(rise: float, end: float, falloff: float, fov_boost: float, aberration: float) -> void:
+	if end <= rise or end <= 0.0:
+		return
+	_pulse_started_at = World.real_now()
+	_pulse_rise = maxf(rise, 0.0)
+	_pulse_end = end
+	_pulse_falloff = maxf(falloff, 0.1)
+	_pulse_fov_boost = fov_boost
+	_pulse_aberration = aberration
+
+## Cuanto pesa el pulso AHORA: 0 apagado, 1 en el pico.
+func punch_pulse_weight() -> float:
+	if _pulse_started_at < 0.0:
+		return 0.0
+	var t := World.real_now() - _pulse_started_at
+	if t >= _pulse_end:
+		_pulse_started_at = -1.0
+		return 0.0
+	if t < _pulse_rise:
+		var r := t / _pulse_rise
+		return 1.0 - (1.0 - r) * (1.0 - r)
+	# Caida exponencial normalizada: 1 en el pico, 0 justo en `end`.
+	var u := (t - _pulse_rise) / (_pulse_end - _pulse_rise)
+	var floor_value := exp(-_pulse_falloff)
+	return (exp(-_pulse_falloff * u) - floor_value) / (1.0 - floor_value)
+
+## Multiplicador del FOV que pide el pulso en este momento (1 = sin pulso).
+func punch_pulse_fov_scale() -> float:
+	return 1.0 + _pulse_fov_boost * punch_pulse_weight()
+
+## Aberracion cromatica que pide el pulso en este momento (0 = sin pulso).
+func punch_pulse_aberration() -> float:
+	return _pulse_aberration * punch_pulse_weight()
 
 func _end_slow_world() -> void:
 	_slow_started_at = -1.0

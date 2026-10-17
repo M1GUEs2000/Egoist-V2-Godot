@@ -31,11 +31,11 @@ Ambos valores se cuentan desde el press, no desde el `hold_threshold`. `sweet_sp
 | `sweet_spot_duration` | Duracion de la ventana. |
 | `sweet_spot_freeze_duration` | Pausa total (Player incluido, salvo el reloj) al acertar; 0.4 s. 0 = sin pausa. |
 | `sweet_spot_release_at` | Fraccion de esa pausa en que se suelta el Player y sale el cargado; 0.9. |
-| `sweet_spot_impact_frames` | Impact frame al acertar: cuantos frames a dos tintas, alternando blanco/negro; 3. 0 = apagado. |
-| `sweet_spot_impact_frame_time` | Segundos reales de cada uno de esos frames; 0.05. |
-| `sweet_spot_impact_threshold` | Luminancia desde la que un pixel es papel; debajo, tinta. Subir = mas negro. 0.35. |
-| `sweet_spot_impact_lines` | Densidad de lineas de velocidad desde el Player (fraccion de direcciones); 0.35. 0 = sin lineas. |
-| `sweet_spot_impact_ink` / `_paper` | Las dos tintas (negro y blanco por defecto); se cambian de lugar en los frames invertidos. |
+| `sweet_spot_pulse_rise` | Pulso al acertar (FOV + aberracion): segundo real en que llega al pico; 0.1. |
+| `sweet_spot_pulse_end` | Segundo en que ya volvio a la normalidad; 0.3. |
+| `sweet_spot_pulse_falloff` | Curva exponencial de la vuelta: mas alto = cae de golpe y se asienta lento; 5. |
+| `sweet_spot_fov_boost` | Apertura del FOV en el pico, % del FOV actual; 20. 0 = sin FOV. |
+| `sweet_spot_aberration_amount` | Aberracion cromatica en el pico (la camara lenta usa 0.012); 0.02. 0 = sin aberracion. |
 | `sweet_spot_meter_discount` | Descuento del coste de meter del cargado valido. |
 | `sweet_spot_indicator_color` | Color del nucleo del reloj y del preview del meter. |
 
@@ -52,13 +52,12 @@ dibujando). `arm_sweet_spot` devuelve esa pausa y `PlayerCombat._fire_hold` espe
 sale el cargado, con el resto del mundo quieto lo que falta. El nivel de carga se lee antes de la
 pausa. Si en el medio llega otro press, el cargado viejo se descarta.
 
-Junto con la pausa sale el impact frame (`visual/impact_frame_filter.gd` + `.gdshader`, lo crea
-`GameManager` como `impact_frame`, mismo montaje que `SlowMotionFilter`: capa 0, sobre el mundo
-pixelado y bajo el HUD). Es un shader de pantalla: umbral de luminancia a dos tintas puras y lineas de
-velocidad radiales que nacen en el Player (con un hueco limpio a su alrededor), pintadas en la tinta
-contraria a lo que tapan. Cada frame invierte blanco/negro y cambia las lineas: el contraste entre
-frames es lo que pega. Corre en tiempo real, asi que el freeze no lo frena. Reemplazo a la onda de
-negativo (franja que salia del Player), que queda en git si se quiere volver.
+Junto con la pausa sale un pulso de golpe (`GameManager.punch_pulse`, en tiempo real, asi que el
+freeze no lo frena): sube hasta su pico en `sweet_spot_pulse_rise` y vuelve a cero en
+`sweet_spot_pulse_end` con una caida exponencial. Un solo peso mueve dos cosas a la vez: el FOV de
+`CameraRig` (se multiplica encima del FOV del sprint) y la aberracion cromatica de
+`PunchPulseFilter` (mismo shader y montaje que `SlowMotionFilter`, material propio). Antes probamos
+una onda de negativo y un impact frame a dos tintas; los dos quedan en git.
 
 Fallar la ventana no pausa nada: el cargado sale en el acto, como siempre. Al terminar se restaura el
 `process_mode` original de cada excepcion; una pausa de menu o cambio de estado nunca queda deshecha

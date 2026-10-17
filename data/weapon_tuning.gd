@@ -84,18 +84,18 @@ class_name WeaponTuning extends Resource
 ## En que fraccion de esa pausa sale el cargado: el Player se descongela y ataca mientras el resto
 ## del mundo sigue quieto lo que falta. 1 = recien al terminar la pausa.
 @export_range(0.0, 1.0, 0.01) var sweet_spot_release_at := 0.9
-## Impact frame al acertar: cuantos frames a dos tintas con lineas de velocidad desde el Player.
-## Cada uno invierte blanco/negro respecto del anterior. 0 = sin impact frame.
-@export_range(0, 8, 1) var sweet_spot_impact_frames := 3
-## Cuanto dura cada uno de esos frames, en segundos reales (0.05 = 3 frames de juego a 60 fps).
-@export_range(0.01, 0.2, 0.005, "suffix:s") var sweet_spot_impact_frame_time := 0.05
-## Luminancia desde la que un pixel del juego pasa a papel; debajo, tinta. Subirlo = mas negro.
-@export_range(0.0, 1.0, 0.01) var sweet_spot_impact_threshold := 0.35
-## Densidad de las lineas de velocidad: fraccion de direcciones que llevan linea. 0 = sin lineas.
-@export_range(0.0, 1.0, 0.01) var sweet_spot_impact_lines := 0.35
-## Las dos tintas del impact frame (en los frames invertidos se cambian de lugar).
-@export var sweet_spot_impact_ink := Color.BLACK
-@export var sweet_spot_impact_paper := Color.WHITE
+## Pulso al acertar (FOV + aberracion cromatica, ver GameManager.punch_pulse): segundo, en tiempo
+## real, en que llega a su pico.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var sweet_spot_pulse_rise := 0.1
+## Segundo en que ya volvio a la normalidad. Igual o menor que `rise` = sin pulso.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var sweet_spot_pulse_end := 0.3
+## Curva exponencial de la vuelta: mas alto = cae de golpe al principio y se asienta lento. 0.1 ≈
+## lineal.
+@export_range(0.1, 20.0, 0.1) var sweet_spot_pulse_falloff := 5.0
+## Cuanto se abre el FOV en el pico, en % del FOV actual. 0 = sin FOV.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var sweet_spot_fov_boost := 20.0
+## Aberracion cromatica en el pico (la camara lenta usa 0.012). 0 = sin aberracion.
+@export_range(0.0, 0.1, 0.001) var sweet_spot_aberration_amount := 0.02
 ## Descuento de meter del cargado si sale en sweet spot. 0.3 = cuesta 30% menos barra.
 @export_range(0.0, 1.0, 0.05) var sweet_spot_meter_discount := 0.3
 
