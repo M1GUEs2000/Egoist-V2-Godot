@@ -60,8 +60,9 @@ fucsia (`VfxTether`) —[[Ledge Grab|filos]], columpio desde wall slide e
 - **Vuelve como latigo.** Al apagarse la cuerda (soltar, terminar de subir un filo, terminar un prisma,
   stun) el antebrazo no se teletransporta: recoge la cuerda con la velocidad y aceleracion de ida
   (`ledge_reach_speed` / `ledge_reach_acceleration`) por `retract_speed_scale`, el muñon lo sigue y la
-  cinta serpentea con una amplitud que se achica con lo que queda por recoger. Una cuerda nueva corta
-  la vuelta en curso.
+  cinta serpentea con una amplitud que se achica con lo que queda por recoger. **El Brazo no se puede
+  usar mientras vuelve**: el apreton de L1 se pierde (sin buffer) hasta que el antebrazo encaja
+  (`PlayerArmGrab.is_arm_returning`, gate en `PlayerArm._input`). *(2026-10-19, pendiente de probar jugando)*
 - **Sale y encaja con un estallido**: lenguas en anillo + chispas + estrella (`VfxBrazoBurst`,
   `visual/vfx_brazo_salida.tscn`, autorado en Blender). Sale en el muñon al lanzar la cuerda y cuando
   el antebrazo encaja de vuelta (senal `PlayerArmForearm.retracted`). El de la vuelta **cuelga del

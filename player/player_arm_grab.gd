@@ -236,6 +236,11 @@ func sync_tether() -> void:
 func is_grabbing() -> bool:
 	return _mode != Mode.NONE
 
+## El antebrazo todavia esta volviendo al muñon. Mientras sea true el Brazo no se puede usar
+## (ver PlayerArm._input): hay que esperar a que encaje.
+func is_arm_returning() -> bool:
+	return _forearm != null and _forearm.is_retracting()
+
 ## Sujeto ahora mismo de `point` (lo usa el bloque de traversal para soltarte antes de empujarte).
 func is_grabbing_point(point: Node3D) -> bool:
 	return _mode != Mode.NONE and _point == point

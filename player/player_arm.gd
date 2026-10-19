@@ -239,6 +239,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("arm_attack"):
 		if _player != null and _player.combat.is_stabbing():
 			return  # clavado en el enemigo el Brazo no sale
+		if _player != null and _player.arm_grab.is_arm_returning():
+			return  # el antebrazo todavia vuelve: el Brazo no se usa hasta que encaje (sin buffer)
 		_press_at = World.real_now()
 		_tap_push_eligible = false
 		_try_tap()
