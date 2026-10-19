@@ -322,9 +322,12 @@ func wall_boost_scale(boosted: bool) -> float:
 ## en que ya te movés (como un columpio de plaza): el primer vaiven rinde lo de siempre y cada uno
 ## siguiente rinde mas. 0 = bombeo plano.
 @export_range(0.0, 0.5, 0.005) var ledge_pendulum_speed_gain: float = 0.06
-## Porcentaje de la velocidad horizontal del pendulo que se suma al wall jump al saltar de la cuerda.
-## 0 = el salto sale solo con la potencia del wall jump; 100 = ademas te llevas todo el vaiven.
-@export_range(0.0, 150.0, 1.0, "suffix:%") var ledge_rope_jump_carry_percent: float = 60.0
+## Cuanto MAS grande sale el salto normal al saltar de la cuerda sin pared, en porcentaje sobre el 100 %
+## del salto de piso (altura y avance), cuando el pendulo va a `ledge_rope_jump_full_bonus_speed`. Con
+## el pendulo quieto sale el 100 %; entre medio se interpola. 0 = siempre el salto de piso.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var ledge_rope_jump_speed_bonus_percent: float = 33.0
+## Rapidez del pendulo (m/s) a la que el salto de la cuerda llega a su bonus maximo.
+@export_range(1.0, 60.0, 0.5, "suffix:m/s") var ledge_rope_jump_full_bonus_speed: float = 14.0
 ## Distancia de contacto de la capsula contra el muro, en metros; no es alcance de agarre.
 @export_range(0.01, 0.2, 0.01) var ledge_wall_contact_distance: float = 0.08
 ## Distancia a la pose colgada para agarrar el filo y entrar en shimmy, en metros.

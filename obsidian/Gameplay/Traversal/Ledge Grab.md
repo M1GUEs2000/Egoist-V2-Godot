@@ -245,11 +245,11 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
 - **Salto con muro durante la trepada:** impulsa perpendicular **sin soltar la cuerda**.
   Conserva el ancla y su largo; solo soltar L1 libera el agarre. El salto del columpio de wall slide
   tambien conserva su eje.
-- **Salto SIN muro, colgado de la cuerda:** es un **wall jump libre**, ya no el salto de piso. Suelta
-  la cuerda y sale hacia donde apunta el stick (sin stick, hacia el frente del cuerpo), con
-  `ledge_wall_jump_power_percent` mas el vaiven del pendulo (`ledge_rope_jump_carry_percent` de la
-  velocidad horizontal). Lo mismo al saltar colgado de un punto/tubo del Brazo sin pared que rebotar
-  (`PlayerArmGrab.try_jump_from_grab`); girando en un tubo (ORBIT) sigue el salto de piso.
+- **Salto SIN muro, colgado de la cuerda:** es el **salto normal de piso**, pero sale mas grande
+  cuanto mas rapido va el pendulo: de 100 % (quieto) hasta 133 % (`ledge_rope_jump_speed_bonus_percent`)
+  a `ledge_rope_jump_full_bonus_speed` m/s. El bonus escala altura y avance (`Player.jump_from_support`,
+  parametro `power_scale`) y conserva el rumbo del vaiven. Colgado de un punto/tubo del Brazo el salto
+  sigue siendo el de piso a 100 %.
   *(2026-10-19, pendiente de probar jugando)*
 - **El bombeo gana arco:** empujar con B en el sentido en que ya te movés rinde mas cuanto mas rapido
   vas (`ledge_pendulum_speed_gain`), y mientras bombeas el amortiguado baja a
@@ -429,7 +429,8 @@ En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 | `ledge_rope_damping` | Amortiguacion del balanceo por segundo. |
 | `ledge_pendulum_damping` | Amortiguacion mientras bombeas (B + muro). Mas bajo = conserva energia. |
 | `ledge_pendulum_speed_gain` | Cuanto crece el bombeo por m/s de pendulo, solo empujando a favor del movimiento. 0 = plano. |
-| `ledge_rope_jump_carry_percent` | % de la velocidad horizontal del pendulo que se suma al wall jump de la cuerda sin pared. |
+| `ledge_rope_jump_speed_bonus_percent` | Cuanto MAS grande sale el salto de la cuerda sin pared a la rapidez maxima (33 = hasta 133 %). |
+| `ledge_rope_jump_full_bonus_speed` | Rapidez del pendulo (m/s) a la que el salto llega a su bonus maximo. |
 | `ledge_wall_contact_distance` | Margen corto de contacto de capsula, m. |
 | `ledge_climb_capture_distance` | Umbral de captura al filo: **0,5 m** hasta la pose de agarre. |
 | `ledge_traverse_speed` | Velocidad del shimmy, m/s. |

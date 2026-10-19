@@ -803,17 +803,19 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 ## soltarte el impulso sale como si despegaras de el. `hold_ratio` 1.0 = potencia maxima.
 ## `forced_direction` (horizontal, ya en coordenadas de mundo) pisa el rumbo del stick: lo usa el
 ## salto que CORTA un recorrido en curso, donde la direccion la eligio el recorrido y no el input.
-func jump_from_support(hold_ratio := 1.0, forced_direction := Vector3.ZERO) -> void:
+## `power_scale` > 1 agranda el salto entero (altura y avance) sin cambiar su duracion: lo usa la
+## cuerda del filo, que premia la velocidad del pendulo.
+func jump_from_support(hold_ratio := 1.0, forced_direction := Vector3.ZERO, power_scale := 1.0) -> void:
 	_dodge_queued = false
 	pusher.release()
 	_cancel_jump_charge()
 	var direction := forced_direction if forced_direction.length_squared() > 0.0001 			else _jump_direction_from_input()
-	_start_jump_impulse(direction, hold_ratio, true)
+	_start_jump_impulse(direction, hold_ratio, true, power_scale)
 	air_state = AirState.AIRBORNE
 
 ## Salto base y doble salto comparten una parabola dirigida definida por altura, distancia y
 ## duracion. La fuerza vertical y la gravedad se calculan: no son knobs de tuning.
-func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: bool) -> void:
+func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: bool, power_scale := 1.0) -> void:
 	# Todo salto propulsado arranca con gravedad normal: si un Floater siguiera activo su fall_scale
 	# escalaria la subida (o con 0.0 la anularia pisando vertical_velocity a 0), asi que el hang muere
 	# al saltar. Vale para el salto de piso y el doble salto (ambos entran por aca).
@@ -821,14 +823,14 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: boo
 	_cancel_launch_arc()  # saltar es una salida del arco: le devuelve la vertical al player
 	_coyote_until = -INF  # todo salto propulsado gasta la gracia: nunca rinde dos veces
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()
-	_jump_forward_scale = _ground_jump_forward_scale() if from_ground else 1.0
+	_jump_forward_scale = (_ground_jump_forward_scale() if from_ground else 1.0) * power_scale
 	# La lista de colisiones puede limpiarse entre el input y este salto. Conservamos la velocidad
 	# del último apoyo válido, actualizada después de cada move_and_slide mientras hay piso real.
 	_jump_platform_velocity = _grounded_platform_velocity if from_ground else Vector3.ZERO
 	_jump_control = JumpControl.LOCKED
 	_jump_elapsed = 0.0
 	_jump_apex_height = lerpf(tuning.jump_min_apex_height, tuning.jump_max_apex_height,
-			clampf(hold_ratio, 0.0, 1.0)) * sprint_scale(PlayerSprint.JUMP_HEIGHT)
+			clampf(hold_ratio, 0.0, 1.0)) * sprint_scale(PlayerSprint.JUMP_HEIGHT) * power_scale
 	_jump_gravity = -8.0 * _jump_apex_height \
 			/ maxf(0.001, tuning.jump_duration * tuning.jump_duration)
 	vertical_velocity = _jump_launch_vertical_speed()
