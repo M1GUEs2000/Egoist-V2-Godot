@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://cttyioaixbthw" path="res://enemies/perception.gd" id="5_perception"]
 [ext_resource type="Script" uid="uid://bomqo1j8a12ug" path="res://enemies/ground_locomotion.gd" id="6_locomotion"]
 [ext_resource type="Script" uid="uid://d0abkkwvpxf51" path="res://enemies/attacks/melee_attack.gd" id="7_melee"]
-[ext_resource type="Resource" path="res://data/enemies/attacks/esfera_golpe_sequence.tres" id="8_combo"]
+[ext_resource type="Resource" path="res://data/enemies/attacks/esfera_combo_sequence.tres" id="8_combo"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="9_stun"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="10_hitbox"]
 

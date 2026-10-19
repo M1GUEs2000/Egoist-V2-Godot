@@ -27,14 +27,19 @@ Enemigo veloz **sin animaciones ni clips**. Existe para que el jugador (muy velo
 | Cosa | Valor |
 |---|---|
 | Escena | `enemies/esfera/esfera_enemy.tscn` |
-| Golpe provisorio | `data/enemies/attacks/esfera_golpe_sequence.tres` (un paso, 0.3 s, sin clip) |
+| Combo | `data/enemies/attacks/esfera_combo_sequence.tres`: 3 golpes ligeros de 0.22 s, sin clip, `auto_chain`, cada uno con su slash card blanca (inclinada, espejada, inclinada al reves). `poise_damage` 100 y `escape_fill` 1.0 por golpe: el combo entero llena 3/6 de la barra de escape |
 | Velocidad | `chase_speed` / `strafe_speed` 9 en `GroundLocomotion` (el enemigo normal usa 5) |
 | Alcance del combo | `attack_range` 2.0, cooldown 0.4 s |
 
+## La slash card es el unico visual
+
+`MeleeAttack` solo dibujaba la card de un paso si el clip tenia nombre (emitia `visual_clip_started`). `begin_sequence_step_damage_window` ahora anota el `AttackClip` del paso cuando su nombre es vacio, asi la card sale en la ventana de daño del paso (`hitbox_open/close`) sin tocar a los enemigos con animacion.
+
 ## Pendiente
 
-- Slash card como unico visual del golpe (hoy se pierde sin clip con nombre, ver `MeleeAttack._on_damage_window_opened`).
-- Combo, cargas con telegraph, especiales (dash, agarre, pusher, lanzador) e IA veloz.
+- Cargas con telegraph en los ataques fuertes.
+- Especiales: dash veloz con carga, agarre a distancia, pusher y lanzador.
+- IA veloz con LimboAI (combos, reaccion a distancia, variedad por pesos).
 
 ## Relacionado
 

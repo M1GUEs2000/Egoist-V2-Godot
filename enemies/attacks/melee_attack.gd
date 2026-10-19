@@ -257,6 +257,10 @@ func _begin_option_lunge(option: EnemyMeleeAttackOption) -> void:
 func begin_sequence_step_damage_window(step: AttackStep, duration: float,
 		runs_profile_hooks: bool, clip: AttackClip) -> void:
 	_pending_slash = step.slash
+	# Un paso sin animacion (AttackClip de nombre vacio) nunca emite `visual_clip_started`, asi que
+	# su carta propia se perdia: el clip del paso ya trae la ventana, alcanza con anotarlo.
+	if clip != null and clip.clip == &"":
+		_last_clip = clip
 	super.begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)
 
 ## Al abrir la hoja sale la slash card del paso, o si no trae, la de su animacion en el arma, igual
