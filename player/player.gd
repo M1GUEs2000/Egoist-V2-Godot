@@ -1283,6 +1283,34 @@ func push(direction: Vector3, settings: PushSettings) -> void:
 	vertical_velocity = launch.y
 	air_state = AirState.AIRBORNE
 
+## Verbo de atacante enemigo (duck typing, ver Hurtbox): te lleva AL AIRE con `launch_velocity`
+## (horizontal + vertical, ya en mundo) y te deja stuneado en modo PUSH para que el combo siga en el
+## aire. Entra aunque el golpe no haya stuneado antes: es el stun mismo. Invulnerable no se lanza.
+func launch_up(launch_velocity: Vector3, stun_duration := -1.0) -> void:
+	if dash.is_invulnerable() or escape.is_invulnerable():
+		return
+	var planar := Vector3(launch_velocity.x, 0.0, launch_velocity.z)
+	apply_stun(stun_duration, PlayerStun.Mode.PUSH, planar, planar.length(), launch_velocity.y)
+
+## Verbo de atacante enemigo (duck typing): el agarre desde lejos. Te jala en linea recta hacia
+## `point` a `speed` m/s y te deja plantado ahi. Es el tiron GRABBED del Brazo (Pusher): mientras dura
+## nada lo corta salvo SALTAR o DASHEAR, asi que escapar del agarre es un gesto del jugador.
+func pull_toward(point: Vector3, speed: float) -> void:
+	if dash.is_invulnerable() or escape.is_invulnerable() or speed <= 0.0:
+		return
+	var direction := point - global_position
+	direction.y = 0.0
+	if direction.length_squared() < 0.01:
+		return
+	var settings := PushSettings.new()
+	settings.initial_speed = speed
+	settings.angle_degrees = 0.0
+	settings.acceleration = 0.0  # linea recta: sin gravedad durante el tiron
+	settings.floor_bounce_times = 0
+	# Un tiron a ras de piso termina al primer frame (el pusher cierra al tocar suelo): se apunta un
+	# poco por encima para que despegue y llegue en el aire.
+	request_pusher(settings, direction, point + Vector3.UP * 0.4, true)
+
 ## Pide un arco cinematico para el Player. Solo lo llama WeaponBase al resolver el Pusher que
 ## vive dentro del MoverSettings del ataque.
 ## `grab`: el tiron GRABBED del Brazo (ver PlayerPusher.start_pusher). Mientras dura, ningun otro

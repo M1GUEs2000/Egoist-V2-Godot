@@ -282,6 +282,16 @@ celeste durante los i-frames.
 Knobs en `PlayerTuning`: grupos **Golpe recibido** (`hit_flash_*`, `blood_*`) y **Barra de escape**
 (`escape_*`).
 
+### Verbos que un enemigo le hace al player
+Contrato duck-typed (se registran en el docstring de `Hurtbox`); si el verbo no existe el ataque corre
+en silencio, asi que lo vigila `tools/check_player_hit_verbs.gd` (por MCP, juego entero).
+
+| Verbo | Que hace |
+|---|---|
+| `push(direction, PushSettings)` | El empujon de siempre (ver [[Push]]): exige estar stuneado. |
+| `launch_up(velocity, stun_duration = -1)` | Te lleva al AIRE (stun en modo PUSH con esa velocidad) para seguir el combo arriba. No entra con i-frames de dodge o escape. *(2026-10-19, pendiente de probar jugando)* |
+| `pull_toward(point, speed)` | El agarre desde lejos: te jala en linea recta a `speed` m/s hasta `point` y te deja plantado. Es el tiron GRABBED del Pusher: **solo saltar o dashear lo suelta**, asi que escapar es un gesto tuyo. *(2026-10-19, pendiente de probar jugando)* |
+
 ## I-frames del dodge
 
 > [!important] El gate vive en `try_apply_stun`, no en el Hurtbox
