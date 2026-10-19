@@ -21,6 +21,28 @@ Regla práctica: patterns para decidir **qué** construir, best-practices para d
 
 ---
 
+## 0. Sesiones en paralelo: un tester y dos workers
+
+Se trabaja con **tres sesiones de Claude a la vez** sobre la misma carpeta. El rol se da al arrancar:
+`/arranque tester` o `/arranque worker <tarea>` (el detalle de cada rol vive en las skills `/tester`
+y `/worker`; acá solo la regla).
+
+| Rol | Hace | Nunca |
+|---|---|---|
+| **Tester** (uno) | Corre el juego entero (`project_run(mode="main", autosave=false)`), compara `current_run_errors` contra la línea base, responde VERDE/ROJO, le pasa a Tutupa los playtests de a uno. | Editar código, `.tres`, escenas o la bóveda. |
+| **Worker** (dos) | Revisa si ya existe algo así (paso 1a), reserva sus archivos, programa, documenta su nodo, pide integración al tester. | Correr, parar o reimportar el juego. Tocar un archivo reservado por el otro. |
+
+- **Un solo dueño del editor**: hay un solo Godot y un solo MCP. Si dos sesiones corren y paran el
+  juego, se pisan las corridas y cada una lee el log de la otra como propio.
+- **Tablero**: `.claude/coordinacion/tablero.md` (local, fuera de git) — tester, línea base,
+  reservas de archivos, cola de integración y cola de playtests.
+- **ROJO frena la línea**: nadie pide integración hasta que el culpable lo arregle.
+- **Commit en verde**: con VERDE el worker commitea solo sus archivos con el nodo en **E2**. Cuando
+  Tutupa lo aprueba jugando, va un **segundo commit** con el tuning final y el nodo en **E3**.
+- Sin roles (`/arranque` a secas) se trabaja como una sola sesión, con el pipeline de la sección 4.
+
+---
+
 ## 1. CREAR un sistema nuevo
 
 ### 1a. Antes de escribir una línea
@@ -130,3 +152,6 @@ verificar con el MCP godot-ai (contra la línea base del log)
 ```
 
 Si un paso falla, no se avanza al siguiente ni se declara "listo".
+
+Con sesiones en paralelo (sección 0) el orden cambia: el commit va en verde, antes del feel, y la
+aprobación jugando cierra con un segundo commit que sube el nodo a E3.
