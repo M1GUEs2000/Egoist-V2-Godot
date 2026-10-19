@@ -16,6 +16,31 @@ hito: H1
 > 1. **El maniqui miraba 180° al reves**: mismo fix que el player (ver [[Player]]) — `UAL2_Standard` con 180° en Y dentro de `Visual` en `grounded_enemy.tscn`. El `UAL2_Ragdoll` no se roto (pose aprobada jugando).
 > 2. **El arma y el hitbox estan anclados al hueso de verdad, no una copia**: `EnemyAnimationController._setup_hand_attachment` arma un `BoneAttachment3D` en `hand_r` y **reparenta** (no duplica) los nodos del grupo `hand_attachment_payload` de cada `MeleeAttack` — el `BladeMesh` y el `BladeHitbox` juntos, mismo patron que `PlayerAnimationController`. Lo que se ve es lo que golpea; `Hand/Pivot` queda vacio como percha del swing procedural (que ya no mueve nada visible). Por codigo, asi lo heredan todos los prefabs (ultra agresivo, hibrido, rift, world switch). Efecto lateral bueno: durante el ragdoll el arma se oculta con el `Visual` en vez de quedar flotando suelta. Grip tuneable: `hand_bone_name`, `hand_attach_offset`, `hand_attach_rotation_degrees`.
 
+## Regla de oro: como tiene que quedar un clip para Godot
+
+> [!danger] Antes que nada: `remove_immutable_tracks=false` en el `.import`
+> Con `animation/remove_immutable_tracks=true` (el default de Godot) el import **borra toda pista que no cambia**: justo el root quieto y la pelvis clavada. Un hueso sin pista queda en la pose del clip ANTERIOR, asi que un clip perfecto se ve acostado o chueco, y al soltarlo el siguiente hereda el desastre (fue la causa real del `Hanging` acostado y de quedar torcido despues del `Corkscrew_Evade`). Todo `.glb` de clip va con `false`, y despues del cambio se reimporta. Si un clip limpio se ve mal en el juego, mirar esto primero.
+
+> [!important] Root quieto y pelvis clavada
+> En el juego el nodo `Armature` y el hueso `root` quedan pegados al player. Lo que se ve en Blender **respecto del origen del mundo** es exactamente lo que se ve en Godot respecto del player:
+>
+> | Blender | Godot |
+> |---|---|
+> | Origen del mundo (0,0,0) | Los pies del player |
+> | Eje **-Y** | El frente del player |
+> | Eje **Z** | Arriba |
+>
+> 1. **Root quieto**: en su pose de reposo todo el clip, sin location ni rotacion. Si un clip anima el root y el siguiente no lo keyea, Godot lo deja donde quedo y el player sigue chueco (paso con `Corkscrew_Evade`: al aterrizar quedaba torcido).
+> 2. **Pelvis clavada**: la base del hueso `pelvis` en X=0, Y=0 en **todos** los frames, a una altura fija (≈0.87 m en el aire, 1.03-1.11 m colgado). El cuerpo gira, se acuesta o da vueltas **alrededor de ella**, como en los flips del salto. Si la pelvis se pasea, en el juego el cuerpo se ve corrido o diagonal (paso con `Rope_Climb`).
+> 3. **Frente a -Y y torso derecho**, salvo que el clip tenga que inclinarse a proposito.
+> 4. **La bola del root no sirve de referencia**: en los clips Mixamo se pasea casi 2 m y no importa. Lo que se mira es la pelvis contra el cruce de los ejes del piso, desde arriba (numpad 7).
+>
+> 5. **Clips colgados: las manos encima de la pelvis**. La cuerda baja vertical sobre el player, asi que el agarre tiene que quedar sobre la pelvis (X≈0, Y≈0 tambien para las manos). `Hanging` traia las manos 30 cm adelante: el cuerpo colgaba ~21° inclinado contra la cuerda y se veia chueco justo al frenar el swing, que es cuando entra ese clip.
+>
+> Referencia de clips que estan bien: `Running_Forward_Flip`, `Front_Twist_Flip`, `Quick_Roll_To_Run`.
+
+**Export de los clips Mixamo del Llucho** (`Llucho_Animaciones_Mixamo.blend` → `animaciones/llucho/`): esas acciones traen el movimiento en el **objeto** del armature, no en los huesos. El export directo lo deja en el nodo raiz y se pierde. Hay que hornearlo en la pelvis (root en reposo, objeto en identidad), exportar con el objeto llamado `Armature` y las mallas `SK_Egoista_Llucho` + `Poncho` visibles, y dejar la animacion del `.glb` con el nombre del archivo (`Corkscrew_Evade`, no `Animation`). Sin pistas sobre el nodo `Armature`.
+
 `EnemyAnimationController` es una capa visual de `GroundedEnemy`. Traduce estados ya resueltos de IA y combate a clips UAL sin mover el `CharacterBody3D`, abrir hitboxes ni decidir impactos. El piloto es `ReactiveEnemyA` en `lvl_1_v_0_1`.
 
 Ver [[Player]] para las animaciones del player (implementadas en `player/player_animation_controller.gd` sobre el mismo maniqui UAL, con el swing procedural como motor mecanico): locomoción por velocidad, ninja jump y el slide de pared. Los combos de arma tienen nota propia: [[Animacion Espada]] y [[Animacion Mazo]].

@@ -454,6 +454,9 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	# a la que engancharse ahora", y la animación tiene que apagarse igual que el slide.
 	can_attach = false
 	contact_normal = Vector3.ZERO
+	# Va antes que todo, columpio incluido: chocar de frente corta el slide pase lo que pase.
+	if _try_head_on_stop(horizontal_velocity):
+		return
 	# EXCEPCIÓN del columpio: colgado de la cuerda no te suelta nada del entorno — ni perder la
 	# pared, ni rozar el piso, ni cuánto te alejaste del filo. Mientras el eje viva el contacto no
 	# decide, y el plano de giro se queda con la última normal conocida. Lo que sí lo corta son
@@ -490,6 +493,7 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 			# si no, la pose parpadearía en cada micro-separación que la gracia existe para tapar.
 			can_attach = true
 			contact_normal = wall_normal
+			_place_smoke(wall_normal)
 			return
 		_carry_impulse_into_air()
 		cancel()
@@ -507,6 +511,7 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 	# dependería del input y dejaría de ser un aviso previo.
 	can_attach = true
 	contact_normal = normal
+	_place_smoke(normal)
 	# ...y además pedirlo con el botón. Rozar una pared en el aire ya no te pega solo: el slide es
 	# una acción que se ejecuta, no un estado en el que se cae. Se consume el pedido al enganchar
 	# para que un toque valga UN enganche y no quede armado el resto de la ventana.
@@ -609,7 +614,7 @@ func _consume_request() -> bool:
 	_request_until = -999.0
 	return true
 
-func try_wall_jump(_input_dir: Vector3) -> bool:
+func try_wall_jump(input_dir: Vector3) -> bool:
 	if _body == null:
 		return false
 	# Ya hay un rebote esperando en la pausa: el botón se consume y no pasa nada más. Sin esto, dar
@@ -678,10 +683,19 @@ func try_wall_jump(_input_dir: Vector3) -> bool:
 		# Enganche asistido, el mismo del slide: sin contacto real pero con la caja viendo un muro,
 		# el salto te ACERCA a él y rebota. El recorrido y el lanzamiento leen `approach_velocity`,
 		# que el snap no toca: sale el rebote de la velocidad con la que venías, no la del tp.
-		if normal.length_squared() < 0.0001:
-			normal = _snap_to_box_wall()
+		var assisted := normal.length_squared() < 0.0001
+		if assisted:
+			normal = _probe_box_wall()
 		if normal.length_squared() < 0.0001:
 			return false
+		# Solo rebota quien lo pide: el stick tiene que apuntar a la pared. Se mira ANTES del snap
+		# para no acercar al jugador a un muro del que no va a rebotar.
+		if not _stick_toward_wall(input_dir, normal):
+			return false
+		if assisted:
+			normal = _snap_to_box_wall()
+			if normal.length_squared() < 0.0001:
+				return false
 
 	# El Wall Bounce no sale del mismo molde que el wall jump: primero RECORRE la pared siguiendo el
 	# rumbo con el que llegaste, y recién después despega, perpendicular pero heredando la
@@ -1360,6 +1374,18 @@ func _carry_impulse_into_air() -> void:
 	# Igual que el wall jump: la velocidad del carril es del jugador, su techo acompaña al sprint.
 	_body.add_momentum(_impulse_velocity, true)
 
+## El humo sale del muro, donde pisan los pies del wall run: el centro de la capsula menos su radio
+## hacia la pared, a `wall_slide_smoke_height` sobre los pies.
+func _place_smoke(normal: Vector3) -> void:
+	if _smoke == null:
+		return
+	var radius := 0.4
+	var body_shape := _body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_shape != null and body_shape.shape is CapsuleShape3D:
+		radius = (body_shape.shape as CapsuleShape3D).radius
+	_smoke.global_position = _body.global_position - normal * radius \
+			+ Vector3.UP * _body.tuning.wall_slide_smoke_height
+
 func _set_smoke(active: bool) -> void:
 	if _smoke == null:
 		return
@@ -1422,6 +1448,16 @@ func _update_arrow() -> void:
 ##
 ## El alcance sale del `size` de la caja: agrandarla en el inspector es lo único que hace falta
 ## para asistir desde más lejos. Si no hay pared en ese tramo, la posición se restaura entera.
+## El stick apunta a la pared: dentro de `wall_bounce_stick_max_angle` de la direccion hacia el muro.
+func _stick_toward_wall(input_dir: Vector3, normal: Vector3) -> bool:
+	var stick := Vector3(input_dir.x, 0.0, input_dir.z)
+	var into_wall := Vector3(-normal.x, 0.0, -normal.z)
+	if stick.length_squared() < 0.0001 or into_wall.length_squared() < 0.0001:
+		return false
+	# Estricto: a 90 el stick paralelo a la pared (cos ~ 0) no cuenta como "hacia ella".
+	return stick.normalized().dot(into_wall.normalized()) \
+			> cos(deg_to_rad(_body.tuning.wall_bounce_stick_max_angle)) + 0.001
+
 func _snap_to_box_wall() -> Vector3:
 	var normal := _probe_box_wall()
 	if normal.length_squared() < 0.0001:
@@ -1498,6 +1534,50 @@ func _probe_box_wall() -> Vector3:
 	if normal.length_squared() < 0.0001:
 		return Vector3.ZERO
 	return normal.normalized()
+
+## Choque DE FRENTE: pegado al muro (slide, carril o columpio) te topas con otra pared casi
+## perpendicular a la del slide (`wall_slide_head_on_max_angle`) y contra tu rumbo. El slide se corta
+## en seco: hitstop corto y caida recta, sin nada de la velocidad horizontal que traias.
+func _try_head_on_stop(horizontal_velocity: Vector3) -> bool:
+	if state != State.SLIDE and state != State.IMPULSE and state != State.SWING:
+		return false
+	var travel := Vector3(_slide_direction.x, 0.0, _slide_direction.z)
+	if travel.length_squared() < 0.0001:
+		travel = Vector3(horizontal_velocity.x, 0.0, horizontal_velocity.z)
+	if travel.length_squared() < 0.0001:
+		return false  # cayendo derecho por el muro no hay rumbo con el que chocar
+	travel = travel.normalized()
+	var max_dot := sin(deg_to_rad(_body.tuning.wall_slide_head_on_max_angle))
+	for index in range(_body.get_slide_collision_count()):
+		var collision := _body.get_slide_collision(index)
+		if collision == null:
+			continue
+		var collider := collision.get_collider() as CollisionObject3D
+		if collider != null and (collider.collision_layer & World.LAYER_WORLD) == 0:
+			continue
+		var normal := collision.get_normal()
+		if absf(normal.y) > 0.2:
+			continue  # piso o techo, no pared
+		normal.y = 0.0
+		normal = normal.normalized()
+		if absf(normal.dot(wall_normal)) > max_dot:
+			continue  # no es perpendicular: es el mismo muro, o uno que sigue su linea
+		if normal.dot(travel) > -0.5:
+			continue  # la rozas de costado, no le vas de frente
+		_stop_head_on()
+		return true
+	return false
+
+func _stop_head_on() -> void:
+	cancel()  # tambien limpia el columpio (ver _change_state)
+	_body.bump_velocity = Vector3.ZERO
+	_body.set_momentum(Vector3.ZERO)
+	_body.locomotion.set_air_velocity(Vector3.ZERO)
+	_body.cancel_jump_arc()
+	_body.vertical_velocity = 0.0
+	var frames := _body.tuning.wall_slide_head_on_hitstop_frames
+	if frames > 0:
+		GameManager.hit_stop(frames / 60.0, _body.tuning.hitstop_curve)
 
 func _find_wall_normal() -> Vector3:
 	for index in range(_body.get_slide_collision_count()):

@@ -17,13 +17,13 @@ extends SceneTree
 const UAL2_SCENE_PATH := "res://assets/animations/Universal Animation Library 2[Standard]/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb"
 const OUTPUT_PATH := "res://data/clip_names.txt"
 
-# COPIA DELIBERADA de PlayerAnimationController.UAL1_ANIMATIONS / CUSTOM_ANIMATIONS. Referenciar esa
+# COPIA DELIBERADA de PlayerAnimationController.UAL1_ANIMATIONS / CUSTOM_ANIMATIONS (+ LLUCHO_ANIMATIONS). Referenciar esa
 # clase hacia compilar al Player entero, y `--script` corre SIN autoloads: reventaba con "Identifier
 # not found: WorldManager". Si cambian alla, cambiar aca — desincronizarse solo cuesta una sugerencia
 # de mas o de menos en el inspector, nunca comportamiento.
 const UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Sprint"]
 const CUSTOM_ANIMATIONS := [&"Sword_Launcher", &"Sword_Lunge", &"Sword_Stab_Idle", &"Hanging_Idle",
-		&"Hanging_Moving"]
+		&"Braced_Hang_Shimmy_Left", &"Braced_Hang_Shimmy_Right"]
 # COPIA DELIBERADA de EnemyAnimationController.UAL1_ANIMATIONS, por el mismo motivo: los estados del
 # enemigo (AnimationSegment) usan esta misma lista para su desplegable.
 const ENEMY_UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Jog_Fwd", &"Sprint", &"Roll", &"Death01"]

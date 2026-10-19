@@ -80,6 +80,10 @@ Las animaciones hechas sobre el Llucho (`Tipejo llucho pruebas.blend`) van una p
   `BrazoIdlePlayer`).
 - El nodo raiz del armature se llama `Armature`. Las rutas de los tracks salen de ese nombre: con
   otro, el clip se reproduce sin mover ningun hueso.
+- En el `.glb.import`: `animation/remove_immutable_tracks=false`. Con `true` Godot borra las pistas
+  constantes (root quieto, pelvis clavada) y el clip hereda la pose del anterior.
+- **Root quieto y pelvis clavada en X=0, Y=0**: ver [[Animacion]] > Regla de oro. Sin eso el clip se
+  ve corrido, diagonal o deja al player chueco.
 
 ## Convenciones
 

@@ -28,6 +28,8 @@ const LEDGE_MARKER_SHADER := preload("res://visual/ledge_lock_marker.gdshader")
 ## Cambio en la reserva de golpes de combate disponibles. Lo escucha el HUD para dibujar un icono
 ## por golpe. Se emite al gastar uno y al regenerarse uno, nunca al encolar (ver taps_available).
 signal taps_changed(available: int, max_taps: int)
+## Salio el jalon del tap de empujon (la cuerda llego al punto). Lo escucha la animacion.
+signal tap_push_fired
 
 var _taps_used := 0
 ## Instante en que vuelve la reserva entera. Solo se arma cuando `_taps_used` llega a `max_taps`
@@ -894,8 +896,9 @@ func _tap_push() -> void:
 ## La cuerda del tap llego al punto: recien ahora sale el jalon (ver PlayerArmGrab.push_toward).
 func connect_tap_push(point: Vector3) -> void:
 	_player.arm_grab.push_toward(point, tuning.tap_push_angle, tuning.tap_push_overshoot_percent,
-			tuning.tap_push_max_speed)
+			tuning.tap_push_max_speed, tuning.tap_push_vertical_ignore_percent)
 	_spawn_reach_vfx_at(null, point)
+	tap_push_fired.emit()
 
 ## Adonde va el tap: SOLO el volumen naranja, nunca el filo fucsia (ese es de mantener).
 func _tap_push_destination() -> Vector3:

@@ -1,6 +1,6 @@
 class_name LedgeHangLimbIK extends SkeletonModifier3D
 ## Agarrado al filo (PlayerArmGrab, LEDGE_HOLD), pega las MANOS al filo y los PIES a la pared encima de
-## lo que diga el clip (Hanging_Idle / Hanging_Moving). Es un IK analitico de dos huesos por
+## lo que diga el clip (Hanging_Idle / Braced_Hang_Shimmy_*). Es un IK analitico de dos huesos por
 ## extremidad que corre despues de la animacion, en el mismo esqueleto.
 ##
 ## Los objetivos salen de la pose animada: cada mano va al punto del filo mas cercano a donde la puso el

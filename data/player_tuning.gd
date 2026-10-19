@@ -136,6 +136,9 @@ class_name PlayerTuning extends Resource
 ## Rol al aterrizar rapido: entre correr y el slide por exceso de velocidad. Apagado = se aterriza
 ## como siempre (NinjaJump_Land) a cualquier velocidad por debajo del slide.
 @export var landing_roll_enabled := true
+## El rol solo sale con el stick hacia adelante: angulo maximo (grados) entre el stick y el rumbo
+## horizontal con el que se aterriza. Sin stick, o fuera de este cono, se aterriza normal.
+@export_range(0.0, 180.0, 1.0) var landing_roll_stick_max_angle := 60.0
 ## Velocidad horizontal (m/s) a partir de la cual tocar el piso rueda. Va por encima de move_speed:
 ## llegar corriendo normal no rueda. El techo es el min_enter_speed del slide por exceso
 ## (momentum_slide.tres): de ahi para arriba manda el slide, no el rol.
@@ -182,6 +185,12 @@ class_name PlayerTuning extends Resource
 ## Ventana de gracia (coyote) tras perder contacto con la pared antes de cortar el slide,
 ## en segundos. Evita que el estado titile en esquinas o micro-separaciones del muro.
 @export var wall_slide_release_grace := 0.12
+## Choque DE FRENTE: deslizando (o en el columpio) contra una pared casi perpendicular a la del slide,
+## el slide se corta en seco y caes recto. Cuanto puede desviarse esa pared de la perpendicular, en
+## grados (0 = solo exactamente perpendicular).
+@export_range(0.0, 60.0, 1.0) var wall_slide_head_on_max_angle := 30.0
+## Frames de hitstop del choque de frente (a 60 fps), con `hitstop_curve`. 0 = sin hitstop.
+@export_range(0, 30, 1) var wall_slide_head_on_hitstop_frames := 4
 
 @export_subgroup("Rumbo y freno")
 ## Autoridad del input vivo para REDIRIGIR el rumbo a lo largo de la pared (0-1). Ojo: el input ya
@@ -215,6 +224,9 @@ class_name PlayerTuning extends Resource
 ## aumentarla ni inclinar el rumbo hacia arriba en vivo (eso era la trepada vieja, que se sacó).
 ## Subirlo mucho devuelve la sensación de escalera que el sistema evita a propósito.
 @export_range(0.0, 89.0, 1.0) var wall_slide_start_angle := 30.0
+## Altura, sobre los pies del player, a la que sale el humo del wall slide pegado al muro: donde
+## pisan los pies del wall run (WallRun_During los apoya entre 0.3 y 0.7).
+@export_range(0.0, 2.0, 0.01) var wall_slide_smoke_height := 0.5
 
 @export_subgroup("Rampa")
 # ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -323,6 +335,10 @@ class_name PlayerTuning extends Resource
 ## (`wall_slide_wall_jump_*`), que es la forma de movimiento del personaje, y la saturación sale de
 ## `wall_slide_wall_jump_full_power_percent`.
 @export_group("Wall bounce")
+## El Wall Bounce solo sale con el stick hacia la pared: angulo maximo (grados) entre el stick y la
+## direccion hacia el muro. 90 = cualquier stick con algo de componente hacia la pared (la direccion
+## general, no apuntarle exacto). Sin stick, o fuera de este cono, el salto sigue de largo (doble salto).
+@export_range(0.0, 180.0, 1.0) var wall_bounce_stick_max_angle := 90.0
 ## Cuánto DURA el recorrido por la pared, en segundos, antes de que el impulso te lleve. El tiempo
 ## es fijo y lo que varía con tu velocidad es cuánta distancia cubrís en él (ver los dos knobs de
 ## abajo), así que el gesto siempre tarda lo mismo aunque llegues más lanzado. Más corto que la
@@ -774,6 +790,30 @@ class_name PlayerTuning extends Resource
 ## arma sigue midiendo su tiempo aparte. 12 = cine de animacion, 24 = apenas perceptible,
 ## 0 = apagado (interpolacion suave frame a frame, comportamiento historico).
 @export_range(0.0, 60.0, 1.0) var animation_fps := 0.0
+
+@export_group("Animacion Llucho")
+## Clips del braced en el filo (Hanging_Idle, Braced_Hang_Shimmy_*): altura de la pelvis sobre la
+## raiz (m) a la que se lleva el frame 0 de cada clip al importarlo. Mixamo los trae a alturas
+## distintas entre si; con esto todos dejan las manos donde las dejaba el clip viejo, asi que
+## ledge_hang_visual_drop y el IK siguen valiendo. Subirlo sube el cuerpo respecto del filo.
+@export_range(-1.0, 2.0, 0.005) var ledge_clip_pelvis_height := 0.455
+## Igual, hacia adelante (m, + = hacia la pared). Mas negativo aleja el cuerpo de la pared.
+@export_range(-1.0, 1.0, 0.005) var ledge_clip_pelvis_forward := -0.235
+## Doble salto con el stick hacia atras (Run_To_Flip en vez de Front_Twist_Flip): producto punto
+## entre el stick y la velocidad horizontal por debajo del cual cuenta como "hacia atras".
+@export_range(-1.0, 0.0, 0.05) var run_to_flip_back_dot := -0.5
+## Velocidad horizontal minima (m/s) que hay que traer hacia adelante para que salga Run_To_Flip.
+@export_range(0.0, 20.0, 0.1) var run_to_flip_min_speed := 2.0
+## Colgado del Brazo: cambio de largo de la cuerda (m/s) desde el que se ve Rope_Climb.
+@export_range(0.0, 5.0, 0.05) var hang_climb_min_speed := 0.2
+## Colgado del Brazo: velocidad del vaiven (m/s) desde la que empieza el balanceo.
+@export_range(0.0, 10.0, 0.05) var hang_swing_min_speed := 1.0
+## Segundos por debajo de hang_swing_min_speed antes de volver a Hanging. Tiene que pasar el
+## instante quieto de cada extremo del pendulo, o el balanceo se cortaria en cada vuelta.
+@export_range(0.0, 3.0, 0.05) var hang_swing_settle_time := 0.6
+## Colgado del Brazo el maniqui se alinea con la cuerda girando alrededor de las manos: segundos que
+## tarda en seguir el angulo (al agarrarse y cuando la cuerda cambia de golpe). 0 = al instante.
+@export_range(0.0, 1.0, 0.01) var hang_rope_align_blend_time := 0.08
 
 @export_group("Mover maintain_animation")
 ## Segundos que se mantiene visible la animacion del ataque despues de terminar un Mover con

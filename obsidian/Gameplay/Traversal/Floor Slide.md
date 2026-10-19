@@ -44,6 +44,8 @@ export `momentum_tuning` del nodo `FloorSlide` (null = sin regulador; el exceso 
 Escalón intermedio entre aterrizar normal y el regulador. Modulo hermano `PlayerLandingRoll`
 (nodo `LandingRoll` del player), mismo contrato `setup(body)` y las mismas dos fases. *(2026-10-07)*
 
+**Solo rueda con el stick hacia adelante**: dentro de `landing_roll_stick_max_angle` (60°) del rumbo horizontal con el que aterrizas (cayendo casi a plomo, del frente del personaje). Sin stick, o apuntando a otro lado, se aterriza normal (`PlayerLandingRoll._stick_forward`). Falta que Tutupa lo pruebe jugando. *(2026-10-19)*
+
 | Velocidad horizontal al tocar piso | Resultado |
 |---|---|
 | < `landing_roll_min_speed` (apenas sobre `move_speed`) | aterrizaje normal (`NinjaJump_Land`) |

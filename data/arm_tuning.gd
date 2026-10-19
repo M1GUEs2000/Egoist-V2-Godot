@@ -408,6 +408,9 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(25.0, 250.0, 1.0, "suffix:%") var tap_push_overshoot_percent := 100.0
 ## Techo de la rapidez del jalon, en m/s. Recorta la fuerza del brazo antes de sumarla.
 @export_range(1.0, 60.0, 0.5) var tap_push_max_speed := 30.0
+## Cuanto de la velocidad VERTICAL que traias se descarta al salir el jalon, en porcentaje. Cayendo
+## rapido, la caida se comia el empujon y seguias bajando: 0 = la conserva entera, 100 = la borra.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var tap_push_vertical_ignore_percent := 50.0
 ## Rapidez de la cuerda del tap respecto de la del filo (`ledge_reach_speed` y
 ## `ledge_reach_acceleration`), en porcentaje. 150 = 50 % mas rapida.
 @export_range(10.0, 500.0, 1.0, "suffix:%") var tap_push_reach_speed_percent := 150.0
@@ -513,6 +516,16 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.05, 3.0, 0.01) var reach_burst_scale := 0.5
 ## Brillo del estallido al salir la cuerda. Por encima de 1 entra en el bloom.
 @export_range(0.0, 10.0, 0.1) var reach_burst_brightness := 1.0
+## Speedlines del disparo: un cono de lineas que nace en el puño y se abre hacia atras, estirado a lo
+## largo de la cuerda (VfxBrazoSpeedlines, visual/vfx_brazo_speedlines.tscn). Reemplaza al estallido
+## de SALIDA; la vuelta sigue con `burst_vfx_scene`. Vacio = sale el estallido, como antes.
+@export var reach_speedlines_vfx_scene: PackedScene
+## Brillo de las speedlines. Por encima de 1 entra en el bloom.
+@export_range(0.0, 10.0, 0.1) var reach_speedlines_brightness := 1.0
+## Ancho del cono, sin tocar el largo (que lo pone la cuerda). 1 = el de Blender.
+@export_range(0.1, 3.0, 0.01) var reach_speedlines_width := 1.0
+## Velocidad de la cola despues de que el puño llega: 1 = la de Blender (~0.35 s), 2 = el doble.
+@export_range(0.1, 5.0, 0.05) var reach_speedlines_tail_speed := 1.0
 ## Estrella que sale donde el puño se agarra: un filo, un punto de agarre o un tubo (VfxBrazoBurst,
 ## visual/vfx_brazo_agarre.tscn). Usa los colores del estallido. Vacio = el filo cae al zarpazo
 ## (`hit_vfx_scene`), como estuvo hasta ahora, y los objetos no tienen efecto.

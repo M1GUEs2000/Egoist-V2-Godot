@@ -13,6 +13,8 @@ const DEBUG_BLOCK_SCENE := preload("res://world/blocks/traversal_block.tscn")
 const MOVEMENT_SURFACE_SCRIPT := preload("res://world/movement_surface.gd")
 
 signal double_jump_changed(available: bool)
+## Salio el salto tras dash: tiene clip propio (el del dash aereo), no el despegue del salto.
+signal dash_jumped
 signal respawned(offset: Vector3)
 
 @export var tuning: PlayerTuning
@@ -689,6 +691,7 @@ func _fire_dash_jump() -> void:
 	air_state = AirState.AIRBORNE
 	if hand_heat_trail != null:
 		hand_heat_trail.burst()
+	dash_jumped.emit()
 
 ## Abre la ventana de coyote, y SOLO si el suelo se perdió cayéndose. Irse del piso saltando,
 ## rebotando o lanzado por un bloque ya gastó un impulso propio: dar gracia ahí regalaría un salto

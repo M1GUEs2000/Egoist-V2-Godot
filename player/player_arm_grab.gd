@@ -479,7 +479,8 @@ func _begin_reach(air_float_duration: float, air_float_fall_scale: float,
 	if _can_charge():
 		_begin_charge()
 	else:
-		_spawn_reach_burst()
+		_spawn_reach_burst(_reach_travel_time(_reach_distance, _reach_speed,
+				maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost))
 
 ## TODA cuerda del Brazo carga — agarre, tap de empujon y golpe al enemigo, en el piso y en el aire,
 ## deslizando una pared incluido (ahi la cuerda que llega arma el columpio, ver
@@ -544,7 +545,7 @@ func _fire_charge() -> void:
 	_reach_speed = maxf(1.0, _player.arm.tuning.reach_charge_shot_speed)
 	if _charge_indicator != null:
 		_charge_indicator.hide_indicator()
-	_spawn_reach_burst()
+	_spawn_reach_burst(_reach_distance / _reach_speed)
 
 ## Adonde apunta la punta AHORA. Se recalcula cada frame en vez de congelarse al lanzar: un
 ## interruptor montado sobre una plataforma se mueve mientras la cuerda vuela.
@@ -994,15 +995,36 @@ func _on_forearm_retracted(at: Vector3, aim: Vector3) -> void:
 			World.COLOR_ARM_INTERACT, World.COLOR_ARM_INTERACT_EMISSION,
 			tuning.retract_snap_vfx_brightness, aim)
 
-## La cuerda sale: el estallido del Brazo en el muñon, de donde se la ve nacer.
-func _spawn_reach_burst() -> void:
+## La cuerda sale: las speedlines a lo largo de la cuerda o, sin escena, el estallido del Brazo en el
+## muñon, de donde se la ve nacer. `shot_time` son los segundos que tarda el puño en llegar.
+func _spawn_reach_burst(shot_time: float) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
+	var host := _player.get_parent()
+	if tuning.reach_speedlines_vfx_scene != null:
+		_spawn_reach_speedlines(host if host != null else _player, shot_time)
+		return
 	if tuning.burst_vfx_scene == null:
 		return
-	var host := _player.get_parent()
 	VfxInjector.spawn_impact_recolored(tuning.burst_vfx_scene, host if host != null else _player,
 			_tether_visual_origin(), tuning.reach_burst_scale, tuning.burst_core_color,
 			tuning.burst_edge_color, tuning.reach_burst_brightness)
+
+## Las speedlines quedan clavadas en el mundo, del muñon al destino de la punta: el cono se lee como
+## lo que el puño dejo atras, no se arrastra con el cuerpo.
+func _spawn_reach_speedlines(parent: Node, shot_time: float) -> void:
+	var tuning: ArmTuning = _player.arm.tuning
+	var vfx := tuning.reach_speedlines_vfx_scene.instantiate()
+	parent.add_child(vfx)
+	vfx.set("width", tuning.reach_speedlines_width)
+	vfx.set("tail_speed", tuning.reach_speedlines_tail_speed)
+	VfxInjector.apply_look(vfx, true, tuning.burst_core_color, tuning.burst_edge_color,
+			tuning.reach_speedlines_brightness)
+	if vfx.has_signal("finished"):
+		vfx.connect("finished", vfx.queue_free, CONNECT_ONE_SHOT)
+	if vfx.has_method("launch"):
+		vfx.call("launch", _tether_visual_origin(), _reach_target_position(), shot_time)
+	else:
+		vfx.queue_free()
 
 ## El puño se agarro de algo: la estrella del Brazo en `at`. Devuelve false si `ArmTuning` no tiene
 ## escena, para que el llamador decida si cae a otro efecto.
@@ -1016,9 +1038,13 @@ func spawn_grab_star(at: Vector3) -> bool:
 			tuning.grab_star_brightness)
 	return true
 
-## De donde SE VE salir la cuerda: el corte del muñon del Brazo, o el torso si no hay antebrazo.
-## Solo dibujo: el vuelo y los alcances se miden desde `_tether_anchor_on_player`.
+## De donde SE VE salir la cuerda: colgado, las MANOS (el maniqui se alinea con la cuerda alrededor
+## de ellas, ver PlayerAnimationController.rope_grip); si no, el corte del muñon del Brazo, o el torso
+## si no hay antebrazo. Solo dibujo: el vuelo y los alcances se miden desde `_tether_anchor_on_player`.
 func _tether_visual_origin() -> Vector3:
+	var animation := _player.get_node_or_null("AnimationController") as PlayerAnimationController
+	if animation != null and animation.rope_grip() != Vector3.INF:
+		return animation.rope_grip()
 	if _forearm != null:
 		return _forearm.split_point()
 	return _tether_anchor_on_player()
@@ -1196,6 +1222,31 @@ func grabbed_ledge() -> LedgeProbe:
 ## hacia que lado se recorre el borde.
 func ledge_shimmy_velocity() -> Vector3:
 	return _shimmy_velocity if _mode == Mode.LEDGE_HOLD else Vector3.ZERO
+
+## Colgado de la cuerda del Brazo: de un punto (HANG) o de un filo (LEDGE_ROPE). Lo lee la animacion
+## (quieto, trepando o balanceandose).
+func is_hanging_from_arm() -> bool:
+	return _mode == Mode.HANG or _mode == Mode.LEDGE_ROPE
+
+## De donde cuelga el cuerpo AHORA (el pivote, o el ultimo quiebre de la cuerda del filo), o
+## Vector3.INF si no cuelga de la cuerda. Lo lee la animacion: el maniqui se alinea con esa recta.
+func hang_rope_pivot() -> Vector3:
+	if _mode == Mode.HANG and is_instance_valid(_hang_pivot):
+		return _hang_pivot.global_position
+	if _mode == Mode.LEDGE_ROPE and _ledge != null:
+		return _rope_pivot()
+	if _mode == Mode.NONE and _player.wall_slide.is_ledge_swinging:
+		return _player.wall_slide.ledge_swing_anchor
+	return Vector3.INF
+
+## Largo actual de la cuerda colgado, o 0 fuera de esos dos estados. Su variacion es el trepar.
+func arm_rope_length() -> float:
+	match _mode:
+		Mode.HANG:
+			return _rope_length()
+		Mode.LEDGE_ROPE:
+			return _ledge_rope_length
+	return 0.0
 
 func _capture_ledge() -> bool:
 	var target := _ledge.hang_position(_player.arm.tuning)
@@ -1375,8 +1426,10 @@ func _move_ledge_body(motion: Vector3) -> void:
 ## que caeria justo en `target`, con la gravedad real del player, y `overshoot_percent` le suma margen.
 ## SE SUMA a lo que ya traias, no lo pisa: por eso no usa `Player.bump`, que pisa el momentum a
 ## proposito (ese contrato es de los bloques). False si el punto esta justo debajo de los pies.
+## La excepcion es la vertical: `vertical_ignore_percent` descarta esa parte de la que traias antes de
+## sumar el jalon, para que una caida rapida no se lo coma.
 func push_toward(target: Vector3, angle_deg: float, overshoot_percent: float,
-		max_speed: float) -> bool:
+		max_speed: float, vertical_ignore_percent := 0.0) -> bool:
 	var offset := target - _player.global_position
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	var distance := horizontal.length()
@@ -1396,6 +1449,7 @@ func push_toward(target: Vector3, angle_deg: float, overshoot_percent: float,
 	# pasar. Es a proposito — el techo es de la fuerza del brazo, no de que tan rapido podes ir.
 	speed = minf(speed, maxf(0.0, max_speed))
 	_player.add_momentum(horizontal / distance * (speed * cos(angle)))
+	_player.vertical_velocity *= 1.0 - clampf(vertical_ignore_percent, 0.0, 100.0) * 0.01
 	_player.vertical_velocity += speed * sin(angle)
 	# Sin esto el piso se come el tirón vertical cuando el jalón sale estando parado en un borde.
 	_player.air_state = Player.AirState.AIRBORNE

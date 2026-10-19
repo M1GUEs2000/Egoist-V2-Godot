@@ -57,6 +57,9 @@ func try_start(landing_velocity: Vector3, fall_speed: float, input_dir: Vector3)
 	if by_fall and tuning.landing_roll_max_fall_speed > tuning.landing_roll_min_fall_speed:
 		fall_intensity = clampf(inverse_lerp(tuning.landing_roll_min_fall_speed,
 				tuning.landing_roll_max_fall_speed, fall_speed), 0.0, 1.0)
+	# Solo rueda quien lo pide: el stick tiene que apuntar hacia adelante del rumbo con el que cae.
+	if not _stick_forward(planar, speed, input_dir):
+		return false
 	_intensity = maxf(speed_intensity, fall_intensity)
 	var distance := lerpf(tuning.landing_roll_min_distance, tuning.landing_roll_max_distance, _intensity)
 	var duration := maxf(0.01, tuning.landing_roll_duration)
@@ -113,6 +116,15 @@ func direction() -> Vector3:
 
 ## Rumbo del rol: el del horizontal con que se llego. Una caida casi a plomo (la que rueda solo por
 ## la vertical) no trae rumbo propio: rueda hacia el stick, y sin stick hacia donde encaras.
+## El stick apunta hacia adelante: dentro de `landing_roll_stick_max_angle` del rumbo horizontal con el
+## que se aterriza (cayendo casi vertical, del frente del personaje).
+func _stick_forward(planar: Vector3, speed: float, input_dir: Vector3) -> bool:
+	var stick := Vector3(input_dir.x, 0.0, input_dir.z)
+	if stick.length_squared() < 0.0001:
+		return false
+	var forward := planar / speed if speed > 0.5 else _body.forward()
+	return stick.normalized().dot(forward) >= cos(deg_to_rad(_body.tuning.landing_roll_stick_max_angle))
+
 func _roll_direction(planar: Vector3, speed: float, input_dir: Vector3) -> Vector3:
 	if speed > 0.5:
 		return planar / speed

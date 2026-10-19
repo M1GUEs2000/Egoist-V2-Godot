@@ -51,8 +51,14 @@ filo de abajo ya no empuja: es la [[Ledge Grab#Al filo que esta ABAJO: la correa
 - **Carga**: su cuerda tambien carga en el muñon antes de salir (ver
   [[Brazo#La cuerda CARGA y sale disparada]]), y como vuela al 150 % carga menos. Conserva su flote
   en el aire. La carga del tap arranca al soltar, reemplazando la del agarre.
+- **La caida no se come el jalon**: al salir, se descarta `tap_push_vertical_ignore_percent` (50%) de
+  la velocidad vertical que traias; el resto se suma al jalon. Cayendo rapido el empujon antes no te
+  llevaba hacia adelante. *(2026-10-19, pendiente de probar jugando)*
 - **Piso vs aire**: en el piso solo valen superficies por encima de los pies
   (`tap_push_ground_min_rise`); en el aire, cualquier altura dentro de la caja.
+- **Animacion**: el jalon sale con `Corkscrew_Evade` (el clip del dash aereo). `PlayerArm` emite
+  `tap_push_fired` al conectar y `PlayerAnimationController._on_tap_push_fired` lo pone como one-shot
+  aereo, tambien saliendo del piso. Falta que Tutupa lo vea jugando. *(2026-10-19)*
 - **Prioridad**: combate e interactuables mandan antes; el tap a ellos no cambia. El empujon solo
   sale cuando el apreton iba a un filo o a nada.
 - Knobs en `ArmTuning`, grupo **Tap de empujon (caja naranja)**: medidas del volumen

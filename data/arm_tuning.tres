@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://ddidxm1eo5bu8" path="res://data/arm_tap_sequence.tres" id="7_sequence"]
 [ext_resource type="PackedScene" path="res://visual/vfx_brazo_salida.tscn" id="8_burst"]
 [ext_resource type="PackedScene" path="res://visual/vfx_brazo_agarre.tscn" id="9_star"]
+[ext_resource type="PackedScene" path="res://visual/vfx_brazo_speedlines.tscn" id="10_speedlines"]
 
 [resource]
 script = ExtResource("1_tuning")
@@ -69,9 +70,11 @@ tap_push_box_length = 12.0
 tap_push_far_width = 12.0
 tap_push_far_height = 12.0
 tap_push_far_bottom = -4.0
+tap_push_ground_min_rise = 1.0
 tap_push_angle = 45.0
 tap_push_overshoot_percent = 125.0
 tap_push_max_speed = 25.0
+tap_push_vertical_ignore_percent = 50.0
 tap_push_reach_speed_percent = 175.0
 debug_tap_push_box = false
 vfx_scene = ExtResource("3_vk5ia")
@@ -92,6 +95,7 @@ grab_tether_width = 0.5
 grab_tether_player_offset_y = 1.1
 grab_tether_brightness = 3.4
 burst_vfx_scene = ExtResource("8_burst")
+reach_speedlines_vfx_scene = ExtResource("10_speedlines")
 grab_star_vfx_scene = ExtResource("9_star")
 retract_speed_scale = 1.0
 retract_wave_amplitude = 1.0

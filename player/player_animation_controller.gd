@@ -26,18 +26,47 @@ const SWORD_LAUNCHER_SCENE := preload("res://animaciones/Sword_LauncherV1.glb")
 ## que siguen con sus overlays y su BrazoIdlePlayer).
 const SWORD_LUNGE_SCENE := preload("res://animaciones/Sword_Lunge.glb")
 const SWORD_STAB_IDLE_SCENE := preload("res://animaciones/Sword_Stab_Idle.glb")
-## Agarrado al filo (LEDGE_HOLD): cuelgue quieto y shimmy. Mismo origen que Sword_Lunge.
-const HANGING_IDLE_SCENE := preload("res://animaciones/Hanging_Idle.glb")
-const HANGING_MOVING_SCENE := preload("res://animaciones/Hanging_Moving.glb")
 ## Cada fuente WIP con los clips que aporta. Agregar un clip nuevo = una línea acá (y su gemela en
 ## tools/generate_clip_names.gd, que mantiene copia deliberada).
 const CUSTOM_ANIMATION_SOURCES := [
 	[SWORD_LAUNCHER_SCENE, [&"Sword_Launcher"]],
 	[SWORD_LUNGE_SCENE, [&"Sword_Lunge"]],
 	[SWORD_STAB_IDLE_SCENE, [&"Sword_Stab_Idle"]],
-	[HANGING_IDLE_SCENE, [&"Hanging_Idle"]],
-	[HANGING_MOVING_SCENE, [&"Hanging_Moving"]],
 ]
+## Clips Mixamo del Llucho: un .glb por clip en LLUCHO_ANIMATION_DIR, y el clip se llama igual que el
+## archivo. Traen los 76 huesos con el poncho horneado (aprobado), asi que _rest_cloth_bones no los
+## toca. Son in-place: el movimiento lo pone el codigo. Solo se listan los que algun estado usa.
+const LLUCHO_ANIMATION_DIR := "res://animaciones/llucho/"
+## [clip, loop_mode]: el glTF no guarda el loop, se pone al copiarlos. Los During del balanceo no
+## cierran en loop: van en ping-pong (ida y vuelta), que no tiene salto.
+## Sin cablear todavia: Braced_Hang_Hop_Left/Right (no hay salto lateral en el filo) y
+## Climbing_A_Rope (sin asignar).
+const LLUCHO_ANIMATIONS := [
+	[&"Hanging_Idle", Animation.LOOP_LINEAR],
+	[&"Braced_Hang_Shimmy_Left", Animation.LOOP_LINEAR],
+	[&"Braced_Hang_Shimmy_Right", Animation.LOOP_LINEAR],
+	[&"Fast_Run", Animation.LOOP_LINEAR],
+	[&"Falling_Idle", Animation.LOOP_LINEAR],
+	[&"WallRun_During", Animation.LOOP_LINEAR],
+	[&"Hanging", Animation.LOOP_LINEAR],
+	[&"Rope_Climb", Animation.LOOP_LINEAR],
+	[&"Running_Forward_Flip", Animation.LOOP_NONE],
+	[&"Front_Twist_Flip", Animation.LOOP_NONE],
+	[&"Run_To_Flip", Animation.LOOP_NONE],
+	[&"Corkscrew_Evade", Animation.LOOP_NONE],
+	[&"Quick_Roll_To_Run", Animation.LOOP_NONE],
+	[&"Start_Swinging_Adelante_a_Atras_Inicio", Animation.LOOP_NONE],
+	[&"Start_Swinging_Izq_a_Der_Inicio", Animation.LOOP_NONE],
+	[&"Start_Swinging_Der_a_Izq_Inicio", Animation.LOOP_NONE],
+	[&"Start_Swinging_Adelante_a_Atras_During", Animation.LOOP_PINGPONG],
+	[&"Start_Swinging_Izq_a_Der_During", Animation.LOOP_PINGPONG],
+	[&"Start_Swinging_Der_a_Izq_During", Animation.LOOP_PINGPONG],
+]
+## Clips del braced en el filo: al importarlos se les acomoda la pelvis (ver
+## PlayerTuning.ledge_clip_pelvis_height) para que todos cuelguen a la misma altura.
+const LEDGE_CLIPS := [&"Hanging_Idle", &"Braced_Hang_Shimmy_Left", &"Braced_Hang_Shimmy_Right"]
+## Balanceo colgado del Brazo: Start_Swinging_<dir>_Inicio una vez y despues <dir>_During.
+const SWING_CLIP_FORMAT := "Start_Swinging_%s_%s"
 const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 
 # Nombres REALES de los .glb importados (verificados con Godot listando get_animation_list):
@@ -45,31 +74,41 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 # import. Idle_No_Loop tampoco existe: se usa Idle de UAL1, el mismo del enemigo.
 @export var idle_animation: StringName = &"Idle"
 @export var walk_animation: StringName = &"Walk"
-@export var sprint_animation: StringName = &"Sprint"
-@export var jump_start_animation: StringName = &"NinjaJump_Start"
-@export var jump_loop_animation: StringName = &"NinjaJump_Idle"
+@export var sprint_animation: StringName = &"Fast_Run"
+## Salto desde el suelo (y re-despegues: launcher, rebotes, wall jump).
+@export var jump_start_animation: StringName = &"Running_Forward_Flip"
+## Lo que se ve en el aire cuando no hay otra animacion aerea activa.
+@export var jump_loop_animation: StringName = &"Falling_Idle"
 @export var jump_land_animation: StringName = &"NinjaJump_Land"
+## Doble salto. Con el stick hacia atras de lo que venias (ver PlayerTuning.run_to_flip_*) sale
+## double_jump_back_animation.
+@export var double_jump_animation: StringName = &"Front_Twist_Flip"
+@export var double_jump_back_animation: StringName = &"Run_To_Flip"
+## Dash aereo (el empujon de PlayerDash._air_push).
+@export var air_dash_animation: StringName = &"Corkscrew_Evade"
+## Cuantas veces seguidas suena el clip del dash aereo en el dash jump.
+@export_range(1, 5, 1) var dash_jump_corkscrew_loops := 2
+## Colgado de la cuerda del Brazo: quieto y trepando (bajando corre al reves).
+@export var arm_hang_animation: StringName = &"Hanging"
+@export var arm_climb_animation: StringName = &"Rope_Climb"
 @export var slide_start_animation: StringName = &"Slide_Start"
-# El ciclo del wall slide es el MISMO Sprint del suelo, puesto perpendicular a la pared por
-# wall_slide_tilt_degrees. Hubo un clip propio (Wall_Run, de Mixamo) y se descartó.
+## Ciclo del slide de SUELO.
 @export var slide_loop_animation: StringName = &"Sprint"
+## Wall slide, puesto contra la pared por wall_slide_tilt_degrees: primero corre (la rampa, mientras la
+## pared sostiene) y al empezar la caida entra Slide_Start y despues este loop.
+@export var wall_slide_loop_animation: StringName = &"WallRun_During"
+@export var wall_slide_fall_animation: StringName = &"Slide"
 @export var slide_exit_animation: StringName = &"Slide_Exit"
-## Rol al aterrizar rapido (PlayerLandingRoll). Es el mismo clip del esquive enemigo (UAL1); se
-## estira o comprime para durar landing_roll_duration.
-@export var roll_animation: StringName = &"Roll"
+## Rol al aterrizar rapido (PlayerLandingRoll). Se estira o comprime para durar landing_roll_duration.
+@export var roll_animation: StringName = &"Quick_Roll_To_Run"
 ## Pose mientras el Player esta clavado en un enemigo (Stab_State, ver SwordStab). Corre en loop.
 @export var stab_animation: StringName = &"Sword_Stab_Idle"
 ## Agarrado al filo y quieto (PlayerArmGrab, LEDGE_HOLD). Corre en loop.
 @export var ledge_hang_animation: StringName = &"Hanging_Idle"
-## Agarrado al filo recorriendolo (shimmy). El clip va hacia UN lado; hacia el otro se reproduce su
-## espejo, que se arma en runtime (ver _mirrored_animation).
-@export var ledge_shimmy_animation: StringName = &"Hanging_Moving"
-## true = ledge_shimmy_animation recorre el filo hacia la DERECHA del personaje (mirando la pared).
-@export var ledge_shimmy_clip_goes_right := true
-## Tramo del shimmy que se repite, en segundos. Lo de antes de loop_start es la entrada desde el
-## cuelgue quieto y se ve una sola vez por recorrido.
-@export_range(0.0, 5.0, 0.001) var ledge_shimmy_loop_start := 0.333
-@export_range(0.0, 5.0, 0.001) var ledge_shimmy_loop_end := 1.333
+## Agarrado al filo recorriendolo (shimmy) hacia la derecha / izquierda del personaje, mirando la
+## pared. Corren en loop entero.
+@export var ledge_shimmy_right_animation: StringName = &"Braced_Hang_Shimmy_Right"
+@export var ledge_shimmy_left_animation: StringName = &"Braced_Hang_Shimmy_Left"
 ## Velocidad (m/s) a lo largo del filo desde la que se ve el shimmy en vez del cuelgue quieto.
 @export var ledge_shimmy_min_speed := 0.05
 ## Tiempo (s) que tarda el maniqui en girar hasta encarar la pared al agarrarse al filo.
@@ -104,6 +143,17 @@ var _cloth_skeleton: Skeleton3D
 @export var hand_attach_offset := Vector3.ZERO
 ## Rotación local en grados que compensa el forward +Z del esqueleto UAL.
 @export var hand_attach_rotation_degrees := Vector3(0.0, 180.0, 0.0)
+## Fuera del ataque el arma se guarda en la espalda: hueso del que cuelga mientras tanto.
+@export var back_bone_name: StringName = &"clavicle_r"
+## Offset en metros de la empuñadura guardada respecto del hueso, en ejes del CUERPO (no del hueso):
+## X = izquierda, Y = arriba, Z = adelante. Negativo en Z la saca hacia la espalda.
+@export var back_attach_offset := Vector3(0.0, 0.05, -0.15)
+## Rotación en grados del arma guardada, en ejes del CUERPO (la hoja apunta por -Z del payload). Se
+## convierte a los del hueso con su pose de reposo: los ejes de los huesos UAL no son los del cuerpo.
+## El default deja la hoja en diagonal hacia abajo, cruzando la espalda hacia la cadera izquierda.
+@export var back_attach_rotation_degrees := Vector3(-60.0, -90.0, 180.0)
+## Segundos sin atacar antes de guardar el arma: evita que salte a la espalda entre golpes del combo.
+@export_range(0.0, 3.0, 0.05) var back_sheath_delay := 0.4
 # Stun: fuera del plan original de la bóveda — espeja al enemigo (EnemyAnimationController):
 # tramo del clip y pose final congelada mientras dure el stun.
 @export var ground_stun_animation: StringName = &"Zombie_Scratch"
@@ -168,20 +218,62 @@ var _cloth_skeleton: Skeleton3D
 @export_range(0.0, 0.5, 0.01) var wall_slide_orientation_blend_time := 0.18
 ## Velocidad mínima sobre la pared para orientar la pose hacia el movimiento real.
 @export_range(0.0, 2.0, 0.01) var wall_slide_orientation_min_speed := 0.15
+## Distancia, en el clip del wall run, del origen del maniquí al plano de la pared que pisan los pies
+## (WallRun_During los apoya a ~0.5 a su izquierda). El Visual se corre para que ese plano caiga en el muro.
+@export_range(0.0, 1.0, 0.01) var wall_run_wall_distance := 0.5
+## Inclinacion hacia adelante del maniquí en el wall run, en grados: el clip trae el torso tirado
+## hacia atras. Gira sobre el eje perpendicular a la pared, asi que los pies no se despegan de ella.
+@export_range(-45.0, 45.0, 1.0) var wall_run_lean_degrees := 15.0
+## El wall run pasa al slide cuando la velocidad vertical llega a esta fraccion de la horizontal:
+## 1 = cuando se igualan, 0.8 = un 20% antes.
+@export_range(0.1, 2.0, 0.05) var wall_run_vertical_ratio := 0.6
 
-enum AirPhase { NONE, START, LOOP }
+## ACTION = una animacion aerea de una vez (doble salto, dash aereo) que manda hasta terminar.
+enum AirPhase { NONE, START, LOOP, ACTION }
+enum SwingPhase { NONE, START, LOOP }
 
 var _player: Player
 var _animation_player: AnimationPlayer
 var _visual: Node3D
 var _air_phase := AirPhase.NONE
 var _air_start_ends_at := -INF
+## El clip de una vez que esta sonando en la capa de aire (despegue, doble salto o dash aereo).
+var _air_one_shot: StringName
 var _was_airborne := false
 var _prev_vertical_velocity := 0.0
 var _land_until := -INF
 var _slide_active := false
+## Ya entro el tramo de deslizar (Slide_Start y su loop); contra la pared, antes de eso se corre.
+var _slide_falling := false
+## El slide activo esta en el wall run; decide si al salir suena Slide_Exit.
+var _slide_on_wall := false
+## Wall run: el Visual esta corrido y quiza espejado (scale.x = -1); la rotacion se lleva aparte
+## porque una Basis espejada no se puede interpolar.
+var _wall_run_active := false
+var _wall_run_basis := Basis.IDENTITY
+var _wall_run_side := 1.0
+## Radio de la capsula del player: con contacto, a esa distancia del centro esta la pared.
+var _body_radius := 0.4
+## Altura del centro de la capsula sobre los pies: pivote del giro del dash jump.
+var _body_center_height := 0.97
+## Suena el clip del dash jump y el Visual esta inclinado segun la curva.
+var _dash_jump_curve := false
+## Vueltas del clip del dash jump que faltan despues de la que esta sonando.
+var _dash_jump_loops_left := 0
 var _roll_active := false
 var _ledge_hang_active := false
+## Colgado del Brazo: largo de la cuerda y posicion del frame anterior (de ahi salen trepar y vaiven).
+var _arm_hang_active := false
+var _arm_rope_previous := 0.0
+var _arm_hang_previous_position := Vector3.ZERO
+var _swing_phase := SwingPhase.NONE
+var _swing_direction := ""
+var _swing_loop_starts_at := -INF
+var _swing_quiet_since := -INF
+## Colgado: el giro con que el maniqui sigue la cuerda (fundido) y el agarre de las manos en mundo, hasta
+## donde se dibuja la cuerda. Vector3.INF = no cuelga.
+var _rope_tilt := Quaternion.IDENTITY
+var _rope_grip := Vector3.INF
 ## Donde esta el Visual en la escena; el cuelgue lo corre y al soltarse vuelve aca.
 var _visual_rest_position := Vector3.ZERO
 var _ledge_ik: LedgeHangLimbIK
@@ -195,6 +287,13 @@ var _stun_segment_ends_at := -INF
 var _attack_clip_player: AttackClipPlayer
 var _hand_attachment: BoneAttachment3D
 var _hand_payloads: Dictionary[WeaponBase, Node3D] = {}
+var _back_attachment: BoneAttachment3D
+## Pose de reposo del hueso de la espalda en espacio del esqueleto: pasa los knobs de ejes del cuerpo
+## a ejes del hueso.
+var _back_bone_rest := Basis.IDENTITY
+## Último instante (real) en que el Player estaba atacando: de acá sale cuándo se guarda el arma.
+var _last_attacking_at := -INF
+var _weapons_on_back := false
 ## Ventana abierta por un Mover con `maintain_animation` (ver combat/mover.gd). Mientras dura, al
 ## terminar el clip del golpe el esqueleto queda congelado en su ultimo frame visible.
 var _maintain_hold := false
@@ -222,6 +321,10 @@ func _ready() -> void:
 	_visual = _player.get_node_or_null("Visual") as Node3D
 	if _visual != null:
 		_visual_rest_position = _visual.position
+	var body_shape := _player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_shape != null and body_shape.shape is CapsuleShape3D:
+		_body_radius = (body_shape.shape as CapsuleShape3D).radius
+		_body_center_height = body_shape.position.y
 	_animation_player = _find_animation_player(_visual)
 	if _animation_player == null:
 		push_warning("No se encontró AnimationPlayer bajo Visual; el player queda sin animación.")
@@ -231,9 +334,8 @@ func _ready() -> void:
 	_setup_attack_clip_player()
 	_import_ual1_animations()
 	_import_custom_animations()
+	_import_llucho_animations()
 	_apply_cloth_overlays()
-	# Se arma ya y no en el primer shimmy: son unos miles de transforms, mejor en la carga que en juego.
-	_mirrored_animation(ledge_shimmy_animation)
 	_setup_ledge_ik()
 	_connect_weapons()
 	_collect_smoke_emitters()
@@ -247,6 +349,17 @@ func _ready() -> void:
 	var stun := _player.get_node_or_null("Stun") as PlayerStun
 	if stun != null and not stun.stunned_started.is_connected(_on_stunned_started):
 		stun.stunned_started.connect(_on_stunned_started)
+	# Doble salto y dash aereo tienen clip propio: lo dispara el gasto del recurso, no la velocidad.
+	_player.double_jump_changed.connect(_on_double_jump_changed)
+	_player.dash_jumped.connect(_on_dash_jumped)
+	# Por nodo y no por `_player.arm`: este _ready corre antes que el del Player, y su @onready
+	# todavia es null.
+	var arm := _player.get_node_or_null("Arm") as PlayerArm
+	if arm != null:
+		arm.tap_push_fired.connect(_on_tap_push_fired)
+	var dash := _player.get_node_or_null("Dash") as PlayerDash
+	if dash != null:
+		dash.airdash_changed.connect(_on_airdash_changed)
 	# Diferido: espera a que los _ready de las armas corran (glow de carga incluido) para
 	# que las copias en mano compartan sus materiales ya preparados.
 	_setup_hand_attachment.call_deferred()
@@ -287,6 +400,7 @@ func _physics_process(delta: float) -> void:
 		_update_stun_visual()
 		return
 	_stop_stun_visual()
+	_update_dash_jump_curve()
 	if _update_stab_visual():
 		return
 	if _override_active:
@@ -301,6 +415,8 @@ func _physics_process(delta: float) -> void:
 			_freeze_attack_pose()
 		return
 	if _update_ledge_hang_visual(delta):
+		return
+	if _update_arm_hang_visual(delta):
 		return
 	if _update_slide_visual(delta):
 		return
@@ -404,7 +520,7 @@ func _on_weapon_clip_started(attack_clip: AttackClip) -> void:
 	# aunque el Y no se mueva, y el golpe entero queda con las piernas en pose de salto.
 	if wall_slide_upper_body_blend and _is_on_wall_visual():
 		attack_clip = _with_composite_clip(attack_clip,
-				_lower_body_composite_for(attack_clip.clip, slide_loop_animation, "_WallUpper"))
+				_lower_body_composite_for(attack_clip.clip, wall_slide_loop_animation, "_WallUpper"))
 	elif air_upper_body_blend and not _player.is_on_floor():
 		attack_clip = _with_composite_clip(attack_clip,
 				_lower_body_composite_for(attack_clip.clip, jump_loop_animation, "_AirUpper"))
@@ -435,7 +551,10 @@ func _with_composite_clip(attack_clip: AttackClip, composite: StringName) -> Att
 func _hold_wall_slide_orientation(delta: float) -> void:
 	if not wall_slide_upper_body_blend or not _is_on_wall_visual():
 		return
-	_face_wall_normal(_player.wall_slide.contact_normal, delta)
+	if _wall_run_active:
+		_face_wall_run(_player.wall_slide.contact_normal, delta)
+	else:
+		_face_wall_normal(_player.wall_slide.contact_normal, delta)
 
 func _release_override() -> void:
 	if not _override_active:
@@ -481,6 +600,13 @@ func _setup_hand_attachment() -> void:
 	_hand_attachment.name = "HandAttachment"
 	skeleton.add_child(_hand_attachment)
 	_hand_attachment.bone_name = hand_bone_name
+	_back_attachment = BoneAttachment3D.new()
+	_back_attachment.name = "BackAttachment"
+	skeleton.add_child(_back_attachment)
+	_back_attachment.bone_name = back_bone_name
+	var back_bone := skeleton.find_bone(back_bone_name)
+	if back_bone >= 0:
+		_back_bone_rest = skeleton.get_bone_global_rest(back_bone).basis.orthonormalized()
 	_attach_missing_weapons()
 
 ## Un arma equipada después también mueve su payload real al hueso.
@@ -516,6 +642,8 @@ func _attach_weapon_to_hand(weapon: WeaponBase) -> Node3D:
 		payload.queue_free()
 		push_warning("%s no tiene nodos hand_attachment_payload." % weapon.name)
 		return null
+	if _weapons_on_back:
+		_place_payload(payload, true)
 	var child_added := _on_orbital_child_added.bind(weapon)
 	if not pivot.child_entered_tree.is_connected(child_added):
 		pivot.child_entered_tree.connect(child_added)
@@ -598,6 +726,44 @@ func _sync_attached_weapons_visibility() -> void:
 		if is_instance_valid(weapon) and is_instance_valid(payload) \
 				and payload.visible != weapon.visible:
 			payload.visible = weapon.visible
+	_sync_weapons_sheath()
+
+## Atacando (gesto, carga, clip o pose sostenida) el arma va en la mano; pasado
+## `back_sheath_delay` sin atacar se muda entera a la espalda. Mueve el payload completo, hitbox
+## incluido: fuera de la ventana de daño no monitorea, así que en la espalda no golpea nada.
+func _sync_weapons_sheath() -> void:
+	if _back_attachment == null:
+		return
+	if _is_attacking():
+		_last_attacking_at = World.real_now()
+	var on_back := World.real_now() - _last_attacking_at >= back_sheath_delay
+	if on_back == _weapons_on_back:
+		return
+	_weapons_on_back = on_back
+	for weapon: WeaponBase in _hand_payloads:
+		var payload: Node3D = _hand_payloads[weapon]
+		if is_instance_valid(payload):
+			_place_payload(payload, on_back)
+
+func _is_attacking() -> bool:
+	if _override_active or _maintain_hold or _player.combat.is_charging():
+		return true
+	for weapon: WeaponBase in _hand_payloads:
+		if is_instance_valid(weapon) and (weapon.is_gesture_running() or weapon.is_stabbing()):
+			return true
+	return false
+
+func _place_payload(payload: Node3D, on_back: bool) -> void:
+	var target := _back_attachment if on_back else _hand_attachment
+	if payload.get_parent() != target:
+		payload.reparent(target, false)
+	if not on_back:
+		payload.position = hand_attach_offset
+		payload.rotation_degrees = hand_attach_rotation_degrees
+		return
+	var to_bone := _back_bone_rest.inverse()
+	var body_rotation := Basis.from_euler(back_attach_rotation_degrees * (PI / 180.0))
+	payload.transform = Transform3D(to_bone * body_rotation, to_bone * back_attach_offset)
 
 func _find_skeleton(root: Node) -> Skeleton3D:
 	if root == null:
@@ -670,16 +836,34 @@ func _stop_stun_visual() -> void:
 func _update_slide_visual(delta: float) -> bool:
 	var on_wall := _player.wall_slide.can_attach
 	if on_wall or _player.floor_slide.is_sliding:
+		# El wall run es solo el wall slide ejecutado, mientras se corre mas de lo que se cae: la
+		# rampa dura decimas de segundo y la caida arranca con casi toda la rapidez lateral, asi que
+		# se corta cuando la vertical alcanza esa fraccion de la horizontal (wall_run_vertical_ratio). Pegado sin engancharlo suena el slide.
+		var wall_running := false
+		if on_wall and _player.wall_slide.is_sliding:
+			var vertical := absf(_player.velocity.y)
+			var horizontal := Vector2(_player.velocity.x, _player.velocity.z).length()
+			wall_running = vertical < horizontal * wall_run_vertical_ratio
+		_slide_on_wall = wall_running
 		if not _slide_active:
 			_slide_active = true
 			_slide_exit_until = -INF
-			_slide_loop_starts_at = World.real_now() + _animation_length(slide_start_animation)
-			_play_one_shot(slide_start_animation)
-		elif World.real_now() >= _slide_loop_starts_at \
-				or _animation_player.current_animation != slide_start_animation:
-			# Entrada terminada — o pisada por un override de arma: sostiene el loop.
-			_play_loop(slide_loop_animation)
-		if on_wall:
+			_slide_falling = false
+			if not wall_running:
+				_start_slide_entry()
+		if wall_running:
+			_slide_falling = false
+			_play_loop(wall_slide_loop_animation)
+		else:
+			if not _slide_falling:
+				_start_slide_entry()
+			elif World.real_now() >= _slide_loop_starts_at \
+					or _animation_player.current_animation != slide_start_animation:
+				# Entrada terminada — o pisada por un override de arma: sostiene el loop.
+				_play_loop(wall_slide_fall_animation if on_wall else slide_loop_animation)
+		if wall_running:
+			_face_wall_run(_player.wall_slide.contact_normal, delta)
+		elif on_wall:
 			_face_wall_normal(_player.wall_slide.contact_normal, delta)
 		else:
 			# Slide de suelo: sin tilt ni look_at. El maniquí queda derecho, mirando adonde
@@ -697,6 +881,9 @@ func _update_slide_visual(delta: float) -> bool:
 			_was_airborne = false
 			_air_phase = AirPhase.NONE
 			return false
+		if _slide_on_wall:
+			# Sin Slide_Exit al soltar el wall run: corta directo a locomocion.
+			return false
 		_slide_exit_until = World.real_now() + _animation_length(slide_exit_animation)
 		_play_one_shot(slide_exit_animation)
 	if World.real_now() < _slide_exit_until:
@@ -706,6 +893,11 @@ func _update_slide_visual(delta: float) -> bool:
 		return true
 	return false
 
+func _start_slide_entry() -> void:
+	_slide_falling = true
+	_slide_loop_starts_at = World.real_now() + _animation_length(slide_start_animation)
+	_play_one_shot(slide_start_animation)
+
 ## [[Wall Slide y Wall Jump]]: el maniquí rota según la dirección de la pared, no queda
 ## fijo al forward del player. Solo gira el Visual: el forward de gameplay no se toca.
 ## El maniquí UAL (estilo Unreal) mira +Z, por eso va con 180° en Y dentro de Visual
@@ -714,6 +906,12 @@ func _update_slide_visual(delta: float) -> bool:
 func _face_wall_normal(wall_normal: Vector3, delta: float) -> void:
 	if _visual == null:
 		return
+	if _wall_run_active:
+		# Viene del wall run: se le saca el corrimiento y el espejo, y el slerp de abajo lo acuesta
+		# desde el rumbo que traia.
+		_wall_run_active = false
+		_visual.global_basis = _wall_run_basis
+		_visual.position = _visual_rest_position
 	var facing := wall_normal if face_wall else -wall_normal
 	facing.y = 0.0
 	if facing.length_squared() < 0.0001:
@@ -742,15 +940,52 @@ func _face_wall_normal(wall_normal: Vector3, delta: float) -> void:
 	var target_basis := target_transform.basis.orthonormalized()
 	_visual.global_basis = current_basis.slerp(target_basis, blend_weight)
 
+## Wall run: WallRun_During corre derecho con la pared a su izquierda, asi que no lleva el tilt del
+## slide. El maniquí encara el recorrido sobre el muro; si va hacia el otro lado se espeja el Visual
+## para que los pies sigan del lado de la pared. El Visual se corre para apoyarlos en ella.
+func _face_wall_run(wall_normal: Vector3, delta: float) -> void:
+	if _visual == null:
+		return
+	var normal := Vector3(wall_normal.x, 0.0, wall_normal.z)
+	if normal.length_squared() < 0.0001:
+		return
+	normal = normal.normalized()
+	if not _wall_run_active:
+		_wall_run_active = true
+		_wall_run_basis = _visual.global_basis.orthonormalized()
+		# Sin rumbo propio todavia, el lado sale de adonde mira el player.
+		_wall_run_side = 1.0 if (-_player.global_basis.z).dot(Vector3.UP.cross(normal)) >= 0.0 else -1.0
+	# UP x normal es el rumbo con la pared a la izquierda.
+	var along := Vector3.UP.cross(normal)
+	var wall_velocity := _player.velocity.slide(normal)
+	wall_velocity.y = 0.0
+	if wall_velocity.length() >= wall_slide_orientation_min_speed:
+		_wall_run_side = 1.0 if wall_velocity.dot(along) >= 0.0 else -1.0
+	var target_basis := Basis.looking_at(along * _wall_run_side, Vector3.UP)
+	var blend_weight := 1.0
+	if wall_slide_orientation_blend_time > 0.0:
+		blend_weight = clampf(delta / wall_slide_orientation_blend_time, 0.0, 1.0)
+	_wall_run_basis = _wall_run_basis.orthonormalized().slerp(target_basis, blend_weight)
+	# El giro de la inclinacion es sobre X, el mismo eje del espejo: conmutan y el orden no importa.
+	_visual.global_basis = _wall_run_basis * Basis(Vector3.RIGHT, -deg_to_rad(wall_run_lean_degrees)) \
+			* Basis.from_scale(Vector3(_wall_run_side, 1.0, 1.0))
+	_visual.global_position = _player.global_transform * _visual_rest_position \
+			+ normal * (wall_run_wall_distance - _body_radius)
+
 func _stop_slide_rotation() -> void:
-	if _visual != null:
-		_visual.rotation = Vector3.ZERO
+	if _visual == null:
+		return
+	if _wall_run_active:
+		_wall_run_active = false
+		_visual.basis = Basis.IDENTITY
+		_visual.position = _visual_rest_position
+	_visual.rotation = Vector3.ZERO
 
 # ---- Agarrado al filo (LEDGE_HOLD) ----
 
 ## [[Ledge Grab]]: cuelgue quieto o shimmy, siempre encarando la pared. Como el wall slide, solo gira
-## el Visual: el encare de gameplay no se toca. El shimmy elige entre el clip y su espejo segun hacia
-## que lado del personaje se recorre el filo.
+## el Visual: el encare de gameplay no se toca. El shimmy elige su clip segun hacia que lado del
+## personaje se recorre el filo.
 func _update_ledge_hang_visual(delta: float) -> bool:
 	var ledge := _player.arm_grab.grabbed_ledge()
 	if ledge == null:
@@ -773,8 +1008,7 @@ func _update_ledge_hang_visual(delta: float) -> bool:
 		return true
 	# Mirando la pared, la derecha del personaje es inward x UP.
 	var goes_right := shimmy.dot(inward.cross(Vector3.UP)) > 0.0
-	_play_shimmy(ledge_shimmy_animation if goes_right == ledge_shimmy_clip_goes_right \
-			else _mirrored_animation(ledge_shimmy_animation))
+	_play_shimmy(ledge_shimmy_right_animation if goes_right else ledge_shimmy_left_animation)
 	return true
 
 ## El maniqui va girado 180° dentro de Visual, asi que su frente es el -Z del Visual: el look_at
@@ -827,130 +1061,130 @@ func _place_ledge_hang_visual(inward: Vector3, idle: bool, delta: float) -> void
 		blend_weight = clampf(delta / ledge_hang_orientation_blend_time, 0.0, 1.0)
 	_visual.position = _visual.position.lerp(target, blend_weight)
 
-## El shimmy entra por su arranque (desde el cuelgue quieto) y despues repite solo el tramo
-## ledge_shimmy_loop_start..end. Cambiar de lado salta al mismo segundo del otro clip: el espejo dura
-## lo mismo, asi que no se vuelve a ver la entrada.
+## Cambiar de lado salta al mismo segundo del otro clip, asi el paso no vuelve a empezar.
 func _play_shimmy(clip: StringName) -> void:
 	if not _has_animation(clip):
 		return
 	_animation_player.speed_scale = 1.0
 	var current := _animation_player.current_animation
-	if current != clip:
-		var from_shimmy := current == ledge_shimmy_animation \
-				or current == _mirror_name(ledge_shimmy_animation)
-		var start := _animation_player.current_animation_position if from_shimmy else 0.0
-		_animation_player.play(clip, blend_time)
-		_animation_player.seek(start, true)
+	if current == clip and _animation_player.is_playing():
 		return
-	var loop_length := ledge_shimmy_loop_end - ledge_shimmy_loop_start
-	if loop_length > 0.0 and _animation_player.current_animation_position >= ledge_shimmy_loop_end:
-		_animation_player.seek(_animation_player.current_animation_position - loop_length, true)
+	var from_shimmy := current == ledge_shimmy_right_animation \
+			or current == ledge_shimmy_left_animation
+	var start := _animation_player.current_animation_position if from_shimmy else 0.0
+	_animation_player.play(clip, blend_time)
+	_animation_player.seek(start, true)
 
-func _mirror_name(clip: StringName) -> StringName:
-	return StringName(String(clip) + "_Mirror")
+# ---- Colgado del Brazo (HANG y LEDGE_ROPE) ----
 
-## Devuelve (creandola la primera vez) la version espejada del clip: lo que hacia el lado izquierdo lo
-## hace el derecho. Se espeja la pose ENTERA en espacio del esqueleto (el plano X = 0 parte al maniqui
-## UAL en dos) y se vuelve a pasar a local. Intercambiar los tracks _l/_r no alcanza: las rotaciones
-## locales de un hueso y de su gemelo no son espejo una de la otra.
-func _mirrored_animation(clip: StringName) -> StringName:
-	var mirror_name := _mirror_name(clip)
-	if _has_animation(mirror_name):
-		return mirror_name
+## Quieto (Hanging), trepando la cuerda (Rope_Climb, al reves si se baja) o balanceandose
+## (Start_Swinging_<dir>_Inicio y despues su During). Trepar le gana al balanceo.
+func _update_arm_hang_visual(delta: float) -> bool:
+	# El columpio al filo NO cuelga: sigue viendose el wall slide (lo toma _update_slide_visual).
+	var hanging: bool = _player.arm_grab.is_hanging_from_arm()
+	var position := _player.global_position
+	if not hanging:
+		if _arm_hang_active:
+			_arm_hang_active = false
+			_rope_grip = Vector3.INF
+			_stop_slide_rotation()
+			_visual.position = _visual_rest_position
+			_swing_phase = SwingPhase.NONE
+			_was_airborne = false
+			_air_phase = AirPhase.NONE
+		return false
+	var rope: float = _player.arm_grab.arm_rope_length()
+	if not _arm_hang_active:
+		_arm_hang_active = true
+		_slide_active = false
+		_stop_slide_rotation()
+		_arm_rope_previous = rope
+		_arm_hang_previous_position = position
+		_swing_phase = SwingPhase.NONE
+		_rope_tilt = Quaternion.IDENTITY
+	_align_to_rope(delta)
+	var safe_delta := maxf(delta, 0.0001)
+	var climb_rate: float = (rope - _arm_rope_previous) / safe_delta
+	# El vaiven es el movimiento horizontal propio: lo que viaja el punto no cuenta.
+	var swing := (position - _arm_hang_previous_position) / safe_delta \
+			- _player.arm_grab.hang_travel_velocity()
+	swing.y = 0.0
+	_arm_rope_previous = rope
+	_arm_hang_previous_position = position
+	var tuning := _player.tuning
+	if absf(climb_rate) >= tuning.hang_climb_min_speed:
+		_swing_phase = SwingPhase.NONE
+		# La cuerda se acorta al subir: subiendo el clip va para adelante, bajando para atras.
+		_play_loop(arm_climb_animation, 1.0 if climb_rate < 0.0 else -1.0)
+		return true
+	var now := World.real_now()
+	if swing.length() >= tuning.hang_swing_min_speed:
+		_swing_quiet_since = now
+		if _swing_phase == SwingPhase.NONE:
+			_start_swing(swing)
+	elif _swing_phase != SwingPhase.NONE and now - _swing_quiet_since >= tuning.hang_swing_settle_time:
+		_swing_phase = SwingPhase.NONE
+	match _swing_phase:
+		SwingPhase.START:
+			if now >= _swing_loop_starts_at:
+				_swing_phase = SwingPhase.LOOP
+				_play_loop(StringName(SWING_CLIP_FORMAT % [_swing_direction, "During"]))
+		SwingPhase.LOOP:
+			_play_loop(StringName(SWING_CLIP_FORMAT % [_swing_direction, "During"]))
+		SwingPhase.NONE:
+			_play_loop(arm_hang_animation)
+	return true
+
+## Colgado, el cuerpo sigue la RECTA de la cuerda y la cuerda llega a las MANOS: el maniqui gira
+## alrededor del agarre hasta que pivote -> manos -> pies quede en linea. Solo gira el Visual: la
+## capsula cuelga como la resuelve PlayerArmGrab. Las manos se leen en ejes del Visual, asi el calculo
+## no depende de cuanto estaba girado el frame anterior.
+func _align_to_rope(delta: float) -> void:
+	_rope_grip = Vector3.INF
 	var skeleton := _find_skeleton(_visual)
-	var library := _animation_player.get_animation_library(&"")
-	if skeleton == null or library == null or not _has_animation(clip):
-		return clip
-	var source := _animation_player.get_animation(clip)
-	var mirrored := source.duplicate(true) as Animation
-	var twins := PackedInt32Array()
-	for bone in skeleton.get_bone_count():
-		twins.append(_mirror_twin(skeleton, bone))
-	var poses_by_time := {}
-	for t in mirrored.get_track_count():
-		var type := mirrored.track_get_type(t)
-		if type != Animation.TYPE_POSITION_3D and type != Animation.TYPE_ROTATION_3D \
-				and type != Animation.TYPE_SCALE_3D:
-			continue
-		var path := mirrored.track_get_path(t)
-		if path.get_subname_count() == 0:
-			continue
-		var bone := skeleton.find_bone(String(path.get_subname(path.get_subname_count() - 1)))
-		if bone < 0:
-			continue
-		for k in mirrored.track_get_key_count(t):
-			var time := mirrored.track_get_key_time(t, k)
-			if not poses_by_time.has(time):
-				poses_by_time[time] = _mirrored_local_poses(source, skeleton, twins, time)
-			var pose: Transform3D = poses_by_time[time][bone]
-			match type:
-				Animation.TYPE_POSITION_3D:
-					mirrored.track_set_key_value(t, k, pose.origin)
-				Animation.TYPE_ROTATION_3D:
-					mirrored.track_set_key_value(t, k, pose.basis.get_rotation_quaternion())
-				Animation.TYPE_SCALE_3D:
-					mirrored.track_set_key_value(t, k, pose.basis.get_scale())
-	library.add_animation(mirror_name, mirrored)
-	return mirror_name
+	var pivot: Vector3 = _player.arm_grab.hang_rope_pivot()
+	if skeleton == null or pivot == Vector3.INF:
+		return
+	var hand_l := skeleton.find_bone(&"hand_l")
+	var hand_r := skeleton.find_bone(&"hand_r")
+	if hand_l < 0 or hand_r < 0:
+		return
+	var hands := (skeleton.get_bone_global_pose(hand_l).origin
+			+ skeleton.get_bone_global_pose(hand_r).origin) * 0.5
+	var grip_local := _visual.global_transform.affine_inverse() * (skeleton.global_transform * hands)
+	var rest := _player.global_transform * Transform3D(Basis.from_scale(_visual.scale), _visual_rest_position)
+	var grip := rest * grip_local
+	var rope := grip - pivot
+	# Con las manos pegadas al pivote (o por encima, cuerda floja) la direccion no dice nada: derecho.
+	var target := Quaternion.IDENTITY
+	if rope.length() > 0.2 and rope.y < 0.0:
+		target = Quaternion(Vector3.DOWN, rope.normalized())
+	var blend_weight := 1.0
+	if _player.tuning.hang_rope_align_blend_time > 0.0:
+		blend_weight = clampf(delta / _player.tuning.hang_rope_align_blend_time, 0.0, 1.0)
+	_rope_tilt = _rope_tilt.slerp(target, blend_weight)
+	_visual.global_transform = Transform3D(Basis(_rope_tilt), grip) \
+			* Transform3D(Basis.IDENTITY, -grip) * rest
+	_rope_grip = grip
 
-## El gemelo de un hueso es el del otro lado (`hand_l` <-> `hand_r`); los del medio son su propio gemelo.
-func _mirror_twin(skeleton: Skeleton3D, bone: int) -> int:
-	var bone_name := skeleton.get_bone_name(bone)
-	var twin_name := bone_name
-	if bone_name.ends_with("_l"):
-		twin_name = bone_name.left(-2) + "_r"
-	elif bone_name.ends_with("_r"):
-		twin_name = bone_name.left(-2) + "_l"
-	var twin := skeleton.find_bone(twin_name)
-	return twin if twin >= 0 else bone
+## Hasta donde se dibuja la cuerda colgado: el agarre de las manos, o Vector3.INF si no cuelga.
+func rope_grip() -> Vector3:
+	return _rope_grip
 
-## Pose local de cada hueso en `time`, espejada: cada hueso toma la pose de su gemelo reflejada en el
-## plano X = 0 (flip * pose * flip, que vuelve a ser una rotacion propia).
-func _mirrored_local_poses(source: Animation, skeleton: Skeleton3D, twins: PackedInt32Array,
-		time: float) -> Array[Transform3D]:
-	var count := skeleton.get_bone_count()
-	var prefix := String(source.track_get_path(0)).get_slice(":", 0)
-	var local: Array[Transform3D] = []
-	for bone in count:
-		local.append(_sampled_bone_pose(source, skeleton, prefix, bone, time))
-	var flip := Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, 1.0)), Vector3.ZERO)
-	var mirrored_model: Array[Transform3D] = []
-	for bone in count:
-		mirrored_model.append(flip * _model_pose(skeleton, local, twins[bone]) * flip)
-	var result: Array[Transform3D] = []
-	for bone in count:
-		var parent := skeleton.get_bone_parent(bone)
-		result.append(mirrored_model[bone] if parent < 0
-				else mirrored_model[parent].affine_inverse() * mirrored_model[bone])
-	return result
-
-## Pose local del hueso en `time` segun el clip; lo que el clip no anima queda en reposo.
-func _sampled_bone_pose(source: Animation, skeleton: Skeleton3D, prefix: String, bone: int,
-		time: float) -> Transform3D:
-	var rest := skeleton.get_bone_rest(bone)
-	var path := NodePath(prefix + ":" + skeleton.get_bone_name(bone))
-	var position := rest.origin
-	var rotation := rest.basis.get_rotation_quaternion()
-	var scale := rest.basis.get_scale()
-	var track := source.find_track(path, Animation.TYPE_POSITION_3D)
-	if track != -1:
-		position = source.position_track_interpolate(track, time)
-	track = source.find_track(path, Animation.TYPE_ROTATION_3D)
-	if track != -1:
-		rotation = source.rotation_track_interpolate(track, time)
-	track = source.find_track(path, Animation.TYPE_SCALE_3D)
-	if track != -1:
-		scale = source.scale_track_interpolate(track, time)
-	return Transform3D(Basis(rotation) * Basis.from_scale(scale), position)
-
-## Pose del hueso en espacio del esqueleto: su local compuesta con la de todos sus padres.
-func _model_pose(skeleton: Skeleton3D, local: Array[Transform3D], bone: int) -> Transform3D:
-	var pose := local[bone]
-	var parent := skeleton.get_bone_parent(bone)
-	while parent >= 0:
-		pose = local[parent] * pose
-		parent = skeleton.get_bone_parent(parent)
-	return pose
+## Elige el clip por hacia donde arranca el vaiven respecto del frente del personaje.
+func _start_swing(swing: Vector3) -> void:
+	var forward := _player.forward()
+	var right := forward.cross(Vector3.UP)
+	var along := swing.dot(forward)
+	var side := swing.dot(right)
+	if absf(along) >= absf(side):
+		_swing_direction = "Adelante_a_Atras"
+	else:
+		_swing_direction = "Izq_a_Der" if side > 0.0 else "Der_a_Izq"
+	var start := StringName(SWING_CLIP_FORMAT % [_swing_direction, "Inicio"])
+	_swing_phase = SwingPhase.START
+	_swing_loop_starts_at = World.real_now() + _animation_length(start)
+	_play_one_shot(start)
 
 # ---- Rol al aterrizar ----
 
@@ -997,10 +1231,11 @@ func _update_air_visual() -> bool:
 			else:
 				_air_phase = AirPhase.LOOP
 				_play_loop(jump_loop_animation)
-		elif _air_phase == AirPhase.START:
-			# El despegue terminó — o un override de arma lo pisó: pasa al loop sostenido.
+		elif _air_phase == AirPhase.START or _air_phase == AirPhase.ACTION:
+			# El despegue (o el doble salto / dash aereo) terminó — o un override de arma lo pisó:
+			# pasa al loop sostenido. Mientras dura no se re-dispara el despegue.
 			if World.real_now() >= _air_start_ends_at \
-					or _animation_player.current_animation != jump_start_animation:
+					or _animation_player.current_animation != _air_one_shot:
 				_air_phase = AirPhase.LOOP
 				_play_loop(jump_loop_animation)
 		elif _prev_vertical_velocity <= 0.0 and vertical > 0.5:
@@ -1030,9 +1265,91 @@ func _update_air_visual() -> bool:
 	return false
 
 func _start_jump() -> void:
-	_air_phase = AirPhase.START
-	_air_start_ends_at = World.real_now() + _animation_length(jump_start_animation)
-	_play_one_shot(jump_start_animation)
+	_start_air_one_shot(jump_start_animation, AirPhase.START)
+
+func _start_air_one_shot(clip: StringName, phase: AirPhase) -> void:
+	_air_phase = phase
+	_air_one_shot = clip
+	_air_start_ends_at = World.real_now() + _animation_length(clip)
+	_play_one_shot(clip)
+
+## Gastar el doble salto. Llega ANTES del impulso (Player._on_jump), asi que la velocidad todavia es
+## la que se traia: si venias hacia adelante y el stick apunta para atras, sale Run_To_Flip.
+func _on_double_jump_changed(available: bool) -> void:
+	if available or not _air_layer_free():
+		return
+	var flat := Vector3(_player.velocity.x, 0.0, _player.velocity.z)
+	var stick := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
+	var back: bool = flat.length() >= _player.tuning.run_to_flip_min_speed \
+			and stick.length_squared() > 0.0001 \
+			and stick.normalized().dot(flat.normalized()) <= _player.tuning.run_to_flip_back_dot
+	_start_air_one_shot(double_jump_back_animation if back else double_jump_animation, AirPhase.ACTION)
+	_was_airborne = true
+
+func _on_airdash_changed(available: bool) -> void:
+	if available or not _air_layer_free():
+		return
+	_end_dash_jump_curve()
+	_start_air_one_shot(air_dash_animation, AirPhase.ACTION)
+	_was_airborne = true
+
+## El dash jump sale con el clip del dash aereo en vez del despegue. Llega en el frame del salto, con
+## el piso todavia debajo: por eso no pasa por `_air_layer_free`, que pide estar en el aire.
+func _on_dash_jumped() -> void:
+	if _override_active or _maintain_hold or _player.is_stunned() \
+			or _ledge_hang_active or _arm_hang_active:
+		return
+	_start_air_one_shot(air_dash_animation, AirPhase.ACTION)
+	_was_airborne = true
+	_dash_jump_curve = true
+	_dash_jump_loops_left = dash_jump_corkscrew_loops - 1
+
+## El jalon del tap de empujon sale con el clip del dash aereo (Corkscrew_Evade). Como el dash jump,
+## puede salir desde el piso: no pasa por `_air_layer_free`.
+func _on_tap_push_fired() -> void:
+	if _override_active or _maintain_hold or _player.is_stunned() \
+			or _ledge_hang_active or _arm_hang_active:
+		return
+	_end_dash_jump_curve()
+	_start_air_one_shot(air_dash_animation, AirPhase.ACTION)
+	_was_airborne = true
+
+## Mientras suena el clip del dash jump el cuerpo apunta segun la curva: sube mirando hacia arriba y
+## baja mirando hacia abajo. Gira sobre el centro de la capsula, no sobre los pies. Cuando el clip
+## termina, lo pisa otra capa o se aterriza, el maniquí vuelve derecho.
+func _update_dash_jump_curve() -> void:
+	if not _dash_jump_curve:
+		return
+	# Termino una vuelta del clip y quedan mas: arranca de nuevo antes de que la capa de aire pase al loop.
+	# La vuelta termino si el clip se vacio (el AnimationPlayer puede cerrarlo un frame antes que el
+	# reloj real) o si sigue puesto y ya paso su largo. Si otro clip lo piso (un golpe), no se lo pisa.
+	var current := _animation_player.current_animation
+	var loop_done := current.is_empty() \
+			or (current == air_dash_animation and World.real_now() >= _air_start_ends_at)
+	if _dash_jump_loops_left > 0 and _air_phase == AirPhase.ACTION and _player.is_airborne() \
+			and not _override_active and not _maintain_hold and loop_done:
+		_dash_jump_loops_left -= 1
+		_start_air_one_shot(air_dash_animation, AirPhase.ACTION)
+	if not _player.is_airborne() or _air_phase != AirPhase.ACTION \
+			or _animation_player.current_animation != air_dash_animation \
+			or _override_active or _ledge_hang_active or _arm_hang_active or _slide_active:
+		_end_dash_jump_curve()
+		return
+	var pitch := atan2(_player.velocity.y, _horizontal_speed())
+	var tilt := Basis(Vector3.RIGHT, pitch)
+	var pivot := _visual_rest_position + Vector3.UP * _body_center_height
+	_visual.transform = Transform3D(tilt, tilt * (_visual_rest_position - pivot) + pivot)
+
+func _end_dash_jump_curve() -> void:
+	if not _dash_jump_curve:
+		return
+	_dash_jump_curve = false
+	_visual.transform = Transform3D(Basis.IDENTITY, _visual_rest_position)
+## Las animaciones aereas de una vez solo arrancan si ninguna capa de arriba es duena de la pose.
+func _air_layer_free() -> bool:
+	return not _override_active and not _maintain_hold and not _player.is_stunned() \
+			and not _ledge_hang_active and not _arm_hang_active and not _slide_active \
+			and not _player.is_on_floor()
 
 # ---- Capa 4: locomoción ----
 
@@ -1147,6 +1464,51 @@ func _import_custom_animations() -> void:
 			if source_animation != null:
 				library.add_animation(animation_name, source_animation.duplicate(true))
 		source_root.free()
+
+## Clips Mixamo del Llucho (ver LLUCHO_ANIMATIONS): mismo mecanismo de copia, un .glb por clip.
+func _import_llucho_animations() -> void:
+	var library := _animation_player.get_animation_library(&"")
+	if library == null:
+		return
+	for entry: Array in LLUCHO_ANIMATIONS:
+		var animation_name: StringName = entry[0]
+		if _has_animation(animation_name):
+			push_warning("Clip Llucho %s ya existe en la libreria; se saltea." % animation_name)
+			continue
+		var scene := load(LLUCHO_ANIMATION_DIR + String(animation_name) + ".glb") as PackedScene
+		if scene == null:
+			continue
+		var source_root := scene.instantiate()
+		var source_player := _find_animation_player(source_root)
+		if source_player != null and source_player.has_animation(animation_name):
+			var animation := source_player.get_animation(animation_name).duplicate(true) as Animation
+			animation.loop_mode = entry[1]
+			if animation_name in LEDGE_CLIPS:
+				_align_ledge_clip_pelvis(animation)
+			library.add_animation(animation_name, animation)
+		source_root.free()
+
+## Corre toda la pista de la pelvis para que su frame 0 quede en ledge_clip_pelvis_height /
+## _forward: Mixamo trae cada clip del braced a otra altura (el shimmy 0.43 m mas arriba que el
+## idle), y sin esto el cuerpo quedaba sobre el filo y el IK doblaba los brazos al reves.
+func _align_ledge_clip_pelvis(animation: Animation) -> void:
+	if animation.get_track_count() == 0 or _player.tuning == null:
+		return
+	var prefix := String(animation.track_get_path(0)).get_slice(":", 0)
+	var track := animation.find_track(NodePath(prefix + ":pelvis"), Animation.TYPE_POSITION_3D)
+	if track == -1 or animation.track_get_key_count(track) == 0:
+		return
+	# La pelvis vive en el espacio del hueso root, que Mixamo trae girado -90 en X (su Z es el arriba):
+	# la altura y el adelante se miden en el espacio del clip y el corrimiento se pasa de vuelta a local.
+	var root_basis := Basis.IDENTITY
+	var root_track := animation.find_track(NodePath(prefix + ":root"), Animation.TYPE_ROTATION_3D)
+	if root_track != -1 and animation.track_get_key_count(root_track) > 0:
+		root_basis = Basis(animation.track_get_key_value(root_track, 0) as Quaternion)
+	var first: Vector3 = root_basis * (animation.track_get_key_value(track, 0) as Vector3)
+	var shift := root_basis.inverse() * Vector3(0.0, _player.tuning.ledge_clip_pelvis_height - first.y,
+			_player.tuning.ledge_clip_pelvis_forward - first.z)
+	for k in animation.track_get_key_count(track):
+		animation.track_set_key_value(track, k, animation.track_get_key_value(track, k) + shift)
 
 ## Devuelve (creándola la primera vez) la versión "solo torso" del clip de ataque: los tracks de los
 ## huesos de air_lower_body_bones se reemplazan por los de `lower_body_clip`, así el tren inferior

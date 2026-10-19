@@ -103,11 +103,12 @@ el scan de filos y los movers.
 - **Enganche asistido**: si pediste el slide sin tocar la pared pero la caja `WallSlideBox` del player (`player.tscn`, se edita entera desde el inspector) ve un muro, el pedido te **acerca** a el (`move_and_collide`, la camara ignora el tramo) y engancha sin exigir el empuje minimo. El acercamiento es reposicionar, no movimiento: no toca ninguna velocidad, asi que la rampa (y cualquier rebote) sale de la velocidad con la que venias **antes** del tp. La misma caja asiste al [[#Wall Bounce]] y al [[Rebote en Enemigos]].
 - Mientras se desliza se aplica presion constante contra la pared (`wall_slide_press_speed`) que sostiene el contacto fisico.
 - Se cancela al tocar suelo, dashear, ser lanzado, recibir bump o entrar en stun.
+- **Choque de frente**: deslizando, en el carril del Wall Impulse o en el columpio pegado al muro, si te topas con una pared casi perpendicular a la del slide (`wall_slide_head_on_max_angle`, 30° de margen) y contra tu rumbo, el slide se corta en seco: hitstop de `wall_slide_head_on_hitstop_frames` (4) con `hitstop_curve`, y caes recto, sin momentum, bump ni inercia aerea. El columpio se suelta con el. Es lo primero que mira `update_after_move` (`PlayerWallSlide._try_head_on_stop`). Falta que Tutupa lo pruebe jugando. *(2026-10-19)*
 - API: `apply_slide_velocity`, `update_after_move`, `try_wall_jump`, `cancel`, `blocks_move_input`.
 
 ## Wall jump
 
-- Contra una pared, el boton de salto SIEMPRE produce el rebote, nunca un salto vertical ni el doble salto: si el slide no esta activo ese frame pero hay contacto real, se re-detecta la normal y rebota igual. Ese caso tiene nombre propio: el [[#Wall Bounce]].
+- Contra una pared, el boton de salto SIEMPRE produce el rebote, nunca un salto vertical ni el doble salto: si el slide no esta activo ese frame pero hay contacto real, se re-detecta la normal y rebota igual. Ese caso tiene nombre propio: el [[#Wall Bounce]]. **Excepcion:** el Wall Bounce pide el stick hacia la pared; sin eso el salto sigue de largo (doble salto). *(2026-10-19)*
 - **Unica excepcion**: enganchando un interactuable del Brazo desde el slide, el recorrido pasa a ser de la pieza y ya no hay pared que rebotar. El impulso hacia afuera del muro que se ve es el arco, no un wall jump — lo que si sale es el **golpe visual** del rebote, para que se lea como que rebotaste el muro (ver [[brazo-interactuables|Interactuables del Brazo]]).
 - Es un **impulso de la pared**, no un salto del jugador: no consume el doble salto ni lo recarga. La recarga la da el **enganche** del slide, no el rebote (ver [[#Enganche y despegue]]).
 - **Todo sale de una sola fraccion 0-1** (`_wall_jump_power_frac`): rapidez horizontal, subida y angulo se interpolan con ella entre su minimo y su maximo. Sin multiplicadores ni pisos por separado.
@@ -153,6 +154,8 @@ salir disparado, y el rebote se lee como un evento en vez de una teletransportac
 El rebote que sale de **solo tocar la pared y saltar**, sin haber deslizado nunca. Tiene el mismo **enganche asistido** que el slide: sin contacto real pero con la `WallSlideBox` viendo un muro, el salto te acerca a el y rebota. Recorrido, reflexion y potencia leen `approach_velocity`, que el tp no toca: sale el rebote de como llegaste, no del acercamiento. No es un wall jump
 degradado: es un gesto propio, **de transito** — corregir el rumbo a mitad de un salto, rebotar de
 taquito en un pasillo— frente al wall jump, que es el **remate de una rampa** que veniste ejecutando.
+
+**Solo sale con el stick hacia la pared**: en la direccion general del muro: `wall_bounce_stick_max_angle` (90°) acepta cualquier stick con componente hacia la pared, no hace falta apuntarle exacto (`PlayerWallSlide._stick_toward_wall`). Sin stick o apuntando a otro lado, el salto no rebota y cae a la cadena de siempre (rebote en enemigo, coyote, doble salto). En el enganche asistido la normal se mira con `_probe_box_wall` **antes** del snap: si el stick no pide el rebote, no te acerca al muro. El wall jump desde un slide y el salto del columpio no llevan este gate. Falta que Tutupa lo pruebe jugando. *(2026-10-19)*
 
 Y no sale del mismo molde. El wall jump te clava y te lanza; el bounce **recorre la pared primero**:
 
