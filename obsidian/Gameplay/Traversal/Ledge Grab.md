@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -250,10 +250,10 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
   a `ledge_rope_jump_full_bonus_speed` m/s. El bonus escala altura y avance (`Player.jump_from_support`,
   parametro `power_scale`) y conserva el rumbo del vaiven. Colgado de un punto/tubo del Brazo el salto
   sigue siendo el de piso a 100 %.
-  *(2026-10-19, pendiente de probar jugando)*
+  *(2026-10-19, aprobado jugando)*
 - **El bombeo gana arco:** empujar con B en el sentido en que ya te movés rinde mas cuanto mas rapido
   vas (`ledge_pendulum_speed_gain`), y mientras bombeas el amortiguado baja a
-  `ledge_pendulum_damping`. *(2026-10-19, pendiente de probar jugando)*
+  `ledge_pendulum_damping`. *(2026-10-19, aprobado jugando)*
 - **Desde encima del borde:** la correa (cuerda floja) descrita abajo.
 
 El salto de pared usa `ledge_wall_jump_power_percent`, independiente del impulso inicial
