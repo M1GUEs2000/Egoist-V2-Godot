@@ -14,7 +14,7 @@ engine: Godot 4.7
 # Egoist V2
 
 > [!abstract] Concepto
-> Hack and slash 3D isometrico con traversal, plataforming y dos mundos. El jugador es un neutro, ni vivo ni muerto, que busca revivir atravesando una isla donde la vida y la muerte se mezclan.
+> Hack and slash 3D con traversal, plataforming y dos mundos. El jugador es un neutro, ni vivo ni muerto, que busca revivir atravesando una isla donde la vida y la muerte se mezclan.
 
 Esta es la boveda nueva del proyecto Godot. La boveda vieja queda como archivo historico de intencion; esta boveda es la fuente operativa para V2.
 
@@ -40,7 +40,7 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[Metodologia V2]] | Flujo para crear, modificar, borrar y clasificar sistemas E0-E4. |
 | [[Combate]] | Slots X/Y, espada, hitbox/hurtbox, meter, parry, input feel. |
 | [[Traversal]] | World switch, dash, salto, airdash, bloques, cadenas y momentum. |
-| [[Camara]] | Follow isometrico y rotacion horizontal por stick (CameraRig). |
+| [[Camara]] | Follow en perspectiva y rotacion horizontal por stick (CameraRig). |
 | [[Brazo]] | Habilidad permanente: puño remoto con lock-on pasivo para combate y traversal. |
 | [[Enemigos]] | Identidad, estados, salud, armadura, mundo y objetos golpeables. |
 | [[IA]] | Arbol de decision (LimboAI), percepcion, persecucion, ataques y ecosistema vivo. |

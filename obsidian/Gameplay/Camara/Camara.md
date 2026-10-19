@@ -12,7 +12,7 @@ hito: H1
 
 # Camara
 
-Camara isometrica que sigue al jugador con damping, mas rotacion horizontal controlada por
+Camara en perspectiva que sigue al jugador con damping, mas rotacion horizontal controlada por
 stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
 [[Occlusion Fade de Camara]] en Traversal) ni el lock-on (ver [[Lock On]] en Combate).
 
@@ -20,7 +20,7 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
 
 | Pieza | Modulos | Estado | Nota |
 |---|---|---|---|
-| Follow isometrico + rotacion por stick | `CameraRig` (`visual/camera_rig.gd`) | E4 | Esta nota |
+| Follow + rotacion por stick | `CameraRig` (`visual/camera_rig.gd`) | E4 | Esta nota |
 | Tuning | `CameraTuning` (`data/camera_tuning.gd`, instancia `data/camera_tuning.tres`) | E4 | Esta nota |
 
 ## Comportamiento
@@ -225,7 +225,7 @@ Acciones nuevas en `project.godot`:
 
 | Campo | Rol |
 |---|---|
-| `pitch` | Inclinacion isometrica fija. Default 30 |
+| `pitch` | Inclinacion fija. Default 30 |
 | `center_yaw` | Yaw de reposo (centro de la rotacion libre). Default 45 |
 | `distance` | Distancia camara-target en modo libre. Default 18 |
 | `damping` | Suavizado del follow de posicion. Default 5 |

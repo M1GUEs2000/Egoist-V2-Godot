@@ -11,7 +11,7 @@ status: active
 | Decision | Valor V2 |
 |---|---|
 | Motor activo | Godot 4.7. |
-| Perspectiva | Solo 3D isometrico. |
+| Perspectiva | 3D, camara en perspectiva que sigue al jugador y rota 360° por stick (ver [[Camara]]). |
 | Alcance V1.0 | 3 armas, 3 areas + final. |
 | H1 | Playa + Espada. |
 | Arte | Placeholders hasta H3. |

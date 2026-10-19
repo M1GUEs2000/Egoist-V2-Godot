@@ -16,7 +16,7 @@ Puerta de salida: world switch por triggers, enemigos/objetos respetan mundo, HU
 
 ## H1 — Vertical Slice *(activo)*
 
-10 minutos jugables de Playa con Espada completa. Objetivo: demostrar que pelear con Espada, moverse en 3D isometrico y cambiar de mundo se siente bien antes de producir contenido grande.
+10 minutos jugables de Playa con Espada completa. Objetivo: demostrar que pelear con Espada, moverse en 3D y cambiar de mundo se siente bien antes de producir contenido grande.
 
 > [!danger] Go/no-go
 > Si la Espada + world switch no se siente bien, se redisenia aqui. No se empuja el problema a H4.

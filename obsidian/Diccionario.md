@@ -558,7 +558,7 @@ Fuente: [[Helping Hand]], [[Impulse Area]], [[Brazo]], [[brazo-interactuables]].
 
 # Cámara
 
-Cámara **isométrica** que sigue al jugador con damping, más **rotación horizontal libre por stick**
+Cámara **en perspectiva** que sigue al jugador con damping, más **rotación horizontal libre por stick**
 (`CameraRig`). El follow calcula la posición por `pitch`/`center_yaw`/`distance` sobre el target y
 suaviza con `damping`. La rotación (stick derecho, o `Q`/`E`) gira el yaw **360° sin clamp** a
 `yaw_speed` grados/seg y se queda donde el jugador la dejó — **no hay recentrado automático**. Sigue
