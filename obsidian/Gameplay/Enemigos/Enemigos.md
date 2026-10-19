@@ -36,6 +36,7 @@ Los enemigos de Egoist no son solo unidades de combate. Son portadores de mascar
 | [[Flying Enemy]] | Prototipo aereo: patrulla, aleteo y stun suspendido. |
 | [[Orbe de Impulso]] | Bola flotante que viaja como plataforma movil y, al morir, eleva recto a todo lo cercano. |
 | [[Armored Enemy]] | Enemigo armored H1. |
+| [[Esfera]] | Enemigo veloz sin animaciones: el golpe se dibuja con slash cards. |
 | [[Jefes]] | Jefes por area. |
 
 ## Reglas compartidas
