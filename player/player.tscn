@@ -18013,7 +18013,6 @@ autoplay = &"BrazoRojo_Idle"
 
 [node name="AnimationController" type="Node" parent="." unique_id=2070076192]
 script = ExtResource("27_anim_controller")
-ground_stun_animation = &"Hit_Knockback"
 
 [node name="Health" type="Node" parent="." unique_id=808328325]
 script = ExtResource("12_health")

@@ -106,11 +106,11 @@ No estaba en el plan original; espeja al [[Animacion|piloto de enemigos]]: al en
 
 | Momento | Clip | Tramo |
 |---|---|---|
-| Stun en suelo | `Hit_Knockback` (UAL2; la escena pisa el clip por defecto `Zombie_Scratch`) | 0.33–0.47 s |
-| Stun en aire | `Hit_Knockback` (UAL2) | 0.33–0.47 s |
+| Stun en suelo | `Zombie_Scratch` (UAL2) | 0.00–0.40 s |
+| Stun en aire | `Hit_Knockback` (UAL2) | 0.15–0.25 s |
 
-> [!important] El player no se cae al ser golpeado
-> `Hit_Knockback` empieza con el cuerpo tirado de espaldas (la pelvis a ~127° y desplazada) y recien hacia 0.33 s queda de pie. El tramo viejo (0.00–0.40 suelo, 0.15–0.25 aire) mostraba esa caida y el player se veia derribado en cada golpe, igual que un enemigo. Ahora ambos stuns recorren 0.33–0.47 s —pelvis a ~10–20°, torso encogido— y sostienen esa pose: se lee como el golpe encajado de pie. *(2026-10-19, pendiente de probar jugando; tramo elegido leyendo las claves del clip, sin verlo en pantalla)*
+> [!important] Mismo stun que el enemigo, no el push
+> El player usa exactamente los tramos del stun del enemigo (`ground_stun` / `air_stun` de `grounded_enemy_animations.tres`), no el del push. Hasta 2026-10-19 la escena pisaba `ground_stun_animation` con `Hit_Knockback` (el clip de la caida), y por eso el player se veia derribado; se quito el override. *(2026-10-19, pendiente de probar jugando)*
 
 ## Slide (pared y suelo)
 

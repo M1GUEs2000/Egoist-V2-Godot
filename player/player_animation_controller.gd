@@ -158,13 +158,12 @@ var _cloth_skeleton: Skeleton3D
 # tramo del clip y pose final congelada mientras dure el stun.
 @export var ground_stun_animation: StringName = &"Zombie_Scratch"
 @export var air_stun_animation: StringName = &"Hit_Knockback"
-# El player NO cae como el enemigo: Hit_Knockback arranca tirado de espaldas (pelvis a ~127 grados) y
-# se va parando; el tramo 0.00-0.40 era justo esa caida. Su pose en 0.33-0.47 es el golpe encajado de pie
-# (pelvis a ~10-20 grados, torso encogido): recorre ese tramo y lo sostiene, en el suelo y en el aire.
-@export_range(0.0, 2.0, 0.01) var ground_stun_start := 0.33
-@export_range(0.0, 2.0, 0.01) var ground_stun_end := 0.47
-@export_range(0.0, 2.0, 0.01) var air_stun_start := 0.33
-@export_range(0.0, 2.0, 0.01) var air_stun_end := 0.47
+# Los MISMOS tramos que el stun del enemigo (data/enemies/grounded_enemy_animations.tres, slots
+# ground_stun y air_stun): Zombie_Scratch en suelo y Hit_Knockback 0.15-0.25 en el aire. No el push.
+@export_range(0.0, 2.0, 0.01) var ground_stun_start := 0.0
+@export_range(0.0, 2.0, 0.01) var ground_stun_end := 0.4
+@export_range(0.0, 2.0, 0.01) var air_stun_start := 0.15
+@export_range(0.0, 2.0, 0.01) var air_stun_end := 0.25
 ## Golpes de arma EN EL AIRE: mezcla por mitades de cuerpo. La parte baja (piernas/pelvis)
 ## sostiene la pose del loop de salto y solo el torso/brazos reproducen el clip de ataque.
 ## Se logra generando en runtime un clip compuesto por golpe (sin AnimationTree). Apagarlo
