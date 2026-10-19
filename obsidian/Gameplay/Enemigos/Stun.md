@@ -257,6 +257,31 @@ El camino difiere por familia de ataque:
 > melee enemigo) hace daño pero no staggerea nunca, y como `Player.push()` exige `is_stunned()`, el
 > push tampoco sale.
 
+## Barra de escape (golpes recibidos)
+
+> [!important] No es el poise
+> El poise decide si un golpe te **stunea**; la barra de escape mide cuanto llevas **siendo golpeado** y
+> es la valvula que te saca del combo. *(2026-10-19, pendiente de probar jugando)*
+
+`PlayerEscape` (`player/player_escape.gd`, hijo `Escape` creado por codigo en `Player._ready`). Cada golpe
+que te conecta suma su `StunSettings.escape_fill` (1 = ligero, 2 = pesado, 0 = no llena; default 1) a una
+barra de `escape_max_fill` (6). Sin golpes por `escape_decay_delay` empieza a vaciarse a
+`escape_decay_per_second`. **Al llenarse**: sale el stun, vuelve el control, se recargan doble salto y
+airdash (`escape_restores_air_resources`) y tienes `escape_iframe_duration` de invulnerabilidad. Durante
+los i-frames nada te llega: ni daño (`Player.can_receive_hit`) ni stun (`try_apply_stun`) ni barra.
+
+El HUD la dibuja bajo la vida (`ui/hud.gd`, creada por codigo): se ve solo mientras te pegan y se pinta
+celeste durante los i-frames.
+
+### Todo golpe recibido se ve
+`Player._register_hit` (lo llaman `receive_stun` y `on_hurtbox_hit`):
+- **Sangre**: `PlayerBlood` (`GPUParticles3D` one-shot, `top_level`) en el pecho, hacia donde pego el golpe.
+- **Fogonazo blanco** en todo golpe, stuneado o no (`play_combat_flash(..., force)`), a diferencia del chip
+  que solo sale cuando aguantas.
+
+Knobs en `PlayerTuning`: grupos **Golpe recibido** (`hit_flash_*`, `blood_*`) y **Barra de escape**
+(`escape_*`).
+
 ## I-frames del dodge
 
 > [!important] El gate vive en `try_apply_stun`, no en el Hurtbox

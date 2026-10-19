@@ -497,6 +497,42 @@ class_name PlayerTuning extends Resource
 ## Intensidad de la emisión de stun. Requiere glow del WorldEnvironment para bloom.
 @export var stun_emission_energy := 1.8
 
+@export_group("Golpe recibido")
+## Fogonazo BLANCO en todo golpe que te conecta (stuneado o no), a diferencia del chip que solo
+## sale cuando aguantas.
+@export var hit_flash_color := Color(1.0, 1.0, 1.0, 1.0)
+## Brillo del fogonazo del golpe. Requiere el glow del WorldEnvironment para el bloom.
+@export var hit_flash_energy := 3.0
+## Segundos que tarda en apagarse el fogonazo.
+@export var hit_flash_time := 0.18
+## Particulas de sangre por golpe.
+@export_range(0, 200, 1) var blood_amount := 22
+## Color de la sangre.
+@export var blood_color := Color(0.75, 0.02, 0.05, 1.0)
+## Rapidez con la que sale disparada la sangre, en m/s.
+@export var blood_speed := 5.0
+## Segundos de vida de cada gota.
+@export var blood_lifetime := 0.55
+## Tamaño de cada gota, en metros.
+@export var blood_size := 0.09
+
+@export_group("Barra de escape")
+## Barra que se llena con cada golpe recibido. Al llenarse te liberas del combo: sale el stun,
+## recuperas el control y tienes invulnerabilidad un rato para huir (ver PlayerEscape).
+## Cuanto aguanta la barra, en golpes ligeros (cada golpe llena `StunSettings.escape_fill`).
+@export var escape_max_fill := 6.0
+## Segundos sin recibir golpes antes de que la barra empiece a vaciarse.
+@export var escape_decay_delay := 1.2
+## Cuanto se vacia la barra por segundo, en golpes.
+@export var escape_decay_per_second := 1.5
+## Segundos de invulnerabilidad al escapar.
+@export var escape_iframe_duration := 1.2
+## Color y brillo del destello al escapar.
+@export var escape_flash_color := Color(0.6, 0.95, 1.0, 1.0)
+@export var escape_flash_energy := 4.0
+## Recarga el doble salto y el airdash al escapar, para poder huir por el aire.
+@export var escape_restores_air_resources := true
+
 @export_group("Dodge")
 ## Si el golpe en curso ya pasó esta fracción (0-1), el dodge NO lo corta: se buferea
 ## y sale apenas termina. Antes del umbral, cancela el ataque y dashea ya.

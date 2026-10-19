@@ -19,6 +19,9 @@ class_name StunSettings extends Resource
 ## Dano de ESTE golpe. -1 = usa el default del atacante (1.0 para el player, attack_damage para
 ## el enemigo). >=0 = ese valor exacto, antes de aplicar damage_scale del paso.
 @export var damage := -1.0
+## Cuanto llena ESTE golpe la barra de escape del player (ver PlayerEscape). La barra mide
+## `escape_max_fill` golpes ligeros: 1 = un golpe ligero, 2 = uno pesado, 0 = no la llena.
+@export var escape_fill := 1.0
 
 func duration_for(is_airborne: bool) -> float:
 	return airborne if is_airborne else grounded

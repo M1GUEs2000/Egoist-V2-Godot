@@ -99,6 +99,11 @@ var pusher: PlayerPusher
 ## Agarre del Brazo a un punto del mundo (ver ArmGrabPoint). Se instancia por codigo en _ready,
 ## igual que Floater/Mover/Pusher.
 var arm_grab: PlayerArmGrab
+## Barra de escape: se llena con los golpes recibidos y, llena, te libera del combo con i-frames.
+## Se instancia por codigo en _ready.
+var escape: PlayerEscape
+## Sangre del golpe recibido. Se instancia por codigo en _ready.
+var _blood: PlayerBlood
 ## Finisher: retiene la muerte de lo que un gesto cargado/RT deja en 0 hasta que el gesto termina.
 ## Se instancia por codigo en _ready, igual que Floater/Mover/Pusher.
 var finisher: PlayerFinisher
@@ -176,6 +181,15 @@ func _ready() -> void:
 	pusher.setup(self)
 	pusher.pusher_started.connect(_start_push_smoke)
 	pusher.pusher_ended.connect(_stop_push_smoke)
+	escape = PlayerEscape.new()
+	escape.name = "Escape"
+	add_child(escape)
+	escape.setup(self)
+	escape.escaped.connect(_on_escaped)
+	_blood = PlayerBlood.new()
+	_blood.name = "Blood"
+	add_child(_blood)
+	_blood.setup(tuning)
 	arm_grab = PlayerArmGrab.new()
 	arm_grab.name = "ArmGrab"
 	add_child(arm_grab)
@@ -210,9 +224,9 @@ func is_stunned() -> bool:
 func is_armored() -> bool:
 	return false
 
-## Duck typing que consulta Hurtbox.can_receive_hit(): i-frames del dodge de esquiva.
+## Duck typing que consulta Hurtbox.can_receive_hit(): i-frames del dodge de esquiva y del escape.
 func can_receive_hit() -> bool:
-	return not dash.is_invulnerable()
+	return not dash.is_invulnerable() and not escape.is_invulnerable()
 
 ## Contrato duck-typed que Hurtbox.receive_hit pide por owner_node (mismo que EnemyBase.
 ## on_hurtbox_hit): sin esto NINGUN ataque que pegue via Hurtbox (todo el melee enemigo) te
@@ -221,6 +235,10 @@ func can_receive_hit() -> bool:
 ## AttackGlue.register_step_hit) necesita is_stunned()==true para poder empujarte (ver Player.push):
 ## este metodo es lo que lo deja en true.
 func on_hurtbox_hit(_from: Node, _damage: float, hit_direction: Vector3, stun_settings: StunSettings) -> void:
+	if stun_settings == null:
+		# Golpe sin stun: igual duele (sangre, fogonazo) y suma a la barra de escape como uno ligero.
+		_register_hit(hit_direction, 1.0)
+		return
 	receive_stun(stun_settings, PlayerStun.Mode.STILL, hit_direction)
 
 func forward() -> Vector3:
@@ -316,6 +334,7 @@ func return_to_spawn() -> void:
 	_dodge_queued = false
 	_cancel_jump_charge()
 	stun.cancel()
+	escape.reset()
 	dash.cancel()
 	wall_slide.cancel()
 	floor_slide.cancel()
@@ -1099,15 +1118,35 @@ func take_damage(amount: float) -> bool:
 
 func receive_stun(stun_settings: StunSettings, mode := PlayerStun.Mode.STILL,
 		push_direction := Vector3.ZERO, horizontal_speed := 0.0, vertical_speed := 0.0) -> bool:
-	if stun_settings == null:
+	if stun_settings == null or escape.is_invulnerable():
 		return false
-	return try_apply_stun(
+	var stunned := try_apply_stun(
 			stun_settings.duration_for(is_airborne()),
 			stun_settings.poise_damage,
 			mode,
 			push_direction,
 			horizontal_speed,
 			vertical_speed)
+	# Despues del stun: si este golpe llena la barra, el escape cancela el stun que acaba de entrar.
+	_register_hit(push_direction, stun_settings.escape_fill)
+	return stunned
+
+## Todo golpe que te conecta: sangre, fogonazo blanco y un pedazo de la barra de escape.
+func _register_hit(hit_direction: Vector3, escape_fill: float) -> void:
+	if escape.is_invulnerable():
+		return
+	_blood.burst(global_position + Vector3.UP * 1.0, hit_direction)
+	play_combat_flash(tuning.hit_flash_color, tuning.hit_flash_energy, tuning.hit_flash_time, true)
+	escape.add_fill(escape_fill)
+
+## La barra se lleno: sale el stun, vuelve el control y empiezan los i-frames (PlayerEscape).
+func _on_escaped(duration: float) -> void:
+	stun.cancel()
+	pusher.cancel()
+	if tuning.escape_restores_air_resources:
+		restore_double_jump()
+		restore_airdash()
+	play_combat_flash(tuning.escape_flash_color, tuning.escape_flash_energy, duration, true)
 
 ## Gate del stun: el golpe come poise y solo stunea si quiebra la reserva. Ya stuneado no hay
 ## poise que romper (está quebrado): el golpe entra directo y extiende.
@@ -1117,7 +1156,7 @@ func receive_stun(stun_settings: StunSettings, mode := PlayerStun.Mode.STILL,
 func try_apply_stun(duration: float, poise_damage: float, mode := PlayerStun.Mode.STILL,
 		push_direction := Vector3.ZERO, horizontal_speed := 0.0, vertical_speed := 0.0,
 		feedback_color := Color.TRANSPARENT) -> bool:
-	if dash.is_invulnerable():
+	if dash.is_invulnerable() or escape.is_invulnerable():
 		return false
 	if not is_stunned() and not poise.take_poise_damage(poise_damage, is_armored()):
 		_play_poise_chip_flash()  # aguanté: fogonazo blanco, sin stun
@@ -1662,8 +1701,9 @@ func _refresh_player_emission() -> void:
 
 ## Fogonazo aditivo de un ataque que gasto meter. Usa el mismo material_overlay HDR del wall slide:
 ## conserva el material original del personaje y multiplica el RGB para que el Environment haga bloom.
-func play_combat_flash(color: Color, energy: float, duration: float) -> void:
-	if _combat_flash_meshes.is_empty() or is_stunned() or duration <= 0.0:
+## `force` lo pinta aunque estes stuneado: lo piden el golpe recibido y el escape.
+func play_combat_flash(color: Color, energy: float, duration: float, force := false) -> void:
+	if _combat_flash_meshes.is_empty() or (is_stunned() and not force) or duration <= 0.0:
 		return
 	if _combat_flash_tween != null and _combat_flash_tween.is_valid():
 		_combat_flash_tween.kill()

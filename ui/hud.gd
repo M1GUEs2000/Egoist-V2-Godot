@@ -35,6 +35,10 @@ const METER_SPEND_PULSE_HZ := 2.4
 const METER_SPEND_ALPHA_MIN := 0.3
 const METER_SPEND_ALPHA_MAX := 0.85
 
+## Barra de escape (ver PlayerEscape): aparece al recibir golpes y se llena hasta liberarte.
+const ESCAPE_BAR_COLOR := Color(1.0, 0.85, 0.3)
+const ESCAPE_BAR_ACTIVE_COLOR := Color(0.6, 0.95, 1.0)
+const ESCAPE_BAR_SIZE := Vector2(220.0, 12.0)
 
 var _player: Player
 var _health: Health
@@ -46,6 +50,7 @@ var _dash_charge_icons: Array[ColorRect] = []
 ## Barras que consumirá el cargado en curso (0 = nadie está cargando) y color de su glow.
 var _spend_preview := 0.0
 var _spend_color := Color.WHITE
+var _escape_bar: ProgressBar
 
 func _ready() -> void:
 	layer = 10
@@ -54,6 +59,7 @@ func _ready() -> void:
 	GameManager.state_changed.connect(_on_state_changed)
 	_on_world_changed(WorldManager.current)
 	_on_state_changed(GameManager.state)
+	_build_escape_bar()
 	call_deferred("_bind_player")
 
 func _bind_player() -> void:
@@ -84,6 +90,14 @@ func _bind_player() -> void:
 	if player.meter_boost != null and not player.meter_boost.boost_changed.is_connected(
 			_on_boost_changed):
 		player.meter_boost.boost_changed.connect(_on_boost_changed)
+
+	if player.escape != null:
+		if not player.escape.fill_changed.is_connected(_on_escape_fill_changed):
+			player.escape.fill_changed.connect(_on_escape_fill_changed)
+		if not player.escape.escaped.is_connected(_on_escaped):
+			player.escape.escaped.connect(_on_escaped)
+		if not player.escape.escape_ended.is_connected(_on_escape_ended):
+			player.escape.escape_ended.connect(_on_escape_ended)
 
 	_update_health()
 	if player.meter_boost != null:
@@ -124,6 +138,46 @@ func _on_double_jump_changed(_available: bool) -> void:
 
 func _on_airdash_changed(_available: bool) -> void:
 	_update_air_resource_icons()
+
+## Barra fina bajo la vida, creada por codigo: solo se ve mientras te estan pegando.
+func _build_escape_bar() -> void:
+	var row := get_node_or_null("Root/VBox/HealthRow")
+	if row == null:
+		return
+	_escape_bar = ProgressBar.new()
+	_escape_bar.name = "EscapeBar"
+	_escape_bar.custom_minimum_size = ESCAPE_BAR_SIZE
+	_escape_bar.show_percentage = false
+	_escape_bar.min_value = 0.0
+	_escape_bar.max_value = 1.0
+	_escape_bar.visible = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = ESCAPE_BAR_COLOR
+	_escape_bar.add_theme_stylebox_override("fill", fill)
+	var parent := row.get_parent()
+	parent.add_child(_escape_bar)
+	parent.move_child(_escape_bar, row.get_index() + 1)
+
+func _on_escape_fill_changed(current: float, maximum: float) -> void:
+	if _escape_bar == null:
+		return
+	_escape_bar.max_value = maximum
+	_escape_bar.value = current
+	_escape_bar.visible = current > 0.0
+
+## Llena: la barra se pinta de celeste y se ve llena mientras duran los i-frames.
+func _on_escaped(_duration: float) -> void:
+	if _escape_bar == null:
+		return
+	(_escape_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = ESCAPE_BAR_ACTIVE_COLOR
+	_escape_bar.value = _escape_bar.max_value
+	_escape_bar.visible = true
+
+func _on_escape_ended() -> void:
+	if _escape_bar == null:
+		return
+	(_escape_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = ESCAPE_BAR_COLOR
+	_escape_bar.visible = false
 
 func _update_health() -> void:
 	if _health == null:
