@@ -162,7 +162,7 @@ far = 400.0
 script = ExtResource("4_34c5r")
 
 [node name="Player" parent="." unique_id=1970953595 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 314.28885, 11.83819, 471.1137)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.849457, 11.83819, -16.543182)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false

@@ -260,7 +260,7 @@ width = 500.0
 length = 500.0
 
 [node name="Checkpoint3" parent="RespawnZone2" unique_id=1415818494 instance=ExtResource("42_p1p6l")]
-transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.9905755, -82.55572, 140.50317, 30.119545)
+transform = Transform3D(0.9905753, 0, -0.13696805, 0, 1, 0, 0.136968, 0, 0.9905755, -82.55572, 132.76486, 30.119545)
 width = 15.0
 length = 15.0
 height = 15.0
