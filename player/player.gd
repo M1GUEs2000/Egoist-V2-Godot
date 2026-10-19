@@ -505,6 +505,10 @@ func _physics_process(delta: float) -> void:
 		landing_roll.cancel()
 		enemy_bounce.cancel()
 		dash.tick(delta)
+		# Salirse del borde dasheando no es caerse: el dodge ya fue un impulso propio. Marcar el aire
+		# aca evita que el primer frame tras el dash abra el coyote y regale un salto de piso.
+		if not World.on_solid_floor(self):
+			air_state = AirState.AIRBORNE
 		_bleed_momentum(delta)
 		return
 

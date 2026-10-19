@@ -232,9 +232,10 @@ func set_exit_bop(dir: Vector3, forward_speed: float, vertical_speed: float) -> 
 	_exit_bop_vertical_speed = vertical_speed
 
 ## Un salto pedido AHORA sale como salto tras dash: hay un dodge de suelo corriendo o termino hace
-## menos de `dash_jump_grace`.
+## menos de `dash_jump_grace`. Solo con piso real debajo: un dodge que se salio del borde ya esta en
+## el aire, y ahi el salto es el doble salto, no un rebote gratis.
 func can_dash_jump() -> bool:
-	if not _body.tuning.dash_jump_enabled:
+	if not _body.tuning.dash_jump_enabled or not World.on_solid_floor(_body):
 		return false
 	return (is_dashing and _is_ground_dodge) or World.real_now() < _dash_jump_until
 
