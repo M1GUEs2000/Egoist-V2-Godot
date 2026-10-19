@@ -33,7 +33,6 @@ enum Mode {
 	NONE, HANG, ORBIT,
 	LEDGE_IMPULSE, ## Impulso inicial: recoge solo la holgura ganada.
 	LEDGE_ROPE, ## Cuerda: subir, bajar y bombear.
-	LEDGE_JUMP, ## Rebote sujeto: conserva ancla y largo, sin recapturar al despegar.
 	LEDGE_HOLD, ## Agarrado al filo: shimmy con el stick, botones para subir y bajar.
 	LEDGE_CLIMB, ## Subida final sobre la plataforma.
 }
@@ -244,8 +243,7 @@ func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
 
 func is_on_ledge() -> bool:
-	return _mode in [Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP,
-			Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]
+	return _mode in [Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]
 
 ## El eje del tubo mientras das vueltas en uno (ArmSpinBar), o Vector3.INF si el foco de la camara
 ## sigue siendo el jugador. Girando, la camara mira el TUBO y el jugador da vueltas dentro del cuadro:
@@ -863,7 +861,7 @@ func tick(delta: float) -> void:
 			_tick_hang(delta)
 		Mode.ORBIT:
 			_tick_orbit(delta)
-		Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP:
+		Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE:
 			_tick_ledge(delta)
 		Mode.LEDGE_HOLD:
 			_tick_ledge_hold(delta)
@@ -1157,7 +1155,13 @@ func _tick_ledge(delta: float) -> void:
 	if swinging:
 		_mode = Mode.LEDGE_ROPE
 		var tangent := Vector3.UP.cross(wall).normalized()
-		_ledge_velocity += tangent * aim.dot(tangent) * tuning.ledge_pendulum_acceleration * delta
+		var push := aim.dot(tangent)
+		# Como un columpio de plaza: empujar EN el sentido en que ya vas rinde mas cuanto mas rapido
+		# vas. Contra el movimiento rinde lo de siempre (frenar no se vuelve mas facil).
+		var boost := 1.0
+		if push * _ledge_velocity.dot(tangent) > 0.0:
+			boost += tuning.ledge_pendulum_speed_gain * _ledge_velocity.length()
+		_ledge_velocity += tangent * push * tuning.ledge_pendulum_acceleration * boost * delta
 	elif _mode == Mode.LEDGE_ROPE:
 		# Colgado, el stick A LOS LADOS te mece. Sin boton y sin pedir muro: es acomodarse, no la
 		# tecnica. Va sobre la tangente del filo justo porque el otro eje (hacia la pared) ya esta
@@ -1168,7 +1172,7 @@ func _tick_ledge(delta: float) -> void:
 		var sway := _ledge.tangent * aim.dot(_ledge.tangent)
 		_ledge_velocity += sway * tuning.ledge_rope_sway_acceleration * delta
 	_ledge_velocity.y += _player.tuning.gravity * delta
-	_ledge_velocity *= exp(-tuning.ledge_rope_damping * delta)
+	_ledge_velocity *= exp(-(tuning.ledge_pendulum_damping if swinging else tuning.ledge_rope_damping) * delta)
 	var target := _player.global_position + _ledge_velocity * delta
 	var free := _rope_free_length()
 	var radial := target - pivot
@@ -1193,8 +1197,7 @@ func _tick_ledge(delta: float) -> void:
 		_ledge_velocity -= direction * maxf(0.0, _ledge_velocity.dot(direction))
 	_face_swing()
 	var to_hold := _ledge.hang_position(tuning) - _player.global_position
-	var returning := _mode != Mode.LEDGE_JUMP or (_ledge_velocity.y <= 0.0 and _ledge_velocity.dot(to_hold) > 0.0)
-	if not swinging and returning and climb >= 0.0 and to_hold.length() <= tuning.ledge_climb_capture_distance:
+	if not swinging and climb >= 0.0 and to_hold.length() <= tuning.ledge_climb_capture_distance:
 		_capture_ledge()
 	elif _mode == Mode.LEDGE_IMPULSE and _ledge_velocity.y <= 0.0:
 		_mode = Mode.LEDGE_ROPE
@@ -1755,13 +1758,16 @@ func try_jump_from_grab() -> bool:
 	if is_on_ledge():
 		var normal := _ledge_contact_normal()
 		if normal != Vector3.ZERO:
-			# El apoyo da la velocidad, pero el agarre sigue siendo la autoridad del cuerpo.
-			_player.wall_slide.launch_from_support(normal, normal,
-					_player.arm.tuning.ledge_wall_jump_power_percent)
-			_ledge_velocity = _player.bump_velocity + Vector3.UP * _player.vertical_velocity
-			_player.set_momentum(Vector3.ZERO)
-			_player.vertical_velocity = 0.0
-			_mode = Mode.LEDGE_JUMP
+			# Wall jump LIBRE: suelta la cuerda y rebota hacia donde apunta el stick (sin stick,
+			# hacia afuera del muro). El vaiven del pendulo se suma al salto.
+			var tuning: ArmTuning = _player.arm.tuning
+			var swing := _ledge_velocity
+			swing.y = 0.0
+			release()
+			_player.wall_slide.launch_from_support(normal,
+					_player.locomotion.camera_relative(_player.locomotion.read_move_input()),
+					tuning.ledge_wall_jump_power_percent)
+			_player.add_momentum(swing * tuning.ledge_rope_jump_carry_percent * 0.01)
 		else:
 			var travel := _ledge_velocity
 			release()

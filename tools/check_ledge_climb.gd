@@ -95,19 +95,8 @@ func run(player: Player) -> Dictionary:
 		failures.append("B activo dash o solto el borde.")
 	_reset(player, ledge, start)
 	player.arm_grab.try_jump_from_grab()
-	if not player.arm_grab.is_on_ledge() or player.arm_grab._ledge_velocity.slide(Vector3.UP).normalized().dot(outward) < 0.99:
-		failures.append("El salto en contacto no sale perpendicular.")
-	var full_speed := player.arm_grab._ledge_velocity.length()
-	var jump_start := player.global_position
-	for frame in range(5):
-		player.arm_grab.tick(1.0 / 60.0)
-	if not player.arm_grab.is_on_ledge() or (player.global_position - jump_start).dot(outward) <= 0.05:
-		failures.append("El salto no se aleja sujeto a la cuerda.")
-	tuning.ledge_wall_jump_power_percent *= 0.5
-	_reset(player, ledge, start)
-	player.arm_grab.try_jump_from_grab()
-	if not is_equal_approx(player.arm_grab._ledge_velocity.length(), full_speed * 0.5):
-		failures.append("El tuning no escala el impulso de salida.")
+	if player.arm_grab.is_on_ledge() or player.bump_velocity.slide(Vector3.UP).normalized().dot(outward) < 0.99:
+		failures.append("El salto en contacto no suelta la cuerda con un wall jump hacia afuera.")
 	# El BOMBEO con B pide muro. Se apaga el balanceo libre para medir solo eso.
 	var sway := tuning.ledge_rope_sway_acceleration
 	tuning.ledge_rope_sway_acceleration = 0.0
