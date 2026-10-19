@@ -242,11 +242,15 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
   ni consume airdash.
 - **Agarrado al filo el stick solo recorre el borde** (shimmy). Subir y bajar son **botones**:
   saltar monta la plataforma, dash vuelve a la cuerda. Ver abajo.
-- **Salto con muro durante la trepada:** es un **wall jump libre**. Suelta la cuerda y rebota hacia
-  donde apunta el stick (sin stick, hacia afuera del muro), con `ledge_wall_jump_power_percent` mas
-  el vaiven del pendulo (`ledge_rope_jump_carry_percent` de la velocidad horizontal). Sin contacto
-  hace el salto normal de apoyo. El salto del columpio de wall slide conserva su eje.
-  *(2026-10-19, pendiente de probar jugando; antes era un rebote SUJETO a la cuerda, `LEDGE_JUMP`, que se borro)*
+- **Salto con muro durante la trepada:** impulsa perpendicular **sin soltar la cuerda**.
+  Conserva el ancla y su largo; solo soltar L1 libera el agarre. El salto del columpio de wall slide
+  tambien conserva su eje.
+- **Salto SIN muro, colgado de la cuerda:** es un **wall jump libre**, ya no el salto de piso. Suelta
+  la cuerda y sale hacia donde apunta el stick (sin stick, hacia el frente del cuerpo), con
+  `ledge_wall_jump_power_percent` mas el vaiven del pendulo (`ledge_rope_jump_carry_percent` de la
+  velocidad horizontal). Lo mismo al saltar colgado de un punto/tubo del Brazo sin pared que rebotar
+  (`PlayerArmGrab.try_jump_from_grab`); girando en un tubo (ORBIT) sigue el salto de piso.
+  *(2026-10-19, pendiente de probar jugando)*
 - **El bombeo gana arco:** empujar con B en el sentido en que ya te movés rinde mas cuanto mas rapido
   vas (`ledge_pendulum_speed_gain`), y mientras bombeas el amortiguado baja a
   `ledge_pendulum_damping`. *(2026-10-19, pendiente de probar jugando)*
@@ -390,6 +394,7 @@ del punto, bajas del otro lado y suelta sin colgarte (ver
 |---|---|
 | `LEDGE_IMPULSE` | Impulso de entrada; al terminar la subida pasa a cuerda. |
 | `LEDGE_ROPE` | Subir/bajar y pendulo. A 0,5 m pasa al agarre del filo. |
+| `LEDGE_JUMP` | Salto contra muro, sujeto al mismo ancla. Evita recapturar al despegar. |
 | `LEDGE_HOLD` | Agarrado al filo: shimmy con el stick, saltar monta, dash vuelve a cuerda. |
 | `LEDGE_CLIMB` | Subida corta sobre la plataforma, respetando colisiones. |
 
@@ -424,7 +429,7 @@ En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 | `ledge_rope_damping` | Amortiguacion del balanceo por segundo. |
 | `ledge_pendulum_damping` | Amortiguacion mientras bombeas (B + muro). Mas bajo = conserva energia. |
 | `ledge_pendulum_speed_gain` | Cuanto crece el bombeo por m/s de pendulo, solo empujando a favor del movimiento. 0 = plano. |
-| `ledge_rope_jump_carry_percent` | % de la velocidad horizontal del pendulo que se suma al wall jump de la cuerda. |
+| `ledge_rope_jump_carry_percent` | % de la velocidad horizontal del pendulo que se suma al wall jump de la cuerda sin pared. |
 | `ledge_wall_contact_distance` | Margen corto de contacto de capsula, m. |
 | `ledge_climb_capture_distance` | Umbral de captura al filo: **0,5 m** hasta la pose de agarre. |
 | `ledge_traverse_speed` | Velocidad del shimmy, m/s. |

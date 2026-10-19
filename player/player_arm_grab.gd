@@ -33,6 +33,7 @@ enum Mode {
 	NONE, HANG, ORBIT,
 	LEDGE_IMPULSE, ## Impulso inicial: recoge solo la holgura ganada.
 	LEDGE_ROPE, ## Cuerda: subir, bajar y bombear.
+	LEDGE_JUMP, ## Rebote sujeto: conserva ancla y largo, sin recapturar al despegar.
 	LEDGE_HOLD, ## Agarrado al filo: shimmy con el stick, botones para subir y bajar.
 	LEDGE_CLIMB, ## Subida final sobre la plataforma.
 }
@@ -243,7 +244,8 @@ func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
 
 func is_on_ledge() -> bool:
-	return _mode in [Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]
+	return _mode in [Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP,
+			Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]
 
 ## El eje del tubo mientras das vueltas en uno (ArmSpinBar), o Vector3.INF si el foco de la camara
 ## sigue siendo el jugador. Girando, la camara mira el TUBO y el jugador da vueltas dentro del cuadro:
@@ -861,7 +863,7 @@ func tick(delta: float) -> void:
 			_tick_hang(delta)
 		Mode.ORBIT:
 			_tick_orbit(delta)
-		Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE:
+		Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP:
 			_tick_ledge(delta)
 		Mode.LEDGE_HOLD:
 			_tick_ledge_hold(delta)
@@ -1197,7 +1199,8 @@ func _tick_ledge(delta: float) -> void:
 		_ledge_velocity -= direction * maxf(0.0, _ledge_velocity.dot(direction))
 	_face_swing()
 	var to_hold := _ledge.hang_position(tuning) - _player.global_position
-	if not swinging and climb >= 0.0 and to_hold.length() <= tuning.ledge_climb_capture_distance:
+	var returning := _mode != Mode.LEDGE_JUMP or (_ledge_velocity.y <= 0.0 and _ledge_velocity.dot(to_hold) > 0.0)
+	if not swinging and returning and climb >= 0.0 and to_hold.length() <= tuning.ledge_climb_capture_distance:
 		_capture_ledge()
 	elif _mode == Mode.LEDGE_IMPULSE and _ledge_velocity.y <= 0.0:
 		_mode = Mode.LEDGE_ROPE
@@ -1758,21 +1761,24 @@ func try_jump_from_grab() -> bool:
 	if is_on_ledge():
 		var normal := _ledge_contact_normal()
 		if normal != Vector3.ZERO:
-			# Wall jump LIBRE: suelta la cuerda y rebota hacia donde apunta el stick (sin stick,
-			# hacia afuera del muro). El vaiven del pendulo se suma al salto.
+			# El apoyo da la velocidad, pero el agarre sigue siendo la autoridad del cuerpo.
+			_player.wall_slide.launch_from_support(normal, normal,
+					_player.arm.tuning.ledge_wall_jump_power_percent)
+			_ledge_velocity = _player.bump_velocity + Vector3.UP * _player.vertical_velocity
+			_player.set_momentum(Vector3.ZERO)
+			_player.vertical_velocity = 0.0
+			_mode = Mode.LEDGE_JUMP
+		else:
+			# Colgado en el aire, sin pared: wall jump hacia donde apunta el stick (sin stick, hacia
+			# el frente del cuerpo), en vez del salto de piso. El vaiven del pendulo se suma.
 			var tuning: ArmTuning = _player.arm.tuning
 			var swing := _ledge_velocity
 			swing.y = 0.0
 			release()
-			_player.wall_slide.launch_from_support(normal,
+			_player.wall_slide.launch_from_support(Vector3.ZERO,
 					_player.locomotion.camera_relative(_player.locomotion.read_move_input()),
 					tuning.ledge_wall_jump_power_percent)
 			_player.add_momentum(swing * tuning.ledge_rope_jump_carry_percent * 0.01)
-		else:
-			var travel := _ledge_velocity
-			release()
-			_player.set_momentum(Vector3(travel.x, 0.0, travel.z))
-			_player.jump_from_support(1.0)
 		return true
 	var rail := _point as ArmRailGrab
 	if _mode == Mode.HANG and rail != null:
@@ -1786,8 +1792,8 @@ func try_jump_from_grab() -> bool:
 		_release_along_tangent()
 	else:
 		release()
-	if was_orbit or outward == Vector3.ZERO:
-		# Girando, o colgado de un tubo (que no tiene pared que rebotar): salto de piso completo.
+	if was_orbit:
+		# Girando en un tubo: salto de piso completo.
 		_player.jump_from_support(1.0)
 	else:
 		# El rumbo del rebote lo pone el stick (ya relativo a camara, igual que cualquier salto);
