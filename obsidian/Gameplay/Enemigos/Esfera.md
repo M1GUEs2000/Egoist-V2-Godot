@@ -51,7 +51,7 @@ Cada uno es una `EnemyMeleeAttackOption` en `attack_options` (banda de distancia
 | Agarre (`GrabAttack`, un `RangedAttack`) | 8..16 m | 0.7 s | Proyectil dorado a 30 m/s, recto (sin homing) y de 1 s de vida, asi que se lee y se esquiva. Si conecta con el Player, `Projectile.player_pull_speed` (35 m/s) lo jala hacia la esfera con `Player.pull_toward` y lo deja a 1.2 m. El jugador lo corta saltando o dasheando. Hace 3 de daño y no stunea por si mismo. Parryable como cualquier proyectil: deflectarlo se lo devuelve a la esfera. Usa el mismo aro de carga que los demas. |
 
 | Pusher (`esfera_pusher_option.tres`) | 3.2..5.5 m | 0.8 s | Lunge de hasta 3.5 m y un golpe de `damage_scale` 1.5; a los 0.3 de la ventana el `AttackMovementProfile.enemy_push` (30 m/s a 20°) lo manda volando via `Player.push()`, que exige estar stuneado (lo esta: `poise_damage` 100). `escape_fill` 2.0. |
-| Lanzador (`esfera_launcher_option.tres`) | 3.2..5.0 m | 0.85 s | Lunge de hasta 3.2 m y un golpe con slash vertical. Si conecta, `MeleeAttack._launch_target` hace dos cosas: llama `Player.launch_up` (`player_launch_up_speed` 12 m/s, solo vertical) y SUBE a la esfera con `GroundedEnemy.begin_attack_rise` (`self_rise`, un `MoverSettings` hacia arriba: 3.4 m a 12 m/s y se sostiene 1.3 s con el Floater). Ya en el aire, la secuencia sigue sola con un combo aereo (`requires_previous_hit`: si el lanzamiento falla, no hay combo): dos golpes ligeros y un remate que te manda volando con `enemy_push` (30 m/s a 10 grados). `escape_fill` 1.5 / 1 / 1 / 2. |
+| Lanzador (`esfera_launcher_option.tres`) | 3.2..5.0 m | 0.85 s | Todo vive en `esfera_launcher_sequence.tres`, un `AttackSequence` de 5 pasos con `auto_chain`: (1) golpe con `advance_on_hit`; (2) el que SUBE (`requires_previous_hit`): su `AttackMovementProfile` pone `player_travel` (el atacante, o sea la esfera) y `enemy_travel` (quien recibe, o sea el Player) a 5 m hacia arriba a 20 m/s, cada uno con 1.4 s de Floater; (3) y (4) golpes aereos; (5) remate con `enemy_push` (30 m/s a 10 grados, via `Player.push()`). Cada paso exige que el anterior haya conectado, asi que si el primer golpe falla no hay combo. El stun de cada paso es su propio `StunSettings` (`escape_fill` 1 / 1.5 / 1 / 1 / 2). |
 
 ### Color de la carga
 
@@ -67,7 +67,7 @@ Cada especial se lee por el color de su aro (`charge_color`, en la opcion o en e
 
 El agarre es un `RangedAttack` (y no una opcion melee) porque el arbol de LimboAI solo conoce los estados `ATTACK_MELEE` (`MeleeAttack`) y `ATTACK_RANGED` (`RangedAttack`). Sin `AttackLoadout`, la esfera equipa los dos.
 
-Los cinco especiales estan hechos. El lanzador es el unico que sube a la esfera: `begin_attack_rise` es un verbo de `GroundedEnemy` (como `begin_attack_lunge`) que despega sin el gate de poise de `request_mover`, porque nadie lo golpeo. Al acabar el Floater cae y aterriza como cualquier enemigo aereo.
+Los cinco especiales estan hechos. El lanzador es el unico que mueve a la esfera: el hook es `request_attack_mover` en `GroundedEnemy`, que `AttackMovement` llama para el `player_travel` de un atacante enemigo (el `request_mover` de un enemigo tiene un gate pensado para cuando LO golpean). Ignora los perfiles `only_floater`, asi que los combos de siempre no cambian.
 
 ## La slash card es el unico visual
 
@@ -75,7 +75,7 @@ Los cinco especiales estan hechos. El lanzador es el unico que sube a la esfera:
 
 ## Pendiente
 
-- Tunear jugando el combo aereo del lanzador: altura de subida de la esfera contra la del Player (`self_rise.distance` y `player_launch_up_speed`), y si los golpes aereos (modo STILL del Player) lo dejan colgado o lo frenan en seco.
+- Tunear jugando el combo aereo del lanzador (`distance`, `speed` y `float_duration` de los dos Movers) y ver que pasa con el stun del Player: `Player.request_mover` llama `stun.cancel()`, asi que subir con el Mover le corta el stun hasta que entra el golpe siguiente.
 - IA veloz con LimboAI (combos, reaccion a distancia, variedad por pesos).
 
 ## Relacionado

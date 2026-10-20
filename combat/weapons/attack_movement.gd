@@ -116,7 +116,7 @@ func _start_player_travel(profile: AttackMovementProfile, with_meter_input: bool
 			return true
 		var travel := resolve_player_travel(profile, with_meter_input)
 		if travel != null:
-			_attacker.call("request_mover", travel)
+			_request_attacker_mover(travel)
 			started = true
 	# Solo si el recorrido NO arrancó. El Mover es dueño de la vertical, pero solo MIENTRAS recorre:
 	# un Mover de 0.08 s con un hang de 0.3 s dejaba 0.22 s de Floater aplicándose igual, y con
@@ -126,6 +126,16 @@ func _start_player_travel(profile: AttackMovementProfile, with_meter_input: bool
 	# Se mira `started` y no `player_travel != null` a propósito: un perfil cuyo recorrido no salió
 	# —`rt_only` sin barra, facing degenerado— es un golpe que no viaja, y ahí el hang sí corresponde.
 	return started
+
+## Le pide su recorrido al ATACANTE. Un enemigo no puede usar `request_mover` para eso: su gate exige
+## que ya este quebrado o en el aire (esta pensado para cuando LO golpean). Si el atacante declara
+## `request_attack_mover` (el recorrido de quien pega, ver GroundedEnemy) se lo pide a el; si no,
+## el Player y el resto siguen con `request_mover` como siempre.
+func _request_attacker_mover(travel: MoverSettings) -> void:
+	if _attacker.has_method("request_attack_mover"):
+		_attacker.call("request_attack_mover", travel)
+	else:
+		_attacker.call("request_mover", travel)
 
 ## AnimationTiming.BEFORE_MOVER: la animacion y la ventana de dano ya corrieron, asi que el recorrido
 ## del Player espera al cierre de la ventana. Lo pide el runner al armar el paso.

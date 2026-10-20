@@ -20,17 +20,6 @@ class_name EnemyMeleeAttackOption extends Resource
 @export var lunge_stop_distance := 1.2
 ## Duracion del recorrido del lunge. Menor = mas explosivo para la misma distancia.
 @export var lunge_duration := 0.35
-## Velocidad vertical (m/s) con la que este golpe LANZA al Player al aire si conecta (verbo
-## `launch_up` del Player, duck typing). 0 = no lanza. Es el lanzador: deja al Player en el aire.
-@export_range(0.0, 60.0, 0.5, "suffix:m/s") var player_launch_up_speed := 0.0
-## Velocidad horizontal (m/s) del lanzamiento, alejandolo del atacante. Solo cuenta si hay
-## `player_launch_up_speed`.
-@export_range(0.0, 40.0, 0.5, "suffix:m/s") var player_launch_forward_speed := 0.0
-## Recorrido con el que el atacante SUBE al conectar el golpe, para seguir al Player en el aire
-## (verbo `begin_attack_rise` del dueno). Es un MoverSettings hacia arriba: `distance`/`speed` son
-## cuanto y que tan rapido sube, y `float_duration` cuanto se sostiene en el aire para el combo
-## aereo. null = no sube.
-@export var self_rise: MoverSettings
 ## Color del aro de carga de esta variante (ver AttackChargeTelegraph): cada ataque se lee por su
 ## color. Transparente = el color por defecto del tuning del telegraph.
 @export var charge_color := Color.TRANSPARENT
