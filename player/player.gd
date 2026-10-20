@@ -96,6 +96,8 @@ var floater: Floater
 var mover: Mover
 ## Pusher balistico de ataques: reemplaza temporalmente al Mover lineal cuando el perfil lo pide.
 var pusher: PlayerPusher
+## True mientras un enemigo te jala (pull_toward): la animacion se queda en el stun aunque no haya stun.
+var _enemy_pull := false
 ## Agarre del Brazo a un punto del mundo (ver ArmGrabPoint). Se instancia por codigo en _ready,
 ## igual que Floater/Mover/Pusher.
 var arm_grab: PlayerArmGrab
@@ -181,6 +183,7 @@ func _ready() -> void:
 	pusher.setup(self)
 	pusher.pusher_started.connect(_start_push_smoke)
 	pusher.pusher_ended.connect(_stop_push_smoke)
+	pusher.pusher_ended.connect(func() -> void: _enemy_pull = false)
 	escape = PlayerEscape.new()
 	escape.name = "Escape"
 	add_child(escape)
@@ -220,6 +223,10 @@ func is_airborne() -> bool:
 
 func is_stunned() -> bool:
 	return stun != null and stun.is_stunned()
+
+## Stun o tiron de un enemigo (agarre desde lejos): ambos muestran la pose de stun.
+func is_stun_pose() -> bool:
+	return is_stunned() or (_enemy_pull and pusher.is_grab_pull())
 
 func is_armored() -> bool:
 	return false
@@ -1310,6 +1317,7 @@ func pull_toward(point: Vector3, speed: float) -> void:
 	# Un tiron a ras de piso termina al primer frame (el pusher cierra al tocar suelo): se apunta un
 	# poco por encima para que despegue y llegue en el aire.
 	request_pusher(settings, direction, point + Vector3.UP * 0.4, true)
+	_enemy_pull = pusher.is_grab_pull()
 
 ## Pide un arco cinematico para el Player. Solo lo llama WeaponBase al resolver el Pusher que
 ## vive dentro del MoverSettings del ataque.

@@ -392,13 +392,13 @@ func _physics_process(delta: float) -> void:
 	_sync_ledge_ik()
 	# Stun o dash cancelan el golpe en curso: soltamos el override. El stun tiene capa
 	# propia (abajo); el dash no tiene clip en el plan y cae a aire/locomoción.
-	if _player.is_stunned() or _player.dash.is_dashing:
+	if _player.is_stun_pose() or _player.dash.is_dashing:
 		# El dash/dodge también rompe la pose congelada: es una acción deliberada del jugador
 		# y tiene que devolver el control del maniquí en el acto, sin esperar a que el Mover
 		# cierre (aunque el dodge además lo cancele, ver Player._start_dodge).
 		end_maintain_animation()
 		_release_override()
-	if _player.is_stunned():
+	if _player.is_stun_pose():
 		_update_stun_visual()
 		return
 	_stop_stun_visual()
