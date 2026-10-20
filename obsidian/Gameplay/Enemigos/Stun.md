@@ -291,6 +291,7 @@ en silencio, asi que lo vigila `tools/check_player_hit_verbs.gd` (por MCP, juego
 | `push(direction, PushSettings)` | El empujon de siempre (ver [[Push]]): exige estar stuneado. |
 | `launch_up(velocity, stun_duration = -1)` | Te lleva al AIRE (stun en modo PUSH con esa velocidad) para seguir el combo arriba. No entra con i-frames de dodge o escape. *(2026-10-19, pendiente de probar jugando)* |
 | `pull_toward(point, speed)` | El agarre desde lejos: te jala en linea recta a `speed` m/s hasta `point` y te deja plantado. Es el tiron GRABBED del Pusher: **solo saltar o dashear lo suelta**, asi que escapar es un gesto tuyo. *(2026-10-19, pendiente de probar jugando)* |
+| `request_mover(settings)` con el player stuneado | **Juggle aereo** (lanzador de la esfera): el stun NO se cancela; el Mover del atacante sube al player y su Floater lo deja colgado, todo stuneado. Los golpes siguientes re-stunean sin cortar la subida ni el hang; `push` (el remate), el escape o el aterrizaje lo cierran. El stun se alarga lo que dura la subida + el hang. *(2026-10-19, pendiente de probar jugando)* |
 
 ## I-frames del dodge
 

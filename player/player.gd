@@ -98,6 +98,9 @@ var mover: Mover
 var pusher: PlayerPusher
 ## True mientras un enemigo te jala (pull_toward): la animacion se queda en el stun aunque no haya stun.
 var _enemy_pull := false
+## Juggle aereo: un atacante enemigo te subio/colgo con un Mover o Floater MIENTRAS estas stuneado. Mientras
+## dura, el stun no cancela mover ni floater y _tick_stunned los tickea en vez de la gravedad del stun.
+var _juggle := false
 ## Agarre del Brazo a un punto del mundo (ver ArmGrabPoint). Se instancia por codigo en _ready,
 ## igual que Floater/Mover/Pusher.
 var arm_grab: PlayerArmGrab
@@ -220,6 +223,22 @@ func is_grounded() -> bool:
 
 func is_airborne() -> bool:
 	return air_state == AirState.AIRBORNE
+
+## Juggle aereo en curso: stuneado con el Mover o el Floater de un atacante enemigo vivos.
+func is_juggling() -> bool:
+	return _juggle and is_stunned() and (mover.is_moving() or floater.is_floating())
+
+func _end_juggle() -> void:
+	if not _juggle:
+		return
+	_juggle = false
+	mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
+	floater.cancel_float()
+
+## Mantiene el stun vivo lo que dura la subida (distancia/velocidad) mas el hang del Floater.
+func _extend_juggle_stun(settings: MoverSettings) -> void:
+	var travel := settings.distance / maxf(settings.speed, 0.1) if not settings.only_floater else 0.0
+	stun.extend(travel + settings.float_duration + 0.1)
 
 func is_stunned() -> bool:
 	return stun != null and stun.is_stunned()
@@ -1148,6 +1167,7 @@ func _register_hit(hit_direction: Vector3, escape_fill: float) -> void:
 
 ## La barra se lleno: sale el stun, vuelve el control y empiezan los i-frames (PlayerEscape).
 func _on_escaped(duration: float) -> void:
+	_end_juggle()
 	stun.cancel()
 	pusher.cancel()
 	if tuning.escape_restores_air_resources:
@@ -1184,15 +1204,23 @@ func apply_stun(duration: float = -1.0, mode := PlayerStun.Mode.STILL,
 	floor_slide.cancel()
 	landing_roll.cancel()
 	enemy_bounce.cancel()
-	mover.cancel_mover(Mover.CancelReason.STUN)  # el stun corta un launch en curso
+	var keep_juggle := is_juggling()
+	if not keep_juggle:
+		_juggle = false
+		mover.cancel_mover(Mover.CancelReason.STUN)  # el stun corta un launch en curso
+		floater.cancel_float()  # el stun corta cualquier hang del Floater
 	pusher.cancel()
-	floater.cancel_float()  # el stun corta cualquier hang del Floater
 	dash.cancel()
 	_cancel_jump_charge()
 	_cancel_jump_impulse()
 	sprint.cancel()  # comerse un golpe apaga la carrera: el sprint se vuelve a ganar corriendo
 	if combat != null:
 		combat.cancel_input()
+	if keep_juggle:
+		# El golpe que re-stunea en el juggle no toca la vertical: la manda el Mover/Floater del atacante.
+		bump_velocity = Vector3.ZERO
+		stun.apply(stun_duration, mode)
+		return
 	match mode:
 		PlayerStun.Mode.PUSH:
 			push_direction.y = 0.0
@@ -1251,7 +1279,14 @@ func request_mover(settings: MoverSettings) -> void:
 		landing_roll.cancel()
 		enemy_bounce.cancel()
 	pusher.cancel()
-	stun.cancel()
+	# Un atacante enemigo que te sube/cuelga MIENTRAS estas stuneado (el lanzador de la esfera): el stun
+	# no se cancela, entra el juggle aereo (ver _tick_stunned). Tu propia arma no puede llegar aca
+	# stuneado, asi que cualquier request_mover con stun activo es de un enemigo.
+	var juggle := is_stunned()
+	if juggle:
+		_juggle = true
+	else:
+		stun.cancel()
 	dash.cancel()
 	floater.cancel_float()
 	_cancel_jump_impulse()
@@ -1266,6 +1301,8 @@ func request_mover(settings: MoverSettings) -> void:
 	else:
 		vertical_velocity = 0.0
 	mover.start_mover(settings)
+	if juggle:
+		_extend_juggle_stun(settings)
 
 ## Empujon en arco de un ataque enemigo (AttackMovementProfile.enemy_push). Contrato duck-typed
 ## identico a EnemyBase.push(direction, settings), que es lo que AttackGlue._push_target espera de
@@ -1281,6 +1318,7 @@ func request_mover(settings: MoverSettings) -> void:
 func push(direction: Vector3, settings: PushSettings) -> void:
 	if not is_stunned() or dash.is_invulnerable():
 		return
+	_end_juggle()  # el remate te manda volando: corta la subida y el hang
 	direction.y = 0.0
 	if direction.length_squared() < 0.0001 or settings == null:
 		return
@@ -1485,6 +1523,8 @@ func _tick_stunned(delta: float) -> void:
 	floor_slide.cancel()
 	landing_roll.cancel()
 	enemy_bounce.cancel()
+	if _juggle and _tick_juggle(delta):
+		return
 	locomotion.set_air_velocity(Vector3.ZERO)  # el golpe pisa la inercia del input; el knockback vive en bump
 	vertical_velocity += tuning.gravity * tuning.stun_gravity_scale * delta
 	# Aunque esté stuneado, un cuerpo apilado sobre otro debe despegarse (el stun no lo debe dejar
@@ -1501,6 +1541,25 @@ func _tick_stunned(delta: float) -> void:
 		_bleed_momentum(delta, tuning.stun_bump_decay)
 	else:
 		bump_velocity = Vector3.ZERO
+
+## Juggle aereo: el Mover del atacante sube al player (TOTAL, dueno del cuerpo) y despues el Floater lo
+## deja colgado. Devuelve true si este frame lo resolvio el juggle; false = se acabo y cae como un stun.
+func _tick_juggle(delta: float) -> bool:
+	if mover.is_moving():
+		mover.tick(delta)
+		vertical_velocity = 0.0
+		air_state = AirState.AIRBORNE
+		stun.extend(0.1)
+		return true
+	if floater.is_floating():
+		vertical_velocity = floater.apply_fall(vertical_velocity, tuning.gravity, delta)
+		velocity = Vector3(0.0, vertical_velocity, 0.0)
+		World.move_and_slide(self)
+		air_state = AirState.AIRBORNE
+		stun.extend(0.1)
+		return true
+	_juggle = false
+	return false
 
 ## Drena el exceso de velocidad a rate constante, escalado por la superficie actual.
 func _bleed_momentum(delta: float, override_rate := -1.0) -> void:

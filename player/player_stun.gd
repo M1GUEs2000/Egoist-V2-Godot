@@ -19,6 +19,12 @@ func apply(duration: float, stun_mode := Mode.STILL) -> void:
 	_was_stunned = true
 	stunned_started.emit(duration, mode)
 
+## Alarga el stun en curso SIN re-emitir stunned_started (la animacion de stun no se reinicia). Lo usa
+## el juggle aereo para mantener el stun vivo mientras el atacante lo sube y lo cuelga.
+func extend(duration: float) -> void:
+	if _was_stunned:
+		_stunned_until = maxf(_stunned_until, World.real_now() + duration)
+
 func is_stunned() -> bool:
 	return World.real_now() < _stunned_until
 
