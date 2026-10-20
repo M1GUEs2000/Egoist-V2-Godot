@@ -1,10 +1,11 @@
 class_name AttackChargeTelegraph extends Node3D
-## Telegraph de la carga de un MeleeAttack: un aro tipo reloj (SweetSpotIndicator) que se contrae
-## hasta coincidir justo cuando sale el golpe, y el cuerpo que crece mientras carga. Solo le
-## escucha `charge_started`/`charge_ended` al ataque: el ataque no sabe como se ve su carga.
+## Telegraph de la carga de un ataque enemigo: un aro tipo reloj (SweetSpotIndicator) que se contrae
+## hasta coincidir justo cuando sale el golpe, y el cuerpo que crece mientras carga. Solo le escucha
+## `charge_started`/`charge_ended` a los ataques (MeleeAttack, RangedAttack): el ataque no sabe como
+## se ve su carga.
 
-## Ataque cuya carga se dibuja. Por defecto, el MeleeAttack hermano.
-@export var attack_path: NodePath = ^"../MeleeAttack"
+## Ataques cuya carga se dibuja. Por defecto, el MeleeAttack hermano.
+@export var attack_paths: Array[NodePath] = [^"../MeleeAttack"]
 ## Como se ve la carga (aro y crecimiento del cuerpo).
 @export var tuning: ChargeTelegraphTuning
 
@@ -17,10 +18,9 @@ var _charging := false
 var _release_tween: Tween
 
 func _ready() -> void:
-	var attack := get_node_or_null(attack_path) as MeleeAttack
-	if attack == null or tuning == null:
-		push_warning("AttackChargeTelegraph: falta el ataque (%s) o el tuning." % attack_path)
-		set_process(false)
+	set_process(false)
+	if tuning == null:
+		push_warning("AttackChargeTelegraph: falta el tuning.")
 		return
 	_body = (get_parent() as EnemyBase).visual if get_parent() is EnemyBase else null
 	if _body != null:
@@ -33,9 +33,13 @@ func _ready() -> void:
 			_ring.scale = Vector3.ONE * tuning.ring_scale
 			_ring.position = Vector3.UP * tuning.ring_height
 			add_child(_ring)
-	attack.charge_started.connect(_on_charge_started)
-	attack.charge_ended.connect(_on_charge_ended)
-	set_process(false)
+	for path in attack_paths:
+		var attack := get_node_or_null(path)
+		if attack == null or not attack.has_signal(&"charge_started"):
+			push_warning("AttackChargeTelegraph: %s no existe o no emite charge_started." % path)
+			continue
+		attack.connect(&"charge_started", _on_charge_started)
+		attack.connect(&"charge_ended", _on_charge_ended)
 
 func _process(_delta: float) -> void:
 	var held := minf(World.now() - _started_at, _duration)

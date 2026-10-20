@@ -36,6 +36,13 @@ class_name Projectile extends Area3D
 ## objetivos: un proyectil que muere en el primero desmiente lo que se ve.
 @export var pierce := false
 
+@export_group("Agarre")
+## Si pega al Player, lo jala hacia el tirador a esta velocidad, en m/s (verbo `pull_toward` del
+## Player, por duck typing). 0 = no jala. Lo corta el propio jugador saltando o dasheando.
+@export_range(0.0, 200.0, 0.5, "suffix:m/s") var player_pull_speed := 0.0
+## Distancia al tirador a la que el tiron deja al Player, en metros: frena frente a el, no encima.
+@export_range(0.0, 10.0, 0.1, "suffix:m") var player_pull_stop_distance := 1.2
+
 @export_group("VFX de impacto")
 ## Efecto que se instancia en cada cuerpo al que este proyectil le cobra. null = sin VFX, que es el
 ## default y el caso de los tiros enemigos. Contrato: one_shot/play()/finished (ver VfxInjector).
@@ -200,6 +207,7 @@ func _on_body_entered(body: Node3D) -> void:
 			else:
 				body.call("receive_stun", _stun)
 		_push_enemy(body)
+		_pull_player(body)
 		if world_switch_on_player_hit and body is Player:
 			WorldManager.switch_world(global_position)
 		_spawn_hit_vfx(body)
@@ -241,6 +249,7 @@ func _on_area_entered(area: Area3D) -> void:
 	_prepare_enemy_launcher(hurtbox.owner_node)
 	hurtbox.receive_hit(_shooter, amount, _velocity.normalized(), _stun)
 	_push_enemy(hurtbox.owner_node)
+	_pull_player(hurtbox.owner_node)
 	_spawn_hit_vfx(hurtbox.owner_node)
 	_consume_on_hit()
 
@@ -296,6 +305,21 @@ func _push_enemy(target: Node) -> void:
 	if _velocity.length_squared() < 0.0001:
 		return
 	(target as EnemyBase).push(_velocity.normalized(), enemy_pusher)
+
+## Agarre: el Player impactado es jalado hacia el tirador. El punto destino es el tirador corrido
+## `player_pull_stop_distance` hacia el Player, para que llegue frente a el y no dentro. Sin verbo
+## (`pull_toward`) en el golpeado no pasa nada, como el resto de los verbos duck-typed.
+func _pull_player(target: Node) -> void:
+	if player_pull_speed <= 0.0 or not (target is Player) or not is_instance_valid(_shooter):
+		return
+	if not target.has_method("pull_toward"):
+		return
+	var from_shooter := (target as Node3D).global_position - _shooter.global_position
+	from_shooter.y = 0.0
+	var stop_point := _shooter.global_position
+	if from_shooter.length_squared() > 0.0001:
+		stop_point += from_shooter.normalized() * player_pull_stop_distance
+	target.call("pull_toward", stop_point, player_pull_speed)
 
 func _is_shooter(node: Node) -> bool:
 	if not is_instance_valid(_shooter) or node == null:

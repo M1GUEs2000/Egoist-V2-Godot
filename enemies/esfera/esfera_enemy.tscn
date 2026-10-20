@@ -14,6 +14,8 @@
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_heavy_option.tres" id="12_heavy"]
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_dash_option.tres" id="15_dash"]
 [ext_resource type="Script" path="res://enemies/attacks/attack_charge_telegraph.gd" id="13_telegraph"]
+[ext_resource type="Script" path="res://enemies/attacks/ranged_attack.gd" id="16_ranged"]
+[ext_resource type="PackedScene" path="res://enemies/esfera/esfera_grab_projectile.tscn" id="17_grab_projectile"]
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_charge_telegraph.tres" id="14_telegraph_tuning"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_body"]
@@ -107,4 +109,18 @@ shape = SubResource("SphereShape3D_blade")
 
 [node name="ChargeTelegraph" type="Node3D" parent="."]
 script = ExtResource("13_telegraph")
+attack_paths = Array[NodePath]([NodePath("../MeleeAttack"), NodePath("../GrabAttack")])
 tuning = ExtResource("14_telegraph_tuning")
+
+[node name="GrabAttack" type="Node3D" parent="."]
+script = ExtResource("16_ranged")
+min_attack_range = 8.0
+attack_range = 16.0
+attack_cooldown = 2.5
+windup = 0.7
+projectile_speed = 30.0
+homing_turn_rate = 0.0
+projectile_damage = 3.0
+projectile_lifetime = 1.0
+muzzle_height = 0.5
+projectile_scene = ExtResource("17_grab_projectile")

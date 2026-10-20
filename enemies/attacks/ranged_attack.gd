@@ -1,6 +1,12 @@
 class_name RangedAttack extends Node3D
 ## Ataque a distancia componible (ex RangedAttack.cs): apunta y dispara Projectile.
 
+## Arranca el windup antes del disparo (`duration` en segundos). Mismo contrato que MeleeAttack:
+## quien dibuja el telegraph escucha esto y `charge_ended`.
+signal charge_started(duration: float)
+## El windup termino: el tiro sale ya, o se cancelo.
+signal charge_ended
+
 @export_group("Seleccion por distancia")
 ## Distancia minima desde la que este ataque puede elegirse.
 @export var min_attack_range := 0.0
@@ -75,13 +81,18 @@ func _fire_routine(total_windup: float) -> void:
 	_routine_id += 1
 	var id := _routine_id
 	var elapsed := 0.0
+	if total_windup > 0.0:
+		charge_started.emit(total_windup)
 	while elapsed < total_windup:
 		if id != _routine_id or _owner == null or not _owner.can_attack():
 			is_attacking = false
+			charge_ended.emit()
 			return
 		_face_target()
 		await get_tree().physics_frame
 		elapsed += get_physics_process_delta_time()
+	if total_windup > 0.0:
+		charge_ended.emit()
 	if id == _routine_id:
 		_fire()
 	_last_attack = World.now()

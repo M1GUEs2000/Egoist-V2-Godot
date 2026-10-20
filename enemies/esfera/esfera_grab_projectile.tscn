@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/attacks/projectile.gd" id="1_projectile"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_grab"]
+radius = 0.35
+
+[sub_resource type="SphereMesh" id="SphereMesh_grab"]
+radius = 0.3
+height = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_grab"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.85, 0.2, 1)
+emission_energy_multiplier = 2.0
+
+[node name="EsferaGrabProjectile" type="Area3D"]
+script = ExtResource("1_projectile")
+player_pull_speed = 35.0
+player_pull_stop_distance = 1.2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_grab")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_grab")
+surface_material_override/0 = SubResource("Mat_grab")
