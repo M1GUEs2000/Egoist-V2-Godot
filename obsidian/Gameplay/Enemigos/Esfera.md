@@ -5,7 +5,7 @@ tags:
   - enemigo
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -31,13 +31,21 @@ Enemigo veloz **sin animaciones ni clips**. Existe para que el jugador (muy velo
 | Velocidad | `chase_speed` / `strafe_speed` 9 en `GroundLocomotion` (el enemigo normal usa 5) |
 | Alcance del combo | `attack_range` 2.0, cooldown 0.4 s |
 
+## Cargas (pieza 3)
+
+Los ataques **fuertes siempre cargan**: la carga es el `windup` de su `EnemyMeleeAttackOption` y se ve con un telegraph, no con una pose.
+
+- **Ataque fuerte** (`esfera_heavy_option.tres` + `esfera_heavy_sequence.tres`): banda `3.2..6.0 m` (el minimo queda por encima del ring de espera, `attack_range 2.0 * 1.5 = 3.0`; ver [[Ataques Enemigos]]), carga `0.9 s`, lunge hasta 4 m en 0.2 s, un solo golpe de `damage_scale 2.0` con slash card grande, `escape_fill` 2.0 (un golpe pesado, el doble de uno ligero).
+- **Telegraph**: `AttackChargeTelegraph` (nodo hijo `ChargeTelegraph`) escucha `MeleeAttack.charge_started`/`charge_ended` y dibuja el mismo aro de reloj del sweet spot (`SweetSpotIndicator`, el de la carga de la cuerda del Brazo) que se cierra exacto cuando sale el golpe, mientras el cuerpo (`Visual`) crece hasta `body_scale_peak`. El ataque no sabe como se ve su carga: solo emite las dos señales.
+- **Tuning**: tiempos en `windup` de la opcion; aspecto en `data/enemies/attacks/esfera_charge_telegraph.tres` (`ChargeTelegraphTuning`: tamaño, altura y color del aro, crecimiento del cuerpo).
+- Una carga cancelada (stun, muerte) tambien emite `charge_ended`: el aro se apaga y el cuerpo vuelve a su tamaño.
+
 ## La slash card es el unico visual
 
 `MeleeAttack` solo dibujaba la card de un paso si el clip tenia nombre (emitia `visual_clip_started`). `begin_sequence_step_damage_window` ahora anota el `AttackClip` del paso cuando su nombre es vacio, asi la card sale en la ventana de daño del paso (`hitbox_open/close`) sin tocar a los enemigos con animacion.
 
 ## Pendiente
 
-- Cargas con telegraph en los ataques fuertes.
 - Especiales: dash veloz con carga, agarre a distancia, pusher y lanzador.
 - IA veloz con LimboAI (combos, reaccion a distancia, variedad por pesos).
 

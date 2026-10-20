@@ -8,6 +8,11 @@ class_name MeleeAttack extends AttackGlue
 ## Se abre/cierra junto con `_parry_window_open`; `EnemyBase.set_parry_telegraph` la escucha para
 ## pintar el cuerpo en verde mientras dura (ver setup()).
 signal parry_window_changed(open: bool)
+## Arranca la carga de un ataque (`duration` en segundos). Quien dibuja el telegraph escucha esto y
+## `charge_ended`; el ataque no sabe como se ve su carga.
+signal charge_started(duration: float)
+## La carga termino: el golpe sale ya, o se cancelo (stun, muerte, rutina nueva).
+signal charge_ended
 
 @export_group("Seleccion por distancia")
 ## Distancia minima del combo base. Las variantes declaran su propia banda.
@@ -196,13 +201,18 @@ func _run_melee_sequence(opening_windup: float, sequence: AttackSequence,
 	var id := begin_routine()
 	_current_sequence = sequence
 	is_in_opening_windup = opening_windup > 0.0
+	if is_in_opening_windup:
+		charge_started.emit(opening_windup)
 	var windup_elapsed := 0.0
 	while windup_elapsed < opening_windup:
 		if not is_routine_current(id):
 			is_in_opening_windup = false
+			charge_ended.emit()
 			return
 		await get_tree().physics_frame
 		windup_elapsed += get_physics_process_delta_time()
+	if opening_windup > 0.0:
+		charge_ended.emit()
 	is_in_opening_windup = false
 	if not is_routine_current(id):
 		return
