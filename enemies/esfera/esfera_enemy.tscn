@@ -48,6 +48,16 @@ escape_fill = 1.0
 [node name="EsferaEnemy" type="CharacterBody3D"]
 script = ExtResource("1_enemy")
 alert_radius = 20.0
+attack_pause_min = 0.25
+attack_pause_max = 0.6
+combo_turn_speed = 240.0
+combo_swing_turn_speed = 30.0
+evade_chance = 0.5
+evade_reaction_time = 0.08
+evade_cooldown = 1.5
+evade_distance = 4.0
+evade_duration = 0.2
+evade_range = 6.0
 airborne_gravity = -15.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
@@ -77,11 +87,15 @@ shape = SubResource("SphereShape3D_hurtbox")
 
 [node name="Perception" type="Node" parent="."]
 script = ExtResource("5_perception")
+vision_range = 20.0
+vision_half_angle = 110.0
+alert_duration = 0.15
 
 [node name="GroundLocomotion" type="Node" parent="."]
 script = ExtResource("6_locomotion")
 chase_speed = 9.0
 strafe_speed = 9.0
+backpedal_speed = 8.0
 
 [node name="BTPlayer" type="BTPlayer" parent="."]
 update_mode = 2

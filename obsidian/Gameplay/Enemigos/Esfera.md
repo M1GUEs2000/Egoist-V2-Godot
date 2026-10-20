@@ -5,7 +5,7 @@ tags:
   - enemigo
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -69,14 +69,30 @@ El agarre es un `RangedAttack` (y no una opcion melee) porque el arbol de LimboA
 
 Los cinco especiales estan hechos. El lanzador es el unico que mueve a la esfera: el hook es `request_attack_mover` en `GroundedEnemy`, que `AttackMovement` llama para el `player_travel` de un atacante enemigo (el `request_mover` de un enemigo tiene un gate pensado para cuando LO golpean). Ignora los perfiles `only_floater`, asi que los combos de siempre no cambian.
 
+## IA veloz
+
+No hay arbol ni codigo propio: la esfera usa el mismo `GroundedEnemy` y el arbol de LimboAI de siempre (`EnemyLimboTreeBuilder`), y su personalidad sale de knobs en `esfera_enemy.tscn` (ver [[Comportamientos]]). Es el criterio de [[Ataques Enemigos]]: agregar o cambiar un ataque es un Resource, no una rama del arbol.
+
+| Eje | Knob | Esfera | Enemigo comun |
+|---|---|---|---|
+| Ritmo entre combos | `attack_pause_min/max` | 0.25 / 0.6 s | 0.8 / 1.6 s |
+| Giro dentro del combo | `combo_turn_speed` / `combo_swing_turn_speed` | 240 / 30 °/s | 120 / 20 |
+| Esquive reactivo al telegraph del player | `evade_chance`, `evade_reaction_time`, `evade_cooldown`, `evade_distance`, `evade_duration`, `evade_range` | 0.5, 0.08 s, 1.5 s, 4 m, 0.2 s, 6 m | 0.3, 0.2 s, 4 s, 3 m, 0.45 s, 3.5 m |
+| Velocidad | `chase_speed`, `strafe_speed`, `backpedal_speed` | 9, 9, 8 | 3, 3.2, 2.8 |
+| Percepcion | `vision_range`, `vision_half_angle`, `alert_duration` | 20 m, 110 °, 0.15 s | 12 m, 70 °, 0.6 s |
+
+**Variedad por pesos**: cada opcion declara su `selection_weight` y el sorteo se hace una vez por ventana, entre las bandas legales a esa distancia. Hoy: ataque fuerte 1.0, pusher 0.8, lanzador 1.2, dash 1.0 y agarre 1.0 (los dos ultimos se solapan en 8..12 m). El combo base solo es legal a menos de 2 m.
+
+> [!warning] El ring de espera manda sobre el gesto
+> Tras pegar, la esfera retrocede y orbita a `attack_range * melee_ring_fraction` = 3.0 m. Todas las bandas especiales empiezan en 3.2 m o mas (por encima del ring, regla de [[Ataques Enemigos]]), asi que **desde el ring siempre sale el combo cercano** y los especiales salen cuando el jugador esta mas lejos. Con un jugador muy veloz eso pasa solo; si en la prueba la esfera se siente de un solo gesto, el knob es `melee_ring_fraction`.
+
 ## La slash card es el unico visual
 
 `MeleeAttack` solo dibujaba la card de un paso si el clip tenia nombre (emitia `visual_clip_started`). `begin_sequence_step_damage_window` ahora anota el `AttackClip` del paso cuando su nombre es vacio, asi la card sale en la ventana de daño del paso (`hitbox_open/close`) sin tocar a los enemigos con animacion.
 
 ## Pendiente
 
-- Tunear jugando el combo aereo del lanzador (`distance`, `speed` y `float_duration` de los dos Movers) y ver que pasa con el stun del Player: `Player.request_mover` llama `stun.cancel()`, asi que subir con el Mover le corta el stun hasta que entra el golpe siguiente.
-- IA veloz con LimboAI (combos, reaccion a distancia, variedad por pesos).
+- Tunear jugando la IA veloz (pausas, esquive y pesos de arriba) y el combo aereo del lanzador (`distance`, `speed` y `float_duration` de los dos Movers). El combo aereo funciona con el modo juggle de `Player.request_mover` (stuneado, el Mover y el Floater siguen corriendo); si el golpe que debia stunear no conecta, no hay combo.
 
 ## Relacionado
 

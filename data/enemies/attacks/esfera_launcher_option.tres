@@ -7,7 +7,7 @@
 script = ExtResource("1_option")
 min_distance = 3.2
 max_distance = 5.0
-selection_weight = 1.0
+selection_weight = 1.2
 windup = 0.85
 charge_color = Color(0.3, 0.85, 1, 1)
 lunge_max_distance = 3.2
