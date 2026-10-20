@@ -5,7 +5,7 @@ tags:
   - enemigo
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -40,13 +40,23 @@ Los ataques **fuertes siempre cargan**: la carga es el `windup` de su `EnemyMele
 - **Tuning**: tiempos en `windup` de la opcion; aspecto en `data/enemies/attacks/esfera_charge_telegraph.tres` (`ChargeTelegraphTuning`: tamaño, altura y color del aro, crecimiento del cuerpo).
 - Una carga cancelada (stun, muerte) tambien emite `charge_ended`: el aro se apaga y el cuerpo vuelve a su tamaño.
 
+## Especiales
+
+Cada uno es una `EnemyMeleeAttackOption` en `attack_options` (banda de distancia + peso), sin codigo nuevo. El minimo de toda banda va por encima del ring de espera (3.0 m).
+
+| Especial | Banda | Carga | Detalle |
+|---|---|---|---|
+| Dash (`esfera_dash_option.tres`) | 6..12 m | 0.6 s | Como el lunge pero mucho mas veloz: hasta 11 m en 0.12 s (~90 m/s), frena a 1 m del objetivo. Un golpe de `damage_scale` 1.5 con slash card larga y horizontal, `escape_fill` 1.5. Carga con el mismo aro del ataque fuerte, mas corta. |
+
+Pendiente: agarre a distancia, pusher y lanzador.
+
 ## La slash card es el unico visual
 
 `MeleeAttack` solo dibujaba la card de un paso si el clip tenia nombre (emitia `visual_clip_started`). `begin_sequence_step_damage_window` ahora anota el `AttackClip` del paso cuando su nombre es vacio, asi la card sale en la ventana de daño del paso (`hitbox_open/close`) sin tocar a los enemigos con animacion.
 
 ## Pendiente
 
-- Especiales: dash veloz con carga, agarre a distancia, pusher y lanzador.
+- Especiales restantes: agarre a distancia, pusher y lanzador.
 - IA veloz con LimboAI (combos, reaccion a distancia, variedad por pesos).
 
 ## Relacionado

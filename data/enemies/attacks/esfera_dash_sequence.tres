@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="4_stun"]
+[ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="5_slash"]
+[ext_resource type="PackedScene" path="res://visual/vfx_slash_blanco.tscn" id="6_slash_blanco"]
+
+[sub_resource type="Resource" id="Resource_clip"]
+script = ExtResource("1_clip")
+hitbox_open = 0.15
+hitbox_close = 0.8
+
+[sub_resource type="Resource" id="Resource_stun"]
+script = ExtResource("4_stun")
+poise_damage = 100.0
+grounded = 0.6
+airborne = 0.5
+escape_fill = 1.5
+
+[sub_resource type="Resource" id="Resource_slash"]
+script = ExtResource("5_slash")
+scene = ExtResource("6_slash_blanco")
+offset = Vector3(0, 0.5, 0)
+scale = 3.2
+
+[sub_resource type="Resource" id="Resource_step"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip")
+damage_scale = 1.5
+stun = SubResource("Resource_stun")
+movement = null
+advances = false
+slash = SubResource("Resource_slash")
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step")])
+step_time = 0.35
+auto_chain = true
