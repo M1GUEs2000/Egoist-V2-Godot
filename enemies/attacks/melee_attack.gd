@@ -262,10 +262,15 @@ func _flat_distance_to(target: Node3D) -> float:
 	return offset.length()
 
 ## El lanzador: si la variante declara `player_launch_up_speed`, el golpe que conecta lleva al Player al
-## aire (`launch_up`), alejandolo del atacante. Corre despues del dano y el stun del mismo golpe
+## aire (`launch_up`), alejandolo del atacante; y si declara `self_rise`, el atacante sube con el. Corre despues del dano y el stun del mismo golpe
 ## (`landed` sale despues de `receive_hit`). Sin el verbo en el golpeado no pasa nada.
 func _launch_target(hurtbox: Hurtbox) -> void:
-	if _current_option == null or _current_option.player_launch_up_speed <= 0.0 or _owner == null:
+	if _current_option == null or _owner == null:
+		return
+	# El atacante sube junto con el Player para seguirlo en el aire (combo aereo del lanzador).
+	if _current_option.self_rise != null and _owner.has_method("begin_attack_rise"):
+		_owner.call("begin_attack_rise", _current_option.self_rise)
+	if _current_option.player_launch_up_speed <= 0.0:
 		return
 	var target := hurtbox.owner_node as Node3D if hurtbox != null else null
 	if target == null or not target.has_method("launch_up"):

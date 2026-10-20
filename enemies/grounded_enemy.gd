@@ -266,6 +266,22 @@ func begin_attack_lunge(target_position: Vector3, max_distance: float, stop_dist
 	if locomotion != null:
 		locomotion.begin_attack_lunge(target_position, max_distance, stop_distance, duration)
 
+## Verbo del lanzador: el atacante SUBE con el recorrido `settings` (un MoverSettings hacia arriba) y
+## queda sostenido en el aire por su Floater (`float_duration`) para seguir al Player lanzado. Corre
+## igual que el despegue de `request_mover`, pero sin su gate de poise: aca nadie lo golpeo, se lanza
+## el solo. Quien lo llama (MeleeAttack, por duck typing) ya es una rutina en curso, asi que sigue
+## corriendo en el aire. Al acabar el Floater cae y aterriza como cualquier enemigo aereo.
+func begin_attack_rise(settings: MoverSettings) -> void:
+	if settings == null or not can_receive_hit() or is_stunned() or is_airborne() or _ragdolling:
+		return
+	cancel_attack_lunge()
+	_begin_airborne()
+	_air_gravity = airborne_gravity
+	velocity = Vector3.ZERO
+	_airborne_until = World.now()
+	_cancel_air_hold()
+	mover.start_mover(settings)
+
 func cancel_attack_lunge() -> void:
 	if locomotion != null:
 		locomotion.cancel_attack_lunge()
