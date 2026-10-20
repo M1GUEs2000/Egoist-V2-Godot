@@ -184,21 +184,24 @@ func apply_partial_vertical(delta: float, current_vertical_velocity: float) -> f
 	var frame_speed := _prepare_step(delta)
 	return _dir.y * frame_speed
 
-func finish_partial_vertical(before: Vector3) -> void:
+## Devuelve true si el recorrido termino este frame: en PARTIAL la vertical vive en el cuerpo, asi
+## que es el cuerpo quien la corta (ver _finish).
+func finish_partial_vertical(before: Vector3) -> bool:
 	if not is_partial() or _body == null:
-		return
+		return false
 	var progress := maxf(0.0, (_body.global_position - before).dot(_dir))
 	_traveled += progress
 	if _partial_will_reach or _traveled >= _settings.distance:
 		_finish(FinishReason.DISTANCE)
-		return
+		return true
 	if (_settings.stop_on & MoverSettings.STOP_ON_FLOOR) and _body.is_on_floor():
 		_finish(FinishReason.FLOOR)
-		return
+		return true
 	if (_settings.stop_on & MoverSettings.STOP_ON_WALL) and _body.is_on_wall():
 		_finish(FinishReason.WALL)
-		return
+		return true
 	_tick_blocked(progress)
+	return not _active
 
 ## Corta el recorrido cuando la geometria le tapa el paso. `distance` es el unico tope de un perfil
 ## que solo declara STOP_ON_DISTANCE, y mide metros RECORRIDOS: contra un techo el cuerpo no avanza,
@@ -233,6 +236,13 @@ func _prepare_step(delta: float) -> float:
 
 func _finish(reason: int) -> void:
 	_active = false
+	# El recorrido termina EN SECO. El ultimo frame deja en el cuerpo la velocidad del viaje (hasta
+	# `speed` entera, segun cuanto recorte el clamp de distancia), y el Floater de abajo la escala en
+	# vez de frenarla: con fall_scale 0.3 una subida a 20 m/s seguia trepando metros de mas, y "a
+	# veces" porque ese resto cambia frame a frame. En TOTAL la velocidad es del Mover y se corta
+	# aca; en PARTIAL la vertical es del Player y la corta el, con el true de finish_partial_vertical.
+	if _settings.mode == MoverSettings.Mode.TOTAL:
+		_body.velocity = Vector3.ZERO
 	mover_finished.emit(reason)
 	if _settings.float_duration > 0.0 and _floater != null:
 		_floater.start_float(_settings.float_duration, _settings.float_fall_scale)

@@ -627,7 +627,9 @@ func _physics_process(delta: float) -> void:
 	approach_velocity = velocity
 	World.move_and_slide(self)
 	floor_snap_length = base_snap_length
-	mover.finish_partial_vertical(before_move)
+	# El hop/plunge PARTIAL termino: su vertical no pasa al Floater (ver Mover._finish).
+	if mover.finish_partial_vertical(before_move):
+		vertical_velocity = 0.0
 	wall_slide.update_after_move(horizontal + bump_velocity)
 	floor_slide.update_after_move(horizontal + bump_velocity, input_dir)
 	landing_roll.update_after_move()
@@ -865,6 +867,10 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: boo
 	# escalaria la subida (o con 0.0 la anularia pisando vertical_velocity a 0), asi que el hang muere
 	# al saltar. Vale para el salto de piso y el doble salto (ambos entran por aca).
 	floater.cancel_float()
+	# Un hop/plunge PARTIAL del golpe sigue escribiendo la vertical cada frame: le pisaria el impulso
+	# al salto. SUPERSEDED y no ATTACK_RULE: con stop_on HIT esa via detonaria su Floater.
+	if mover.is_partial():
+		mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 	_cancel_launch_arc()  # saltar es una salida del arco: le devuelve la vertical al player
 	_coyote_until = -INF  # todo salto propulsado gasta la gracia: nunca rinde dos veces
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()

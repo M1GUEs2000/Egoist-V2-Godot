@@ -7,7 +7,7 @@ tags:
   - combate
   - movimiento
 status: active
-system_status: E4
+system_status: E2
 hito: H1
 ---
 
@@ -179,6 +179,8 @@ Un Mover nuevo reemplaza al anterior con `Mover.CancelReason.SUPERSEDED`; no ini
 - Dash, bump y locomocion dirigida cancelan ambos en Player cuando corresponda.
 - Un golpe nuevo cancela Mover/Floater previos del Enemy. La excepcion es el Mover que el mismo golpe armo antes del dano por `about_to_hit`.
 - Al aterrizar, Player corta su Floater; los `stop_on` del Mover deciden si el recorrido tambien termina en piso o pared.
+- **El Mover termina en seco.** Al terminar con exito (distancia, piso, pared, bloqueo) el cuerpo queda sin la velocidad del viaje y el Floater del perfil arranca desde cero: en `TOTAL` lo corta `Mover._finish`; en `PARTIAL` la vertical es del Player y la corta el cuando `finish_partial_vertical` devuelve `true`. Antes el ultimo frame le dejaba al cuerpo hasta `speed` entera, y un Floater con `fall_scale` intermedio la escalaba en vez de frenarla: el cuerpo seguia subiendo metros de mas, y "a veces", porque ese resto depende de cuanto recorte el clamp de distancia en el ultimo frame. *(2026-10-20)*
+- **Saltar corta un Mover `PARTIAL` en curso** (`SUPERSEDED`: no detona su Floater). Un hop o plunge del golpe escribe la vertical cada frame y le pisaba el impulso al salto. Un `TOTAL` sigue siendo autoridad exclusiva: el salto espera a que termine. *(2026-10-20)*
 
 Antes de agregar una mecanica, elegir una sola fuente de autoridad por tramo: Mover para recorrido, Floater para hang, gravedad normal para caida. No escribir `vertical_velocity` directo en paralelo salvo que sea una excepcion de traversal o una trayectoria balistica documentada.
 
