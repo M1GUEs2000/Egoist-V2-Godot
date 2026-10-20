@@ -50,9 +50,23 @@ Cada uno es una `EnemyMeleeAttackOption` en `attack_options` (banda de distancia
 
 | Agarre (`GrabAttack`, un `RangedAttack`) | 8..16 m | 0.7 s | Proyectil dorado a 30 m/s, recto (sin homing) y de 1 s de vida, asi que se lee y se esquiva. Si conecta con el Player, `Projectile.player_pull_speed` (35 m/s) lo jala hacia la esfera con `Player.pull_toward` y lo deja a 1.2 m. El jugador lo corta saltando o dasheando. Hace 3 de daño y no stunea por si mismo. Parryable como cualquier proyectil: deflectarlo se lo devuelve a la esfera. Usa el mismo aro de carga que los demas. |
 
+| Pusher (`esfera_pusher_option.tres`) | 3.2..5.5 m | 0.8 s | Lunge de hasta 3.5 m y un golpe de `damage_scale` 1.5; a los 0.3 de la ventana el `AttackMovementProfile.enemy_push` (30 m/s a 20°) lo manda volando via `Player.push()`, que exige estar stuneado (lo esta: `poise_damage` 100). `escape_fill` 2.0. |
+
+### Color de la carga
+
+Cada especial se lee por el color de su aro (`charge_color`, en la opcion o en el `RangedAttack`; transparente = el color del tuning del telegraph):
+
+| Ataque | Color |
+|---|---|
+| Ataque fuerte (dash corto) | Amarillo |
+| Dash lejos | Verde |
+| Agarre | Morado |
+| Pusher | Naranja |
+| Lanzador (pendiente) | Celeste |
+
 El agarre es un `RangedAttack` (y no una opcion melee) porque el arbol de LimboAI solo conoce los estados `ATTACK_MELEE` (`MeleeAttack`) y `ATTACK_RANGED` (`RangedAttack`). Sin `AttackLoadout`, la esfera equipa los dos.
 
-Pendiente: pusher y lanzador.
+Pendiente: lanzador.
 
 ## La slash card es el unico visual
 
@@ -60,7 +74,7 @@ Pendiente: pusher y lanzador.
 
 ## Pendiente
 
-- Especiales restantes: pusher y lanzador.
+- Especial restante: lanzador.
 - IA veloz con LimboAI (combos, reaccion a distancia, variedad por pesos).
 
 ## Relacionado

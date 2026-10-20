@@ -20,6 +20,9 @@ class_name EnemyMeleeAttackOption extends Resource
 @export var lunge_stop_distance := 1.2
 ## Duracion del recorrido del lunge. Menor = mas explosivo para la misma distancia.
 @export var lunge_duration := 0.35
+## Color del aro de carga de esta variante (ver AttackChargeTelegraph): cada ataque se lee por su
+## color. Transparente = el color por defecto del tuning del telegraph.
+@export var charge_color := Color.TRANSPARENT
 ## Golpes, clips, ventanas de dano y efectos que ejecuta esta variante.
 @export var sequence: AttackSequence
 

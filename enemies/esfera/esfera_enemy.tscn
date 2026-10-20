@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://celg1ykyrejsp" path="res://data/enemies/attacks/enemy_melee_attack_option.gd" id="11_option"]
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_heavy_option.tres" id="12_heavy"]
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_dash_option.tres" id="15_dash"]
+[ext_resource type="Resource" path="res://data/enemies/attacks/esfera_pusher_option.tres" id="18_pusher"]
 [ext_resource type="Script" path="res://enemies/attacks/attack_charge_telegraph.gd" id="13_telegraph"]
 [ext_resource type="Script" path="res://enemies/attacks/ranged_attack.gd" id="16_ranged"]
 [ext_resource type="PackedScene" path="res://enemies/esfera/esfera_grab_projectile.tscn" id="17_grab_projectile"]
@@ -88,7 +89,7 @@ blackboard_plan = SubResource("BlackboardPlan_esfera")
 
 [node name="MeleeAttack" type="Node3D" parent="."]
 script = ExtResource("7_melee")
-attack_options = Array[ExtResource("11_option")]([ExtResource("12_heavy"), ExtResource("15_dash")])
+attack_options = Array[ExtResource("11_option")]([ExtResource("12_heavy"), ExtResource("15_dash"), ExtResource("18_pusher")])
 attack_range = 2.0
 attack_cooldown = 0.4
 combo_sequence = ExtResource("8_combo")
@@ -118,6 +119,7 @@ min_attack_range = 8.0
 attack_range = 16.0
 attack_cooldown = 2.5
 windup = 0.7
+charge_color = Color(0.7, 0.3, 1, 1)
 projectile_speed = 30.0
 homing_turn_rate = 0.0
 projectile_damage = 3.0

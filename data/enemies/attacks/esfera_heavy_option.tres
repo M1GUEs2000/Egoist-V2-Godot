@@ -9,6 +9,7 @@ min_distance = 3.2
 max_distance = 6.0
 selection_weight = 1.0
 windup = 0.9
+charge_color = Color(1, 0.85, 0.2, 1)
 lunge_max_distance = 4.0
 lunge_stop_distance = 1.0
 lunge_duration = 0.2

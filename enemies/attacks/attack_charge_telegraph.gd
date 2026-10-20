@@ -15,6 +15,7 @@ var _body_rest_scale := Vector3.ONE
 var _duration := 0.0
 var _started_at := 0.0
 var _charging := false
+var _color := Color.WHITE
 var _release_tween: Tween
 
 func _ready() -> void:
@@ -46,14 +47,15 @@ func _process(_delta: float) -> void:
 	var progress := held / maxf(_duration, 0.001)
 	if _ring != null:
 		# El aro cierra exacto al final: la "ventana" es el instante del golpe.
-		_ring.update_charge(held, _duration, 1.0, tuning.ring_color, true)
+		_ring.update_charge(held, _duration, 1.0, _color, true)
 	if _body != null:
 		_body.scale = _body_rest_scale * lerpf(1.0, tuning.body_scale_peak, smoothstep(0.0, 1.0, progress))
 
-func _on_charge_started(duration: float) -> void:
+func _on_charge_started(duration: float, color: Color) -> void:
 	if _release_tween != null and _release_tween.is_valid():
 		_release_tween.kill()
 	_duration = duration
+	_color = color if color.a > 0.0 else tuning.ring_color
 	_started_at = World.now()
 	_charging = true
 	set_process(true)

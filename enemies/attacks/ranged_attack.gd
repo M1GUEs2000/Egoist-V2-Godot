@@ -3,7 +3,7 @@ class_name RangedAttack extends Node3D
 
 ## Arranca el windup antes del disparo (`duration` en segundos). Mismo contrato que MeleeAttack:
 ## quien dibuja el telegraph escucha esto y `charge_ended`.
-signal charge_started(duration: float)
+signal charge_started(duration: float, color: Color)
 ## El windup termino: el tiro sale ya, o se cancelo.
 signal charge_ended
 
@@ -18,6 +18,8 @@ signal charge_ended
 @export_group("Ejecucion")
 @export var attack_cooldown := 2.0
 @export var windup := 0.4
+## Color del aro de carga (ver AttackChargeTelegraph). Transparente = el color del tuning del telegraph.
+@export var charge_color := Color.TRANSPARENT
 @export var projectile_speed := 10.0
 @export var homing_turn_rate := 120.0
 @export var projectile_damage := 10.0
@@ -82,7 +84,7 @@ func _fire_routine(total_windup: float) -> void:
 	var id := _routine_id
 	var elapsed := 0.0
 	if total_windup > 0.0:
-		charge_started.emit(total_windup)
+		charge_started.emit(total_windup, charge_color)
 	while elapsed < total_windup:
 		if id != _routine_id or _owner == null or not _owner.can_attack():
 			is_attacking = false
