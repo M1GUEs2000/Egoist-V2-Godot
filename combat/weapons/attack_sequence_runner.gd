@@ -33,6 +33,9 @@ var _combo_window_open := false
 var _combo_recovery_until := 0.0
 var _combo_queued := false
 var _combo_queued_time := 0.0
+## Cuando termina el golpe en curso (World.now): un tap a menos de `combo_input_buffer()` de este
+## instante ya encola el siguiente, sin esperar a que abra la ventana.
+var _step_ends_at := 0.0
 var _combo_kind := &""
 ## Golpe de la cadena en curso (1 = el primero) y si salio por la rama "espera". Los usa el Meter
 ## Boost para distinguir gestos que comparten `kind`. Ver `current_variant`.
@@ -70,16 +73,18 @@ func reset_for_new_routine() -> void:
 	_previous_sequence_step_hit = false
 	clear_deferred_step()
 
-## Un tap mientras corre una cadena del mismo tipo: encola el siguiente golpe si la
-## ventana esta abierta (si no, mid-swing, se ignora). Devuelve true si el tap fue
-## consumido; false si no hay cadena de este tipo corriendo y hay que arrancar una.
+## Un tap mientras corre una cadena del mismo tipo: encola el siguiente golpe si la ventana esta
+## abierta o si el golpe en curso termina dentro del buffer (`combo_input_buffer`). Antes de eso,
+## al principio del swing, se ignora: un tap temprano no compromete el golpe siguiente. Devuelve
+## true si el tap fue consumido; false si no hay cadena de este tipo corriendo y hay que arrancar una.
 func try_queue_combo(kind: StringName) -> bool:
 	# Un gesto no encadena por input, asi que encolarle un tap se lo TRAGA: devolveria true (input
 	# consumido) y despues el runner nunca lo mira. Devolver false deja que el tap arranque su combo,
 	# que es lo que ya pasa hoy cuando un tap interrumpe un cargado.
 	if not _combo_playing or _combo_auto or _combo_kind != kind:
 		return false
-	if _combo_window_open:
+	if _combo_window_open \
+			or World.now_for(_attacker) >= _step_ends_at - _weapon.combo_input_buffer():
 		_combo_queued = true
 		_combo_queued_time = World.now_for(_attacker)
 	return true
@@ -148,6 +153,7 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 		var finisher := step == total_steps
 		_combo_step = step
 		_combo_wait_branch = wait_branch
+		_step_ends_at = World.now_for(_attacker) + step_time
 		begin_step.call(step, finisher, wait_branch)
 		_weapon.begin_damage_window(step_time)
 		await _weapon.wait_seconds(step_time)
@@ -274,6 +280,8 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		for pass_index in times:
 			var last_pass := pass_index == times - 1
 			_combo_step = chain_step
+			# Fin de ESTA vuelta: con `repeat` el buffer se mide contra la ultima, no contra la primera.
+			_step_ends_at = World.now_for(_attacker) + duration * (times - pass_index)
 			_begin_sequence_step(step, chain_step, finisher and last_pass, duration, id, with_meter)
 			await _wait_sequence_step(duration, id, advance_on_hit and last_pass)
 			if not _weapon.is_routine_current(id):

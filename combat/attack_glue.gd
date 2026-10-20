@@ -92,6 +92,11 @@ func combo_recovery() -> float:
 	push_error("AttackGlue.combo_recovery() no fue overrideado por %s" % get_class())
 	return 0.2
 
+## Segundos antes del fin de un golpe en los que un tap ya encola el siguiente (regla 2 del
+## InputBuffer). Cero = solo encola con la ventana de encadene abierta: un enemigo no tapea.
+func combo_input_buffer() -> float:
+	return 0.0
+
 ## Dano/stun de lista al que vuelve un hitbox antes de que un `AttackStep` lo module.
 func default_hit_damage() -> float:
 	return 1.0

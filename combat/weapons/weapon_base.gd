@@ -203,6 +203,11 @@ func swing_time() -> float:
 func combo_recovery() -> float:
 	return tuning.combo_recovery
 
+## El mismo buffer del InputBuffer del Player (PlayerTuning.input_buffer_time): machacar X encadena
+## el combo sin esperar a que se abra la ventana.
+func combo_input_buffer() -> float:
+	return _player.tuning.input_buffer_time if _player != null else 0.0
+
 func default_hit_stun() -> StunSettings:
 	return tuning.stun
 
