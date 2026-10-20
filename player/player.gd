@@ -872,6 +872,9 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: boo
 	if mover.is_partial():
 		mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 	_cancel_launch_arc()  # saltar es una salida del arco: le devuelve la vertical al player
+	# El lock_movement de un especial (el push de tap adelante + Y, 0.4 s) pondria en 0 la inercia
+	# aerea los primeros frames del salto: sin esto el doble salto tras un push salia sin avance.
+	locomotion.release_movement_lock()
 	_coyote_until = -INF  # todo salto propulsado gasta la gracia: nunca rinde dos veces
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_jump_forward_scale = (_ground_jump_forward_scale() if from_ground else 1.0) * power_scale

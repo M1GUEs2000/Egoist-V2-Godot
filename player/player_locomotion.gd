@@ -195,6 +195,11 @@ func lock_movement(duration: float) -> void:
 	_movement_lock_until = maxf(_movement_lock_until, World.real_now() + maxf(0.0, duration))
 	_air_velocity = Vector3.ZERO
 
+## Suelta el bloqueo de `lock_movement` antes de tiempo. Lo llama el salto: el lock apaga el stick,
+## no las acciones, y si sobreviviera al despegue le borraria el avance al salto mientras dure.
+func release_movement_lock() -> void:
+	_movement_lock_until = 0.0
+
 func set_facing(dir: Vector3) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	if flat.length_squared() < 0.0001:

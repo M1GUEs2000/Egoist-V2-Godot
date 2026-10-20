@@ -34,6 +34,9 @@ El salto normal y el doble salto son una parabola calculada, no una fuerza verti
 
 El avance horizontal puede frenarse suavemente al pasar por la cuspide con `jump_apex_slowdown_strength` y `jump_apex_slowdown_window_percent`. La curva cosenoidal no tiene esquinas al entrar o salir del freno; el sistema compensa la velocidad antes y despues de esa ventana, por lo que sin input conserva tanto la distancia como la duracion configuradas.
 
+> [!note] Saltar suelta los locks del stick
+> Todo salto propulsado (piso y doble salto) suelta el `lock_movement` que dejan los especiales de la Espada (0.4 s de `swing_time`), igual que ya soltaba el lock del launch de bloque. Ese lock pone en 0 la inercia aerea cada frame: si sobrevivia al despegue, el doble salto tras el push de tap adelante + Y salia con 0 de avance durante 6-8 frames y despues solo rampeaba con el control aereo. *(2026-10-20)*
+
 ## Control aereo (inercia)
 
 En el suelo el input tiene autoridad instantanea: la velocidad horizontal es `dir * move_speed` en el mismo frame. En el aire manda la inercia: la velocidad de input se conserva y el stick solo la empuja hacia donde apunta a `air_acceleration` (m/s², `PlayerTuning`); no se puede invertir el rumbo a velocidad plena en un frame. Saltar o caer conserva la velocidad de carrera del despegue. Referencia de tuning: `move_speed / air_acceleration` = segundos de quieto a velocidad plena en el aire (invertir tarda el doble); un valor muy alto (>= 1000) equivale a control instantaneo. *(2026-07-16, pendiente de probar jugando)*
