@@ -51,6 +51,7 @@ Cada uno es una `EnemyMeleeAttackOption` en `attack_options` (banda de distancia
 | Agarre (`GrabAttack`, un `RangedAttack`) | 8..16 m | 0.7 s | Proyectil dorado a 30 m/s, recto (sin homing) y de 1 s de vida, asi que se lee y se esquiva. Si conecta con el Player, `Projectile.player_pull_speed` (35 m/s) lo jala hacia la esfera con `Player.pull_toward` y lo deja a 1.2 m. El jugador lo corta saltando o dasheando. Hace 3 de daño y no stunea por si mismo. Parryable como cualquier proyectil: deflectarlo se lo devuelve a la esfera. Usa el mismo aro de carga que los demas. |
 
 | Pusher (`esfera_pusher_option.tres`) | 3.2..5.5 m | 0.8 s | Lunge de hasta 3.5 m y un golpe de `damage_scale` 1.5; a los 0.3 de la ventana el `AttackMovementProfile.enemy_push` (30 m/s a 20°) lo manda volando via `Player.push()`, que exige estar stuneado (lo esta: `poise_damage` 100). `escape_fill` 2.0. |
+| Lanzador (`esfera_launcher_option.tres`) | 3.2..5.0 m | 0.85 s | Lunge de hasta 3.2 m y un golpe con slash vertical. Si conecta, `MeleeAttack._launch_target` llama `Player.launch_up` con `player_launch_up_speed` 16 m/s y `player_launch_forward_speed` 3 m/s (knobs de la opcion): te deja en el aire y stuneado en modo PUSH para seguir el combo aereo. `escape_fill` 1.5, stun aereo de 0.9 s. |
 
 ### Color de la carga
 
@@ -62,11 +63,11 @@ Cada especial se lee por el color de su aro (`charge_color`, en la opcion o en e
 | Dash lejos | Verde |
 | Agarre | Morado |
 | Pusher | Naranja |
-| Lanzador (pendiente) | Celeste |
+| Lanzador | Celeste |
 
 El agarre es un `RangedAttack` (y no una opcion melee) porque el arbol de LimboAI solo conoce los estados `ATTACK_MELEE` (`MeleeAttack`) y `ATTACK_RANGED` (`RangedAttack`). Sin `AttackLoadout`, la esfera equipa los dos.
 
-Pendiente: lanzador.
+Los cinco especiales estan hechos. Falta que la esfera aproveche el aire (seguirte con un golpe aereo despues de lanzarte): hoy el combo aereo lo pone el jugador.
 
 ## La slash card es el unico visual
 
@@ -74,7 +75,7 @@ Pendiente: lanzador.
 
 ## Pendiente
 
-- Especial restante: lanzador.
+- Seguimiento aereo de la esfera tras lanzar (a definir con Tutupa).
 - IA veloz con LimboAI (combos, reaccion a distancia, variedad por pesos).
 
 ## Relacionado

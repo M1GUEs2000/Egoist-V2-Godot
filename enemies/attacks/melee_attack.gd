@@ -81,6 +81,9 @@ var _last_parry_point := Vector3.ZERO
 var _swing_tween: Tween
 var _thrust_from := Quaternion.IDENTITY
 var _current_sequence: AttackSequence
+## Variante que corre ahora (null = combo base). Los efectos de impacto propios de la variante, como
+## lanzar al Player al aire, salen de aca.
+var _current_option: EnemyMeleeAttackOption
 ## Invalida la corutina de tracking de `is_in_swing`/parry de un paso anterior si uno nuevo arranca.
 var _step_track_id := 0
 ## Ultimo clip de ataque que arranco: de su nombre sale la slash card del swing. Se consume al abrir
@@ -108,6 +111,7 @@ func setup(body: EnemyBase) -> void:
 	_blade_hitbox.can_be_parried = false
 	_blade_hitbox.landed.connect(register_step_hit.unbind(1))
 	_blade_hitbox.landed.connect(_spawn_hit_vfx.unbind(1))
+	_blade_hitbox.landed.connect(_launch_target.unbind(1))
 	visual_clip_started.connect(func(clip: AttackClip) -> void: _last_clip = clip)
 	parry_window_changed.connect(body.set_parry_telegraph)
 	# Nada corre `_can_continue()` por fuera de la secuencia (a diferencia del `_run_combo` viejo,
@@ -200,6 +204,7 @@ func _run_melee_sequence(opening_windup: float, sequence: AttackSequence,
 		option: EnemyMeleeAttackOption) -> void:
 	var id := begin_routine()
 	_current_sequence = sequence
+	_current_option = option
 	is_in_opening_windup = opening_windup > 0.0
 	if is_in_opening_windup:
 		charge_started.emit(opening_windup,
@@ -222,6 +227,7 @@ func _run_melee_sequence(opening_windup: float, sequence: AttackSequence,
 	if is_routine_current(id):
 		_last_attack = World.now()
 		_current_sequence = null
+		_current_option = null
 
 func _can_start_attack() -> bool:
 	return _owner != null and _owner.can_attack() and not is_attacking \
@@ -254,6 +260,21 @@ func _flat_distance_to(target: Node3D) -> float:
 	var offset := target.global_position - _owner.global_position
 	offset.y = 0.0
 	return offset.length()
+
+## El lanzador: si la variante declara `player_launch_up_speed`, el golpe que conecta lleva al Player al
+## aire (`launch_up`), alejandolo del atacante. Corre despues del dano y el stun del mismo golpe
+## (`landed` sale despues de `receive_hit`). Sin el verbo en el golpeado no pasa nada.
+func _launch_target(hurtbox: Hurtbox) -> void:
+	if _current_option == null or _current_option.player_launch_up_speed <= 0.0 or _owner == null:
+		return
+	var target := hurtbox.owner_node as Node3D if hurtbox != null else null
+	if target == null or not target.has_method("launch_up"):
+		return
+	var away := target.global_position - _owner.global_position
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 0.0001 else -_owner.global_basis.z
+	target.call("launch_up", away * _current_option.player_launch_forward_speed
+			+ Vector3.UP * _current_option.player_launch_up_speed)
 
 func _begin_option_lunge(option: EnemyMeleeAttackOption) -> void:
 	if option == null or option.lunge_max_distance <= 0.0 or _target == null:
@@ -397,6 +418,7 @@ func _track_step_window(duration: float) -> void:
 func _on_routine_begin() -> void:
 	_step_track_id += 1
 	_current_sequence = null
+	_current_option = null
 	is_in_opening_windup = false
 	if _owner != null and _owner.has_method("cancel_attack_lunge"):
 		_owner.call("cancel_attack_lunge")
