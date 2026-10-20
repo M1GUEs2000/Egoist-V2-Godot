@@ -95,6 +95,8 @@ float_duration = 1.4
 script = ExtResource("6_movement")
 player_travel = SubResource("Resource_self_travel")
 enemy_travel = SubResource("Resource_target_travel")
+player_travel_at_window_end = true
+enemy_travel_at = 2
 
 [sub_resource type="Resource" id="Resource_push"]
 script = ExtResource("7_push")
