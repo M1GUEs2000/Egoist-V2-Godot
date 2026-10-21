@@ -21,6 +21,8 @@ class_name ArmRailGrab extends ArmInteractable
 ## Geometria, en ejes LOCALES: el riel es horizontal a la altura del nodo y su centro es el origen. Se
 ## entra por `-X * rail_radius` avanzando hacia -Z (el forward del proyecto); la curva gira hacia +X.
 ## Con 90 grados se sale hacia +X, con 180 hacia +Z. `mirrored` la espeja para doblar al otro lado.
+## Con `entry_straight` el riel arranca `entry_straight_length` metros antes, en recta sobre +Z, y
+## recien despues dobla: el lado de la entrada se lee desde lejos.
 ##
 ## Toda la pieza se arma por codigo como hijos internos: la trayectoria y la malla salen de los mismos
 ## knobs y nunca se desincronizan. La manija es la del modelo de Blender (`Agarre Curva.blend`),
@@ -49,6 +51,16 @@ const CONTRARY_MARGIN := 0.1
 		_rebuild()
 
 @export_group("Forma")
+## Agrega un tramo RECTO antes de la curva, del lado de la entrada: marca por donde se entra.
+@export var entry_straight := false:
+	set(value):
+		entry_straight = value
+		_rebuild()
+## Largo de ese tramo recto, en metros.
+@export_range(0.5, 20.0, 0.05) var entry_straight_length := 3.0:
+	set(value):
+		entry_straight_length = value
+		_rebuild()
 ## Radio de la curva del riel, en metros.
 @export_range(0.5, 30.0, 0.05) var rail_radius := 3.0:
 	set(value):
@@ -172,6 +184,8 @@ var _rod_velocity := Vector3.ZERO
 var _carriage_previous_velocity := Vector3.ZERO
 ## Segundos desde que arranco el viaje: la camara llega a su encuadre en `camera_follow_seconds`.
 var _camera_elapsed := 0.0
+## Adelanto de la camara contra su damping, en radianes (ver `_follow_camera`).
+var _camera_lead := 0.0
 
 var _rail: MeshInstance3D
 var _carriage: MeshInstance3D
@@ -221,6 +235,7 @@ func interact(by: Node) -> bool:
 		_speed = 0.0
 		_state = State.RIDE
 		_camera_elapsed = 0.0
+		_camera_lead = 0.0
 	player.arm_grab.hang_where_grabbed(self, _grip, min_rope_length, max_rope_length,
 			swing_stiffness, swing_inertia, swing_damping)
 	return true
@@ -246,10 +261,10 @@ func exit_velocity(carried: Vector3, jumping: bool) -> Vector3:
 	var angle := deg_to_rad(lerpf(exit_angle_min_degrees, exit_angle_max_degrees, ratio))
 	return direction * cos(angle) * speed + Vector3.UP * sin(angle) * speed
 
-## Hacia el centro de la curva desde el punto del carro, horizontal.
+## Hacia el centro de la curva desde el punto del carro, horizontal. En el tramo recto, hacia el lado
+## al que va a doblar.
 func _inward() -> Vector3:
-	var carriage := global_transform * _local_point(_s / rail_radius)
-	var inward := global_position - carriage
+	var inward := global_basis * _path_inward(_s)
 	inward.y = 0.0
 	return inward.normalized()
 
@@ -268,15 +283,19 @@ func _camera_facing() -> Vector3:
 ## Ademas se ADELANTA: el CameraRig suaviza su posicion (`damping`), y un encuadre que gira rapido
 ## queda atrasado atan(ω / damping) — con el carro a 25 m/s en un riel de 3 m son ~50°. Se apunta ese
 ## tanto por delante del giro, hacia donde dobla la curva, para que lo que se VE quede en su lugar.
+## En el tramo recto no hay giro ni atraso: el adelanto entra y sale con el mismo damping de la
+## camara, que es como crece y se apaga el atraso que compensa.
 func _follow_camera(delta: float) -> void:
 	_camera_elapsed += delta
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig == null or camera_rig.tuning == null:
 		return
-	var lead := atan(absf(_speed) / rail_radius / maxf(0.01, camera_rig.tuning.damping))
+	var damping := maxf(0.01, camera_rig.tuning.damping)
+	var target_lead := 0.0 if _on_straight(_s) else atan(absf(_speed) / rail_radius / damping)
+	_camera_lead = lerpf(_camera_lead, target_lead, 1.0 - exp(-damping * delta))
 	# La curva dobla hacia su centro: el adelanto gira el encuadre hacia ese mismo lado.
 	var turn_sign := signf(_travel_heading().cross(_inward()).y)
-	camera_rig.snap_behind(_camera_facing().rotated(Vector3.UP, lead * turn_sign), 0.0,
+	camera_rig.snap_behind(_camera_facing().rotated(Vector3.UP, _camera_lead * turn_sign), 0.0,
 			maxf(0.0, camera_follow_seconds - _camera_elapsed))
 
 ## Al lanzarte la camara ya mira tu salida: solo saca el adelanto del viaje, en `camera_turn_seconds`.
@@ -287,7 +306,7 @@ func _camera_to_exit() -> void:
 
 ## Rumbo horizontal del carro ahora: la tangente del riel en su punto, hacia donde avanza.
 func _travel_heading() -> Vector3:
-	var direction := global_basis * _local_tangent(_s / rail_radius)
+	var direction := global_basis * _path_tangent(_s)
 	if _speed < 0.0 or (_speed == 0.0 and _target_end == 0):
 		direction = -direction
 	direction.y = 0.0
@@ -295,7 +314,7 @@ func _travel_heading() -> Vector3:
 
 ## Hacia donde arrancaria el carro desde el extremo en el que espera, en mundo y horizontal.
 func _travel_direction() -> Vector3:
-	var local := _local_tangent(0.0) if _rest_end == 0 else -_local_tangent(_sweep())
+	var local := _path_tangent(0.0) if _rest_end == 0 else -_path_tangent(_rail_length())
 	var direction := global_basis * local
 	direction.y = 0.0
 	return direction.normalized()
@@ -380,25 +399,52 @@ func _end_s(end: int) -> float:
 func _sweep() -> float:
 	return PI if turn == Turn.HALF_TURN else PI * 0.5
 
+func _straight_length() -> float:
+	return entry_straight_length if entry_straight else 0.0
+
 func _rail_length() -> float:
-	return rail_radius * _sweep()
+	return _straight_length() + rail_radius * _sweep()
 
 func _side() -> float:
 	return -1.0 if mirrored else 1.0
 
-## Punto del riel a `angle` radianes del inicio, en ejes locales.
+## Si a `s` metros del inicio el riel todavia es el tramo recto. Antes del inicio (s < 0, la punta
+## de la malla) sigue siendo recta si hay tramo recto, y curva si no.
+func _on_straight(s: float) -> bool:
+	return entry_straight and s < _straight_length()
+
+## Punto del riel a `s` metros del inicio, en ejes locales. El tramo recto llega al inicio de la curva
+## desde +Z.
+func _path_point(s: float) -> Vector3:
+	var straight := _straight_length()
+	if _on_straight(s):
+		return _local_point(0.0) + Vector3.BACK * (straight - s)
+	return _local_point((s - straight) / rail_radius)
+
+## Tangente del riel hacia el final, a `s` metros del inicio, en ejes locales.
+func _path_tangent(s: float) -> Vector3:
+	if _on_straight(s):
+		return _local_tangent(0.0)
+	return _local_tangent((s - _straight_length()) / rail_radius)
+
+## Hacia el centro de la curva a `s` metros del inicio, en ejes locales. En el tramo recto, el mismo
+## lado que al empezar la curva.
+func _path_inward(s: float) -> Vector3:
+	var point := _local_point(0.0) if _on_straight(s) else _path_point(s)
+	return -Vector3(point.x, 0.0, point.z).normalized()
+
+## Punto del arco a `angle` radianes de su inicio, en ejes locales.
 func _local_point(angle: float) -> Vector3:
 	return Vector3(-cos(angle) * rail_radius * _side(), 0.0, -sin(angle) * rail_radius)
 
-## Tangente del riel hacia el final, en ejes locales.
+## Tangente del arco hacia el final, en ejes locales.
 func _local_tangent(angle: float) -> Vector3:
 	return Vector3(sin(angle) * _side(), 0.0, -cos(angle))
 
 ## Carro, varilla y manija en su lugar. Fuera del editor la varilla corre su pendulo.
 func _place(delta: float) -> void:
-	var angle := _s / rail_radius
-	var tangent := (global_basis * _local_tangent(angle)).normalized()
-	var carriage := global_transform * _local_point(angle)
+	var tangent := (global_basis * _path_tangent(_s)).normalized()
+	var carriage := global_transform * _path_point(_s)
 	if delta > 0.0:
 		_swing_rod(delta, tangent * _speed)
 	_carriage.global_transform = Transform3D(
@@ -491,9 +537,9 @@ func _rebuild() -> void:
 	for node: MeshInstance3D in [_rail, _carriage, _rod]:
 		node.material_override = shared
 	for index in 2:
-		var angle := 0.0 if index == 0 else _sweep()
-		var outward := _local_tangent(angle) * (-1.0 if index == 0 else 1.0)
-		var at := _local_point(angle) + outward * rail_thickness * 2.0
+		var s := 0.0 if index == 0 else _rail_length()
+		var outward := _path_tangent(s) * (-1.0 if index == 0 else 1.0)
+		var at := _path_point(s) + outward * rail_thickness * 2.0
 		_stops[index].transform = Transform3D(
 				Basis.looking_at(outward, Vector3.UP).scaled_local(Vector3.ONE * rail_thickness * 1.8),
 				at)
@@ -505,34 +551,43 @@ func _rebuild() -> void:
 	_rod_velocity = Vector3.ZERO
 	_place(0.0)
 
-## El riel: una seccion cuadrada barrida por el arco, un poco mas larga que el recorrido para que el
-## carro nunca asome por la punta y los topes queden montados.
+## El riel: una seccion cuadrada barrida por el recorrido, un poco mas larga para que el carro nunca
+## asome por la punta y los topes queden montados. El tramo recto es un solo segmento.
 func _rail_mesh() -> ArrayMesh:
-	var extra := rail_thickness * 2.0 / rail_radius
-	var from := -extra
-	var to := _sweep() + extra
-	var steps := maxi(2, ceili(rad_to_deg(to - from) / RAIL_STEP_DEGREES))
+	var extra := rail_thickness * 2.0
+	var samples: Array[float] = []
+	var arc_from := -extra
+	if entry_straight:
+		samples.append(-extra)
+		arc_from = _straight_length()
+	var arc_to := _rail_length() + extra
+	var steps := maxi(2, ceili(rad_to_deg((arc_to - arc_from) / rail_radius) / RAIL_STEP_DEGREES))
+	for step in steps + 1:
+		samples.append(lerpf(arc_from, arc_to, float(step) / steps))
 	var half := rail_thickness * 0.5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var previous: Array[Vector3] = []
-	for step in steps + 1:
-		var angle := lerpf(from, to, float(step) / steps)
-		var center := _local_point(angle)
-		var radial := Vector3(center.x, 0.0, center.z).normalized()
+	var previous_center := Vector3.ZERO
+	for s: float in samples:
+		var center := _path_point(s)
+		var radial := -_path_inward(s)
 		var ring: Array[Vector3] = [
 			center + radial * half + Vector3.UP * half, center - radial * half + Vector3.UP * half,
 			center - radial * half - Vector3.UP * half, center + radial * half - Vector3.UP * half,
 		]
 		if not previous.is_empty():
+			# La normal se mide desde el medio del segmento: el tramo recto es uno solo y largo.
+			var segment_center := (center + previous_center) * 0.5
 			for side in 4:
 				var next := (side + 1) % 4
 				var mid := (ring[side] + ring[next] + previous[side] + previous[next]) * 0.25
-				_quad(st, previous[side], previous[next], ring[next], ring[side], mid - center)
+				_quad(st, previous[side], previous[next], ring[next], ring[side], mid - segment_center)
 		else:
-			_quad(st, ring[0], ring[1], ring[2], ring[3], -_local_tangent(angle))
+			_quad(st, ring[0], ring[1], ring[2], ring[3], -_path_tangent(s))
 		previous = ring
-	_quad(st, previous[0], previous[1], previous[2], previous[3], _local_tangent(to))
+		previous_center = center
+	_quad(st, previous[0], previous[1], previous[2], previous[3], _path_tangent(arc_to))
 	return st.commit()
 
 ## La manija del modelo: el perfil `HANDLE_PROFILE` girado en torno a Y, con caras planas.
