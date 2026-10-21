@@ -515,6 +515,21 @@ func _build_hud() -> void:
 	parries.toggled.connect(func(on: bool) -> void: _parry_mode = on)
 	box.add_child(parries)
 
+	# Edita el PlayerTuning cargado (solo en esta corrida): para que quede, se copia al .tres.
+	var hitstop_row := HBoxContainer.new()
+	box.add_child(hitstop_row)
+	var hitstop_label := Label.new()
+	hitstop_label.text = "Hitstop del parry (frames, solo esta corrida)"
+	hitstop_row.add_child(hitstop_label)
+	var hitstop_frames := SpinBox.new()
+	hitstop_frames.min_value = 0
+	hitstop_frames.max_value = 60
+	hitstop_frames.step = 1
+	hitstop_frames.value = _player.tuning.hitstop_parry_frames
+	hitstop_frames.value_changed.connect(
+			func(value: float) -> void: _player.tuning.hitstop_parry_frames = int(value))
+	hitstop_row.add_child(hitstop_frames)
+
 	var buttons := HBoxContainer.new()
 	box.add_child(buttons)
 	var run := Button.new()
