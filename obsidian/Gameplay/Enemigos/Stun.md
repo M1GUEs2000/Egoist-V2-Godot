@@ -5,7 +5,7 @@ tags:
   - enemigo
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -197,11 +197,14 @@ chocar armas no hace nada. El barrido del dash cargado de la Espada sigue mirand
 - **Golpe enemigo primero → no hay parry.** Un swing enemigo que ya conectó no se puede parriar
   (`MeleeAttack.try_parry` mira `Hitbox.has_landed`): el Player comió el golpe y el suyo pega normal.
 
-**Hitstop del parry:** al parriar a un enemigo el juego entero queda **quieto**
-`parry_hitstop_frames` frames del arma con que se parrió (`WeaponTuning`, grupo Parry: Espada 15,
-Mazo 15, a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo apaga). Lo pide `WeaponBase._on_parried`
-junto con la cámara lenta del parry (`GameTuning`), el VFX del choque y el meter. El deflect de
-proyectil no lo tiene.
+**Hitstop y pulso del parry:** al parriar a un enemigo el juego entero queda **quieto**
+`parry_hitstop_frames` frames del arma con que se parrió (`WeaponTuning`, grupo Parry: Espada 30,
+Mazo 30, a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo apaga). A la vez arranca el **pulso de
+golpe** del sweet spot (`GameManager.punch_pulse`) con knobs propios `parry_*`: el FOV se abre
+**+50 %** (`parry_fov_boost`) y vuelve, con aberración cromática (0.3), en `parry_pulse_duration`
+(0.9 s reales; subida/bajada 50/50 % el FOV, 20/80 % la aberración, `parry_pulse_falloff` 5). Lo pide
+`WeaponBase._on_parried` junto con la cámara lenta del parry (`GameTuning`), el VFX del choque y el
+meter. El deflect de proyectil no tiene ni hitstop ni pulso.
 
 Para practicarlo contra un ataque elegido: boton **Parry** de la [[Escena Prueba Enemigos]].
 

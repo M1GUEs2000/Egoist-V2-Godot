@@ -613,6 +613,11 @@ func _on_parried(hurtbox: Hurtbox) -> void:
 		_spawn_parry_vfx(hurtbox)
 		if tuning.parry_hitstop_frames > 0:
 			GameManager.hit_stop(tuning.parry_hitstop_frames / 60.0, null)
+		GameManager.punch_pulse(tuning.parry_pulse_duration,
+				tuning.parry_fov_rise / 100.0, tuning.parry_fov_fall / 100.0,
+				tuning.parry_aberration_rise / 100.0, tuning.parry_aberration_fall / 100.0,
+				tuning.parry_pulse_falloff, tuning.parry_fov_boost / 100.0,
+				tuning.parry_aberration_amount)
 
 ## VFX del contacto del parry. Solo el parry melee lo dispara.
 ##

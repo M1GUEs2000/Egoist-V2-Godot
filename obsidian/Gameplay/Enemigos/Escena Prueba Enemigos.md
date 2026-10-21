@@ -8,7 +8,7 @@ tags:
   - herramienta
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -37,7 +37,7 @@ push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiri
   ataque en curso (y sin estar stuneado ni en el aire), vuelve a su punto con `return_to_spawn`. Si
   cae 5 m bajo su punto, vuelve siempre.
 - **Camara fija**: no hay `CameraRig`; una `Camera3D` de costado ve al Player y hasta 16 m de
-  distancia. **A/D** la desplazan a izquierda y derecha (`camera_pan_speed`, 10 m/s en tiempo
+  distancia. Aplica igual el FOV del pulso de golpe (`GameManager.punch_pulse_fov_scale`: parry, sweet spot). **A/D** la desplazan a izquierda y derecha (`camera_pan_speed`, 10 m/s en tiempo
   real). Mientras la escena vive, A/D se sacan de `move_left`/`move_right` en el InputMap (solo en
   runtime, se devuelven al salir) para que no muevan al Player; el stick sigue mapeado.
 

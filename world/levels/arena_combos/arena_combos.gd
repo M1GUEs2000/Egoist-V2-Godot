@@ -48,6 +48,8 @@ var _show_hitboxes := false
 var _hitbox_rescan_left := 0.0
 ## Eventos de A/D sacados de move_left/move_right mientras la arena vive (se devuelven al salir).
 var _freed_key_events: Dictionary = {}
+## FOV de la camara fija de la escena; el pulso de golpe (GameManager.punch_pulse) lo abre.
+var _base_fov := 75.0
 var _hits := 0
 var _damage := 0.0
 
@@ -66,6 +68,7 @@ var _log: Label
 func _ready() -> void:
 	_disable_player_input(_player)
 	_free_camera_keys()
+	_base_fov = $Camera3D.fov
 	_player.health.set_max(PLAYER_HEALTH)
 	_player.health.damaged.connect(_on_player_damaged)
 	_apply_hitbox_debug(_player)
@@ -82,6 +85,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_tick_camera_pan(delta)
+	# Sin CameraRig nadie le aplica el pulso de golpe (parry, sweet spot): se aplica aca igual.
+	$Camera3D.fov = _base_fov * GameManager.punch_pulse_fov_scale()
 
 func _physics_process(delta: float) -> void:
 	# Con el arbol apagado nadie avanza el lunge ni encara entre golpes: lo hace el arbol en

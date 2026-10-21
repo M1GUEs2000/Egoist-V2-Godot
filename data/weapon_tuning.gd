@@ -56,7 +56,24 @@ class_name WeaponTuning extends Resource
 @export var parry_poise_charged_y := 8.0
 ## Frames que el juego entero queda QUIETO (corte seco) cuando esta arma parrea a un enemigo. Se
 ## suma a la camara lenta del parry (GameTuning), que arranca al soltarse. 0 lo apaga.
-@export_range(0, 60, 1, "suffix:frames") var parry_hitstop_frames := 15
+@export_range(0, 60, 1, "suffix:frames") var parry_hitstop_frames := 30
+## Pulso al parriar: el mismo del sweet spot (FOV + aberracion cromatica, GameManager.punch_pulse),
+## con sus propios knobs. Arranca con el hitstop y dura esto en segundos reales. 0 = sin pulso.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var parry_pulse_duration := 0.9
+## % de esa duracion que tarda el FOV en abrirse.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var parry_fov_rise := 50.0
+## % de la duracion que tarda el FOV en volver, justo despues de abrirse.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var parry_fov_fall := 50.0
+## Lo mismo para la aberracion cromatica: % en activarse...
+@export_range(0.0, 100.0, 1.0, "suffix:%") var parry_aberration_rise := 20.0
+## ...y % en volver a la normalidad.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var parry_aberration_fall := 80.0
+## Curva exponencial de las vueltas: mas alto = cae de golpe al principio. 0.1 ≈ lineal.
+@export_range(0.1, 20.0, 0.1) var parry_pulse_falloff := 5.0
+## Cuanto se abre el FOV en el pico, en % del FOV actual. 0 = sin FOV.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var parry_fov_boost := 50.0
+## Aberracion cromatica en el pico. 0 = sin aberracion.
+@export_range(0.0, 0.3, 0.001, "or_greater") var parry_aberration_amount := 0.3
 
 @export_group("Finisher")
 ## Un golpe que dejaria al enemigo en 0 durante un gesto cargado, de sweet spot o pagado con meter
