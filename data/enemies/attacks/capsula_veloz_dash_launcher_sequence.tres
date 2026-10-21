@@ -48,6 +48,7 @@ enemy_travel_at = 1
 [sub_resource type="Resource" id="Resource_step_dash"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip")
+advance_on_hit = true
 damage_scale = 1.5
 stun = SubResource("Resource_stun_dash")
 movement = SubResource("Resource_movement_lift_target")
