@@ -325,6 +325,8 @@ func current_parry_poise() -> float:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("return_to_spawn"):
 		return_to_spawn()
+		# Solo el botón: caer en una RespawnZone no le devuelve la pelea a nadie.
+		EnemyRespawn.respawn_all()
 		return
 	if is_stunned():
 		return

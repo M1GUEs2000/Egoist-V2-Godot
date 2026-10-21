@@ -32,6 +32,19 @@ el Player vuelve al checkpoint vigente. Se muestra roja y semitransparente solo 
 juego no renderiza. Sus dimensiones `Width`, `Length` y `Height` se aplican a la colisión y al
 volumen de edición, con un máximo de 500 m por eje.
 
+## Respawn de enemigos
+
+El boton de respawn (`return_to_spawn`, Select) tambien devuelve a los enemigos: los vivos se
+liberan y todos se reinstancian desde su escena, en el transform con que aparecieron.
+`enemies/enemy_respawn.gd` (`EnemyRespawn`, estatico) los anota en `EnemyBase._ready` y
+`Player._unhandled_input` llama `respawn_all()` despues de `return_to_spawn()`.
+
+- Caer en una `RespawnZone` **no** respawnea enemigos: solo el boton.
+- Solo cuentan los enemigos guardados en un `.tscn` del nivel; los que spawnea codigo en runtime
+  (rifts, sembrador) no vuelven.
+- Los overrides de la instancia en el nivel (fuera del transform) no se conservan.
+- No revierte el mundo: si la muerte de un enemigo cambio de mundo, el mundo queda como esta.
+
 ## Colocacion y volumen
 
 Instanciar `checkpoint.tscn` como hijo de la escena de nivel y colocar su raiz a ras del suelo.

@@ -342,6 +342,7 @@ var _hurtbox_rest := Transform3D.IDENTITY
 
 func _ready() -> void:
 	add_to_group("enemy")
+	EnemyRespawn.register(self)
 	if _body_shape != null:
 		_body_shape_rest = _body_shape.transform
 	if hurtbox != null:
