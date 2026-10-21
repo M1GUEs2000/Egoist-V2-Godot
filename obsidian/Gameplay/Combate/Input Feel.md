@@ -24,8 +24,8 @@ Reglas que definen la respuesta del combate.
 - **El buffer tambien vale para el combo**: un tap que llega en los ultimos `input_buffer_time`
   (0.15s, `PlayerTuning`) del golpe en curso ya encola el siguiente, sin esperar a que abra la
   `chain_window`. Machacar X saca el combo entero (3 o 4 golpes) sin huecos. Un tap mas temprano,
-  al principio del swing, se sigue ignorando. El tap bufferizado cuenta como espera 0: la rama
-  "espera" solo sale pausando de verdad. *(2026-10-20, aprobado jugando)*
+  al principio del swing, se ignora. El tap bufferizado cuenta como espera 0: la rama "espera"
+  solo sale pausando de verdad. *(2026-10-20)*
 
 ## Niveles de carga
 
@@ -41,13 +41,8 @@ ocupado estuviera el player.
 
 ## Verificacion
 
-Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27). Buffer, hold threshold y ventanas
-de encadenado quedaron validados en el motor, no solo en teoria.
-
-Baja a **E2** el 2026-10-20 por el buffer de taps del combo (`AttackSequenceRunner.try_queue_combo`):
-antes un tap a mitad del swing se tragaba en silencio y el combo solo avanzaba con un tap dentro de
-la ventana, lo que con machaque se sentia lento. Tutupa aprobo el buffer jugando el 2026-10-20:
-sube a **E3**.
+Estado **E3**: feel aprobado por Tutupa jugando (2026-08-27; el buffer de taps del combo,
+`AttackSequenceRunner.try_queue_combo`, el 2026-10-20).
 
 ## Decidido
 

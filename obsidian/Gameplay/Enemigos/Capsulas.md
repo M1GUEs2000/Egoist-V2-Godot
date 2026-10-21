@@ -48,14 +48,12 @@ dash lejos de la esfera (6..12 m, 11 m en 0.12 s, frena a 1 m). Su secuencia,
 
 Si el dash falla, el paso 2 no sale y la capsula no sube: cada paso exige que el anterior conecte.
 
-> [!bug] Dos intentos que no sirvieron
-> - **Lift en un segundo golpe** (como el lanzador de la esfera): `WINDOW_END` solo sube a quien
->   conecta EN ESA ventana, y despues de un dash de ~90 m/s el Player quedaba fuera de alcance. Nadie
->   subia.
-> - **Lift colgado del dash con `player_travel_at_window_end`**: la capsula subia SOLA aunque el
->   dash fallara, porque el viaje del atacante al cierre de ventana no mira si hubo impacto. El gate
->   por impacto que si existe en datos es `requires_previous_hit`, por eso la subida propia va en un
->   paso aparte.
+> [!important] Por que cada subida va donde va
+> - La del **Player** cuelga del golpe del dash (`ON_HIT`) y no de un golpe posterior: `WINDOW_END`
+>   solo mueve a quien conecta en ESA ventana, y tras un dash de ~90 m/s el Player queda fuera del
+>   alcance de un segundo golpe.
+> - La de la **capsula** va en su propio paso: `player_travel` (y `player_travel_at_window_end`) sale
+>   conecte o no el golpe; el unico gate por impacto en datos es `requires_previous_hit` del paso.
 
 ## Reusa sin tocar
 
@@ -72,6 +70,7 @@ tambien a la esfera. Si una capsula necesita su propio valor, se duplica el `.tr
 
 ## Relacionado
 
+- [[Escena Prueba Enemigos]] (para probar cada ataque a mano)
 - [[Esfera]]
 - [[Ataques Enemigos]]
 - [[Enemigos]]

@@ -1,5 +1,7 @@
 ---
-title: Arena de Combos
+title: Escena Prueba Enemigos
+aliases:
+  - Arena de Combos
 tags:
   - egoist
   - enemigo
@@ -10,7 +12,7 @@ system_status: E2
 hito: H1
 ---
 
-# Arena de Combos
+# Escena Prueba Enemigos
 
 Escena de depuracion para ver un ataque enemigo concreto, a una distancia concreta, las veces que
 haga falta. Existe porque con la IA normal un especial sale solo si el sorteo lo elige y si el

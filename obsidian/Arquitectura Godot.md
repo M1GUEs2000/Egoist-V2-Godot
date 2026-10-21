@@ -30,7 +30,7 @@ Godot V2 es la version activa y la unica fuente de verdad tecnica.
 ## Estructura real
 
 ```text
-autoload/   WorldManager, GameManager, ComboTracker, AttackDirector (tokens de ataque de los enemigos, ver IA)
+autoload/   WorldManager, GameManager (incluye F9: ida y vuelta a la Escena Prueba Enemigos), ComboTracker, AttackDirector (tokens de ataque de los enemigos, ver IA)
 core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifier, RiftSpawner
             WorldBurnPaint (helper estatico: viste las meshes de una pieza simple con world_burn)
 combat/     Health, Hurtbox, Hitbox, InputBuffer, Poise, AttackGlue (base compartida player/enemigo), weapons/ (AttackSequenceRunner, AttackMovement)
@@ -43,12 +43,14 @@ player/     Player glue + Locomotion, Dash, Launcher, Meter, Finisher, Combat, L
 enemies/    EnemyBase, GroundedEnemy, FlyingEnemy, LiftOrbEnemy (orbe de impulso), Perception, GroundLocomotion, attacks/ (MeleeAttack extends AttackGlue, RangedAttack, Projectile, AttackLoadout)
             ai/       EnemyAIBlackboard, EnemyLimboTreeBuilder, tasks/ (hojas BTAction/BTCondition)
             ai_spec/  spec YAML del arbol: estados, blackboard, perfiles, hojas
+            esfera/   EsferaEnemy y su proyectil de agarre (escenas sobre GroundedEnemy, sin clips)
+            capsulas/ capsula_veloz / _intermedia / _fuerte (escenas sobre GroundedEnemy, sin clips)
 ui/         HUD, ActionLoadoutMenu
 visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, WorldScan (driver de world_burn.gdshader)
             grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
             plantado por el Instancer de Terrain3D): ver Cesped
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
-world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GreenJumpZone (zona verde de impulso / impulse_area), Helping Hand (zarcillos reactivos de asistencia / green_jump_zone_tether_tip), GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups, levels (niveles armados en Blender + level_import.gd, ver [[Niveles]])
+world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GreenJumpZone (zona verde de impulso / impulse_area), Helping Hand (zarcillos reactivos de asistencia / green_jump_zone_tether_tip), GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups, levels (niveles armados en Blender + level_import.gd, ver [[Niveles]]; levels/arena_combos es la [[Escena Prueba Enemigos]])
             LedgeProbe (ledge_probe.gd): detecta bordes agarrables en la geometria, sin nodos (ver Ledge Grab)
             Platform (plataforma componible: viaje, giro y caida por exports) y sus presets
             MovingPlatform / FallingPlatform, que son la misma pieza con un toggle prendido
@@ -116,7 +118,7 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | [[Combate]] | `Gameplay/Combate/` | [[Meter]], [[Meter Boost]], [[Input Feel]], [[Lock On]], [[Mover y Floater]], [[Taps Direccionales]], [[Sweet Spots]], [[Finisher]] |
 | [[Traversal]] | `Gameplay/Traversal/` | [[Movimiento Base]], [[Valores Traversal]], [[Dash y Airdash]], [[Launcher y Aire]], [[Momentum y Bump]], [[Push]], [[Wall Slide y Wall Jump]], [[Ledge Grab]], [[Floor Slide]], [[Plataformas]], [[Plataformas Moviles]], [[Plataformas Caedizas]], [[Rebote en Enemigos]], [[Reset Aereo por Kill]], [[Checkpoints]], [[World Switch]], [[Bloques]], [[Cadenas]], [[Occlusion Fade de Camara]], [[Landing Indicator]], [[Impulse Area]], [[Helping Hand]], [[Colores de mundo]] |
 | [[Brazo]] | `Gameplay/Brazo/` | [[brazo-combate|Brazo Combate]], [[brazo-traversal|Brazo Traversal]], [[brazo-interactuables|Interactuables del Brazo]], [[Helping Hand]] |
-| [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Orbe de Impulso]], [[Jefes]] |
+| [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Orbe de Impulso]], [[Esfera]], [[Capsulas]], [[Jefes]], [[Escena Prueba Enemigos]] |
 | [[IA]] | `Gameplay/IA/` | Arbol de decision (LimboAI), percepcion, locomocion y ataques. Subnota: [[Comportamientos]]. |
 | [[Camara]] | `Gameplay/Camara/` | Sin subnotas — nota unica. |
 | [[Armas]] | `Gameplay/Armas/` | [[Espada]], [[Mazo]], [[Dagas]], [[Punos]] |
