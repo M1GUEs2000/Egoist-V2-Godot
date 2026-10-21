@@ -28,6 +28,8 @@ enum AttackKind { COMBO, OPTION, RANGED }
 @export var attack_timeout := 8.0
 ## Con el dummy en movimiento: cuanto se aleja de su punto (de costado) antes de dar la vuelta.
 @export var walk_extent := 2.0
+## A/D desplazan la camara de costado a esta velocidad (m/s, tiempo real: la camara lenta no la frena).
+@export var camera_pan_speed := 10.0
 
 const NO_LIMIT := 9999.0
 ## Id del item "Todos en orden" del selector de ataque (OptionButton toma -1 como "autoasignar").
@@ -44,6 +46,8 @@ var _attack_running := false
 var _walk_sign := 1.0
 var _show_hitboxes := false
 var _hitbox_rescan_left := 0.0
+## Eventos de A/D sacados de move_left/move_right mientras la arena vive (se devuelven al salir).
+var _freed_key_events: Dictionary = {}
 var _hits := 0
 var _damage := 0.0
 
@@ -61,6 +65,7 @@ var _log: Label
 
 func _ready() -> void:
 	_disable_player_input(_player)
+	_free_camera_keys()
 	_player.health.set_max(PLAYER_HEALTH)
 	_player.health.damaged.connect(_on_player_damaged)
 	_apply_hitbox_debug(_player)
@@ -72,6 +77,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	_release_walk()
+	_restore_camera_keys()
+
+func _process(delta: float) -> void:
+	_tick_camera_pan(delta)
 
 func _physics_process(delta: float) -> void:
 	# Con el arbol apagado nadie avanza el lunge ni encara entre golpes: lo hace el arbol en
@@ -283,6 +292,38 @@ func _tick_dummy_walk() -> void:
 func _release_walk() -> void:
 	Input.action_release("move_up")
 	Input.action_release("move_down")
+
+# ---- Camara ----
+
+## La locomocion del Player lee move_left/move_right por polling: con A/D en esas acciones, mover la
+## camara movia tambien al dummy. Se sacan solo las teclas A/D (el stick sigue) y solo en runtime: el
+## InputMap no se guarda, y `_restore_camera_keys` las devuelve al salir de la arena.
+func _free_camera_keys() -> void:
+	for action: StringName in [&"move_left", &"move_right"]:
+		var freed: Array[InputEvent] = []
+		for event in InputMap.action_get_events(action):
+			var key := event as InputEventKey
+			if key != null and key.physical_keycode in [KEY_A, KEY_D]:
+				freed.append(key)
+				InputMap.action_erase_event(action, key)
+		_freed_key_events[action] = freed
+
+func _restore_camera_keys() -> void:
+	for action: StringName in _freed_key_events:
+		for event: InputEvent in _freed_key_events[action]:
+			InputMap.action_add_event(action, event)
+	_freed_key_events.clear()
+
+func _tick_camera_pan(delta: float) -> void:
+	var direction := 0.0
+	if Input.is_physical_key_pressed(KEY_A):
+		direction -= 1.0
+	if Input.is_physical_key_pressed(KEY_D):
+		direction += 1.0
+	if direction == 0.0:
+		return
+	var real_delta := delta / maxf(0.01, Engine.time_scale)
+	$Camera3D.position.x += direction * camera_pan_speed * real_delta
 
 # ---- Ver hitboxes ----
 

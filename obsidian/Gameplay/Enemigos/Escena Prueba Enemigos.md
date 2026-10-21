@@ -8,7 +8,7 @@ tags:
   - herramienta
   - sistema
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -31,13 +31,15 @@ push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiri
 
 - **Sin control**: la arena le apaga `_input`/`_unhandled_input` a todo el arbol del Player (ni
   ataques, ni salto, ni dodge, ni los botones de debug). La locomocion lee el stick por polling, asi
-  que WASD todavia lo mueve.
+  que W/S y el stick todavia lo mueven (A/D son de la camara).
 - **Vida infinita** (`Health.set_max(100000)`).
 - **Zona**: un disco celeste de `zone_radius` (3 m) alrededor de su punto. Si sale de la zona sin un
   ataque en curso (y sin estar stuneado ni en el aire), vuelve a su punto con `return_to_spawn`. Si
   cae 5 m bajo su punto, vuelve siempre.
 - **Camara fija**: no hay `CameraRig`; una `Camera3D` de costado ve al Player y hasta 16 m de
-  distancia.
+  distancia. **A/D** la desplazan a izquierda y derecha (`camera_pan_speed`, 10 m/s en tiempo
+  real). Mientras la escena vive, A/D se sacan de `move_left`/`move_right` en el InputMap (solo en
+  runtime, se devuelven al salir) para que no muevan al Player; el stick sigue mapeado.
 
 ## HUD
 
