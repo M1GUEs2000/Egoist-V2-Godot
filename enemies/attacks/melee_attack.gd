@@ -172,8 +172,9 @@ func active_sequence() -> AttackSequence:
 ## Detecta si este ataque esta en su ventana de parry (mid-swing) y, si si, lo consume: corta la
 ## hoja y devuelve true. NO aplica el stun — de eso se encarga EnemyBase.resolve_parry (necesita el
 ## arma del player para el poise). Lo llama GroundedEnemy.try_parry al recibir un golpe en ventana.
+## Un swing que ya conecto no se parrea: el golpe llego primero, y un parry nunca viene con daño.
 func try_parry() -> bool:
-	if not is_chain_playing() or not _parry_window_open or _parried_this_swing or _owner == null:
+	if not is_parry_window_open() or not is_chain_playing() or _owner == null 			or _blade_hitbox.has_landed():
 		return false
 	_parried_this_swing = true
 	# Capturado ANTES del reset: _reset_hand() vuelve la mano (y la hitbox) a la pose de reposo,
@@ -183,6 +184,10 @@ func try_parry() -> bool:
 	_blade_hitbox.end_swing()
 	_reset_hand()
 	return true
+
+## La ventana de parry del swing en curso esta abierta y nadie la consumio todavia.
+func is_parry_window_open() -> bool:
+	return _parry_window_open and not _parried_this_swing
 
 ## Punto de contacto de ESTA arma en el ultimo parry resuelto (mundo). Lo lee
 ## GroundedEnemy.try_parry para que WeaponBase pueda nacer el VFX del parry donde CHOCARON las dos

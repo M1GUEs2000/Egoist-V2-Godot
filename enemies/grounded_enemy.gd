@@ -382,6 +382,14 @@ func on_world_changed() -> void:
 	if membership != null and membership.mode == WorldMembership.Mode.FOLLOWS:
 		_can_chase_at = World.now() + chase_delay_after_world_switch
 
+## Algun ataque esta en su ventana de parry sin haber conectado: un golpe del Player que le llegue
+## ahora lo parrea. Lo consulta el Player para ganar el choque (ver Player.wins_parry_clash).
+func has_open_parry_window() -> bool:
+	for attack in _attacks:
+		if attack.has_method("is_parry_window_open") and attack.call("is_parry_window_open"):
+			return true
+	return false
+
 func try_parry(player_ref: Player, hit_direction: Vector3 = Vector3.ZERO) -> bool:
 	for attack in _attacks:
 		if attack.has_method("try_parry") and attack.call("try_parry"):

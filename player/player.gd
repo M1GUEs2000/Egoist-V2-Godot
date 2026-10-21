@@ -267,6 +267,10 @@ func on_hurtbox_hit(_from: Node, _damage: float, hit_direction: Vector3, stun_se
 		return
 	receive_stun(stun_settings, PlayerStun.Mode.STILL, hit_direction)
 
+## Duck typing que consulta Hitbox: el golpe de `attacker` no cuenta porque el mio lo parrea.
+func wins_parry_clash(attacker: Node) -> bool:
+	return combat != null and combat.wins_parry_clash(attacker)
+
 func forward() -> Vector3:
 	return -global_basis.z
 

@@ -51,6 +51,14 @@ func set_debug_enabled(enabled: bool) -> void:
 	if _debug_gizmo != null and not enabled:
 		_debug_gizmo.visible = false
 
+## Este swing ya le entro a `hurtbox` (o lo parrio): el dedup del swing lo tiene anotado.
+func has_hit(hurtbox: Hurtbox) -> bool:
+	return hurtbox in _already_hit
+
+## Este swing ya conecto con alguien.
+func has_landed() -> bool:
+	return not _already_hit.is_empty()
+
 ## El dueño llama esto al iniciar un swing: limpia dedup y prende detección.
 func begin_swing() -> void:
 	_already_hit.clear()
@@ -106,6 +114,11 @@ func _on_area_entered(area: Area3D) -> void:
 	var target_enemy := target as EnemyBase
 	if attacker_enemy != null and target_enemy != null \
 			and not EnemyBase.can_damage_enemy(attacker_enemy, target_enemy):
+		return
+	# Choque con un parry: el dueño del hurtbox tiene su propio golpe ya encima de este atacante y
+	# el atacante esta en su ventana, asi que ese golpe lo parrea (este frame o el siguiente). Este
+	# no cuenta: no se anota en el dedup ni hace daño, gane quien gane el orden de las señales.
+	if target != null and target.has_method("wins_parry_clash") 			and target.call("wins_parry_clash", source):
 		return
 	_already_hit.append(hurtbox)
 	# Parry: si el dueño puede parriar ESTE golpe ahora mismo (melee mid-swing en su ventana),

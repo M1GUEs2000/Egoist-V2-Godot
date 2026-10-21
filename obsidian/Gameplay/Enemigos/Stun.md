@@ -5,7 +5,7 @@ tags:
   - enemigo
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -181,6 +181,15 @@ además el **X cargado (dash)** y el **Y cargado terrestre (launcher)** son `can
 - Pinta **cian** en vez de amarillo (`cyan_color`) con emisión más alta (`cyan_emission_energy`).
 
 Un enemigo puede sobreescribir el `.tres` compartido con su propio `@export var parry_tuning`.
+
+**Un parry nunca viene con daño.** El golpe enemigo y el parry no pueden salir los dos del mismo swing:
+
+- **Choque simultáneo → gana el parry.** Si al golpe enemigo le toca entrar mientras una hoja del
+  Player (que admite parry) está prendida, ya toca el Hurtbox del enemigo sin haberle pegado en este
+  swing y el enemigo está en su ventana, el golpe enemigo no cuenta (`Player.wins_parry_clash`,
+  consultado por `Hitbox` antes del daño); la hoja del Player lo parrea.
+- **Golpe enemigo primero → no hay parry.** Un swing enemigo que ya conectó no se puede parriar
+  (`MeleeAttack.try_parry` mira `Hitbox.has_landed`): el Player comió el golpe y el suyo pega normal.
 
 **Hitstop del parry:** al parriar a un enemigo el juego entero queda **quieto**
 `hitstop_parry_frames` frames (`PlayerTuning`, 8 a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo
