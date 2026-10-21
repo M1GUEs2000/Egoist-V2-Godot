@@ -52,7 +52,7 @@ const CONTRARY_MARGIN := 0.1
 
 @export_group("Forma")
 ## Agrega un tramo RECTO antes de la curva, del lado de la entrada: marca por donde se entra.
-@export var entry_straight := false:
+@export var entry_straight := true:
 	set(value):
 		entry_straight = value
 		_rebuild()

@@ -358,7 +358,8 @@ por `-X · rail_radius` avanzando hacia **-Z**; la curva dobla hacia +X y sale h
 **Tramo recto de entrada** (`entry_straight`): el riel arranca `entry_straight_length` (3 m) antes, en
 recta sobre +Z, y recien despues dobla. Se lee desde lejos por donde se entra. El carro espera al
 principio de la recta y el recorrido la incluye; ahi la camara no adelanta el giro (no hay curva), y el
-adelanto entra suave al llegar a la curva. Apagado, el riel es la curva sola, como antes.
+adelanto entra suave al llegar a la curva. Viene **prendido** en todos los rieles; apagado, el riel es
+la curva sola, como antes.
 *(2026-10-21, pendiente de probar jugando)*
 
 ### Es fisico
@@ -389,7 +390,7 @@ Mientras se mueve sin nadie, la manija **no se ofrece**: solo se agarra quieta e
 | `turn` | 180 | Cuanto dobla el riel: 90 o 180 |
 | `stay_at_end` | false | Se queda en el final (ida y vuelta) o vuelve solo al inicio |
 | `mirrored` | false | Dobla hacia -X en vez de +X |
-| `entry_straight` / `entry_straight_length` | false / 3 m | Tramo recto antes de la curva, del lado de la entrada |
+| `entry_straight` / `entry_straight_length` | true / 3 m | Tramo recto antes de la curva, del lado de la entrada |
 | `rail_radius` / `rail_thickness` | 3 / 0.22 m | Radio de la curva y grosor del riel |
 | `rod_length` / `handle_scale` | 1.5 m / 2.0 | Largo de la varilla y tamaño de la manija respecto del modelo |
 | `min_rope_length` / `max_rope_length` | 1.3 / 8 m | Topes del largo de la cuerda que sale de donde te enganchaste |
