@@ -609,17 +609,17 @@ func _on_parried(hurtbox: Hurtbox) -> void:
 			else PlayerMeterBoost.Action.PARRY)
 	GameManager.slow_motion(GameManager.SlowMotionTrigger.DEFLECT if is_deflect \
 			else GameManager.SlowMotionTrigger.PARRY)
-	if not is_deflect:
-		_spawn_parry_vfx(hurtbox)
-		if tuning.parry_hitstop_frames > 0:
-			GameManager.hit_stop(tuning.parry_hitstop_frames / 60.0, tuning.parry_hitstop_curve)
-		GameManager.punch_pulse(tuning.parry_pulse_duration,
-				tuning.parry_fov_rise / 100.0, tuning.parry_fov_fall / 100.0,
-				tuning.parry_aberration_rise / 100.0, tuning.parry_aberration_fall / 100.0,
-				tuning.parry_pulse_falloff, tuning.parry_fov_boost / 100.0,
-				tuning.parry_aberration_amount, _parry_vfx_point(hurtbox))
+	# Parry y deflect se sienten igual: VFX del choque, frenado y pulso con foco en el contacto.
+	_spawn_parry_vfx(hurtbox)
+	if tuning.parry_hitstop_frames > 0:
+		GameManager.hit_stop(tuning.parry_hitstop_frames / 60.0, tuning.parry_hitstop_curve)
+	GameManager.punch_pulse(tuning.parry_pulse_duration,
+			tuning.parry_fov_rise / 100.0, tuning.parry_fov_fall / 100.0,
+			tuning.parry_aberration_rise / 100.0, tuning.parry_aberration_fall / 100.0,
+			tuning.parry_pulse_falloff, tuning.parry_fov_boost / 100.0,
+			tuning.parry_aberration_amount, _parry_vfx_point(hurtbox))
 
-## VFX del contacto del parry. Solo el parry melee lo dispara.
+## VFX del contacto del parry (melee y deflect).
 ##
 ## Se ancla al MUNDO, no al enemigo (a diferencia del VFX de impacto): un parry es un choque entre
 ## dos armas que pasa en un punto del espacio, y las dos rebotan desde ahi. Colgado del enemigo, el

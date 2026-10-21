@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1_tuning")
+slow_motion_on_parry = false
+slow_motion_on_deflect = false

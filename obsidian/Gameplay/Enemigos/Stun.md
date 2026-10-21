@@ -5,7 +5,7 @@ tags:
   - enemigo
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -208,8 +208,9 @@ FOV (50/50 %, `parry_pulse_falloff` 5) la cámara **gira a centrar el punto del 
 su VFX, `WeaponBase._parry_vfx_point`): en el pico queda en el centro exacto y después vuelve a su
 encuadre (foco de `GameManager.punch_pulse`, aplicado en `CameraRig._move_to`). El VFX del choque
 sale a `parry_vfx_scale` (Espada 2.1, Mazo 2.25). Lo pide todo `WeaponBase._on_parried`, junto con
-la cámara lenta del parry (`GameTuning`) y el meter. El deflect de proyectil no tiene ni frenado ni
-pulso.
+el meter. El **deflect** de proyectil tiene exactamente el mismo efecto (VFX, frenado y pulso con
+foco en el contacto de la hoja). La cámara lenta de `GameTuning` está apagada para los dos
+(`slow_motion_on_parry` y `slow_motion_on_deflect` en false).
 
 Para practicarlo contra un ataque elegido: boton **Parry** de la [[Escena Prueba Enemigos]].
 
