@@ -37,17 +37,24 @@ El resto (IA veloz, esquive, percepcion, poise, vida) es el de la esfera.
 
 `capsula_veloz_dash_launcher_option.tres` tiene la banda, la carga (aro verde, 0.6 s) y el lunge del
 dash lejos de la esfera (6..12 m, 11 m en 0.12 s, frena a 1 m). Su secuencia,
-`capsula_veloz_dash_launcher_sequence.tres`, es el lanzador de la esfera donde **el golpe del dash es
-el que sube** (`damage_scale` 1.5, slash card larga, stun de 1.5 s): si conecta, al cerrar su ventana
-de daño suben los dos 5 m (el `AttackMovementProfile` del lift, `WINDOW_END`), y siguen los dos
-aereos y el remate con push, todo como un solo gesto `auto_chain`. Si el dash falla, no hay combo
-(cada paso exige que el anterior haya conectado).
+`capsula_veloz_dash_launcher_sequence.tres` es un gesto `auto_chain` de 5 pasos:
 
-> [!bug] Por que la subida va en el dash y no en un paso aparte
-> La primera version era dash → paso "lift" → aereos, como el lanzador de la esfera. El lift sube a
-> quien conecta EN SU PROPIA ventana (`run_window_end_travel(window_hits)`), y despues de un dash de
-> ~90 m/s el Player quedaba fuera del alcance de ese segundo golpe: nadie subia y el Player se quedaba
-> en el piso. Colgar el lift del golpe del dash lo ata al impacto que ya conecto.
+1. **Dash** (`damage_scale` 1.5, slash card larga, stun 1.5 s). Si conecta, su perfil sube **al
+   Player** 5 m en el acto (`enemy_travel` con `ON_HIT`).
+2. **Subida de la capsula** (`requires_previous_hit`): `player_travel` sube a la capsula 5 m desde
+   el inicio del paso, y su hitbox abre recien al final (`hitbox_open` 0.85), cuando ya llego arriba.
+3. y 4. Golpes aereos. 5. Remate con push.
+
+Si el dash falla, el paso 2 no sale y la capsula no sube: cada paso exige que el anterior conecte.
+
+> [!bug] Dos intentos que no sirvieron
+> - **Lift en un segundo golpe** (como el lanzador de la esfera): `WINDOW_END` solo sube a quien
+>   conecta EN ESA ventana, y despues de un dash de ~90 m/s el Player quedaba fuera de alcance. Nadie
+>   subia.
+> - **Lift colgado del dash con `player_travel_at_window_end`**: la capsula subia SOLA aunque el
+>   dash fallara, porque el viaje del atacante al cierre de ventana no mira si hubo impacto. El gate
+>   por impacto que si existe en datos es `requires_previous_hit`, por eso la subida propia va en un
+>   paso aparte.
 
 ## Reusa sin tocar
 
