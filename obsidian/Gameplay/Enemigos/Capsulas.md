@@ -37,14 +37,14 @@ El resto (IA veloz, esquive, percepcion, poise, vida) es el de la esfera.
 
 `capsula_veloz_dash_launcher_option.tres` tiene la banda, la carga (aro verde, 0.6 s) y el lunge del
 dash lejos de la esfera (6..12 m, 11 m en 0.12 s, frena a 1 m). Su secuencia,
-`capsula_veloz_dash_launcher_sequence.tres` es un gesto `auto_chain` de 5 pasos:
+`capsula_veloz_dash_launcher_sequence.tres` es un gesto `auto_chain` de 4 pasos:
 
 1. **Dash** (`damage_scale` 1.5, slash card larga, stun 1.5 s). Si conecta, su perfil sube **al
    Player** 5 m en el acto (`enemy_travel` con `ON_HIT`) y el paso se corta ahi mismo
    (`advance_on_hit`): asi el paso 2 arranca en el mismo instante y los dos suben juntos.
 2. **Subida de la capsula** (`requires_previous_hit`): `player_travel` sube a la capsula 5 m desde
    el inicio del paso, y su hitbox abre recien al final (`hitbox_open` 0.85), cuando ya llego arriba.
-3. y 4. Golpes aereos. 5. Remate con push.
+3. Un golpe aereo. 4. Remate (`requires_previous_hit`): `enemy_push` a **-60°**, hacia adelante y abajo (30 m/s), que clava al Player contra el piso.
 
 Si el dash falla, el paso 2 no sale y la capsula no sube: cada paso exige que el anterior conecte.
 

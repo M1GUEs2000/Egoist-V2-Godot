@@ -111,27 +111,9 @@ movement = null
 advances = false
 slash = SubResource("Resource_slash_air_a")
 
-[sub_resource type="Resource" id="Resource_slash_air_b"]
-script = ExtResource("5_slash")
-scene = ExtResource("9_slash_blanco")
-offset = Vector3(0, 0.5, 0)
-rotation_degrees = Vector3(0, 0, 25)
-mirror = true
-scale = 2.0
-
-[sub_resource type="Resource" id="Resource_step_air_2"]
-script = ExtResource("2_step")
-clip = SubResource("Resource_clip")
-requires_previous_hit = true
-damage_scale = 0.8
-stun = SubResource("Resource_stun_air")
-movement = null
-advances = false
-slash = SubResource("Resource_slash_air_b")
-
 [sub_resource type="Resource" id="Resource_push"]
 script = ExtResource("7_push")
-angle_degrees = 10.0
+angle_degrees = -60.0
 initial_speed = 30.0
 
 [sub_resource type="Resource" id="Resource_movement_finisher"]
@@ -165,6 +147,6 @@ slash = SubResource("Resource_slash_finisher")
 
 [resource]
 script = ExtResource("3_sequence")
-steps = Array[ExtResource("2_step")]([SubResource("Resource_step_dash"), SubResource("Resource_step_rise"), SubResource("Resource_step_air_1"), SubResource("Resource_step_air_2"), SubResource("Resource_step_finisher")])
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_dash"), SubResource("Resource_step_rise"), SubResource("Resource_step_air_1"), SubResource("Resource_step_finisher")])
 step_time = 0.3
 auto_chain = true
