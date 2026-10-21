@@ -199,6 +199,7 @@ func _set_parry_window_open(open: bool) -> void:
 	if _parry_window_open == open:
 		return
 	_parry_window_open = open
+	_blade_hitbox.set_parryable(open)
 	parry_window_changed.emit(open)
 
 func _run_melee_sequence(opening_windup: float, sequence: AttackSequence,

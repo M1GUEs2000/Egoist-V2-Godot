@@ -124,7 +124,7 @@ func charge_meter_preview() -> float:
 ## El jugador tiene las armas afuera si atacó hace poco.
 ## El arma visible: la que dio el ultimo golpe (atacar la activa). La lee PlayerFinisher.
 ## Un golpe propio parrea a `attacker` ya mismo: una hoja que admite parry esta prendida, toca su
-## Hurtbox sin haberle pegado todavia en este swing, y el atacante esta en su ventana. Ver
+## Hurtbox o su hoja sin haberle pegado todavia en este swing, y el atacante esta en su ventana. Ver
 ## Hitbox._on_area_entered (el golpe del atacante no cuenta) y Player.wins_parry_clash.
 func wins_parry_clash(attacker: Node) -> bool:
 	var enemy := attacker as EnemyBase
@@ -132,8 +132,11 @@ func wins_parry_clash(attacker: Node) -> bool:
 		return false
 	for weapon in available_weapons():
 		for hitbox: Hitbox in weapon.call("_active_hitboxes"):
-			if hitbox != null and hitbox.monitoring and hitbox.can_be_parried 					and not hitbox.has_hit(enemy.hurtbox) 					and enemy.hurtbox in hitbox.get_overlapping_areas():
-				return true
+			if hitbox == null or not hitbox.monitoring or not hitbox.can_be_parried 					or hitbox.has_hit(enemy.hurtbox):
+				continue
+			for area in hitbox.get_overlapping_areas():
+				if area == enemy.hurtbox or (area is Hitbox and (area as Hitbox).source == enemy):
+					return true
 	return false
 
 func active_weapon() -> WeaponBase:

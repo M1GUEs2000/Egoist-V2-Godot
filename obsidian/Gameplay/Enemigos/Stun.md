@@ -182,6 +182,12 @@ además el **X cargado (dash)** y el **Y cargado terrestre (launcher)** son `can
 
 Un enemigo puede sobreescribir el `.tres` compartido con su propio `@export var parry_tuning`.
 
+**Dónde tiene que tocar el golpe:** en el **cuerpo** (Hurtbox) del enemigo **o en su arma**. Mientras
+la ventana está abierta, la hoja del `MeleeAttack` se expone en la capa `World.LAYER_PARRY`
+(`Hitbox.set_parryable`); una hoja del Player que admite parry y la toca hace el mismo parry que
+pegarle al cuerpo (`Hitbox._on_blade_clash`: `try_parry` del enemigo y `parried`). Fuera de ventana,
+chocar armas no hace nada. El barrido del dash cargado de la Espada sigue mirando solo cuerpos.
+
 **Un parry nunca viene con daño.** El golpe enemigo y el parry no pueden salir los dos del mismo swing:
 
 - **Choque simultáneo → gana el parry.** Si al golpe enemigo le toca entrar mientras una hoja del

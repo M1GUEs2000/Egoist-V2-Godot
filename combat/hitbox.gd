@@ -34,7 +34,8 @@ func _ready() -> void:
 	monitoring = false
 	monitorable = false
 	collision_layer = 0
-	collision_mask = World.LAYER_HURTBOX  # solo detecto hurtboxes
+	# Hurtboxes, y las hojas enemigas en ventana de parry (solo cuentan si este hitbox parrea).
+	collision_mask = World.LAYER_HURTBOX | World.LAYER_PARRY
 	area_entered.connect(_on_area_entered)
 	if OS.is_debug_build():
 		_build_debug_gizmo()
@@ -50,6 +51,12 @@ func set_debug_enabled(enabled: bool) -> void:
 	_debug_enabled = enabled
 	if _debug_gizmo != null and not enabled:
 		_debug_gizmo.visible = false
+
+## Expone esta hoja como blanco de parry mientras su ventana esta abierta: una hoja que parrea y la
+## toca parrea a su dueño (ver _on_blade_clash). Lo maneja MeleeAttack con su ventana.
+func set_parryable(open: bool) -> void:
+	collision_layer = World.LAYER_PARRY if open else 0
+	monitorable = open
 
 ## Este swing ya le entro a `hurtbox` (o lo parrio): el dedup del swing lo tiene anotado.
 func has_hit(hurtbox: Hurtbox) -> bool:
@@ -92,6 +99,10 @@ func _check_already_overlapping() -> void:
 			_on_area_entered(area)
 
 func _on_area_entered(area: Area3D) -> void:
+	var blade := area as Hitbox
+	if blade != null:
+		_on_blade_clash(blade)
+		return
 	var hurtbox := area as Hurtbox
 	if hurtbox == null or hurtbox in _already_hit:
 		return
@@ -130,6 +141,24 @@ func _on_area_entered(area: Area3D) -> void:
 	about_to_hit.emit(hurtbox)  # reacciones pre-daño (ej: el launcher lanza primero)
 	var died := hurtbox.receive_hit(source, damage, direction, stun)
 	landed.emit(hurtbox, died)
+
+## Choque de armas: esta hoja toco la hoja de un enemigo en su ventana de parry. Es el mismo parry
+## que pegarle al cuerpo en ventana (`try_parry` del dueño de la otra hoja, y `parried` con su
+## Hurtbox), solo que el contacto es entre armas. Solo parrea quien tiene `current_parry_poise` (el
+## Player): un enemigo que roce la hoja de otro no hace nada.
+func _on_blade_clash(blade: Hitbox) -> void:
+	if not can_be_parried or source == null or not source.has_method("current_parry_poise"):
+		return
+	var enemy := blade.source
+	if enemy == null or not enemy.has_method("try_parry"):
+		return
+	var hurtbox := enemy.get("hurtbox") as Hurtbox
+	if hurtbox == null or hurtbox in _already_hit or not hurtbox.can_receive_hit():
+		return
+	var direction := (blade.global_position - global_position).normalized()
+	if enemy.call("try_parry", source, direction):
+		_already_hit.append(hurtbox)
+		parried.emit(hurtbox)
 
 ## Arma un wireframe rojo del shape de la primera CollisionShape3D hija (misma transform local:
 ## sigue al hitbox si este se mueve/orbita) y lo deja oculto hasta el primer begin_swing().

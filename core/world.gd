@@ -19,6 +19,9 @@ const LAYER_HURTBOX := 8
 ## agujero de CameraOcclusionFade sin volverse solida: el mask del jugador no la incluye,
 ## asi que se le puede caminar a traves mientras el raycast de oclusion si la ve.
 const LAYER_OCCLUDER := 16
+## Hoja de un enemigo con su ventana de parry abierta (ver Hitbox.set_parryable). Solo la buscan las
+## hojas que parrean: chocar contra ella cuenta como parry igual que pegarle al cuerpo.
+const LAYER_PARRY := 32
 
 ## Tiempo que tarda en subir un launch (jugador y enemigos comparten el mismo feel).
 const LAUNCH_RISE_TIME := 0.15
