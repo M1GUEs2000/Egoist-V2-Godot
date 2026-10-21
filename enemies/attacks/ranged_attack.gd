@@ -34,6 +34,17 @@ signal charge_ended
 ## Impulso vertical aplicado al player durante el stun PUSH, en m/s.
 @export var player_stun_push_vertical_speed := 0.0
 
+@export_group("Hold del agarre")
+## Si el proyectil jala al Player (`Projectile.player_pull_speed`), al terminar el tiron lo sostiene
+## frente al tirador estos segundos, pegandole cada `grab_hold_tick_interval`. 0 = sin hold.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var grab_hold_duration := 0.0
+## Cada cuanto le pega mientras lo sostiene, en segundos.
+@export_range(0.05, 2.0, 0.01, "suffix:s") var grab_hold_tick_interval := 0.33
+## Daño de cada tick del hold.
+@export var grab_hold_tick_damage := 2.0
+## Stun de cada tick: lo que lo deja quieto mientras dura el hold. Sin stun, el Player se suelta.
+@export var grab_hold_tick_stun: StunSettings
+
 var is_attacking := false
 
 var _owner: EnemyBase
@@ -120,9 +131,52 @@ func _fire() -> void:
 	if parent == null:
 		parent = _owner.get_parent()
 	parent.add_child(projectile)
+	if grab_hold_duration > 0.0:
+		projectile.player_pulled.connect(_hold_grabbed.bind(_routine_id), CONNECT_ONE_SHOT)
 	projectile.launch(origin, dir, _target, _owner, projectile_speed, homing_turn_rate,
 			projectile_damage, projectile_lifetime, stun, player_stun_push_speed,
 			player_stun_push_vertical_speed)
+
+## Hold del agarre: espera a que el tiron termine (el Player llega frente al tirador) y lo sostiene
+## `grab_hold_duration` segundos con un tick de daño y stun cada `grab_hold_tick_interval`. Mientras
+## dura cuenta como ataque en curso (`is_attacking`), asi la IA no lo manda a hacer otra cosa. Se
+## corta si el tirador deja de poder atacar (stun, muerte) o si el Player se libera del tiron.
+func _hold_grabbed(hurtbox: Hurtbox, routine_id: int) -> void:
+	var player := hurtbox.owner_node as Player if is_instance_valid(hurtbox) else null
+	if player == null or _owner == null or routine_id != _routine_id:
+		return
+	is_attacking = true
+	_routine_id += 1
+	var id := _routine_id
+	# El tiron es GRABBED: ningun stun lo pisa mientras dura, asi que el primer tick espera a que
+	# termine. Tope por si el tiron se corta raro (pared, salto).
+	var pull_deadline := World.now() + 2.0
+	while player.pusher.is_grab_pull() and World.now() < pull_deadline:
+		await get_tree().physics_frame
+		if not _hold_continues(id, hurtbox):
+			return
+	var hold_until := World.now() + grab_hold_duration
+	var next_tick := World.now() + grab_hold_tick_interval
+	while World.now() < hold_until:
+		await get_tree().physics_frame
+		if not _hold_continues(id, hurtbox):
+			return
+		_face_target()
+		if World.now() >= next_tick:
+			next_tick += grab_hold_tick_interval
+			var direction := player.global_position - _owner.global_position
+			direction.y = 0.0
+			hurtbox.receive_hit(_owner, grab_hold_tick_damage, direction.normalized(),
+					grab_hold_tick_stun)
+	_last_attack = World.now()
+	is_attacking = false
+
+func _hold_continues(id: int, hurtbox: Hurtbox) -> bool:
+	if id == _routine_id and _owner != null and _owner.can_attack() and is_instance_valid(hurtbox):
+		return true
+	if id == _routine_id:
+		is_attacking = false
+	return false
 
 func _build_projectile() -> Projectile:
 	if projectile_scene != null:

@@ -6,6 +6,10 @@ class_name Projectile extends Area3D
 ## parry melee. El castigo sale del propio impacto: al llegarle, el tirador come el dano y el stun
 ## de su tiro por el pipeline de poise de siempre. Knobs en data/deflect_tuning.tres.
 
+## El agarre jalo al Player (ver `player_pull_speed`). Lo escucha el RangedAttack que lo disparo
+## para sostenerlo despues del tiron (hold del agarre).
+signal player_pulled(hurtbox: Hurtbox)
+
 ## Variante de world switch: si pega al jugador, voltea el mundo de todos ademas del dano.
 @export var world_switch_on_player_hit := false
 ## Si false el proyectil no se puede parriar: no arma su hurtbox y el arma del player lo atraviesa.
@@ -249,7 +253,8 @@ func _on_area_entered(area: Area3D) -> void:
 	_prepare_enemy_launcher(hurtbox.owner_node)
 	hurtbox.receive_hit(_shooter, amount, _velocity.normalized(), _stun)
 	_push_enemy(hurtbox.owner_node)
-	_pull_player(hurtbox.owner_node)
+	if _pull_player(hurtbox.owner_node):
+		player_pulled.emit(hurtbox)
 	_spawn_hit_vfx(hurtbox.owner_node)
 	_consume_on_hit()
 
@@ -309,17 +314,19 @@ func _push_enemy(target: Node) -> void:
 ## Agarre: el Player impactado es jalado hacia el tirador. El punto destino es el tirador corrido
 ## `player_pull_stop_distance` hacia el Player, para que llegue frente a el y no dentro. Sin verbo
 ## (`pull_toward`) en el golpeado no pasa nada, como el resto de los verbos duck-typed.
-func _pull_player(target: Node) -> void:
+## Devuelve true si pidio el tiron.
+func _pull_player(target: Node) -> bool:
 	if player_pull_speed <= 0.0 or not (target is Player) or not is_instance_valid(_shooter):
-		return
+		return false
 	if not target.has_method("pull_toward"):
-		return
+		return false
 	var from_shooter := (target as Node3D).global_position - _shooter.global_position
 	from_shooter.y = 0.0
 	var stop_point := _shooter.global_position
 	if from_shooter.length_squared() > 0.0001:
 		stop_point += from_shooter.normalized() * player_pull_stop_distance
 	target.call("pull_toward", stop_point, player_pull_speed)
+	return true
 
 func _is_shooter(node: Node) -> bool:
 	if not is_instance_valid(_shooter) or node == null:

@@ -58,7 +58,8 @@ El panel se pliega con la flecha del titulo (▼ abierto, ▶ cerrado): cerrado 
 
 **Reset**: antes de cada ataque el enemigo se **reinstancia** (no arrastra poise, stun, cooldown ni
 la reserva degradada) y el Player vuelve a su punto. El ataque termina cuando el arma deja de atacar
-y ninguno de los dos esta en el aire ni el Player stuneado (tope `attack_timeout`, 8 s); despues
+y ninguno de los dos esta en el aire ni el Player stuneado ni queda un `Projectile` en vuelo (un
+`RangedAttack` deja de atacar al disparar; el tiro y su hold siguen) (tope `attack_timeout`, 8 s); despues
 espera `settle_time` (0.8 s reales) para que se vea como quedo todo.
 
 ## Como fuerza un ataque sin tocar al enemigo

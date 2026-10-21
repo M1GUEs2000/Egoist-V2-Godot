@@ -157,6 +157,10 @@ func _is_busy(attack: Node) -> bool:
 		return false
 	if attack.get("is_attacking") == true:
 		return true
+	# Un RangedAttack deja de atacar al disparar: el tiro (y su hold del agarre) sigue en vuelo.
+	for area in find_children("*", "Area3D", true, false):
+		if area is Projectile:
+			return true
 	return _enemy.is_airborne() or _player.is_airborne() or _player.is_stunned()
 
 ## Deja a la instancia viva con UN solo ataque posible y sin banda de distancia. Devuelve el nodo
