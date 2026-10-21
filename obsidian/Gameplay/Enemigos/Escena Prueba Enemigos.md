@@ -41,6 +41,8 @@ push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiri
 
 ## HUD
 
+El panel se pliega con la flecha del titulo (▼ abierto, ▶ cerrado): cerrado deja solo esa linea.
+
 | Control | Que hace |
 |---|---|
 | Enemigo | Reinstancia el enemigo elegido frente al Player. |

@@ -377,13 +377,24 @@ func _build_hud() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	panel.add_child(margin)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 6)
+	margin.add_child(outer)
+
+	# Titulo plegable: cerrado deja solo esta linea, para que el panel no tape la pelea.
+	var title := Button.new()
+	title.flat = true
+	title.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	outer.add_child(title)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
-	margin.add_child(box)
-
-	var title := Label.new()
-	title.text = "Arena de combos (F9 vuelve al juego)"
-	box.add_child(title)
+	outer.add_child(box)
+	var set_open := func(open: bool) -> void:
+		box.visible = open
+		title.text = ("▼ " if open else "▶ ") + "Arena de combos (F9 vuelve al juego)"
+		panel.reset_size()
+	set_open.call(true)
+	title.pressed.connect(func() -> void: set_open.call(not box.visible))
 
 	_enemy_select = _add_select(box, "Enemigo")
 	for i in enemy_scenes.size():
