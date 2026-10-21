@@ -256,10 +256,15 @@ func _release() -> void:
 	current_target = null
 	_cycle_cooldown = 0.0
 
-func _target_still_valid(target: EnemyBase) -> bool:
-	if target == null or not is_instance_valid(target) or not target.can_receive_hit():
+## Object y no EnemyBase: un objetivo liberado de golpe (respawn de enemigos) llega como instancia
+## liberada, y un parametro tipado revienta antes de llegar al is_instance_valid.
+func _target_still_valid(target: Object) -> bool:
+	if not is_instance_valid(target):
 		return false
-	return (target.global_position - _body.global_position).length() <= _body.tuning.lock_max_range
+	var enemy := target as EnemyBase
+	if enemy == null or not enemy.can_receive_hit():
+		return false
+	return (enemy.global_position - _body.global_position).length() <= _body.tuning.lock_max_range
 
 ## El enemigo en rango más centrado en PANTALLA: "lockea lo que estás mirando".
 ##
