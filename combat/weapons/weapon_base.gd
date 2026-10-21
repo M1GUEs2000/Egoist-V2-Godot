@@ -611,6 +611,8 @@ func _on_parried(hurtbox: Hurtbox) -> void:
 			else GameManager.SlowMotionTrigger.PARRY)
 	if not is_deflect:
 		_spawn_parry_vfx(hurtbox)
+		if _player != null and _player.tuning.hitstop_parry_frames > 0:
+			GameManager.hit_stop(_player.tuning.hitstop_parry_frames / 60.0, null)
 
 ## VFX del contacto del parry. Solo el parry melee lo dispara.
 ##

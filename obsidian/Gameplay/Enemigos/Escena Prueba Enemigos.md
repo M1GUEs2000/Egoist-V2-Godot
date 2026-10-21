@@ -8,7 +8,7 @@ tags:
   - herramienta
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -54,6 +54,7 @@ El panel se pliega con la flecha del titulo (▼ abierto, ▶ cerrado): cerrado 
 | Dummy | **Quieto** o **Moviendose**: camina de costado ±`walk_extent` (2 m) con `Input.action_press`. |
 | Tiempo | x1 / x0.5 / x0.25 (`Engine.time_scale`). |
 | Ver hitboxes | Apagado por defecto. Muestra **todas** las areas de la escena con un mesh translucido de su shape: cada `Hitbox` (golpes del enemigo y armas del Player) en naranja, siempre; encima, su gizmo propio en rojo mientras el golpe esta activo (`set_debug_enabled`); cada `Projectile` en rojo y cada `Hurtbox` en verde. Mientras esta prendido repasa la escena cada 0.2 s para tomar lo que nace en runtime (proyectiles). |
+| Modo parries | Apagado por defecto. Cada vez que un `MeleeAttack` del enemigo abre su ventana de parry, la escena parrea sola: llama `try_parry` del enemigo con el Player (el mismo gancho que usa `Hitbox`) y, si lo acepta, emite `parried` desde la hoja del arma activa del Player. Sale todo lo del parry real: stun y estado cian, hitstop (`hitstop_parry_frames`), cámara lenta, VFX y meter. Solo el melee tiene ventana: proyectiles, slam y el hold del agarre no se parrean. |
 | Log | Por ataque: cuantos golpes le entraron al Player y cuanto daño. |
 
 **Reset**: antes de cada ataque el enemigo se **reinstancia** (no arrastra poise, stun, cooldown ni

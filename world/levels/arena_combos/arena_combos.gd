@@ -45,6 +45,7 @@ var _run_id := 0
 var _attack_running := false
 var _walk_sign := 1.0
 var _show_hitboxes := false
+var _parry_mode := false
 var _hitbox_rescan_left := 0.0
 ## Eventos de A/D sacados de move_left/move_right mientras la arena vive (se devuelven al salir).
 var _freed_key_events: Dictionary = {}
@@ -217,6 +218,10 @@ func _respawn_enemy(with_ai: bool) -> void:
 	if not with_ai:
 		_enemy.set("_limbo_ready", false)
 	_apply_hitbox_debug(_enemy)
+	for child in _enemy.get_children():
+		var melee := child as MeleeAttack
+		if melee != null:
+			melee.parry_window_changed.connect(_on_parry_window_changed)
 
 func _list_attacks() -> void:
 	_entries.clear()
@@ -408,6 +413,28 @@ func _tick_hitbox_rescan(delta: float) -> void:
 	_hitbox_rescan_left = HITBOX_RESCAN
 	_apply_hitbox_debug(get_tree().current_scene if get_tree().current_scene != null else self)
 
+# ---- Modo parries ----
+
+func _on_parry_window_changed(open: bool) -> void:
+	if open and _parry_mode:
+		_auto_parry.call_deferred()
+
+## Parry automatico en cuanto el enemigo abre su ventana (cada golpe melee). Es el mismo camino que
+## el golpe del Player en ventana (`Hitbox` -> `try_parry` -> `resolve_parry`), sin la hoja: si el
+## enemigo lo acepta se emite `parried` desde la hoja del arma activa, que es lo que dispara el
+## hitstop, la camara lenta, el VFX y el meter del parry (`WeaponBase._on_parried`).
+func _auto_parry() -> void:
+	if not _parry_mode or not is_instance_valid(_enemy) or _enemy.hurtbox == null:
+		return
+	var weapon := _player.combat.active_weapon()
+	var blade := weapon.get("_blade_hitbox") as Hitbox if weapon != null else null
+	if blade == null:
+		return
+	var direction := (_enemy.hurtbox.global_position - _player.global_position).normalized()
+	if _enemy.try_parry(_player, direction):
+		blade.parried.emit(_enemy.hurtbox)
+		_log_line("Parry")
+
 func _on_player_damaged(amount: float) -> void:
 	_hits += 1
 	_damage += amount
@@ -482,6 +509,11 @@ func _build_hud() -> void:
 	hitboxes.text = "Ver hitboxes (naranja: golpe, rojo: activo/proyectil, verde: hurtbox)"
 	hitboxes.toggled.connect(_on_hitboxes_toggled)
 	box.add_child(hitboxes)
+
+	var parries := CheckBox.new()
+	parries.text = "Modo parries (cada golpe melee se parrea solo)"
+	parries.toggled.connect(func(on: bool) -> void: _parry_mode = on)
+	box.add_child(parries)
 
 	var buttons := HBoxContainer.new()
 	box.add_child(buttons)

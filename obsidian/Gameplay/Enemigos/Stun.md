@@ -182,6 +182,13 @@ además el **X cargado (dash)** y el **Y cargado terrestre (launcher)** son `can
 
 Un enemigo puede sobreescribir el `.tres` compartido con su propio `@export var parry_tuning`.
 
+**Hitstop del parry:** al parriar a un enemigo el juego entero queda **quieto**
+`hitstop_parry_frames` frames (`PlayerTuning`, 8 a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo
+apaga). Lo pide `WeaponBase._on_parried` junto con la cámara lenta del parry (`GameTuning`), el VFX
+del choque y el meter. El deflect de proyectil no lo tiene.
+
+Para probarlo sin parriar a mano: **Modo parries** de la [[Escena Prueba Enemigos]].
+
 ### Parry de proyectil: es un deflect, no el cian
 
 > [!important] Parriar un proyectil NO abre el estado vulnerable
