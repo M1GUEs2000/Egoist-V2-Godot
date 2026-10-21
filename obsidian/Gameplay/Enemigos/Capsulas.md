@@ -6,7 +6,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -84,8 +84,6 @@ tambien a la esfera. Si una capsula necesita su propio valor, se duplica el `.tr
 
 ## Pendiente
 
-- Probar jugando los tres y tunear (anchos, alturas de la slash card pensadas para la esfera de 1 m,
-  `hand_height` 0.9).
 - No estan en ningun nivel: hay que instanciarlas a mano.
 
 ## Relacionado
