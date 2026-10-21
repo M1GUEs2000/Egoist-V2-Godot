@@ -749,9 +749,6 @@ class_name PlayerTuning extends Resource
 @export_range(0, 60, 1, "suffix:frames") var hitstop_push_before_frames := 4
 ## Frames que el hitstop del push sigue DESPUES de que el push salio.
 @export_range(0, 60, 1, "suffix:frames") var hitstop_push_after_frames := 6
-## Frames que el juego entero queda QUIETO (corte seco, sin `hitstop_curve`) cuando el Player parrea
-## a un enemigo. Se suma a la camara lenta del parry (GameTuning), que arranca al soltarse. 0 lo apaga.
-@export_range(0, 60, 1, "suffix:frames") var hitstop_parry_frames := 8
 ## Velocidad del juego a lo largo del hitstop. X = avance del hitstop (0 = el impacto, 1 = el final),
 ## Y = escala de tiempo (0 = quieto, 1 = velocidad normal). La de fábrica arranca quieta y vuelve
 ## exponencialmente. Sin curva, quieto todo el hitstop (corte seco).

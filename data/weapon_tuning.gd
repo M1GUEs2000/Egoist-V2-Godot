@@ -46,7 +46,7 @@ class_name WeaponTuning extends Resource
 ## el impacto y deja los frames finales como recovery cancelable.
 @export_range(0.0, 1.0, 0.05) var push_at := 1.0
 
-@export_group("Parry (poise que inflige)")
+@export_group("Parry (poise que inflige y hitstop)")
 ## Poise que mete un parry hecho con un golpe NORMAL de esta arma (aéreo o suelo comparten valor).
 ## Solo poise, sin HP: si quiebra la reserva del enemigo → estado vulnerable cian + stun (ParryTuning).
 @export var parry_poise_normal := 4.0
@@ -54,6 +54,9 @@ class_name WeaponTuning extends Resource
 @export var parry_poise_charged_x := 6.0
 ## Poise que mete un parry hecho con el CARGADO Y (aéreo o suelo comparten valor).
 @export var parry_poise_charged_y := 8.0
+## Frames que el juego entero queda QUIETO (corte seco) cuando esta arma parrea a un enemigo. Se
+## suma a la camara lenta del parry (GameTuning), que arranca al soltarse. 0 lo apaga.
+@export_range(0, 60, 1, "suffix:frames") var parry_hitstop_frames := 15
 
 @export_group("Finisher")
 ## Un golpe que dejaria al enemigo en 0 durante un gesto cargado, de sweet spot o pagado con meter

@@ -162,7 +162,7 @@ La regla de arriba resuelve el problema del **melee**, donde la hoja orbita. Un 
 
 | Knob | Espada | Mazo | Lectura |
 |---|---|---|---|
-| `parry_poise_normal` | 6.0 | 8.0 | Golpe normal. Quiebra a un enemigo común (reserva 6) de un parry. |
+| `parry_poise_normal` | 10.0 | 8.0 | Golpe normal. Quiebra a un enemigo común (reserva 6) de un parry. |
 | `parry_poise_charged_x` | 9.0 | 12.0 | Cargado X (dash / vueltas). |
 | `parry_poise_charged_y` | 12.0 | 16.0 | Cargado Y (launcher / cargada aérea). Quiebra incluso a un armado (reserva 12). |
 
@@ -192,9 +192,10 @@ Un enemigo puede sobreescribir el `.tres` compartido con su propio `@export var 
   (`MeleeAttack.try_parry` mira `Hitbox.has_landed`): el Player comió el golpe y el suyo pega normal.
 
 **Hitstop del parry:** al parriar a un enemigo el juego entero queda **quieto**
-`hitstop_parry_frames` frames (`PlayerTuning`, 8 a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo
-apaga). Lo pide `WeaponBase._on_parried` junto con la cámara lenta del parry (`GameTuning`), el VFX
-del choque y el meter. El deflect de proyectil no lo tiene.
+`parry_hitstop_frames` frames del arma con que se parrió (`WeaponTuning`, grupo Parry: Espada 15,
+Mazo 15, a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo apaga). Lo pide `WeaponBase._on_parried`
+junto con la cámara lenta del parry (`GameTuning`), el VFX del choque y el meter. El deflect de
+proyectil no lo tiene.
 
 Para practicarlo contra un ataque elegido: boton **Parry** de la [[Escena Prueba Enemigos]].
 
