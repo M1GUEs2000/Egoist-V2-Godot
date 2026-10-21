@@ -258,6 +258,10 @@ steps = Array[ExtResource("13_c06jm")]([SubResource("Resource_mcyvl"), SubResour
 auto_chain = true
 metadata/_custom_type_script = "uid://b1oxel8llcohe"
 
+[sub_resource type="Curve" id="Curve_parry_hitstop"]
+_data = [Vector2(0, 0.25), 0.0, 0.08, 0, 0, Vector2(1, 1), 2.87, 2.87, 0, 0]
+point_count = 2
+
 [resource]
 script = ExtResource("1_tuning")
 debug_show_hitboxes = false
@@ -310,13 +314,14 @@ parry_poise_normal = 10.0
 parry_poise_charged_x = 9.0
 parry_poise_charged_y = 12.0
 parry_hitstop_frames = 30
+parry_hitstop_curve = SubResource("Curve_parry_hitstop")
 parry_pulse_duration = 0.9
 parry_fov_rise = 50.0
 parry_fov_fall = 50.0
 parry_aberration_rise = 20.0
 parry_aberration_fall = 80.0
 parry_pulse_falloff = 5.0
-parry_fov_boost = -50.0
+parry_fov_boost = 0.0
 parry_aberration_amount = 0.3
 meter_gain_on_kill = 0.2
 sweet_spot_start = 0.4
@@ -342,5 +347,5 @@ hit_slow_recover = 0.3
 push_vfx_scene = ExtResource("20_clash_vfx")
 push_vfx_scale = 1.4
 parry_vfx_scene = ExtResource("20_clash_vfx")
-parry_vfx_scale = 1.4
+parry_vfx_scale = 2.1
 parry_vfx_duration_scale = 1.5

@@ -34,6 +34,10 @@ poise_damage = 6.0
 airborne = 0.9
 meter_gain_on_hit = 1.0
 
+[sub_resource type="Curve" id="Curve_parry_hitstop"]
+_data = [Vector2(0, 0.25), 0.0, 0.08, 0, 0, Vector2(1, 1), 2.87, 2.87, 0, 0]
+point_count = 2
+
 [resource]
 script = ExtResource("14_8ymjl")
 ground_combo = ExtResource("9_amjas")
@@ -56,17 +60,18 @@ parry_poise_normal = 8.0
 parry_poise_charged_x = 12.0
 parry_poise_charged_y = 16.0
 parry_hitstop_frames = 30
+parry_hitstop_curve = SubResource("Curve_parry_hitstop")
 parry_pulse_duration = 0.9
 parry_fov_rise = 50.0
 parry_fov_fall = 50.0
 parry_aberration_rise = 20.0
 parry_aberration_fall = 80.0
 parry_pulse_falloff = 5.0
-parry_fov_boost = -50.0
+parry_fov_boost = 0.0
 parry_aberration_amount = 0.3
 hit_vfx_scene = ExtResource("11_tn0eu")
 push_vfx_scene = ExtResource("13_clash_vfx")
 push_vfx_scale = 1.5
 parry_vfx_scene = ExtResource("13_clash_vfx")
-parry_vfx_scale = 1.5
+parry_vfx_scale = 2.25
 parry_vfx_duration_scale = 1.5

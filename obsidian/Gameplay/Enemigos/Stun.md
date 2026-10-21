@@ -197,17 +197,19 @@ chocar armas no hace nada. El barrido del dash cargado de la Espada sigue mirand
 - **Golpe enemigo primero → no hay parry.** Un swing enemigo que ya conectó no se puede parriar
   (`MeleeAttack.try_parry` mira `Hitbox.has_landed`): el Player comió el golpe y el suyo pega normal.
 
-**Hitstop y pulso del parry:** al parriar a un enemigo el juego entero queda **quieto**
-`parry_hitstop_frames` frames del arma con que se parrió (`WeaponTuning`, grupo Parry: Espada 30,
-Mazo 30, a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo apaga). A la vez arranca el **pulso de
-golpe** del sweet spot (`GameManager.punch_pulse`) con knobs propios `parry_*`: el FOV se **cierra
-50 %** (zoom; `parry_fov_boost` = -50, negativo cierra y positivo abre) y vuelve, con aberración cromática (0.3), en `parry_pulse_duration`
-(0.9 s reales; subida/bajada 50/50 % el FOV, 20/80 % la aberración, `parry_pulse_falloff` 5). Con la
-misma curva que el FOV la cámara **gira a centrar el punto del parry** (donde nace su VFX,
-`WeaponBase._parry_vfx_point`): en el pico queda en el centro exacto y después vuelve a su encuadre
-(foco de `GameManager.punch_pulse`, aplicado en `CameraRig._move_to`). Lo pide
-`WeaponBase._on_parried` junto con la cámara lenta del parry (`GameTuning`), el VFX del choque y el
-meter. El deflect de proyectil no tiene ni hitstop ni pulso.
+**Frenado y pulso del parry:** al parriar a un enemigo el juego entero (Player incluido) se
+**frena** durante `parry_hitstop_frames` frames del arma con que se parrió (`WeaponTuning`, grupo
+Parry: Espada 30, Mazo 30, a 60 Hz; 0 lo apaga) siguiendo `parry_hitstop_curve`: arranca al **25 %**
+de velocidad y vuelve a 1 exponencialmente (sin curva quedaría quieto todo el rato). A la vez
+arranca el **pulso de golpe** del sweet spot (`GameManager.punch_pulse`) con knobs propios
+`parry_*`: aberración cromática (0.3; subida/bajada 20/80 %) en `parry_pulse_duration` (0.9 s
+reales), sin cambio de FOV (`parry_fov_boost` 0; negativo cierra, positivo abre). Con la curva del
+FOV (50/50 %, `parry_pulse_falloff` 5) la cámara **gira a centrar el punto del parry** (donde nace
+su VFX, `WeaponBase._parry_vfx_point`): en el pico queda en el centro exacto y después vuelve a su
+encuadre (foco de `GameManager.punch_pulse`, aplicado en `CameraRig._move_to`). El VFX del choque
+sale a `parry_vfx_scale` (Espada 2.1, Mazo 2.25). Lo pide todo `WeaponBase._on_parried`, junto con
+la cámara lenta del parry (`GameTuning`) y el meter. El deflect de proyectil no tiene ni frenado ni
+pulso.
 
 Para practicarlo contra un ataque elegido: boton **Parry** de la [[Escena Prueba Enemigos]].
 
