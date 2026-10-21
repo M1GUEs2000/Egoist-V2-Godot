@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://enemies/attacks/ranged_attack.gd" id="16_ranged"]
 [ext_resource type="PackedScene" path="res://enemies/esfera/esfera_grab_projectile.tscn" id="17_grab_projectile"]
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_charge_telegraph.tres" id="14_telegraph_tuning"]
+[ext_resource type="Script" path="res://enemies/attacks/slam_attack.gd" id="18_slam"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.6
@@ -38,6 +39,13 @@ radius = 0.7
 height = 4.9
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_capsula"]
+
+[sub_resource type="Resource" id="Resource_slam_stun"]
+script = ExtResource("9_stun")
+poise_damage = 100.0
+grounded = 0.8
+airborne = 0.8
+escape_fill = 1.0
 
 [sub_resource type="Resource" id="Resource_melee_stun"]
 script = ExtResource("9_stun")
@@ -134,7 +142,7 @@ shape = SubResource("CapsuleShape3D_blade")
 
 [node name="ChargeTelegraph" type="Node3D" parent="."]
 script = ExtResource("13_telegraph")
-attack_paths = Array[NodePath]([NodePath("../MeleeAttack"), NodePath("../GrabAttack")])
+attack_paths = Array[NodePath]([NodePath("../MeleeAttack"), NodePath("../SlamAttack"), NodePath("../GrabAttack")])
 tuning = ExtResource("14_telegraph_tuning")
 
 [node name="GrabAttack" type="Node3D" parent="."]
@@ -154,3 +162,19 @@ grab_hold_duration = 1.0
 grab_hold_tick_interval = 0.33
 grab_hold_tick_damage = 2.0
 grab_hold_tick_stun = SubResource("Resource_grab_hold_stun")
+
+[node name="SlamAttack" type="Node3D" parent="."]
+script = ExtResource("18_slam")
+min_attack_range = 6.0
+attack_range = 11.0
+attack_cooldown = 4.0
+windup = 0.9
+charge_color = Color(0.25, 0.55, 1, 1)
+rise_height = 5.0
+rise_angle_degrees = 45.0
+rise_speed = 18.0
+apex_hang = 0.2
+fall_speed = 28.0
+impact_radius = 2.5
+impact_damage = 15.0
+impact_stun = SubResource("Resource_slam_stun")

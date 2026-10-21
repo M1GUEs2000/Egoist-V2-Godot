@@ -34,6 +34,14 @@ signal charge_ended
 ## Impulso vertical aplicado al player durante el stun PUSH, en m/s.
 @export var player_stun_push_vertical_speed := 0.0
 
+@export_group("Subida antes del tiro")
+## Metros que sube el tirador al terminar la carga; dispara al llegar arriba. 0 = tira desde el piso.
+@export_range(0.0, 20.0, 0.1, "suffix:m") var rise_height := 0.0
+## Velocidad de la subida, en m/s.
+@export var rise_speed := 20.0
+## Segundos que queda quieto arriba despues de subir (el tiro sale al empezar); despues cae.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var rise_hang := 0.4
+
 @export_group("Hold del agarre")
 ## Si el proyectil jala al Player (`Projectile.player_pull_speed`), al terminar el tiron lo sostiene
 ## frente al tirador estos segundos, pegandole cada `grab_hold_tick_interval`. 0 = sin hold.
@@ -106,10 +114,35 @@ func _fire_routine(total_windup: float) -> void:
 		elapsed += get_physics_process_delta_time()
 	if total_windup > 0.0:
 		charge_ended.emit()
+	if id == _routine_id and rise_height > 0.0:
+		var risen: bool = await _rise(id)
+		if not risen:
+			if id == _routine_id:
+				is_attacking = false
+			return
 	if id == _routine_id:
 		_fire()
 	_last_attack = World.now()
 	is_attacking = false
+
+## Sube `rise_height` con el Mover del tirador (`request_attack_mover`) y deja su Floater sostenido
+## `rise_hang`. Devuelve false si lo cortan en el camino (stun, muerte); si el cuerpo no acepta la
+## subida, tira desde donde esta.
+func _rise(id: int) -> bool:
+	if not _owner.has_method("request_attack_mover"):
+		return true
+	var settings := MoverSettings.new()
+	settings.direction = MoverSettings.Direction.UP
+	settings.distance = rise_height
+	settings.speed = rise_speed
+	settings.float_duration = rise_hang
+	_owner.call("request_attack_mover", settings)
+	while _owner.mover.is_moving():
+		await get_tree().physics_frame
+		if id != _routine_id or not _owner.can_receive_hit() or _owner.is_stunned():
+			return false
+		_face_target()
+	return true
 
 func _face_target() -> void:
 	if _owner == null or _target == null:

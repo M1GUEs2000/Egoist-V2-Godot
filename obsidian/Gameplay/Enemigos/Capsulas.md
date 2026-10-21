@@ -6,7 +6,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -26,9 +26,9 @@ movimiento por `chase_speed`/`strafe_speed`/`backpedal_speed` de `GroundLocomoti
 
 | Tipo | Escena | Ancho (radio) | Combo | Movimiento | Especiales |
 |---|---|---|---|---|---|
-| Veloz | `enemies/capsulas/capsula_veloz.tscn` | 0.28 (flaca) | 120 % (`capsula_veloz_combo_sequence.tres`, 0.183 s) | 110 % (9.9 / 9.9 / 8.8) | Dash rapidisimo → combo aereo del lanzador |
-| Intermedio | `enemies/capsulas/capsula_intermedia.tscn` | 0.4 (= Player) | 80 % (`capsula_intermedia_combo_sequence.tres`, 0.275 s) | 100 % (9 / 9 / 8) | Dash normal (el "ataque fuerte" amarillo de la esfera) |
-| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 90 % (8.1 / 8.1 / 7.2) | Agarre con hold (`GrabAttack`), pusher y uppercut |
+| Veloz | `enemies/capsulas/capsula_veloz.tscn` | 0.28 (flaca) | 120 % (`capsula_veloz_combo_sequence.tres`, 0.183 s) | 110 % (9.9 / 9.9 / 8.8) | Dash rapidisimo → combo aereo del lanzador; sube y dispara |
+| Intermedio | `enemies/capsulas/capsula_intermedia.tscn` | 0.4 (= Player) | 80 % (`capsula_intermedia_combo_sequence.tres`, 0.275 s) | 100 % (9 / 9 / 8) | Dash normal (el "ataque fuerte" amarillo de la esfera); proyectil |
+| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 90 % (8.1 / 8.1 / 7.2) | Agarre con hold (`GrabAttack`), pusher, uppercut y slam |
 
 **Alcance del golpe**: la hoja (`MeleeAttack/Hand/Pivot/BladeHitbox`) mide 1.4 m de largo en el eje
 radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.7, como la esfera). En la intermedia
@@ -61,9 +61,23 @@ Si el dash falla, el paso 2 no sale y la capsula no sube: cada paso exige que el
 > - La de la **capsula** va en su propio paso: `player_travel` (y `player_travel_at_window_end`) sale
 >   conecte o no el golpe; el unico gate por impacto en datos es `requires_previous_hit` del paso.
 
+## Proyectiles (veloz e intermedia)
+
+Las dos tienen un `RangedAttack` con el proyectil comun (esfera de 0.25 sin escena propia, 8 de
+daño, sin stun, 3 s de vida):
+
+| Capsula | Nodo | Banda | Carga | Tiro |
+|---|---|---|---|---|
+| Veloz | `RiseShotAttack` | 8..16 m | 0.5 s, aro celeste claro | Al cerrar la carga **sube 5 m** (20 m/s), dispara al llegar arriba (18 m/s, homing 60°/s), queda 0.4 s quieta y cae |
+| Intermedia | `ProjectileAttack` | 7..15 m | 0.6 s, aro blanco | Desde el piso (14 m/s, homing 90°/s) |
+
+La subida es el grupo "Subida antes del tiro" del `RangedAttack`: `rise_height` (0 = tira desde el
+piso), `rise_speed`, `rise_hang`. Usa el Mover del tirador (`request_attack_mover`); si lo stunean
+subiendo no dispara.
+
 ## Ataques de la fuerte
 
-Son tres ataques independientes, cada uno con su banda (ver [[Esfera]] para el pusher):
+Son cuatro ataques independientes, cada uno con su banda (ver [[Esfera]] para el pusher):
 
 - **Agarre con hold** (`GrabAttack`, 8..16 m, aro morado): el proyectil de la esfera te jala hasta
   1.2 m del tirador y, al terminar el tiron, **te sostiene 1 s** pegandote un tick cada 0.33 s
@@ -74,6 +88,11 @@ Son tres ataques independientes, cada uno con su banda (ver [[Esfera]] para el p
 - **Pusher** (`esfera_pusher_option.tres`, 3.2..5.5 m, aro naranja): empuja a 20°.
 - **Uppercut** (`capsula_fuerte_uppercut_option.tres`, 3.2..5.5 m, aro rosa): el pusher con el
   empujon a **45°** (`capsula_fuerte_uppercut_sequence.tres`). Comparte banda y peso con el pusher.
+- **Slam** (`SlamAttack`, 6..11 m, aro azul, carga 0.9 s): sube en diagonal hacia el Player a
+  **45°** hasta quedar **5 m** arriba (18 m/s), espera 0.2 s y cae en linea recta sobre donde esta
+  el Player en ese instante (28 m/s, corta al tocar piso o pared). Al aterrizar pega una vez a quien
+  este a menos de 2.5 m: 15 de daño, stun 0.8 s. Si lo stunean en el aire, el ataque se corta.
+  Knobs en `slam_attack.gd` (grupos Subida, Caida, Impacto); el stun es un subrecurso de la escena.
 
 ## Reusa sin tocar
 

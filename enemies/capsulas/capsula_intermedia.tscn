@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://enemies/attacks/attack_charge_telegraph.gd" id="13_telegraph"]
 
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_charge_telegraph.tres" id="14_telegraph_tuning"]
+[ext_resource type="Script" path="res://enemies/attacks/ranged_attack.gd" id="16_ranged"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -125,6 +126,17 @@ shape = SubResource("CapsuleShape3D_blade")
 
 [node name="ChargeTelegraph" type="Node3D" parent="."]
 script = ExtResource("13_telegraph")
-attack_paths = Array[NodePath]([NodePath("../MeleeAttack")])
+attack_paths = Array[NodePath]([NodePath("../MeleeAttack"), NodePath("../ProjectileAttack")])
 tuning = ExtResource("14_telegraph_tuning")
 
+[node name="ProjectileAttack" type="Node3D" parent="."]
+script = ExtResource("16_ranged")
+min_attack_range = 7.0
+attack_range = 15.0
+attack_cooldown = 3.0
+windup = 0.6
+charge_color = Color(0.95, 0.95, 0.95, 1)
+projectile_speed = 14.0
+homing_turn_rate = 90.0
+projectile_damage = 8.0
+projectile_lifetime = 3.0

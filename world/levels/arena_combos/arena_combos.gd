@@ -6,11 +6,11 @@ extends Node3D
 ## poise, stun ni cooldowns).
 ##
 ## Forzar un ataque no toca el codigo del enemigo: la arena reconfigura SU instancia (opciones del
-## MeleeAttack copiadas y sin banda de distancia, rango del RangedAttack abierto) y le apaga el arbol
+## MeleeAttack copiadas y sin banda de distancia, rango del RangedAttack/SlamAttack abierto) y le apaga el arbol
 ## de LimboAI. Se corre sola (F6) o con F9 desde el juego (GameManager).
 
 enum Mode { ONCE, REPEAT, FREE }
-enum AttackKind { COMBO, OPTION, RANGED }
+enum AttackKind { COMBO, OPTION, RANGED, SLAM }
 
 ## Escenas de enemigo elegibles en el HUD.
 @export var enemy_scenes: Array[PackedScene] = []
@@ -187,10 +187,9 @@ func _force_entry(entry: Dictionary) -> Node:
 			var only: Array[EnemyMeleeAttackOption] = [option]
 			melee.attack_options = only
 			melee.selection_weight = 0.0
-		AttackKind.RANGED:
-			var ranged := attack as RangedAttack
-			ranged.min_attack_range = 0.0
-			ranged.attack_range = NO_LIMIT
+		AttackKind.RANGED, AttackKind.SLAM:
+			attack.set("min_attack_range", 0.0)
+			attack.set("attack_range", NO_LIMIT)
 	return attack
 
 # ---- Enemigo ----
@@ -239,6 +238,10 @@ func _list_attacks() -> void:
 		if ranged != null:
 			_entries.append({label = "%s (proyectil)" % ranged.name, kind = AttackKind.RANGED,
 					path = _enemy.get_path_to(ranged)})
+		var slam := child as SlamAttack
+		if slam != null:
+			_entries.append({label = "%s (slam)" % slam.name, kind = AttackKind.SLAM,
+					path = _enemy.get_path_to(slam)})
 
 func _option_label(option: EnemyMeleeAttackOption, index: int) -> String:
 	if option.resource_path.is_empty():

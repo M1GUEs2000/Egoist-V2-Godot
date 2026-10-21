@@ -48,7 +48,7 @@ El panel se pliega con la flecha del titulo (▼ abierto, ▶ cerrado): cerrado 
 | Control | Que hace |
 |---|---|
 | Enemigo | Reinstancia el enemigo elegido frente al Player. |
-| Ataque | Lista los ataques de **esa instancia**: el combo de cada `MeleeAttack`, cada `EnemyMeleeAttackOption` de su `attack_options` (por nombre de archivo, sin `_option`) y cada `RangedAttack`. "Todos en orden" los corre uno tras otro. |
+| Ataque | Lista los ataques de **esa instancia**: el combo de cada `MeleeAttack`, cada `EnemyMeleeAttackOption` de su `attack_options` (por nombre de archivo, sin `_option`) cada `RangedAttack` y cada `SlamAttack`. "Todos en orden" los corre uno tras otro. |
 | Distancia | Distancia del enemigo al Player (1..16 m), en el eje X. |
 | Modo | **Una vez**, **Repetir** (hasta Detener) o **Libre (IA)**: el enemigo con su arbol de LimboAI, sin forzar nada. |
 | Dummy | **Quieto** o **Moviendose**: camina de costado ±`walk_extent` (2 m) con `Input.action_press`. |
@@ -74,7 +74,7 @@ Nada de esto toca `melee_attack.gd` ni `grounded_enemy.gd`: la arena reconfigura
 - **Combo**: `attack_options` vacio y rango del combo abierto (`0..9999`).
 - **Una opcion**: una **copia** de esa opcion (el `.tres` no se toca) con banda `0..9999` como unica
   opcion, y el peso del combo base en 0.
-- **Proyectil**: `min_attack_range` 0 y `attack_range` abierto.
+- **Proyectil y slam**: `min_attack_range` 0 y `attack_range` abierto.
 - Despues llama `try_attack(player)` igual que la IA (`GroundedEnemy._start_attack_node`), sin el
   windup del primer ataque reactivo.
 
