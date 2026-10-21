@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://fj7u7a5suvvt"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -24,19 +24,9 @@ scale = 3.2
 [sub_resource type="Resource" id="Resource_stun_dash"]
 script = ExtResource("4_stun")
 poise_damage = 100.0
-grounded = 0.8
-airborne = 0.9
+grounded = 1.5
+airborne = 1.5
 escape_fill = 1.5
-
-[sub_resource type="Resource" id="Resource_step_dash"]
-script = ExtResource("2_step")
-clip = SubResource("Resource_clip")
-advance_on_hit = true
-damage_scale = 1.5
-stun = SubResource("Resource_stun_dash")
-movement = null
-advances = false
-slash = SubResource("Resource_slash_dash")
 
 [sub_resource type="Resource" id="Resource_target_travel"]
 script = ExtResource("8_mover")
@@ -57,28 +47,14 @@ player_travel_at_window_end = true
 enemy_travel = SubResource("Resource_target_travel")
 enemy_travel_at = 2
 
-[sub_resource type="Resource" id="Resource_slash_lift"]
-script = ExtResource("5_slash")
-scene = ExtResource("9_slash_blanco")
-offset = Vector3(0, 0.5, 0)
-rotation_degrees = Vector3(0, 0, -75)
-scale = 2.4
-
-[sub_resource type="Resource" id="Resource_stun_lift"]
-script = ExtResource("4_stun")
-poise_damage = 100.0
-grounded = 0.8
-airborne = 0.9
-escape_fill = 1.5
-
-[sub_resource type="Resource" id="Resource_step_lift"]
+[sub_resource type="Resource" id="Resource_step_dash"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip")
-requires_previous_hit = true
-stun = SubResource("Resource_stun_lift")
+damage_scale = 1.5
+stun = SubResource("Resource_stun_dash")
 movement = SubResource("Resource_movement_lift")
 advances = false
-slash = SubResource("Resource_slash_lift")
+slash = SubResource("Resource_slash_dash")
 
 [sub_resource type="Resource" id="Resource_slash_air_a"]
 script = ExtResource("5_slash")
@@ -157,6 +133,6 @@ slash = SubResource("Resource_slash_finisher")
 
 [resource]
 script = ExtResource("3_sequence")
-steps = Array[ExtResource("2_step")]([SubResource("Resource_step_dash"), SubResource("Resource_step_lift"), SubResource("Resource_step_air_1"), SubResource("Resource_step_air_2"), SubResource("Resource_step_finisher")])
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_dash"), SubResource("Resource_step_air_1"), SubResource("Resource_step_air_2"), SubResource("Resource_step_finisher")])
 step_time = 0.3
 auto_chain = true
