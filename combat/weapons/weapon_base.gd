@@ -617,7 +617,7 @@ func _on_parried(hurtbox: Hurtbox) -> void:
 				tuning.parry_fov_rise / 100.0, tuning.parry_fov_fall / 100.0,
 				tuning.parry_aberration_rise / 100.0, tuning.parry_aberration_fall / 100.0,
 				tuning.parry_pulse_falloff, tuning.parry_fov_boost / 100.0,
-				tuning.parry_aberration_amount)
+				tuning.parry_aberration_amount, _parry_vfx_point(hurtbox))
 
 ## VFX del contacto del parry. Solo el parry melee lo dispara.
 ##

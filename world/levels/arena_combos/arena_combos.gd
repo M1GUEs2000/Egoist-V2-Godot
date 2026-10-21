@@ -50,6 +50,8 @@ var _hitbox_rescan_left := 0.0
 var _freed_key_events: Dictionary = {}
 ## FOV de la camara fija de la escena; el pulso de golpe (GameManager.punch_pulse) lo abre.
 var _base_fov := 75.0
+## Orientacion fija de la camara; el pulso con foco la gira un rato y vuelve a esta.
+var _base_basis := Basis.IDENTITY
 var _hits := 0
 var _damage := 0.0
 
@@ -69,6 +71,7 @@ func _ready() -> void:
 	_disable_player_input(_player)
 	_free_camera_keys()
 	_base_fov = $Camera3D.fov
+	_base_basis = $Camera3D.global_basis
 	_player.health.set_max(PLAYER_HEALTH)
 	_player.health.damaged.connect(_on_player_damaged)
 	_apply_hitbox_debug(_player)
@@ -85,8 +88,16 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_tick_camera_pan(delta)
-	# Sin CameraRig nadie le aplica el pulso de golpe (parry, sweet spot): se aplica aca igual.
-	$Camera3D.fov = _base_fov * GameManager.punch_pulse_fov_scale()
+	# Sin CameraRig nadie le aplica el pulso de golpe (parry, sweet spot): se aplica aca igual, el FOV
+	# y el giro hacia su foco. El punto de mira base esta sobre el eje de la camara, a 10 m.
+	var camera := $Camera3D as Camera3D
+	camera.fov = _base_fov * GameManager.punch_pulse_fov_scale()
+	var base_look := camera.global_position - _base_basis.z * 10.0
+	var look := GameManager.punch_pulse_look(base_look)
+	if look.is_equal_approx(base_look):
+		camera.global_basis = _base_basis
+	else:
+		camera.look_at(look, Vector3.UP)
 
 func _physics_process(delta: float) -> void:
 	# Con el arbol apagado nadie avanza el lunge ni encara entre golpes: lo hace el arbol en

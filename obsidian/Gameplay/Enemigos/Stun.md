@@ -202,7 +202,10 @@ chocar armas no hace nada. El barrido del dash cargado de la Espada sigue mirand
 Mazo 30, a 60 Hz; corte seco, sin `hitstop_curve`; 0 lo apaga). A la vez arranca el **pulso de
 golpe** del sweet spot (`GameManager.punch_pulse`) con knobs propios `parry_*`: el FOV se **cierra
 50 %** (zoom; `parry_fov_boost` = -50, negativo cierra y positivo abre) y vuelve, con aberración cromática (0.3), en `parry_pulse_duration`
-(0.9 s reales; subida/bajada 50/50 % el FOV, 20/80 % la aberración, `parry_pulse_falloff` 5). Lo pide
+(0.9 s reales; subida/bajada 50/50 % el FOV, 20/80 % la aberración, `parry_pulse_falloff` 5). Con la
+misma curva que el FOV la cámara **gira a centrar el punto del parry** (donde nace su VFX,
+`WeaponBase._parry_vfx_point`): en el pico queda en el centro exacto y después vuelve a su encuadre
+(foco de `GameManager.punch_pulse`, aplicado en `CameraRig._move_to`). Lo pide
 `WeaponBase._on_parried` junto con la cámara lenta del parry (`GameTuning`), el VFX del choque y el
 meter. El deflect de proyectil no tiene ni hitstop ni pulso.
 

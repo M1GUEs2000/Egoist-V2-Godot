@@ -33,6 +33,8 @@ var _pulse_aberration_fall := 0.0
 var _pulse_falloff := 1.0
 var _pulse_fov_boost := 0.0
 var _pulse_aberration := 0.0
+## Punto del mundo que la camara centra durante el pulso (INF = ninguno). Ver punch_pulse_look.
+var _pulse_focus := Vector3.INF
 
 var _world_freeze_id := 0
 var _world_freeze_exempts: Array[Node] = []
@@ -130,12 +132,15 @@ func slow_motion_weight() -> float:
 ## Pulso de golpe en tiempo real durante `duration` segundos. Tiene dos curvas con el mismo reloj,
 ## en fracciones (0..1) de la duracion: el FOV sube hasta su pico en `fov_rise` y vuelve a cero en
 ## los `fov_fall` siguientes (exponencial, `falloff`); la aberracion igual con las suyas. Lo leen la
-## camara (abre el FOV `fov_boost`, 0.2 = +20%) y PunchPulseFilter (aberracion `aberration`). Un
-## pedido a mitad de otro lo reinicia.
+## camara (abre el FOV `fov_boost`, 0.2 = +20%) y PunchPulseFilter (aberracion `aberration`). Con
+## `focus`, la camara ademas gira a centrar ese punto con la misma curva que el FOV (en el pico queda
+## en el centro exacto) y vuelve con ella. Un pedido a mitad de otro lo reinicia.
 func punch_pulse(duration: float, fov_rise: float, fov_fall: float, aberration_rise: float,
-		aberration_fall: float, falloff: float, fov_boost: float, aberration: float) -> void:
+		aberration_fall: float, falloff: float, fov_boost: float, aberration: float,
+		focus := Vector3.INF) -> void:
 	if duration <= 0.0:
 		return
+	_pulse_focus = focus
 	_pulse_started_at = World.real_now()
 	_pulse_duration = duration
 	_pulse_fov_rise = clampf(fov_rise, 0.0, 1.0)
@@ -149,6 +154,16 @@ func punch_pulse(duration: float, fov_rise: float, fov_fall: float, aberration_r
 ## Multiplicador del FOV que pide el pulso en este momento (1 = sin pulso).
 func punch_pulse_fov_scale() -> float:
 	return 1.0 + _pulse_fov_boost * _punch_pulse_weight(_pulse_fov_rise, _pulse_fov_fall)
+
+## A donde tiene que mirar una camara que normalmente mira `look_point`: hacia el foco del pulso,
+## con el peso de la curva del FOV. Sin foco o sin pulso devuelve `look_point` tal cual.
+func punch_pulse_look(look_point: Vector3) -> Vector3:
+	if is_inf(_pulse_focus.x):
+		return look_point
+	var weight := _punch_pulse_weight(_pulse_fov_rise, _pulse_fov_fall)
+	if weight <= 0.0:
+		return look_point
+	return look_point.lerp(_pulse_focus, weight)
 
 ## Aberracion cromatica que pide el pulso en este momento (0 = sin pulso).
 func punch_pulse_aberration() -> float:

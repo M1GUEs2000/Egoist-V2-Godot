@@ -668,6 +668,9 @@ func _move_to(desired: Vector3, look_at_point: Vector3, delta: float) -> void:
 	# El latigazo se SUMA acá y no antes: `_follow_position` es el estado que el lerp realimenta, y un
 	# corrimiento metido ahí lo absorbería el damping en vez de sacudir la cámara.
 	global_position = _follow_position + _whip_offset
+	# El pulso de golpe puede pedir centrar un punto (el parry): el giro se suma al final, sin tocar
+	# la posicion, asi entra y sale con su propia curva.
+	look_at_point = GameManager.punch_pulse_look(look_at_point)
 	if global_position.distance_squared_to(look_at_point) > 0.0001:
 		look_at(look_at_point, Vector3.UP)
 
