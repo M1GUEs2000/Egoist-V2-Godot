@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_deflect")
-speed_multiplier = 1.0
+speed_multiplier = 2.0
 damage_multiplier = 1.0
 lifetime = 5.0
 turn_rate = 120.0

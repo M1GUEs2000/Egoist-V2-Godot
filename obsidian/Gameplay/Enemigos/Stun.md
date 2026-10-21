@@ -237,7 +237,7 @@ enemigo que roce el proyectil lo deja pasar) y solo una vez por proyectil.
 
 | Knob | Default | Lectura |
 |---|---|---|
-| `speed_multiplier` | 1.0 | Velocidad del rebote respecto del tiro original. |
+| `speed_multiplier` | 2.0 | Velocidad del rebote respecto del tiro original: vuelve al doble. |
 | `damage_multiplier` | 1.0 | Daño del rebote. En 1.0 el parry es defensa pura; subirlo lo vuelve recompensa. |
 | `lifetime` | 5.0 | Segundos de vida que se le devuelven al rebotar (un tiro parriado tarde moriría antes de volver). |
 | `turn_rate` | 120.0 | Homing del rebote, en grados/s. Reemplaza al `turn_rate` del tiro. 0 = va recto adonde estaba el tirador. |
