@@ -17,6 +17,8 @@ const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 ## preload y no class_name: el analizador del editor no ve clases nuevas desde un autoload hasta
 ## recargar el proyecto.
 const PUNCH_PULSE_FILTER := preload("res://visual/punch_pulse_filter.gd")
+## Arena de prueba de ataques enemigos: F9 entra desde cualquier escena y vuelve a la main scene.
+const COMBO_ARENA_SCENE := "res://world/levels/arena_combos/arena_combos.tscn"
 
 var state := State.PLAYING
 var tuning: GameTuning = preload("res://data/game_tuning.tres")
@@ -53,6 +55,18 @@ func _ready() -> void:
 	add_child(SlowMotionFilter.new())
 	add_child(PUNCH_PULSE_FILTER.new())
 	state_changed.emit(state)
+
+## F9: alterna entre la arena de combos y la main scene (herramienta de depuracion).
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.keycode != KEY_F9:
+		return
+	var current := get_tree().current_scene
+	var in_arena := current != null and current.scene_file_path == COMBO_ARENA_SCENE
+	var target: String = ProjectSettings.get_setting("application/run/main_scene") if in_arena \
+			else COMBO_ARENA_SCENE
+	Engine.time_scale = 1.0
+	get_tree().change_scene_to_file(target)
 
 ## Maneja la camara lenta y el hitstop en tiempo REAL: la escala que ellos mismos ponen no puede
 ## frenar su reloj.

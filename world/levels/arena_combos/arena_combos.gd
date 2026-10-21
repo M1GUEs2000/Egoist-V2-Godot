@@ -1,0 +1,400 @@
+extends Node3D
+## Arena de prueba de ataques enemigos (ver boveda: Arena de Combos). El Player es el dummy: queda
+## sin control y con vida infinita, asi recibe los golpes con sus reacciones reales (stun, juggle,
+## push, jalon del agarre). El enemigo elegido aparece a la distancia del HUD mirandolo y ejecuta el
+## ataque elegido; al terminar, los dos vuelven a su punto (el enemigo se reinstancia, asi no arrastra
+## poise, stun ni cooldowns).
+##
+## Forzar un ataque no toca el codigo del enemigo: la arena reconfigura SU instancia (opciones del
+## MeleeAttack copiadas y sin banda de distancia, rango del RangedAttack abierto) y le apaga el arbol
+## de LimboAI. Se corre sola (F6) o con F9 desde el juego (GameManager).
+
+enum Mode { ONCE, REPEAT, FREE }
+enum AttackKind { COMBO, OPTION, RANGED }
+
+## Escenas de enemigo elegibles en el HUD.
+@export var enemy_scenes: Array[PackedScene] = []
+## Distancia inicial del enemigo al Player, en metros (centro a centro, en el plano).
+@export var default_distance := 4.0
+## Tope del slider de distancia, en metros.
+@export var max_distance := 16.0
+## Radio de la zona del Player: si sale de ella sin un ataque en curso, vuelve a su punto.
+@export var zone_radius := 3.0
+## Pausa tras cada ataque antes de resetear, para ver como quedo todo (segundos reales).
+@export var settle_time := 0.8
+## Espera tras aparecer el enemigo antes de atacar: deja que toque el piso (segundos).
+@export var spawn_settle_time := 0.3
+## Tope de espera de un ataque que no termina (segundos).
+@export var attack_timeout := 8.0
+## Con el dummy en movimiento: cuanto se aleja de su punto (de costado) antes de dar la vuelta.
+@export var walk_extent := 2.0
+
+const NO_LIMIT := 9999.0
+## Id del item "Todos en orden" del selector de ataque (OptionButton toma -1 como "autoasignar").
+const ALL_ATTACKS_ID := 1000
+const PLAYER_HEALTH := 100000.0
+const TIME_SCALES: Array[float] = [1.0, 0.5, 0.25]
+
+var _enemy: GroundedEnemy
+var _entries: Array[Dictionary] = []
+var _run_id := 0
+var _attack_running := false
+var _walk_sign := 1.0
+var _hits := 0
+var _damage := 0.0
+
+var _enemy_select: OptionButton
+var _attack_select: OptionButton
+var _mode_select: OptionButton
+var _dummy_select: OptionButton
+var _time_select: OptionButton
+var _distance_slider: HSlider
+var _distance_label: Label
+var _log: Label
+
+@onready var _player: Player = $Player
+@onready var _enemies: Node3D = $Enemies
+
+func _ready() -> void:
+	_disable_player_input(_player)
+	_player.health.set_max(PLAYER_HEALTH)
+	_player.health.damaged.connect(_on_player_damaged)
+	# El disco de la escena mide 3 m de radio: escalarlo al knob para que dibuje la zona real.
+	var zone_scale := zone_radius / 3.0
+	$PlayerSpawn/Zone.scale = Vector3(zone_scale, 1.0, zone_scale)
+	_build_hud()
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	_release_walk()
+
+func _physics_process(_delta: float) -> void:
+	_tick_dummy_walk()
+	# En modo libre no hay `_attack_running`: no resetear a mitad de un juggle o de un push.
+	var mid_combo := _attack_running or _player.is_stunned() or _player.is_airborne()
+	if _player_fell() or (not mid_combo and _player_left_zone()):
+		_player.return_to_spawn()
+
+# ---- Ejecucion ----
+
+func _start() -> void:
+	_run_id += 1
+	var run_id := _run_id
+	var mode: int = _mode_select.get_selected_id()
+	if mode == Mode.FREE:
+		_log_line("Libre: el enemigo usa su IA.")
+		_respawn_enemy(true)
+		return
+	var picked := _picked_entries()
+	if picked.is_empty():
+		_log_line("Este enemigo no tiene ataques.")
+		return
+	while run_id == _run_id:
+		for entry in picked:
+			if run_id != _run_id:
+				return
+			await _run_entry(entry, run_id)
+		if mode != Mode.REPEAT:
+			break
+	if run_id == _run_id:
+		_log_line("Listo.")
+
+func _stop() -> void:
+	_run_id += 1
+	_attack_running = false
+	_player.return_to_spawn()
+	_respawn_enemy(false)
+	_log_line("Detenido.")
+
+func _run_entry(entry: Dictionary, run_id: int) -> void:
+	_respawn_enemy(false)
+	_player.return_to_spawn()
+	await get_tree().create_timer(spawn_settle_time).timeout
+	if run_id != _run_id or not is_instance_valid(_enemy):
+		return
+	var attack: Node = _force_entry(entry)
+	_hits = 0
+	_damage = 0.0
+	if attack == null or not attack.call("try_attack", _player):
+		_log_line("%s: no pudo arrancar (¿enemigo en el aire o inactivo?)" % entry.label)
+		return
+	_attack_running = true
+	var started_at := World.real_now()
+	await get_tree().physics_frame
+	while run_id == _run_id and World.real_now() - started_at < attack_timeout:
+		if not _is_busy(attack):
+			break
+		await get_tree().physics_frame
+	_attack_running = false
+	if run_id != _run_id:
+		return
+	_log_line("%s: %d golpes, %.0f de dano" % [entry.label, _hits, _damage])
+	await get_tree().create_timer(settle_time, true, false, true).timeout
+
+## El ataque sigue mientras el arma ataca o mientras alguno de los dos sigue en el aire o stuneado:
+## el reset espera a que el combo (y su caida) termine.
+func _is_busy(attack: Node) -> bool:
+	if not is_instance_valid(_enemy) or not is_instance_valid(attack):
+		return false
+	if attack.get("is_attacking") == true:
+		return true
+	return _enemy.is_airborne() or _player.is_airborne() or _player.is_stunned()
+
+## Deja a la instancia viva con UN solo ataque posible y sin banda de distancia. Devuelve el nodo
+## de ataque al que hay que pedirle `try_attack`.
+func _force_entry(entry: Dictionary) -> Node:
+	var attack := _enemy.get_node_or_null(entry.path)
+	if attack == null:
+		return null
+	match entry.kind:
+		AttackKind.COMBO:
+			var melee := attack as MeleeAttack
+			var none: Array[EnemyMeleeAttackOption] = []
+			melee.attack_options = none
+			melee.selection_weight = 1.0
+			melee.min_attack_range = 0.0
+			melee.attack_range = NO_LIMIT
+		AttackKind.OPTION:
+			var melee := attack as MeleeAttack
+			var option := (melee.attack_options[entry.option_index] as EnemyMeleeAttackOption) \
+					.duplicate() as EnemyMeleeAttackOption
+			option.min_distance = 0.0
+			option.max_distance = NO_LIMIT
+			option.selection_weight = 1.0
+			var only: Array[EnemyMeleeAttackOption] = [option]
+			melee.attack_options = only
+			melee.selection_weight = 0.0
+		AttackKind.RANGED:
+			var ranged := attack as RangedAttack
+			ranged.min_attack_range = 0.0
+			ranged.attack_range = NO_LIMIT
+	return attack
+
+# ---- Enemigo ----
+
+## Reinstancia el enemigo elegido a la distancia del slider, mirando al Player. Sin IA salvo en modo
+## libre: el arbol de LimboAI se arma en su _ready y aca se le baja la bandera para que no corra.
+func _respawn_enemy(with_ai: bool) -> void:
+	if is_instance_valid(_enemy):
+		# Renombrado y liberado sin sacarlo del arbol: un ataque en curso espera physics_frame y
+		# con get_tree() en null revienta (mismo motivo que EnemyRespawn).
+		_enemy.name = String(_enemy.name) + "_old"
+		_enemy.queue_free()
+	_enemy = null
+	var index := _enemy_select.get_selected_id() if _enemy_select != null else 0
+	if index < 0 or index >= enemy_scenes.size() or enemy_scenes[index] == null:
+		return
+	_enemy = enemy_scenes[index].instantiate() as GroundedEnemy
+	if _enemy == null:
+		_log_line("La escena elegida no es un GroundedEnemy.")
+		return
+	_enemies.add_child(_enemy)
+	var origin := _player_spawn()
+	_enemy.global_position = origin + Vector3.RIGHT * _distance_slider.value
+	_enemy.look_at(Vector3(origin.x, _enemy.global_position.y, origin.z), Vector3.UP)
+	if not with_ai:
+		_enemy.set("_limbo_ready", false)
+
+func _list_attacks() -> void:
+	_entries.clear()
+	if _enemy == null:
+		return
+	for child in _enemy.get_children():
+		var melee := child as MeleeAttack
+		if melee != null:
+			if melee.combo_sequence != null:
+				_entries.append({label = "Combo (%s)" % melee.name, kind = AttackKind.COMBO,
+						path = _enemy.get_path_to(melee)})
+			for i in melee.attack_options.size():
+				var option := melee.attack_options[i]
+				if option == null or option.sequence == null:
+					continue
+				_entries.append({label = _option_label(option, i), kind = AttackKind.OPTION,
+						path = _enemy.get_path_to(melee), option_index = i})
+		var ranged := child as RangedAttack
+		if ranged != null:
+			_entries.append({label = "%s (proyectil)" % ranged.name, kind = AttackKind.RANGED,
+					path = _enemy.get_path_to(ranged)})
+
+func _option_label(option: EnemyMeleeAttackOption, index: int) -> String:
+	if option.resource_path.is_empty():
+		return "Opcion %d" % (index + 1)
+	return option.resource_path.get_file().get_basename().trim_suffix("_option")
+
+func _picked_entries() -> Array[Dictionary]:
+	var id := _attack_select.get_selected_id()
+	if id == ALL_ATTACKS_ID:
+		return _entries.duplicate()
+	var out: Array[Dictionary] = []
+	if id >= 0 and id < _entries.size():
+		out.append(_entries[id])
+	return out
+
+# ---- Player (dummy) ----
+
+## Sin control: ni ataques, ni salto, ni dodge, ni los botones de debug. La locomocion lee el stick
+## por polling, asi que el modo "moviendose" la maneja con Input.action_press.
+func _disable_player_input(node: Node) -> void:
+	node.set_process_input(false)
+	node.set_process_unhandled_input(false)
+	node.set_process_unhandled_key_input(false)
+	for child in node.get_children():
+		_disable_player_input(child)
+
+func _player_spawn() -> Vector3:
+	return $PlayerSpawn.global_position
+
+func _player_left_zone() -> bool:
+	var offset := _player.global_position - _player_spawn()
+	offset.y = 0.0
+	return offset.length() > zone_radius
+
+func _player_fell() -> bool:
+	return _player.global_position.y < _player_spawn().y - 5.0
+
+func _tick_dummy_walk() -> void:
+	if _dummy_select == null or _dummy_select.get_selected_id() == 0:
+		_release_walk()
+		return
+	var side := (_player.global_position - _player_spawn()).z
+	if side > walk_extent:
+		_walk_sign = -1.0
+	elif side < -walk_extent:
+		_walk_sign = 1.0
+	# La camara mira hacia -Z: "abajo" en pantalla es +Z.
+	if _walk_sign > 0.0:
+		Input.action_release("move_up")
+		Input.action_press("move_down")
+	else:
+		Input.action_release("move_down")
+		Input.action_press("move_up")
+
+func _release_walk() -> void:
+	Input.action_release("move_up")
+	Input.action_release("move_down")
+
+func _on_player_damaged(amount: float) -> void:
+	_hits += 1
+	_damage += amount
+
+# ---- HUD ----
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(16, 16)
+	panel.custom_minimum_size = Vector2(320, 0)
+	layer.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	margin.add_child(box)
+
+	var title := Label.new()
+	title.text = "Arena de combos (F9 vuelve al juego)"
+	box.add_child(title)
+
+	_enemy_select = _add_select(box, "Enemigo")
+	for i in enemy_scenes.size():
+		var scene := enemy_scenes[i]
+		var label := scene.resource_path.get_file().get_basename() if scene != null else "-"
+		_enemy_select.add_item(label, i)
+	_enemy_select.item_selected.connect(_on_enemy_changed.unbind(1))
+
+	_attack_select = _add_select(box, "Ataque")
+
+	_distance_label = Label.new()
+	box.add_child(_distance_label)
+	_distance_slider = HSlider.new()
+	_distance_slider.min_value = 1.0
+	_distance_slider.max_value = max_distance
+	_distance_slider.step = 0.5
+	_distance_slider.value = default_distance
+	_distance_slider.value_changed.connect(_on_distance_changed)
+	box.add_child(_distance_slider)
+	_update_distance_label()
+
+	_mode_select = _add_select(box, "Modo")
+	_mode_select.add_item("Una vez", Mode.ONCE)
+	_mode_select.add_item("Repetir", Mode.REPEAT)
+	_mode_select.add_item("Libre (IA)", Mode.FREE)
+
+	_dummy_select = _add_select(box, "Dummy")
+	_dummy_select.add_item("Quieto", 0)
+	_dummy_select.add_item("Moviendose", 1)
+
+	_time_select = _add_select(box, "Tiempo")
+	for i in TIME_SCALES.size():
+		_time_select.add_item("x%s" % TIME_SCALES[i], i)
+	_time_select.item_selected.connect(_on_time_changed)
+
+	var buttons := HBoxContainer.new()
+	box.add_child(buttons)
+	var run := Button.new()
+	run.text = "Ejecutar"
+	run.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	run.pressed.connect(_start)
+	buttons.add_child(run)
+	var stop := Button.new()
+	stop.text = "Detener"
+	stop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stop.pressed.connect(_stop)
+	buttons.add_child(stop)
+
+	_log = Label.new()
+	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_log.custom_minimum_size = Vector2(300, 120)
+	box.add_child(_log)
+
+	# El enemigo se lista recien instanciado: sus ataques salen de la instancia, no de la escena.
+	_respawn_enemy(false)
+	_refresh_attack_list()
+
+func _add_select(box: VBoxContainer, label_text: String) -> OptionButton:
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size = Vector2(80, 0)
+	row.add_child(label)
+	var select := OptionButton.new()
+	select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(select)
+	return select
+
+func _refresh_attack_list() -> void:
+	_list_attacks()
+	_attack_select.clear()
+	_attack_select.add_item("Todos en orden", ALL_ATTACKS_ID)
+	for i in _entries.size():
+		_attack_select.add_item(_entries[i].label, i)
+
+func _on_enemy_changed() -> void:
+	_run_id += 1
+	_attack_running = false
+	_respawn_enemy(false)
+	_refresh_attack_list()
+
+func _on_distance_changed(_value: float) -> void:
+	_update_distance_label()
+	if not _attack_running and is_instance_valid(_enemy):
+		var origin := _player_spawn()
+		_enemy.global_position = origin + Vector3.RIGHT * _distance_slider.value
+		_enemy.look_at(Vector3(origin.x, _enemy.global_position.y, origin.z), Vector3.UP)
+
+func _update_distance_label() -> void:
+	_distance_label.text = "Distancia al dummy: %.1f m" % _distance_slider.value
+
+func _on_time_changed(index: int) -> void:
+	Engine.time_scale = TIME_SCALES[index]
+
+func _log_line(text: String) -> void:
+	var lines := _log.text.split("\n", false)
+	lines.append(text)
+	while lines.size() > 8:
+		lines.remove_at(0)
+	_log.text = "\n".join(lines)

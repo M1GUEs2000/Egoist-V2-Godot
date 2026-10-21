@@ -1,0 +1,80 @@
+---
+title: Arena de Combos
+tags:
+  - egoist
+  - enemigo
+  - herramienta
+  - sistema
+status: active
+system_status: E2
+hito: H1
+---
+
+# Arena de Combos
+
+Escena de depuracion para ver un ataque enemigo concreto, a una distancia concreta, las veces que
+haga falta. Existe porque con la IA normal un especial sale solo si el sorteo lo elige y si el
+Player esta en su banda, y eso no se puede repetir igual dos veces.
+
+| Cosa | Valor |
+|---|---|
+| Escena | `world/levels/arena_combos/arena_combos.tscn` (+ `arena_combos.gd`) |
+| Entrar | Correr esa escena directo (excepcion explicita de Tutupa a "el juego se corre entero"), o **F9** desde cualquier escena del juego. F9 adentro vuelve a la main scene. F9 vive en `GameManager._unhandled_key_input`. |
+| Enemigos | `enemy_scenes` del nodo raiz: capsula veloz, intermedia, fuerte, esfera y el `grounded_enemy` comun |
+
+## El dummy es el Player
+
+El dummy es el **Player de verdad**, no un muñeco: los ataques fuertes (stun, juggle del lanzador,
+push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiria daño.
+
+- **Sin control**: la arena le apaga `_input`/`_unhandled_input` a todo el arbol del Player (ni
+  ataques, ni salto, ni dodge, ni los botones de debug). La locomocion lee el stick por polling, asi
+  que WASD todavia lo mueve.
+- **Vida infinita** (`Health.set_max(100000)`).
+- **Zona**: un disco celeste de `zone_radius` (3 m) alrededor de su punto. Si sale de la zona sin un
+  ataque en curso (y sin estar stuneado ni en el aire), vuelve a su punto con `return_to_spawn`. Si
+  cae 5 m bajo su punto, vuelve siempre.
+- **Camara fija**: no hay `CameraRig`; una `Camera3D` de costado ve al Player y hasta 16 m de
+  distancia.
+
+## HUD
+
+| Control | Que hace |
+|---|---|
+| Enemigo | Reinstancia el enemigo elegido frente al Player. |
+| Ataque | Lista los ataques de **esa instancia**: el combo de cada `MeleeAttack`, cada `EnemyMeleeAttackOption` de su `attack_options` (por nombre de archivo, sin `_option`) y cada `RangedAttack`. "Todos en orden" los corre uno tras otro. |
+| Distancia | Distancia del enemigo al Player (1..16 m), en el eje X. |
+| Modo | **Una vez**, **Repetir** (hasta Detener) o **Libre (IA)**: el enemigo con su arbol de LimboAI, sin forzar nada. |
+| Dummy | **Quieto** o **Moviendose**: camina de costado ±`walk_extent` (2 m) con `Input.action_press`. |
+| Tiempo | x1 / x0.5 / x0.25 (`Engine.time_scale`). |
+| Log | Por ataque: cuantos golpes le entraron al Player y cuanto daño. |
+
+**Reset**: antes de cada ataque el enemigo se **reinstancia** (no arrastra poise, stun, cooldown ni
+la reserva degradada) y el Player vuelve a su punto. El ataque termina cuando el arma deja de atacar
+y ninguno de los dos esta en el aire ni el Player stuneado (tope `attack_timeout`, 8 s); despues
+espera `settle_time` (0.8 s reales) para que se vea como quedo todo.
+
+## Como fuerza un ataque sin tocar al enemigo
+
+Nada de esto toca `melee_attack.gd` ni `grounded_enemy.gd`: la arena reconfigura la **instancia**.
+
+- **Sin IA**: tras `add_child`, `_limbo_ready = false` (el arbol se arma en `_ready`; sin esa bandera
+  `_tick_limbo` no corre). El resto del `_physics_process` sigue: percepcion, gravedad, stun.
+- **Combo**: `attack_options` vacio y rango del combo abierto (`0..9999`).
+- **Una opcion**: una **copia** de esa opcion (el `.tres` no se toca) con banda `0..9999` como unica
+  opcion, y el peso del combo base en 0.
+- **Proyectil**: `min_attack_range` 0 y `attack_range` abierto.
+- Despues llama `try_attack(player)` igual que la IA (`GroundedEnemy._start_attack_node`), sin el
+  windup del primer ataque reactivo.
+
+> [!warning] Lo que la arena NO prueba
+> La eleccion por distancia, los pesos, la cadencia y el giro entre golpes (`face_target_committed`
+> lo hace el arbol, que esta apagado): el enemigo ataca hacia donde miraba al aparecer, que es el
+> Player. Para eso esta el modo Libre.
+
+## Relacionado
+
+- [[Capsulas]]
+- [[Esfera]]
+- [[Ataques Enemigos]]
+- [[IA]]

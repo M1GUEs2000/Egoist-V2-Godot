@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/levels/arena_combos/arena_combos.gd" id="1_arena"]
+[ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_veloz.tscn" id="3_veloz"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="4_intermedia"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="5_fuerte"]
+[ext_resource type="PackedScene" path="res://enemies/esfera/esfera_enemy.tscn" id="6_esfera"]
+[ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="7_grounded"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
+
+[sub_resource type="Sky" id="Sky_arena"]
+sky_material = SubResource("Sky_mat")
+
+[sub_resource type="Environment" id="Env_arena"]
+background_mode = 2
+sky = SubResource("Sky_arena")
+ambient_light_source = 3
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(80, 1, 40)
+
+[sub_resource type="BoxMesh" id="Mesh_floor"]
+size = Vector3(80, 1, 40)
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.42, 0.44, 0.47, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_zone"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 0.02
+
+[sub_resource type="StandardMaterial3D" id="Mat_zone"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.3, 0.8, 1, 0.25)
+
+[node name="ArenaCombos" type="Node3D"]
+script = ExtResource("1_arena")
+enemy_scenes = Array[PackedScene]([ExtResource("3_veloz"), ExtResource("4_intermedia"), ExtResource("5_fuerte"), ExtResource("6_esfera"), ExtResource("7_grounded")])
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_arena")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("Shape_floor")
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("Mesh_floor")
+surface_material_override/0 = SubResource("Mat_floor")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 6, 7, 20)
+current = true
+fov = 60.0
+far = 300.0
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+
+[node name="Zone" type="MeshInstance3D" parent="PlayerSpawn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("Mesh_zone")
+surface_material_override/0 = SubResource("Mat_zone")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+collision_layer = 2
+collision_mask = 5
+slide_on_ceiling = false
+
+[node name="Enemies" type="Node3D" parent="."]
