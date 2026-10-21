@@ -40,8 +40,9 @@ static func respawn_all() -> void:
 		var parent := slot.parent.get_ref() as Node
 		var old := slot.instance.get_ref() as Node
 		if is_instance_valid(old) and old.get_parent() == parent:
-			# Sacarlo antes de liberarlo deja el nombre libre para la copia nueva.
-			parent.remove_child(old)
+			# Queda en el árbol hasta liberarse: sacarlo con remove_child deja sus corutinas de
+			# ataque esperando physics_frame con get_tree() en null. Renombrarlo libera el nombre.
+			old.name = String(old.name) + "_respawned"
 			old.queue_free()
 		var packed := load(slot.scene_path) as PackedScene
 		if packed == null:
