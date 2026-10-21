@@ -6,7 +6,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -90,8 +90,9 @@ Son cuatro ataques independientes, cada uno con su banda (ver [[Esfera]] para el
   empujon a **45°** (`capsula_fuerte_uppercut_sequence.tres`). Comparte banda y peso con el pusher.
 - **Slam** (`SlamAttack`, 6..11 m, aro azul, carga 0.9 s): sube en diagonal hacia el Player a
   **45°** hasta quedar **5 m** arriba (18 m/s), espera 0.2 s y cae en linea recta sobre donde esta
-  el Player en ese instante (28 m/s, corta al tocar piso o pared). Al aterrizar pega una vez a quien
-  este a menos de 2.5 m: 15 de daño, stun 0.8 s. Si lo stunean en el aire, el ataque se corta.
+  el Player en ese instante (28 m/s, corta al tocar piso o pared). Desde que despega hasta que
+  aterriza es **intangible para el Player** (lo atraviesa, no lo choca). Al aterrizar pega una vez a
+  quien este a menos de 2.5 m: 15 de daño, stun 0.8 s. Si lo stunean en el aire, el ataque se corta.
   Knobs en `slam_attack.gd` (grupos Subida, Caida, Impacto); el stun es un subrecurso de la escena.
 
 ## Reusa sin tocar

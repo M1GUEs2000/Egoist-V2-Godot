@@ -3,7 +3,8 @@ class_name SlamAttack extends Node3D
 ## donde esta al llegar arriba. Al tocar el piso pega una vez a quien este dentro de `impact_radius`.
 ## Mismo contrato duck-typed que MeleeAttack/RangedAttack (GroundedEnemy lo junta igual) y mismo
 ## telegraph (`charge_started`/`charge_ended`). Los dos tramos son el Mover del cuerpo; la IA cuenta
-## esto como ataque melee.
+## esto como ataque melee. Desde que despega hasta que aterriza el cuerpo es intangible para el
+## objetivo (excepcion de colision en los dos cuerpos): lo atraviesa en vez de chocarlo.
 
 signal charge_started(duration: float, color: Color)
 signal charge_ended
@@ -51,6 +52,8 @@ var _owner: EnemyBase
 var _target: Node3D
 var _last_attack := -999.0
 var _routine_id := 0
+## Cuerpo con el que se puso la excepcion de colision del salto (null = ninguno).
+var _passing_through: PhysicsBody3D
 
 func setup(body: EnemyBase) -> void:
 	_owner = body
@@ -105,6 +108,7 @@ func _slam_routine(total_windup: float) -> void:
 		elapsed += get_physics_process_delta_time()
 	if total_windup > 0.0:
 		charge_ended.emit()
+	_pass_through_target(true)
 	var risen: bool = await _travel(id, _rise_settings())
 	if not risen:
 		return
@@ -117,8 +121,13 @@ func _slam_routine(total_windup: float) -> void:
 	var landed: bool = await _travel(id, _fall_settings())
 	if not landed:
 		return
-	if _owner.is_on_floor():
-		_impact()
+	# La caida puede cortarse antes del piso (pared, tope): el golpe sale recien al aterrizar.
+	var land_deadline := World.now() + 2.0
+	while _owner.is_airborne() and World.now() < land_deadline:
+		await get_tree().physics_frame
+		if not _continues(id):
+			return
+	_impact()
 	_end(id)
 
 ## Corre un tramo con el Mover del cuerpo y espera a que termine. False si lo cortan (stun, muerte).
@@ -192,8 +201,22 @@ func _continues(id: int) -> bool:
 func _end(id: int) -> void:
 	if id != _routine_id:
 		return
+	_pass_through_target(false)
 	is_attacking = false
 	_last_attack = World.now()
+
+## La excepcion va en los DOS cuerpos: el move_and_slide de cada uno solo mira las suyas.
+func _pass_through_target(on: bool) -> void:
+	if on:
+		_passing_through = _target as PhysicsBody3D
+		if _passing_through != null:
+			_owner.add_collision_exception_with(_passing_through)
+			_passing_through.add_collision_exception_with(_owner)
+		return
+	if _passing_through != null and is_instance_valid(_passing_through):
+		_owner.remove_collision_exception_with(_passing_through)
+		_passing_through.remove_collision_exception_with(_owner)
+	_passing_through = null
 
 func _face_target() -> void:
 	var flat := _flat_to_target()
