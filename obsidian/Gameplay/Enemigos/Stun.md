@@ -187,7 +187,7 @@ Un enemigo puede sobreescribir el `.tres` compartido con su propio `@export var 
 apaga). Lo pide `WeaponBase._on_parried` junto con la cámara lenta del parry (`GameTuning`), el VFX
 del choque y el meter. El deflect de proyectil no lo tiene.
 
-Para probarlo sin parriar a mano: **Modo parries** de la [[Escena Prueba Enemigos]].
+Para practicarlo contra un ataque elegido: boton **Parry** de la [[Escena Prueba Enemigos]].
 
 ### Parry de proyectil: es un deflect, no el cian
 

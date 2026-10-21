@@ -45,7 +45,6 @@ var _run_id := 0
 var _attack_running := false
 var _walk_sign := 1.0
 var _show_hitboxes := false
-var _parry_mode := false
 var _hitbox_rescan_left := 0.0
 ## Eventos de A/D sacados de move_left/move_right mientras la arena vive (se devuelven al salir).
 var _freed_key_events: Dictionary = {}
@@ -70,6 +69,7 @@ func _ready() -> void:
 	_player.health.set_max(PLAYER_HEALTH)
 	_player.health.damaged.connect(_on_player_damaged)
 	_apply_hitbox_debug(_player)
+	_connect_parry_log()
 	# El disco de la escena mide 3 m de radio: escalarlo al knob para que dibuje la zona real.
 	var zone_scale := zone_radius / 3.0
 	$PlayerSpawn/Zone.scale = Vector3(zone_scale, 1.0, zone_scale)
@@ -218,10 +218,6 @@ func _respawn_enemy(with_ai: bool) -> void:
 	if not with_ai:
 		_enemy.set("_limbo_ready", false)
 	_apply_hitbox_debug(_enemy)
-	for child in _enemy.get_children():
-		var melee := child as MeleeAttack
-		if melee != null:
-			melee.parry_window_changed.connect(_on_parry_window_changed)
 
 func _list_attacks() -> void:
 	_entries.clear()
@@ -413,27 +409,34 @@ func _tick_hitbox_rescan(delta: float) -> void:
 	_hitbox_rescan_left = HITBOX_RESCAN
 	_apply_hitbox_debug(get_tree().current_scene if get_tree().current_scene != null else self)
 
-# ---- Modo parries ----
+# ---- Boton parry ----
 
-func _on_parry_window_changed(open: bool) -> void:
-	if open and _parry_mode:
-		_auto_parry.call_deferred()
+## El Player no tiene input en la arena, salvo el ataque X: el boton del HUD y el propio `attack_x`
+## (clic izquierdo fuera del HUD, X del joypad) le pasan a `PlayerCombat` el tap de siempre, con el
+## Player encarado al enemigo. Es un golpe de verdad: parrea solo si conecta dentro de la ventana
+## del golpe enemigo, y entonces sale todo lo del parry (hitstop, camara lenta, VFX, meter).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("attack_x") or event.is_action_released("attack_x"):
+		_send_attack_x(event.is_pressed())
+		get_viewport().set_input_as_handled()
 
-## Parry automatico en cuanto el enemigo abre su ventana (cada golpe melee). Es el mismo camino que
-## el golpe del Player en ventana (`Hitbox` -> `try_parry` -> `resolve_parry`), sin la hoja: si el
-## enemigo lo acepta se emite `parried` desde la hoja del arma activa, que es lo que dispara el
-## hitstop, la camara lenta, el VFX y el meter del parry (`WeaponBase._on_parried`).
-func _auto_parry() -> void:
-	if not _parry_mode or not is_instance_valid(_enemy) or _enemy.hurtbox == null:
-		return
-	var weapon := _player.combat.active_weapon()
-	var blade := weapon.get("_blade_hitbox") as Hitbox if weapon != null else null
-	if blade == null:
-		return
-	var direction := (_enemy.hurtbox.global_position - _player.global_position).normalized()
-	if _enemy.try_parry(_player, direction):
-		blade.parried.emit(_enemy.hurtbox)
-		_log_line("Parry")
+func _send_attack_x(pressed: bool) -> void:
+	if pressed and is_instance_valid(_enemy):
+		_player.locomotion.set_facing(_enemy.global_position - _player.global_position)
+	var event := InputEventAction.new()
+	event.action = &"attack_x"
+	event.pressed = pressed
+	_player.combat._input(event)
+
+func _press_parry_button() -> void:
+	_send_attack_x(true)
+	_send_attack_x(false)
+
+func _connect_parry_log() -> void:
+	for weapon in _player.combat.available_weapons():
+		for hitbox: Hitbox in weapon.call("_active_hitboxes"):
+			if hitbox != null:
+				hitbox.parried.connect(func(_hurtbox: Hurtbox) -> void: _log_line("Parry"))
 
 func _on_player_damaged(amount: float) -> void:
 	_hits += 1
@@ -510,10 +513,10 @@ func _build_hud() -> void:
 	hitboxes.toggled.connect(_on_hitboxes_toggled)
 	box.add_child(hitboxes)
 
-	var parries := CheckBox.new()
-	parries.text = "Modo parries (cada golpe melee se parrea solo)"
-	parries.toggled.connect(func(on: bool) -> void: _parry_mode = on)
-	box.add_child(parries)
+	var parry := Button.new()
+	parry.text = "Parry: atacar ya (o clic izquierdo fuera del HUD / X del joypad)"
+	parry.pressed.connect(_press_parry_button)
+	box.add_child(parry)
 
 	# Edita el PlayerTuning cargado (solo en esta corrida): para que quede, se copia al .tres.
 	var hitstop_row := HBoxContainer.new()

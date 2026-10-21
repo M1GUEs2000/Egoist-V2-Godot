@@ -30,7 +30,7 @@ El dummy es el **Player de verdad**, no un muñeco: los ataques fuertes (stun, j
 push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiria daño.
 
 - **Sin control**: la arena le apaga `_input`/`_unhandled_input` a todo el arbol del Player (ni
-  ataques, ni salto, ni dodge, ni los botones de debug). La locomocion lee el stick por polling, asi
+  ataques salvo el de Parry, ni salto, ni dodge, ni los botones de debug). La locomocion lee el stick por polling, asi
   que W/S y el stick todavia lo mueven (A/D son de la camara).
 - **Vida infinita** (`Health.set_max(100000)`).
 - **Zona**: un disco celeste de `zone_radius` (3 m) alrededor de su punto. Si sale de la zona sin un
@@ -54,7 +54,7 @@ El panel se pliega con la flecha del titulo (▼ abierto, ▶ cerrado): cerrado 
 | Dummy | **Quieto** o **Moviendose**: camina de costado ±`walk_extent` (2 m) con `Input.action_press`. |
 | Tiempo | x1 / x0.5 / x0.25 (`Engine.time_scale`). |
 | Ver hitboxes | Apagado por defecto. Muestra **todas** las areas de la escena con un mesh translucido de su shape: cada `Hitbox` (golpes del enemigo y armas del Player) en naranja, siempre; encima, su gizmo propio en rojo mientras el golpe esta activo (`set_debug_enabled`); cada `Projectile` en rojo y cada `Hurtbox` en verde. Mientras esta prendido repasa la escena cada 0.2 s para tomar lo que nace en runtime (proyectiles). |
-| Modo parries | Apagado por defecto. Cada vez que un `MeleeAttack` del enemigo abre su ventana de parry, la escena parrea sola: llama `try_parry` del enemigo con el Player (el mismo gancho que usa `Hitbox`) y, si lo acepta, emite `parried` desde la hoja del arma activa del Player. Sale todo lo del parry real: stun y estado cian, hitstop (`hitstop_parry_frames`), cámara lenta, VFX y meter. Solo el melee tiene ventana: proyectiles, slam y el hold del agarre no se parrean. |
+| Parry | Boton que hace atacar al Player (el tap de X de siempre, encarado al enemigo); tambien vale `attack_x` fuera del HUD (clic izquierdo, X del joypad). Es un golpe de verdad: parrea solo si conecta dentro de la ventana del golpe enemigo, y el timing lo pone quien aprieta. Un parry sale con todo lo del parry real (stun y cian, hitstop `hitstop_parry_frames`, camara lenta, VFX, meter) y queda en el log. Solo el melee tiene ventana: proyectiles, slam y el hold del agarre no se parrean. |
 | Hitstop del parry | Frames de hitstop del parry (0..60). Escribe `hitstop_parry_frames` del `PlayerTuning` cargado: vale para toda la corrida pero no se guarda; el valor fijo vive en `data/player_tuning.tres`. |
 | Log | Por ataque: cuantos golpes le entraron al Player y cuanto daño. |
 
