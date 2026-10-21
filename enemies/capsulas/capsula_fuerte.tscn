@@ -32,8 +32,9 @@ albedo_color = Color(0.9, 0.3, 0.25, 1)
 radius = 0.9
 height = 2.1
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_blade"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_blade"]
 radius = 0.7
+height = 4.9
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_capsula"]
 
@@ -120,7 +121,8 @@ hand_height = 0.9
 script = ExtResource("10_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeleeAttack/Hand/Pivot/BladeHitbox"]
-shape = SubResource("SphereShape3D_blade")
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1.75)
+shape = SubResource("CapsuleShape3D_blade")
 
 [node name="ChargeTelegraph" type="Node3D" parent="."]
 script = ExtResource("13_telegraph")

@@ -30,6 +30,12 @@ movimiento por `chase_speed`/`strafe_speed`/`backpedal_speed` de `GroundLocomoti
 | Intermedio | `enemies/capsulas/capsula_intermedia.tscn` | 0.4 (= Player) | 80 % (`capsula_intermedia_combo_sequence.tres`, 0.275 s) | 100 % (9 / 9 / 8) | Dash normal (el "ataque fuerte" amarillo de la esfera) |
 | Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 90 % (8.1 / 8.1 / 7.2) | Proyectil que agarra (`GrabAttack`) y pusher |
 
+**Alcance del golpe**: la hoja (`MeleeAttack/Hand/Pivot/BladeHitbox`) mide 1.4 m de largo en el eje
+radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.7, como la esfera). En la intermedia
+(x2, 2.8 m) y la fuerte (x3.5, 4.9 m) es una capsula de radio 0.7 acostada en ese eje, con el borde
+interior en el mismo lugar y estirada hacia afuera. Vale para todos los golpes melee de la capsula:
+combo y especiales.
+
 Color de cuerpo para distinguirlos en greybox: veloz celeste, intermedio amarillo, fuerte rojo.
 El resto (IA veloz, esquive, percepcion, poise, vida) es el de la esfera.
 
