@@ -54,9 +54,11 @@ func set_debug_enabled(enabled: bool) -> void:
 
 ## Expone esta hoja como blanco de parry mientras su ventana esta abierta: una hoja que parrea y la
 ## toca parrea a su dueño (ver _on_blade_clash). Lo maneja MeleeAttack con su ventana.
+## Diferido: la ventana se cierra tambien desde señales de fisica (un golpe que stunea al dueño en
+## pleno ataque), donde el motor no deja cambiar `monitorable` en el acto.
 func set_parryable(open: bool) -> void:
-	collision_layer = World.LAYER_PARRY if open else 0
-	monitorable = open
+	set_deferred(&"collision_layer", World.LAYER_PARRY if open else 0)
+	set_deferred(&"monitorable", open)
 
 ## Este swing ya le entro a `hurtbox` (o lo parrio): el dedup del swing lo tiene anotado.
 func has_hit(hurtbox: Hurtbox) -> bool:
