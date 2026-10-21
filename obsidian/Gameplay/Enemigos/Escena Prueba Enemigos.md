@@ -49,7 +49,7 @@ push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiri
 | Modo | **Una vez**, **Repetir** (hasta Detener) o **Libre (IA)**: el enemigo con su arbol de LimboAI, sin forzar nada. |
 | Dummy | **Quieto** o **Moviendose**: camina de costado ±`walk_extent` (2 m) con `Input.action_press`. |
 | Tiempo | x1 / x0.5 / x0.25 (`Engine.time_scale`). |
-| Ver hitboxes | Apagado por defecto. Prende el gizmo propio de cada `Hitbox` (rojo, solo mientras el golpe esta activo, `set_debug_enabled`) y cuelga un mesh verde translucido del shape de cada `Hurtbox`, del Player y del enemigo. |
+| Ver hitboxes | Apagado por defecto. Muestra **todas** las areas de la escena con un mesh translucido de su shape: cada `Hitbox` (golpes del enemigo y armas del Player) en naranja, siempre; encima, su gizmo propio en rojo mientras el golpe esta activo (`set_debug_enabled`); cada `Projectile` en rojo y cada `Hurtbox` en verde. Mientras esta prendido repasa la escena cada 0.2 s para tomar lo que nace en runtime (proyectiles). |
 | Log | Por ataque: cuantos golpes le entraron al Player y cuanto daño. |
 
 **Reset**: antes de cada ataque el enemigo se **reinstancia** (no arrastra poise, stun, cooldown ni

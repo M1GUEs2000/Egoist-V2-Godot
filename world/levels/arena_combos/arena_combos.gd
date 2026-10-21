@@ -32,6 +32,8 @@ enum AttackKind { COMBO, OPTION, RANGED }
 const NO_LIMIT := 9999.0
 ## Id del item "Todos en orden" del selector de ataque (OptionButton toma -1 como "autoasignar").
 const ALL_ATTACKS_ID := 1000
+## Cada cuanto (s) se repasa la escena buscando hitboxes nuevas con "Ver hitboxes" prendido.
+const HITBOX_RESCAN := 0.2
 const PLAYER_HEALTH := 100000.0
 const TIME_SCALES: Array[float] = [1.0, 0.5, 0.25]
 
@@ -41,6 +43,7 @@ var _run_id := 0
 var _attack_running := false
 var _walk_sign := 1.0
 var _show_hitboxes := false
+var _hitbox_rescan_left := 0.0
 var _hits := 0
 var _damage := 0.0
 
@@ -75,6 +78,7 @@ func _physics_process(delta: float) -> void:
 	# ATTACK_MELEE (`limbo_keep_attack_state`), asi que la arena lo llama igual que el.
 	if _attack_running and is_instance_valid(_enemy):
 		_enemy.limbo_keep_attack_state(delta)
+	_tick_hitbox_rescan(delta)
 	_tick_dummy_walk()
 	# En modo libre no hay `_attack_running`: no resetear a mitad de un juggle o de un push.
 	var mid_combo := _attack_running or _player.is_stunned() or _player.is_airborne()
@@ -282,18 +286,22 @@ func _release_walk() -> void:
 
 # ---- Ver hitboxes ----
 
-## Hitbox ya trae su gizmo de debug (visible solo mientras el golpe esta activo); la arena solo lo
-## prende o apaga. Las Hurtbox no tienen: se les cuelga un mesh translucido del mismo shape.
+## Toda Hitbox (golpes del enemigo, armas del Player) se ve siempre en naranja tenue; encima, su
+## gizmo propio pinta rojo mientras el golpe esta activo (`set_debug_enabled`). Los proyectiles
+## (Projectile, no son Hitbox) en rojo y toda Hurtbox en verde. Los gizmos de la arena son un mesh translucido del mismo shape.
 func _apply_hitbox_debug(root: Node) -> void:
 	for area in root.find_children("*", "Area3D", true, false):
 		var hitbox := area as Hitbox
 		if hitbox != null:
 			hitbox.set_debug_enabled(_show_hitboxes)
+			_set_area_gizmo(hitbox, _show_hitboxes, Color(1.0, 0.55, 0.1, 0.18))
+		elif area is Projectile:
+			_set_area_gizmo(area as Area3D, _show_hitboxes, Color(1.0, 0.2, 0.1, 0.35))
 		elif area is Hurtbox:
-			_set_hurtbox_gizmo(area as Hurtbox, _show_hitboxes)
+			_set_area_gizmo(area as Area3D, _show_hitboxes, Color(0.3, 1.0, 0.4, 0.25))
 
-func _set_hurtbox_gizmo(hurtbox: Hurtbox, on: bool) -> void:
-	for col in hurtbox.find_children("*", "CollisionShape3D", false, false):
+func _set_area_gizmo(area: Area3D, on: bool, color: Color) -> void:
+	for col in area.find_children("*", "CollisionShape3D", false, false):
 		var shape := (col as CollisionShape3D).shape
 		var gizmo := col.get_node_or_null("ArenaGizmo") as MeshInstance3D
 		if gizmo == null:
@@ -302,7 +310,7 @@ func _set_hurtbox_gizmo(hurtbox: Hurtbox, on: bool) -> void:
 			gizmo = MeshInstance3D.new()
 			gizmo.name = "ArenaGizmo"
 			gizmo.mesh = _mesh_for_shape(shape)
-			gizmo.material_override = _hurtbox_material()
+			gizmo.material_override = _gizmo_material(color)
 			col.add_child(gizmo)
 		gizmo.visible = on
 
@@ -329,19 +337,28 @@ func _mesh_for_shape(shape: Shape3D) -> Mesh:
 		return cylinder
 	return null
 
-func _hurtbox_material() -> StandardMaterial3D:
+func _gizmo_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(0.3, 1.0, 0.4, 0.25)
+	material.albedo_color = color
 	material.no_depth_test = true
 	return material
 
 func _on_hitboxes_toggled(on: bool) -> void:
 	_show_hitboxes = on
-	_apply_hitbox_debug(_player)
-	if is_instance_valid(_enemy):
-		_apply_hitbox_debug(_enemy)
+	_apply_hitbox_debug(self)
+
+## Lo que nace en runtime (proyectiles, hitboxes que crea un arma) no existia al prender el
+## checkbox: se repasa la escena cada `HITBOX_RESCAN` segundos mientras esta prendido.
+func _tick_hitbox_rescan(delta: float) -> void:
+	if not _show_hitboxes:
+		return
+	_hitbox_rescan_left -= delta
+	if _hitbox_rescan_left > 0.0:
+		return
+	_hitbox_rescan_left = HITBOX_RESCAN
+	_apply_hitbox_debug(get_tree().current_scene if get_tree().current_scene != null else self)
 
 func _on_player_damaged(amount: float) -> void:
 	_hits += 1
@@ -403,7 +420,7 @@ func _build_hud() -> void:
 	_time_select.item_selected.connect(_on_time_changed)
 
 	var hitboxes := CheckBox.new()
-	hitboxes.text = "Ver hitboxes (rojo: golpe activo, verde: hurtbox)"
+	hitboxes.text = "Ver hitboxes (naranja: golpe, rojo: activo/proyectil, verde: hurtbox)"
 	hitboxes.toggled.connect(_on_hitboxes_toggled)
 	box.add_child(hitboxes)
 
