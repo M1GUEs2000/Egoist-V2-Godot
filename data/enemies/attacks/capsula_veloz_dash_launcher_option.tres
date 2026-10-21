@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyMeleeAttackOption" format=3]
+
+[ext_resource type="Script" uid="uid://celg1ykyrejsp" path="res://data/enemies/attacks/enemy_melee_attack_option.gd" id="1_option"]
+[ext_resource type="Resource" path="res://data/enemies/attacks/capsula_veloz_dash_launcher_sequence.tres" id="2_sequence"]
+
+[resource]
+script = ExtResource("1_option")
+min_distance = 6.0
+max_distance = 12.0
+selection_weight = 1.0
+windup = 0.6
+charge_color = Color(0.3, 1, 0.35, 1)
+lunge_max_distance = 11.0
+lunge_stop_distance = 1.0
+lunge_duration = 0.12
+sequence = ExtResource("2_sequence")
