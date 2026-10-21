@@ -49,6 +49,7 @@ push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiri
 | Modo | **Una vez**, **Repetir** (hasta Detener) o **Libre (IA)**: el enemigo con su arbol de LimboAI, sin forzar nada. |
 | Dummy | **Quieto** o **Moviendose**: camina de costado ±`walk_extent` (2 m) con `Input.action_press`. |
 | Tiempo | x1 / x0.5 / x0.25 (`Engine.time_scale`). |
+| Ver hitboxes | Apagado por defecto. Prende el gizmo propio de cada `Hitbox` (rojo, solo mientras el golpe esta activo, `set_debug_enabled`) y cuelga un mesh verde translucido del shape de cada `Hurtbox`, del Player y del enemigo. |
 | Log | Por ataque: cuantos golpes le entraron al Player y cuanto daño. |
 
 **Reset**: antes de cada ataque el enemigo se **reinstancia** (no arrastra poise, stun, cooldown ni
@@ -62,6 +63,9 @@ Nada de esto toca `melee_attack.gd` ni `grounded_enemy.gd`: la arena reconfigura
 
 - **Sin IA**: tras `add_child`, `_limbo_ready = false` (el arbol se arma en `_ready`; sin esa bandera
   `_tick_limbo` no corre). El resto del `_physics_process` sigue: percepcion, gravedad, stun.
+- **Movimiento del ataque**: el lunge de las opciones lo avanza el arbol en `ATTACK_MELEE`
+  (`GroundedEnemy.limbo_keep_attack_state`, que tambien encara entre golpes). Con el arbol apagado,
+  la escena llama ese mismo metodo cada frame de fisica mientras dura el ataque.
 - **Combo**: `attack_options` vacio y rango del combo abierto (`0..9999`).
 - **Una opcion**: una **copia** de esa opcion (el `.tres` no se toca) con banda `0..9999` como unica
   opcion, y el peso del combo base en 0.
@@ -70,9 +74,8 @@ Nada de esto toca `melee_attack.gd` ni `grounded_enemy.gd`: la arena reconfigura
   windup del primer ataque reactivo.
 
 > [!warning] Lo que la arena NO prueba
-> La eleccion por distancia, los pesos, la cadencia y el giro entre golpes (`face_target_committed`
-> lo hace el arbol, que esta apagado): el enemigo ataca hacia donde miraba al aparecer, que es el
-> Player. Para eso esta el modo Libre.
+> La eleccion por distancia, los pesos, la cadencia ni el token de ataque (`AttackDirector`): para
+> eso esta el modo Libre.
 
 ## Relacionado
 

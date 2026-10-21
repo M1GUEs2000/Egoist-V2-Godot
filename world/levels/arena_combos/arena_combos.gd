@@ -40,6 +40,7 @@ var _entries: Array[Dictionary] = []
 var _run_id := 0
 var _attack_running := false
 var _walk_sign := 1.0
+var _show_hitboxes := false
 var _hits := 0
 var _damage := 0.0
 
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_disable_player_input(_player)
 	_player.health.set_max(PLAYER_HEALTH)
 	_player.health.damaged.connect(_on_player_damaged)
+	_apply_hitbox_debug(_player)
 	# El disco de la escena mide 3 m de radio: escalarlo al knob para que dibuje la zona real.
 	var zone_scale := zone_radius / 3.0
 	$PlayerSpawn/Zone.scale = Vector3(zone_scale, 1.0, zone_scale)
@@ -68,7 +70,11 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	_release_walk()
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	# Con el arbol apagado nadie avanza el lunge ni encara entre golpes: lo hace el arbol en
+	# ATTACK_MELEE (`limbo_keep_attack_state`), asi que la arena lo llama igual que el.
+	if _attack_running and is_instance_valid(_enemy):
+		_enemy.limbo_keep_attack_state(delta)
 	_tick_dummy_walk()
 	# En modo libre no hay `_attack_running`: no resetear a mitad de un juggle o de un push.
 	var mid_combo := _attack_running or _player.is_stunned() or _player.is_airborne()
@@ -194,6 +200,7 @@ func _respawn_enemy(with_ai: bool) -> void:
 	_enemy.look_at(Vector3(origin.x, _enemy.global_position.y, origin.z), Vector3.UP)
 	if not with_ai:
 		_enemy.set("_limbo_ready", false)
+	_apply_hitbox_debug(_enemy)
 
 func _list_attacks() -> void:
 	_entries.clear()
@@ -273,6 +280,69 @@ func _release_walk() -> void:
 	Input.action_release("move_up")
 	Input.action_release("move_down")
 
+# ---- Ver hitboxes ----
+
+## Hitbox ya trae su gizmo de debug (visible solo mientras el golpe esta activo); la arena solo lo
+## prende o apaga. Las Hurtbox no tienen: se les cuelga un mesh translucido del mismo shape.
+func _apply_hitbox_debug(root: Node) -> void:
+	for area in root.find_children("*", "Area3D", true, false):
+		var hitbox := area as Hitbox
+		if hitbox != null:
+			hitbox.set_debug_enabled(_show_hitboxes)
+		elif area is Hurtbox:
+			_set_hurtbox_gizmo(area as Hurtbox, _show_hitboxes)
+
+func _set_hurtbox_gizmo(hurtbox: Hurtbox, on: bool) -> void:
+	for col in hurtbox.find_children("*", "CollisionShape3D", false, false):
+		var shape := (col as CollisionShape3D).shape
+		var gizmo := col.get_node_or_null("ArenaGizmo") as MeshInstance3D
+		if gizmo == null:
+			if not on:
+				continue
+			gizmo = MeshInstance3D.new()
+			gizmo.name = "ArenaGizmo"
+			gizmo.mesh = _mesh_for_shape(shape)
+			gizmo.material_override = _hurtbox_material()
+			col.add_child(gizmo)
+		gizmo.visible = on
+
+func _mesh_for_shape(shape: Shape3D) -> Mesh:
+	if shape is SphereShape3D:
+		var sphere := SphereMesh.new()
+		sphere.radius = (shape as SphereShape3D).radius
+		sphere.height = sphere.radius * 2.0
+		return sphere
+	if shape is CapsuleShape3D:
+		var capsule := CapsuleMesh.new()
+		capsule.radius = (shape as CapsuleShape3D).radius
+		capsule.height = (shape as CapsuleShape3D).height
+		return capsule
+	if shape is BoxShape3D:
+		var box := BoxMesh.new()
+		box.size = (shape as BoxShape3D).size
+		return box
+	if shape is CylinderShape3D:
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = (shape as CylinderShape3D).radius
+		cylinder.bottom_radius = cylinder.top_radius
+		cylinder.height = (shape as CylinderShape3D).height
+		return cylinder
+	return null
+
+func _hurtbox_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.3, 1.0, 0.4, 0.25)
+	material.no_depth_test = true
+	return material
+
+func _on_hitboxes_toggled(on: bool) -> void:
+	_show_hitboxes = on
+	_apply_hitbox_debug(_player)
+	if is_instance_valid(_enemy):
+		_apply_hitbox_debug(_enemy)
+
 func _on_player_damaged(amount: float) -> void:
 	_hits += 1
 	_damage += amount
@@ -331,6 +401,11 @@ func _build_hud() -> void:
 	for i in TIME_SCALES.size():
 		_time_select.add_item("x%s" % TIME_SCALES[i], i)
 	_time_select.item_selected.connect(_on_time_changed)
+
+	var hitboxes := CheckBox.new()
+	hitboxes.text = "Ver hitboxes (rojo: golpe activo, verde: hurtbox)"
+	hitboxes.toggled.connect(_on_hitboxes_toggled)
+	box.add_child(hitboxes)
 
 	var buttons := HBoxContainer.new()
 	box.add_child(buttons)
