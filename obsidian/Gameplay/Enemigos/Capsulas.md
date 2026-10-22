@@ -91,8 +91,10 @@ sorteados (`evade_leap_airdash_chance`, 50 %):
   y despues cruza por encima de el, a esa altura, hasta 1 m pasado. Sube recto y no en diagonal
   porque la diagonal iba directo al golpe que esquivaba: le entraba y le cortaba el salto a ras del
   piso. El salto termina entero, queda quieta `evade_leap_hang` (0.15 s) y recien ahi ataca.
-- **Salta, airdashea y ataca**: el mismo salto completo y la pausa, despues un airdash horizontal
-  de 4 m (28 m/s) alejandose, otra pausa y ataca.
+- **Salta, airdashea y ataca**: el mismo salto completo y la pausa, despues un airdash **igual al
+  del Player**: un empujon (no un recorrido) alejandose, a 25.5 m/s y 30° sobre el horizonte, y
+  despues gravedad y momentum. A los 0.25 s (`evade_leap_airdash_time`) se frena en seco, pausa y
+  ataca.
 
 El ataque aereo tambien se sortea (`evade_leap_projectile_chance`, 50 %):
 
@@ -107,7 +109,7 @@ despues. Corre igual con la IA prendida o apagada (arena, CheckBox "Esquive").
 
 Knobs en el grupo "Esquive saltando" de `GroundedEnemy` (prendido solo en `capsula_veloz.tscn`):
 `evade_leap_enabled`, `_height`, `_overshoot`, `_speed`, `_hang`, `_airdash_chance`,
-`_airdash_distance`, `_airdash_speed`, `_projectile_chance`, `_dash_option`,
+`_airdash_speed`, `_airdash_angle`, `_airdash_time`, `_projectile_chance`, `_dash_option`,
 `_projectile_windup`. El ataque sale por `RangedAttack.try_air_shot` y `MeleeAttack.try_air_dash`,
 que se saltean el gate de `can_attack()` (falso en el aire). *(2026-10-22, pendiente de probar
 jugando)*

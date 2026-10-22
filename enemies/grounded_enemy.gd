@@ -155,10 +155,14 @@ const ALL_STATE_FLAGS := (
 @export_range(0.0, 2.0, 0.05, "suffix:s") var evade_leap_hang := 0.15
 ## Probabilidad del camino "salta, airdashea y ataca"; el resto es "salta y ataca".
 @export_range(0.0, 1.0, 0.05) var evade_leap_airdash_chance := 0.5
-## Metros del airdash, en horizontal y alejandose de donde salto.
-@export var evade_leap_airdash_distance := 4.0
-## Velocidad del airdash, en m/s.
-@export var evade_leap_airdash_speed := 28.0
+## Airdash como el del Player: un EMPUJON (no un recorrido) alejandose de donde salto, a esta
+## velocidad en m/s; despues mandan la gravedad y el momentum. El del Player es el 90 % del wall
+## jump pleno: |(24, 15)| * 0.9 ~ 25.5.
+@export var evade_leap_airdash_speed := 25.5
+## Grados del empujon sobre el horizonte (el del Player: `airdash_push_angle`, 30).
+@export_range(0.0, 90.0, 1.0) var evade_leap_airdash_angle := 30.0
+## Segundos que vuela empujado antes de frenarse en seco para atacar.
+@export_range(0.05, 2.0, 0.05, "suffix:s") var evade_leap_airdash_time := 0.25
 ## Probabilidad de que el ataque aereo sea el proyectil (su primer `RangedAttack`); el resto es el
 ## dash de `evade_leap_dash_option`. Si falta uno de los dos, sale el otro.
 @export_range(0.0, 1.0, 0.05) var evade_leap_projectile_chance := 0.5
@@ -925,8 +929,7 @@ func _run_evade_leap() -> void:
 	if not await _evade_leap_wait(id, evade_leap_hang):
 		return
 	if airdash:
-		if not await _evade_leap_leg(id, away * evade_leap_airdash_distance,
-				evade_leap_airdash_speed, hang):
+		if not await _evade_leap_air_push(id, away, hang):
 			return
 		if not await _evade_leap_wait(id, evade_leap_hang):
 			return
@@ -971,6 +974,27 @@ func _evade_leap_leg(id: int, offset: Vector3, speed: float, hang: float) -> boo
 	if cancelled[0] or not _evade_leap_alive(id):
 		_end_evade_leap(id)
 		return false
+	return true
+
+## Airdash del salto, igual que el del Player: un empujon a `evade_leap_airdash_angle` sobre el
+## horizonte y despues gravedad y momentum (sin Floater). A los `evade_leap_airdash_time` (o al
+## tocar piso) se frena en seco y queda colgado `hang` para atacar.
+func _evade_leap_air_push(id: int, direction: Vector3, hang: float) -> bool:
+	_cancel_air_hold()
+	_airborne_until = World.now()
+	var elevation := deg_to_rad(evade_leap_airdash_angle)
+	velocity = (direction * cos(elevation) + Vector3.UP * sin(elevation)) * evade_leap_airdash_speed
+	var until := World.now() + evade_leap_airdash_time
+	while World.now() < until and is_airborne():
+		await get_tree().physics_frame
+		if not _evade_leap_alive(id):
+			_end_evade_leap(id)
+			return false
+		if locomotion != null:
+			locomotion.face_target(_player.global_position)
+	velocity = Vector3.ZERO
+	if is_airborne() and floater != null and hang > 0.0:
+		floater.start_float(hang, 0.0)
 	return true
 
 ## Pausa quieto en el aire (lo sostiene el Floater del tramo), encarando al Player.
