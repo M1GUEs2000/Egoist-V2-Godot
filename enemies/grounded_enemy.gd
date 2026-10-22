@@ -851,6 +851,10 @@ func _evade_window_active() -> bool:
 	var now := World.now()
 	return now >= _evade_starts_at and now < _evade_ends_at
 
+## Hay un esquive agendado o en curso (desde el telegraph hasta que termina el salto).
+func is_evading() -> bool:
+	return World.now() < _evade_ends_at
+
 ## Al cerrar un combo sortea la pausa antes del proximo: la ventana en la que el enemigo rodea
 ## en vez de re-atacar. La transicion true→false de _any_attacking se detecta en el tick, fuera
 ## del arbol de LimboAI, para que la cadencia valga sin importar que hoja este corriendo.

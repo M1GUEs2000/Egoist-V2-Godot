@@ -41,6 +41,8 @@ const TIME_SCALES: Array[float] = [1.0, 0.5, 0.25]
 ## Ids del selector Dummy (0 = Quieto).
 const DUMMY_WALK := 1
 const DUMMY_JUMP := 2
+## Metros a su punto a los que el enemigo que vuelve de un esquive se da por llegado.
+const ENEMY_HOME_TOLERANCE := 0.3
 
 var _enemy: GroundedEnemy
 var _entries: Array[Dictionary] = []
@@ -72,6 +74,8 @@ var _log: Label
 var _evade_on := false
 ## El enemigo actual tiene su arbol de LimboAI corriendo (modo Libre).
 var _enemy_ai_on := false
+## Esquivo y todavia no volvio a su punto (ver `_tick_enemy_return`).
+var _enemy_returning := false
 
 @onready var _player: Player = $Player
 @onready var _enemies: Node3D = $Enemies
@@ -116,7 +120,8 @@ func _physics_process(delta: float) -> void:
 	# Lo mismo con el esquive: la ventana agendada por el telegraph la ejecuta la hoja
 	# `limbo_evade_window` del arbol; con el arbol apagado la corre la arena.
 	if _evade_on and not _enemy_ai_on and is_instance_valid(_enemy):
-		_enemy.limbo_evade_window(delta)
+		if not _enemy.limbo_evade_window(delta):
+			_tick_enemy_return(delta)
 	_tick_hitbox_rescan(delta)
 	_tick_dummy_walk()
 	# En modo libre no hay `_attack_running`: no resetear a mitad de un juggle o de un push.
@@ -249,6 +254,7 @@ func _respawn_enemy(with_ai: bool) -> void:
 	if not with_ai:
 		_enemy.set("_limbo_ready", false)
 	_enemy_ai_on = with_ai
+	_enemy_returning = false
 	_enemy.evade_reactive = _evade_on
 	_apply_hitbox_debug(_enemy)
 
@@ -448,6 +454,26 @@ func _gizmo_material(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.no_depth_test = true
 	return material
+
+## Con la IA apagada nadie lo devuelve: despues de esquivar camina de vuelta a su punto (el que
+## fija Distancia, frente al Player) y queda encarandolo. Nunca durante un ataque forzado ni stuneado.
+func _tick_enemy_return(delta: float) -> void:
+	if _enemy.is_evading():
+		_enemy_returning = true
+		return
+	if not _enemy_returning or _attack_running or _enemy.is_stunned():
+		return
+	var home := _player_spawn() + Vector3.RIGHT * _distance_slider.value
+	var to_home := home - _enemy.global_position
+	to_home.y = 0.0
+	if to_home.length() > ENEMY_HOME_TOLERANCE:
+		_enemy.blackboard.move_to(home)
+	else:
+		# Llego: encara y frena hasta quedar quieto, si no la inercia lo pasa de largo.
+		_enemy.blackboard.face(_player.global_position)
+		var planar := Vector2(_enemy.velocity.x, _enemy.velocity.z)
+		_enemy_returning = planar.length() > 0.1
+	_enemy.execute_ai_intent(delta)
 
 func _on_evade_toggled(on: bool) -> void:
 	_evade_on = on
