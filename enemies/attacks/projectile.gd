@@ -61,6 +61,10 @@ signal player_pulled(hurtbox: Hurtbox)
 ## de la mesh), 1 lo manda al centro. Mismo criterio que WeaponTuning.hit_vfx_inset.
 @export_range(0.0, 1.0) var hit_vfx_inset := 0.45
 
+## El tiron no se suelta: el Player queda sin input hasta que lo sueltan (`pull_toward` locked). Lo
+## prende el RangedAttack que lo dispara (`grab_locks_player`), no la escena del proyectil.
+var player_pull_locked := false
+
 var _speed := 0.0
 var _turn_rate := 0.0
 var _damage := 0.0
@@ -325,7 +329,7 @@ func _pull_player(target: Node) -> bool:
 	var stop_point := _shooter.global_position
 	if from_shooter.length_squared() > 0.0001:
 		stop_point += from_shooter.normalized() * player_pull_stop_distance
-	target.call("pull_toward", stop_point, player_pull_speed)
+	target.call("pull_toward", stop_point, player_pull_speed, player_pull_locked)
 	return true
 
 func _is_shooter(node: Node) -> bool:

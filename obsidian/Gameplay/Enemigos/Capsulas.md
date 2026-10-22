@@ -6,7 +6,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -28,7 +28,7 @@ movimiento por `chase_speed`/`strafe_speed`/`backpedal_speed` de `GroundLocomoti
 |---|---|---|---|---|---|
 | Veloz | `enemies/capsulas/capsula_veloz.tscn` | 0.28 (flaca) | 120 % (`capsula_veloz_combo_sequence.tres`, 0.183 s) | 110 % (9.9 / 9.9 / 8.8) | Dash rapidisimo → combo aereo del lanzador; sube y dispara |
 | Intermedio | `enemies/capsulas/capsula_intermedia.tscn` | 0.4 (= Player) | 80 % (`capsula_intermedia_combo_sequence.tres`, 0.275 s) | 100 % (9 / 9 / 8) | Dash normal (el "ataque fuerte" amarillo de la esfera); proyectil |
-| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 90 % (8.1 / 8.1 / 7.2) | Agarre con hold (`GrabAttack`), pusher, uppercut y slam |
+| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 90 % (8.1 / 8.1 / 7.2) | Agarre con hold (desde el piso o saltando), pusher, uppercut y slam |
 
 **Alcance del golpe**: la hoja (`MeleeAttack/Hand/Pivot/BladeHitbox`) mide 1.4 m de largo en el eje
 radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.7, como la esfera). En la intermedia
@@ -84,12 +84,25 @@ subiendo no dispara.
 
 Son cuatro ataques independientes, cada uno con su banda (ver [[Esfera]] para el pusher):
 
-- **Agarre con hold** (`GrabAttack`, 8..16 m, aro morado): el proyectil de la esfera te jala hasta
-  1.2 m del tirador y, al terminar el tiron, **te sostiene 1 s** pegandote un tick cada 0.33 s
-  (3 ticks de 2 de daño, stun 0.5 s y `escape_fill` 0.5 cada uno). Knobs en el grupo "Hold del
-  agarre" del `RangedAttack`: `grab_hold_duration` (0 = sin hold, la esfera lo tiene en 0),
-  `grab_hold_tick_interval`, `grab_hold_tick_damage`, `grab_hold_tick_stun`. Mientras sostiene
-  cuenta como ataque en curso; se corta si la capsula queda stuneada o muere.
+- **Agarre con hold**, dos variantes que comparten banda (8..16 m) y peso:
+  - `GrabAttack` (aro morado): tira desde el piso.
+  - `JumpGrabAttack` (aro lila): al cerrar la carga **salta 4 m** (20 m/s), dispara arriba, queda
+    0.5 s y cae (grupo "Subida antes del tiro", igual que el tiro de la veloz).
+
+  El proyectil de la esfera te jala hasta 1.2 m del tirador y, al terminar el tiron, **te sostiene
+  1 s** pegandote un tick cada 0.33 s (3 ticks de 2 de daño, stun 0.5 s, `escape_fill` 0). Al
+  soltarte te **empuja a 60°** (`grab_release_push`, 12 m/s) y quedas stuneado 0.8 s mas
+  (`grab_release_stun`) mientras volas.
+
+  **No se suelta** (`grab_locks_player`): desde que el proyectil conecta hasta el final del empujon
+  el Player no tiene input. El tiron va con stun (ni salto ni dash lo cortan, `Player.pull_toward`
+  con `locked`) y el hold usa `Player.seize`, que stunea sin pasar por el poise; los ticks no llenan
+  la barra de escape. La esfera tiene `grab_locks_player` apagado: ahi saltar o dashear te suelta.
+
+  Knobs en el grupo "Hold del agarre" del `RangedAttack`: `grab_hold_duration` (0 = sin hold, la
+  esfera lo tiene en 0), `grab_hold_tick_interval`, `grab_hold_tick_damage`, `grab_hold_tick_stun`,
+  `grab_locks_player`, `grab_release_push`, `grab_release_stun`. Mientras sostiene cuenta como
+  ataque en curso; se corta si la capsula queda stuneada o muere.
 - **Pusher** (`esfera_pusher_option.tres`, 3.2..5.5 m, aro naranja): empuja a 20°.
 - **Uppercut** (`capsula_fuerte_uppercut_option.tres`, 3.2..5.5 m, aro rosa): el pusher con el
   empujon a **45°** (`capsula_fuerte_uppercut_sequence.tres`). Comparte banda y peso con el pusher.

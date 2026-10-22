@@ -11,7 +11,8 @@ class_name Hurtbox extends Area3D
 ## del rebote del jugador, ver PlayerEnemyBounce) · hit_recoil(direction, distance, duration)
 ## (retrocede con el lunge de un paso `advances`, ver AttackGlue._recoil_target). Una pared nunca
 ## sale volando.
-## Verbos que un enemigo le hace al Player: push · launch_up(velocity) · pull_toward(point, speed).
+## Verbos que un enemigo le hace al Player: push · launch_up(velocity) ·
+## pull_toward(point, speed, locked) · seize(duration) (stun sin poise del agarre que no se suelta).
 ## Del lado del ATACANTE: before_dealing_hit(hurtbox) corre antes del daño (el Player lo usa para
 ## retener la muerte del objetivo durante un Finisher, ver PlayerFinisher).
 

@@ -52,6 +52,14 @@ signal charge_ended
 @export var grab_hold_tick_damage := 2.0
 ## Stun de cada tick: lo que lo deja quieto mientras dura el hold. Sin stun, el Player se suelta.
 @export var grab_hold_tick_stun: StunSettings
+## true = el agarre no se suelta: desde que el proyectil conecta hasta que termina el hold, el Player
+## no tiene input (ni el salto ni el dash cortan el tiron) y queda stuneado sin pasar por su poise.
+## false (la esfera) = saltar o dashear durante el tiron lo suelta.
+@export var grab_locks_player := false
+## Empujon con el que lo suelta al terminar el hold (angulo y velocidad). null = lo suelta ahi.
+@export var grab_release_push: PushSettings
+## Segundos que sigue stuneado despues del empujon de salida: lo que dura el vuelo sin control.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var grab_release_stun := 0.6
 
 var is_attacking := false
 
@@ -166,6 +174,7 @@ func _fire() -> void:
 	parent.add_child(projectile)
 	if grab_hold_duration > 0.0:
 		projectile.player_pulled.connect(_hold_grabbed.bind(_routine_id), CONNECT_ONE_SHOT)
+	projectile.player_pull_locked = grab_locks_player
 	projectile.launch(origin, dir, _target, _owner, projectile_speed, homing_turn_rate,
 			projectile_damage, projectile_lifetime, stun, player_stun_push_speed,
 			player_stun_push_vertical_speed)
@@ -190,6 +199,8 @@ func _hold_grabbed(hurtbox: Hurtbox, routine_id: int) -> void:
 			return
 	var hold_until := World.now() + grab_hold_duration
 	var next_tick := World.now() + grab_hold_tick_interval
+	if grab_locks_player:
+		player.seize(grab_hold_duration)
 	while World.now() < hold_until:
 		await get_tree().physics_frame
 		if not _hold_continues(id, hurtbox):
@@ -201,8 +212,21 @@ func _hold_grabbed(hurtbox: Hurtbox, routine_id: int) -> void:
 			direction.y = 0.0
 			hurtbox.receive_hit(_owner, grab_hold_tick_damage, direction.normalized(),
 					grab_hold_tick_stun)
+	_release_grabbed(player)
 	_last_attack = World.now()
 	is_attacking = false
+
+## Fin del hold: lo suelta con `grab_release_push`, alejandolo del tirador, y lo deja stuneado
+## `grab_release_stun` para que el vuelo no se corte con input. `Player.push` exige stun activo.
+func _release_grabbed(player: Player) -> void:
+	if grab_release_push == null:
+		return
+	var direction := player.global_position - _owner.global_position
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001:
+		direction = -_owner.global_basis.z
+	player.seize(grab_release_stun)
+	player.push(direction, grab_release_push)
 
 func _hold_continues(id: int, hurtbox: Hurtbox) -> bool:
 	if id == _routine_id and _owner != null and _owner.can_attack() and is_instance_valid(hurtbox):

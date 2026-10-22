@@ -1355,7 +1355,9 @@ func launch_up(launch_velocity: Vector3, stun_duration := -1.0) -> void:
 ## Verbo de atacante enemigo (duck typing): el agarre desde lejos. Te jala en linea recta hacia
 ## `point` a `speed` m/s y te deja plantado ahi. Es el tiron GRABBED del Brazo (Pusher): mientras dura
 ## nada lo corta salvo SALTAR o DASHEAR, asi que escapar del agarre es un gesto del jugador.
-func pull_toward(point: Vector3, speed: float) -> void:
+## `locked`: el agarre que no se suelta. El tiron va con stun, asi que no hay input (ni salto ni dash
+## que lo corten); `_tick_stunned` le deja el cuerpo al tiron mientras dura.
+func pull_toward(point: Vector3, speed: float, locked := false) -> void:
 	if dash.is_invulnerable() or escape.is_invulnerable() or speed <= 0.0:
 		return
 	var direction := point - global_position
@@ -1371,6 +1373,15 @@ func pull_toward(point: Vector3, speed: float) -> void:
 	# poco por encima para que despegue y llegue en el aire.
 	request_pusher(settings, direction, point + Vector3.UP * 0.4, true)
 	_enemy_pull = pusher.is_grab_pull()
+	if locked and _enemy_pull:
+		stun.apply(0.1, PlayerStun.Mode.STILL)
+
+## Verbo de atacante enemigo (duck typing): te deja stuneado en el lugar `duration` segundos sin
+## pasar por el poise: mientras dura no hay input. Lo usa el agarre que no se suelta (RangedAttack).
+func seize(duration: float) -> void:
+	if escape.is_invulnerable():
+		return
+	apply_stun(duration, PlayerStun.Mode.STILL)
 
 ## Pide un arco cinematico para el Player. Solo lo llama WeaponBase al resolver el Pusher que
 ## vive dentro del MoverSettings del ataque.
@@ -1538,6 +1549,14 @@ func _tick_stunned(delta: float) -> void:
 	floor_slide.cancel()
 	landing_roll.cancel()
 	enemy_bounce.cancel()
+	# Agarre enemigo sin escape (pull_toward locked): el tiron sigue siendo dueño del cuerpo y el
+	# stun solo quita el input. Se estira mientras el tiron dure.
+	if _enemy_pull and pusher.is_grab_pull():
+		pusher.tick(delta)
+		vertical_velocity = velocity.y
+		air_state = AirState.GROUNDED if is_on_floor() else AirState.AIRBORNE
+		stun.extend(0.1)
+		return
 	if _juggle and _tick_juggle(delta):
 		return
 	locomotion.set_air_velocity(Vector3.ZERO)  # el golpe pisa la inercia del input; el knockback vive en bump
