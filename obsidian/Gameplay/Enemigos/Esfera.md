@@ -77,7 +77,7 @@ No hay arbol ni codigo propio: la esfera usa el mismo `GroundedEnemy` y el arbol
 |---|---|---|---|
 | Ritmo entre combos | `attack_pause_min/max` | 0.25 / 0.6 s | 0.8 / 1.6 s |
 | Giro dentro del combo | `combo_turn_speed` / `combo_swing_turn_speed` | 240 / 30 °/s | 120 / 20 |
-| Esquive reactivo al telegraph del player | `evade_chance`, `evade_reaction_time`, `evade_cooldown`, `evade_distance`, `evade_duration`, `evade_range` | 0.5, 0.08 s, 1.5 s, 4 m, 0.2 s, 6 m | 0.3, 0.2 s, 4 s, 3 m, 0.45 s, 3.5 m |
+| Esquive reactivo al telegraph del player (siempre, sin dado ni cooldown) | `evade_reaction_time`, `evade_distance`, `evade_duration`, `evade_range` | 0.08 s, 4 m, 0.2 s, 6 m | 0.2 s, 3 m, 0.45 s, 3.5 m |
 | Velocidad | `chase_speed`, `strafe_speed`, `backpedal_speed` | 9, 9, 8 | 3, 3.2, 2.8 |
 | Percepcion | `vision_range`, `vision_half_angle`, `alert_duration` | 20 m, 110 °, 0.15 s | 12 m, 70 °, 0.6 s |
 

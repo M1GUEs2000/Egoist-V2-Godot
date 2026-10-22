@@ -122,15 +122,11 @@ const ALL_STATE_FLAGS := (
 @export var combo_swing_turn_speed := 20.0
 
 @export_group("Esquive reactivo", "evade_")
-## Probabilidad (0-1) de esquivar cada telegraph percibido del player. Un roll por telegraph.
-## 0 = nunca esquiva (off natural del pasivo); mas alto para enemigos agiles futuros.
-@export_range(0.0, 1.0) var evade_chance := 0.3
+## Con el estado EVADE prendido en `allowed_state_flags` esquiva SIEMPRE que lo atacas (sin dado ni
+## cooldown): el unico off es apagar ese flag. Ver `_on_player_attack_telegraphed`.
 ## Segundos entre el telegraph y el inicio del esquive: retraso humano simulado. Los swings
 ## procedurales tardan en llegar, asi que la ventana es real sin tocar el feel del player.
 @export var evade_reaction_time := 0.2
-## Segundos que el esquive queda bloqueado tras un roll exitoso (la estamina invisible queda
-## diferida por regla de 2: si jugando este cooldown no alcanza, se agrega).
-@export var evade_cooldown := 4.0
 ## Metros que recorre el salto de esquive. Es EL knob de "no se despega lo suficiente": subilo
 ## hasta que el enemigo salga del arco del arma. La velocidad sale sola (distancia / duracion),
 ## asi que tocar esto no obliga a recalcular nada. Es distancia deseada: si choca con geometria
@@ -161,7 +157,6 @@ var _reactive_opening_attack_pending := false
 var _reactive_opening_attack_target: Node3D
 var _evade_starts_at := INF
 var _evade_ends_at := -999.0
-var _last_evade_at := -999.0
 var _evade_from := Vector3.ZERO
 var _holds_attack_token := false
 
@@ -800,12 +795,14 @@ func _connect_player_telegraph() -> void:
 
 ## Receptor del telegraph del player (ver Comportamientos > "EVADE — diseño acordado"): corre
 ## los gates en orden barato→caro y, si todos pasan, agenda el esquive con retraso humano.
-## Escribe combat_incoming_attack_until, la condicion que DEFEND tambien consumira.
+## Sin dado ni cooldown: con EVADE permitido esquiva cada ataque que lo amenaza.
 ## Sin i-frames: el esquive es moverse fuera de la trayectoria, no invulnerabilidad.
 func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 	if not _state_allowed(AIState.EVADE):
 		return
-	if World.now() - _last_evade_at < evade_cooldown:
+	# Ya agendado o saltando: un golpe nuevo no le reinicia el salto a la mitad. No es cooldown,
+	# al terminar el salto vuelve a esquivar el siguiente.
+	if World.now() < _evade_ends_at:
 		return
 	# En recovery o mitad de su propio ataque tiene prohibido esquivar: ataca en la
 	# ventana correcta y el golpe del player entra.
@@ -826,10 +823,12 @@ func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 		return
 	if flat_dir.normalized().dot(to_me.normalized()) < EVADE_TRAJECTORY_DOT:
 		return
-	# Extremos deterministas: 0 nunca esquiva (off del pasivo), 1 siempre.
-	if evade_chance < 1.0 and randf() >= evade_chance:
-		return
-	_last_evade_at = World.now()
+	_begin_evade(origin)
+
+## Agenda el esquive contra un golpe que sale de `origin`: arranca tras `evade_reaction_time`, dura
+## `evade_duration` y escribe combat_incoming_attack_until, la condicion que DEFEND tambien
+## consumira. Es el punto donde se elige COMO esquivar.
+func _begin_evade(origin: Vector3) -> void:
 	_evade_starts_at = World.now() + evade_reaction_time
 	_evade_ends_at = _evade_starts_at + evade_duration
 	_evade_from = origin
