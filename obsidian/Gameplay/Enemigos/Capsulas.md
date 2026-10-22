@@ -95,7 +95,7 @@ La subida es el grupo "Subida antes del tiro" del `RangedAttack`: `rise_height` 
 piso), `rise_speed`, `rise_hang`. Usa el Mover del tirador (`request_attack_mover`). El orden de
 todo `RangedAttack` con subida es **subir → cargar arriba → disparar**: el aro se ve donde va a
 salir el tiro. El Floater lo sostiene la carga entera mas `rise_hang`. Si lo stunean subiendo o
-cargando, no dispara. *(2026-10-22, pendiente de probar jugando)*
+cargando, no dispara. *(2026-10-22, aprobado jugando)*
 
 ## Ataques de la fuerte
 
