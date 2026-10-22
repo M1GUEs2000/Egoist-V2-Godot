@@ -435,6 +435,7 @@ func _begin_sequence_step(step: AttackStep, chain_step: int, finisher: bool, dur
 	if step.advances:
 		if _attacker.has_method("attack_step"):
 			_attacker.call("attack_step", duration)
+		_weapon.note_step_advance(duration)
 	# Se llama SIEMPRE, tambien con movement en null: asi el perfil del paso anterior no sobrevive al
 	# siguiente. Sin esto un paso sin movimiento heredaria el perfil del previo —misma rutina, mismo
 	# id, o sea "vigente"— y el cierre de su ventana cobraria hooks que no le pertenecen.

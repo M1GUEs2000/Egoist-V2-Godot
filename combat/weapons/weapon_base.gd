@@ -218,6 +218,12 @@ func _active_hitboxes() -> Array[Hitbox]:
 func attacker_forward() -> Vector3:
 	return _player.forward()
 
+func attack_step_distance() -> float:
+	return _player.tuning.attack_step_distance if _player != null else 0.0
+
+func hit_recoil_ratio() -> float:
+	return _player.tuning.attack_step_hit_recoil_ratio if _player != null else 0.0
+
 ## El Player SÍ alimenta el contador de combo global (potencia de armas, HUD) — es la única
 ## excepción a `AttackGlue.registers_combo_hit()`, que por default es false para todo lo demás.
 func registers_combo_hit() -> bool:

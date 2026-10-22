@@ -58,6 +58,9 @@ var _push_repeat_scored_routine_id := -1
 ## El cuerpo que ataca (Player o EnemyBase). Decide el reloj de las esperas: el Player no se frena con
 ## la camara lenta (ver World.is_time_exempt).
 var _attacker: Node
+## Segundos que dura el lunge (`AttackStep.advances`) del paso en curso; 0 = el paso no avanza. Lo
+## lee `register_step_hit` para que el golpeado retroceda junto con el avance (ver `_recoil_target`).
+var _step_advance_duration := 0.0
 
 @onready var _blade_hitbox: Hitbox = $Hand/Pivot/BladeHitbox
 
@@ -182,10 +185,45 @@ func register_step_hit(hurtbox: Hurtbox) -> void:
 	if _armed_push != null and _armed_push_scope_id == _push_scope_id:
 		_push_target(hurtbox, _armed_push)
 	request_profile_enemy_travel(hurtbox)
+	if _step_advance_duration > 0.0:
+		_recoil_target(hurtbox)
+
+## Un paso con `advances` hace retroceder al golpeado una fraccion del avance del atacante, a la
+## misma velocidad que el lunge: asi el golpe no lo deja pegado encima. `hit_recoil` es duck typing
+## del duenio del hurtbox (ver Hurtbox); quien no lo tiene (paredes, objetos) no se mueve.
+func _recoil_target(hurtbox: Hurtbox) -> void:
+	var distance := attack_step_distance() * hit_recoil_ratio()
+	if distance <= 0.0:
+		return
+	var target: Node = hurtbox.owner_node
+	if not is_instance_valid(target) or not target.has_method("hit_recoil"):
+		return
+	var direction := attacker_forward()
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001:
+		return
+	# Misma velocidad que el lunge: la fraccion de la distancia en la misma fraccion del tiempo.
+	target.call("hit_recoil", direction.normalized(), distance,
+			_step_advance_duration * hit_recoil_ratio())
+
+## Metros que avanza el lunge de este atacante en un paso con `advances`. Default 0: un enemigo no
+## hace retroceder a nadie (hoy el pedido es solo del Player). Lo overridea WeaponBase.
+func attack_step_distance() -> float:
+	return 0.0
+
+## Fraccion del avance que retrocede el golpeado. Default 0; lo overridea WeaponBase.
+func hit_recoil_ratio() -> float:
+	return 0.0
 
 # ---- Ganchos que el runner llama sobre el atacante ----
 
+## El paso en curso lleva lunge de `duration` segundos. Lo llama el runner justo despues de
+## `apply_step_hit_profile`, que lo vuelve a 0 en cada paso.
+func note_step_advance(duration: float) -> void:
+	_step_advance_duration = duration
+
 func apply_step_hit_profile(step: AttackStep) -> void:
+	_step_advance_duration = 0.0
 	_begin_push_scope()
 	reset_hit_profile()
 	_apply_step_damage(step)
@@ -458,6 +496,7 @@ func arm_player_pusher(_mover_settings: MoverSettings, _delay: float) -> void:
 ## que chequear tras cada await. TODA entrada de ataque debe pasar por aca.
 func begin_routine() -> int:
 	_routine_id += 1
+	_step_advance_duration = 0.0
 	end_damage_window()
 	_on_routine_begin()
 	_begin_push_scope()

@@ -574,6 +574,31 @@ func attack_step(duration: float) -> void:
 		elapsed += delta
 		await get_tree().physics_frame
 
+var _hit_recoil_id := 0
+
+## Retroceso por golpe con lunge (`AttackStep.advances`, ver `AttackGlue._recoil_target`): recorre
+## `distance` metros en `direction` durante `duration` segundos. No pasa por el gate de poise: es el
+## espacio que el golpe abre para que el atacante no termine encima, no un desplazamiento de
+## combate. Corre aparte de `velocity` (la guarda y la devuelve), asi se suma al knockback del stun en
+## vez de pisarlo. Solo en tierra: en el aire, caido o empujado manda lo que ya lo este moviendo.
+func hit_recoil(direction: Vector3, distance: float, duration: float) -> void:
+	_hit_recoil_id += 1
+	var id := _hit_recoil_id
+	var speed := distance / maxf(0.01, duration)
+	var elapsed := 0.0
+	while elapsed < duration:
+		if id != _hit_recoil_id or not can_receive_hit() or is_airborne() or _ragdolling \
+				or is_grabbed() or World.now() < _held_until or _push_active \
+				or _push_floor_slide_active:
+			return
+		var delta := get_physics_process_delta_time()
+		var kept := velocity
+		velocity = Vector3(direction.x * speed, -1.0, direction.z * speed)
+		move_and_slide()
+		velocity = kept
+		elapsed += delta
+		await get_tree().physics_frame
+
 func tick_base(delta: float) -> bool:
 	if _dead:
 		return false
