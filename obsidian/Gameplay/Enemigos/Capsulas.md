@@ -87,10 +87,10 @@ Los esquives de la veloz **alternan**: uno es el de siempre (salto corto hacia a
 diagonal) y el siguiente **salta por encima del Player** y ataca desde el aire. Dos caminos,
 sorteados (`evade_leap_airdash_chance`, 50 %):
 
-- **Salta y ataca**: sube en diagonal hasta quedar 3 m sobre el Player y 1 m pasado de el, cuelga
-  `evade_leap_hang` y ataca.
-- **Salta, airdashea y ataca**: el mismo salto y despues un airdash horizontal de 4 m (28 m/s)
-  alejandose, cuelga y ataca.
+- **Salta y ataca**: sube en diagonal (14 m/s) hasta quedar **5 m** sobre el Player y 1 m pasado
+  de el. El salto termina entero, queda quieta `evade_leap_hang` (0.15 s) y recien ahi ataca.
+- **Salta, airdashea y ataca**: el mismo salto completo y la pausa, despues un airdash horizontal
+  de 4 m (28 m/s) alejandose, otra pausa y ataca.
 
 El ataque aereo tambien se sortea (`evade_leap_projectile_chance`, 50 %):
 

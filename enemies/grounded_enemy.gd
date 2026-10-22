@@ -151,7 +151,7 @@ const ALL_STATE_FLAGS := (
 @export var evade_leap_overshoot := 1.0
 ## Velocidad del salto, en m/s.
 @export var evade_leap_speed := 22.0
-## Segundos que queda colgado al final del salto (o del airdash) antes de atacar.
+## Pausa quieto arriba al terminar el salto (y el airdash) antes de lo siguiente.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var evade_leap_hang := 0.15
 ## Probabilidad del camino "salta, airdashea y ataca"; el resto es "salta y ataca".
 @export_range(0.0, 1.0, 0.05) var evade_leap_airdash_chance := 0.5
@@ -907,15 +907,21 @@ func _run_evade_leap() -> void:
 	away = away.normalized() if away.length_squared() > 0.0001 else -global_basis.z
 	var use_projectile := _evade_leap_uses_projectile()
 	var airdash := randf() < evade_leap_airdash_chance
+	# El Floater de cada tramo sostiene la pausa arriba y, en el ultimo, tambien la carga del tiro.
 	var hang := evade_leap_hang + (evade_leap_projectile_windup if use_projectile else 0.0)
 	_evade_leap_pass_through(target, true)
 	var apex := target.global_position + away * evade_leap_overshoot + Vector3.UP * evade_leap_height
 	if not await _evade_leap_leg(id, apex - global_position, evade_leap_speed,
-			0.0 if airdash else hang):
+			evade_leap_hang if airdash else hang):
+		return
+	# El salto termina entero arriba y recien ahi sale lo siguiente.
+	if not await _evade_leap_wait(id, evade_leap_hang):
 		return
 	if airdash:
 		if not await _evade_leap_leg(id, away * evade_leap_airdash_distance,
 				evade_leap_airdash_speed, hang):
+			return
+		if not await _evade_leap_wait(id, evade_leap_hang):
 			return
 	_evade_leap_pass_through(target, false)
 	if locomotion != null:
@@ -953,6 +959,18 @@ func _evade_leap_leg(id: int, offset: Vector3, speed: float, hang: float) -> boo
 	if not _evade_leap_alive(id):
 		_end_evade_leap(id)
 		return false
+	return true
+
+## Pausa quieto en el aire (lo sostiene el Floater del tramo), encarando al Player.
+func _evade_leap_wait(id: int, seconds: float) -> bool:
+	var until := World.now() + seconds
+	while World.now() < until:
+		await get_tree().physics_frame
+		if not _evade_leap_alive(id):
+			_end_evade_leap(id)
+			return false
+		if locomotion != null:
+			locomotion.face_target(_player.global_position)
 	return true
 
 func _evade_leap_alive(id: int) -> bool:
