@@ -43,6 +43,9 @@ const DUMMY_WALK := 1
 const DUMMY_JUMP := 2
 ## Metros a su punto a los que el enemigo que vuelve de un esquive se da por llegado.
 const ENEMY_HOME_TOLERANCE := 0.3
+## Ids del selector "Tipo de esquive" (0 = el `evade_leap_chance` de su escena).
+const EVADE_KIND_NORMAL := 1
+const EVADE_KIND_LEAP := 2
 
 var _enemy: GroundedEnemy
 var _entries: Array[Dictionary] = []
@@ -76,6 +79,11 @@ var _evade_on := false
 var _enemy_ai_on := false
 ## Esquivo y todavia no volvio a su punto (ver `_tick_enemy_return`).
 var _enemy_returning := false
+var _evade_kind_select: OptionButton
+## Tipo de esquive elegido por enemigo del selector (indice -> id); sin entrada, el de su escena.
+var _evade_kind_by_enemy: Dictionary = {}
+## `evade_leap_chance` con que vino de su escena el enemigo actual.
+var _scene_leap_chance := 0.0
 
 @onready var _player: Player = $Player
 @onready var _enemies: Node3D = $Enemies
@@ -256,6 +264,7 @@ func _respawn_enemy(with_ai: bool) -> void:
 	_enemy_ai_on = with_ai
 	_enemy_returning = false
 	_enemy.evade_reactive = _evade_on
+	_apply_evade_kind(index)
 	_apply_hitbox_debug(_enemy)
 
 func _list_attacks() -> void:
@@ -477,6 +486,30 @@ func _tick_enemy_return(delta: float) -> void:
 	_enemy.locomotion.face_target(_player.global_position)
 	_enemy_returning = false
 
+## Pisa `evade_leap_chance` de la instancia nueva segun lo elegido para este enemigo y deja el
+## selector mostrandolo; el primer item dice cuanto salta el de su escena.
+func _apply_evade_kind(index: int) -> void:
+	_scene_leap_chance = _enemy.evade_leap_chance
+	_evade_kind_select.set_item_text(0, "Su escena (salta %d %%)" % roundi(_scene_leap_chance * 100.0))
+	var kind: int = _evade_kind_by_enemy.get(index, 0)
+	_evade_kind_select.select(_evade_kind_select.get_item_index(kind))
+	_set_leap_chance(kind)
+
+func _set_leap_chance(kind: int) -> void:
+	match kind:
+		EVADE_KIND_NORMAL:
+			_enemy.evade_leap_chance = 0.0
+		EVADE_KIND_LEAP:
+			_enemy.evade_leap_chance = 1.0
+		_:
+			_enemy.evade_leap_chance = _scene_leap_chance
+
+func _on_evade_kind_selected(item: int) -> void:
+	var kind := _evade_kind_select.get_item_id(item)
+	_evade_kind_by_enemy[_enemy_select.get_selected_id()] = kind
+	if is_instance_valid(_enemy):
+		_set_leap_chance(kind)
+
 func _on_evade_toggled(on: bool) -> void:
 	_evade_on = on
 	if is_instance_valid(_enemy):
@@ -611,6 +644,12 @@ func _build_hud() -> void:
 	evade.text = "Esquive: el enemigo esquiva cada ataque tuyo"
 	evade.toggled.connect(_on_evade_toggled)
 	box.add_child(evade)
+
+	_evade_kind_select = _add_select(box, "Esquive")
+	_evade_kind_select.add_item("Su escena", 0)
+	_evade_kind_select.add_item("Normal: salto corto atras", EVADE_KIND_NORMAL)
+	_evade_kind_select.add_item("Saltando: alto, y ataca desde arriba", EVADE_KIND_LEAP)
+	_evade_kind_select.item_selected.connect(_on_evade_kind_selected)
 
 	var parry := Button.new()
 	parry.text = "Parry: atacar ya (o clic izquierdo fuera del HUD / X del joypad)"
