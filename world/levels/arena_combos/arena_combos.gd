@@ -468,12 +468,14 @@ func _tick_enemy_return(delta: float) -> void:
 	to_home.y = 0.0
 	if to_home.length() > ENEMY_HOME_TOLERANCE:
 		_enemy.blackboard.move_to(home)
-	else:
-		# Llego: encara y frena hasta quedar quieto, si no la inercia lo pasa de largo.
-		_enemy.blackboard.face(_player.global_position)
-		var planar := Vector2(_enemy.velocity.x, _enemy.velocity.z)
-		_enemy_returning = planar.length() > 0.1
-	_enemy.execute_ai_intent(delta)
+		_enemy.execute_ai_intent(delta)
+		return
+	# Llego: se planta en seco. La frenada de la locomocion (`stop`) desacelera a chase_speed m/s²,
+	# o sea ~1 s y varios metros desde la carrera: se pasaba del punto y volvia, de un lado al otro.
+	_enemy.velocity.x = 0.0
+	_enemy.velocity.z = 0.0
+	_enemy.locomotion.face_target(_player.global_position)
+	_enemy_returning = false
 
 func _on_evade_toggled(on: bool) -> void:
 	_evade_on = on
