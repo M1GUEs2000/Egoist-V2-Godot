@@ -68,6 +68,10 @@ var _time_select: OptionButton
 var _distance_slider: HSlider
 var _distance_label: Label
 var _log: Label
+## CheckBox "Esquive": el enemigo esquiva cada ataque del Player (`GroundedEnemy.evade_reactive`).
+var _evade_on := false
+## El enemigo actual tiene su arbol de LimboAI corriendo (modo Libre).
+var _enemy_ai_on := false
 
 @onready var _player: Player = $Player
 @onready var _enemies: Node3D = $Enemies
@@ -109,6 +113,10 @@ func _physics_process(delta: float) -> void:
 	# ATTACK_MELEE (`limbo_keep_attack_state`), asi que la arena lo llama igual que el.
 	if _attack_running and is_instance_valid(_enemy):
 		_enemy.limbo_keep_attack_state(delta)
+	# Lo mismo con el esquive: la ventana agendada por el telegraph la ejecuta la hoja
+	# `limbo_evade_window` del arbol; con el arbol apagado la corre la arena.
+	if _evade_on and not _enemy_ai_on and is_instance_valid(_enemy):
+		_enemy.limbo_evade_window(delta)
 	_tick_hitbox_rescan(delta)
 	_tick_dummy_walk()
 	# En modo libre no hay `_attack_running`: no resetear a mitad de un juggle o de un push.
@@ -240,6 +248,8 @@ func _respawn_enemy(with_ai: bool) -> void:
 	_enemy.look_at(Vector3(origin.x, _enemy.global_position.y, origin.z), Vector3.UP)
 	if not with_ai:
 		_enemy.set("_limbo_ready", false)
+	_enemy_ai_on = with_ai
+	_enemy.evade_reactive = _evade_on
 	_apply_hitbox_debug(_enemy)
 
 func _list_attacks() -> void:
@@ -439,6 +449,11 @@ func _gizmo_material(color: Color) -> StandardMaterial3D:
 	material.no_depth_test = true
 	return material
 
+func _on_evade_toggled(on: bool) -> void:
+	_evade_on = on
+	if is_instance_valid(_enemy):
+		_enemy.evade_reactive = on
+
 func _on_hitboxes_toggled(on: bool) -> void:
 	_show_hitboxes = on
 	_apply_hitbox_debug(self)
@@ -563,6 +578,11 @@ func _build_hud() -> void:
 	hitboxes.text = "Ver hitboxes (naranja: golpe, rojo: activo/proyectil, verde: hurtbox)"
 	hitboxes.toggled.connect(_on_hitboxes_toggled)
 	box.add_child(hitboxes)
+
+	var evade := CheckBox.new()
+	evade.text = "Esquive: el enemigo esquiva cada ataque tuyo"
+	evade.toggled.connect(_on_evade_toggled)
+	box.add_child(evade)
 
 	var parry := Button.new()
 	parry.text = "Parry: atacar ya (o clic izquierdo fuera del HUD / X del joypad)"

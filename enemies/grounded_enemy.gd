@@ -122,8 +122,10 @@ const ALL_STATE_FLAGS := (
 @export var combo_swing_turn_speed := 20.0
 
 @export_group("Esquive reactivo", "evade_")
-## Con el estado EVADE prendido en `allowed_state_flags` esquiva SIEMPRE que lo atacas (sin dado ni
-## cooldown): el unico off es apagar ese flag. Ver `_on_player_attack_telegraphed`.
+## Prendido (y con EVADE en `allowed_state_flags`) esquiva SIEMPRE que lo atacas, sin dado ni
+## cooldown. Apagado no esquiva nunca, pero conserva el resto de EVADE (el reposicionamiento). Lo
+## prende y apaga el HUD de la Escena Prueba Enemigos. Ver `_on_player_attack_telegraphed`.
+@export var evade_reactive := true
 ## Segundos entre el telegraph y el inicio del esquive: retraso humano simulado. Los swings
 ## procedurales tardan en llegar, asi que la ventana es real sin tocar el feel del player.
 @export var evade_reaction_time := 0.2
@@ -795,10 +797,10 @@ func _connect_player_telegraph() -> void:
 
 ## Receptor del telegraph del player (ver Comportamientos > "EVADE — diseño acordado"): corre
 ## los gates en orden barato→caro y, si todos pasan, agenda el esquive con retraso humano.
-## Sin dado ni cooldown: con EVADE permitido esquiva cada ataque que lo amenaza.
+## Sin dado ni cooldown: con `evade_reactive` y EVADE permitido esquiva cada ataque que lo amenaza.
 ## Sin i-frames: el esquive es moverse fuera de la trayectoria, no invulnerabilidad.
 func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
-	if not _state_allowed(AIState.EVADE):
+	if not evade_reactive or not _state_allowed(AIState.EVADE):
 		return
 	# Ya agendado o saltando: un golpe nuevo no le reinicia el salto a la mitad. No es cooldown,
 	# al terminar el salto vuelve a esquivar el siguiente.
