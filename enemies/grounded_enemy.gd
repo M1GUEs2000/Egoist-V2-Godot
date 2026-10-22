@@ -164,11 +164,13 @@ const ALL_STATE_FLAGS := (
 ## Empujon aereo como el del Player: un impulso (no un recorrido) a esta velocidad en m/s, despues
 ## mandan la gravedad y el momentum. El del Player es el 90 % del wall jump pleno: |(24, 15)| * 0.9.
 @export var evade_leap_airdash_speed := 25.5
-## Grados del empujon sobre el horizonte (el del Player: `airdash_push_angle`, 30).
+## Grados del empujon sobre el horizonte. 0 = plano (el del Player sube a 30, `airdash_push_angle`).
 @export_range(0.0, 90.0, 1.0) var evade_leap_airdash_angle := 30.0
-## Abanico del empujon: sale hacia atras (lejos del Player) girado al azar hasta este angulo a
-## cualquier lado. 0 = siempre recto atras; 45 = atras o diagonal atras.
-@export_range(0.0, 90.0, 1.0) var evade_leap_airdash_spread := 45.0
+## Hacia donde sale el empujon, en grados desde "atras" (lejos del Player), a la izquierda o a la
+## derecha al azar. 90 = de costado puro; 0 = recto atras; 45 = diagonal atras.
+@export_range(0.0, 180.0, 1.0) var evade_leap_airdash_yaw := 90.0
+## Variacion al azar sobre `evade_leap_airdash_yaw`, en grados para cada lado. 0 = siempre igual.
+@export_range(0.0, 90.0, 1.0) var evade_leap_airdash_spread := 0.0
 ## Segundos que vuela empujado. En la ruta B despues se frena en seco para atacar.
 @export_range(0.05, 2.0, 0.05, "suffix:s") var evade_leap_airdash_time := 0.25
 ## Probabilidad de que el ataque aereo sea el proyectil (su primer `RangedAttack`); el resto es el
@@ -924,7 +926,9 @@ func _run_evade_leap() -> void:
 	var use_projectile := _evade_leap_uses_projectile()
 	var hang := evade_leap_hang + (evade_leap_projectile_windup if use_projectile else 0.0)
 	if route != EvadeLeapRoute.ATTACK:
-		var yaw := deg_to_rad(randf_range(-evade_leap_airdash_spread, evade_leap_airdash_spread))
+		var side := 1.0 if randf() < 0.5 else -1.0
+		var yaw := deg_to_rad(side * (evade_leap_airdash_yaw
+				+ randf_range(-evade_leap_airdash_spread, evade_leap_airdash_spread)))
 		var elevation := deg_to_rad(evade_leap_airdash_angle)
 		var dash_dir := back.rotated(Vector3.UP, yaw) * cos(elevation) + Vector3.UP * sin(elevation)
 		_launch_self(dash_dir * evade_leap_airdash_speed)

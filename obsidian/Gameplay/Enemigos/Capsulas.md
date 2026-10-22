@@ -91,10 +91,10 @@ impulso y gravedad (`airborne_gravity`), como el del Player: nada de recorridos 
    justa para llegar a **5 m** de altura (`evade_leap_height`).
 2. En la **cima** sortea la ruta por peso (1 / 1 / 1):
    - **A) Ataca**: se frena en seco, queda quieta `evade_leap_hang` (0.15 s) y ataca.
-   - **B) Empujon y ataca**: un empujon aereo **igual al del Player** (25.5 m/s a 30° sobre el
-     horizonte) hacia atras o en diagonal atras (al azar hasta 45° a cualquier lado,
-     `evade_leap_airdash_spread`). Vuela 0.25 s con gravedad y momentum, se frena en seco, pausa
-     y ataca.
+   - **B) Empujon y ataca**: un empujon aereo **plano y de costado** (25.5 m/s, la fuerza del
+     airdash del Player, sin subir), a la izquierda o a la derecha al azar
+     (`evade_leap_airdash_yaw` 90° desde "atras"). Vuela 0.25 s con gravedad y momentum, se frena
+     en seco, pausa y ataca.
    - **C) Empujon y cae**: el mismo empujon y se deja caer, sin atacar.
 
 El ataque aereo se sortea (`evade_leap_projectile_chance`, 50 %):
@@ -110,7 +110,7 @@ IA prendida o apagada (arena, CheckBox "Esquive").
 Knobs en el grupo "Esquive saltando" de `GroundedEnemy` (solo la veloz tiene `evade_leap_chance` >
 0): `evade_leap_chance`, `_height`, `_back_speed`, `_hang`, `_attack_weight`,
 `_airdash_attack_weight`, `_airdash_fall_weight`, `_airdash_speed`, `_airdash_angle`,
-`_airdash_spread`, `_airdash_time`, `_projectile_chance`, `_dash_option`, `_projectile_windup`. El
+`_airdash_yaw`, `_airdash_spread`, `_airdash_time`, `_projectile_chance`, `_dash_option`, `_projectile_windup`. El
 ataque sale por `RangedAttack.try_air_shot` y `MeleeAttack.try_air_dash`, que se saltean el gate
 de `can_attack()` (falso en el aire). *(2026-10-22, pendiente de probar jugando)*
 
