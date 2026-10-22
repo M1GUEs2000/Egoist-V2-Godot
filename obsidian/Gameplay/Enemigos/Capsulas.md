@@ -87,8 +87,10 @@ Los esquives de la veloz **alternan**: uno es el de siempre (salto corto hacia a
 diagonal) y el siguiente **salta por encima del Player** y ataca desde el aire. Dos caminos,
 sorteados (`evade_leap_airdash_chance`, 50 %):
 
-- **Salta y ataca**: sube en diagonal (14 m/s) hasta quedar **5 m** sobre el Player y 1 m pasado
-  de el. El salto termina entero, queda quieta `evade_leap_hang` (0.15 s) y recien ahi ataca.
+- **Salta y ataca**: sube **en vertical** (14 m/s) hasta quedar **5 m** sobre los pies del Player
+  y despues cruza por encima de el, a esa altura, hasta 1 m pasado. Sube recto y no en diagonal
+  porque la diagonal iba directo al golpe que esquivaba: le entraba y le cortaba el salto a ras del
+  piso. El salto termina entero, queda quieta `evade_leap_hang` (0.15 s) y recien ahi ataca.
 - **Salta, airdashea y ataca**: el mismo salto completo y la pausa, despues un airdash horizontal
   de 4 m (28 m/s) alejandose, otra pausa y ataca.
 
@@ -98,7 +100,8 @@ El ataque aereo tambien se sortea (`evade_leap_projectile_chance`, 50 %):
 - **Dash**: el lunge aereo de `capsula_veloz_dash_launcher_option.tres` hacia el Player y su
   `lunge_air_sequence` (golpe aereo y remate a -60°).
 
-Mientras salta atraviesa al Player. Si lo stunean, el salto se corta y cae. El esquive dura hasta
+Mientras salta atraviesa al Player. Si un golpe le entra en el salto (o lo stunean), el esquive
+se corta y cae: no sigue con el airdash ni el ataque. El esquive dura hasta
 que termina el ataque y toca el piso (`is_evading()`): la arena lo devuelve a su punto recien
 despues. Corre igual con la IA prendida o apagada (arena, CheckBox "Esquive").
 

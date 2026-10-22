@@ -910,7 +910,14 @@ func _run_evade_leap() -> void:
 	# El Floater de cada tramo sostiene la pausa arriba y, en el ultimo, tambien la carga del tiro.
 	var hang := evade_leap_hang + (evade_leap_projectile_windup if use_projectile else 0.0)
 	_evade_leap_pass_through(target, true)
-	var apex := target.global_position + away * evade_leap_overshoot + Vector3.UP * evade_leap_height
+	# Primero sube en vertical (sale del golpe que esquiva sin ir hacia el) y despues cruza por
+	# encima del Player a esa altura.
+	var top_y := target.global_position.y + evade_leap_height
+	if not await _evade_leap_leg(id, Vector3.UP * (top_y - global_position.y), evade_leap_speed,
+			0.0):
+		return
+	var apex := target.global_position + away * evade_leap_overshoot
+	apex.y = global_position.y
 	if not await _evade_leap_leg(id, apex - global_position, evade_leap_speed,
 			evade_leap_hang if airdash else hang):
 		return
@@ -938,7 +945,8 @@ func _run_evade_leap() -> void:
 	_end_evade_leap(id)
 
 ## Un tramo del salto con el Mover propio; espera a que termine y lo deja colgado `hang`. False si
-## lo cortaron (stun, muerte, otro esquive): ahi el salto ya se cerro.
+## lo cortaron (un golpe que le entra cancela el Mover, stun, muerte): ahi el salto se cierra y cae,
+## sin seguir con el airdash ni el ataque.
 func _evade_leap_leg(id: int, offset: Vector3, speed: float, hang: float) -> bool:
 	if offset.length_squared() < 0.0001:
 		return true
@@ -949,14 +957,18 @@ func _evade_leap_leg(id: int, offset: Vector3, speed: float, hang: float) -> boo
 	settings.stop_on = MoverSettings.STOP_ON_DISTANCE | MoverSettings.STOP_ON_WALL
 	settings.float_duration = hang
 	_start_own_mover(settings)
+	# Array y no bool: la lambda captura las variables locales por valor.
+	var cancelled := [not mover.is_moving()]
+	var on_cancel := func(_reason: int) -> void: cancelled[0] = true
+	mover.mover_cancelled.connect(on_cancel)
 	while mover.is_moving():
 		await get_tree().physics_frame
 		if not _evade_leap_alive(id):
-			_end_evade_leap(id)
-			return false
-		if is_instance_valid(_player) and locomotion != null:
+			break
+		if locomotion != null:
 			locomotion.face_target(_player.global_position)
-	if not _evade_leap_alive(id):
+	mover.mover_cancelled.disconnect(on_cancel)
+	if cancelled[0] or not _evade_leap_alive(id):
 		_end_evade_leap(id)
 		return false
 	return true
