@@ -25,6 +25,9 @@ const EVADE_TRAJECTORY_DOT := 0.25
 ## Tope del esquive saltando (salto + ataque + caida), por si algo lo deja colgado.
 const EVADE_LEAP_TIMEOUT := 6.0
 
+## Rutas del esquive saltando desde la cima (ver `_run_evade_leap`).
+enum EvadeLeapRoute { ATTACK, AIRDASH_ATTACK, AIRDASH_FALL }
+
 ## Histeresis del ring: solo retrocede si esta por DEBAJO de esta fraccion del ring. Sin margen,
 ## el borde exacto lo deja temblando entre retroceder y orbitar frame a frame.
 const RING_ENTER_MARGIN := 0.9
@@ -142,26 +145,31 @@ const ALL_STATE_FLAGS := (
 @export var evade_range := 3.5
 
 @export_group("Esquive saltando", "evade_leap_")
-## Prendido, los esquives ALTERNAN: uno normal, el siguiente salta por encima del Player y ataca
-## desde el aire (ver `_run_evade_leap`). Apagado, todos son el esquive normal.
-@export var evade_leap_enabled := false
-## Metros sobre los pies del Player a los que pasa por encima.
-@export var evade_leap_height := 3.0
-## Metros que se pasa del Player, en horizontal, al llegar arriba.
-@export var evade_leap_overshoot := 1.0
-## Velocidad del salto, en m/s.
-@export var evade_leap_speed := 22.0
-## Pausa quieto arriba al terminar el salto (y el airdash) antes de lo siguiente.
+## Probabilidad de que un esquive sea el SALTO (el counter, ver `_run_evade_leap`) en vez del de
+## siempre hacia atras. 0 = nunca salta.
+@export_range(0.0, 1.0, 0.05) var evade_leap_chance := 0.0
+## Metros que sube el salto hasta la cima del arco. La velocidad vertical sale sola de esto y de
+## `airborne_gravity`, asi la altura no depende de recalcular nada.
+@export var evade_leap_height := 5.0
+## Velocidad horizontal del salto, alejandose del Player, en m/s.
+@export var evade_leap_back_speed := 5.0
+## Pausa quieto en el aire antes de atacar (en la cima, o tras frenar el empujon).
 @export_range(0.0, 2.0, 0.05, "suffix:s") var evade_leap_hang := 0.15
-## Probabilidad del camino "salta, airdashea y ataca"; el resto es "salta y ataca".
-@export_range(0.0, 1.0, 0.05) var evade_leap_airdash_chance := 0.5
-## Airdash como el del Player: un EMPUJON (no un recorrido) alejandose de donde salto, a esta
-## velocidad en m/s; despues mandan la gravedad y el momentum. El del Player es el 90 % del wall
-## jump pleno: |(24, 15)| * 0.9 ~ 25.5.
+## Peso de la ruta A desde la cima: se frena y ataca.
+@export_range(0.0, 10.0, 0.1) var evade_leap_attack_weight := 1.0
+## Peso de la ruta B: empujon aereo, se frena y ataca.
+@export_range(0.0, 10.0, 0.1) var evade_leap_airdash_attack_weight := 1.0
+## Peso de la ruta C: empujon aereo y se deja caer, sin atacar.
+@export_range(0.0, 10.0, 0.1) var evade_leap_airdash_fall_weight := 1.0
+## Empujon aereo como el del Player: un impulso (no un recorrido) a esta velocidad en m/s, despues
+## mandan la gravedad y el momentum. El del Player es el 90 % del wall jump pleno: |(24, 15)| * 0.9.
 @export var evade_leap_airdash_speed := 25.5
 ## Grados del empujon sobre el horizonte (el del Player: `airdash_push_angle`, 30).
 @export_range(0.0, 90.0, 1.0) var evade_leap_airdash_angle := 30.0
-## Segundos que vuela empujado antes de frenarse en seco para atacar.
+## Abanico del empujon: sale hacia atras (lejos del Player) girado al azar hasta este angulo a
+## cualquier lado. 0 = siempre recto atras; 45 = atras o diagonal atras.
+@export_range(0.0, 90.0, 1.0) var evade_leap_airdash_spread := 45.0
+## Segundos que vuela empujado. En la ruta B despues se frena en seco para atacar.
 @export_range(0.05, 2.0, 0.05, "suffix:s") var evade_leap_airdash_time := 0.25
 ## Probabilidad de que el ataque aereo sea el proyectil (su primer `RangedAttack`); el resto es el
 ## dash de `evade_leap_dash_option`. Si falta uno de los dos, sale el otro.
@@ -192,9 +200,7 @@ var _reactive_opening_attack_target: Node3D
 var _evade_starts_at := INF
 var _evade_ends_at := -999.0
 var _evade_from := Vector3.ZERO
-var _evade_count := 0
 var _evade_leap_id := 0
-var _evade_leap_through: PhysicsBody3D
 var _holds_attack_token := false
 
 @onready var perception: Perception = get_node_or_null("Perception") as Perception
@@ -873,8 +879,7 @@ func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 ## `evade_duration` y escribe combat_incoming_attack_until, la condicion que DEFEND tambien
 ## consumira. Es el punto donde se elige COMO esquivar.
 func _begin_evade(origin: Vector3) -> void:
-	_evade_count += 1
-	if evade_leap_enabled and _evade_count % 2 == 0 and not is_airborne():
+	if randf() < evade_leap_chance and not is_airborne():
 		_run_evade_leap()
 		return
 	_evade_starts_at = World.now() + evade_reaction_time
@@ -886,138 +891,118 @@ func _begin_evade(origin: Vector3) -> void:
 	if locomotion != null:
 		locomotion.begin_evade()
 
-## Esquive saltando (`evade_leap_*`): tras `evade_reaction_time` salta en diagonal hasta quedar
-## `evade_leap_height` sobre el Player y `evade_leap_overshoot` pasado de el; a veces airdashea
-## (`evade_leap_airdash_chance`) y ataca desde el aire con el proyectil o el dash. Atraviesa al
-## Player mientras salta. `is_evading()` cubre todo, del telegraph hasta que aterriza sin atacar,
-## asi nadie lo mueve en el aire (la arena lo devuelve recien despues). La ventana del esquive
+## Esquive saltando (`evade_leap_*`), el counter: tras `evade_reaction_time` salta hacia atras y
+## alto (arco balistico: impulso y `airborne_gravity`, como cualquier salto) y en la cima sortea la
+## ruta por peso:
+## A) se frena y ataca;
+## B) empujon aereo hacia atras o diagonal atras, se frena y ataca;
+## C) el mismo empujon y se deja caer.
+## El ataque es el proyectil o el dash. `is_evading()` cubre todo, del telegraph hasta que toca el
+## piso, asi nadie lo mueve en el aire (la arena lo devuelve recien despues). La ventana del esquive
 ## normal (`_evade_starts_at`) queda cerrada: nada lo empuja por el piso mientras.
 func _run_evade_leap() -> void:
 	_evade_leap_id += 1
 	var id := _evade_leap_id
 	_evade_starts_at = INF
 	_evade_ends_at = World.now() + EVADE_LEAP_TIMEOUT
-	var go_at := World.now() + evade_reaction_time
-	while World.now() < go_at:
-		await get_tree().physics_frame
-		if not _evade_leap_alive(id):
-			return
+	if not await _evade_leap_wait(id, evade_reaction_time):
+		return
 	if is_airborne() or _any_attacking():
 		_end_evade_leap(id)
 		return
-	var target := _player
-	var away := target.global_position - global_position
-	away.y = 0.0
-	away = away.normalized() if away.length_squared() > 0.0001 else -global_basis.z
-	var use_projectile := _evade_leap_uses_projectile()
-	var airdash := randf() < evade_leap_airdash_chance
-	# El Floater de cada tramo sostiene la pausa arriba y, en el ultimo, tambien la carga del tiro.
-	var hang := evade_leap_hang + (evade_leap_projectile_windup if use_projectile else 0.0)
-	_evade_leap_pass_through(target, true)
-	# Primero sube en vertical (sale del golpe que esquiva sin ir hacia el) y despues cruza por
-	# encima del Player a esa altura.
-	var top_y := target.global_position.y + evade_leap_height
-	if not await _evade_leap_leg(id, Vector3.UP * (top_y - global_position.y), evade_leap_speed,
-			0.0):
-		return
-	var apex := target.global_position + away * evade_leap_overshoot
-	apex.y = global_position.y
-	if not await _evade_leap_leg(id, apex - global_position, evade_leap_speed,
-			evade_leap_hang if airdash else hang):
-		return
-	# El salto termina entero arriba y recien ahi sale lo siguiente.
-	if not await _evade_leap_wait(id, evade_leap_hang):
-		return
-	if airdash:
-		if not await _evade_leap_air_push(id, away, hang):
-			return
-		if not await _evade_leap_wait(id, evade_leap_hang):
-			return
-	_evade_leap_pass_through(target, false)
-	if locomotion != null:
-		locomotion.face_target(target.global_position)
-	if use_projectile:
-		_first_ranged_attack().try_air_shot(target, evade_leap_projectile_windup)
-	elif evade_leap_dash_option != null and _first_melee_attack() != null:
-		_first_melee_attack().try_air_dash(target, evade_leap_dash_option)
-	# Hasta que termine el ataque y toque piso: recien ahi deja de esquivar.
-	while is_airborne() or _any_attacking():
+	var back := _evade_leap_back_dir()
+	_launch_self(back * evade_leap_back_speed
+			+ Vector3.UP * sqrt(2.0 * absf(airborne_gravity) * evade_leap_height))
+	# Sube hasta la cima del arco.
+	while velocity.y > 0.0:
 		await get_tree().physics_frame
-		if not _evade_leap_alive(id) or World.now() >= _evade_ends_at:
-			break
-	_end_evade_leap(id)
-
-## Un tramo del salto con el Mover propio; espera a que termine y lo deja colgado `hang`. False si
-## lo cortaron (un golpe que le entra cancela el Mover, stun, muerte): ahi el salto se cierra y cae,
-## sin seguir con el airdash ni el ataque.
-func _evade_leap_leg(id: int, offset: Vector3, speed: float, hang: float) -> bool:
-	if offset.length_squared() < 0.0001:
-		return true
-	var settings := MoverSettings.new()
-	settings.aimed_direction = offset.normalized()
-	settings.distance = offset.length()
-	settings.speed = speed
-	settings.stop_on = MoverSettings.STOP_ON_DISTANCE | MoverSettings.STOP_ON_WALL
-	settings.float_duration = hang
-	_start_own_mover(settings)
-	# Array y no bool: la lambda captura las variables locales por valor.
-	var cancelled := [not mover.is_moving()]
-	var on_cancel := func(_reason: int) -> void: cancelled[0] = true
-	mover.mover_cancelled.connect(on_cancel)
-	while mover.is_moving():
-		await get_tree().physics_frame
-		if not _evade_leap_alive(id):
-			break
-		if locomotion != null:
-			locomotion.face_target(_player.global_position)
-	mover.mover_cancelled.disconnect(on_cancel)
-	if cancelled[0] or not _evade_leap_alive(id):
-		_end_evade_leap(id)
-		return false
-	return true
-
-## Airdash del salto, igual que el del Player: un empujon a `evade_leap_airdash_angle` sobre el
-## horizonte y despues gravedad y momentum (sin Floater). A los `evade_leap_airdash_time` (o al
-## tocar piso) se frena en seco y queda colgado `hang` para atacar.
-func _evade_leap_air_push(id: int, direction: Vector3, hang: float) -> bool:
-	_cancel_air_hold()
-	_airborne_until = World.now()
-	var elevation := deg_to_rad(evade_leap_airdash_angle)
-	velocity = (direction * cos(elevation) + Vector3.UP * sin(elevation)) * evade_leap_airdash_speed
-	var until := World.now() + evade_leap_airdash_time
-	while World.now() < until and is_airborne():
-		await get_tree().physics_frame
-		if not _evade_leap_alive(id):
+		if not _evade_leap_alive(id) or not is_airborne():
 			_end_evade_leap(id)
-			return false
-		if locomotion != null:
-			locomotion.face_target(_player.global_position)
+			return
+		locomotion.face_target(_player.global_position)
+	var route := _pick_evade_leap_route()
+	var use_projectile := _evade_leap_uses_projectile()
+	var hang := evade_leap_hang + (evade_leap_projectile_windup if use_projectile else 0.0)
+	if route != EvadeLeapRoute.ATTACK:
+		var yaw := deg_to_rad(randf_range(-evade_leap_airdash_spread, evade_leap_airdash_spread))
+		var elevation := deg_to_rad(evade_leap_airdash_angle)
+		var dash_dir := back.rotated(Vector3.UP, yaw) * cos(elevation) + Vector3.UP * sin(elevation)
+		_launch_self(dash_dir * evade_leap_airdash_speed)
+		if not await _evade_leap_wait(id, evade_leap_airdash_time, true):
+			return
+		if route == EvadeLeapRoute.AIRDASH_FALL:
+			await _evade_leap_until_landed(id)
+			return
+	# Se frena en seco y queda quieto para atacar.
 	velocity = Vector3.ZERO
 	if is_airborne() and floater != null and hang > 0.0:
 		floater.start_float(hang, 0.0)
-	return true
+	if not await _evade_leap_wait(id, evade_leap_hang, true):
+		return
+	locomotion.face_target(_player.global_position)
+	if use_projectile:
+		_first_ranged_attack().try_air_shot(_player, evade_leap_projectile_windup)
+	elif evade_leap_dash_option != null and _first_melee_attack() != null:
+		_first_melee_attack().try_air_dash(_player, evade_leap_dash_option)
+	await _evade_leap_until_landed(id)
 
-## Pausa quieto en el aire (lo sostiene el Floater del tramo), encarando al Player.
-func _evade_leap_wait(id: int, seconds: float) -> bool:
+## Impulso propio en el aire (el salto y el empujon): pisa el Floater y la velocidad que traia, y
+## despues manda `airborne_gravity`, como el arco del Player.
+func _launch_self(launch_velocity: Vector3) -> void:
+	_begin_airborne()
+	_air_gravity = airborne_gravity
+	_airborne_until = World.now()
+	_cancel_air_hold()
+	velocity = launch_velocity
+
+## Lejos del Player, en horizontal. Sin rumbo (encima suyo), hacia su propia espalda.
+func _evade_leap_back_dir() -> Vector3:
+	var back := global_position - _player.global_position
+	back.y = 0.0
+	if back.length_squared() < 0.0001:
+		back = global_basis.z
+		back.y = 0.0
+	return back.normalized()
+
+func _pick_evade_leap_route() -> EvadeLeapRoute:
+	var attack_w := maxf(0.0, evade_leap_attack_weight)
+	var airdash_attack_w := maxf(0.0, evade_leap_airdash_attack_weight)
+	var roll := randf() * (attack_w + airdash_attack_w + maxf(0.0, evade_leap_airdash_fall_weight))
+	if roll < attack_w:
+		return EvadeLeapRoute.ATTACK
+	if roll < attack_w + airdash_attack_w:
+		return EvadeLeapRoute.AIRDASH_ATTACK
+	return EvadeLeapRoute.AIRDASH_FALL
+
+## Espera encarando al Player. Con `until_landed` corta antes si toca el piso. False si lo cortaron
+## (stun, muerte): ahi el salto ya se cerro.
+func _evade_leap_wait(id: int, seconds: float, until_landed := false) -> bool:
 	var until := World.now() + seconds
 	while World.now() < until:
 		await get_tree().physics_frame
 		if not _evade_leap_alive(id):
 			_end_evade_leap(id)
 			return false
-		if locomotion != null:
-			locomotion.face_target(_player.global_position)
+		if until_landed and not is_airborne():
+			return true
+		locomotion.face_target(_player.global_position)
 	return true
+
+## Hasta que termine el ataque y toque piso: recien ahi deja de esquivar.
+func _evade_leap_until_landed(id: int) -> void:
+	while is_airborne() or _any_attacking():
+		await get_tree().physics_frame
+		if not _evade_leap_alive(id) or World.now() >= _evade_ends_at:
+			break
+	_end_evade_leap(id)
 
 func _evade_leap_alive(id: int) -> bool:
 	return id == _evade_leap_id and can_receive_hit() and not is_stunned() and not _ragdolling \
 			and is_instance_valid(_player)
 
 func _end_evade_leap(id: int) -> void:
-	if id != _evade_leap_id:
-		return
-	_evade_leap_pass_through(null, false)
-	_evade_ends_at = World.now()
+	if id == _evade_leap_id:
+		_evade_ends_at = World.now()
 
 ## Proyectil o dash segun `evade_leap_projectile_chance`; si falta uno de los dos, el otro.
 func _evade_leap_uses_projectile() -> bool:
@@ -1038,17 +1023,6 @@ func _first_melee_attack() -> MeleeAttack:
 		if attack is MeleeAttack:
 			return attack
 	return null
-
-## Mientras salta atraviesa al Player (las excepciones van en los dos cuerpos, como el slam).
-func _evade_leap_pass_through(target: Node3D, on: bool) -> void:
-	if _evade_leap_through != null and is_instance_valid(_evade_leap_through):
-		remove_collision_exception_with(_evade_leap_through)
-		_evade_leap_through.remove_collision_exception_with(self)
-	_evade_leap_through = null
-	if on and target is PhysicsBody3D:
-		_evade_leap_through = target as PhysicsBody3D
-		add_collision_exception_with(_evade_leap_through)
-		_evade_leap_through.add_collision_exception_with(self)
 
 ## Velocidad del salto para recorrer `evade_distance` en `evade_duration`. El knob es la
 ## distancia: la velocidad es consecuencia, no algo que haya que recalcular a mano.

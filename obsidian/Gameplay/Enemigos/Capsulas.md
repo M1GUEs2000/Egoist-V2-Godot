@@ -83,36 +83,36 @@ tunear jugando)*
 
 ### Esquive saltando (veloz)
 
-Los esquives de la veloz **alternan**: uno es el de siempre (salto corto hacia atras o en
-diagonal) y el siguiente **salta por encima del Player** y ataca desde el aire. Dos caminos,
-sorteados (`evade_leap_airdash_chance`, 50 %):
+Cada esquive de la veloz sortea (`evade_leap_chance`, 50 %) entre el **de siempre** (salto corto
+hacia atras o en diagonal atras) y el **salto**, que es su counter. Todo el salto es balistico,
+impulso y gravedad (`airborne_gravity`), como el del Player: nada de recorridos a velocidad fija.
 
-- **Salta y ataca**: sube **en vertical** (14 m/s) hasta quedar **5 m** sobre los pies del Player
-  y despues cruza por encima de el, a esa altura, hasta 1 m pasado. Sube recto y no en diagonal
-  porque la diagonal iba directo al golpe que esquivaba: le entraba y le cortaba el salto a ras del
-  piso. El salto termina entero, queda quieta `evade_leap_hang` (0.15 s) y recien ahi ataca.
-- **Salta, airdashea y ataca**: el mismo salto completo y la pausa, despues un airdash **igual al
-  del Player**: un empujon (no un recorrido) alejandose, a 25.5 m/s y 30° sobre el horizonte, y
-  despues gravedad y momentum. A los 0.25 s (`evade_leap_airdash_time`) se frena en seco, pausa y
-  ataca.
+1. **Salto hacia atras y alto**: sale alejandose del Player (5 m/s en horizontal) con la vertical
+   justa para llegar a **5 m** de altura (`evade_leap_height`).
+2. En la **cima** sortea la ruta por peso (1 / 1 / 1):
+   - **A) Ataca**: se frena en seco, queda quieta `evade_leap_hang` (0.15 s) y ataca.
+   - **B) Empujon y ataca**: un empujon aereo **igual al del Player** (25.5 m/s a 30° sobre el
+     horizonte) hacia atras o en diagonal atras (al azar hasta 45° a cualquier lado,
+     `evade_leap_airdash_spread`). Vuela 0.25 s con gravedad y momentum, se frena en seco, pausa
+     y ataca.
+   - **C) Empujon y cae**: el mismo empujon y se deja caer, sin atacar.
 
-El ataque aereo tambien se sortea (`evade_leap_projectile_chance`, 50 %):
+El ataque aereo se sortea (`evade_leap_projectile_chance`, 50 %):
 
 - **Proyectil**: el tiro del `RiseShotAttack`, sin subida: carga 0.3 s arriba y dispara.
 - **Dash**: el lunge aereo de `capsula_veloz_dash_launcher_option.tres` hacia el Player y su
   `lunge_air_sequence` (golpe aereo y remate a -60°).
 
-Mientras salta atraviesa al Player. Si un golpe le entra en el salto (o lo stunean), el esquive
-se corta y cae: no sigue con el airdash ni el ataque. El esquive dura hasta
-que termina el ataque y toca el piso (`is_evading()`): la arena lo devuelve a su punto recien
-despues. Corre igual con la IA prendida o apagada (arena, CheckBox "Esquive").
+Si lo stunean en el salto, el esquive se corta y cae. El esquive dura hasta que termina el ataque
+y toca el piso (`is_evading()`): la arena lo devuelve a su punto recien despues. Corre igual con la
+IA prendida o apagada (arena, CheckBox "Esquive").
 
-Knobs en el grupo "Esquive saltando" de `GroundedEnemy` (prendido solo en `capsula_veloz.tscn`):
-`evade_leap_enabled`, `_height`, `_overshoot`, `_speed`, `_hang`, `_airdash_chance`,
-`_airdash_speed`, `_airdash_angle`, `_airdash_time`, `_projectile_chance`, `_dash_option`,
-`_projectile_windup`. El ataque sale por `RangedAttack.try_air_shot` y `MeleeAttack.try_air_dash`,
-que se saltean el gate de `can_attack()` (falso en el aire). *(2026-10-22, pendiente de probar
-jugando)*
+Knobs en el grupo "Esquive saltando" de `GroundedEnemy` (solo la veloz tiene `evade_leap_chance` >
+0): `evade_leap_chance`, `_height`, `_back_speed`, `_hang`, `_attack_weight`,
+`_airdash_attack_weight`, `_airdash_fall_weight`, `_airdash_speed`, `_airdash_angle`,
+`_airdash_spread`, `_airdash_time`, `_projectile_chance`, `_dash_option`, `_projectile_windup`. El
+ataque sale por `RangedAttack.try_air_shot` y `MeleeAttack.try_air_dash`, que se saltean el gate
+de `can_attack()` (falso en el aire). *(2026-10-22, pendiente de probar jugando)*
 
 ## Proyectiles (veloz e intermedia)
 
