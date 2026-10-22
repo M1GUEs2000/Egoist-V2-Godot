@@ -38,12 +38,17 @@ const ALL_ATTACKS_ID := 1000
 const HITBOX_RESCAN := 0.2
 const PLAYER_HEALTH := 100000.0
 const TIME_SCALES: Array[float] = [1.0, 0.5, 0.25]
+## Ids del selector Dummy (0 = Quieto).
+const DUMMY_WALK := 1
+const DUMMY_JUMP := 2
 
 var _enemy: GroundedEnemy
 var _entries: Array[Dictionary] = []
 var _run_id := 0
 var _attack_running := false
 var _walk_sign := 1.0
+## Instante real en que el modo Saltando suelta el boton de salto (-1 = no lo tiene apretado).
+var _dummy_jump_release_at := -1.0
 var _show_hitboxes := false
 var _hitbox_rescan_left := 0.0
 ## Eventos de A/D sacados de move_left/move_right mientras la arena vive (se devuelven al salir).
@@ -178,7 +183,9 @@ func _is_busy(attack: Node) -> bool:
 	for area in find_children("*", "Area3D", true, false):
 		if area is Projectile:
 			return true
-	return _enemy.is_airborne() or _player.is_airborne() or _player.is_stunned()
+	# Con el dummy saltando, su aire es del modo y no del ataque: si no, el reset no llega nunca.
+	var player_airborne := _player.is_airborne() and not _dummy_jumps()
+	return _enemy.is_airborne() or player_airborne or _player.is_stunned()
 
 ## Deja a la instancia viva con UN solo ataque posible y sin banda de distancia. Devuelve el nodo
 ## de ataque al que hay que pedirle `try_attack`.
@@ -297,7 +304,8 @@ func _player_fell() -> bool:
 	return _player.global_position.y < _player_spawn().y - 5.0
 
 func _tick_dummy_walk() -> void:
-	if _dummy_select == null or _dummy_select.get_selected_id() == 0:
+	_tick_dummy_jump()
+	if _dummy_select == null or _dummy_select.get_selected_id() != DUMMY_WALK:
 		_release_walk()
 		return
 	var side := (_player.global_position - _player_spawn()).z
@@ -316,6 +324,27 @@ func _tick_dummy_walk() -> void:
 func _release_walk() -> void:
 	Input.action_release("move_up")
 	Input.action_release("move_down")
+
+func _dummy_jumps() -> bool:
+	return _dummy_select != null and _dummy_select.get_selected_id() == DUMMY_JUMP
+
+## Modo "Saltando": salta apenas toca el piso, con el boton sostenido `jump_hold_time` (el salto
+## alto), cae y vuelve a saltar. Stuneado no salta: un juggle o un empujon siguen su curso.
+func _tick_dummy_jump() -> void:
+	if _dummy_jump_release_at >= 0.0:
+		if World.real_now() >= _dummy_jump_release_at or not _dummy_jumps():
+			_send_jump(false)
+			_dummy_jump_release_at = -1.0
+		return
+	if _dummy_jumps() and _player.is_on_floor() and not _player.is_stunned():
+		_send_jump(true)
+		_dummy_jump_release_at = World.real_now() + _player.tuning.jump_hold_time
+
+func _send_jump(pressed: bool) -> void:
+	var jump := InputEventAction.new()
+	jump.action = &"jump"
+	jump.pressed = pressed
+	_player._unhandled_input(jump)
 
 # ---- Camara ----
 
@@ -438,10 +467,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_send_attack_x(event.is_pressed())
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("jump") or event.is_action_released("jump"):
-		var jump := InputEventAction.new()
-		jump.action = &"jump"
-		jump.pressed = event.is_pressed()
-		_player._unhandled_input(jump)
+		_send_jump(event.is_pressed())
 		get_viewport().set_input_as_handled()
 
 func _send_attack_x(pressed: bool) -> void:
@@ -525,7 +551,8 @@ func _build_hud() -> void:
 
 	_dummy_select = _add_select(box, "Dummy")
 	_dummy_select.add_item("Quieto", 0)
-	_dummy_select.add_item("Moviendose", 1)
+	_dummy_select.add_item("Moviendose", DUMMY_WALK)
+	_dummy_select.add_item("Saltando", DUMMY_JUMP)
 
 	_time_select = _add_select(box, "Tiempo")
 	for i in TIME_SCALES.size():

@@ -35,11 +35,11 @@ signal charge_ended
 @export var player_stun_push_vertical_speed := 0.0
 
 @export_group("Subida antes del tiro")
-## Metros que sube el tirador al terminar la carga; dispara al llegar arriba. 0 = tira desde el piso.
+## Metros que sube el tirador ANTES de la carga: sube, carga arriba y dispara. 0 = todo desde el piso.
 @export_range(0.0, 20.0, 0.1, "suffix:m") var rise_height := 0.0
 ## Velocidad de la subida, en m/s.
 @export var rise_speed := 20.0
-## Segundos que queda quieto arriba despues de subir (el tiro sale al empezar); despues cae.
+## Segundos que queda quieto arriba despues del tiro (la carga ya se cuenta aparte); despues cae.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var rise_hang := 0.4
 
 @export_group("Hold del agarre")
@@ -105,15 +105,23 @@ func approach_range_from(distance: float) -> float:
 func try_parry() -> bool:
 	return false
 
+## Con subida, el orden es subir → cargar arriba → disparar: el aro se ve en el aire, donde va a
+## salir el tiro, y no en el piso antes de despegar.
 func _fire_routine(total_windup: float) -> void:
 	is_attacking = true
 	_routine_id += 1
 	var id := _routine_id
+	if rise_height > 0.0:
+		var risen: bool = await _rise(id, total_windup)
+		if not risen:
+			if id == _routine_id:
+				is_attacking = false
+			return
 	var elapsed := 0.0
 	if total_windup > 0.0:
 		charge_started.emit(total_windup, charge_color)
 	while elapsed < total_windup:
-		if id != _routine_id or _owner == null or not _owner.can_attack():
+		if id != _routine_id or not _can_keep_attacking():
 			is_attacking = false
 			charge_ended.emit()
 			return
@@ -122,28 +130,32 @@ func _fire_routine(total_windup: float) -> void:
 		elapsed += get_physics_process_delta_time()
 	if total_windup > 0.0:
 		charge_ended.emit()
-	if id == _routine_id and rise_height > 0.0:
-		var risen: bool = await _rise(id)
-		if not risen:
-			if id == _routine_id:
-				is_attacking = false
-			return
 	if id == _routine_id:
 		_fire()
 	_last_attack = World.now()
 	is_attacking = false
 
-## Sube `rise_height` con el Mover del tirador (`request_attack_mover`) y deja su Floater sostenido
-## `rise_hang`. Devuelve false si lo cortan en el camino (stun, muerte); si el cuerpo no acepta la
-## subida, tira desde donde esta.
-func _rise(id: int) -> bool:
+## `can_attack()` da falso en el aire, pero en el aire tambien se carga (despues de la subida) y se
+## sostiene el agarre (el tiron del JumpGrabAttack termina con la capsula arriba). En el aire alcanza
+## con que siga viva y sin stun; en el piso manda `can_attack()` como siempre.
+func _can_keep_attacking() -> bool:
+	if _owner == null:
+		return false
+	if _owner.is_airborne():
+		return _owner.can_receive_hit() and not _owner.is_stunned()
+	return _owner.can_attack()
+
+## Sube `rise_height` con el Mover del tirador (`request_attack_mover`) y lo deja sostenido por el
+## Floater la carga entera (`windup_time`) mas `rise_hang`. Devuelve false si lo cortan en el camino
+## (stun, muerte); si el cuerpo no acepta la subida, carga y tira desde donde esta.
+func _rise(id: int, windup_time: float) -> bool:
 	if not _owner.has_method("request_attack_mover"):
 		return true
 	var settings := MoverSettings.new()
 	settings.direction = MoverSettings.Direction.UP
 	settings.distance = rise_height
 	settings.speed = rise_speed
-	settings.float_duration = rise_hang
+	settings.float_duration = windup_time + rise_hang
 	_owner.call("request_attack_mover", settings)
 	while _owner.mover.is_moving():
 		await get_tree().physics_frame
@@ -229,7 +241,7 @@ func _release_grabbed(player: Player) -> void:
 	player.push(direction, grab_release_push)
 
 func _hold_continues(id: int, hurtbox: Hurtbox) -> bool:
-	if id == _routine_id and _owner != null and _owner.can_attack() and is_instance_valid(hurtbox):
+	if id == _routine_id and _can_keep_attacking() and is_instance_valid(hurtbox):
 		return true
 	if id == _routine_id:
 		is_attacking = false

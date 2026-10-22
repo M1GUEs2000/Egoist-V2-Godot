@@ -88,12 +88,14 @@ daño, sin stun, 3 s de vida):
 
 | Capsula | Nodo | Banda | Carga | Tiro |
 |---|---|---|---|---|
-| Veloz | `RiseShotAttack` | 8..16 m | 0.5 s, aro celeste claro | Al cerrar la carga **sube 5 m** (20 m/s), dispara al llegar arriba (18 m/s, homing 60°/s), queda 0.4 s quieta y cae |
+| Veloz | `RiseShotAttack` | 8..16 m | 0.5 s, aro celeste claro, **ya arriba** | Primero **sube 5 m** (20 m/s), carga arriba, dispara (18 m/s, homing 60°/s), queda 0.4 s quieta y cae |
 | Intermedia | `ProjectileAttack` | 7..15 m | 0.6 s, aro blanco | Desde el piso (14 m/s, homing 90°/s) |
 
 La subida es el grupo "Subida antes del tiro" del `RangedAttack`: `rise_height` (0 = tira desde el
-piso), `rise_speed`, `rise_hang`. Usa el Mover del tirador (`request_attack_mover`); si lo stunean
-subiendo no dispara.
+piso), `rise_speed`, `rise_hang`. Usa el Mover del tirador (`request_attack_mover`). El orden de
+todo `RangedAttack` con subida es **subir → cargar arriba → disparar**: el aro se ve donde va a
+salir el tiro. El Floater lo sostiene la carga entera mas `rise_hang`. Si lo stunean subiendo o
+cargando, no dispara. *(2026-10-22, pendiente de probar jugando)*
 
 ## Ataques de la fuerte
 
@@ -101,7 +103,7 @@ Son cuatro ataques independientes, cada uno con su banda (ver [[Esfera]] para el
 
 - **Agarre con hold**, dos variantes que comparten banda (8..16 m) y peso:
   - `GrabAttack` (aro morado): tira desde el piso.
-  - `JumpGrabAttack` (aro lila): al cerrar la carga **salta 4 m** (20 m/s), dispara arriba, queda
+  - `JumpGrabAttack` (aro lila): primero **salta 4 m** (20 m/s), carga arriba, dispara, queda
     0.5 s y cae (grupo "Subida antes del tiro", igual que el tiro de la veloz).
 
   El proyectil de la esfera te jala hasta 1.2 m del tirador y, al terminar el tiron, **te sostiene
