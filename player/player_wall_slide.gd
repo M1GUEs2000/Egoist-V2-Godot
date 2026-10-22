@@ -1500,7 +1500,16 @@ func assist_reach() -> float:
 ## restaura entera y devuelve false.
 func assist_snap(motion: Vector3, target: Object = null) -> bool:
 	var before := _body.global_position
+	# En el aire el Player y los enemigos no chocan (EnemyBase._sync_player_air_pass): el snap del
+	# rebote si tiene que tocar la capsula, asi que levanta esa excepcion solo para este move.
+	var excepted := target as PhysicsBody3D
+	if excepted != null and not _body.get_collision_exceptions().has(excepted):
+		excepted = null
+	if excepted != null:
+		_body.remove_collision_exception_with(excepted)
 	var collision := _body.move_and_collide(motion)
+	if excepted != null:
+		_body.add_collision_exception_with(excepted)
 	if collision == null or (target != null and collision.get_collider() != target):
 		# La caja vio algo que el cuerpo no alcanza a tocar (una cornisa por encima o por debajo de
 		# la cápsula, u otra cosa en el medio): sin contacto real no hay gesto, así que no queda movido.

@@ -575,25 +575,51 @@ func attack_step(duration: float) -> void:
 		await get_tree().physics_frame
 
 var _hit_recoil_id := 0
+## Player con el que se puso la excepcion de colision por estar alguno en el aire (ver
+## `_sync_player_air_pass`).
+var _air_pass_player: Player
+var _air_pass_on := false
+
+## El Player y el enemigo no chocan fisicamente mientras alguno de los dos este en el aire: se
+## atraviesan hasta que ambos esten en el piso. La excepcion va en los DOS cuerpos (el move_and_slide
+## de cada uno solo mira las suyas). Se repone cada frame si otro la saco (el pass-through del
+## SlamAttack) y se quita solo al aterrizar ambos. El rebote sobre enemigos no depende de esto: su
+## snap la levanta un instante (`PlayerWallSlide.assist_snap`).
+func _sync_player_air_pass() -> void:
+	if not is_instance_valid(_air_pass_player):
+		_air_pass_player = get_tree().get_first_node_in_group("player") as Player
+		_air_pass_on = false
+		if _air_pass_player == null:
+			return
+	if is_airborne() or _air_pass_player.is_airborne():
+		if not get_collision_exceptions().has(_air_pass_player):
+			add_collision_exception_with(_air_pass_player)
+			_air_pass_player.add_collision_exception_with(self)
+		_air_pass_on = true
+	elif _air_pass_on:
+		remove_collision_exception_with(_air_pass_player)
+		_air_pass_player.remove_collision_exception_with(self)
+		_air_pass_on = false
 
 ## Retroceso por golpe con lunge (`AttackStep.advances`, ver `AttackGlue._recoil_target`): recorre
 ## `distance` metros en `direction` durante `duration` segundos. No pasa por el gate de poise: es el
 ## espacio que el golpe abre para que el atacante no termine encima, no un desplazamiento de
 ## combate. Corre aparte de `velocity` (la guarda y la devuelve), asi se suma al knockback del stun en
-## vez de pisarlo. Solo en tierra: en el aire, caido o empujado manda lo que ya lo este moviendo.
+## vez de pisarlo. Tambien en el aire (el golpe aereo que avanza lo aleja igual), solo en el plano: la
+## altura sigue siendo de su Floater o su gravedad. Caido o empujado manda lo que ya lo este moviendo.
 func hit_recoil(direction: Vector3, distance: float, duration: float) -> void:
 	_hit_recoil_id += 1
 	var id := _hit_recoil_id
 	var speed := distance / maxf(0.01, duration)
 	var elapsed := 0.0
 	while elapsed < duration:
-		if id != _hit_recoil_id or not can_receive_hit() or is_airborne() or _ragdolling \
+		if id != _hit_recoil_id or not can_receive_hit() or _ragdolling \
 				or is_grabbed() or World.now() < _held_until or _push_active \
 				or _push_floor_slide_active:
 			return
 		var delta := get_physics_process_delta_time()
 		var kept := velocity
-		velocity = Vector3(direction.x * speed, -1.0, direction.z * speed)
+		velocity = Vector3(direction.x * speed, 0.0 if is_airborne() else -1.0, direction.z * speed)
 		move_and_slide()
 		velocity = kept
 		elapsed += delta
@@ -602,6 +628,7 @@ func hit_recoil(direction: Vector3, distance: float, duration: float) -> void:
 func tick_base(delta: float) -> bool:
 	if _dead:
 		return false
+	_sync_player_air_pass()
 	if _ragdolling:
 		_update_combat_state()
 		_set_run_dust(false)
