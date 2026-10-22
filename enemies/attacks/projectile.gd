@@ -64,6 +64,10 @@ signal player_pulled(hurtbox: Hurtbox)
 ## El tiron no se suelta: el Player queda sin input hasta que lo sueltan (`pull_toward` locked). Lo
 ## prende el RangedAttack que lo dispara (`grab_locks_player`), no la escena del proyectil.
 var player_pull_locked := false
+## Cuanto adelanta el homing hacia donde VA a estar el objetivo: 0 = donde esta, 1 = intercepcion
+## completa con su velocidad horizontal (ver `lead_point`). Lo pone el RangedAttack que lo dispara
+## (`lead_target`); tras un deflect no adelanta.
+var target_lead := 0.0
 
 var _speed := 0.0
 var _turn_rate := 0.0
@@ -170,7 +174,9 @@ func _physics_process(delta: float) -> void:
 	# is_instance_valid y no != null: tras un deflect el objetivo es el tirador, que puede morir
 	# (o ser liberado) mientras el rebote viaja hacia el.
 	if is_instance_valid(_target) and _turn_rate > 0.0:
-		var desired := _aim_point(_target) - global_position
+		var lead := 0.0 if _deflected else target_lead
+		var desired := lead_point(global_position, _aim_point(_target), planar_velocity(_target),
+				_speed, lead) - global_position
 		if desired.length_squared() > 0.0001:
 			var new_dir := _velocity.normalized().slerp(desired.normalized(), clampf(deg_to_rad(_turn_rate) * delta, 0.0, 1.0))
 			_velocity = new_dir.normalized() * _speed
@@ -336,6 +342,41 @@ func _is_shooter(node: Node) -> bool:
 	if not is_instance_valid(_shooter) or node == null:
 		return false
 	return node == _shooter or _shooter.is_ancestor_of(node)
+
+## Donde un tiro a `speed` que sale de `origin` encuentra a un blanco que esta en `point` y sigue a
+## `velocity` constante (intercepcion: |point + velocity·t - origin| = speed·t, el t positivo mas
+## chico). `lead` escala el adelanto: 0 = `point`, 1 = la intercepcion entera. Si el blanco escapa
+## mas rapido que el tiro no hay solucion y apunta a `point`.
+static func lead_point(origin: Vector3, point: Vector3, velocity: Vector3, speed: float,
+		lead: float) -> Vector3:
+	if lead <= 0.0 or speed <= 0.0 or velocity.length_squared() < 0.0001:
+		return point
+	var to := point - origin
+	var a := velocity.length_squared() - speed * speed
+	var b := 2.0 * to.dot(velocity)
+	var c := to.length_squared()
+	var t := -1.0
+	if absf(a) < 0.0001:
+		if b < 0.0:
+			t = -c / b
+	else:
+		var disc := b * b - 4.0 * a * c
+		if disc >= 0.0:
+			var root := sqrt(disc)
+			var t1 := (-b - root) / (2.0 * a)
+			var t2 := (-b + root) / (2.0 * a)
+			t = minf(t1, t2) if minf(t1, t2) > 0.0 else maxf(t1, t2)
+	if t <= 0.0:
+		return point
+	return point + velocity * t * lead
+
+## Velocidad horizontal de un blanco que se mueve como CharacterBody3D; cero para lo demas. Sin la
+## vertical a proposito: un salto es una parabola, y adelantarlo en linea recta apunta al cielo.
+static func planar_velocity(node: Node3D) -> Vector3:
+	var body := node as CharacterBody3D
+	if body == null:
+		return Vector3.ZERO
+	return Vector3(body.velocity.x, 0.0, body.velocity.z)
 
 ## Se apunta al torso, no a los pies: el origen del tiro tambien sale a la altura del pecho.
 func _aim_point(node: Node3D) -> Vector3:

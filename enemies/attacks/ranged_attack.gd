@@ -33,6 +33,10 @@ signal charge_ended
 @export var player_stun_push_speed := 4.0
 ## Impulso vertical aplicado al player durante el stun PUSH, en m/s.
 @export var player_stun_push_vertical_speed := 0.0
+## Cuanto apunta a donde VA a estar el objetivo en vez de a donde esta: 0 = donde esta, 1 = la
+## intercepcion entera con su velocidad horizontal y la del tiro (`Projectile.lead_point`). Vale
+## para la salida y para el homing.
+@export_range(0.0, 1.5, 0.05) var lead_target := 1.0
 
 @export_group("Subida antes del tiro")
 ## Metros que sube el tirador ANTES de la carga: sube, carga arriba y dispara. 0 = todo desde el piso.
@@ -179,7 +183,9 @@ func _fire() -> void:
 	var origin := _owner.global_position - _owner.global_basis.z * muzzle_forward_offset + Vector3.UP * muzzle_height
 	var dir := -_owner.global_basis.z
 	if _target != null:
-		dir = ((_target.global_position + Vector3.UP * 0.8) - origin).normalized()
+		var aim := Projectile.lead_point(origin, _target.global_position + Vector3.UP * 0.8,
+				Projectile.planar_velocity(_target), projectile_speed, lead_target)
+		dir = (aim - origin).normalized()
 	var parent := get_tree().current_scene
 	if parent == null:
 		parent = _owner.get_parent()
@@ -187,6 +193,7 @@ func _fire() -> void:
 	if grab_hold_duration > 0.0:
 		projectile.player_pulled.connect(_hold_grabbed.bind(_routine_id), CONNECT_ONE_SHOT)
 	projectile.player_pull_locked = grab_locks_player
+	projectile.target_lead = lead_target
 	projectile.launch(origin, dir, _target, _owner, projectile_speed, homing_turn_rate,
 			projectile_damage, projectile_lifetime, stun, player_stun_push_speed,
 			player_stun_push_vertical_speed)
