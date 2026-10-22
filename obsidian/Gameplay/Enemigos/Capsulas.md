@@ -6,7 +6,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -35,6 +35,11 @@ radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.7, como la esfer
 (x2, 2.8 m) y la fuerte (x3.5, 4.9 m) es una capsula de radio 0.7 acostada en ese eje, con el borde
 interior en el mismo lugar y estirada hacia afuera. Vale para todos los golpes melee de la capsula:
 combo y especiales.
+
+**La slash mide lo mismo que la hoja**: las tres tienen `slash_fits_blade` en su `MeleeAttack`, asi
+que cada slash card llega exactamente al borde exterior del hitbox (veloz ~1.5 m, intermedia ~3 m,
+fuerte ~5.3 m desde el eje) sin importar la `scale` que traiga el paso en su `.tres`. Si el arco
+promete mas alcance que el golpe, uno se lo come creyendo que esquivo.
 
 Color de cuerpo para distinguirlos en greybox: veloz celeste, intermedio amarillo, fuerte rojo.
 El resto (IA veloz, esquive, percepcion, poise, vida) es el de la esfera.

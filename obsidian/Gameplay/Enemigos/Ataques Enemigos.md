@@ -71,6 +71,9 @@ entero.
   trae, la que `vfx_tuning.slash_by_clip` le da a su animacion (por defecto `sword_tuning.tres`).
   La prestada del player sale atenuada a `slash_opacity` (0.5); una propia conserva la `opacity` de
   su escena. Ver [[Slash Card]].
+  Con `slash_fits_blade` prendido, la card ignora la `scale` de su `SlashPlacement` y se escala para
+  que su borde exterior llegue justo al de la hoja (`BladeHitbox` con la mano en reposo): el corte
+  que se ve es el alcance real. Lo usan las [[Capsulas]].
 - **Impacto** al conectar: el `hit_vfx_scene` de `vfx_tuning`, sobre el golpeado, recortado contra
   su cuerpo y hundido `hit_vfx_inset`, cruzado perpendicular a la card como en el player.
 

@@ -111,6 +111,7 @@ parry_window_duration = 0.2
 stun = SubResource("Resource_melee_stun")
 hand_radius = 0.8
 hand_height = 0.9
+slash_fits_blade = true
 
 [node name="Hand" type="Node3D" parent="MeleeAttack"]
 

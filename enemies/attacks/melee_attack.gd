@@ -59,6 +59,11 @@ signal charge_ended
 ## para que su corte se lea como amenaza sin tapar la pelea. Un paso con su propia carta
 ## (`AttackStep.slash`) conserva la opacidad que trae esa escena.
 @export_range(0.0, 1.0, 0.01) var slash_opacity := 0.5
+## true = la slash card de cada golpe se escala para que su borde exterior llegue justo hasta donde
+## llega la hoja (`BladeHitbox` con la mano en reposo, `hand_radius`), en vez de usar la `scale` de
+## su SlashPlacement. Asi el corte que se ve es el alcance real: agrandar la hoja agranda la carta.
+## Apagado (el de siempre) = la `scale` del `.tres` manda.
+@export var slash_fits_blade := false
 
 ## Delegar en `is_chain_playing()` (AttackGlue) evita un bool propio que se pueda desincronizar
 ## del runner: GroundedEnemy lo lee por duck typing (`attack.get("is_attacking")`).
@@ -90,6 +95,10 @@ var _last_clip: AttackClip
 var _pending_slash: SlashPlacement
 ## Arco de slash del swing en curso: el impacto se cruza perpendicular a el, como en el Player.
 var _slash_arc: Node3D
+## Metros desde el eje del enemigo hasta el borde exterior de la hoja en reposo (slash_fits_blade).
+var _blade_reach := 0.0
+## Radio exterior de cada escena de slash a escala 1, medido una vez de su malla.
+static var _arc_radius_by_scene := {}
 
 @onready var _hand: Node3D = $Hand
 @onready var _pivot: Node3D = $Hand/Pivot
@@ -98,6 +107,7 @@ func _ready() -> void:
 	super._ready()
 	_hand.position = Vector3.UP * hand_height
 	_reset_hand()
+	_blade_reach = _measure_blade_reach()
 
 func setup(body: EnemyBase) -> void:
 	_owner = body
@@ -309,17 +319,54 @@ func _spawn_slash(placement: SlashPlacement, window_time: float, flip: bool,
 		arc.set("sweep_time", window_time * placement.sweep_scale)
 	if borrowed and "opacity" in arc:
 		arc.set("opacity", slash_opacity)
-	var local := Transform3D(Basis.from_euler(placement.rotation_degrees * (PI / 180.0)),
-			placement.offset)
-	local = local.scaled_local(Vector3(-1.0 if placement.mirror != flip else 1.0, 1.0, 1.0) \
-			* placement.scale)
+	# Se cuelga antes de ubicarla: su _ready arma las capas, y recien ahi se le puede medir el radio.
 	if placement.follow_player:
 		_owner.add_child(arc)
-		arc.transform = local
 	else:
 		_owner.get_parent().add_child(arc)
+	var size := placement.scale
+	if slash_fits_blade and _blade_reach > 0.0:
+		var radius := _arc_outer_radius(placement.scene, arc)
+		if radius > 0.0:
+			size = _blade_reach / radius
+	var local := Transform3D(Basis.from_euler(placement.rotation_degrees * (PI / 180.0)),
+			placement.offset)
+	local = local.scaled_local(Vector3(-1.0 if placement.mirror != flip else 1.0, 1.0, 1.0) * size)
+	if placement.follow_player:
+		arc.transform = local
+	else:
 		arc.global_transform = _owner.global_transform * local
 	return arc
+
+## Borde exterior de la hoja medido desde el eje del enemigo, con la mano en reposo: la caja de cada
+## shape del BladeHitbox llevada al espacio de la mano, donde afuera es -Z.
+func _measure_blade_reach() -> float:
+	var reach := 0.0
+	for child in _blade_hitbox.get_children():
+		var shape := child as CollisionShape3D
+		if shape == null or shape.shape == null:
+			continue
+		var to_hand := _pivot.transform * _blade_hitbox.transform * shape.transform
+		var box := to_hand * shape.shape.get_debug_mesh().get_aabb()
+		reach = maxf(reach, -box.position.z)
+	return reach
+
+## Radio exterior del arco a escala 1, en su plano (XZ). Se mide de las mallas que el arco dejo
+## visibles, recien colgado y todavia sin escalar, y se guarda por escena.
+static func _arc_outer_radius(scene: PackedScene, arc: Node3D) -> float:
+	if _arc_radius_by_scene.has(scene):
+		return _arc_radius_by_scene[scene] as float
+	var radius := 0.0
+	var to_arc := arc.global_transform.affine_inverse()
+	for node in arc.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if not mesh.visible or mesh.mesh == null:
+			continue
+		var box := to_arc * mesh.global_transform * mesh.get_aabb()
+		radius = maxf(radius, maxf(maxf(absf(box.position.x), absf(box.end.x)),
+				maxf(absf(box.position.z), absf(box.end.z))))
+	_arc_radius_by_scene[scene] = radius
+	return radius
 
 ## El impacto que pinta el Player al conectar, ahora sobre quien recibe el golpe del enemigo. Nace
 ## donde toco la hoja recortado contra lo que se ve del cuerpo, hundido `hit_vfx_inset` hacia su
