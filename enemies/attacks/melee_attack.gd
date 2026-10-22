@@ -233,7 +233,9 @@ func _run_melee_sequence(opening_windup: float, sequence: AttackSequence,
 	is_in_opening_windup = false
 	if not is_routine_current(id):
 		return
-	_begin_option_lunge(option)
+	if _begin_option_lunge(option) and option.lunge_air_sequence != null:
+		sequence = option.lunge_air_sequence
+		_current_sequence = sequence
 	await run_attack_sequence(&"melee", sequence, false, false, 0, false)
 	if is_routine_current(id):
 		_last_attack = World.now()
@@ -271,12 +273,29 @@ func _flat_distance_to(target: Node3D) -> float:
 	offset.y = 0.0
 	return offset.length()
 
-func _begin_option_lunge(option: EnemyMeleeAttackOption) -> void:
+## Arranca el lunge de la opcion. Devuelve true si salio AEREO (ver
+## `EnemyMeleeAttackOption.lunge_air_enabled`): ahi la opcion corre su `lunge_air_sequence`.
+func _begin_option_lunge(option: EnemyMeleeAttackOption) -> bool:
 	if option == null or option.lunge_max_distance <= 0.0 or _target == null:
-		return
+		return false
+	if option.lunge_air_enabled and _target_is_airborne(option.lunge_air_min_height) \
+			and _owner.has_method("begin_air_attack_lunge"):
+		if _owner.call("begin_air_attack_lunge", _target.global_position,
+				option.lunge_max_distance, option.lunge_stop_distance, option.lunge_duration,
+				option.lunge_air_hang):
+			return true
 	if _owner.has_method("begin_attack_lunge"):
 		_owner.call("begin_attack_lunge", _target.global_position, option.lunge_max_distance,
 				option.lunge_stop_distance, option.lunge_duration)
+	return false
+
+## El objetivo salto: sin piso bajo los pies y al menos `min_height` por encima de los del
+## atacante. Las dos cosas: parado en una cornisa alta no cuenta, y un saltito a ras tampoco.
+func _target_is_airborne(min_height: float) -> bool:
+	if _target.global_position.y - _owner.global_position.y < min_height:
+		return false
+	var body := _target as CharacterBody3D
+	return body == null or not World.on_solid_floor(body)
 
 # ---- Efectos: los mismos del Player (WeaponBase), con la carta mas tenue ----
 

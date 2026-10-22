@@ -431,9 +431,17 @@ func _tick_hitbox_rescan(delta: float) -> void:
 ## (clic izquierdo fuera del HUD, X del joypad) le pasan a `PlayerCombat` el tap de siempre, con el
 ## Player encarado al enemigo. Es un golpe de verdad: parrea solo si conecta dentro de la ventana
 ## del golpe enemigo, y entonces sale todo lo del parry (hitstop, camara lenta, VFX, meter).
+## El salto tambien pasa (Espacio, A del joypad): sin el no hay forma de ver un ataque que alcanza
+## al Player en el aire, como el dash aereo de la capsula veloz.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("attack_x") or event.is_action_released("attack_x"):
 		_send_attack_x(event.is_pressed())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("jump") or event.is_action_released("jump"):
+		var jump := InputEventAction.new()
+		jump.action = &"jump"
+		jump.pressed = event.is_pressed()
+		_player._unhandled_input(jump)
 		get_viewport().set_input_as_handled()
 
 func _send_attack_x(pressed: bool) -> void:

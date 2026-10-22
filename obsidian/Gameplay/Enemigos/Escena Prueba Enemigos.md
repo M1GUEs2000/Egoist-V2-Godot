@@ -30,7 +30,9 @@ El dummy es el **Player de verdad**, no un muñeco: los ataques fuertes (stun, j
 push, jalon del agarre) son verbos del Player, y un muñeco propio solo recibiria daño.
 
 - **Sin control**: la arena le apaga `_input`/`_unhandled_input` a todo el arbol del Player (ni
-  ataques salvo el de Parry, ni salto, ni dodge, ni los botones de debug). La locomocion lee el stick por polling, asi
+  ataques salvo el de Parry, ni dodge, ni los botones de debug). El **salto** si pasa (`jump`:
+  Espacio, A del joypad), para probar ataques que te alcanzan en el aire (dash aereo de la
+  [[Capsulas|capsula veloz]]). *(2026-10-22)* La locomocion lee el stick por polling, asi
   que W/S y el stick todavia lo mueven (A/D son de la camara).
 - **Vida infinita** (`Health.set_max(100000)`).
 - **Zona**: un disco celeste de `zone_radius` (3 m) alrededor de su punto. Si sale de la zona sin un

@@ -66,6 +66,21 @@ Si el dash falla, el paso 2 no sale y la capsula no sube: cada paso exige que el
 > - La de la **capsula** va en su propio paso: `player_travel` (y `player_travel_at_window_end`) sale
 >   conecte o no el golpe; el unico gate por impacto en datos es `requires_previous_hit` del paso.
 
+### Dash aereo (veloz)
+
+Si al terminar la carga el Player **salto** (sin piso bajo los pies y al menos 1 m por encima de
+los pies de la capsula), el dash sale en **diagonal recto** hacia donde esta en ese instante y lo
+alcanza alla arriba. Al llegar, la capsula queda colgada 1.4 s y el combo **sigue a esa altura, sin
+subir**: corre `capsula_veloz_dash_launcher_air_sequence.tres` (dash → golpe aereo → remate a -60°).
+El dash aereo no sube al Player: solo lo deja colgado 1.4 s (`only_floater`) para que entren los dos
+golpes siguientes. Si falla, la capsula cae al vencer el cuelgue.
+
+Knobs en el grupo "Lunge aereo" de `EnemyMeleeAttackOption` (aca, en
+`capsula_veloz_dash_launcher_option.tres`): `lunge_air_enabled`, `lunge_air_min_height`,
+`lunge_air_hang`, `lunge_air_sequence`. Lo ejecuta `GroundedEnemy.begin_air_attack_lunge` con el
+Mover de la capsula; el resto de los enemigos no lo tiene prendido. *(2026-10-22, pendiente de
+tunear jugando)*
+
 ## Proyectiles (veloz e intermedia)
 
 Las dos tienen un `RangedAttack` con el proyectil comun (esfera de 0.25 sin escena propia, 8 de

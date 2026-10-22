@@ -284,6 +284,31 @@ func request_attack_mover(settings: MoverSettings) -> void:
 	_cancel_air_hold()
 	mover.start_mover(settings)
 
+## Lunge AEREO (`EnemyMeleeAttackOption.lunge_air_enabled`): mismo compromiso que
+## `begin_attack_lunge` —direccion y distancia se fijan una sola vez contra donde estaba el objetivo—
+## pero en 3D, asi que alcanza a un objetivo que salto. Lo ejecuta el Mover del propio enemigo (como
+## la subida de `request_attack_mover`) y al llegar lo deja colgado `hang` segundos para seguir
+## pegando a esa altura. Devuelve false si no salio (muy cerca, stuneado, ya en el aire): quien lo
+## pide sigue con el ataque de piso.
+func begin_air_attack_lunge(target_position: Vector3, max_distance: float, stop_distance: float,
+		duration: float, hang: float) -> bool:
+	if max_distance <= 0.0 or duration <= 0.0:
+		return false
+	var offset := target_position - global_position
+	var travel := minf(max_distance, maxf(0.0, offset.length() - stop_distance))
+	if travel <= 0.0:
+		return false
+	var settings := MoverSettings.new()
+	settings.aimed_direction = offset.normalized()
+	settings.distance = travel
+	settings.speed = travel / duration
+	settings.stop_on = MoverSettings.STOP_ON_DISTANCE | MoverSettings.STOP_ON_WALL
+	settings.float_duration = hang
+	if locomotion != null:
+		locomotion.face_target(target_position)
+	request_attack_mover(settings)
+	return mover.is_moving()
+
 func cancel_attack_lunge() -> void:
 	if locomotion != null:
 		locomotion.cancel_attack_lunge()
