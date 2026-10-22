@@ -85,6 +85,18 @@ func try_attack(target: Node3D, opening_windup := 0.0) -> bool:
 	_fire_routine(maxf(windup, opening_windup))
 	return true
 
+## Tiro desde el aire, fuera del sorteo: lo pide el esquive saltando (`GroundedEnemy.evade_leap_*`)
+## con el tirador ya arriba, donde `try_attack` no deja atacar. Sin subida, banda ni cooldown: carga
+## `windup_time` donde esta y dispara.
+func try_air_shot(target: Node3D, windup_time: float) -> bool:
+	if _owner == null or target == null or is_attacking:
+		return false
+	if not _owner.can_receive_hit() or _owner.is_stunned():
+		return false
+	_target = target
+	_fire_routine(windup_time, false)
+	return true
+
 func can_attack_at_distance(distance: float) -> bool:
 	return distance >= min_attack_range and distance <= attack_range
 
@@ -111,11 +123,11 @@ func try_parry() -> bool:
 
 ## Con subida, el orden es subir → cargar arriba → disparar: el aro se ve en el aire, donde va a
 ## salir el tiro, y no en el piso antes de despegar.
-func _fire_routine(total_windup: float) -> void:
+func _fire_routine(total_windup: float, with_rise := true) -> void:
 	is_attacking = true
 	_routine_id += 1
 	var id := _routine_id
-	if rise_height > 0.0:
+	if with_rise and rise_height > 0.0:
 		var risen: bool = await _rise(id, total_windup)
 		if not risen:
 			if id == _routine_id:

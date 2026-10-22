@@ -81,6 +81,34 @@ Knobs en el grupo "Lunge aereo" de `EnemyMeleeAttackOption` (aca, en
 Mover de la capsula; el resto de los enemigos no lo tiene prendido. *(2026-10-22, pendiente de
 tunear jugando)*
 
+### Esquive saltando (veloz)
+
+Los esquives de la veloz **alternan**: uno es el de siempre (salto corto hacia atras o en
+diagonal) y el siguiente **salta por encima del Player** y ataca desde el aire. Dos caminos,
+sorteados (`evade_leap_airdash_chance`, 50 %):
+
+- **Salta y ataca**: sube en diagonal hasta quedar 3 m sobre el Player y 1 m pasado de el, cuelga
+  `evade_leap_hang` y ataca.
+- **Salta, airdashea y ataca**: el mismo salto y despues un airdash horizontal de 4 m (28 m/s)
+  alejandose, cuelga y ataca.
+
+El ataque aereo tambien se sortea (`evade_leap_projectile_chance`, 50 %):
+
+- **Proyectil**: el tiro del `RiseShotAttack`, sin subida: carga 0.3 s arriba y dispara.
+- **Dash**: el lunge aereo de `capsula_veloz_dash_launcher_option.tres` hacia el Player y su
+  `lunge_air_sequence` (golpe aereo y remate a -60°).
+
+Mientras salta atraviesa al Player. Si lo stunean, el salto se corta y cae. El esquive dura hasta
+que termina el ataque y toca el piso (`is_evading()`): la arena lo devuelve a su punto recien
+despues. Corre igual con la IA prendida o apagada (arena, CheckBox "Esquive").
+
+Knobs en el grupo "Esquive saltando" de `GroundedEnemy` (prendido solo en `capsula_veloz.tscn`):
+`evade_leap_enabled`, `_height`, `_overshoot`, `_speed`, `_hang`, `_airdash_chance`,
+`_airdash_distance`, `_airdash_speed`, `_projectile_chance`, `_dash_option`,
+`_projectile_windup`. El ataque sale por `RangedAttack.try_air_shot` y `MeleeAttack.try_air_dash`,
+que se saltean el gate de `can_attack()` (falso en el aire). *(2026-10-22, pendiente de probar
+jugando)*
+
 ## Proyectiles (veloz e intermedia)
 
 Las dos tienen un `RangedAttack` con el proyectil comun (esfera de 0.25 sin escena propia, 8 de

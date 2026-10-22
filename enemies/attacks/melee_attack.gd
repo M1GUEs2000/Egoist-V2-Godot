@@ -147,6 +147,31 @@ func try_attack(target: Node3D, opening_windup := 0.0) -> bool:
 	_run_melee_sequence(maxf(own_windup, opening_windup), sequence, option)
 	return true
 
+## Dash aereo fuera del sorteo: lo pide el esquive saltando (`GroundedEnemy.evade_leap_*`) con el
+## enemigo ya en el aire, donde `try_attack` no deja atacar. Sin carga, banda ni cooldown: sale el
+## lunge aereo de `option` hacia el objetivo y corre su `lunge_air_sequence`.
+func try_air_dash(target: Node3D, option: EnemyMeleeAttackOption) -> bool:
+	if _owner == null or target == null or is_attacking:
+		return false
+	if option == null or option.lunge_air_sequence == null or option.lunge_air_sequence.steps.is_empty():
+		return false
+	if not _owner.can_receive_hit() or _owner.is_stunned():
+		return false
+	_target = target
+	_run_air_dash(option)
+	return true
+
+func _run_air_dash(option: EnemyMeleeAttackOption) -> void:
+	var id := begin_routine()
+	_current_sequence = option.lunge_air_sequence
+	if _owner.has_method("begin_air_attack_lunge"):
+		_owner.call("begin_air_attack_lunge", _target.global_position, option.lunge_max_distance,
+				option.lunge_stop_distance, option.lunge_duration, option.lunge_air_hang)
+	await run_attack_sequence(&"melee", option.lunge_air_sequence, false, false, 0, false)
+	if is_routine_current(id):
+		_last_attack = World.now()
+		_current_sequence = null
+
 func can_attack_at_distance(distance: float) -> bool:
 	return _selection_weight_in_band(distance) > 0.0
 
