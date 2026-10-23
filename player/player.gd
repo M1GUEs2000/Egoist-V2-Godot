@@ -499,6 +499,9 @@ func _add_saved_copy(root: Node, source: Node3D) -> void:
 
 func _physics_process(delta: float) -> void:
 	delta = World.unscaled_delta(delta)  # la camara lenta frena al mundo, no al Player
+	# Cada frame: el Inspector remoto cambia el tuning sin emitir `changed`, y el glow debe
+	# seguir los knobs en vivo (son 2 shader params por material y 4 props de la luz).
+	_refresh_player_emission()
 	stun.tick()
 	# Antes de cualquier return: el golpe pagado mueve al cuerpo por dash, Mover o Pusher, y esas
 	# ramas cortan el frame mas abajo.

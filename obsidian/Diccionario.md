@@ -347,15 +347,15 @@ colores viven en `World` (no en la escena) y nunca reusan un color de mundo. Fue
 | **Rojo** | **Launch / bump**: suma momentum horizontal + bump vertical + restaura doble salto y airdash. | Implementado |
 | **Celeste** | **Meter**: suma barras de meter al jugador. | Implementado |
 | **Amarillo** | **Maldición**: al romperse, la **próxima acción** cambia de mundo (no cambia al instante). | Implementado |
-| **Color del mundo destino** | **World switch**: cambia de mundo al golpearlo. **No tiene color fijo** — se ve morado desde el mundo vivo (manda al muerto) y naranja desde el muerto (manda al vivo). | Implementado |
+| **Color del mundo destino** | **World switch**: cambia de mundo al golpearlo. **No tiene color fijo** — brilla verde neon desde el mundo vivo (manda al muerto) y fucsia desde el muerto (manda al vivo). | Implementado |
 | **Blanco** | **Curación**: te cura. | ❌ **No existe** hoy en la bóveda. |
 | **Negro** | Uno de los efectos anteriores, **aleatorio**. | ❌ **No existe**: pendiente en [[ideas]]. |
 
 > [!warning] Diferencias con la descripción de diseño
 > - El **rumbo direccional** (flecha) es del **verde (dash)**, no del rojo. El rojo (launch) empuja
 >   por momentum, no por dirección fija.
-> - **Morado/rosado no es un color propio del world switch**: el switch se pinta con el color del
->   mundo destino (morado solo cuando se lo mira desde el mundo vivo).
+> - **El world switch no tiene color propio**: se pinta con el glow del mundo destino (verde neon
+>   visto desde el vivo, fucsia visto desde el muerto). El morado ya no es color de mundo.
 > - **Blanco (cura)** y **negro (aleatorio)** todavía **no están implementados** — negro figura como
 >   idea, el bloque de cura ni siquiera está listado.
 
@@ -410,7 +410,7 @@ plataforma, bloque o estructura lo compone. Cuatro modos de **afiliación**:
 
 Lo que está **en el mundo opuesto ya no desaparece**: deja de ser sólido (apaga colisión, no
 visibilidad) y se lee en dos capas — una **cáscara** con el contorno encendido que **late**, más
-**humo** y **afterimages** (estela) con el color de su afiliación (**naranja** vivo, **morado** muerto),
+**humo** y **afterimages** (estela) con el glow de su afiliación (**fucsia** vivo, **verde lima** muerto),
 cuyo brillo crece con la velocidad. `BOTH` y `FOLLOWS` nunca muestran esto (nunca están fuera de mundo).
 Al reactivarse, `EnemyBase` sincroniza `collision_layer`, visual y `hurtbox.monitorable`. Fuente:
 [[Afiliacion de Mundo]], [[World Switch]].

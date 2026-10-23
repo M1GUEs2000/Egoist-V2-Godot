@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://x8cnrupk3imo"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -12,27 +12,16 @@ script = ExtResource("1_clip")
 hitbox_open = 0.2
 hitbox_close = 0.8
 
-[sub_resource type="Resource" id="Resource_stun"]
-script = ExtResource("4_stun")
-poise_damage = 100.0
-grounded = 0.5
-airborne = 0.5
-escape_fill = 1.0
-
 [sub_resource type="Resource" id="Resource_slash_a"]
 script = ExtResource("5_slash")
 scene = ExtResource("6_slash_blanco")
 rotation_degrees = Vector3(0, 0, -30)
 
-[sub_resource type="Resource" id="Resource_slash_b"]
-script = ExtResource("5_slash")
-scene = ExtResource("6_slash_blanco")
-mirror = true
-
-[sub_resource type="Resource" id="Resource_slash_c"]
-script = ExtResource("5_slash")
-scene = ExtResource("6_slash_blanco")
-rotation_degrees = Vector3(0, 0, 30)
+[sub_resource type="Resource" id="Resource_stun"]
+script = ExtResource("4_stun")
+poise_damage = 100.0
+grounded = 0.5
+airborne = 0.5
 
 [sub_resource type="Resource" id="Resource_step_1"]
 script = ExtResource("2_step")
@@ -41,12 +30,22 @@ stun = SubResource("Resource_stun")
 movement = null
 slash = SubResource("Resource_slash_a")
 
+[sub_resource type="Resource" id="Resource_slash_b"]
+script = ExtResource("5_slash")
+scene = ExtResource("6_slash_blanco")
+mirror = true
+
 [sub_resource type="Resource" id="Resource_step_2"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip")
 stun = SubResource("Resource_stun")
 movement = null
 slash = SubResource("Resource_slash_b")
+
+[sub_resource type="Resource" id="Resource_slash_c"]
+script = ExtResource("5_slash")
+scene = ExtResource("6_slash_blanco")
+rotation_degrees = Vector3(0, 0, 30)
 
 [sub_resource type="Resource" id="Resource_step_3"]
 script = ExtResource("2_step")

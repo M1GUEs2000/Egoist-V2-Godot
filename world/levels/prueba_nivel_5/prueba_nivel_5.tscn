@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="1_rig"]
 [ext_resource type="Shader" uid="uid://bavgx8ow7lheu" path="res://world/stylized_3/campo_sky.gdshader" id="1_rn603"]
-[ext_resource type="Texture2D" uid="uid://c5amvkhq1hxc3" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Deep Dusk Equirect.png" id="2_3odw8"]
+[ext_resource type="Texture2D" uid="uid://c6ajxhhdvoy6j" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/BDFM_2026_10_23_16_55.png" id="2_47b2y"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="2_camtuning"]
-[ext_resource type="Texture2D" uid="uid://bj1acr77c7g1t" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/AllSky_Overcast4_Low.png" id="3_ngg6v"]
+[ext_resource type="Texture2D" uid="uid://bsqib7nxh0lch" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Cielo Vivo.png" id="3_e5q8i"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
 [ext_resource type="Script" uid="uid://csoo25a6nbrli" path="res://world/stylized/stylized_controls.gd" id="4_controls"]
@@ -18,11 +18,18 @@
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="30_16y42"]
 [ext_resource type="Resource" uid="uid://dr1f5pcud0d3u" path="res://data/parry_tuning.tres" id="31_ox2xv"]
+[ext_resource type="Shader" uid="uid://wyhbqhhbti2g" path="res://visual/pixel_art/shaders/pixel_outline_post.gdshader" id="37_fja8j"]
 [ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="41_l0q2y"]
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="42_p1p6l"]
 [ext_resource type="PackedScene" uid="uid://cu8c5l3g41mte" path="res://world/helping_hand_hold.tscn" id="46_ox2xv"]
+[ext_resource type="PackedScene" path="res://enemies/esfera/esfera_enemy.tscn" id="47_wnlan"]
+[ext_resource type="PackedScene" path="res://world/stylized_3/puente/puente_v7.tscn" id="48_fsxgl"]
+[ext_resource type="PackedScene" uid="uid://c2wfucthkfa1b" path="res://enemies/capsulas/capsula_veloz.tscn" id="51_47b2y"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="52_e5q8i"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="53_38w0l"]
+[ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="57_57f8h"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
 [ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="campo_medium"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_grass_tall.tres" id="campo_tall"]
@@ -50,8 +57,8 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fmdk8"]
 shader = ExtResource("1_rn603")
 shader_parameter/sky_world_blend = 0.0
-shader_parameter/panorama_living = ExtResource("3_ngg6v")
-shader_parameter/panorama_dead = ExtResource("2_3odw8")
+shader_parameter/panorama_living = ExtResource("3_e5q8i")
+shader_parameter/panorama_dead = ExtResource("2_47b2y")
 shader_parameter/energy = 1.0
 
 [sub_resource type="Sky" id="Sky_sky"]
@@ -67,12 +74,12 @@ ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
-fog_density = 1.0
+fog_density = 0.97
 fog_aerial_perspective = 1.0
 fog_sky_affect = 0.0
 fog_depth_curve = 1.3
-fog_depth_begin = 0.0
-fog_depth_end = 134.0
+fog_depth_begin = 100.0
+fog_depth_end = 250.0
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.02
 volumetric_fog_anisotropy = 0.62
@@ -82,7 +89,23 @@ volumetric_fog_length = 32.0
 script = ExtResource("8_3nq48")
 metadata/_custom_type_script = "uid://brv8rbt3fwed4"
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_fgg8o"]
+[sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
+render_priority = -128
+shader = ExtResource("37_fja8j")
+shader_parameter/pixel_block_size = 1.0
+shader_parameter/depth_threshold = 0.004
+shader_parameter/normal_threshold = 0.22
+shader_parameter/outline_strength = 0.85
+shader_parameter/outline_darkening = 0.38
+shader_parameter/fade_begin = 100.0
+shader_parameter/fade_end = 260.0
+shader_parameter/fade_curve = 1.3
+
+[sub_resource type="QuadMesh" id="QuadMesh_outline"]
+material = SubResource("Mat_pixel_outline")
+size = Vector2(2, 2)
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_4cbno"]
 viewport_path = NodePath("PixelArtViewport")
 
 [node name="PruebaNivel5" type="Node3D" unique_id=363601779]
@@ -93,6 +116,7 @@ environment = SubResource("Environment_env")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1208755238]
 transform = Transform3D(0.8991225, 0.29238534, 0.325714, -0.11573346, -0.5588558, 0.82114923, 0.42211914, -0.77600974, -0.468641, 0, 14.726322, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
+light_energy = 0.5
 light_cull_mask = 1
 shadow_enabled = true
 shadow_opacity = 0.6
@@ -120,12 +144,30 @@ collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
 
+[node name="AggressiveEnemyA2" parent="." unique_id=1176923943 instance=ExtResource("30_16y42")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 83.920715, 14.744043, -3.9056988)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+poise_max = 5.0
+armor_poise_bonus = 5.0
+parry_tuning = ExtResource("31_ox2xv")
+
+[node name="AggressiveEnemyA3" parent="." unique_id=911760 instance=ExtResource("30_16y42")]
+transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 82.689926, 14.744043, 51.374886)
+collision_layer = 0
+velocity = Vector3(1.4960682, 0, -0.10853507)
+poise_max = 5.0
+armor_poise_bonus = 5.0
+parry_tuning = ExtResource("31_ox2xv")
+
 [node name="Controls" type="Node" parent="." unique_id=1315624477 node_paths=PackedStringArray("sun")]
 script = ExtResource("4_controls")
 materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
 tree_materials = Array[ShaderMaterial]([ExtResource("leaves_0"), ExtResource("leaves_1"), ExtResource("leaves_2")])
 retro_tree_materials = Array[ShaderMaterial]([ExtResource("retro_0"), ExtResource("retro_1"), ExtResource("retro_2"), ExtResource("retro_3"), ExtResource("retro_4"), ExtResource("retro_5"), ExtResource("retro_6"), ExtResource("retro_7"), ExtResource("retro_8"), ExtResource("retro_9"), ExtResource("retro_10"), ExtResource("retro_11"), ExtResource("retro_12"), ExtResource("retro_13")])
 include_world_burn = true
+light_model = 1
+light_dither_enabled = false
 toon_dither_width = 1.0
 light_dither_steps = 2
 light_dither_width = 0.8
@@ -183,32 +225,18 @@ godray_fog_density = 0.02
 godray_anisotropy = 0.62
 godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
 distance_fog_enabled = true
-fog_far = 134.0
-fog_amount = 1.0
+fog_near = 100.0
+fog_far = 250.0
+fog_amount = 0.97
 fog_curve = 1.3
 fog_sky_affect = 0.0
 fog_aerial_perspective = 1.0
+pixel_scale = 2.0
 sun_energy = 1.0
 sun_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 sun = NodePath("../Sun")
 sky_preset = 3
 sky_rotation = 273.0
-
-[node name="AggressiveEnemyA2" parent="Controls" unique_id=1176923943 instance=ExtResource("30_16y42")]
-transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 138.04196, 14.744043, -3.9056988)
-collision_layer = 0
-velocity = Vector3(1.4960682, 0, -0.10853507)
-poise_max = 5.0
-armor_poise_bonus = 5.0
-parry_tuning = ExtResource("31_ox2xv")
-
-[node name="AggressiveEnemyA3" parent="Controls" unique_id=911760 instance=ExtResource("30_16y42")]
-transform = Transform3D(0.07235061, 0, -0.9972853, 0, 1, 0, 0.9972853, 0, 0.07235061, 135.58505, 14.744043, 51.374886)
-collision_layer = 0
-velocity = Vector3(1.4960682, 0, -0.10853507)
-poise_max = 5.0
-armor_poise_bonus = 5.0
-parry_tuning = ExtResource("31_ox2xv")
 
 [node name="PixelArtViewport" type="SubViewport" parent="." unique_id=416071827]
 handle_input_locally = false
@@ -216,7 +244,6 @@ gui_disable_input = true
 render_target_update_mode = 3
 script = ExtResource("7_8pf5j")
 source_camera_path = NodePath("../CameraRig/Camera3D")
-pixel_scale = 1.5
 
 [node name="Camera3D" type="Camera3D" parent="PixelArtViewport" unique_id=1182321003]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7263222, 0)
@@ -224,6 +251,7 @@ current = true
 far = 400.0
 
 [node name="PixelArtOutlinePost" parent="PixelArtViewport/Camera3D" unique_id=1565162412 instance=ExtResource("outline_post")]
+mesh = SubResource("QuadMesh_outline")
 
 [node name="PixelArtCanvas" type="CanvasLayer" parent="." unique_id=1998165836]
 layer = -1
@@ -236,7 +264,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("ViewportTexture_fgg8o")
+texture = SubResource("ViewportTexture_4cbno")
 expand_mode = 1
 
 [node name="WorldScan" type="Node3D" parent="." unique_id=134338275]
@@ -290,7 +318,9 @@ length = 15.0
 height = 15.0
 
 [node name="PuenteV6" parent="." unique_id=1047457721 instance=ExtResource("puente_v6")]
+process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 0)
+visible = false
 
 [node name="HelpingHandHold" parent="." unique_id=851550986 instance=ExtResource("46_ox2xv")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -13.226987, 14.514822, 31.03543)
@@ -300,3 +330,23 @@ end_far_width = 20.0
 end_far_depth = 17.1
 swing_speed_min = 15.0
 destination = Vector3(0, 0, -12)
+
+[node name="EsferaEnemy" parent="." unique_id=1686801105 instance=ExtResource("47_wnlan")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.29999924, -0.85)
+
+[node name="PuenteV7" parent="." unique_id=1818289032 instance=ExtResource("48_fsxgl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 0)
+
+[node name="TraversalBlock" parent="." unique_id=441635832 instance=ExtResource("57_57f8h")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 234.23555, 15.141195, -5.3322845)
+enable_world_switch = true
+world_switch_max_radius = 250.0
+
+[node name="CapsulaVeloz" parent="." unique_id=88543065 instance=ExtResource("51_47b2y")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.0725, 2.5974693, -41.986374)
+
+[node name="CapsulaIntermedia" parent="." unique_id=1286420187 instance=ExtResource("52_e5q8i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.20448, 2.5974693, -41.986374)
+
+[node name="CapsulaFuerte" parent="." unique_id=1221270295 instance=ExtResource("53_38w0l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.733383, 2.5974693, -41.986374)

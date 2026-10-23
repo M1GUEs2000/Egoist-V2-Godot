@@ -290,8 +290,8 @@ la lista de items va en su `TARGETS`).
 lleva su material de prototipo (`world/Mesh Libraries/`): `mat_proto_living.tres` naranja,
 `mat_proto_dead.tres` morado, `mat_proto_both.tres` gris — texturas Kenney, la unica señal de que
 tile se esta poniendo en la grilla. En runtime esas texturas no se usan: manda el color plano de
-`world_colors_tuning.tres`. Que el naranja del editor salga teal jugando **no es un error, es el
-tuning**. Lo que si es error es que el material no coincida con el sufijo del nombre: ahi las tres
+`world_colors_tuning.tres`. Que el naranja del editor salga turquesa jugando **no es un error, es el
+tuning** (naranja/morado son la convencion vieja, ver [[Colores de mundo]]). Lo que si es error es que el material no coincida con el sufijo del nombre: ahi las tres
 variantes se ven iguales al pintar aunque en runtime funcionen bien.
 
 Los tiempos salen de `WorldManager.scan_delay_for()`, el mismo que usa el shader, asi que colision y

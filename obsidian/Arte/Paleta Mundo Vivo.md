@@ -118,10 +118,9 @@ enemigos) se pintan desde `WorldColorsTuning`, que es una paleta **hermana pero 
 | Albedo | `living` | `#1DBDA3` |
 | Emision / glow | `living_emission` | `#EE005A` |
 
-> [!warning] Discrepancia abierta con la convencion escrita
-> [[Colores de mundo]] declara **NARANJA = vivo**, pero el `.tres` tiene hoy un turquesa
-> (`#1DBDA3`) con emision magenta. La convencion escrita y los valores reales no coinciden.
-> No se toco nada: hay que decidir cual de los dos manda y alinear el otro.
+> [!note] Discrepancia resuelta *(2026-10-21)*
+> Manda el `.tres`: el vivo es turquesa (`#1DBDA3`) con glow fucsia. [[Colores de mundo]] ya
+> esta alineada; el naranja quedo obsoleto.
 
 ## Relacionado
 

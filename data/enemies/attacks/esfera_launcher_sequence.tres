@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://bmw4lh8tx2c5f"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -15,34 +15,6 @@ script = ExtResource("1_clip")
 hitbox_open = 0.1
 hitbox_close = 0.7
 
-[sub_resource type="Resource" id="Resource_stun_strike"]
-script = ExtResource("4_stun")
-poise_damage = 100.0
-grounded = 0.8
-airborne = 0.9
-escape_fill = 1.0
-
-[sub_resource type="Resource" id="Resource_stun_lift"]
-script = ExtResource("4_stun")
-poise_damage = 100.0
-grounded = 0.8
-airborne = 0.9
-escape_fill = 1.5
-
-[sub_resource type="Resource" id="Resource_stun_air"]
-script = ExtResource("4_stun")
-poise_damage = 100.0
-grounded = 0.8
-airborne = 0.7
-escape_fill = 1.0
-
-[sub_resource type="Resource" id="Resource_stun_finisher"]
-script = ExtResource("4_stun")
-poise_damage = 100.0
-grounded = 0.8
-airborne = 0.7
-escape_fill = 2.0
-
 [sub_resource type="Resource" id="Resource_slash_strike"]
 script = ExtResource("5_slash")
 scene = ExtResource("9_slash_blanco")
@@ -50,63 +22,11 @@ offset = Vector3(0, 0.5, 0)
 rotation_degrees = Vector3(0, 0, -25)
 scale = 2.2
 
-[sub_resource type="Resource" id="Resource_slash_lift"]
-script = ExtResource("5_slash")
-scene = ExtResource("9_slash_blanco")
-offset = Vector3(0, 0.5, 0)
-rotation_degrees = Vector3(0, 0, -75)
-scale = 2.4
-
-[sub_resource type="Resource" id="Resource_slash_air_a"]
-script = ExtResource("5_slash")
-scene = ExtResource("9_slash_blanco")
-offset = Vector3(0, 0.5, 0)
-rotation_degrees = Vector3(0, 0, -25)
-scale = 2.0
-
-[sub_resource type="Resource" id="Resource_slash_air_b"]
-script = ExtResource("5_slash")
-scene = ExtResource("9_slash_blanco")
-offset = Vector3(0, 0.5, 0)
-rotation_degrees = Vector3(0, 0, 25)
-mirror = true
-scale = 2.0
-
-[sub_resource type="Resource" id="Resource_slash_finisher"]
-script = ExtResource("5_slash")
-scene = ExtResource("9_slash_blanco")
-offset = Vector3(0, 0.5, 0)
-rotation_degrees = Vector3(0, 0, -40)
-scale = 2.8
-
-[sub_resource type="Resource" id="Resource_self_travel"]
-script = ExtResource("8_mover")
-distance = 5.0
-speed = 20.0
-float_duration = 1.4
-
-[sub_resource type="Resource" id="Resource_target_travel"]
-script = ExtResource("8_mover")
-distance = 5.0
-speed = 20.0
-float_duration = 1.4
-
-[sub_resource type="Resource" id="Resource_movement_lift"]
-script = ExtResource("6_movement")
-player_travel = SubResource("Resource_self_travel")
-enemy_travel = SubResource("Resource_target_travel")
-player_travel_at_window_end = true
-enemy_travel_at = 2
-
-[sub_resource type="Resource" id="Resource_push"]
-script = ExtResource("7_push")
-angle_degrees = 10.0
-initial_speed = 30.0
-
-[sub_resource type="Resource" id="Resource_movement_finisher"]
-script = ExtResource("6_movement")
-enemy_push = SubResource("Resource_push")
-enemy_push_at = 0.3
+[sub_resource type="Resource" id="Resource_stun_strike"]
+script = ExtResource("4_stun")
+poise_damage = 100.0
+grounded = 0.8
+airborne = 0.9
 
 [sub_resource type="Resource" id="Resource_step_strike"]
 script = ExtResource("2_step")
@@ -117,6 +37,39 @@ movement = null
 advances = false
 slash = SubResource("Resource_slash_strike")
 
+[sub_resource type="Resource" id="Resource_target_travel"]
+script = ExtResource("8_mover")
+distance = 5.0
+speed = 20.0
+float_duration = 1.4
+
+[sub_resource type="Resource" id="Resource_self_travel"]
+script = ExtResource("8_mover")
+distance = 5.0
+speed = 20.0
+float_duration = 1.4
+
+[sub_resource type="Resource" id="Resource_movement_lift"]
+script = ExtResource("6_movement")
+player_travel = SubResource("Resource_self_travel")
+player_travel_at_window_end = true
+enemy_travel = SubResource("Resource_target_travel")
+enemy_travel_at = 2
+
+[sub_resource type="Resource" id="Resource_slash_lift"]
+script = ExtResource("5_slash")
+scene = ExtResource("9_slash_blanco")
+offset = Vector3(0, 0.5, 0)
+rotation_degrees = Vector3(0, 0, -75)
+scale = 2.4
+
+[sub_resource type="Resource" id="Resource_stun_lift"]
+script = ExtResource("4_stun")
+poise_damage = 100.0
+grounded = 0.8
+airborne = 0.9
+escape_fill = 1.5
+
 [sub_resource type="Resource" id="Resource_step_lift"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip")
@@ -125,6 +78,19 @@ stun = SubResource("Resource_stun_lift")
 movement = SubResource("Resource_movement_lift")
 advances = false
 slash = SubResource("Resource_slash_lift")
+
+[sub_resource type="Resource" id="Resource_slash_air_a"]
+script = ExtResource("5_slash")
+scene = ExtResource("9_slash_blanco")
+offset = Vector3(0, 0.5, 0)
+rotation_degrees = Vector3(0, 0, -25)
+scale = 2.0
+
+[sub_resource type="Resource" id="Resource_stun_air"]
+script = ExtResource("4_stun")
+poise_damage = 100.0
+grounded = 0.8
+airborne = 0.7
 
 [sub_resource type="Resource" id="Resource_step_air_1"]
 script = ExtResource("2_step")
@@ -136,6 +102,14 @@ movement = null
 advances = false
 slash = SubResource("Resource_slash_air_a")
 
+[sub_resource type="Resource" id="Resource_slash_air_b"]
+script = ExtResource("5_slash")
+scene = ExtResource("9_slash_blanco")
+offset = Vector3(0, 0.5, 0)
+rotation_degrees = Vector3(0, 0, 25)
+mirror = true
+scale = 2.0
+
 [sub_resource type="Resource" id="Resource_step_air_2"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip")
@@ -145,6 +119,30 @@ stun = SubResource("Resource_stun_air")
 movement = null
 advances = false
 slash = SubResource("Resource_slash_air_b")
+
+[sub_resource type="Resource" id="Resource_push"]
+script = ExtResource("7_push")
+angle_degrees = 10.0
+initial_speed = 30.0
+
+[sub_resource type="Resource" id="Resource_movement_finisher"]
+script = ExtResource("6_movement")
+enemy_push = SubResource("Resource_push")
+enemy_push_at = 0.3
+
+[sub_resource type="Resource" id="Resource_slash_finisher"]
+script = ExtResource("5_slash")
+scene = ExtResource("9_slash_blanco")
+offset = Vector3(0, 0.5, 0)
+rotation_degrees = Vector3(0, 0, -40)
+scale = 2.8
+
+[sub_resource type="Resource" id="Resource_stun_finisher"]
+script = ExtResource("4_stun")
+poise_damage = 100.0
+grounded = 0.8
+airborne = 0.7
+escape_fill = 2.0
 
 [sub_resource type="Resource" id="Resource_step_finisher"]
 script = ExtResource("2_step")

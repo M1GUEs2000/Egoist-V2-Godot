@@ -141,10 +141,9 @@ pero separada** de la atmosferica — ver [[Colores de mundo]].
 | Albedo | `dead` | `#1D415B` |
 | Emision / glow | `dead_emission` | `#C1FE1A` |
 
-> [!warning] Discrepancia abierta con la convencion escrita
-> [[Colores de mundo]] declara **MORADO = muerto**, pero el `.tres` tiene hoy un azul petroleo
-> (`#1D415B`) con emision verde lima. La convencion escrita y los valores reales no coinciden.
-> No se toco nada: hay que decidir cual de los dos manda y alinear el otro.
+> [!note] Discrepancia resuelta *(2026-10-21)*
+> Manda el `.tres`: el muerto es azul petroleo (`#1D415B`) con glow verde lima. [[Colores de mundo]]
+> ya esta alineada; el morado dejo de ser color de mundo.
 
 ## Relacionado
 

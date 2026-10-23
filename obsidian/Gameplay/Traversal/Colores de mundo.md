@@ -12,15 +12,22 @@ hito: H1
 
 # Colores de mundo
 
-> [!important] Convencion del proyecto
-> **NARANJA = mundo vivo. MORADO = mundo muerto.**
-> Vale para todo el desarrollo (greybox). Cuando entre el arte definitivo se revisa, pero
-> hasta entonces cualquier pieza que exista en un solo mundo, o que cambie segun el mundo,
-> se pinta con estos dos colores y con ningun otro.
+> [!important] Convencion del proyecto *(2026-10-21)*
+> **Manda `data/world_colors_tuning.tres`.** Cada mundo se lee por su **glow**:
+>
+> | Mundo | Albedo | Glow (emision) |
+> |---|---|---|
+> | Vivo | turquesa `#1DBDA3` | **fucsia** `#EE005A` |
+> | Muerto | azul petroleo `#1D415B` | **verde lima neon** `#C1FE1A` |
+>
+> Lo que el jugador ve depende de **en que mundo esta**: parado en el vivo, lo del otro mundo
+> (eco, world switch) brilla **verde neon**; parado en el muerto, brilla **fucsia**.
 >
 > En bloques de world switch, el color comunica el **mundo destino**, no la pertenencia
-> del bloque: morado manda al muerto; naranja manda al vivo. La convencion se mantiene,
-> solo se aplica al destino.
+> del bloque: verde neon manda al muerto; fucsia manda al vivo.
+>
+> La convencion vieja (**naranja = vivo, morado = muerto**) quedo obsoleta. El **morado** ya no es
+> de mundo: es candidato a color de "evolucion" de habilidades (ver [[ideas]]).
 
 > [!important] Colores de mundo != colores de feature
 > Una feature de traversal **nunca** reusa un color de mundo. Si lo hiciera, chocaria con
@@ -46,8 +53,8 @@ textura:
 ```gdscript
 World.colors_tuning.prototype_both   # gris claro -> pieza en ambos mundos (Mode.BOTH)
 World.colors_tuning.prototype_none   # verde      -> pieza SIN afiliacion de mundo
-World.world_color(World.Kind.LIVING) # naranja    -> mundo vivo (mismo que bloques/enemigos)
-World.world_color(World.Kind.DEAD)   # morado     -> mundo muerto
+World.world_color(World.Kind.LIVING) # turquesa   -> mundo vivo (mismo que bloques/enemigos)
+World.world_color(World.Kind.DEAD)   # petroleo   -> mundo muerto
 
 World.prototype_material_v3(color)       # ShaderMaterial (pixel_toon) de color plano
 World.paint_all_surfaces(root, material) # pinta cada superficie de cada MeshInstance3D
@@ -58,12 +65,12 @@ Quien pinta segun quien tenga el modulo:
 - Pieza **con `WorldMembership`**: el modulo pinta solo si su export `paint_prototype_material`
   esta en `true` (apagado por default: `WorldMembership` tambien vive en enemigos, que pintan
   su propio color en `EnemyBase` y no deben ser pisados). El color sale de `mode`/`affiliation`:
-  naranja si `LIVING`, morado si `DEAD`, gris claro si `Mode.BOTH` (ignora `affiliation`). Se
+  turquesa si `LIVING`, petroleo si `DEAD`, gris claro si `Mode.BOTH` (ignora `affiliation`). Se
   repinta cuando cambia el mundo, junto al resto de `_apply_world`.
 - Pieza **sin `WorldMembership`**: lleva el modulo hijo `PrototypeDefaultPaint`, que la pinta de
   **verde** en `_ready`. Verde = "esta pieza no participa del sistema de mundos".
 - **Tiles de GridMap** (`GridMapWorldBurn`, `world_burn.gdshader`): el uniform `use_flat_color`
-  hace que `ALBEDO = albedo_color` sin samplear textura. Mismo mapeo naranja/morado/gris. NO usa
+  hace que `ALBEDO = albedo_color` sin samplear textura. Mismo mapeo turquesa/petroleo/gris. NO usa
   pixel_toon: su propio shader ya integra un toon lighting equivalente con el quemado del switch.
 
 > [!note] Por que pixel_toon en las piezas de Structures
@@ -89,8 +96,9 @@ Quien pinta segun quien tenga el modulo:
 
 ```gdscript
 # Mundo (data/world_colors_tuning.tres, WorldColorsTuning)
-living            := Color(1.0, 0.55, 0.05)  # naranja
-dead              := Color(0.55, 0.15, 0.9)  # morado
+living            := #1DBDA3  # turquesa   (living_emission #EE005A fucsia)
+dead              := #1D415B  # petroleo   (dead_emission   #C1FE1A lima neon)
+# Los defaults del .gd siguen en naranja/morado; el .tres los pisa.
 
 # Feature de traversal (independientes del mundo, siguen en core/world.gd)
 const COLOR_TRAVERSAL_LAUNCH  := Color(0.9, 0.1, 0.08)   # rojo
@@ -117,13 +125,16 @@ World.world_emission(kind) -> Color   # glow
 - Pieza **neutra** (existe siempre, `Mode.BOTH`): no usa ninguno de los dos. Que no
   compita con la lectura de mundo.
 - Pieza de **world switch**: usa el color del mundo destino (`World.opposite_world` del
-  mundo actual). Un bloque morado te manda al muerto; el mismo bloque, visto desde el
-  muerto, se repinta naranja para indicar que manda al vivo.
+  mundo actual). Visto desde el vivo, el bloque brilla verde neon y te manda al muerto; el
+  mismo bloque, visto desde el muerto, brilla fucsia para indicar que manda al vivo.
 
-> [!warning] Tonos que compiten
-> Naranja "de vivo" y amarillo "de maldicion" son vecinos. Si un bloque con maldicion deja
-> de leerse contra una pieza del mundo vivo, separar los tonos. Para gritar "peligro" sin
-> decir "vivo", usar forma o emision, no el color del mundo.
+> [!warning] Los glows de mundo son exactamente colores de feature
+> El glow del vivo (`#EE005A`) es el **mismo hex** que `COLOR_ARM_INTERACT` (fucsia del [[Brazo]]),
+> y el glow del muerto (`#C1FE1A`) es el **mismo hex** que `COLOR_TRAVERSAL_DASH` (lima de
+> traversal). Eso contradice la regla de arriba (una feature nunca reusa un color de mundo):
+> parado en el muerto, un interactuable del Brazo y un world switch al vivo brillan igual; parado
+> en el vivo, un bloque verde de dash y un world switch al muerto tambien. Falta decidir si es
+> querido o si se separan tonos. Juzgarlo a ojo jugando.
 
 ## Estado
 
@@ -163,16 +174,16 @@ Environments, sino con un solo `Environment` mas un global shader parameter). Vi
 cesped, ambiente, niebla y luz direccional por tiempo, en vez de repintar piezas por afiliacion.
 Ver [[Viraje de Mundo]], [[Paleta Mundo Vivo]] y [[Paleta Mundo Muerto]].
 
-> [!warning] Esta convencion y los valores del `.tres` no coinciden hoy
-> La nota declara **NARANJA = vivo / MORADO = muerto**, pero `data/world_colors_tuning.tres`
-> tiene un turquesa `#1DBDA3` para vivo y un azul petroleo `#1D415B` para muerto (con emisiones
-> magenta y verde lima). Hay que decidir cual manda y alinear el otro; hasta entonces, no dar por
-> cierto ninguno de los dos sin abrir el `.tres`.
+> [!note] Discrepancia resuelta *(2026-10-21)*
+> La nota declaraba naranja/morado y el `.tres` tenia turquesa/petroleo con glow fucsia/lima.
+> Tutupa decidio: **manda el `.tres`**. La convencion de arriba ya esta alineada.
 
 ## Pendiente
 
 - Definir el color neutro de las piezas `Mode.BOTH`.
-- Resolver la discrepancia naranja/morado vs. los valores reales del `.tres` (ver arriba).
+- Decidir el choque de hex entre glows de mundo y colores de feature (ver arriba).
+- Los defaults de `data/world_colors_tuning.gd` siguen en naranja/morado (solo importa si se crea
+  un `WorldColorsTuning` nuevo sin el `.tres`).
 
 ## Relacionado
 

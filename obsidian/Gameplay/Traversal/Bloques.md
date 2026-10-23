@@ -56,7 +56,7 @@ El cuerpo ya no es una capsula: es un **rombo de lados concavos** modelado en Bl
 | Maldicion | Al golpearlo, el jugador adquiere la maldicion: su proxima accion cambia de mundo. No requiere romperlo. | Amarillo |
 | World switch | Cambia de mundo al golpearlo. | Color del mundo destino |
 
-- El cuerpo del bloque se divide en partes iguales segun la cantidad de caracteristicas: mitades, tercios o cuartos. Cada parte prende entera, no solo una franja. `world switch` no tiene color fijo; visto desde vivo muestra morado porque manda al muerto, visto desde muerto muestra naranja porque manda al vivo.
+- El cuerpo del bloque se divide en partes iguales segun la cantidad de caracteristicas: mitades, tercios o cuartos. Cada parte prende entera, no solo una franja. `world switch` no tiene color fijo; visto desde vivo brilla verde neon porque manda al muerto, visto desde muerto brilla fucsia porque manda al vivo (ver [[Colores de mundo]]).
 - El bloque **prende por proximidad al jugador** dentro de `proximity_radius`, en dos capas. Los valores viven en `traversal_block_tuning.tres`, no en la nota:
   - **Emision**: la superficie brilla, de `glow_min_energy` lejos a `glow_max_energy` encima. El albedo va apagado a proposito; si llevara el color pleno, el sol lo iluminaria siempre y el encendido no se leeria.
   - **Luz real** (`OmniLight3D`, una por bloque, sin sombras): ilumina el entorno. Color = promedio de las features del bloque; energia de 0 lejos a `light_energy_max` encima, con alcance `light_range`. Poner `light_energy_max = 0` deja solo la emision de superficie.

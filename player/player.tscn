@@ -17385,7 +17385,7 @@ script = ExtResource("1_player")
 tuning = ExtResource("6_tuning")
 
 [node name="PlayerGlowLight" type="OmniLight3D" parent="." unique_id=53645960]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.098538935, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0011623, 0)
 light_color = Color(0.7194056, 0.4270646, 0.6371454, 1)
 light_energy = 0.665
 omni_range = 9.287

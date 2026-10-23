@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://cnic0wuxycn2l"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -12,19 +12,19 @@ script = ExtResource("1_clip")
 hitbox_open = 0.1
 hitbox_close = 0.7
 
-[sub_resource type="Resource" id="Resource_stun"]
-script = ExtResource("4_stun")
-poise_damage = 100.0
-grounded = 0.8
-airborne = 0.5
-escape_fill = 2.0
-
 [sub_resource type="Resource" id="Resource_slash"]
 script = ExtResource("5_slash")
 scene = ExtResource("6_slash_blanco")
 offset = Vector3(0, 0.6, 0)
 rotation_degrees = Vector3(0, 0, -55)
 scale = 2.6
+
+[sub_resource type="Resource" id="Resource_stun"]
+script = ExtResource("4_stun")
+poise_damage = 100.0
+grounded = 0.8
+airborne = 0.5
+escape_fill = 2.0
 
 [sub_resource type="Resource" id="Resource_step"]
 script = ExtResource("2_step")

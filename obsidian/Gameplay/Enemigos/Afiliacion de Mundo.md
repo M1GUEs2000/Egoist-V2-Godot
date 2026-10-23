@@ -28,7 +28,7 @@ Todo dueño de `WorldMembership` (enemigo, plataforma, bloque o estructura) lo h
 
 ### Capa CONSTANTE — "aca hay algo, y va para alla"
 
-- **Humo** alrededor del contorno + luz tenue, con el color de su afiliacion (naranja vivo, morado muerto). Su brillo crece con la velocidad. Sigue siendo continuo, como siempre.
+- **Humo** alrededor del contorno + luz tenue, con el glow de su afiliacion (fucsia vivo, verde lima muerto). Su brillo crece con la velocidad. Sigue siendo continuo, como siempre.
 	- Cada puff es un billboard con un **flipbook 8x8 de humo simulado** (`visual/other_world_smoke.gdshader` + `wispy_smoke_01_8x8.tga` del bundle Brackeys, greybox prestado hasta H3). El sheet trae la forma Y el movimiento horneados: nadie anima la disolucion.
 	- La particula le cuenta su vida al shader por el **`color_ramp`**: el RGB va negro→blanco y es el progreso 0..1, que elige el cuadro del sheet; el alpha sigue siendo la curva de opacidad. El tinte NO sale del sheet (es gris) — lo pone el uniform con el color de afiliacion.
 	- Cada puff desfasa su cuadro de arranque con una semilla por `INSTANCE_ID`: sin eso las 28 particulas corren la misma simulacion en el mismo instante y se lee como un coro, no como volumen.
