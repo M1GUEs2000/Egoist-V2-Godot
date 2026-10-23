@@ -91,8 +91,9 @@ Quien pinta segun quien tenga el modulo:
 > [!important] V2 (texturas Kenney) dormido, no borrado
 > `World.PROTOTYPE_TEXTURE_LIVING/DEAD/BOTH/NONE` y `World.prototype_material(texture)` siguen en
 > `core/world.gd`, intactos y **sin ningun consumidor**. Se dejaron a proposito por si hace falta
-> volver a texturas — no borrar sin decision explicita. El shader `world_burn.gdshader` conserva
-> tambien su camino de textura original (`use_flat_color = false`), por si algun material lo pisa.
+> volver a texturas — no borrar sin decision explicita. El camino de textura de `world_burn.gdshader`
+> (`use_flat_color = false`) si se usa: lo toma `WorldBurnPaint` para las mallas de nivel que traen
+> textura de Blender (ver [[Niveles]]).
 
 ```gdscript
 # Mundo (data/world_colors_tuning.tres, WorldColorsTuning)

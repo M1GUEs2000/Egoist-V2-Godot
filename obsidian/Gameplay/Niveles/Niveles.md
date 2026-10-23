@@ -65,8 +65,11 @@ mundos. Con mundo recibe un [[Afiliacion de Mundo|WorldMembership]]: fuera de su
 cascara y no choca; `alterna` es el modo TIMED (cambia sola cada tantos segundos).
 
 Toda malla de geometria se viste con `world_burn` (el shader del world switch, que tambien abre el
-agujero de oclusion de camara): del material de Blender solo pasa el **color base**; metal,
-rugosidad, transparencia, emision y texturas se pierden. Con la Custom Property `world_burn = False`
+agujero de oclusion de camara), via `WorldBurnPaint`. Del material de Blender pasan el **color
+base** y, si las tiene, la **textura de color** y el **normal map**: con textura se samplea por las
+UVs de la malla, en nearest (el pixelado se conserva); sin textura la malla queda de color plano.
+Metal, rugosidad, transparencia y emision se pierden. Las UVs las pone Blender: para que la trama
+tenga el mismo tamaño en toda la geometria, se proyectan en espacio de mundo. Con la Custom Property `world_burn = False`
 la malla conserva su material de Blender tal cual (vidrios, metales, emisivos), a cambio de que la
 camara no la atraviese. La trama de luz es **por objeto y opt-in**: solo la lleva la malla con
 `dither = True` (sol y puntuales); el resto queda liso aunque `Controls` tenga el dither prendido.
@@ -139,6 +142,10 @@ hijo seleccionado tambien). Las mallas `Forma_*` son compartidas: no editarlas e
 > [!warning] Reimportar con la escena abierta puede crashear el editor
 > Antes de volver de Blender, **guardar la escena en Godot** y, mejor, tener abierta otra escena.
 
+- El nivel se reimporta solo cuando cambia el `.blend` y Godot recibe foco. Un cambio en
+  `level_import.gd` o `WorldBurnPaint` (corren en el import) no alcanza: hay que volver a guardar el
+  `.blend` en Blender.
+
 - La geometria que se tiene que agarrar (filos) sigue la regla de [[Blender Pipeline#Geometria que el juego tiene que agarrar]]:
   caras laterales de 1 m o mas y tope plano.
 - Los `.blend1` (backups de Blender) no se commitean.
@@ -151,7 +158,7 @@ hijo seleccionado tambien). Las mallas `Forma_*` son compartidas: no editarlas e
 | Nivel | Carpeta | Que es |
 |---|---|---|
 | Playa con escombros | `world/levels/playa_escombros/` | Greybox de prueba con todas las piezas y los cuatro mundos. |
-| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una con su forma real, incluida la `zona_verde`) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). Importa solo lo renderizable y las luces. Coleccion `Sala_Materiales`: cuatro cuartos (con/sin ventanas, con/sin luces) con muestras de materiales en `world_burn` y con su material de Blender, para comparar. |
+| Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una con su forma real, incluida la `zona_verde`) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). La geometria (pisos, paredes, muros, salas) lleva `M_StoneTileWall`: textura y normal pixelados (128 px en un lienzo de 1k) en `textures/`, UVs en mundo a 3 m por repeticion. Importa solo lo renderizable y las luces. Coleccion `Sala_Materiales`: cuatro cuartos (con/sin ventanas, con/sin luces) con muestras de materiales en `world_burn` y con su material de Blender, para comparar. |
 
 ## Relacionado
 
