@@ -43,7 +43,8 @@ uniform bool dither_enabled = true;
 
 group_uniforms Shader.Albedo;
 uniform vec4 albedo_color : source_color  = vec4(1.0);
-uniform sampler2D albedo_texture;
+/* Nearest: las texturas del proyecto se pixelan a mano y el filtro lineal les borra el pixel. */
+uniform sampler2D albedo_texture : source_color, filter_nearest_mipmap, repeat_enable;
 /* Las mallas del pack de Kenney no traen UVs pensadas para esta grilla: una textura sale
    estirada si se samplea por UV. Triplanar la proyecta desde los tres ejes en espacio de mundo,
    igual que hace World.prototype_material() para las piezas sueltas — así un tile del GridMap y
@@ -56,7 +57,7 @@ uniform bool use_flat_color = false;
 
 group_uniforms Shader.Normal;
 uniform float normal_strength : hint_range(0.0, 1.0, 0.05) = 0.0;
-uniform sampler2D normal_texture;
+uniform sampler2D normal_texture : hint_normal, filter_nearest_mipmap, repeat_enable;
 
 // ---------------------------------------------------------------- BURN
 group_uniforms Shader.Burn;

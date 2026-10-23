@@ -93,11 +93,19 @@ static func _burn_material(source: Material, affiliation: int) -> ShaderMaterial
 	if source != null:
 		material.resource_name = source.resource_name
 	var color := Color.WHITE
+	# Sin textura es greybox: color plano. Con textura (una malla de nivel pintada en Blender) se
+	# samplea por las UVs que trae la malla, con su normal si lo tiene.
+	var textured := false
 	if source is StandardMaterial3D:
 		var standard := source as StandardMaterial3D
 		material.set_shader_parameter(&"albedo_texture", standard.albedo_texture)
 		color = standard.albedo_color
+		textured = standard.albedo_texture != null
+		if standard.normal_enabled and standard.normal_texture != null:
+			material.set_shader_parameter(&"normal_texture", standard.normal_texture)
+			material.set_shader_parameter(&"normal_strength", 1.0)
 	material.set_shader_parameter(&"affiliation", affiliation)
-	material.set_shader_parameter(&"use_flat_color", true)
+	material.set_shader_parameter(&"use_flat_color", not textured)
+	material.set_shader_parameter(&"albedo_triplanar", false)
 	material.set_shader_parameter(&"albedo_color", color)
 	return material
