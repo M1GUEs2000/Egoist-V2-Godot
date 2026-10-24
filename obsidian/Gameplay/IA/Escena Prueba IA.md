@@ -38,6 +38,7 @@ del Player.
 | Hostilidad | *Su escena* o pisa la `hostility` de cada instancia (pasivo, reactivo, agresivo, ultra). Se pisa antes de entrar al arbol, asi `_base_hostility` la toma. |
 | Tiempo | x1 / x0.5 / x0.25 (`Engine.time_scale`). |
 | Etiquetas de IA | Prende/apaga la etiqueta de cada enemigo. |
+| Pausa (P) | Congela a los enemigos (cuerpo, IA, ataques, etiquetas) y a `EcosystemPopulation` (fusiones en vivo, lideres) con `process_mode`. El dron, el Player y el HUD siguen: se los recorre quietos. Reiniciar o cambiar de escenario en pausa los deja pausados. Los proyectiles ya disparados no se congelan. |
 | Player activo | Prendido por defecto. Apagado, el Player queda congelado, invisible y estacionado bajo el piso (`PLAYER_PARKED_AT`): los enemigos no lo ven ni lo alcanzan y se los mira pelear entre ellos. La camara pasa a un **dron** (`DroneCamera`) que arranca donde estaba la del Player: WASD / stick izquierdo vuela hacia donde mira, E o Espacio sube, Q o Ctrl baja (gatillos en el joypad), Shift rapido, boton derecho + mouse o stick derecho mira, la rueda cambia la velocidad. Vuela en tiempo real (la camara lenta no lo frena). Knobs `drone_*` en el nodo raiz. Al prenderlo, el Player vuelve a su punto con su CameraRig. |
 | Player inmortal | Prendido por defecto (`Health.set_max(100000)`); apagado vuelve a su vida real. |
 | Reiniciar escenario | Boton o **Retroceso**: reinstancia los enemigos y devuelve al Player a su punto. |

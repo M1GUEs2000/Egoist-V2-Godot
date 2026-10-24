@@ -92,6 +92,8 @@ var _player_max_health := 0.0
 var _cycle := 0
 var _zone_stats_left := 0.0
 var _player_active := true
+var _paused := false
+var _pause_toggle: CheckBox
 var _drone_yaw := 0.0
 var _drone_pitch := 0.0
 
@@ -157,8 +159,22 @@ func _physics_process(_delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_BACKSPACE:
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_BACKSPACE:
 		_respawn()
+	elif key.keycode == KEY_P:
+		_pause_toggle.button_pressed = not _paused
+
+## Pausa: congela a los enemigos (cuerpo, IA, ataques) y a la poblacion (fusiones en vivo, lideres).
+## El dron, el Player y el HUD siguen, para recorrerlos quietos.
+func _set_paused(on: bool) -> void:
+	_paused = on
+	var mode := Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	_enemies.process_mode = mode
+	if _population != null:
+		_population.process_mode = mode
+	_log_line("PAUSA" if on else "sigue")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _player_active:
@@ -683,6 +699,11 @@ func _build_hud() -> void:
 	labels.button_pressed = _labels_on
 	labels.toggled.connect(_set_labels)
 	box.add_child(labels)
+
+	_pause_toggle = CheckBox.new()
+	_pause_toggle.text = "Pausa: enemigos quietos (P)"
+	_pause_toggle.toggled.connect(_set_paused)
+	box.add_child(_pause_toggle)
 
 	var player_on := CheckBox.new()
 	player_on.text = "Player activo"
