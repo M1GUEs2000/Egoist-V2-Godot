@@ -182,6 +182,7 @@ func _rise(id: int, windup_time: float) -> bool:
 	return true
 
 func _face_target() -> void:
+	_drop_freed_target()
 	if _owner == null or _target == null:
 		return
 	var to := _target.global_position - _owner.global_position
@@ -189,9 +190,16 @@ func _face_target() -> void:
 	if to.length_squared() > 0.01:
 		_owner.look_at(_owner.global_position + to.normalized(), Vector3.UP)
 
+## El target puede liberarse en plena carga (en el ecosistema es otro enemigo que muere o se fusiona):
+## `!= null` no lo detecta y `launch` revienta. Sin target, tira derecho.
+func _drop_freed_target() -> void:
+	if _target != null and not is_instance_valid(_target):
+		_target = null
+
 func _fire() -> void:
 	if _owner == null:
 		return
+	_drop_freed_target()
 	var projectile := _build_projectile()
 	var origin := _owner.global_position - _owner.global_basis.z * muzzle_forward_offset + Vector3.UP * muzzle_height
 	var dir := -_owner.global_basis.z
