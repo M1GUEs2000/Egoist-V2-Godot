@@ -29,6 +29,7 @@ static func build_combat_tree() -> Resource:
 		]),
 	]))
 	_add(root, _script_task("limbo_evade_window.gd"))
+	_add(root, _script_task("limbo_defend_window.gd"))
 	_add(root, _sequence([
 		_script_task("limbo_has_no_target.gd"),
 		_script_task("limbo_no_target_by_hostility.gd"),

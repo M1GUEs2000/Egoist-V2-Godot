@@ -14,7 +14,7 @@ hito: H1
 Catalogo general de los 15 estados del enum `AIState` (`GroundedEnemy`), que hacen **en general**. Como cambia la intencion de cada uno segun el nivel de hostilidad vive en [[Hostilidad]] y en las notas por nivel ([[Pasivo]], [[Reactivo]], [[Agresivo]], [[Ultra Agresivo]]). *(2026-07-08)*
 
 > [!warning] No todos estan implementados
-> De los 15 estados del enum, 12 tienen comportamiento real. `ATTACK_GROUP`, `DEFEND` y `CALL_HELP` existen como valor de enum y como flag en `allowed_state_flags`, pero **ninguna hoja del arbol los produce ni los maneja** — hoy son catalogo sin comportamiento, no un stub jugable. Ver tabla abajo.
+> De los 15 estados del enum, 13 tienen comportamiento real. `ATTACK_GROUP` y `CALL_HELP` existen como valor de enum y como flag en `allowed_state_flags`, pero **ninguna hoja del arbol los produce ni los maneja** — hoy son catalogo sin comportamiento, no un stub jugable. Ver tabla abajo.
 
 > [!info] Capa de IA
 > Cada estado vive en una de tres capas (game-ai): **decide** (que hacer), **steer** (como moverse — `GroundLocomotion`), **coord** (multi-agente). El spec con la hoja LimboAI de cada estado esta en el codigo, en `enemies/ai_spec/ai_states.yaml`.
@@ -35,6 +35,7 @@ Catalogo general de los 15 estados del enum `AIState` (`GroundedEnemy`), que hac
 | `FLEE` | steer | Se aleja del target; tirada unica al cruzar 30% de vida. | `GroundLocomotion.flee_from` |
 | `HIDE` | decide | Se esconde quieto; solo puede venir despues de `FLEE` exitoso y con el target fuera de vista. | `_process_flee` |
 | `EVADE` | steer | Reposiciona (orbita al target esperando su ventana de ataque) y esquiva reactivamente el telegraph del player. | `_process_engage` · `_on_player_attack_telegraphed` · `GroundLocomotion.strafe` |
+| `DEFEND` | decide | Guardia con bloqueo real: se planta encarando y el golpe de frente come menos dano y poise. Ver [[#DEFEND]]. | `_begin_defend` · `limbo_defend_window` · `on_hurtbox_hit` |
 
 ## Estados sin implementar (solo catalogo)
 
@@ -43,7 +44,6 @@ Ya no son huecos "a ciegas": cada uno tiene su capa y diseno destino en `enemies
 | Estado | Capa | Intencion | Diseno destino / que falta | Hito |
 |---|---|---|---|---|
 | `CALL_HELP` | coord | Pide refuerzos. | Coordinacion **ligera**: generaliza `_provoke_nearby` via señal a grupo (`blackboard.coordination`). Godot-native, sin director. | H2 |
-| `DEFEND` | decide | Postura defensiva. | Rama de alta prioridad. La condicion `IncomingAttack` ya esta servida: el receptor del telegraph escribe `combat.incoming_attack_until`. Falta la hoja que la consume. | H2 |
 | `ATTACK_GROUP` | coord | Ataque coordinado en grupo. | **Cubierto por el director**: la coordinacion vive en `AttackDirector` (tokens de ataque por target), no en un estado por enemigo — ver [[IA#Director de ataques]]. El valor del enum queda sin uso. | H1 |
 
 Mientras no se implementen, dejarlos fuera de `allowed_state_flags` en las escenas no cambia nada — nunca se llegan a producir de todas formas.
@@ -93,6 +93,34 @@ Tuberia: `GroundedEnemy._on_player_attack_telegraphed` (conectado en `_ready` a 
 - El receptor del telegraph deja servida la condicion `IncomingAttack` que `DEFEND` tambien consume.
 - Hojas del arbol: `limbo_engage_target` y `limbo_evade_window` en `EnemyLimboTreeBuilder`.
 - Contratos del rol: dado 0 nunca agenda, dado 1 agenda, cooldown bloquea, fuera de trayectoria/percepcion/rango no agenda, en FLEE no rolea, y la ventana activa produce `EVADE` + intent `STRAFE`.
+
+## DEFEND
+
+Guardia con **bloqueo real** (decision de Tutupa, 2026-10-23). Estado **E2**: sin tunear jugando y
+sin animacion propia (usa el slot `defend` del `EnemyAnimationSet`, si el set no lo trae no se ve
+distinto del idle).
+
+**Cuando bloquea en vez de esquivar** — mismo receptor y mismos gates que el esquive
+(`_on_player_attack_telegraphed`: percibido, en rango, en la trayectoria, no atacando ni stuneado):
+
+- No puede esquivar (`evade_reactive` apagado o sin `EVADE` en flags) → bloquea siempre. Con el
+  CheckBox "Esquive" de la [[Escena Prueba Enemigos]] apagado, ahora se planta en vez de comerse el golpe.
+- Puede esquivar → sortea `_defend_chance`: crece lineal con el ritmo del Player (ver [[IA#Leer al
+  Player]]), de 0 si no ataca a `defend_spam_chance` (0.5) si spamea. *(Propuesta de Claude: contra
+  el spam, esquivar cada golpe es caro; plantarse, no.)*
+- Con la guardia arriba, cada golpe nuevo la extiende (`defend_duration`, 0.6 s) en vez de bajarla.
+
+**Que hace** — la hoja `limbo_defend_window` (despues de la de esquive) produce `DEFEND` e intent
+`FACE` al target: no ataca ni se mueve mientras dure. La guardia sube recien pasado
+`evade_reaction_time`, como el esquive.
+
+**El bloqueo** — `on_hurtbox_hit` decide si el golpe vino de frente (`defend_front_dot` contra la
+posicion del atacante) y marca ese frame; en el mismo frame `incoming_damage_multiplier` escala el
+dano por `defend_damage_scale` (0.25) y `try_apply_stun` el poise por `defend_poise_scale` (0.5). Un
+golpe bloqueado muestra el fogonazo blanco del poise. Con suficiente poise la guardia se quiebra y
+entra el stun normal; por la espalda o de costado entra entero.
+
+Knobs por escena en `GroundedEnemy` > "Defensa".
 
 ## Relacionado
 

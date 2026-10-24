@@ -80,7 +80,7 @@ El enum `AIState` de `GroundedEnemy` es un catalogo comun a todos los enemigos. 
 Catalogo completo, que hace cada uno en general y cuales tienen logica real implementada: [[Comportamientos]]. *(2026-07-08)*
 
 > [!warning]
-> `DEFEND` y `CALL_HELP` son solo enum/flag hoy — ninguna hoja del arbol los produce ni los maneja. `ATTACK_GROUP` tampoco es un estado: la coordinacion de grupo la resuelve el [[#Director de ataques]], no el arbol. Ver detalle en [[Comportamientos]].
+> `CALL_HELP` es solo enum/flag hoy (`DEFEND` ya bloquea, ver [[Comportamientos#DEFEND]]) — ninguna hoja del arbol los produce ni los maneja. `ATTACK_GROUP` tampoco es un estado: la coordinacion de grupo la resuelve el [[#Director de ataques]], no el arbol. Ver detalle en [[Comportamientos]].
 
 ## Director de ataques
 
@@ -150,7 +150,8 @@ Para ver a la IA decidir (etiqueta con estado y porque, log de transiciones, esc
 - Tunear jugando las bandas/pesos de ataque y el lunge cargado (implementacion E2, 2026-08-28).
 - Tunear jugando el [[#Director de ataques]] (tokens, respiro, ring de espera).
 - Decidir que hacer con el valor `ATTACK_GROUP` del enum ahora que lo cubre el director. Borrarlo corre los bits de `allowed_state_flags` en todas las escenas (es un `@export_flags` guardado como entero), asi que no se hace al pasar.
-- Implementar (o borrar del enum si se descartan) `DEFEND` (decide; el receptor del telegraph ya escribe `incoming_attack_until`, H2), `CALL_HELP` (coord ligera, H2). Ver [[Comportamientos]].
+- Implementar (o borrar del enum si se descarta) `CALL_HELP` (coord ligera, H2). Ver [[Comportamientos]].
+- Tunear jugando [[Comportamientos#DEFEND]] y la lectura del Player (castigo, ritmo).
 
 ## Pendiente diferido
 

@@ -167,6 +167,24 @@ const ALL_STATE_FLAGS := (
 ## Distancia maxima (m) al origen del telegraph para considerarse amenazado por el golpe.
 @export var evade_range := 3.5
 
+@export_group("Defensa", "defend_")
+## Con DEFEND en `allowed_state_flags`, ante un golpe que lo amenaza (el mismo telegraph que el
+## esquive) se planta y bloquea en vez de esquivar si: no puede esquivar (`evade_reactive` apagado o
+## sin EVADE), o sale el dado de esta chance. El dado crece con el ritmo del Player: 0 si no ataca,
+## esto contra uno que spamea (`pace_spam_rate`). En 0, solo bloquea cuando no puede esquivar.
+@export_range(0.0, 1.0, 0.05) var defend_spam_chance := 0.5
+## Segundos que sostiene la guardia desde que la levanta (tras `evade_reaction_time`). Cada golpe
+## nuevo que le tiran mientras bloquea la extiende.
+@export_range(0.1, 3.0, 0.05, "suffix:s") var defend_duration := 0.6
+## Fraccion del dano que entra con la guardia arriba y el golpe de frente. 0 = bloqueo total.
+@export_range(0.0, 1.0, 0.05) var defend_damage_scale := 0.25
+## Fraccion del poise que come el golpe bloqueado. Bajo = aguanta mas antes de que le rompan la
+## guardia; con suficiente poise igual se quiebra y entra al stun normal.
+@export_range(0.0, 1.0, 0.05) var defend_poise_scale := 0.5
+## Cono del bloqueo: dot minimo entre su frente y la direccion al atacante. 0 = cubre 180°;
+## un golpe por la espalda o el costado entra entero.
+@export_range(-1.0, 1.0, 0.05) var defend_front_dot := 0.3
+
 @export_group("Esquive saltando", "evade_leap_")
 ## Probabilidad de que un esquive sea el SALTO (el counter, ver `_run_evade_leap`) en vez del de
 ## siempre hacia atras. 0 = nunca salta.
@@ -236,6 +254,11 @@ var _evade_starts_at := INF
 var _evade_ends_at := -999.0
 var _evade_from := Vector3.ZERO
 var _evade_leap_id := 0
+var _defend_starts_at := INF
+var _defend_ends_at := -999.0
+## Frame de fisica del ultimo golpe bloqueado: el dano (Hurtbox) y el poise (try_apply_stun) llegan
+## en el mismo frame que `on_hurtbox_hit`, que es donde se decide si el golpe vino de frente.
+var _blocked_hit_frame := -1
 var _holds_attack_token := false
 
 @onready var perception: Perception = get_node_or_null("Perception") as Perception
@@ -480,6 +503,65 @@ func limbo_evade_window(delta: float) -> bool:
 	blackboard.evade_from(_evade_from, _evade_speed())
 	execute_ai_intent(delta)
 	return true
+
+func limbo_defend_window(delta: float) -> bool:
+	if not _defend_window_active():
+		return false
+	ai_active_task = "defend_window"
+	_change_state(AIState.DEFEND, "le tiran golpes y bloquea (%.1f s de guardia)"
+			% (_defend_ends_at - World.now()))
+	var target := blackboard.perception_target
+	if target != null:
+		blackboard.face(target.global_position)
+	else:
+		blackboard.hold()
+	execute_ai_intent(delta)
+	return true
+
+## Guardia arriba: entre que la levanta (tras el retraso humano) y que se le vence.
+func is_defending() -> bool:
+	return _defend_window_active()
+
+func _defend_window_active() -> bool:
+	var now := World.now()
+	return now >= _defend_starts_at and now < _defend_ends_at and not is_stunned() \
+			and not _ragdolling
+
+## Bloqueo real: con la guardia arriba, el golpe de frente come menos dano (`incoming_damage_multiplier`)
+## y menos poise (`try_apply_stun`). Aca, que corre antes que los dos, se decide si vino de frente.
+func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
+	var blocked := is_defending() and _comes_from_front(from, hit_direction)
+	_blocked_hit_frame = Engine.get_physics_frames() if blocked else -1
+	super.on_hurtbox_hit(from, damage, hit_direction, stun)
+	if blocked and not is_stunned():
+		_play_poise_chip_flash()
+
+func incoming_damage_multiplier() -> float:
+	var multiplier := super.incoming_damage_multiplier()
+	return multiplier * defend_damage_scale if _blocking_this_frame() else multiplier
+
+func try_apply_stun(duration: float, poise_damage: float,
+		feedback_color := Color.TRANSPARENT) -> bool:
+	if _blocking_this_frame():
+		poise_damage *= defend_poise_scale
+	return super.try_apply_stun(duration, poise_damage, feedback_color)
+
+func _blocking_this_frame() -> bool:
+	return _blocked_hit_frame == Engine.get_physics_frames()
+
+func _comes_from_front(from: Node, hit_direction: Vector3) -> bool:
+	var to_attacker := Vector3.ZERO
+	var attacker := from as Node3D
+	if attacker != null:
+		to_attacker = attacker.global_position - global_position
+	else:
+		to_attacker = -hit_direction
+	to_attacker.y = 0.0
+	if to_attacker.length_squared() < 0.0001:
+		return true
+	var forward := -global_basis.z
+	forward.y = 0.0
+	return forward.normalized().dot(to_attacker.normalized()) >= defend_front_dot
 
 func limbo_chase_target(delta: float) -> bool:
 	var target := blackboard.perception_target
@@ -907,14 +989,16 @@ func _connect_player_telegraph() -> void:
 		player_combat.attack_telegraphed.connect(_on_player_attack_telegraphed)
 
 ## Receptor del telegraph del player (ver Comportamientos > "EVADE — diseño acordado"): corre
-## los gates en orden barato→caro y, si todos pasan, agenda el esquive con retraso humano.
+## los gates en orden barato→caro y, si todos pasan, agenda el esquive con retraso humano (o la
+## guardia de DEFEND, ver `_defend_chance`).
 ## Sin dado ni cooldown: con `evade_reactive` y EVADE permitido esquiva cada ataque que lo amenaza.
 ## Sin i-frames: el esquive es moverse fuera de la trayectoria, no invulnerabilidad.
 func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 	# El ritmo del Player se mide con lo que este enemigo VE, antes de los gates del esquive.
 	if perception != null and perception.target == _player and perception.can_see_target:
 		_player_read.record_attack()
-	if not evade_reactive or not _state_allowed(AIState.EVADE):
+	var can_evade := evade_reactive and _state_allowed(AIState.EVADE)
+	if not can_evade and not _state_allowed(AIState.DEFEND):
 		return
 	# Ya agendado o saltando: un golpe nuevo no le reinicia el salto a la mitad. No es cooldown,
 	# al terminar el salto vuelve a esquivar el siguiente.
@@ -939,7 +1023,30 @@ func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 		return
 	if flat_dir.normalized().dot(to_me.normalized()) < EVADE_TRAJECTORY_DOT:
 		return
-	_begin_evade(origin)
+	# Con la guardia ya arriba sigue bloqueando: no la suelta para esquivar a mitad de la rafaga.
+	if is_defending() or _state_allowed(AIState.DEFEND) \
+			and (not can_evade or randf() < _defend_chance()):
+		_begin_defend()
+		return
+	if can_evade:
+		_begin_evade(origin)
+
+## Chance de bloquear en vez de esquivar: crece lineal con el ritmo del Player, de 0 (no ataca) a
+## `defend_spam_chance` (spamea). Contra el spam esquivar cada golpe es caro; plantarse, no.
+func _defend_chance() -> float:
+	var t := clampf(blackboard.player_attack_rate / maxf(0.01, pace_spam_rate), 0.0, 1.0)
+	return defend_spam_chance * t
+
+## Levanta la guardia tras el mismo retraso humano del esquive. Con la guardia ya arriba, un golpe
+## nuevo solo la extiende: no la vuelve a bajar y subir.
+func _begin_defend() -> void:
+	var now := World.now()
+	if now >= _defend_starts_at and now < _defend_ends_at:
+		_defend_ends_at = now + defend_duration
+	else:
+		_defend_starts_at = now + evade_reaction_time
+		_defend_ends_at = _defend_starts_at + defend_duration
+	blackboard.combat_incoming_attack_until = _defend_ends_at
 
 ## Agenda el esquive contra un golpe que sale de `origin`: arranca tras `evade_reaction_time`, dura
 ## `evade_duration` y escribe combat_incoming_attack_until, la condicion que DEFEND tambien
