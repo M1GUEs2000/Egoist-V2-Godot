@@ -134,6 +134,7 @@ func _creature_line() -> String:
 			int(creature.get("deaths")),
 			float(creature.get("sympathy")), float(creature.get("energy")), float(creature.get("courage"))]
 	var leader: Variant = _enemy.get("ai_leader") if "ai_leader" in _enemy else null
-	if leader is Node and is_instance_valid(leader):
+	# Primero si sigue vivo: `is` sobre un lider ya liberado (murio o se fusiono) tira error.
+	if is_instance_valid(leader) and leader is Node:
 		line += " · lider: " + title_of(leader as Node)
 	return line
