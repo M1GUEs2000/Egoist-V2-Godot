@@ -70,6 +70,13 @@ lugar; si quedo a mas de `pack_catchup_distance` (6 m), corre. El lider pasea co
 lo sigue. Intent `FOLLOW`, que llega frenando. Los lugares caen adentro del limite de aviso de la zona.
 Al ver un target, cada uno pelea por su cuenta.
 
+**El lider mira la pelea** (pedido de Tutupa, *2026-10-24*): si algun seguidor de su zona esta
+peleando (`is_fighting`: tiene target a la vista), el lider no se mete ni se busca target. Se queda a
+`leader_watch_distance` (7 m) del centro de los que pelean, retrocede de cara si esta mas cerca y si
+no, mira quieto (estado `GUARD`). La manada que no pelea lo sigue, asi que tambien mira. Solo pelea si
+lo atacan a el (`_forced_target`). Lo arma `EcosystemPopulation._assign_watched_fights` cada
+`leader_interval`.
+
 ### Locura en combate
 
 Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)*

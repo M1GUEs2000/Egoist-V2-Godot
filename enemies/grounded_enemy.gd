@@ -260,6 +260,12 @@ var pack_slot := 0
 ## EcosystemPopulation de EcologyTuning.
 var pack_spacing := 2.0
 var pack_catchup_distance := 6.0
+## Lider de su manada (lo marca EcosystemPopulation). No se mete en la pelea de los suyos: la mira
+## desde `leader_watch_distance` (ver `_process_watch_fight`). Si lo atacan a el, se defiende.
+var is_pack_leader := false
+## Centro de la pelea de su manada (promedio de los que pelean). INF = no hay pelea.
+var watched_fight := Vector3.INF
+var leader_watch_distance := 7.0
 ## Zona de la que un nivel 1-3 no sale nunca (ver `_keep_inside_zone`). Null = sin zona.
 var ai_zone: EcosystemZone
 ## Metros que queda adentro del borde de `ai_zone` cuando lo empujan contra el.
@@ -307,6 +313,8 @@ var _search_pause_until := -1.0
 ## Tope para llegar al punto actual: uno que no alcanza (detras de un muro) se saltea.
 var _search_leg_until := -1.0
 var _search_look := Vector3.FORWARD
+## Ultimo target que tuvo. Si muere, lo olvida (ver `_forget_dead_target`).
+var _last_target_id := 0
 var _was_attacking := false
 var _reactive_opening_attack_pending := false
 var _reactive_opening_attack_target: Node3D
@@ -355,7 +363,10 @@ func _physics_process(delta: float) -> void:
 	locomotion.run_jump_physics(delta)
 	_update_passive_memory()
 	var effective_hostility := _effective_hostility()
+	_forget_dead_target()
 	perception.tick(_acquire_target(), effective_hostility, World.now() >= _can_chase_at)
+	if perception.target != null:
+		_last_target_id = perception.target.get_instance_id()
 	if perception.can_see_target:
 		_search_plan.clear()
 	_update_reactive_opening_attack(effective_hostility)
@@ -889,8 +900,12 @@ func _acquire_target() -> Node3D:
 		return _forced_target
 	if _base_hostility == Hostility.PASSIVE:
 		return null
+	# El lider mira la pelea de los suyos en vez de buscarse una: solo pelea si lo atacan (arriba).
+	if _watching_fight():
+		return null
 	if hostility != Hostility.AGGRESSIVE and hostility != Hostility.ULTRA_AGGRESSIVE:
-		return _player
+		# Un Player muerto no es target: si no, al matarlo lo seguiria rondando.
+		return null if _player == null or _is_dead_node(_player) else _player
 	_current_target = _best_target_by_utility()
 	return _current_target
 
@@ -917,7 +932,7 @@ func _best_target_by_utility() -> Node3D:
 ## ya salieron del grupo "enemy" (EnemyBase._die), asi que no aparecen.
 func _target_candidates() -> Array[Node3D]:
 	var candidates: Array[Node3D] = []
-	if _player != null:
+	if _player != null and not _is_dead_node(_player):
 		candidates.append(_player)
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as EnemyBase
@@ -964,6 +979,9 @@ func _process_no_target(delta: float, effective_hostility: int) -> void:
 		_change_state(AIState.HIDE, "huyo y ya no tiene target: sigue escondido")
 		blackboard.hold()
 		execute_ai_intent(delta)
+		return
+	if _watching_fight():
+		_process_watch_fight(delta)
 		return
 	if is_instance_valid(ai_leader):
 		_process_pack(delta)
@@ -1479,6 +1497,30 @@ func _process_pack(delta: float) -> void:
 			PACK_SLOT_TOLERANCE)
 	execute_ai_intent(delta)
 
+## Esta en una pelea: tiene un target a la vista. Lo lee EcosystemPopulation para armar la pelea
+## que mira el lider.
+func is_fighting() -> bool:
+	return perception != null and perception.target != null and perception.can_see_target
+
+func _watching_fight() -> bool:
+	return is_pack_leader and watched_fight != Vector3.INF
+
+## El lider ve como se desarrolla la pelea de su manada: si esta mas cerca que
+## `leader_watch_distance` retrocede de cara a ella; afuera se queda quieto mirandola. Su manada lo
+## sigue, asi que los que no pelean tambien quedan mirando.
+func _process_watch_fight(delta: float) -> void:
+	var distance := _flat_distance_to(watched_fight)
+	if distance < leader_watch_distance * RING_ENTER_MARGIN:
+		_change_state(_fallback_state(AIState.GUARD),
+				"lidera: la pelea de los suyos esta a %.1f m, se aleja a %.1f m para mirarla"
+				% [distance, leader_watch_distance])
+		blackboard.backpedal_from(watched_fight, leader_watch_distance)
+	else:
+		_change_state(_fallback_state(AIState.GUARD),
+				"lidera: mira la pelea de los suyos a %.1f m sin meterse" % distance)
+		blackboard.face(watched_fight)
+	execute_ai_intent(delta)
+
 ## Su lugar fijo en la manada: espiral aurea alrededor del lider, `pack_spacing` metros entre
 ## anillos. Adentro de su zona.
 func _pack_slot_point() -> Vector3:
@@ -1639,6 +1681,30 @@ func _effective_hostility() -> int:
 
 func _is_passive_provoked() -> bool:
 	return _base_hostility == Hostility.PASSIVE and World.now() < _passive_provoked_until
+
+## Si el ultimo target murio (o ya se libero), lo olvida: ni lo busca ni lo persigue. Sin esto, al
+## matarlo se quedaba buscandolo lo que le durara la memoria.
+func _forget_dead_target() -> void:
+	# Por id y no por referencia: una referencia a un nodo ya liberado no es confiable contra null.
+	if _last_target_id == 0:
+		return
+	var last := instance_from_id(_last_target_id) as Node
+	if is_instance_valid(last) and not _is_dead_node(last):
+		return
+	if not is_instance_valid(_forced_target) or _forced_target == last:
+		_forced_target = null
+	if not is_instance_valid(_current_target) or _current_target == last:
+		_current_target = null
+	_last_target_id = 0
+	_search_plan.clear()
+	if perception != null:
+		perception.end_search()
+	_explain("su target murio: lo olvida y vuelve a lo suyo")
+
+## Player y enemigos tienen `health`; el que no lo tiene nunca cuenta como muerto.
+static func _is_dead_node(node: Node) -> bool:
+	var node_health := node.get(&"health") as Health
+	return node_health != null and node_health.is_dead()
 
 func _update_passive_memory() -> void:
 	if _base_hostility != Hostility.PASSIVE or passive_remembers_attackers:

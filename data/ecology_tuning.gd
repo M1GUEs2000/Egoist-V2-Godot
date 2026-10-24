@@ -49,6 +49,9 @@ extends Resource
 @export var pack_spacing := 2.0
 ## Metros a su lugar desde los que un seguidor corre (velocidad de persecucion) en vez de pasear.
 @export var pack_catchup_distance := 6.0
+## Metros a los que el lider mira la pelea de su manada: no se mete, se queda a esta distancia del
+## centro de los que pelean. Si lo atacan a el, se defiende.
+@export var leader_watch_distance := 7.0
 
 @export_group("Ritmo del mundo")
 ## Segundos entre chequeos de la fusion en vivo entre locos.

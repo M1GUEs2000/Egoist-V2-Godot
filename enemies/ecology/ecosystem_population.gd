@@ -79,6 +79,7 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.zone_return_margin = tuning.zone_return_margin
 		grounded.pack_spacing = tuning.pack_spacing
 		grounded.pack_catchup_distance = tuning.pack_catchup_distance
+		grounded.leader_watch_distance = tuning.leader_watch_distance
 		grounded.madness_damage_armor = tuning.madness_damage_armor
 		grounded.madness_poise_armor = tuning.madness_poise_armor
 		grounded.madness_evade_loss = tuning.madness_evade_loss
@@ -289,12 +290,32 @@ func _assign_leaders() -> void:
 		if grounded == null:
 			continue
 		var leader: Creature = leaders.get(creature.zone_id)
+		grounded.is_pack_leader = leader == creature
+		grounded.watched_fight = Vector3.INF
 		if leader == null or leader == creature or creature.level >= Creature.MAX_LEVEL:
 			grounded.ai_leader = null
 		else:
 			grounded.ai_leader = leader.body
 			grounded.pack_slot = next_slot.get(creature.zone_id, 0)
 			next_slot[creature.zone_id] = grounded.pack_slot + 1
+	_assign_watched_fights(leaders)
+
+## El lider de cada zona mira la pelea de su manada: el centro de los suyos que estan peleando.
+func _assign_watched_fights(leaders: Dictionary) -> void:
+	var sums := {}
+	var counts := {}
+	for creature in _creatures:
+		if creature.dead or not is_instance_valid(creature.body) or leaders.get(creature.zone_id) == creature:
+			continue
+		var grounded := creature.body as GroundedEnemy
+		if grounded == null or not grounded.is_fighting():
+			continue
+		sums[creature.zone_id] = sums.get(creature.zone_id, Vector3.ZERO) + grounded.global_position
+		counts[creature.zone_id] = counts.get(creature.zone_id, 0) + 1
+	for zone_id in counts:
+		var leader_body := (leaders[zone_id] as Creature).body as GroundedEnemy
+		if leader_body != null:
+			leader_body.watched_fight = sums[zone_id] / float(counts[zone_id])
 
 ## Saca el cuerpo de una criatura que se fusiona sin morir: no pasa por `Health.died`, asi que no
 ## cuenta como muerte.
