@@ -38,6 +38,13 @@ const RING_ENTER_MARGIN := 0.9
 ## Histeresis del limite de aviso de la zona: al volver, camina estos metros mas adentro del limite
 ## antes de soltar la vuelta. Sin esto, perseguir a alguien de afuera lo hace temblar en la linea.
 const ZONE_RETURN_DEPTH := 1.5
+## Al pisar la franja de aviso se da vuelta hacia el otro lado de su zona: el destino queda entre
+## estas fracciones del camino que hay del centro al lado opuesto.
+const ZONE_RETURN_FAR_MIN := 0.2
+const ZONE_RETURN_FAR_MAX := 0.6
+## Distancia al destino de la vuelta que ya cuenta como llegado, y tope de tiempo por si se traba.
+const ZONE_RETURN_ARRIVE := 1.0
+const ZONE_RETURN_TIMEOUT := 8.0
 ## Distancia a su lugar de la manada que ya cuenta como llegado.
 const PACK_SLOT_TOLERANCE := 0.6
 ## Angulo aureo: reparte los lugares de la manada en espiral sin que dos caigan en la misma linea.
@@ -315,6 +322,9 @@ var _player_read := PlayerRead.new()
 var _foe_read := PlayerRead.new()
 var _foe_read_target: GroundedEnemy
 var _returning_to_zone := false
+## A donde va al darse vuelta, y hasta cuando como mucho (ver `_update_zone_return`).
+var _zone_return_point := Vector3.ZERO
+var _zone_return_until := 0.0
 ## Plan de busqueda: el ultimo punto conocido y los de alrededor, en orden. Se rehace si lo vuelve
 ## a ver o si la ultima posicion conocida cambia.
 var _search_plan: Array[Vector3] = []
@@ -611,16 +621,16 @@ func limbo_defend_window(delta: float) -> bool:
 	execute_ai_intent(delta)
 	return true
 
-## Entro a la franja de aviso de su zona: deja target y roam y camina de vuelta hasta pasar el
-## limite de aviso. Va despues del ataque, la huida, el esquive y la guardia: no corta un gesto.
+## Entro a la franja de aviso de su zona: deja target y roam, se da vuelta y camina hacia el otro
+## lado de la zona (`_zone_return_point`). Va despues del ataque, la huida, el esquive y la guardia:
+## no corta un gesto.
 func limbo_return_to_zone(delta: float) -> bool:
 	if not _returning_to_zone:
 		return false
 	ai_active_task = "return_to_zone"
 	_change_state(_fallback_state(AIState.ROAM),
-			"entro a la franja de aviso de la zona %s: vuelve adentro" % ai_zone.zone_id)
-	blackboard.move_to(ai_zone.clamp_inside(global_position, zone_return_margin + ZONE_RETURN_DEPTH),
-			EnemyAIBlackboard.SpeedProfile.CHASE)
+			"entro a la franja de aviso de la zona %s: se da vuelta y va al otro lado" % ai_zone.zone_id)
+	blackboard.move_to(_zone_return_point, EnemyAIBlackboard.SpeedProfile.CHASE)
 	execute_ai_intent(delta)
 	return true
 
@@ -714,6 +724,11 @@ func _comes_from_front(from: Node, hit_direction: Vector3) -> bool:
 func limbo_chase_target(delta: float) -> bool:
 	var target := blackboard.perception_target
 	if target == null:
+		return false
+	# Un 1-3 no persigue a quien esta afuera de su limite de aviso: no puede alcanzarlo y lo dejaria
+	# yendo contra el borde. Cae al roam (si se le acerca, el ataque en rango sigue).
+	if _zoned() and zone_return_margin > 0.0 \
+			and not ai_zone.contains(target.global_position, zone_return_margin):
 		return false
 	ai_active_task = "chase_target"
 	_process_chase(delta, target, _effective_hostility())
@@ -1644,17 +1659,36 @@ func apply_personality(c: Creature, strength: float) -> void:
 ## Un nivel 1-3 nunca sale de su zona: si la locomocion lo saco (persiguiendo, empujado), vuelve al
 ## borde y pierde la velocidad. Es la promesa que sostiene el techo calculable de cada zona. Del 4
 ## para arriba cruzan.
-## El limite de aviso: prende la vuelta al entrar a la franja y la apaga recien `ZONE_RETURN_DEPTH`
-## metros mas adentro del limite.
+## El limite de aviso: al entrar a la franja se da vuelta hacia un punto del otro lado de la zona y
+## no suelta la vuelta hasta llegar (o `ZONE_RETURN_TIMEOUT`). Volver solo hasta pasar la linea lo
+## dejaba yendo y viniendo contra ella: lo que lo habia llevado (target, roam) lo llevaba de nuevo.
 func _update_zone_return() -> void:
-	if ai_zone == null or creature == null or creature.level >= Creature.INSANE_LEVEL \
-			or zone_return_margin <= 0.0:
+	if not _zoned() or zone_return_margin <= 0.0:
 		_returning_to_zone = false
 		return
 	if not _returning_to_zone:
-		_returning_to_zone = not ai_zone.contains(global_position, zone_return_margin)
-	elif ai_zone.contains(global_position, zone_return_margin + ZONE_RETURN_DEPTH):
+		if not ai_zone.contains(global_position, zone_return_margin):
+			_returning_to_zone = true
+			_zone_return_point = _far_side_point()
+			_zone_return_until = World.now() + ZONE_RETURN_TIMEOUT
+		return
+	var to := _zone_return_point - global_position
+	to.y = 0.0
+	if to.length() <= ZONE_RETURN_ARRIVE or World.now() >= _zone_return_until:
 		_returning_to_zone = false
+
+## Punto del otro lado de su zona respecto de donde esta, adentro del limite de aviso.
+func _far_side_point() -> Vector3:
+	# Margen infinito: la zona se achica a su centro.
+	var center := ai_zone.clamp_inside(global_position, INF)
+	var away := center - global_position
+	away.y = 0.0
+	var point := center + away * randf_range(ZONE_RETURN_FAR_MIN, ZONE_RETURN_FAR_MAX)
+	return ai_zone.clamp_inside(point, zone_return_margin + ZONE_RETURN_DEPTH)
+
+## Nivel 1-3 con zona: no la deja.
+func _zoned() -> bool:
+	return ai_zone != null and creature != null and creature.level < Creature.INSANE_LEVEL
 
 func _keep_inside_zone() -> void:
 	if ai_zone == null or creature == null or creature.level >= Creature.INSANE_LEVEL:
@@ -1667,6 +1701,10 @@ func _keep_inside_zone() -> void:
 
 func _sync_blackboard() -> void:
 	blackboard.navigation_home_position = locomotion.home_position() if locomotion != null else global_position
+	# Un 1-3 nacido en la franja de aviso vagaria alrededor de ella: su casa queda adentro del limite.
+	if _zoned() and zone_return_margin > 0.0:
+		blackboard.navigation_home_position = ai_zone.clamp_inside(blackboard.navigation_home_position,
+				zone_return_margin + ZONE_RETURN_DEPTH)
 	blackboard.sync_perception(perception)
 	blackboard.combat_attacking = _any_attacking()
 	blackboard.player_gesture_running = _player_read.is_gesture_running()

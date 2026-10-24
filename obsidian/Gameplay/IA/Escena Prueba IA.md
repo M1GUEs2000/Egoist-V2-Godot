@@ -74,8 +74,10 @@ avanza el ciclo y muestra. *(2026-10-23)*
   la caja: no se cruza) y, adentro, el de aviso (traslucido y mas bajo: "cerca del limite,
   volver"). El de aviso esta a `zone_return_margin` de `EcologyTuning` si existe, si no a
   `eco_warning_margin` (4 m) del nodo raiz. Los 1-3 no salen de la suya: si pisan la franja de
-  aviso sueltan target o roam y vuelven adentro (la etiqueta muestra `return_to_zone`; regla en
-  [[Ecosistema Vivo]]). *(2026-10-24)*
+  aviso sueltan target o roam, se dan vuelta y caminan hacia el otro lado de la zona sin soltar la
+  vuelta hasta llegar (la etiqueta muestra `return_to_zone`); no persiguen a un target que esta
+  afuera de su limite de aviso, y su roam queda adentro de el. La simulacion libre siembra adentro
+  del borde de aviso. Regla en [[Ecosistema Vivo]]. *(2026-10-24)*
 - **Un ciclo = una muerte del Player.** Con "Player inmortal" no hay ciclos solos: se avanzan con
   el boton.
 

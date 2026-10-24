@@ -597,7 +597,8 @@ func _zone_contains(zone: Area3D, point: Vector3) -> bool:
 	return absf(local.x) <= half.x and absf(local.z) <= half.z
 
 func _random_point_in(zone: Area3D) -> Vector3:
-	var half := _zone_size(zone) * 0.5 - Vector3.ONE * eco_seed_margin
+	# Adentro del borde de aviso: sembrado en la franja, arrancaria dandose vuelta.
+	var half := _zone_size(zone) * 0.5 - Vector3.ONE * (_warning_margin() + eco_seed_margin)
 	return _zone_center(zone) + Vector3(randf_range(-half.x, half.x), 0.0, randf_range(-half.z, half.z))
 
 ## Bordes visibles de la zona: el verdadero (contorno de su caja, opaco) y, adentro, el de aviso
