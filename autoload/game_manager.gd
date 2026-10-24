@@ -19,6 +19,10 @@ const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 const PUNCH_PULSE_FILTER := preload("res://visual/punch_pulse_filter.gd")
 ## Arena de prueba de ataques enemigos: F9 entra desde cualquier escena y vuelve a la main scene.
 const COMBO_ARENA_SCENE := "res://world/levels/arena_combos/arena_combos.tscn"
+## Escena de prueba de la IA de enemigos: F10, igual que F9.
+const AI_ARENA_SCENE := "res://world/levels/arena_ia/arena_ia.tscn"
+## Tecla de depuracion -> escena que alterna con la main scene.
+const DEBUG_SCENE_KEYS := {KEY_F9: COMBO_ARENA_SCENE, KEY_F10: AI_ARENA_SCENE}
 
 var state := State.PLAYING
 var tuning: GameTuning = preload("res://data/game_tuning.tres")
@@ -58,15 +62,16 @@ func _ready() -> void:
 	add_child(PUNCH_PULSE_FILTER.new())
 	state_changed.emit(state)
 
-## F9: alterna entre la arena de combos y la main scene (herramienta de depuracion).
+## F9 / F10: alternan entre su escena de prueba (DEBUG_SCENE_KEYS) y la main scene.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or key.keycode != KEY_F9:
+	if key == null or not key.pressed or key.echo or not DEBUG_SCENE_KEYS.has(key.keycode):
 		return
+	var scene: String = DEBUG_SCENE_KEYS[key.keycode]
 	var current := get_tree().current_scene
-	var in_arena := current != null and current.scene_file_path == COMBO_ARENA_SCENE
-	var target: String = ProjectSettings.get_setting("application/run/main_scene") if in_arena \
-			else COMBO_ARENA_SCENE
+	var in_scene := current != null and current.scene_file_path == scene
+	var target: String = ProjectSettings.get_setting("application/run/main_scene") if in_scene \
+			else scene
 	Engine.time_scale = 1.0
 	get_tree().change_scene_to_file(target)
 

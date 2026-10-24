@@ -30,7 +30,7 @@ Godot V2 es la version activa y la unica fuente de verdad tecnica.
 ## Estructura real
 
 ```text
-autoload/   WorldManager, GameManager (incluye F9: ida y vuelta a la Escena Prueba Enemigos), ComboTracker, AttackDirector (tokens de ataque de los enemigos, ver IA)
+autoload/   WorldManager, GameManager (incluye F9 / F10: ida y vuelta a la Escena Prueba Enemigos / Escena Prueba IA), ComboTracker, AttackDirector (tokens de ataque de los enemigos, ver IA)
 core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifier, RiftSpawner
             WorldBurnPaint (helper estatico: viste las meshes de una pieza simple con world_burn)
 combat/     Health, Hurtbox, Hitbox, InputBuffer, Poise, AttackGlue (base compartida player/enemigo), weapons/ (AttackSequenceRunner, AttackMovement)
@@ -50,7 +50,7 @@ visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, World
             grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
             plantado por el Instancer de Terrain3D): ver Cesped
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
-world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GreenJumpZone (zona verde de impulso / impulse_area), Helping Hand (zarcillos reactivos de asistencia / green_jump_zone_tether_tip), GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups, levels (niveles armados en Blender + level_import.gd, ver [[Niveles]]; levels/arena_combos es la [[Escena Prueba Enemigos]])
+world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GreenJumpZone (zona verde de impulso / impulse_area), Helping Hand (zarcillos reactivos de asistencia / green_jump_zone_tether_tip), GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups, levels (niveles armados en Blender + level_import.gd, ver [[Niveles]]; levels/arena_combos es la [[Escena Prueba Enemigos]]; levels/arena_ia es la [[Escena Prueba IA]])
             LedgeProbe (ledge_probe.gd): detecta bordes agarrables en la geometria, sin nodos (ver Ledge Grab)
             Platform (plataforma componible: viaje, giro y caida por exports) y sus presets
             MovingPlatform / FallingPlatform, que son la misma pieza con un toggle prendido

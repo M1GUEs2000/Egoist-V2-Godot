@@ -1,0 +1,79 @@
+---
+title: Escena Prueba IA
+aliases:
+  - Arena de IA
+tags:
+  - egoist
+  - ia
+  - herramienta
+  - sistema
+status: active
+system_status: E2
+hito: H1
+---
+
+# Escena Prueba IA
+
+Escena para ver a la [[IA]] de los enemigos **decidir**, jugando. Complementa a la
+[[Escena Prueba Enemigos]] (F9), que fuerza un ataque concreto con el Player sin control: aca no se
+fuerza nada, el Player se juega con su control y su camara de siempre y los enemigos corren su arbol
+de LimboAI tal cual. *(2026-10-23)*
+
+| Cosa | Valor |
+|---|---|
+| Escena | `world/levels/arena_ia/arena_ia.tscn` (+ `arena_ia.gd`, `ai_debug_label.gd`) |
+| Entrar | **F10** desde cualquier escena del juego; F10 adentro vuelve a la main scene. Vive en `GameManager._unhandled_key_input` (`DEBUG_SCENE_KEYS`, junto con F9). |
+| Enemigos | `enemy_scenes` del nodo raiz: capsula veloz, intermedia, fuerte, esfera y el `grounded_enemy` comun |
+| Geometria | Piso de 70 x 70 m y cobertura gris: pared del fondo (14 m, a 14 m del Player), dos pilares, una pared lateral y una cobertura baja detras del Player. Sirve para cortar la linea de vision de `Perception`. |
+
+## HUD
+
+Panel plegable arriba a la izquierda. Los controles no toman foco: teclado y joypad siguen siendo
+del Player.
+
+| Control | Que hace |
+|---|---|
+| Escenario | Reinicia con el escenario elegido (ver abajo). |
+| Enemigo | Tipo de enemigo de los escenarios de un tipo (todos menos Mixto). |
+| Hostilidad | *Su escena* o pisa la `hostility` de cada instancia (pasivo, reactivo, agresivo, ultra). Se pisa antes de entrar al arbol, asi `_base_hostility` la toma. |
+| Tiempo | x1 / x0.5 / x0.25 (`Engine.time_scale`). |
+| Etiquetas de IA | Prende/apaga la etiqueta de cada enemigo. |
+| Player inmortal | Prendido por defecto (`Health.set_max(100000)`); apagado vuelve a su vida real. |
+| Reiniciar escenario | Boton o **Retroceso**: reinstancia los enemigos y devuelve al Player a su punto. |
+| Log | Ultimos cambios de estado de cada enemigo, con el tiempo de juego: `veloz#1: CHASE → ATTACK_MELEE (por que)`. |
+
+## Escenarios
+
+| Escenario | Que se ve |
+|---|---|
+| Duelo | Un enemigo a `duel_distance` (8 m), mirandote. |
+| Grupo | `group_size` (4) del mismo tipo en arco a `group_radius` (9 m): turnos del [[IA#Director de ataques|AttackDirector]], ring de espera. |
+| Mixto | Uno de cada tipo en arco: melee y tiradores mezclados (pools separados del director). |
+| Escondido | Un enemigo detras de la pared del fondo, de espaldas: hay que rodearla para que te vea. Despues, cortarle la vision para ver memoria y SEARCH. |
+| Huida | Un enemigo con la vida justo arriba del 30 %: el proximo golpe cruza el umbral y tira el dado de FLEE (chance segun hostilidad). |
+| Patrulla | `group_size` enemigos a `patrol_radius` (22 m) en circulo, sin verte: IDLE/ROAM hasta que te acercas. |
+
+## Etiqueta sobre cada enemigo
+
+`AIDebugLabel` (Label3D, siempre encima de todo) solo **lee** al enemigo, nunca decide nada:
+
+1. Nombre corto y hostilidad.
+2. `AIState`, coloreado por familia (gris reposo, naranja persecucion, amarillo busqueda, rojo
+   ataque, cian esquive, violeta huida), y la hoja del arbol que corrio (`ai_active_task`).
+3. Percepcion: `ve` / `recuerda` / `sin target`, alerta, busca, y el intent de navegacion del
+   blackboard.
+4. Token del director (`token` / `espera turno`), stun y vida.
+5. El porque de la decision (`ai_reason`).
+
+> [!note] Contrato con la IA
+> `ai_reason`, `ai_active_task` y la señal `ai_decision_changed(old_state, new_state, reason)` los
+> expone el enemigo (los define el trabajo de [[IA]]); la escena los lee por duck typing. Sin ellos
+> la etiqueta no muestra el porque ni la hoja, y el log detecta los cambios comparando `ai_state`
+> cada frame de fisica.
+
+## Relacionado
+
+- [[IA]]
+- [[Comportamientos]]
+- [[Escena Prueba Enemigos]]
+- [[Hostilidad]]
