@@ -70,7 +70,7 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		return null
 	# Antes de entrar al arbol: GroundedEnemy toma `hostility` como base en su _ready.
 	enemy.creature = creature
-	enemy.hostility = creature.hostility(tuning)
+	enemy.hostility = hostility_for(creature)
 	var grounded := enemy as GroundedEnemy
 	if grounded != null:
 		grounded.apply_personality(creature, tuning.personality_strength)
@@ -145,6 +145,20 @@ func zone_ceiling(zone_id: StringName) -> int:
 	while level < Creature.MAX_LEVEL and (1 << level) <= value:
 		level += 1
 	return level
+
+## Hostilidad hacia el Player. Niveles 1-3 por cordura; el 4 es manada agresiva y el 5 berserker.
+func hostility_for(creature: Creature) -> EnemyBase.Hostility:
+	if creature.level >= Creature.MAX_LEVEL:
+		return EnemyBase.Hostility.ULTRA_AGGRESSIVE
+	if creature.level >= Creature.INSANE_LEVEL:
+		return EnemyBase.Hostility.AGGRESSIVE
+	if creature.sanity <= 0.0:
+		return EnemyBase.Hostility.ULTRA_AGGRESSIVE
+	if creature.sanity >= tuning.passive_sanity:
+		return EnemyBase.Hostility.PASSIVE
+	if creature.sanity >= tuning.reactive_sanity:
+		return EnemyBase.Hostility.REACTIVE
+	return EnemyBase.Hostility.AGGRESSIVE
 
 func creatures_in(zone_id: StringName) -> Array[Creature]:
 	var result: Array[Creature] = []

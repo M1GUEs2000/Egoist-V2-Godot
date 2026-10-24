@@ -32,7 +32,9 @@ var death_position := Vector3.ZERO
 var home := Transform3D.IDENTITY
 ## Id del loco del mismo nivel que lo mato (0 = nadie): el proximo ciclo vuelven fusionados.
 var killed_by_id := 0
-var body: EnemyBase
+## El EnemyBase que lo encarna. Tipado como Node3D a proposito: EnemyBase ya conoce a Creature, y
+## que esta clase lo nombre de vuelta arma una referencia circular que el editor recarga mal.
+var body: Node3D
 
 func is_insane() -> bool:
 	return level >= INSANE_LEVEL or sanity <= 0.0
@@ -50,20 +52,6 @@ func aggression() -> float:
 
 func dominance() -> float:
 	return clampf((courage + energy) * 0.5 * (1.0 - 0.5 * sympathy), 0.0, 1.0)
-
-## Hostilidad hacia el Player. Niveles 1-3 por cordura; el 4 es manada agresiva y el 5 berserker.
-func hostility(tuning: EcologyTuning) -> int:
-	if level >= MAX_LEVEL:
-		return EnemyBase.Hostility.ULTRA_AGGRESSIVE
-	if level >= INSANE_LEVEL:
-		return EnemyBase.Hostility.AGGRESSIVE
-	if sanity <= 0.0:
-		return EnemyBase.Hostility.ULTRA_AGGRESSIVE
-	if sanity >= tuning.passive_sanity:
-		return EnemyBase.Hostility.PASSIVE
-	if sanity >= tuning.reactive_sanity:
-		return EnemyBase.Hostility.REACTIVE
-	return EnemyBase.Hostility.AGGRESSIVE
 
 ## Quien puede atacar a quien entre criaturas. Manda sobre la tabla de alianzas por hostilidad:
 ## - nadie ataca a uno de nivel mas alto, aunque este loco;
