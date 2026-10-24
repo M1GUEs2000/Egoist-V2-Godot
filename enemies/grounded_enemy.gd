@@ -1,6 +1,10 @@
 class_name GroundedEnemy extends EnemyBase
 ## GLUE del enemigo de suelo: Perception + GroundLocomotion + ataques hijos.
 
+## Cambio el estado de IA. `reason` es la misma linea que queda en `ai_reason`. Lo escucha la
+## escena de prueba de IA para el log de transiciones.
+signal ai_decision_changed(old_state: int, new_state: int, reason: String)
+
 enum AIState {
 	IDLE,
 	ROAM,
@@ -182,6 +186,11 @@ const ALL_STATE_FLAGS := (
 @export_range(0.0, 2.0, 0.05, "suffix:s") var evade_leap_projectile_windup := 0.3
 
 var ai_state := AIState.IDLE
+## Por que esta en `ai_state`, en una linea humana ("ve al target a 6 m: persigue"). Se reescribe
+## cada tick con la decision vigente; solo es lectura de debug, nadie decide con esto.
+var ai_reason := ""
+## Hoja del arbol de LimboAI que produjo la decision de este tick (ej. "engage_target").
+var ai_active_task := ""
 var blackboard := EnemyAIBlackboard.new()
 
 var _player: Player
@@ -378,7 +387,8 @@ func limbo_is_attacking() -> bool:
 func limbo_keep_attack_state(delta: float) -> bool:
 	if not _any_attacking():
 		return false
-	_change_state(_active_attack_state())
+	ai_active_task = "keep_attack_state"
+	_change_state(_active_attack_state(), "en pleno ataque (%s): sostiene el gesto" % _active_attack_name())
 	# Mientras el lunge tiene autoridad no se reorienta: su direccion se comprometio al terminar la
 	# carga y `tick_attack_lunge` ya encara hacia ella. La correccion que evita es chica
 	# (combo_swing_turn_speed por lunge_duration, hoy ~7°), pero apunta al lado contrario.
@@ -397,12 +407,15 @@ func limbo_face_target() -> bool:
 	var target := blackboard.perception_target
 	if target == null:
 		return false
+	ai_active_task = "face_target"
+	_explain("acaba de ver al target: lo encara antes de reaccionar")
 	blackboard.face(target.global_position)
 	execute_ai_intent(get_physics_process_delta_time())
 	return true
 
 func limbo_stop_moving(delta: float) -> bool:
-	_change_state(_fallback_state(AIState.HIDE))
+	ai_active_task = "stop_moving"
+	_change_state(_fallback_state(AIState.HIDE), "huyo y perdio de vista al target: se esconde")
 	blackboard.hold()
 	execute_ai_intent(delta)
 	return true
@@ -411,12 +424,14 @@ func limbo_flee_from_target(delta: float) -> bool:
 	var target := blackboard.perception_target
 	if target == null:
 		return false
-	_change_state(_fallback_state(AIState.FLEE))
+	ai_active_task = "flee_from_target"
+	_change_state(_fallback_state(AIState.FLEE), "vida baja y salio el dado de huida: huye")
 	blackboard.flee_from(target.global_position)
 	execute_ai_intent(delta)
 	return true
 
 func limbo_no_target_by_hostility(delta: float) -> bool:
+	ai_active_task = "no_target_by_hostility"
 	_process_no_target(delta, _effective_hostility())
 	return true
 
@@ -428,13 +443,15 @@ func limbo_engage_target(delta: float) -> bool:
 	var target := blackboard.perception_target
 	if target == null:
 		return false
+	ai_active_task = "engage_target"
 	_process_engage(delta, target, _max_attack_range())
 	return true
 
 func limbo_evade_window(delta: float) -> bool:
 	if not _evade_window_active():
 		return false
-	_change_state(AIState.EVADE)
+	ai_active_task = "evade_window"
+	_change_state(AIState.EVADE, "le tiraron un golpe de frente y lo vio venir: esquiva")
 	blackboard.evade_from(_evade_from, _evade_speed())
 	execute_ai_intent(delta)
 	return true
@@ -443,10 +460,12 @@ func limbo_chase_target(delta: float) -> bool:
 	var target := blackboard.perception_target
 	if target == null:
 		return false
+	ai_active_task = "chase_target"
 	_process_chase(delta, target, _effective_hostility())
 	return true
 
 func limbo_search_last_known(delta: float) -> bool:
+	ai_active_task = "search_last_known"
 	_process_search(delta, _effective_hostility())
 	return true
 
@@ -741,25 +760,25 @@ func _should_flee(target: Node3D, effective_hostility: int) -> bool:
 func _process_no_target(delta: float, effective_hostility: int) -> void:
 	if _flee_requested and _hide_unlocked and _state_allowed(AIState.HIDE) \
 			and _state_legal_for_hostility(AIState.HIDE):
-		_change_state(AIState.HIDE)
+		_change_state(AIState.HIDE, "huyo y ya no tiene target: sigue escondido")
 		blackboard.hold()
 		execute_ai_intent(delta)
 		return
 	match effective_hostility:
 		Hostility.ULTRA_AGGRESSIVE:
-			_change_state(_fallback_state(AIState.ROAM))
+			_change_state(_fallback_state(AIState.ROAM), "ultra sin target a la vista: vaga cazando")
 			blackboard.roam()
 			execute_ai_intent(delta)
 		Hostility.REACTIVE:
-			_change_state(_fallback_state(AIState.GUARD))
+			_change_state(_fallback_state(AIState.GUARD), "reactivo sin target: monta guardia")
 			blackboard.hold()
 			execute_ai_intent(delta)
 		Hostility.AGGRESSIVE:
-			_change_state(_fallback_state(AIState.ROAM))
+			_change_state(_fallback_state(AIState.ROAM), "agresivo sin target: vaga")
 			blackboard.roam()
 			execute_ai_intent(delta)
 		_:
-			_change_state(_fallback_state(AIState.ACTIVITY))
+			_change_state(_fallback_state(AIState.ACTIVITY), "pasivo sin provocar: en lo suyo")
 			if ai_state == AIState.ACTIVITY or ai_state == AIState.IDLE:
 				blackboard.hold()
 			else:
@@ -773,20 +792,27 @@ func _process_no_target(delta: float, effective_hostility: int) -> void:
 ## Sin EVADE en allowed_state_flags no hay reposicionamiento: espera quieto mirando al target.
 func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	var distance := _flat_distance_to(target.global_position)
+	# Por que no ataca este tick, si termina orbitando. Lo pisa cada rama que lo descarta.
+	var wait_reason := "pausa entre combos (%.1f s)" % maxf(0.0, _next_attack_at - World.now())
 
 	if World.now() >= _next_attack_at:
 		# La ventana se decide UNA vez aca: primero filtra bandas/cooldowns y despues sortea por peso.
 		# Asi dos ataques solapados dan variedad sin cambiar de plan aleatoriamente cada tick.
 		# Sin token no hay compromiso: ni lanza el ataque ni entra a buscarlo. Cae al orbitado de
 		# abajo y vuelve a pedir el proximo tick (ver AttackDirector).
+		wait_reason = "ningun ataque listo a %.1f m (banda o cooldown)" % distance
 		var selected := _select_attack(distance, -1, true)
 		if selected != null:
 			var selected_state := _attack_state_for(selected)
 			if _state_allowed(selected_state) and _claim_attack_token(selected, target):
-				_change_state(selected_state)
+				_change_state(selected_state, "ventana abierta a %.1f m y tiene turno: lanza %s"
+						% [distance, selected.name])
 				if _start_attack_node(selected, target):
 					return
 				_release_attack_token()
+				wait_reason = "%s no pudo arrancar" % selected.name
+			else:
+				wait_reason = "quiere lanzar %s pero no tiene turno del director" % selected.name
 		# Si ninguna banda alcanza todavia, entra hasta la banda mas lejana que puede ganar
 		# ACERCANDOSE. Una variante cuyo minimo queda mas lejos no se elige: avanzar no la habilita.
 		# El acercamiento ya pide token: si no, todos entrarian juntos y se apilarian en el alcance.
@@ -795,7 +821,9 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 			var approach_range := _attack_approach_range(approach, distance)
 			if approach != null and approach_range > 0.0 and _state_allowed(AIState.CHASE) \
 					and _claim_attack_token(approach, target):
-				_change_state(_fallback_state(AIState.CHASE))
+				_change_state(_fallback_state(AIState.CHASE),
+						"ningun ataque alcanza a %.1f m: entra hasta %.1f m para %s"
+						% [distance, approach_range * strike_distance_fraction, approach.name])
 				blackboard.move_to(
 						target.global_position,
 						EnemyAIBlackboard.SpeedProfile.CHASE,
@@ -810,15 +838,18 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 			* _waiting_ring_scale()
 
 	if not _state_allowed(AIState.EVADE):
+		_explain("%s; sin EVADE: espera quieto mirandolo" % wait_reason)
 		face_current_target()
 		return
 
-	_change_state(AIState.EVADE)
 	# Dentro del ring y con la ventana cerrada: primero gana distancia de frente, y recien
 	# afuera orbita. El margen evita el temblor entre retroceder y orbitar justo en el borde.
 	if (is_melee or _is_ranged_only()) and distance < ring * RING_ENTER_MARGIN:
+		_change_state(AIState.EVADE, "%s; esta adentro de su ring (%.1f < %.1f m): retrocede"
+				% [wait_reason, distance, ring])
 		blackboard.backpedal_from(target.global_position, ring)
 	else:
+		_change_state(AIState.EVADE, "%s; orbita en su ring de %.1f m" % [wait_reason, ring])
 		blackboard.strafe_around(target.global_position, ring)
 	execute_ai_intent(delta)
 
@@ -1064,11 +1095,12 @@ func _process_chase(delta: float, target: Node3D, effective_hostility: int) -> v
 		_process_no_target(delta, effective_hostility)
 		return
 	if effective_hostility == Hostility.ULTRA_AGGRESSIVE and not _state_allowed(AIState.CHASE):
-		_change_state(_fallback_state(AIState.ROAM))
+		_change_state(_fallback_state(AIState.ROAM), "ultra sin CHASE habilitado: vaga")
 		blackboard.roam()
 		execute_ai_intent(delta)
 		return
-	_change_state(_fallback_state(AIState.CHASE))
+	_change_state(_fallback_state(AIState.CHASE), "ve al target a %.1f m, fuera de su alcance: persigue"
+			% _flat_distance_to(target.global_position))
 	if ai_state == AIState.CHASE:
 		blackboard.move_to(target.global_position, EnemyAIBlackboard.SpeedProfile.CHASE)
 	else:
@@ -1079,7 +1111,8 @@ func _process_search(delta: float, effective_hostility: int) -> void:
 	if effective_hostility == Hostility.ULTRA_AGGRESSIVE and not _state_allowed(AIState.SEARCH):
 		_process_no_target(delta, effective_hostility)
 		return
-	_change_state(_fallback_state(AIState.SEARCH))
+	_change_state(_fallback_state(AIState.SEARCH),
+			"lo perdio de vista: va a donde lo vio por ultima vez mientras le dure la memoria")
 	if ai_state == AIState.SEARCH:
 		search_last_known(delta)
 	else:
@@ -1129,6 +1162,12 @@ func _best_attack_state_for_range(distance: float) -> AIState:
 		return AIState.ATTACK_RANGED
 	return AIState.ATTACK_MELEE
 
+func _active_attack_name() -> String:
+	for attack in _attacks:
+		if bool(attack.get("is_attacking")):
+			return attack.name
+	return "?"
+
 func _active_attack_state() -> AIState:
 	for attack in _attacks:
 		if not bool(attack.get("is_attacking")):
@@ -1154,8 +1193,20 @@ func _state_legal_for_hostility(state: int) -> bool:
 		return true
 	return not (state in [AIState.FLEE, AIState.HIDE, AIState.GUARD, AIState.ATTACK_GROUP])
 
-func _change_state(next_state: AIState) -> void:
+## Todo cambio de estado de la IA pasa por aca. `reason` es el porque en una linea humana: queda en
+## `ai_reason` y viaja en `ai_decision_changed` cuando el estado cambia de verdad.
+func _change_state(next_state: AIState, reason := "") -> void:
+	_explain(reason)
+	if next_state == ai_state:
+		return
+	var old_state := ai_state
 	ai_state = next_state
+	ai_decision_changed.emit(old_state, next_state, ai_reason)
+
+## Actualiza el porque sin cambiar de estado (encarar al ver, esperar quieto sin EVADE).
+func _explain(reason: String) -> void:
+	if reason != "":
+		ai_reason = reason
 
 func _effective_hostility() -> int:
 	if _is_passive_provoked():

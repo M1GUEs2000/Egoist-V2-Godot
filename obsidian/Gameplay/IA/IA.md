@@ -35,6 +35,21 @@ El plano construible vive **en el codigo**, en `enemies/ai_spec/*.yaml` (no en l
 
 **Tres capas** (game-ai): `decide` (que hacer), `steer` (como moverse — `GroundLocomotion`, incluye EVADE), `coord` (multi-agente — CALL_HELP, ATTACK_GROUP). Regla del decouple: la decision **emite intent**, nunca llama locomocion directo. Asi enchufar navmesh no toca la decision.
 
+## Traza de decision
+
+Cada enemigo explica que decidio y por que, para depurar la IA mirando. *(2026-10-23)*
+
+- `ai_reason` (`String`): el porque del estado vigente en una linea humana, reescrito cada tick
+  ("ventana abierta a 2.3 m y tiene turno: lanza MeleeAttack", "quiere lanzar X pero no tiene turno
+  del director; orbita en su ring de 4.5 m").
+- `ai_decision_changed(old_state, new_state, reason)`: se emite solo cuando `ai_state` cambia de verdad.
+- `ai_active_task` (`String`): la hoja del arbol que produjo la decision del tick (`engage_target`,
+  `chase_target`, `evade_window`...).
+
+Todo cambio de estado pasa por `GroundedEnemy._change_state(state, reason)`; un porque sin cambio de
+estado (encarar al ver, esperar quieto sin EVADE) va por `_explain`. Es solo lectura: nadie decide con
+estos campos. Los consume la escena de prueba de IA (`world/levels/arena_ia/`, F10).
+
 ## Telegraph del ataque del player
 
 `PlayerCombat.attack_telegraphed(origin, direction)` se emite al arrancar un ataque (en el press). **Emisor implementado** (2026-07-08); no agrega delay al ataque (los swings son procedurales, la hoja tarda en barrer). **Receptor implementado** (2026-07-13): `GroundedEnemy._on_player_attack_telegraphed` corre los gates de EVADE, escribe `combat.incoming_attack_until` y agenda el esquive — ver [[Comportamientos]]. El estado DEFEND que reusa esa condicion sigue pendiente. Ver `enemies/ai_spec/leaf_tasks.yaml` (condicion `IncomingAttack`).
@@ -105,6 +120,8 @@ Memoria por hostilidad (default): pasivo `10s`, reactivo `20s`, agresivo `40s`, 
 La intencion por nivel (`PASSIVE`, `REACTIVE`, `AGGRESSIVE`, `ULTRA_AGGRESSIVE`) vive en [[Hostilidad]]: quien inicia combate, que significa SEARCH para cada uno, chances de huida y estados vetados.
 
 ## Escena de prueba
+
+Para ver a la IA decidir (etiqueta con estado y porque, log de transiciones, escenarios): [[Escena Prueba IA]] (F10).
 
 `test_scene` es un greybox amplio (piso, muros y plataformas de prueba) con grupos por hostilidad: 4 pasivos en circulo, 2 reactivos mas lejos, 2 agresivos todavia mas lejos y 1 ultra agresivo (con `FLEE`, `HIDE`, `GUARD` y `ATTACK_GROUP` desactivados via `allowed_state_flags`). Todos, incluido el ultra agresivo, heredan afiliacion Dead: `grounded_enemy.tscn` trae `WorldMembership.affiliation = DEAD` por defecto y ninguna instancia en `test_scene` la overridea — ver [[Afiliacion de Mundo]]. *(2026-07-07, corregido 2026-07-09)*
 
