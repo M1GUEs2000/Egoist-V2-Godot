@@ -76,6 +76,7 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.apply_personality(creature, tuning.personality_strength)
 		grounded.ai_zone = _zone(creature.zone_id)
 		grounded.zone_margin = tuning.zone_margin
+		grounded.zone_return_margin = tuning.zone_return_margin
 		grounded.madness_damage_armor = tuning.madness_damage_armor
 		grounded.madness_poise_armor = tuning.madness_poise_armor
 		grounded.madness_evade_loss = tuning.madness_evade_loss

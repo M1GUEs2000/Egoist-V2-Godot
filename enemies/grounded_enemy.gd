@@ -35,6 +35,9 @@ enum EvadeLeapRoute { ATTACK, AIRDASH_ATTACK, AIRDASH_FALL }
 ## Histeresis del ring: solo retrocede si esta por DEBAJO de esta fraccion del ring. Sin margen,
 ## el borde exacto lo deja temblando entre retroceder y orbitar frame a frame.
 const RING_ENTER_MARGIN := 0.9
+## Histeresis del limite de aviso de la zona: al volver, camina estos metros mas adentro del limite
+## antes de soltar la vuelta. Sin esto, perseguir a alguien de afuera lo hace temblar en la linea.
+const ZONE_RETURN_DEPTH := 1.5
 
 const ALL_STATE_FLAGS := (
 	(1 << AIState.IDLE)
@@ -235,6 +238,9 @@ var ai_leader: Node3D
 var ai_zone: EcosystemZone
 ## Metros que queda adentro del borde de `ai_zone` cuando lo empujan contra el.
 var zone_margin := 0.5
+## Limite de aviso, metros adentro del borde: al entrar a esa franja vuelve hasta pasarlo de nuevo
+## (ver `limbo_return_to_zone`). 0 = sin aviso, solo el borde duro.
+var zone_return_margin := 0.0
 ## Ultimo enemigo que le pego. Lo lee EcosystemPopulation al morir (el loco que mato al cuerdo).
 var last_attacker: EnemyBase
 ## Mas loco, mas armadura y menos esquive (ver `_madness`). Los copia EcosystemPopulation de
@@ -265,6 +271,7 @@ var _player_read := PlayerRead.new()
 ## target: lo que sabia del anterior no vale para el nuevo.
 var _foe_read := PlayerRead.new()
 var _foe_read_target: GroundedEnemy
+var _returning_to_zone := false
 var _was_attacking := false
 var _reactive_opening_attack_pending := false
 var _reactive_opening_attack_target: Node3D
@@ -317,6 +324,7 @@ func _physics_process(delta: float) -> void:
 	_update_reactive_opening_attack(effective_hostility)
 	_player_read.tick(_player_combat, punish_window)
 	_read_foe()
+	_update_zone_return()
 	_sync_blackboard()
 	_update_attack_cadence()
 	_tick_limbo(delta)
@@ -535,6 +543,19 @@ func limbo_defend_window(delta: float) -> bool:
 		blackboard.face(target.global_position)
 	else:
 		blackboard.hold()
+	execute_ai_intent(delta)
+	return true
+
+## Entro a la franja de aviso de su zona: deja target y roam y camina de vuelta hasta pasar el
+## limite de aviso. Va despues del ataque, la huida, el esquive y la guardia: no corta un gesto.
+func limbo_return_to_zone(delta: float) -> bool:
+	if not _returning_to_zone:
+		return false
+	ai_active_task = "return_to_zone"
+	_change_state(_fallback_state(AIState.ROAM),
+			"entro a la franja de aviso de la zona %s: vuelve adentro" % ai_zone.zone_id)
+	blackboard.move_to(ai_zone.clamp_inside(global_position, zone_return_margin + ZONE_RETURN_DEPTH),
+			EnemyAIBlackboard.SpeedProfile.CHASE)
 	execute_ai_intent(delta)
 	return true
 
@@ -1368,6 +1389,18 @@ func apply_personality(c: Creature, strength: float) -> void:
 ## Un nivel 1-3 nunca sale de su zona: si la locomocion lo saco (persiguiendo, empujado), vuelve al
 ## borde y pierde la velocidad. Es la promesa que sostiene el techo calculable de cada zona. Del 4
 ## para arriba cruzan.
+## El limite de aviso: prende la vuelta al entrar a la franja y la apaga recien `ZONE_RETURN_DEPTH`
+## metros mas adentro del limite.
+func _update_zone_return() -> void:
+	if ai_zone == null or creature == null or creature.level >= Creature.INSANE_LEVEL \
+			or zone_return_margin <= 0.0:
+		_returning_to_zone = false
+		return
+	if not _returning_to_zone:
+		_returning_to_zone = not ai_zone.contains(global_position, zone_return_margin)
+	elif ai_zone.contains(global_position, zone_return_margin + ZONE_RETURN_DEPTH):
+		_returning_to_zone = false
+
 func _keep_inside_zone() -> void:
 	if ai_zone == null or creature == null or creature.level >= Creature.INSANE_LEVEL:
 		return

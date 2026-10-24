@@ -7,3 +7,4 @@ script = ExtResource("1_ecology")
 madness_damage_armor = 0.5
 madness_poise_armor = 0.5
 madness_evade_loss = 0.8
+zone_return_margin = 4.0

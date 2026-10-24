@@ -55,6 +55,7 @@ muerto en su spawn, el fusionado en el punto medio) con la hostilidad recalculad
 ### Zonas, valor y techo
 
 - Un nivel 1-3 **no sale nunca** de su zona: si la locomocion lo saca, `GroundedEnemy._keep_inside_zone` lo devuelve al borde (`zone_margin`). Los de 4+ cruzan.
+- Dos limites por zona (pedido de Tutupa, *2026-10-24*): el **borde verdadero** (el de arriba, no se cruza) y, `zone_return_margin` (4 m) mas adentro, el **limite de aviso**. Si un nivel 1-3 entra a esa franja deja target y roam y camina de vuelta hasta pasar el limite de aviso por `ZONE_RETURN_DEPTH` (1.5 m, histeresis), en vez de quedarse pegado al borde. Es la hoja `limbo_return_to_zone`, despues del ataque, la huida, el esquive y la guardia: no corta un gesto. La arena dibuja el segundo borde traslucido.
 - Valor de la zona: 1, 2, 4, 8, 16 por nivel, vivos y muertos (`zone_value`). Se conserva con la fusion, asi que fija el techo (`zone_ceiling`: el N con 2^(N-1) <= valor).
 
 ### Jerarquia

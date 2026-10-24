@@ -20,12 +20,14 @@ func _ready() -> void:
 			_box_xform = shape.transform
 			return
 
-func contains(point: Vector3) -> bool:
+## `margin` > 0 achica la zona hacia adentro: el limite de aviso (ver GroundedEnemy
+## `zone_return_margin`). Nunca la achica a menos que su centro.
+func contains(point: Vector3, margin := 0.0) -> bool:
 	if _box == null:
 		return true
 	var local := _to_box(point)
 	var half := _box.size * 0.5
-	return absf(local.x) <= half.x and absf(local.z) <= half.z
+	return absf(local.x) <= maxf(0.0, half.x - margin) and absf(local.z) <= maxf(0.0, half.z - margin)
 
 ## El punto mas cercano dentro de la zona, `margin` metros adentro del borde. Solo en el plano: la
 ## altura no se toca.
@@ -34,8 +36,10 @@ func clamp_inside(point: Vector3, margin := 0.0) -> Vector3:
 		return point
 	var local := _to_box(point)
 	var half := _box.size * 0.5
-	local.x = clampf(local.x, -half.x + margin, half.x - margin)
-	local.z = clampf(local.z, -half.z + margin, half.z - margin)
+	var inset_x := maxf(0.0, half.x - margin)
+	var inset_z := maxf(0.0, half.z - margin)
+	local.x = clampf(local.x, -inset_x, inset_x)
+	local.z = clampf(local.z, -inset_z, inset_z)
 	var clamped := global_transform * _box_xform * local
 	clamped.y = point.y
 	return clamped

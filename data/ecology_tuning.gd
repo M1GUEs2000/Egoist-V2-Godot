@@ -50,3 +50,7 @@ extends Resource
 @export var leader_interval := 0.5
 ## Metros que un nivel 1-3 queda adentro del borde de su zona cuando lo empujan contra el.
 @export var zone_margin := 0.5
+## Limite de aviso: metros hacia adentro del borde verdadero. Un nivel 1-3 que entra a esa franja
+## deja lo que hace y vuelve adentro, en vez de quedarse pegado al borde. 0 = sin aviso. La arena
+## dibuja este segundo borde.
+@export var zone_return_margin := 4.0
