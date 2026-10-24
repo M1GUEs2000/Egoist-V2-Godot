@@ -23,7 +23,7 @@ de LimboAI tal cual. *(2026-10-23)*
 |---|---|
 | Escena | `world/levels/arena_ia/arena_ia.tscn` (+ `arena_ia.gd`, `ai_debug_label.gd`, `level_number_label.gd`, `ecosystem_seed.gd`) |
 | Entrar | **F10** desde cualquier escena del juego; F10 adentro vuelve a la main scene. Vive en `GameManager._unhandled_key_input` (`DEBUG_SCENE_KEYS`, junto con F9). |
-| Enemigos | `enemy_scenes` del nodo raiz: capsula veloz, intermedia, fuerte, esfera y el `grounded_enemy` comun |
+| Enemigos | `enemy_scenes` del nodo raiz: capsula veloz, intermedia, fuerte y esfera (el `grounded_enemy` viejo ya no esta) |
 | Geometria | Piso de 70 x 70 m y cobertura gris: pared del fondo (14 m, a 14 m del Player), dos pilares, una pared lateral y una cobertura baja detras del Player. Sirve para cortar la linea de vision de `Perception`. |
 
 ## HUD
@@ -64,7 +64,11 @@ de `EcosystemPopulation` y la ficha `Creature` (`enemies/ecology/`); la escena s
 avanza el ciclo y muestra. *(2026-10-23)*
 
 - **El nivel es un numero grande** sobre cada enemigo (`LevelNumberLabel`), blanco cuerdo, rojo
-  loco. El cuerpo es siempre el mismo (`default_scene` de la poblacion = `grounded_enemy`).
+  loco. El nivel no cambia el cuerpo. El cuerpo es la **capsula** (o la esfera) elegida en
+  "Enemigo" al sembrar (`Creature.scene`): la ficha lo recuerda al revivir, y el fusionado hereda el
+  del primero. En la simulacion libre cambiar "Enemigo" no reinicia, asi se siembran tipos
+  mezclados. Sin `scene`, la poblacion usa `default_scene` (capsula veloz). *(2026-10-24: antes era
+  el `grounded_enemy` viejo, que salio de la escena.)*
 - **Zonas**: tres `EcosystemZone` (A y B de 18 x 18 m al fondo, C de 24 x 12 m detras del
   Player) con borde de color en el piso y su letra flotando. Los 1-3 no salen de la suya.
 - **Un ciclo = una muerte del Player.** Con "Player inmortal" no hay ciclos solos: se avanzan con
@@ -94,7 +98,8 @@ cordura. Reiniciar llama `EcosystemPopulation.reset()` y libera los cuerpos.
 `AIDebugLabel` (Label3D, siempre encima de todo) solo **lee** al enemigo, nunca decide nada:
 
 1. Nombre corto y hostilidad. En el ecosistema, debajo: `N2 · cordura 60% (o LOCO) · muertes 1 ·
-   S/E/V` (simpatia, energia, valentia) `· lider: nombre` (`enemy.creature`, `enemy.ai_leader`).
+   S/E/V` (simpatia, energia, valentia) `· locura NN%` (`Creature.madness()`: da armadura y quita
+   esquive) `· lider: nombre` (`enemy.creature`, `enemy.ai_leader`).
 2. `AIState`, coloreado por familia (gris reposo, naranja persecucion, amarillo busqueda, rojo
    ataque, cian esquive, violeta huida), y la hoja del arbol que corrio (`ai_active_task`).
 3. Percepcion: `ve` / `recuerda` / `sin target`, alerta, busca, `objetivo X` si su target es otro
@@ -103,7 +108,9 @@ cordura. Reiniciar llama `EcosystemPopulation.reset()` y libera los cuerpos.
    ventana de recuperacion del Player esta abierta (`player_recovering`), ataques por segundo que
    le vio (`player_attack_rate`) y su ritmo (`combat_pace_scale`: < 1 toma la iniciativa, > 1
    paciente) y cuanto le falta para poder atacar (`combat_next_attack_in`: `ataca en N s` o
-   `listo`). Sin esos campos, la linea no aparece.
+   `listo`). Si su objetivo es otro enemigo, la misma linea lee a ese enemigo
+   (`foe_gesture_running`, `foe_recovering`, `foe_attack_rate`); ritmo y espera siguen siendo los
+   suyos. Sin esos campos, la linea no aparece.
 5. Token del director (`token` / `espera turno`), `GUARDIA` (`is_defending()`), stun y vida.
 6. El porque de la decision (`ai_reason`).
 

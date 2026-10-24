@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="4_intermedia"]
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="5_fuerte"]
 [ext_resource type="PackedScene" path="res://enemies/esfera/esfera_enemy.tscn" id="6_esfera"]
-[ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="7_grounded"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="8_rig"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="9_camtuning"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="10_occlusion"]
@@ -73,7 +72,7 @@ size = Vector3(24, 6, 12)
 
 [node name="ArenaIA" type="Node3D"]
 script = ExtResource("1_arena")
-enemy_scenes = Array[PackedScene]([ExtResource("3_veloz"), ExtResource("4_intermedia"), ExtResource("5_fuerte"), ExtResource("6_esfera"), ExtResource("7_grounded")])
+enemy_scenes = Array[PackedScene]([ExtResource("3_veloz"), ExtResource("4_intermedia"), ExtResource("5_fuerte"), ExtResource("6_esfera")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env_arena")
@@ -191,6 +190,6 @@ shape = SubResource("Shape_zone_wide")
 [node name="EcosystemPopulation" type="Node" parent="."]
 script = ExtResource("12_population")
 tuning = ExtResource("13_ecology_tuning")
-default_scene = ExtResource("7_grounded")
+default_scene = ExtResource("3_veloz")
 
 [node name="Enemies" type="Node3D" parent="."]

@@ -400,16 +400,20 @@ func _set_labels(on: bool) -> void:
 
 # --- Ecosistema ---
 
-## Siembra un individuo. Con EcosystemPopulation arma su ficha y lo hace nacer ella; sin poblacion,
-## un enemigo comun con el nivel y la cordura en metas (solo para ver el armado, sin reglas).
+## Siembra un individuo con el cuerpo del selector "Enemigo" (la ficha lo recuerda: revive y se
+## fusiona con ese cuerpo). Con EcosystemPopulation arma su ficha y lo hace nacer ella; sin
+## poblacion, el enemigo con el nivel y la cordura en metas (solo para ver el armado, sin reglas).
 func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_at_point: Vector3,
 		row: EcosystemSeed = null) -> void:
 	var zone_id := _zone_id(zone)
+	var body_index := _enemy_select.get_selected_id()
 	if _population != null and ResourceLoader.exists(CREATURE_PATH):
 		var creature: Resource = (load(CREATURE_PATH) as Script).new()
 		creature.set(&"level", level)
 		creature.set(&"sanity", sanity)
 		creature.set(&"zone_id", zone_id)
+		if body_index >= 0 and body_index < enemy_scenes.size():
+			creature.set(&"scene", enemy_scenes[body_index])
 		for trait_name: StringName in [&"sympathy", &"energy", &"courage"]:
 			creature.set(trait_name, EcosystemSeed.pick(float(row.get(trait_name)) if row != null else -1.0))
 		var xform := Transform3D(Basis.IDENTITY, at)
@@ -418,17 +422,11 @@ func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_
 			xform = xform.looking_at(flat_target, Vector3.UP)
 		_population.call(&"spawn", creature, xform, _enemies)
 		return
-	var enemy := _spawn(_fallback_scene_index(), at, look_at_point)
+	var enemy := _spawn(body_index, at, look_at_point)
 	if enemy != null:
 		enemy.set_meta(&"eco_level", level)
 		enemy.set_meta(&"eco_sanity", sanity)
 		enemy.set_meta(&"eco_zone", zone_id)
-
-func _fallback_scene_index() -> int:
-	for i in enemy_scenes.size():
-		if enemy_scenes[i] != null and enemy_scenes[i].resource_path.ends_with("grounded_enemy.tscn"):
-			return i
-	return 0
 
 ## Siembra en la zona elegida del HUD las cantidades por nivel, con el % de locos.
 func _seed_zone() -> void:
@@ -680,7 +678,11 @@ func _build_hud() -> void:
 	_enemy_select = _add_select(box, "Enemigo")
 	for i in enemy_scenes.size():
 		_enemy_select.add_item(_short_name(i) if enemy_scenes[i] != null else "-", i)
-	_enemy_select.item_selected.connect(_respawn.unbind(1))
+	# En la simulacion libre el selector solo elige el cuerpo de la proxima siembra: reiniciar
+	# borraria lo sembrado.
+	_enemy_select.item_selected.connect(func(_index: int) -> void:
+		if _scenario != Scenario.ECO_FREE:
+			_respawn())
 
 	_hostility_select = _add_select(box, "Hostilidad")
 	_hostility_select.add_item("Su escena", HOSTILITY_SCENE)

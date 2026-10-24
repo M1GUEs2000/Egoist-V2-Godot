@@ -84,14 +84,18 @@ func _lines(state: int) -> PackedStringArray:
 	var intent := String(EnemyAIBlackboard.IntentKind.keys()[bb.navigation_intent_kind])
 	lines.append("%s · intent %s" % [sight, intent])
 
-	# Lectura del Player: campos del blackboard que pueden no existir todavia (duck typing).
+	# Lectura del target: campos del blackboard que pueden no existir todavia (duck typing). Si el
+	# target es otro enemigo se leen los foe_* (los player_* quedan en 0).
+	var reads_foe := is_instance_valid(bb.perception_target) \
+			and not bb.perception_target.is_in_group("player") and "foe_attack_rate" in bb
+	var prefix := "foe_" if reads_foe else "player_"
 	if "player_attack_rate" in bb:
 		var read := PackedStringArray()
-		if bb.get("player_gesture_running"):
+		if bb.get(prefix + "gesture_running"):
 			read.append("lo ve atacar")
-		if bb.get("player_recovering"):
+		if bb.get(prefix + "recovering"):
 			read.append("CASTIGO")
-		read.append("%.1f atq/s" % float(bb.get("player_attack_rate")))
+		read.append("%.1f atq/s" % float(bb.get(prefix + "attack_rate")))
 		read.append("ritmo x%.2f" % float(bb.get("combat_pace_scale")))
 		if "combat_next_attack_in" in bb:
 			var next_in := float(bb.get("combat_next_attack_in"))
@@ -133,6 +137,9 @@ func _creature_line() -> String:
 			"LOCO" if insane else "cordura %d%%" % roundi(float(creature.get("sanity")) * 100.0),
 			int(creature.get("deaths")),
 			float(creature.get("sympathy")), float(creature.get("energy")), float(creature.get("courage"))]
+	# Locura 0-1: da armadura y quita esquive.
+	if creature.has_method(&"madness"):
+		line += " · locura %d%%" % roundi(float(creature.call(&"madness")) * 100.0)
 	var leader: Variant = _enemy.get("ai_leader") if "ai_leader" in _enemy else null
 	# Primero si sigue vivo: `is` sobre un lider ya liberado (murio o se fusiono) tira error.
 	if is_instance_valid(leader) and leader is Node:
