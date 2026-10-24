@@ -69,6 +69,20 @@ lectura (`PlayerRead`, `enemies/ai/player_read.gd`), escrita en el blackboard: `
 - Knobs por escena en `GroundedEnemy` > "Leer al Player" (excepcion de enemigos). Primer pase, **sin
   tunear jugando**.
 
+### Entre enemigos
+
+Cuando pelean entre ellos (ecosistema, agresivos contra otros) se leen igual que al Player, con otra
+instancia de `PlayerRead` sobre el enemigo que tienen de target (`blackboard.foe_*`). Se rehace al
+cambiar de target. Pedido de Tutupa; *(2026-10-24)*
+
+- No hay señal de telegraph enemigo: cada tick se muestrea `GroundedEnemy.is_attacking()` del target.
+  **El arranque del ataque es su telegraph**: pasa por los mismos gates que el del Player (rango,
+  trayectoria con `forward()` del atacante, que lo vea) y agenda el esquive o la guardia.
+- El final del ataque abre la ventana de castigo; cada arranque visto cuenta para su ritmo (pausa entre
+  combos y chance de DEFEND).
+- Contra un enemigo el esquive es siempre por el piso: el esquive saltando persigue al Player.
+- La locura de su ficha le quita esquive y le da armadura: ver [[Ecosistema Vivo]] > "Locura en combate".
+
 ## Telegraph del ataque del player
 
 `PlayerCombat.attack_telegraphed(origin, direction)` se emite al arrancar un ataque (en el press). **Emisor implementado** (2026-07-08); no agrega delay al ataque (los swings son procedurales, la hoja tarda en barrer). **Receptor implementado** (2026-07-13): `GroundedEnemy._on_player_attack_telegraphed` corre los gates de EVADE, escribe `combat.incoming_attack_until` y agenda el esquive — ver [[Comportamientos]]. El estado DEFEND que reusa esa condicion sigue pendiente. Ver `enemies/ai_spec/leaf_tasks.yaml` (condicion `IncomingAttack`).

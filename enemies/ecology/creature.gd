@@ -39,6 +39,11 @@ var body: Node3D
 func is_insane() -> bool:
 	return level >= INSANE_LEVEL or sanity <= 0.0
 
+## Cuan loco esta, 0-1: 1 - cordura en niveles 1-3; del 4 para arriba, 1. Lo lee la IA (mas
+## armadura, menos esquive, ver GroundedEnemy `madness_*`).
+func madness() -> float:
+	return 1.0 if level >= INSANE_LEVEL else clampf(1.0 - sanity, 0.0, 1.0)
+
 func value() -> int:
 	return 1 << (level - 1)
 

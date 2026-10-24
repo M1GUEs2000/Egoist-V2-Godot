@@ -237,6 +237,11 @@ var ai_zone: EcosystemZone
 var zone_margin := 0.5
 ## Ultimo enemigo que le pego. Lo lee EcosystemPopulation al morir (el loco que mato al cuerdo).
 var last_attacker: EnemyBase
+## Mas loco, mas armadura y menos esquive (ver `_madness`). Los copia EcosystemPopulation de
+## EcologyTuning al hacerlo nacer; sin poblacion quedan en 0 y no cambian nada.
+var madness_damage_armor := 0.0
+var madness_poise_armor := 0.0
+var madness_evade_loss := 0.0
 var blackboard := EnemyAIBlackboard.new()
 
 var _player: Player
@@ -256,6 +261,10 @@ var _attack_pause_from := -999.0
 var _attack_pause_base := 0.0
 var _player_combat: PlayerCombat
 var _player_read := PlayerRead.new()
+## Lectura del enemigo que tiene de target, la misma que la del Player. Se rehace al cambiar de
+## target: lo que sabia del anterior no vale para el nuevo.
+var _foe_read := PlayerRead.new()
+var _foe_read_target: GroundedEnemy
 var _was_attacking := false
 var _reactive_opening_attack_pending := false
 var _reactive_opening_attack_target: Node3D
@@ -307,6 +316,7 @@ func _physics_process(delta: float) -> void:
 	perception.tick(_acquire_target(), effective_hostility, World.now() >= _can_chase_at)
 	_update_reactive_opening_attack(effective_hostility)
 	_player_read.tick(_player_combat, punish_window)
+	_read_foe()
 	_sync_blackboard()
 	_update_attack_cadence()
 	_tick_limbo(delta)
@@ -549,17 +559,31 @@ func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: Stu
 		_play_poise_chip_flash()
 
 func incoming_damage_multiplier() -> float:
-	var multiplier := super.incoming_damage_multiplier()
+	var multiplier := super.incoming_damage_multiplier() * (1.0 - _madness() * madness_damage_armor)
 	return multiplier * defend_damage_scale if _blocking_this_frame() else multiplier
 
 func try_apply_stun(duration: float, poise_damage: float,
 		feedback_color := Color.TRANSPARENT) -> bool:
+	poise_damage *= 1.0 - _madness() * madness_poise_armor
 	if _blocking_this_frame():
 		poise_damage *= defend_poise_scale
 	return super.try_apply_stun(duration, poise_damage, feedback_color)
 
 func _blocking_this_frame() -> bool:
 	return _blocked_hit_frame == Engine.get_physics_frames()
+
+## Locura de su ficha, 0-1 (`Creature.madness`). Sin ficha, 0: cuerdo.
+func _madness() -> float:
+	return creature.madness() if creature != null else 0.0
+
+## Chance de esquivar un golpe que vio venir: 1 cuerdo, baja con la locura (`madness_evade_loss`).
+func _evade_chance() -> float:
+	return 1.0 - _madness() * madness_evade_loss
+
+## Esta atacando (cualquier gesto, del windup a la recuperacion). Lo lee el enemigo que pelea con
+## el: el arranque es su telegraph y el final abre la ventana de castigo (ver `_read_foe`).
+func is_attacking() -> bool:
+	return _any_attacking()
 
 func _comes_from_front(from: Node, hit_direction: Vector3) -> bool:
 	var to_attacker := Vector3.ZERO
@@ -926,8 +950,10 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 		if selected != null:
 			var selected_state := _attack_state_for(selected)
 			if _state_allowed(selected_state) and _claim_attack_token(selected, target):
-				var why := "el Player se esta recuperando: lo castiga" if punishing \
-						else "ventana abierta"
+				var why := "ventana abierta"
+				if punishing:
+					var who := "el Player" if target == _player else str(target.name)
+					why = "%s se esta recuperando: lo castiga" % who
 				_change_state(selected_state, "%s a %.1f m y tiene turno: lanza %s"
 						% [why, distance, selected.name])
 				if _start_attack_node(selected, target):
@@ -1009,6 +1035,27 @@ func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 	# El ritmo del Player se mide con lo que este enemigo VE, antes de los gates del esquive.
 	if perception != null and perception.target == _player and perception.can_see_target:
 		_player_read.record_attack()
+	_on_attack_telegraphed(_player, origin, direction)
+
+## Lee al enemigo que tiene de target como lee al Player. No hay señal: cada tick muestrea si esta
+## atacando. El arranque del ataque es su telegraph (lo esquiva o lo bloquea con los mismos gates) y
+## cuenta para su ritmo; el final abre la ventana de castigo.
+func _read_foe() -> void:
+	var foe: GroundedEnemy = null
+	if is_instance_valid(perception.target):
+		foe = perception.target as GroundedEnemy
+	if foe != _foe_read_target:
+		_foe_read_target = foe
+		_foe_read = PlayerRead.new()
+	if foe == null:
+		return
+	if _foe_read.sample(foe.is_attacking(), punish_window) and perception.can_see_target:
+		_foe_read.record_attack()
+		_on_attack_telegraphed(foe, foe.global_position, foe.forward())
+
+## Un golpe de `attacker` (el Player o un enemigo) sale de `origin` hacia `direction`: si lo
+## amenaza y lo ve, agenda el esquive o la guardia.
+func _on_attack_telegraphed(attacker: Node3D, origin: Vector3, direction: Vector3) -> void:
 	var can_evade := evade_reactive and _state_allowed(AIState.EVADE)
 	if not can_evade and not _state_allowed(AIState.DEFEND):
 		return
@@ -1023,7 +1070,8 @@ func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 	if ai_state == AIState.FLEE or ai_state == AIState.HIDE:
 		return
 	# Solo se esquiva lo que se percibe: por la espalda o fuera del cono no hay evade.
-	if perception == null or perception.target != _player or not perception.can_see_target:
+	if attacker == null or perception == null or perception.target != attacker \
+			or not perception.can_see_target:
 		return
 	var to_me := global_position - origin
 	to_me.y = 0.0
@@ -1040,14 +1088,22 @@ func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 			and (not can_evade or randf() < _defend_chance()):
 		_begin_defend()
 		return
-	if can_evade:
-		_begin_evade(origin)
+	# El loco a veces ni lo intenta: se come el golpe con su armadura (`_evade_chance`).
+	if can_evade and randf() < _evade_chance():
+		# El esquive saltando persigue al Player: contra un enemigo esquiva por el piso.
+		_begin_evade(origin, attacker == _player)
 
-## Chance de bloquear en vez de esquivar: crece lineal con el ritmo del Player, de 0 (no ataca) a
+## Chance de bloquear en vez de esquivar: crece lineal con el ritmo del target, de 0 (no ataca) a
 ## `defend_spam_chance` (spamea). Contra el spam esquivar cada golpe es caro; plantarse, no.
 func _defend_chance() -> float:
-	var t := clampf(blackboard.player_attack_rate / maxf(0.01, pace_spam_rate), 0.0, 1.0)
+	var t := clampf(_target_attack_rate() / maxf(0.01, pace_spam_rate), 0.0, 1.0)
 	return defend_spam_chance * t
+
+## Ataques por segundo del target que esta leyendo: el enemigo con el que pelea o el Player.
+func _target_attack_rate() -> float:
+	if _foe_read_target != null and blackboard.perception_target == _foe_read_target:
+		return blackboard.foe_attack_rate
+	return blackboard.player_attack_rate
 
 ## Levanta la guardia tras el mismo retraso humano del esquive. Con la guardia ya arriba, un golpe
 ## nuevo solo la extiende: no la vuelve a bajar y subir.
@@ -1063,8 +1119,8 @@ func _begin_defend() -> void:
 ## Agenda el esquive contra un golpe que sale de `origin`: arranca tras `evade_reaction_time`, dura
 ## `evade_duration` y escribe combat_incoming_attack_until, la condicion que DEFEND tambien
 ## consumira. Es el punto donde se elige COMO esquivar.
-func _begin_evade(origin: Vector3) -> void:
-	if randf() < evade_leap_chance and not is_airborne():
+func _begin_evade(origin: Vector3, allow_leap := true) -> void:
+	if allow_leap and randf() < evade_leap_chance and not is_airborne():
 		_run_evade_leap()
 		return
 	_evade_starts_at = World.now() + evade_reaction_time
@@ -1253,13 +1309,17 @@ func _attack_pause_left() -> float:
 func _pace_scale() -> float:
 	if not adapt_to_player_pace:
 		return 1.0
-	var t := clampf(blackboard.player_attack_rate / maxf(0.01, pace_spam_rate), 0.0, 1.0)
+	var t := clampf(_target_attack_rate() / maxf(0.01, pace_spam_rate), 0.0, 1.0)
 	return lerpf(pace_initiative_scale, pace_patient_scale, t)
 
-## El target es el Player, lo ve y acaba de cerrar un gesto: atacar ahora es castigarlo.
+## Lo ve y el target (el Player o el enemigo con el que pelea) acaba de cerrar un gesto: atacar
+## ahora es castigarlo.
 func _can_punish(target: Node3D) -> bool:
-	return punish_recovery and target == _player and blackboard.perception_can_see_target \
-			and blackboard.player_recovering
+	if not punish_recovery or not blackboard.perception_can_see_target:
+		return false
+	if target == _player:
+		return blackboard.player_recovering
+	return target == _foe_read_target and blackboard.foe_recovering
 
 func _process_chase(delta: float, target: Node3D, effective_hostility: int) -> void:
 	if effective_hostility == Hostility.PASSIVE and not _is_passive_provoked():
@@ -1327,6 +1387,10 @@ func _sync_blackboard() -> void:
 	blackboard.player_gesture_running = _player_read.is_gesture_running()
 	blackboard.player_recovering = _player_read.is_recovering()
 	blackboard.player_attack_rate = _player_read.attack_rate(pace_window)
+	var reading_foe := _foe_read_target != null
+	blackboard.foe_gesture_running = reading_foe and _foe_read.is_gesture_running()
+	blackboard.foe_recovering = reading_foe and _foe_read.is_recovering()
+	blackboard.foe_attack_rate = _foe_read.attack_rate(pace_window) if reading_foe else 0.0
 	blackboard.combat_pace_scale = _pace_scale()
 	blackboard.combat_next_attack_in = _attack_pause_left()
 

@@ -39,6 +39,12 @@ var player_recovering := false
 ## Ataques por segundo que este enemigo le vio tirar en los ultimos `pace_window` segundos.
 var player_attack_rate := 0.0
 
+## Lectura del enemigo con el que pelea (la misma PlayerRead, otra instancia). Se rehace al cambiar
+## de target; con el Player de target quedan en false/0.
+var foe_gesture_running := false
+var foe_recovering := false
+var foe_attack_rate := 0.0
+
 func sync_perception(perception: Perception) -> void:
 	if perception == null:
 		perception_target = null

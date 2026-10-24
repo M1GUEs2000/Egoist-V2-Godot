@@ -32,6 +32,17 @@ extends Resource
 ## combos). 0 = todos iguales a su escena; 1 = el rango completo.
 @export_range(0.0, 1.0, 0.05) var personality_strength := 1.0
 
+@export_group("Locura en combate")
+## Mas loco, mas armadura pero esquiva menos. La locura es 0-1 (`Creature.madness`: 1 - cordura;
+## del 4 para arriba, 1) y cada knob es lo que pesa con locura total. Valores: propuesta de Claude.
+## Fraccion del dano que absorbe: entra `1 - locura * esto`.
+@export_range(0.0, 1.0, 0.05) var madness_damage_armor := 0.5
+## Fraccion del poise que absorbe: aguanta mas golpes antes del stun.
+@export_range(0.0, 1.0, 0.05) var madness_poise_armor := 0.5
+## Chance de esquive que pierde: esquiva con `1 - locura * esto`. El que no esquiva se come el golpe
+## (no bloquea en su lugar).
+@export_range(0.0, 1.0, 0.05) var madness_evade_loss := 0.8
+
 @export_group("Ritmo del mundo")
 ## Segundos entre chequeos de la fusion en vivo entre locos.
 @export var live_fusion_interval := 0.25

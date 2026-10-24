@@ -63,6 +63,16 @@ Cada `leader_interval` (0.5 s) se elige lider por zona: el de mas nivel, entre i
 dominancia. Los demas (niveles 1-4) sin target patrullan alrededor del lider en vez de su spawn
 (`GroundedEnemy.ai_leader` → `navigation_home_position`). El nivel 5 anda solo y no lidera.
 
+### Locura en combate
+
+Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)*
+
+- Locura 0-1 (`Creature.madness`): 1 − cordura en niveles 1-3; del 4 para arriba, 1.
+- Armadura: el daño entra × `1 − locura × madness_damage_armor` y el poise × `1 − locura × madness_poise_armor` (ambos 0.5). Se suma al bloqueo de DEFEND.
+- Esquive: ante un golpe que vio venir esquiva con chance `1 − locura × madness_evade_loss` (0.8). Si no esquiva se come el golpe con su armadura: no bloquea en su lugar.
+- Knobs en `data/ecology_tuning.tres` > "Locura en combate"; `EcosystemPopulation.spawn` los copia al cuerpo. Se leen en vivo: si la cordura cambia, la armadura cambia. Sin ficha (enemigos sueltos) no aplica. Valores: propuesta de Claude.
+- Entre enemigos se leen el telegraph, la recuperacion y el ritmo como al Player ([[IA]] > "Entre enemigos").
+
 ### Propuestas de Claude, sin confirmar
 
 - Derivados de la personalidad: nervios = energia × (1 − valentia); agresion = energia × (1 − simpatia); dominancia = (valentia + energia) / 2 × (1 − simpatia / 2).
