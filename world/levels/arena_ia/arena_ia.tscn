@@ -30,11 +30,11 @@ albedo_color = Color(0.42, 0.44, 0.47, 1)
 albedo_color = Color(0.58, 0.55, 0.5, 1)
 
 [sub_resource type="BoxShape3D" id="Shape_floor"]
-size = Vector3(70, 1, 70)
+size = Vector3(100, 1, 120)
 
 [sub_resource type="BoxMesh" id="Mesh_floor"]
 material = SubResource("Mat_floor")
-size = Vector3(70, 1, 70)
+size = Vector3(100, 1, 120)
 
 [sub_resource type="BoxShape3D" id="Shape_back_wall"]
 size = Vector3(14, 3, 1)
@@ -65,10 +65,10 @@ material = SubResource("Mat_wall")
 size = Vector3(6, 1.2, 1)
 
 [sub_resource type="BoxShape3D" id="Shape_zone_square"]
-size = Vector3(18, 6, 18)
+size = Vector3(36, 6, 36)
 
 [sub_resource type="BoxShape3D" id="Shape_zone_wide"]
-size = Vector3(24, 6, 12)
+size = Vector3(48, 6, 24)
 
 [node name="ArenaIA" type="Node3D"]
 script = ExtResource("1_arena")
@@ -164,7 +164,7 @@ far = 400.0
 [node name="Zones" type="Node3D" parent="."]
 
 [node name="ZoneA" type="Area3D" parent="Zones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 3, -25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"A"
 
@@ -172,7 +172,7 @@ zone_id = &"A"
 shape = SubResource("Shape_zone_square")
 
 [node name="ZoneB" type="Area3D" parent="Zones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 3, -25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"B"
 
@@ -180,7 +180,7 @@ zone_id = &"B"
 shape = SubResource("Shape_zone_square")
 
 [node name="ZoneC" type="Area3D" parent="Zones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 36)
 script = ExtResource("11_zone")
 zone_id = &"C"
 

@@ -24,7 +24,7 @@ de LimboAI tal cual. *(2026-10-23)*
 | Escena | `world/levels/arena_ia/arena_ia.tscn` (+ `arena_ia.gd`, `ai_debug_label.gd`, `level_number_label.gd`, `ecosystem_seed.gd`) |
 | Entrar | **F10** desde cualquier escena del juego; F10 adentro vuelve a la main scene. Vive en `GameManager._unhandled_key_input` (`DEBUG_SCENE_KEYS`, junto con F9). |
 | Enemigos | `enemy_scenes` del nodo raiz: capsula veloz, intermedia, fuerte y esfera (el `grounded_enemy` viejo ya no esta) |
-| Geometria | Piso de 70 x 70 m y cobertura gris: pared del fondo (14 m, a 14 m del Player), dos pilares, una pared lateral y una cobertura baja detras del Player. Sirve para cortar la linea de vision de `Perception`. |
+| Geometria | Piso de 100 x 120 m y cobertura gris: pared del fondo (14 m, a 14 m del Player), dos pilares, una pared lateral y una cobertura baja detras del Player. Sirve para cortar la linea de vision de `Perception`. |
 
 ## HUD
 
@@ -69,7 +69,7 @@ avanza el ciclo y muestra. *(2026-10-23)*
   del primero. En la simulacion libre cambiar "Enemigo" no reinicia, asi se siembran tipos
   mezclados. Sin `scene`, la poblacion usa `default_scene` (capsula veloz). *(2026-10-24: antes era
   el `grounded_enemy` viejo, que salio de la escena.)*
-- **Zonas**: tres `EcosystemZone` (A y B de 18 x 18 m al fondo, C de 24 x 12 m detras del
+- **Zonas**: tres `EcosystemZone` (A y B de 36 x 36 m al fondo, C de 48 x 24 m detras del
   Player) con borde de color en el piso y su letra flotando. Los 1-3 no salen de la suya.
 - **Un ciclo = una muerte del Player.** Con "Player inmortal" no hay ciclos solos: se avanzan con
   el boton.
