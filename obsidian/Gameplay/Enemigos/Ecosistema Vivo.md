@@ -84,7 +84,8 @@ lo atacan a el (`_forced_target`). Lo arma `EcosystemPopulation._assign_watched_
 Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)*
 
 - Locura 0-1 (`Creature.madness`): 1 − cordura en niveles 1-3; del 4 para arriba, 1.
-- Armadura: el daño entra × `1 − locura × madness_damage_armor` y el poise × `1 − locura × madness_poise_armor` (ambos 0.5). Se suma al bloqueo de DEFEND.
+- Armadura de daño: el daño entra × `1 − locura × madness_damage_armor` (0.5). Se suma al bloqueo de DEFEND.
+- Armadura de stun, **por golpes** (*2026-10-24*, Tutupa: "no se siente la armadura, siempre se estunean salvo con proyectiles"): aguanta `round(locura × madness_stun_hits)` golpes sin stun (3 con locura total: el cuarto stunea), pegue lo que pegue cada uno; tambien frena al lanzador. Se recarga tras `madness_stun_reset` (2 s) sin que le peguen. Antes escalaba el poise × 0.5, y no servia: el melee de las capsulas mete 100 de poise contra una reserva de 6, asi que solo se notaba con proyectiles (poise chico).
 - Esquive: ante un golpe que vio venir esquiva con chance `1 − locura × madness_evade_loss` (0.8). Si no esquiva se come el golpe con su armadura: no bloquea en su lugar.
 - Knobs en `data/ecology_tuning.tres` > "Locura en combate"; `EcosystemPopulation.spawn` los copia al cuerpo. Se leen en vivo: si la cordura cambia, la armadura cambia. Sin ficha (enemigos sueltos) no aplica. Valores: propuesta de Claude.
 - Entre enemigos se leen el telegraph, la recuperacion y el ritmo como al Player ([[IA]] > "Entre enemigos").

@@ -288,7 +288,8 @@ var last_attacker: EnemyBase
 ## Mas loco, mas armadura y menos esquive (ver `_madness`). Los copia EcosystemPopulation de
 ## EcologyTuning al hacerlo nacer; sin poblacion quedan en 0 y no cambian nada.
 var madness_damage_armor := 0.0
-var madness_poise_armor := 0.0
+var madness_stun_hits := 0
+var madness_stun_reset := 2.0
 var madness_evade_loss := 0.0
 var blackboard := EnemyAIBlackboard.new()
 
@@ -322,6 +323,9 @@ var _search_index := 0
 var _search_pause_until := -1.0
 ## Tope para llegar al punto actual: uno que no alcanza (detras de un muro) se saltea.
 var _search_leg_until := -1.0
+## Armadura de locura (ver `_madness_hits_left`): golpes aguantados y cuando fue el ultimo.
+var _madness_hits_absorbed := 0
+var _madness_last_hit := -999.0
 var _search_look := Vector3.FORWARD
 ## Ultimo target que tuvo. Si muere, lo olvida (ver `_forget_dead_target`).
 var _last_target_id := 0
@@ -649,10 +653,32 @@ func incoming_damage_multiplier() -> float:
 
 func try_apply_stun(duration: float, poise_damage: float,
 		feedback_color := Color.TRANSPARENT) -> bool:
-	poise_damage *= 1.0 - _madness() * madness_poise_armor
+	# Armadura de locura: aguanta golpes enteros sin stun, pegue lo que pegue cada uno.
+	if poise_damage > 0.0 and not is_stunned() and not _ragdolling and _madness_hits_left() > 0:
+		_madness_hits_absorbed += 1
+		_madness_last_hit = World.now()
+		_play_poise_chip_flash()
+		return false
 	if _blocking_this_frame():
 		poise_damage *= defend_poise_scale
-	return super.try_apply_stun(duration, poise_damage, feedback_color)
+	var stunned := super.try_apply_stun(duration, poise_damage, feedback_color)
+	if stunned:
+		_madness_hits_absorbed = 0
+	return stunned
+
+## El lanzador consulta el poise ANTES del golpe: con armadura de locura no lo levanta.
+func _breaks_poise(stun: StunSettings = null) -> bool:
+	if stun != null and not is_stunned() and not _ragdolling and not is_airborne() \
+			and _madness_hits_left() > 0:
+		return false
+	return super._breaks_poise(stun)
+
+## Golpes que todavia aguanta sin stun por su locura (`madness_stun_hits` con locura total). Se
+## recarga entera tras `madness_stun_reset` segundos sin que le peguen.
+func _madness_hits_left() -> int:
+	if World.now() - _madness_last_hit > madness_stun_reset:
+		_madness_hits_absorbed = 0
+	return roundi(_madness() * madness_stun_hits) - _madness_hits_absorbed
 
 func _blocking_this_frame() -> bool:
 	return _blocked_hit_frame == Engine.get_physics_frames()

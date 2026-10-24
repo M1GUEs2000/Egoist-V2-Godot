@@ -41,8 +41,12 @@ extends Resource
 ## del 4 para arriba, 1) y cada knob es lo que pesa con locura total. Valores: propuesta de Claude.
 ## Fraccion del dano que absorbe: entra `1 - locura * esto`.
 @export_range(0.0, 1.0, 0.05) var madness_damage_armor := 0.5
-## Fraccion del poise que absorbe: aguanta mas golpes antes del stun.
-@export_range(0.0, 1.0, 0.05) var madness_poise_armor := 0.5
+## Golpes que aguanta sin stunearse con locura total (con locura 0.5, la mitad). Se cuenta por
+## golpes y no por puntos de poise: un golpe melee de capsula mete 100 de poise y ninguna reserva en
+## puntos lo aguantaria. Pasados esos golpes, el siguiente entra al poise normal.
+@export_range(0, 10) var madness_stun_hits := 3
+## Segundos sin que le peguen tras los que la armadura de locura se recarga entera.
+@export_range(0.0, 10.0, 0.1, "suffix:s") var madness_stun_reset := 2.0
 ## Chance de esquive que pierde: esquiva con `1 - locura * esto`. El que no esquiva se come el golpe
 ## (no bloquea en su lugar).
 @export_range(0.0, 1.0, 0.05) var madness_evade_loss := 0.8
