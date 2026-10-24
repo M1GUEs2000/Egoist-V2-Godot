@@ -72,6 +72,7 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	# Antes de entrar al arbol: GroundedEnemy toma `hostility` como base en su _ready.
 	enemy.creature = creature
 	enemy.hostility = hostility_for(creature)
+	enemy.attack_speed = tuning.attack_speed_for(creature.level)
 	var grounded := enemy as GroundedEnemy
 	if grounded != null:
 		grounded.apply_personality(creature, tuning.personality_strength)

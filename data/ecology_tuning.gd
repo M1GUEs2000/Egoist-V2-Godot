@@ -51,6 +51,12 @@ extends Resource
 ## (no bloquea en su lugar).
 @export_range(0.0, 1.0, 0.05) var madness_evade_loss := 0.8
 
+@export_group("Velocidad de ataque por nivel")
+## Multiplicador de la velocidad de TODOS los ataques del cuerpo (windup, pasos, espera tras el paso,
+## recovery, cooldown, lunge, tiro, slam) por nivel: indice 0 = nivel 1. Relativo a cada capsula: la
+## veloz a 0.5 sigue siendo mas rapida que la fuerte a 0.5. Pedido de Tutupa (2026-10-24).
+@export var level_attack_speed: PackedFloat32Array = PackedFloat32Array([0.5, 0.7, 0.9, 1.1, 1.3])
+
 @export_group("Manada")
 ## Metros entre lugares de la manada alrededor del lider (en espiral: el anillo k queda a
 ## esto * raiz(k)). Mas bajo, manada mas apretada.
@@ -72,3 +78,10 @@ extends Resource
 ## deja lo que hace y vuelve adentro, en vez de quedarse pegado al borde. 0 = sin aviso. La arena
 ## dibuja este segundo borde.
 @export var zone_return_margin := 4.0
+
+## Velocidad de ataque de un cuerpo de `level` (ver `level_attack_speed`). Fuera de la tabla, la
+## ultima entrada; tabla vacia, 1.
+func attack_speed_for(level: int) -> float:
+	if level_attack_speed.is_empty():
+		return 1.0
+	return level_attack_speed[clampi(level - 1, 0, level_attack_speed.size() - 1)]

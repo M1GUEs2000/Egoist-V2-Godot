@@ -90,6 +90,18 @@ Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)
 - Knobs en `data/ecology_tuning.tres` > "Locura en combate"; `EcosystemPopulation.spawn` los copia al cuerpo. Se leen en vivo: si la cordura cambia, la armadura cambia. Sin ficha (enemigos sueltos) no aplica. Valores: propuesta de Claude.
 - Entre enemigos se leen el telegraph, la recuperacion y el ritmo como al Player ([[IA]] > "Entre enemigos").
 
+### Velocidad de ataque por nivel
+
+Decision de Tutupa (*2026-10-24*): nivel 1 al **50 %**, 2 al **70 %**, 3 al **90 %**, 4 al **110 %**, 5 al
+**130 %**, en todas las capsulas y en todos sus ataques. El porcentaje es **por capsula**, no absoluto:
+cada una parte de sus propios tiempos, asi que una veloz de nivel 1 sigue siendo mas rapida que una
+fuerte de nivel 1.
+
+- Tabla en `data/ecology_tuning.tres` > `level_attack_speed` (indice 0 = nivel 1). `EcosystemPopulation.spawn` pone `EnemyBase.attack_speed` segun el nivel; sin ficha queda en 1.
+- `EnemyBase.attack_time(s)` = s / attack_speed. Divide: el windup/carga de cada opcion (y el `reactive_opening_attack_windup`), la duracion de cada paso del combo, el `hold_after`, el recovery, la ventana de encadene, el cooldown, el lunge (duracion y colgada aerea), el giro visual de la mano, la carga y la colgada del tiro (`RangedAttack`), la carga y la colgada del slam (`SlamAttack`) y la pausa entre combos.
+- El runner lo lee por `AttackGlue.attack_speed()` (1 para el Player: no lo toca).
+- No escala las velocidades de los Mover (el empujon, el levantar al target, la subida del tiro): son distancias a una velocidad, no tiempos del gesto.
+
 ### Propuestas de Claude, sin confirmar
 
 - Derivados de la personalidad: nervios = energia × (1 − valentia); agresion = energia × (1 − simpatia); dominancia = (valentia + energia) / 2 × (1 − simpatia / 2).

@@ -1318,7 +1318,8 @@ func _run_evade_leap() -> void:
 		locomotion.face_target(_player.global_position)
 	var route := _pick_evade_leap_route()
 	var use_projectile := _evade_leap_uses_projectile()
-	var hang := evade_leap_hang + (evade_leap_projectile_windup if use_projectile else 0.0)
+	# La carga del tiro se estira con la velocidad de ataque (RangedAttack la escala igual).
+	var hang := evade_leap_hang + (attack_time(evade_leap_projectile_windup) if use_projectile else 0.0)
 	if route != EvadeLeapRoute.ATTACK:
 		var side := 1.0 if randf() < 0.5 else -1.0
 		var yaw := deg_to_rad(side * (evade_leap_airdash_yaw
@@ -1454,9 +1455,10 @@ func _update_attack_cadence() -> void:
 		_release_attack_token()
 	_was_attacking = attacking
 
-## Segundos que le quedan a la pausa entre combos, ya escalada por el ritmo del Player.
+## Segundos que le quedan a la pausa entre combos, ya escalada por el ritmo del Player y por su
+## velocidad de ataque (`attack_speed`).
 func _attack_pause_left() -> float:
-	return maxf(0.0, _attack_pause_from + _attack_pause_base * blackboard.combat_pace_scale
+	return maxf(0.0, _attack_pause_from + attack_time(_attack_pause_base * blackboard.combat_pace_scale)
 			- World.now())
 
 ## Escala de la pausa segun cuantos ataques le vio tirar al Player: lineal de

@@ -144,7 +144,7 @@ func try_attack(target: Node3D, opening_windup := 0.0) -> bool:
 		return false
 	_target = target
 	var own_windup := option.windup if option != null else 0.0
-	_run_melee_sequence(maxf(own_windup, opening_windup), sequence, option)
+	_run_melee_sequence(_owner.attack_time(maxf(own_windup, opening_windup)), sequence, option)
 	return true
 
 ## Dash aereo fuera del sorteo: lo pide el esquive saltando (`GroundedEnemy.evade_leap_*`) con el
@@ -166,7 +166,8 @@ func _run_air_dash(option: EnemyMeleeAttackOption) -> void:
 	_current_sequence = option.lunge_air_sequence
 	if _owner.has_method("begin_air_attack_lunge"):
 		_owner.call("begin_air_attack_lunge", _target.global_position, option.lunge_max_distance,
-				option.lunge_stop_distance, option.lunge_duration, option.lunge_air_hang)
+				option.lunge_stop_distance, _owner.attack_time(option.lunge_duration),
+				_owner.attack_time(option.lunge_air_hang))
 	await run_attack_sequence(&"melee", option.lunge_air_sequence, false, false, 0, false)
 	if is_routine_current(id):
 		_last_attack = World.now()
@@ -268,7 +269,7 @@ func _run_melee_sequence(opening_windup: float, sequence: AttackSequence,
 
 func _can_start_attack() -> bool:
 	return _owner != null and _owner.can_attack() and not is_attacking \
-			and World.now() - _last_attack >= attack_cooldown
+			and World.now() - _last_attack >= _owner.attack_time(attack_cooldown)
 
 func _selection_weight_in_band(distance: float) -> float:
 	var total := selection_weight if distance >= min_attack_range and distance <= attack_range else 0.0
@@ -306,12 +307,12 @@ func _begin_option_lunge(option: EnemyMeleeAttackOption) -> bool:
 	if option.lunge_air_enabled and _target_is_airborne(option.lunge_air_min_height) \
 			and _owner.has_method("begin_air_attack_lunge"):
 		if _owner.call("begin_air_attack_lunge", _target.global_position,
-				option.lunge_max_distance, option.lunge_stop_distance, option.lunge_duration,
-				option.lunge_air_hang):
+				option.lunge_max_distance, option.lunge_stop_distance,
+				_owner.attack_time(option.lunge_duration), _owner.attack_time(option.lunge_air_hang)):
 			return true
 	if _owner.has_method("begin_attack_lunge"):
 		_owner.call("begin_attack_lunge", _target.global_position, option.lunge_max_distance,
-				option.lunge_stop_distance, option.lunge_duration)
+				option.lunge_stop_distance, _owner.attack_time(option.lunge_duration))
 	return false
 
 ## El objetivo salto: sin piso bajo los pies y al menos `min_height` por encima de los del
@@ -448,6 +449,9 @@ func swing_time() -> float:
 func combo_recovery() -> float:
 	return attack_combo_recovery
 
+func attack_speed() -> float:
+	return _owner.attack_speed if _owner != null else 1.0
+
 func default_hit_damage() -> float:
 	return attack_damage
 
@@ -526,7 +530,7 @@ func _play_thrust() -> void:
 	_kill_swing_tween()
 	_thrust_from = _hand_rest()
 	_swing_tween = create_tween()
-	_swing_tween.tween_method(_set_thrust_progress, 0.0, 1.0, attack_swing_time)
+	_swing_tween.tween_method(_set_thrust_progress, 0.0, 1.0, attack_swing_time / maxf(0.05, attack_speed()))
 	_swing_tween.tween_callback(_reset_hand)
 
 func _set_thrust_progress(progress: float) -> void:
@@ -537,7 +541,7 @@ func _play_swing(from: Quaternion, to: Quaternion) -> void:
 	_kill_swing_tween()
 	_hand.quaternion = from
 	_swing_tween = create_tween()
-	_swing_tween.tween_property(_hand, "quaternion", to, attack_swing_time)
+	_swing_tween.tween_property(_hand, "quaternion", to, attack_swing_time / maxf(0.05, attack_speed()))
 	_swing_tween.tween_callback(_reset_hand)
 
 func _hand_rest() -> Quaternion:

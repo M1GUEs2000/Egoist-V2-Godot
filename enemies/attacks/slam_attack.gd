@@ -92,6 +92,7 @@ func try_parry() -> bool:
 	return false
 
 func _slam_routine(total_windup: float) -> void:
+	total_windup = _owner.attack_time(total_windup)
 	is_attacking = true
 	_routine_id += 1
 	var id := _routine_id
@@ -112,7 +113,7 @@ func _slam_routine(total_windup: float) -> void:
 	var risen: bool = await _travel(id, _rise_settings())
 	if not risen:
 		return
-	var hang_until := World.now() + apex_hang
+	var hang_until := World.now() + _owner.attack_time(apex_hang)
 	while World.now() < hang_until:
 		await get_tree().physics_frame
 		if not _continues(id):
@@ -160,7 +161,7 @@ func _rise_settings() -> MoverSettings:
 	settings.speed = rise_speed
 	settings.stop_on = MoverSettings.STOP_ON_DISTANCE | MoverSettings.STOP_ON_WALL
 	# El Floater sostiene arriba mientras dura `apex_hang`; la caida lo pisa al arrancar.
-	settings.float_duration = maxf(apex_hang, 0.05)
+	settings.float_duration = maxf(_owner.attack_time(apex_hang), 0.05)
 	return settings
 
 func _fall_settings() -> MoverSettings:
@@ -232,7 +233,7 @@ func _flat_to_target() -> Vector3:
 
 func _can_start_attack() -> bool:
 	return _owner != null and _owner.can_attack() and not is_attacking \
-			and World.now() - _last_attack >= attack_cooldown
+			and World.now() - _last_attack >= _owner.attack_time(attack_cooldown)
 
 func _flat_distance_to(target: Node3D) -> float:
 	var offset := target.global_position - _owner.global_position

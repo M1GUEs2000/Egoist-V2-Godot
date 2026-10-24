@@ -124,6 +124,7 @@ func try_parry() -> bool:
 ## Con subida, el orden es subir → cargar arriba → disparar: el aro se ve en el aire, donde va a
 ## salir el tiro, y no en el piso antes de despegar.
 func _fire_routine(total_windup: float, with_rise := true) -> void:
+	total_windup = _owner.attack_time(total_windup)
 	is_attacking = true
 	_routine_id += 1
 	var id := _routine_id
@@ -171,7 +172,7 @@ func _rise(id: int, windup_time: float) -> bool:
 	settings.direction = MoverSettings.Direction.UP
 	settings.distance = rise_height
 	settings.speed = rise_speed
-	settings.float_duration = windup_time + rise_hang
+	settings.float_duration = windup_time + _owner.attack_time(rise_hang)
 	_owner.call("request_attack_mover", settings)
 	while _owner.mover.is_moving():
 		await get_tree().physics_frame
@@ -288,7 +289,7 @@ func _build_projectile() -> Projectile:
 
 func _can_start_attack() -> bool:
 	return _owner != null and _owner.can_attack() and not is_attacking \
-			and World.now() - _last_attack >= attack_cooldown
+			and World.now() - _last_attack >= _owner.attack_time(attack_cooldown)
 
 func _flat_distance_to(target: Node3D) -> float:
 	var offset := target.global_position - _owner.global_position

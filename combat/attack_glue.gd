@@ -95,6 +95,12 @@ func combo_recovery() -> float:
 	push_error("AttackGlue.combo_recovery() no fue overrideado por %s" % get_class())
 	return 0.2
 
+## Velocidad de los ataques (1 = la de los datos). El runner divide por esto la duracion de cada
+## paso, la espera tras el paso, la ventana de encadene y el recovery. El Player no la usa;
+## MeleeAttack la lee de su enemigo (`EnemyBase.attack_speed`).
+func attack_speed() -> float:
+	return 1.0
+
 ## Segundos antes del fin de un golpe en los que un tap ya encola el siguiente (regla 2 del
 ## InputBuffer). Cero = solo encola con la ventana de encadene abierta: un enemigo no tapea.
 func combo_input_buffer() -> float:

@@ -289,14 +289,14 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			if not last_pass:
 				chain_step += 1
 		if not finisher and step.hold_after > 0.0:
-			await _wait_sequence_step(step.hold_after, id, false)
+			await _wait_sequence_step(_tempo(step.hold_after), id, false)
 			if not _weapon.is_routine_current(id):
 				return
 		var step_end := World.now_for(_attacker)
 
 		if finisher:
 			_combo_recovery_until = World.now_for(_attacker) \
-					+ sequence.recovery_seconds(_weapon.combo_recovery())
+					+ _tempo(sequence.recovery_seconds(_weapon.combo_recovery()))
 			break
 
 		# Tope por contexto (pegado a la pared): la cadena termina acá aunque queden pasos. El paso
@@ -305,7 +305,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		# completo hasta donde este contexto la deja llegar, y sin el, tapear repite 1-2 sin costo.
 		if max_chain_steps > 0 and chain_step >= max_chain_steps:
 			_combo_recovery_until = World.now_for(_attacker) \
-					+ sequence.recovery_seconds(_weapon.combo_recovery())
+					+ _tempo(sequence.recovery_seconds(_weapon.combo_recovery()))
 			break
 
 		# Un GESTO de varios tramos (un cargado, una secuencia de RT) no pide input entre pasos: ya se
@@ -318,7 +318,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 
 		# Ventana de encadene: esperar el siguiente tap o cortar la cadena.
 		_combo_window_open = true
-		var expiry := World.now_for(_attacker) + sequence.chain_window
+		var expiry := World.now_for(_attacker) + _tempo(sequence.chain_window)
 		while World.now_for(_attacker) < expiry and not _combo_queued:
 			await get_tree().process_frame
 			if not _weapon.is_routine_current(id):
@@ -398,7 +398,7 @@ func automatic_sequence_duration(sequence: AttackSequence, with_meter: bool) -> 
 ## runner tiene que esperar ambos y no solo la animacion. Sin esto el runner avanza al paso
 ## siguiente mientras la fase diferida sigue corriendo, y la animacion se corta.
 func _step_duration(step: AttackStep, sequence: AttackSequence, with_meter: bool) -> float:
-	var base := sequence.step_time if sequence.step_time > 0.0 else _weapon.swing_time()
+	var base := _tempo(sequence.step_time if sequence.step_time > 0.0 else _weapon.swing_time())
 	var clip_duration := base
 	if step.clip != null:
 		var bonus := step.clip.speed_bonus
@@ -412,6 +412,10 @@ func _step_duration(step: AttackStep, sequence: AttackSequence, with_meter: bool
 			MoverSettings.AnimationTiming.AFTER_MOVER:
 				return clip_duration + _estimate_mover_duration(step.movement.player_travel)
 	return clip_duration
+
+## `seconds` a la velocidad de ataque del arma (`AttackGlue.attack_speed`; 1 para el Player).
+func _tempo(seconds: float) -> float:
+	return seconds / maxf(0.05, _weapon.attack_speed())
 
 ## Estimacion de cuanto tarda un Mover en recorrer su distancia. Se usa para extender la duracion
 ## del paso cuando la animacion y el mover corren en serie (BEFORE_MOVER / AFTER_MOVER). No es
