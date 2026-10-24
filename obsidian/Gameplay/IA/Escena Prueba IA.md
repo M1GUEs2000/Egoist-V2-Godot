@@ -89,7 +89,7 @@ avanza el ciclo y muestra. *(2026-10-23)*
 | Control (solo en `Eco:`) | Que hace |
 |---|---|
 | Ciclo N | Ciclo actual (`cycle_started`). |
-| Nuevo ciclo (muere el Player) | `start_cycle()`: los muertos pierden cordura y vuelven; los que tocan, fusionados. |
+| Nuevo ciclo (muere el Player) | `start_cycle()`: los muertos pierden cordura y vuelven; los que tocan, fusionados. Los vivos recuperan el 80 % de la vida perdida (`cycle_heal_fraction`). |
 | Zona | Zona sobre la que actuan los botones de abajo. |
 | Matar uno al azar / Matar todos | `Health.kill()` a los vivos de la zona, como si los mataran (cuenta para la fusion). |
 | N1..N5, % locos, Sembrar en la zona | Siembra esa cantidad por nivel en puntos al azar de la zona; cada uno loco (cordura 0) con esa chance, si no cordura 50-100 %. Personalidad al azar. Los numeros se cambian con las flechas o la rueda (no toman foco: no se escriben, WASD sigue siendo del Player). |
