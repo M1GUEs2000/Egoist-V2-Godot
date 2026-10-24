@@ -11,3 +11,4 @@ zone_return_margin = 4.0
 pack_spacing = 2.0
 pack_catchup_distance = 6.0
 leader_watch_distance = 7.0
+cycle_heal_fraction = 0.8

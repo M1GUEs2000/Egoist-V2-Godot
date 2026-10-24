@@ -100,6 +100,7 @@ func start_cycle() -> void:
 	var revived: Array[Creature] = []
 	for creature in _creatures:
 		if not creature.dead:
+			_heal_survivor(creature)
 			continue
 		creature.deaths += 1
 		_lose_sanity(creature)
@@ -136,6 +137,18 @@ func start_cycle() -> void:
 		if creature.body == null or not is_instance_valid(creature.body):
 			spawn(creature, creature.home, _parent)
 	cycle_started.emit(cycle)
+
+## El que sobrevivio al ciclo recupera `cycle_heal_fraction` de la vida que le falta. Los que
+## reviven ya vuelven con la vida llena (cuerpo nuevo).
+func _heal_survivor(creature: Creature) -> void:
+	if not is_instance_valid(creature.body):
+		return
+	var enemy := creature.body as EnemyBase
+	if enemy == null or enemy.health == null or enemy.health.is_dead():
+		return
+	var health := enemy.health
+	health.current = minf(health.max_health,
+			health.current + (health.max_health - health.current) * tuning.cycle_heal_fraction)
 
 ## Valor de la zona: 1, 2, 4, 8, 16 por nivel, vivos y muertos (los muertos vuelven). Se conserva
 ## con la fusion, asi que fija el techo de la zona juegue como juegue el Player.

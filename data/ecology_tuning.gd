@@ -14,6 +14,10 @@ extends Resource
 ## Cuanto protege la valentia de perder cordura (ver `nerves_loss_weight`).
 @export_range(0.0, 2.0, 0.05) var courage_protection := 0.5
 
+## Fraccion de la vida que le falta que recupera cada sobreviviente al empezar un ciclo nuevo:
+## vida += (maxima - vida) * esto. 1 = vuelve lleno; 0 = no se cura. Los que reviven ya vuelven llenos.
+@export_range(0.0, 1.0, 0.05) var cycle_heal_fraction := 0.8
+
 @export_group("Hostilidad por cordura")
 ## Desde esta cordura para arriba, un nivel 1-3 es PASIVO.
 @export_range(0.0, 1.0, 0.01) var passive_sanity := 0.66

@@ -50,7 +50,9 @@ El fusionado es nivel +1 con la **vida sumada** y las mutaciones de los dos.
 Cada muerto suma una muerte y pierde `sanity_loss_per_death` (0.25) de cordura, multiplicado por
 `1 + nervios * nerves_loss_weight - valentia * courage_protection` (la valentia protege, los nervios
 aceleran). Despues se resuelven las puertas 2 y 1, y todos los muertos y fusionados reaparecen (el
-muerto en su spawn, el fusionado en el punto medio) con la hostilidad recalculada. Los vivos se quedan.
+muerto en su spawn, el fusionado en el punto medio) con la hostilidad recalculada y la vida llena.
+Los vivos se quedan donde estan y recuperan `cycle_heal_fraction` (0.8) de la vida que les falta:
+vida += (maxima − vida) × 0.8 (pedido de Tutupa, *2026-10-24*).
 
 ### Zonas, valor y techo
 
