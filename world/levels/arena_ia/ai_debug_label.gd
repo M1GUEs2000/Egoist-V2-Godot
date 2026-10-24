@@ -68,6 +68,17 @@ func _lines(state: int) -> PackedStringArray:
 	var intent := String(EnemyAIBlackboard.IntentKind.keys()[bb.navigation_intent_kind])
 	lines.append("%s · intent %s" % [sight, intent])
 
+	# Lectura del Player: campos del blackboard que pueden no existir todavia (duck typing).
+	if "player_attack_rate" in bb:
+		var read := PackedStringArray()
+		if bb.get("player_gesture_running"):
+			read.append("lo ve atacar")
+		if bb.get("player_recovering"):
+			read.append("CASTIGO")
+		read.append("%.1f atq/s" % float(bb.get("player_attack_rate")))
+		read.append("ritmo x%.2f" % float(bb.get("combat_pace_scale")))
+		lines.append(" · ".join(read))
+
 	var status := PackedStringArray()
 	if _enemy.uses_attack_director:
 		if AttackDirector.holds_token(_enemy):
