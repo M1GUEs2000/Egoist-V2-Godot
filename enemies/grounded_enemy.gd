@@ -170,10 +170,13 @@ const ALL_STATE_FLAGS := (
 @export var combo_swing_turn_speed := 20.0
 
 @export_group("Esquive reactivo", "evade_")
-## Prendido (y con EVADE en `allowed_state_flags`) esquiva SIEMPRE que lo atacas, sin dado ni
-## cooldown. Apagado no esquiva nunca, pero conserva el resto de EVADE (el reposicionamiento). Lo
-## prende y apaga el HUD de la Escena Prueba Enemigos. Ver `_on_player_attack_telegraphed`.
+## Prendido (y con EVADE en `allowed_state_flags`) esquiva los golpes que ve venir, con la chance de
+## `evade_chance`. Apagado no esquiva nunca, pero conserva el resto de EVADE (el reposicionamiento).
+## Lo prende y apaga el HUD de la Escena Prueba Enemigos. Ver `_on_attack_telegraphed`.
 @export var evade_reactive := true
+## Chance de esquivar cada golpe que ve venir (antes era siempre). El que no esquiva se lo come. La
+## locura la baja mas (`madness_evade_loss`).
+@export_range(0.0, 1.0, 0.05) var evade_chance := 0.7
 ## Segundos entre el telegraph y el inicio del esquive: retraso humano simulado. Los swings
 ## procedurales tardan en llegar, asi que la ventana es real sin tocar el feel del player.
 @export var evade_reaction_time := 0.2
@@ -655,9 +658,10 @@ func _blocking_this_frame() -> bool:
 func _madness() -> float:
 	return creature.madness() if creature != null else 0.0
 
-## Chance de esquivar un golpe que vio venir: 1 cuerdo, baja con la locura (`madness_evade_loss`).
+## Chance de esquivar un golpe que vio venir: `evade_chance` cuerdo, baja con la locura
+## (`madness_evade_loss`).
 func _evade_chance() -> float:
-	return 1.0 - _madness() * madness_evade_loss
+	return evade_chance * (1.0 - _madness() * madness_evade_loss)
 
 ## Esta atacando (cualquier gesto, del windup a la recuperacion). Lo lee el enemigo que pelea con
 ## el: el arranque es su telegraph y el final abre la ventana de castigo (ver `_read_foe`).
@@ -1195,7 +1199,7 @@ func _on_attack_telegraphed(attacker: Node3D, origin: Vector3, direction: Vector
 			and (not can_evade or randf() < _defend_chance()):
 		_begin_defend()
 		return
-	# El loco a veces ni lo intenta: se come el golpe con su armadura (`_evade_chance`).
+	# No siempre lo intenta (`_evade_chance`): el que no esquiva se come el golpe; el loco, con su armadura.
 	if can_evade and randf() < _evade_chance():
 		# El esquive saltando persigue al Player: contra un enemigo esquiva por el piso.
 		_begin_evade(origin, attacker == _player)

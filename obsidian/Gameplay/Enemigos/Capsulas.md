@@ -31,28 +31,44 @@ movimiento por `chase_speed`/`strafe_speed`/`backpedal_speed` de `GroundLocomoti
 | Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 90 % (8.1 / 8.1 / 7.2) | Agarre con hold (desde el piso o saltando), pusher, uppercut y slam |
 
 **Alcance del golpe**: la hoja (`MeleeAttack/Hand/Pivot/BladeHitbox`) mide 1.4 m de largo en el eje
-radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.7, como la esfera). En la intermedia
+radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.875 a `hand_radius` 1.0: un 25 % mas larga que la de la esfera, pedido de Tutupa *2026-10-24*). En la intermedia
 (x2, 2.8 m) y la fuerte (x3.5, 4.9 m) es una capsula de radio 0.7 acostada en ese eje, con el borde
 interior en el mismo lugar y estirada hacia afuera. Vale para todos los golpes melee de la capsula:
 combo y especiales.
 
 **La slash mide lo mismo que la hoja**: las tres tienen `slash_fits_blade` en su `MeleeAttack`, asi
-que cada slash card llega exactamente al borde exterior del hitbox (veloz ~1.5 m, intermedia ~3 m,
+que cada slash card llega exactamente al borde exterior del hitbox (veloz ~1.9 m, intermedia ~3 m,
 fuerte ~5.3 m desde el eje) sin importar la `scale` que traiga el paso en su `.tres`. Si el arco
 promete mas alcance que el golpe, uno se lo come creyendo que esquivo.
 
 Color de cuerpo para distinguirlos en greybox: veloz celeste, intermedio amarillo, fuerte rojo.
 El resto (IA veloz, esquive, percepcion, poise, vida) es el de la esfera.
 
+## Rangos de la veloz (al azar)
+
+Pedido de Tutupa *2026-10-24*: el proyectil no queda solo para cuando esta lejisimos; a media
+distancia sortea entre proyectil, dash y combo normal.
+
+| Ataque | Banda | Peso |
+|---|---|---|
+| Combo normal (base de `MeleeAttack`) | 0..2 m | 1 |
+| Combo normal con avance (`capsula_veloz_lunge_option.tres`: carga 0.2 s, lunge hasta 7.5 m en 0.2 s, frena a 1.2 m) | 2.5..8 m | 1 |
+| Dash → lanzador | 4..12 m | 1 |
+| Proyectil (`RiseShotAttack`) | 4..14 m | 1 |
+
+De 4 a 8 m sale cada uno 1/3 de las veces (el MeleeAttack pesa 2, el proyectil 1); de 8 a 12, dash
+o proyectil; de 12 a 14, solo proyectil. Cada uno igual respeta su cooldown (el proyectil, 3 s).
+
 ## Dash rapidisimo → lanzador (veloz)
 
 `capsula_veloz_dash_launcher_option.tres` tiene la banda, la carga (aro verde, 0.6 s) y el lunge del
-dash lejos de la esfera (6..12 m, 11 m en 0.12 s, frena a 1 m). Su secuencia,
+dash lejos de la esfera (4..12 m, 11 m en 0.12 s, frena a 1 m). Su secuencia,
 `capsula_veloz_dash_launcher_sequence.tres` es un gesto `auto_chain` de 4 pasos:
 
 1. **Dash** (`damage_scale` 1.5, slash card larga, stun 1.5 s). Si conecta, su perfil sube **al
    Player** 5 m en el acto (`enemy_travel` con `ON_HIT`) y el paso se corta ahi mismo
-   (`advance_on_hit`): asi el paso 2 arranca en el mismo instante y los dos suben juntos.
+   (`advance_on_hit`) y espera `hold_after` **0.2 s** antes del paso 2 (pedido de Tutupa *2026-10-24*:
+   saliendo en el mismo instante, el primer golpe casi nunca alcanzaba al Player que todavia subia).
 2. **Subida de la capsula** (`requires_previous_hit`): `player_travel` sube a la capsula 5 m desde
    el inicio del paso, y su hitbox abre recien al final (`hitbox_open` 0.85), cuando ya llego arriba.
 3. Un golpe aereo. 4. Remate (`requires_previous_hit`): `enemy_push` a **-60°**, hacia adelante y abajo (30 m/s), que clava al Player contra el piso.
@@ -121,7 +137,7 @@ daño, sin stun, 3 s de vida):
 
 | Capsula | Nodo | Banda | Carga | Tiro |
 |---|---|---|---|---|
-| Veloz | `RiseShotAttack` | 8..16 m | 0.5 s, aro celeste claro, **ya arriba** | Primero **sube 5 m** (20 m/s), carga arriba, dispara (18 m/s, homing 60°/s), queda 0.4 s quieta y cae |
+| Veloz | `RiseShotAttack` | 4..14 m | 0.5 s, aro celeste claro, **ya arriba** | Primero **sube 5 m** (20 m/s), carga arriba, dispara (18 m/s, homing 60°/s), queda 0.4 s quieta y cae |
 | Intermedia | `ProjectileAttack` | 7..15 m | 0.6 s, aro blanco | Desde el piso (14 m/s, homing 90°/s) |
 
 La subida es el grupo "Subida antes del tiro" del `RangedAttack`: `rise_height` (0 = tira desde el

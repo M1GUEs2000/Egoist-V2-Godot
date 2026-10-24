@@ -70,6 +70,11 @@ static func _default_movement() -> AttackMovementProfile:
 ## esperar el resto de un clip que ya no tiene sentido seguir viendo con los cuerpos ya movidos.
 @export var advance_on_hit := false
 
+## Segundos extra que espera al terminar este paso (o al cortarlo por `advance_on_hit`) antes del
+## siguiente. Le da tiempo al golpe siguiente a alcanzar: tras alzar con el dash, el target todavia
+## esta subiendo. 0 = el siguiente sale enseguida, como siempre. No corre tras el ultimo paso.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var hold_after := 0.0
+
 ## Multiplicador de dano de ESTE paso sobre el dano base del arma. Existe porque partir una cadena
 ## en N impactos multiplica el dano por N sin tocar un solo numero: un flurry de tres suele querer
 ## 1.0 / 0.6 / 0.6 y no 3x plano. 1.0 = el dano de lista del arma.

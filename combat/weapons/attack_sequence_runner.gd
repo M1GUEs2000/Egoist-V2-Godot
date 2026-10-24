@@ -288,6 +288,10 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 				return
 			if not last_pass:
 				chain_step += 1
+		if not finisher and step.hold_after > 0.0:
+			await _wait_sequence_step(step.hold_after, id, false)
+			if not _weapon.is_routine_current(id):
+				return
 		var step_end := World.now_for(_attacker)
 
 		if finisher:
