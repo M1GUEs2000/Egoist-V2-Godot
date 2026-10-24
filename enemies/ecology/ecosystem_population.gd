@@ -77,6 +77,8 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.ai_zone = _zone(creature.zone_id)
 		grounded.zone_margin = tuning.zone_margin
 		grounded.zone_return_margin = tuning.zone_return_margin
+		grounded.pack_spacing = tuning.pack_spacing
+		grounded.pack_catchup_distance = tuning.pack_catchup_distance
 		grounded.madness_damage_armor = tuning.madness_damage_armor
 		grounded.madness_poise_armor = tuning.madness_poise_armor
 		grounded.madness_evade_loss = tuning.madness_evade_loss
@@ -278,6 +280,8 @@ func _assign_leaders() -> void:
 		if current == null or creature.level > current.level \
 				or (creature.level == current.level and creature.dominance() > current.dominance()):
 			leaders[creature.zone_id] = creature
+	# Cada seguidor recibe su lugar en la manada en orden de llegada: estable mientras nadie muera.
+	var next_slot := {}
 	for creature in _creatures:
 		if creature.dead or not is_instance_valid(creature.body):
 			continue
@@ -289,6 +293,8 @@ func _assign_leaders() -> void:
 			grounded.ai_leader = null
 		else:
 			grounded.ai_leader = leader.body
+			grounded.pack_slot = next_slot.get(creature.zone_id, 0)
+			next_slot[creature.zone_id] = grounded.pack_slot + 1
 
 ## Saca el cuerpo de una criatura que se fusiona sin morir: no pasa por `Health.died`, asi que no
 ## cuenta como muerte.

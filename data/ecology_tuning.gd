@@ -43,6 +43,13 @@ extends Resource
 ## (no bloquea en su lugar).
 @export_range(0.0, 1.0, 0.05) var madness_evade_loss := 0.8
 
+@export_group("Manada")
+## Metros entre lugares de la manada alrededor del lider (en espiral: el anillo k queda a
+## esto * raiz(k)). Mas bajo, manada mas apretada.
+@export var pack_spacing := 2.0
+## Metros a su lugar desde los que un seguidor corre (velocidad de persecucion) en vez de pasear.
+@export var pack_catchup_distance := 6.0
+
 @export_group("Ritmo del mundo")
 ## Segundos entre chequeos de la fusion en vivo entre locos.
 @export var live_fusion_interval := 0.25

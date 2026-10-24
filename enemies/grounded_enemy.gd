@@ -38,6 +38,16 @@ const RING_ENTER_MARGIN := 0.9
 ## Histeresis del limite de aviso de la zona: al volver, camina estos metros mas adentro del limite
 ## antes de soltar la vuelta. Sin esto, perseguir a alguien de afuera lo hace temblar en la linea.
 const ZONE_RETURN_DEPTH := 1.5
+## Distancia a su lugar de la manada que ya cuenta como llegado.
+const PACK_SLOT_TOLERANCE := 0.6
+## Angulo aureo: reparte los lugares de la manada en espiral sin que dos caigan en la misma linea.
+const PACK_GOLDEN_ANGLE := 2.39996
+## Metros que tiene que moverse la ultima posicion conocida para rehacer el plan de busqueda.
+const SEARCH_REPLAN_DISTANCE := 1.5
+## Grados por segundo al girar mirando alrededor en cada punto de busqueda.
+const SEARCH_LOOK_TURN_SPEED := 160.0
+## Segundos de mas, sobre lo que tardaria caminando, para llegar a cada punto de busqueda.
+const SEARCH_LEG_SLACK := 2.0
 
 const ALL_STATE_FLAGS := (
 	(1 << AIState.IDLE)
@@ -188,6 +198,16 @@ const ALL_STATE_FLAGS := (
 ## un golpe por la espalda o el costado entra entero.
 @export_range(-1.0, 1.0, 0.05) var defend_front_dot := 0.3
 
+@export_group("Busqueda", "search_")
+## Puntos que revisa alrededor de donde lo perdio, despues de llegar ahi. 0 = solo va al ultimo
+## punto, mira y se rinde.
+@export_range(0, 8) var search_points := 3
+## Metros alrededor de la ultima posicion conocida donde caen los puntos de busqueda.
+@export var search_radius := 4.0
+## Segundos que se queda mirando alrededor en cada punto (sorteado entre min y max).
+@export_range(0.0, 5.0, 0.1, "suffix:s") var search_pause_min := 0.6
+@export_range(0.0, 5.0, 0.1, "suffix:s") var search_pause_max := 1.4
+
 @export_group("Esquive saltando", "evade_leap_")
 ## Probabilidad de que un esquive sea el SALTO (el counter, ver `_run_evade_leap`) en vez del de
 ## siempre hacia atras. 0 = nunca salta.
@@ -231,9 +251,15 @@ var ai_state := AIState.IDLE
 var ai_reason := ""
 ## Hoja del arbol de LimboAI que produjo la decision de este tick (ej. "engage_target").
 var ai_active_task := ""
-## Lider al que sigue sin target (ecosistema de niveles): patrulla alrededor suyo en vez de su
-## spawn. Lo asigna EcosystemPopulation; null = anda por su cuenta.
+## Lider al que sigue sin target (ecosistema de niveles): va en manada con el, en su lugar
+## `pack_slot` (ver `_process_pack`). Lo asigna EcosystemPopulation; null = anda por su cuenta.
 var ai_leader: Node3D
+## Lugar en la manada (0, 1, 2...), cada uno a una distancia y angulo fijos del lider.
+var pack_slot := 0
+## Metros entre lugares de la manada y distancia desde la que corre para alcanzarla. Los copia
+## EcosystemPopulation de EcologyTuning.
+var pack_spacing := 2.0
+var pack_catchup_distance := 6.0
 ## Zona de la que un nivel 1-3 no sale nunca (ver `_keep_inside_zone`). Null = sin zona.
 var ai_zone: EcosystemZone
 ## Metros que queda adentro del borde de `ai_zone` cuando lo empujan contra el.
@@ -272,6 +298,15 @@ var _player_read := PlayerRead.new()
 var _foe_read := PlayerRead.new()
 var _foe_read_target: GroundedEnemy
 var _returning_to_zone := false
+## Plan de busqueda: el ultimo punto conocido y los de alrededor, en orden. Se rehace si lo vuelve
+## a ver o si la ultima posicion conocida cambia.
+var _search_plan: Array[Vector3] = []
+var _search_origin := Vector3.INF
+var _search_index := 0
+var _search_pause_until := -1.0
+## Tope para llegar al punto actual: uno que no alcanza (detras de un muro) se saltea.
+var _search_leg_until := -1.0
+var _search_look := Vector3.FORWARD
 var _was_attacking := false
 var _reactive_opening_attack_pending := false
 var _reactive_opening_attack_target: Node3D
@@ -321,6 +356,8 @@ func _physics_process(delta: float) -> void:
 	_update_passive_memory()
 	var effective_hostility := _effective_hostility()
 	perception.tick(_acquire_target(), effective_hostility, World.now() >= _can_chase_at)
+	if perception.can_see_target:
+		_search_plan.clear()
 	_update_reactive_opening_attack(effective_hostility)
 	_player_read.tick(_player_combat, punish_window)
 	_read_foe()
@@ -928,6 +965,9 @@ func _process_no_target(delta: float, effective_hostility: int) -> void:
 		blackboard.hold()
 		execute_ai_intent(delta)
 		return
+	if is_instance_valid(ai_leader):
+		_process_pack(delta)
+		return
 	match effective_hostility:
 		Hostility.ULTRA_AGGRESSIVE:
 			_change_state(_fallback_state(AIState.ROAM), "ultra sin target a la vista: vaga cazando")
@@ -1363,12 +1403,95 @@ func _process_search(delta: float, effective_hostility: int) -> void:
 	if effective_hostility == Hostility.ULTRA_AGGRESSIVE and not _state_allowed(AIState.SEARCH):
 		_process_no_target(delta, effective_hostility)
 		return
-	_change_state(_fallback_state(AIState.SEARCH),
-			"lo perdio de vista: va a donde lo vio por ultima vez mientras le dure la memoria")
-	if ai_state == AIState.SEARCH:
-		search_last_known(delta)
-	else:
+	_change_state(_fallback_state(AIState.SEARCH), "lo perdio de vista: lo busca")
+	if ai_state != AIState.SEARCH:
 		_process_no_target(delta, effective_hostility)
+		return
+	_tick_search(delta, effective_hostility)
+
+## Busca de verdad: va a donde lo vio por ultima vez, despues revisa `search_points` puntos
+## alrededor y en cada uno se queda mirando. Al terminar el recorrido se rinde (corta la memoria) y
+## vuelve a lo suyo, sin esperar a que se le acabe.
+func _tick_search(delta: float, effective_hostility: int) -> void:
+	var origin := perception.last_known_position
+	if _search_plan.is_empty() or origin.distance_to(_search_origin) > SEARCH_REPLAN_DISTANCE:
+		_plan_search(origin)
+	if _search_index >= _search_plan.size():
+		perception.end_search()
+		_search_plan.clear()
+		_process_no_target(delta, effective_hostility)
+		return
+	var point := _search_plan[_search_index]
+	var where := "donde lo vio por ultima vez" if _search_index == 0 \
+			else "el punto %d de %d" % [_search_index, _search_plan.size() - 1]
+	var distance := _flat_distance_to(point)
+	if _search_pause_until < 0.0 and distance > GroundLocomotion.SEARCH_ARRIVE_DISTANCE + 0.1:
+		if _search_leg_until < 0.0:
+			var speed := locomotion.search_speed if locomotion != null else 2.0
+			_search_leg_until = World.now() + distance / maxf(0.1, speed) + SEARCH_LEG_SLACK
+		elif World.now() >= _search_leg_until:
+			_search_index += 1
+			_search_leg_until = -1.0
+			return
+		_explain("lo perdio de vista: va a %s" % where)
+		blackboard.search_at(point)
+		execute_ai_intent(delta)
+		return
+	_search_leg_until = -1.0
+	if _search_pause_until < 0.0:
+		_search_pause_until = World.now() + randf_range(search_pause_min,
+				maxf(search_pause_min, search_pause_max))
+		var angle := randf() * TAU
+		_search_look = Vector3(cos(angle), 0.0, sin(angle))
+	elif World.now() >= _search_pause_until:
+		_search_index += 1
+		_search_pause_until = -1.0
+	_explain("busca en %s: mira alrededor" % where)
+	blackboard.hold()
+	execute_ai_intent(delta)
+	if locomotion != null:
+		locomotion.face_target_clamped(global_position + _search_look, SEARCH_LOOK_TURN_SPEED, delta)
+
+## El recorrido: primero la ultima posicion conocida, despues puntos al azar a su alrededor. Con
+## zona, los puntos quedan adentro del limite de aviso (no busca donde no puede ir).
+func _plan_search(origin: Vector3) -> void:
+	_search_origin = origin
+	_search_index = 0
+	_search_pause_until = -1.0
+	_search_leg_until = -1.0
+	_search_plan.clear()
+	_search_plan.append(_inside_own_zone(origin))
+	for i in search_points:
+		var angle := randf() * TAU
+		var radius := randf_range(0.5, 1.0) * search_radius
+		_search_plan.append(_inside_own_zone(origin + Vector3(cos(angle), 0.0, sin(angle)) * radius))
+
+## Manada: sin target, cada seguidor va a su lugar alrededor del lider y se mueve con el. Paseando
+## si esta cerca; corriendo si quedo a mas de `pack_catchup_distance`. El lider pasea como siempre.
+func _process_pack(delta: float) -> void:
+	var slot := _pack_slot_point()
+	var distance := _flat_distance_to(slot)
+	var far := distance > pack_catchup_distance
+	_change_state(_fallback_state(AIState.ROAM), "sin target: va con su manada (%s, %.1f m de su lugar)"
+			% ["la alcanza corriendo" if far else "a su paso", distance])
+	blackboard.follow(slot,
+			EnemyAIBlackboard.SpeedProfile.CHASE if far else EnemyAIBlackboard.SpeedProfile.ROAM,
+			PACK_SLOT_TOLERANCE)
+	execute_ai_intent(delta)
+
+## Su lugar fijo en la manada: espiral aurea alrededor del lider, `pack_spacing` metros entre
+## anillos. Adentro de su zona.
+func _pack_slot_point() -> Vector3:
+	var k := pack_slot + 1
+	var angle := k * PACK_GOLDEN_ANGLE
+	var offset := Vector3(cos(angle), 0.0, sin(angle)) * pack_spacing * sqrt(float(k))
+	return _inside_own_zone(ai_leader.global_position + offset)
+
+## Lleva un punto adentro del limite de aviso de su zona, si la tiene (los 4+ no).
+func _inside_own_zone(point: Vector3) -> Vector3:
+	if ai_zone == null or creature == null or creature.level >= Creature.INSANE_LEVEL:
+		return point
+	return ai_zone.clamp_inside(point, zone_return_margin + ZONE_RETURN_DEPTH)
 
 ## La personalidad de la criatura mueve sus knobs de escena, una vez antes de entrar al arbol. Cada
 ## rasgo en 0.5 deja el knob igual; `strength` 0 los ignora. Propuesta de Claude, sin confirmar:
@@ -1412,9 +1535,6 @@ func _keep_inside_zone() -> void:
 
 func _sync_blackboard() -> void:
 	blackboard.navigation_home_position = locomotion.home_position() if locomotion != null else global_position
-	# Sin target sigue a su lider: el roam gira alrededor del lider en vez de su spawn.
-	if is_instance_valid(ai_leader):
-		blackboard.navigation_home_position = ai_leader.global_position
 	blackboard.sync_perception(perception)
 	blackboard.combat_attacking = _any_attacking()
 	blackboard.player_gesture_running = _player_read.is_gesture_running()

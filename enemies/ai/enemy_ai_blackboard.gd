@@ -2,7 +2,7 @@ class_name EnemyAIBlackboard extends RefCounted
 ## Estado compartido de IA del enemigo: percepcion escribe, decision emite intent,
 ## locomocion ejecuta.
 
-enum IntentKind { NONE, MOVE_TO, FLEE_FROM, SEARCH_AT, HOLD, FACE, STRAFE, BACKPEDAL, EVADE }
+enum IntentKind { NONE, MOVE_TO, FLEE_FROM, SEARCH_AT, HOLD, FACE, STRAFE, BACKPEDAL, EVADE, FOLLOW }
 enum SpeedProfile { CHASE, ROAM, SEARCH, FLEE }
 
 var perception_target: Node3D
@@ -73,6 +73,12 @@ func move_to(point: Vector3, profile := SpeedProfile.CHASE, stop_distance := 0.0
 
 func roam() -> void:
 	set_intent(IntentKind.MOVE_TO, navigation_home_position, SpeedProfile.ROAM)
+
+## Va a un punto que se mueve (su lugar en la manada) frenando al llegar, a la velocidad de
+## `profile`. A diferencia del roam, no sortea destinos: va exacto a `point`.
+func follow(point: Vector3, profile := SpeedProfile.ROAM, stop_distance := 0.0) -> void:
+	navigation_stop_distance = stop_distance
+	set_intent(IntentKind.FOLLOW, point, profile)
 
 func search_at(point: Vector3) -> void:
 	set_intent(IntentKind.SEARCH_AT, point, SpeedProfile.SEARCH)

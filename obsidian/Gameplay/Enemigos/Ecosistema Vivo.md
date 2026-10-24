@@ -61,8 +61,14 @@ muerto en su spawn, el fusionado en el punto medio) con la hostilidad recalculad
 ### Jerarquia
 
 Cada `leader_interval` (0.5 s) se elige lider por zona: el de mas nivel, entre iguales el de mas
-dominancia. Los demas (niveles 1-4) sin target patrullan alrededor del lider en vez de su spawn
-(`GroundedEnemy.ai_leader` → `navigation_home_position`). El nivel 5 anda solo y no lidera.
+dominancia. El nivel 5 anda solo y no lidera.
+
+**Manada** (pedido de Tutupa, *2026-10-24*): sin target, los demas (niveles 1-4) van con el lider en
+vez de vagar cada uno por su lado. Cada seguidor tiene un lugar fijo (`pack_slot`, en orden de
+llegada) en espiral alrededor del lider: el anillo k a `pack_spacing` (2 m) × raiz(k). Pasea hasta su
+lugar; si quedo a mas de `pack_catchup_distance` (6 m), corre. El lider pasea como siempre y la manada
+lo sigue. Intent `FOLLOW`, que llega frenando. Los lugares caen adentro del limite de aviso de la zona.
+Al ver un target, cada uno pelea por su cuenta.
 
 ### Locura en combate
 

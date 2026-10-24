@@ -5,6 +5,8 @@ class_name GroundLocomotion extends Node
 @export var chase_speed := 3.0
 @export var roam_speed := 1.5
 @export var roam_radius := 5.0
+## Velocidad al buscar al target perdido: mas que pasear, menos que perseguir.
+@export var search_speed := 2.2
 ## Velocidad del strafe: orbitar al target en combate o salir de la trayectoria de un golpe.
 ## Cuanto mas alta, mas se lee la orbita como intencion y menos como un paso al costado.
 @export var strafe_speed := 3.2
@@ -26,6 +28,12 @@ class_name GroundLocomotion extends Node
 ## Segundos que dura el rodeo lateral una vez disparado el stuck-check.
 @export var stuck_sidestep_time := 0.6
 
+## Distancia a la que el punto de busqueda se da por alcanzado.
+const SEARCH_ARRIVE_DISTANCE := 0.4
+## Frenado del `arrive_at`: m/s por metro que le falta, con un piso para que termine de llegar.
+const ARRIVE_GAIN := 2.0
+const ARRIVE_MIN_SPEED := 0.4
+
 var is_busy := false
 
 var _body: CharacterBody3D
@@ -44,6 +52,9 @@ var _attack_lunge_direction := Vector3.ZERO
 var _attack_lunge_speed := 0.0
 var _attack_lunge_remaining := 0.0
 var _attack_lunge_until := -999.0
+## Velocidad que pidio el ultimo `arrive_at`: frena al llegar, asi que el stuck-check la necesita
+## en vez de la del perfil (si no, el frenado se leeria como trabado).
+var _arrive_speed := 0.0
 
 func setup(body: CharacterBody3D, suspended: Callable) -> void:
 	_body = body
@@ -69,6 +80,9 @@ func execute_intent(blackboard: EnemyAIBlackboard, delta: float) -> void:
 				move_to(blackboard.navigation_intent_point, delta, blackboard.navigation_stop_distance)
 		EnemyAIBlackboard.IntentKind.SEARCH_AT:
 			search_last_known(blackboard.navigation_intent_point, delta)
+		EnemyAIBlackboard.IntentKind.FOLLOW:
+			arrive_at(blackboard.navigation_intent_point, _profile_speed(blackboard.navigation_speed_profile),
+					blackboard.navigation_stop_distance, delta)
 		EnemyAIBlackboard.IntentKind.FLEE_FROM:
 			flee_from(blackboard.navigation_intent_point, delta)
 		EnemyAIBlackboard.IntentKind.STRAFE:
@@ -121,16 +135,25 @@ func roam(delta: float, center := Vector3.INF) -> void:
 	else:
 		_stop_horizontal(delta)
 
+## Va al punto de busqueda a `search_speed`, frenando al llegar (ver `arrive_at`).
 func search_last_known(last_known: Vector3, delta: float) -> void:
-	if _body == null:
+	arrive_at(last_known, search_speed, SEARCH_ARRIVE_DISTANCE, delta)
+
+## Va a `world_pos` y frena al llegar: la velocidad baja con la distancia que le queda, asi llega
+## sin pasarse. Con `_stop_horizontal` a velocidad plena se pasaba medio metro, volvia, se volvia a
+## pasar: el rebote de la busqueda. Lo usan la busqueda y la manada.
+func arrive_at(world_pos: Vector3, speed: float, stop_distance: float, delta: float) -> void:
+	_arrive_speed = 0.0
+	if _is_suspended() or _body == null:
 		return
-	var to := last_known - _body.global_position
+	var to := world_pos - _body.global_position
 	to.y = 0.0
-	if to.length() > 0.6:
-		_apply_move(to.normalized(), chase_speed, delta)
-	else:
-		face_target(last_known)
+	var remaining := to.length() - stop_distance
+	if remaining <= 0.0 or to.length_squared() < 0.01:
 		_stop_horizontal(delta)
+		return
+	_arrive_speed = minf(speed, ARRIVE_MIN_SPEED + remaining * ARRIVE_GAIN)
+	_apply_move(to.normalized(), _arrive_speed, delta)
 
 func flee_from(world_pos: Vector3, delta: float) -> void:
 	if _is_suspended() or _body == null:
@@ -381,7 +404,18 @@ func _detour_direction(dir: Vector3) -> Vector3:
 		return dir
 	return (dir + _sidestep_dir).normalized()
 
+func _profile_speed(profile: EnemyAIBlackboard.SpeedProfile) -> float:
+	match profile:
+		EnemyAIBlackboard.SpeedProfile.ROAM:
+			return roam_speed
+		EnemyAIBlackboard.SpeedProfile.SEARCH:
+			return search_speed
+	return chase_speed
+
 func _intent_speed(blackboard: EnemyAIBlackboard) -> float:
+	if blackboard.navigation_intent_kind == EnemyAIBlackboard.IntentKind.SEARCH_AT \
+			or blackboard.navigation_intent_kind == EnemyAIBlackboard.IntentKind.FOLLOW:
+		return _arrive_speed
 	if blackboard.navigation_intent_kind == EnemyAIBlackboard.IntentKind.STRAFE:
 		return strafe_speed
 	if blackboard.navigation_intent_kind == EnemyAIBlackboard.IntentKind.BACKPEDAL:

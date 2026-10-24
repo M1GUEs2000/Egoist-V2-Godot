@@ -39,6 +39,10 @@ func is_alerted() -> bool:
 func is_searching() -> bool:
 	return not can_see_target and World.now() < _search_until
 
+## La busqueda termino antes que la memoria (recorrio sus puntos y no lo encontro).
+func end_search() -> void:
+	_search_until = World.now()
+
 func within(distance: float) -> bool:
 	if _owner == null or target == null:
 		return false
