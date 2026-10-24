@@ -35,6 +35,11 @@ var killed_by_id := 0
 ## Ids de los de nivel mas alto que lo atacaron en esta vida: a ellos si puede atacarlos (ver
 ## `can_attack`). Se vacia al volver a nacer.
 var grudges: Array[int] = []
+## Turba (decision de Tutupa 2026-10-24): id del grande de su zona contra el que va con los locos de
+## su nivel (0 = ninguno), o del que huye porque murio el mas valiente de la turba. Los pone
+## EcosystemPopulation cada `leader_interval`.
+var mob_target_id := 0
+var mob_flee_id := 0
 ## El EnemyBase que lo encarna. Tipado como Node3D a proposito: EnemyBase ya conoce a Creature, y
 ## que esta clase lo nombre de vuelta arma una referencia circular que el editor recarga mal.
 var body: Node3D
@@ -73,9 +78,14 @@ func note_attacked_by(attacker: Creature) -> void:
 ## - entre iguales solo hay pelea loco contra cuerdo (el loco caza, el cuerdo se defiende). Dos
 ##   locos iguales no se pelean: se fusionan.
 ## - Dos nivel 5 se pelean (propuesta de Claude: no hay a que fusionarse).
+## - Turba: el de la turba ataca a su grande y a nadie de su nivel; el que huye no le pega al grande.
 static func can_attack(attacker: Creature, target: Creature) -> bool:
+	if target.id == attacker.mob_flee_id:
+		return false
+	if attacker.mob_target_id != 0 and attacker.level == target.level:
+		return false
 	if attacker.level < target.level:
-		return target.id in attacker.grudges
+		return target.id == attacker.mob_target_id or target.id in attacker.grudges
 	if attacker.level > target.level:
 		return attacker.level >= INSANE_LEVEL
 	if attacker.level >= MAX_LEVEL:

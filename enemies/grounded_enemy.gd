@@ -283,6 +283,12 @@ var is_pack_leader := false
 ## Centro de la pelea de su manada (promedio de los que pelean). INF = no hay pelea.
 var watched_fight := Vector3.INF
 var leader_watch_distance := 7.0
+## Turba (ver EcosystemPopulation._assign_mobs): el grande de su zona contra el que va con los locos
+## de su nivel, o del que huye porque murio el mas valiente. Huye mientras lo tenga a menos de
+## `mob_flee_distance`. Los pone la poblacion; null = sin turba.
+var mob_target: Node3D
+var mob_flee_from: Node3D
+var mob_flee_distance := 12.0
 ## Zona de la que un nivel 1-3 no sale nunca (ver `_keep_inside_zone`). Null = sin zona.
 var ai_zone: EcosystemZone
 ## Metros que queda adentro del borde de `ai_zone` cuando lo empujan contra el.
@@ -392,6 +398,9 @@ func _physics_process(delta: float) -> void:
 	var effective_hostility := _effective_hostility()
 	_forget_dead_target()
 	perception.tick(_acquire_target(), effective_hostility, World.now() >= _can_chase_at)
+	# El que huye de la turba no sale a buscar al que acaba de perder.
+	if _fleeing_mob() and perception.is_searching():
+		perception.end_search()
 	if perception.target != null:
 		_last_target_id = perception.target.get_instance_id()
 	if perception.can_see_target:
@@ -956,8 +965,13 @@ func _any_attacking() -> bool:
 func _acquire_target() -> Node3D:
 	if not _is_active:
 		return null
+	# La turba se desarmo: no pelea con nadie mientras huye del grande (ver `_process_mob_flee`).
+	if _fleeing_mob():
+		return null
 	if _forced_target != null and is_instance_valid(_forced_target):
 		return _forced_target
+	if mob_target != null and is_instance_valid(mob_target) and not _is_dead_node(mob_target):
+		return mob_target
 	if _base_hostility == Hostility.PASSIVE:
 		return null
 	# El lider mira la pelea de los suyos en vez de buscarse una: solo pelea si lo atacan (arriba).
@@ -1039,6 +1053,9 @@ func _process_no_target(delta: float, effective_hostility: int) -> void:
 		_change_state(AIState.HIDE, "huyo y ya no tiene target: sigue escondido")
 		blackboard.hold()
 		execute_ai_intent(delta)
+		return
+	if _fleeing_mob():
+		_process_mob_flee(delta)
 		return
 	if _watching_fight():
 		_process_watch_fight(delta)
@@ -1611,6 +1628,24 @@ func is_fighting() -> bool:
 
 func _watching_fight() -> bool:
 	return is_pack_leader and watched_fight != Vector3.INF
+
+func _fleeing_mob() -> bool:
+	return mob_flee_from != null and is_instance_valid(mob_flee_from) and not _is_dead_node(mob_flee_from)
+
+## Murio el mas valiente de su turba: huye del grande hasta `mob_flee_distance` y desde ahi lo
+## vigila de cara, sin volver a meterse (un 1-3 no sale de su zona: la huida se queda adentro).
+func _process_mob_flee(delta: float) -> void:
+	var from := mob_flee_from.global_position
+	var distance := _flat_distance_to(from)
+	if distance < mob_flee_distance:
+		_change_state(_fallback_state(AIState.FLEE),
+				"murio el mas valiente de la turba: huye del grande (%.1f m)" % distance)
+		blackboard.flee_from(from)
+	else:
+		_change_state(_fallback_state(AIState.GUARD),
+				"la turba se desarmo: vigila al grande desde %.1f m" % distance)
+		blackboard.face(from)
+	execute_ai_intent(delta)
 
 ## El lider ve como se desarrolla la pelea de su manada: si esta mas cerca que
 ## `leader_watch_distance` retrocede de cara a ella; afuera se queda quieto mirandola. Su manada lo

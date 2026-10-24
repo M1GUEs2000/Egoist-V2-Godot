@@ -66,6 +66,10 @@ extends Resource
 ## Metros a los que el lider mira la pelea de su manada: no se mete, se queda a esta distancia del
 ## centro de los que pelean. Si lo atacan a el, se defiende.
 @export var leader_watch_distance := 7.0
+## Turba: si en la zona hay un grande (4+ para los nivel 1; 5 para los 2 y 3), los locos de cada
+## nivel van todos contra el. Si muere el mas valiente, los demas huyen hasta estos metros del grande
+## y desde ahi lo vigilan sin volver a meterse.
+@export var mob_flee_distance := 12.0
 
 @export_group("Ritmo del mundo")
 ## Segundos entre chequeos de la fusion en vivo entre locos.

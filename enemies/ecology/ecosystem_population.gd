@@ -26,6 +26,9 @@ var _next_id := 1
 var _parent: Node
 var _fusion_clock := 0.0
 var _leader_clock := 0.0
+## Turba por "zona|nivel": id del mas valiente y del grande del que huye (ver `_assign_mobs`).
+var _mob_anchor := {}
+var _mob_routed := {}
 
 func _ready() -> void:
 	if tuning == null:
@@ -43,6 +46,7 @@ func _physics_process(delta: float) -> void:
 	if _leader_clock <= 0.0:
 		_leader_clock = tuning.leader_interval
 		_assign_leaders()
+		_assign_mobs()
 
 ## Olvida todas las criaturas y vuelve el ciclo a 0. Los cuerpos los libera quien los sembro.
 func reset() -> void:
@@ -62,6 +66,8 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	creature.home = xform
 	creature.dead = false
 	creature.grudges.clear()
+	creature.mob_target_id = 0
+	creature.mob_flee_id = 0
 	var packed := creature.scene if creature.scene != null else default_scene
 	if packed == null:
 		push_warning("EcosystemPopulation: sin escena para la criatura %d" % creature.id)
@@ -82,6 +88,7 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.pack_spacing = tuning.pack_spacing
 		grounded.pack_catchup_distance = tuning.pack_catchup_distance
 		grounded.leader_watch_distance = tuning.leader_watch_distance
+		grounded.mob_flee_distance = tuning.mob_flee_distance
 		grounded.madness_damage_armor = tuning.madness_damage_armor
 		grounded.madness_stun_hits = tuning.madness_stun_hits
 		grounded.madness_stun_reset = tuning.madness_stun_reset
@@ -100,6 +107,8 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 ## Nuevo ciclo (muere el Player): cordura, fusiones de los muertos y reaparicion.
 func start_cycle() -> void:
 	cycle += 1
+	_mob_anchor.clear()
+	_mob_routed.clear()
 	var revived: Array[Creature] = []
 	for creature in _creatures:
 		if not creature.dead:
@@ -206,6 +215,7 @@ func _on_died(creature: Creature) -> void:
 				and not creature.is_insane():
 			creature.killed_by_id = killer.creature.id
 	creature.body = null
+	_check_mob_rout(creature)
 	creature_died.emit(creature)
 
 func _lose_sanity(creature: Creature) -> void:
@@ -236,7 +246,8 @@ func _closest_dead_partner(creature: Creature, pool: Array[Creature]) -> Creatur
 func _fuse_insane_pairs() -> void:
 	var alive := _creatures.filter(func(c: Creature) -> bool:
 		return not c.dead and c.is_insane() and c.level < Creature.MAX_LEVEL \
-				and is_instance_valid(c.body))
+				and is_instance_valid(c.body) \
+				and c.mob_target_id == 0 and c.mob_flee_id == 0)
 	for a: Creature in alive:
 		if a.dead or not is_instance_valid(a.body):
 			continue
@@ -324,7 +335,8 @@ func _assign_watched_fights(leaders: Dictionary) -> void:
 		if creature.dead or not is_instance_valid(creature.body) or leaders.get(creature.zone_id) == creature:
 			continue
 		var grounded := creature.body as GroundedEnemy
-		if grounded == null or not grounded.is_fighting():
+		# La turba pelea contra el grande, que puede ser el lider mismo: esa pelea no se mira.
+		if grounded == null or not grounded.is_fighting() or creature.mob_target_id != 0:
 			continue
 		sums[creature.zone_id] = sums.get(creature.zone_id, Vector3.ZERO) + grounded.global_position
 		counts[creature.zone_id] = counts.get(creature.zone_id, 0) + 1
@@ -332,6 +344,75 @@ func _assign_watched_fights(leaders: Dictionary) -> void:
 		var leader_body := (leaders[zone_id] as Creature).body as GroundedEnemy
 		if leader_body != null:
 			leader_body.watched_fight = sums[zone_id] / float(counts[zone_id])
+
+## Turba (decision de Tutupa 2026-10-24): si en la zona hay un grande (nivel 4+ para los nivel 1;
+## nivel 5 para los 2 y 3), los locos de cada nivel 1-3 dejan de pelearse entre ellos y van todos
+## contra el. Si muere el mas valiente de la turba (`_mob_anchor`), los demas huyen de ese grande
+## (`_mob_routed`) hasta que se vaya de la zona, muera o empiece otro ciclo.
+func _assign_mobs() -> void:
+	var bravest := {}
+	for creature in _creatures:
+		creature.mob_target_id = 0
+		creature.mob_flee_id = 0
+		if creature.dead or not is_instance_valid(creature.body) \
+				or creature.level >= Creature.INSANE_LEVEL or not creature.is_insane():
+			_apply_mob(creature, null)
+			continue
+		var big := _mob_big_for(creature)
+		var key := _mob_key(creature)
+		if big != null and _mob_routed.get(key, 0) == big.id:
+			creature.mob_flee_id = big.id
+		elif big != null:
+			creature.mob_target_id = big.id
+			var current: Creature = bravest.get(key)
+			if current == null or creature.courage > current.courage:
+				bravest[key] = creature
+		_apply_mob(creature, big)
+	_mob_anchor.clear()
+	for key in bravest:
+		_mob_anchor[key] = (bravest[key] as Creature).id
+	for key in _mob_routed.keys():
+		var big := _by_id(_mob_routed[key])
+		if big == null or big.dead or not is_instance_valid(big.body) \
+				or not _zone_has(StringName(String(key).get_slice("|", 0)), big.body.global_position):
+			_mob_routed.erase(key)
+
+## El grande mas cercano que pisa la zona de `creature` y le toca a su nivel.
+func _mob_big_for(creature: Creature) -> Creature:
+	var min_level := Creature.INSANE_LEVEL if creature.level == 1 else Creature.MAX_LEVEL
+	var best: Creature
+	var best_distance := INF
+	for other in _creatures:
+		if other.dead or other.level < min_level or not is_instance_valid(other.body):
+			continue
+		if not _zone_has(creature.zone_id, other.body.global_position):
+			continue
+		var distance := creature.body.global_position.distance_to(other.body.global_position)
+		if distance < best_distance:
+			best = other
+			best_distance = distance
+	return best
+
+func _apply_mob(creature: Creature, big: Creature) -> void:
+	var grounded := creature.body as GroundedEnemy
+	if grounded == null:
+		return
+	grounded.mob_target = big.body if big != null and creature.mob_target_id != 0 else null
+	grounded.mob_flee_from = big.body if big != null and creature.mob_flee_id != 0 else null
+
+func _mob_key(creature: Creature) -> String:
+	return "%s|%d" % [creature.zone_id, creature.level]
+
+func _zone_has(zone_id: StringName, point: Vector3) -> bool:
+	var zone := _zone(zone_id)
+	return zone != null and zone.contains(point)
+
+## Murio el mas valiente de una turba: los demas de su nivel huyen del grande.
+func _check_mob_rout(creature: Creature) -> void:
+	var key := _mob_key(creature)
+	if creature.mob_target_id != 0 and _mob_anchor.get(key, 0) == creature.id:
+		_mob_routed[key] = creature.mob_target_id
+		_assign_mobs()
 
 ## Saca el cuerpo de una criatura que se fusiona sin morir: no pasa por `Health.died`, asi que no
 ## cuenta como muerte.

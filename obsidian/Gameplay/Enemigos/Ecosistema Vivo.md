@@ -79,6 +79,19 @@ no, mira quieto (estado `GUARD`). La manada que no pelea lo sigue, asi que tambi
 lo atacan a el (`_forced_target`). Lo arma `EcosystemPopulation._assign_watched_fights` cada
 `leader_interval`.
 
+**Turba contra el grande** (pedido de Tutupa, *2026-10-24*): si en la zona de un nivel 1 hay un 4 o
+un 5, los **locos** de nivel 1 dejan de pelearse entre ellos y van todos contra el; los locos de
+nivel 2 y 3 hacen lo mismo, pero **solo contra un 5** (con un 4 siguen como siempre). Si muere el
+**mas valiente** de la turba (`courage` mas alto), los demas de ese nivel **huyen** del grande hasta
+`mob_flee_distance` (12 m) y desde ahi lo vigilan de cara, sin pelear con nadie; la huida dura
+hasta que el grande se vaya de la zona, muera o empiece otro ciclo.
+
+- `EcosystemPopulation._assign_mobs` cada `leader_interval`, por "zona|nivel". El grande cuenta si su cuerpo pisa la zona (los 4+ cruzan zonas). Pone `Creature.mob_target_id`/`mob_flee_id` y `GroundedEnemy.mob_target`/`mob_flee_from`.
+- `Creature.can_attack`: el de la turba puede pegarle a su grande y a nadie de su nivel; el que huye no le pega al grande ni aunque le guarde rencor.
+- Mientras estan en turba o huyendo, dos locos iguales no se fusionan en vivo (puerta 3): estan ocupados. *(Decision de Claude, sin confirmar.)*
+- La pelea de la turba no la "mira" el lider (`_assign_watched_fights`): el grande puede ser el lider de la zona.
+- Los cuerdos de nivel 1-3 no entran a la turba (lo pedido fue "locos"). *(Lectura de Claude, sin confirmar.)*
+
 ### Locura en combate
 
 Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)*
