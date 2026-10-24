@@ -36,6 +36,7 @@ la [[Escena Prueba IA]], escenario "Ecosistema". *(2026-10-23)*
 - **Fusion 4+4 tambien**: dos nivel 4 que se cruzan forman un 5.
 - **El cuerpo no cambia con el nivel**: el nivel se lee como un numero encima del enemigo.
 - **Loco que mata a un cuerdo de su nivel**: se fusionan cuando el loco revive (el ciclo siguiente) y sigue loco.
+- **Un nivel 4 puede matar a todos los de su zona** (*2026-10-24*): es el ecosistema. Nada de cansancio, limite de presas por ciclo ni turba extra para frenarlo.
 
 ### Las tres puertas de la fusion
 
@@ -124,8 +125,6 @@ fuerte de nivel 1.
 - Dos nivel 5 se pelean entre si.
 
 ### Pendiente
-
-- Un nivel 4 dominante mata a todos los de su zona (lo vio Tutupa). Pregunta de diseno abierta: cansancio, turba que tambien sume a los 2-3 contra el 4, limite de presas por ciclo, o dejarlo asi.
 
 - Daño sumado en la fusion (hoy solo se suma la vida).
 - Que es exactamente una mutacion (hoy la lista existe pero nadie la llena).
