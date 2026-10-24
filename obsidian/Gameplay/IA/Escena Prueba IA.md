@@ -65,7 +65,8 @@ del Player.
 4. Lectura del Player (blackboard): `lo ve atacar` (`player_gesture_running`), `CASTIGO` si la
    ventana de recuperacion del Player esta abierta (`player_recovering`), ataques por segundo que
    le vio (`player_attack_rate`) y su ritmo (`combat_pace_scale`: < 1 toma la iniciativa, > 1
-   paciente). Sin esos campos, la linea no aparece.
+   paciente) y cuanto le falta para poder atacar (`combat_next_attack_in`: `ataca en N s` o
+   `listo`). Sin esos campos, la linea no aparece.
 5. Token del director (`token` / `espera turno`), stun y vida.
 6. El porque de la decision (`ai_reason`).
 

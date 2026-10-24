@@ -77,6 +77,9 @@ func _lines(state: int) -> PackedStringArray:
 			read.append("CASTIGO")
 		read.append("%.1f atq/s" % float(bb.get("player_attack_rate")))
 		read.append("ritmo x%.2f" % float(bb.get("combat_pace_scale")))
+		if "combat_next_attack_in" in bb:
+			var next_in := float(bb.get("combat_next_attack_in"))
+			read.append("listo" if next_in <= 0.0 else "ataca en %.1f s" % next_in)
 		lines.append(" · ".join(read))
 
 	var status := PackedStringArray()
