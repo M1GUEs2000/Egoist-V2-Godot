@@ -22,6 +22,9 @@ const HIT_DITHER_SHADER: Shader = preload("res://visual/hit_flash_dither.gdshade
 static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 	if attacker == null or target == null or attacker == target:
 		return false
+	# Entre criaturas del ecosistema mandan el nivel y la cordura, no la tabla de alianzas.
+	if attacker.creature != null and target.creature != null:
+		return Creature.can_attack(attacker.creature, target.creature)
 	match attacker.hostility:
 		Hostility.PASSIVE, Hostility.REACTIVE:
 			return target.hostility in [Hostility.AGGRESSIVE, Hostility.ULTRA_AGGRESSIVE]
@@ -248,6 +251,9 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 
 var air_state := AirState.GROUNDED
 var combat_state := CombatState.NORMAL
+## Ficha del ecosistema de niveles (nivel, cordura, personalidad). Null = enemigo de siempre: pelea
+## por la tabla de hostilidad. La pone EcosystemPopulation.spawn antes de entrar al arbol.
+var creature: Creature
 var poise := Poise.new()
 
 var _armor_hits_taken := 0

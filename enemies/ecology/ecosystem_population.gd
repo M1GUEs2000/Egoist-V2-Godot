@@ -1,0 +1,294 @@
+class_name EcosystemPopulation
+extends Node
+## Las reglas del ecosistema de niveles: lleva la ficha (`Creature`) de cada individuo y decide que
+## pasa cuando muere el Player (un CICLO): los muertos pierden cordura y vuelven, y los que tocan se
+## fusionan en uno del nivel siguiente. Tambien fusiona en vivo a dos locos iguales que se cruzan
+## y elige quien lidera a quien. Uno por escena; la escena le siembra las criaturas con `spawn`.
+##
+## Las tres puertas de la fusion (dos iguales en uno de nivel +1):
+## 1. Murieron cerca (`fusion_radius` entre sus puntos de muerte): vuelven fusionados el proximo ciclo.
+## 2. Un loco mato a un cuerdo de su nivel: el proximo ciclo, si el loco sigue loco, se fusionan.
+## 3. Dos totalmente locos del mismo nivel se cruzan vivos: se fusionan ahi mismo, sin morir.
+
+signal cycle_started(cycle: int)
+signal creature_died(creature: Creature)
+signal creatures_fused(a: Creature, b: Creature, result: Creature)
+signal sanity_changed(creature: Creature, old_sanity: float)
+
+@export var tuning: EcologyTuning
+## Cuerpo de las criaturas sin `scene` propia. El nivel no cambia el cuerpo: se lee en la etiqueta.
+@export var default_scene: PackedScene
+
+var cycle := 0
+
+var _creatures: Array[Creature] = []
+var _next_id := 1
+var _parent: Node
+var _fusion_clock := 0.0
+var _leader_clock := 0.0
+
+func _ready() -> void:
+	if tuning == null:
+		tuning = EcologyTuning.new()
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player != null and player.health != null:
+		player.health.died.connect(start_cycle)
+
+func _physics_process(delta: float) -> void:
+	_fusion_clock -= delta
+	if _fusion_clock <= 0.0:
+		_fusion_clock = tuning.live_fusion_interval
+		_fuse_insane_pairs()
+	_leader_clock -= delta
+	if _leader_clock <= 0.0:
+		_leader_clock = tuning.leader_interval
+		_assign_leaders()
+
+## Olvida todas las criaturas y vuelve el ciclo a 0. Los cuerpos los libera quien los sembro.
+func reset() -> void:
+	_creatures.clear()
+	_next_id = 1
+	cycle = 0
+
+## Instancia el cuerpo de `creature` en `xform` (global) bajo `parent`. Si es nueva le da id y la
+## anota; `xform` queda como su punto de reaparicion.
+func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
+	if creature.id == 0:
+		creature.id = _next_id
+		_next_id += 1
+	if not creature in _creatures:
+		_creatures.append(creature)
+	_parent = parent
+	creature.home = xform
+	creature.dead = false
+	var packed := creature.scene if creature.scene != null else default_scene
+	if packed == null:
+		push_warning("EcosystemPopulation: sin escena para la criatura %d" % creature.id)
+		return null
+	var enemy := packed.instantiate() as EnemyBase
+	if enemy == null:
+		return null
+	# Antes de entrar al arbol: GroundedEnemy toma `hostility` como base en su _ready.
+	enemy.creature = creature
+	enemy.hostility = creature.hostility(tuning)
+	var grounded := enemy as GroundedEnemy
+	if grounded != null:
+		grounded.apply_personality(creature, tuning.personality_strength)
+		grounded.ai_zone = _zone(creature.zone_id)
+		grounded.zone_margin = tuning.zone_margin
+	parent.add_child(enemy)
+	enemy.global_transform = xform
+	if enemy.health != null:
+		if creature.max_health > 0.0:
+			enemy.health.set_max(creature.max_health)
+		else:
+			creature.max_health = enemy.health.max_health
+		enemy.health.died.connect(_on_died.bind(creature))
+	creature.body = enemy
+	return enemy
+
+## Nuevo ciclo (muere el Player): cordura, fusiones de los muertos y reaparicion.
+func start_cycle() -> void:
+	cycle += 1
+	var revived: Array[Creature] = []
+	for creature in _creatures:
+		if not creature.dead:
+			continue
+		creature.deaths += 1
+		_lose_sanity(creature)
+		revived.append(creature)
+	# Los fusionados van aparte: no vuelven a entrar al sorteo de parejas en el mismo ciclo.
+	var fused: Array[Creature] = []
+	# Puerta 2: el loco que mato a un cuerdo de su nivel, si sigue loco (vivo o muerto).
+	for victim in revived.duplicate():
+		if victim.killed_by_id == 0:
+			continue
+		var killer := _by_id(victim.killed_by_id)
+		victim.killed_by_id = 0
+		if killer == null or not killer.is_insane() or killer.level != victim.level \
+				or not victim in revived:
+			continue
+		revived.erase(killer)
+		revived.erase(victim)
+		_free_body(killer)
+		fused.append(_fuse(killer, victim, killer.home))
+	# Puerta 1: dos muertos del mismo nivel cerca.
+	var i := 0
+	while i < revived.size():
+		var a := revived[i]
+		var partner := _closest_dead_partner(a, revived)
+		if partner == null:
+			i += 1
+			continue
+		revived.erase(a)
+		revived.erase(partner)
+		var midpoint := Transform3D(a.home.basis, (a.death_position + partner.death_position) * 0.5)
+		fused.append(_fuse(a, partner, midpoint))
+	revived.append_array(fused)
+	for creature in revived:
+		if creature.body == null or not is_instance_valid(creature.body):
+			spawn(creature, creature.home, _parent)
+	cycle_started.emit(cycle)
+
+## Valor de la zona: 1, 2, 4, 8, 16 por nivel, vivos y muertos (los muertos vuelven). Se conserva
+## con la fusion, asi que fija el techo de la zona juegue como juegue el Player.
+func zone_value(zone_id: StringName) -> int:
+	var total := 0
+	for creature in creatures_in(zone_id):
+		total += creature.value()
+	return total
+
+## Nivel mas alto que se puede llegar a formar en la zona: el N con 2^(N-1) <= valor.
+func zone_ceiling(zone_id: StringName) -> int:
+	var value := zone_value(zone_id)
+	var level := 0
+	while level < Creature.MAX_LEVEL and (1 << level) <= value:
+		level += 1
+	return level
+
+func creatures_in(zone_id: StringName) -> Array[Creature]:
+	var result: Array[Creature] = []
+	for creature in _creatures:
+		if creature.zone_id == zone_id:
+			result.append(creature)
+	return result
+
+func all_creatures() -> Array[Creature]:
+	return _creatures.duplicate()
+
+func _on_died(creature: Creature) -> void:
+	creature.dead = true
+	var body := creature.body
+	if is_instance_valid(body):
+		creature.death_position = body.global_position
+		var grounded := body as GroundedEnemy
+		var killer: EnemyBase = grounded.last_attacker \
+				if grounded != null and is_instance_valid(grounded.last_attacker) else null
+		if killer != null and killer.creature != null \
+				and killer.creature.level == creature.level and killer.creature.is_insane() \
+				and not creature.is_insane():
+			creature.killed_by_id = killer.creature.id
+	creature.body = null
+	creature_died.emit(creature)
+
+func _lose_sanity(creature: Creature) -> void:
+	if creature.level >= Creature.INSANE_LEVEL or creature.sanity <= 0.0:
+		return
+	var scale := 1.0 + creature.nerves() * tuning.nerves_loss_weight \
+			- creature.courage * tuning.courage_protection
+	var old := creature.sanity
+	creature.sanity = maxf(0.0, creature.sanity - tuning.sanity_loss_per_death * maxf(0.0, scale))
+	if creature.sanity != old:
+		sanity_changed.emit(creature, old)
+
+func _closest_dead_partner(creature: Creature, pool: Array[Creature]) -> Creature:
+	if creature.level >= Creature.MAX_LEVEL:
+		return null
+	var best: Creature
+	var best_distance := tuning.fusion_radius
+	for other in pool:
+		if other == creature or other.level != creature.level:
+			continue
+		var distance := creature.death_position.distance_to(other.death_position)
+		if distance <= best_distance:
+			best = other
+			best_distance = distance
+	return best
+
+## Puerta 3: dos totalmente locos del mismo nivel, vivos y cerca, se fusionan sin morir.
+func _fuse_insane_pairs() -> void:
+	var alive := _creatures.filter(func(c: Creature) -> bool:
+		return not c.dead and c.is_insane() and c.level < Creature.MAX_LEVEL \
+				and is_instance_valid(c.body))
+	for a: Creature in alive:
+		if a.dead or not is_instance_valid(a.body):
+			continue
+		for b: Creature in alive:
+			if b == a or b.dead or b.level != a.level or not is_instance_valid(b.body):
+				continue
+			var from := a.body.global_position
+			var to := b.body.global_position
+			if from.distance_to(to) > tuning.fusion_radius:
+				continue
+			var where := Transform3D(a.body.global_basis, (from + to) * 0.5)
+			_free_body(a)
+			_free_body(b)
+			var result := _fuse(a, b, where)
+			spawn(result, where, _parent)
+			break
+
+## Uno de nivel +1 con la vida sumada, las mutaciones de los dos y la personalidad promediada mas
+## una mutacion de un rasgo. La cordura del fusionado es la peor de los padres (propuesta de Claude,
+## sin confirmar); del 4 para arriba es 0. Los padres salen de la poblacion.
+func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:
+	var result := Creature.new()
+	result.level = mini(a.level + 1, Creature.MAX_LEVEL)
+	result.sanity = 0.0 if result.level >= Creature.INSANE_LEVEL else minf(a.sanity, b.sanity)
+	result.sympathy = (a.sympathy + b.sympathy) * 0.5
+	result.energy = (a.energy + b.energy) * 0.5
+	result.courage = (a.courage + b.courage) * 0.5
+	var shift := randf_range(-tuning.fusion_trait_mutation, tuning.fusion_trait_mutation)
+	match randi() % 3:
+		0: result.sympathy = clampf(result.sympathy + shift, 0.0, 1.0)
+		1: result.energy = clampf(result.energy + shift, 0.0, 1.0)
+		_: result.courage = clampf(result.courage + shift, 0.0, 1.0)
+	result.zone_id = a.zone_id
+	result.scene = a.scene
+	result.max_health = a.max_health + b.max_health
+	for mutation in a.mutations + b.mutations:
+		if not mutation in result.mutations:
+			result.mutations.append(mutation)
+	result.home = where
+	result.dead = true
+	result.id = _next_id
+	_next_id += 1
+	_creatures.erase(a)
+	_creatures.erase(b)
+	_creatures.append(result)
+	creatures_fused.emit(a, b, result)
+	return result
+
+## Lidera el de mas nivel; entre iguales, el de mas dominancia. Los de nivel 1-4 siguen al lider de
+## su zona; el 5 anda solo y no lidera a nadie.
+func _assign_leaders() -> void:
+	var leaders := {}
+	for creature in _creatures:
+		if creature.dead or not is_instance_valid(creature.body) \
+				or creature.level >= Creature.MAX_LEVEL:
+			continue
+		var current: Creature = leaders.get(creature.zone_id)
+		if current == null or creature.level > current.level \
+				or (creature.level == current.level and creature.dominance() > current.dominance()):
+			leaders[creature.zone_id] = creature
+	for creature in _creatures:
+		if creature.dead or not is_instance_valid(creature.body):
+			continue
+		var grounded := creature.body as GroundedEnemy
+		if grounded == null:
+			continue
+		var leader: Creature = leaders.get(creature.zone_id)
+		if leader == null or leader == creature or creature.level >= Creature.MAX_LEVEL:
+			grounded.ai_leader = null
+		else:
+			grounded.ai_leader = leader.body
+
+## Saca el cuerpo de una criatura que se fusiona sin morir: no pasa por `Health.died`, asi que no
+## cuenta como muerte.
+func _free_body(creature: Creature) -> void:
+	if is_instance_valid(creature.body):
+		creature.body.queue_free()
+	creature.body = null
+	creature.dead = true
+
+func _by_id(id: int) -> Creature:
+	for creature in _creatures:
+		if creature.id == id:
+			return creature
+	return null
+
+func _zone(zone_id: StringName) -> EcosystemZone:
+	for node in get_tree().get_nodes_in_group("ecosystem_zone"):
+		var zone := node as EcosystemZone
+		if zone != null and zone.zone_id == zone_id:
+			return zone
+	return null

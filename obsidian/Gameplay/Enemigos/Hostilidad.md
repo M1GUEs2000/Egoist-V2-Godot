@@ -47,6 +47,9 @@ La hostilidad es una identidad estable para el dano; la alerta temporal de un pa
 | Agresivo | Si | Si | No | Si |
 | Ultra agresivo | Si | Si | Si | Si |
 
+> [!note] Criaturas del ecosistema
+> Entre dos enemigos con ficha (`EnemyBase.creature`) esta tabla no se usa: manda el nivel y la cordura (`Creature.can_attack`), y la hostilidad sale de la ficha. Ver [[Ecosistema Vivo]]. *(2026-10-23)*
+
 - Los agresivos son quienes inician los conflictos normales contra pasivos y reactivos.
 - Al recibir dano permitido, pasivos, reactivos y agresivos fijan temporalmente al atacante como objetivo y pueden responder.
 - El ultra agresivo no tiene aliados: puede iniciar contra cualquier objetivo valido.

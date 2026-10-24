@@ -1,0 +1,41 @@
+class_name EcologyTuning
+extends Resource
+## Los numeros del ecosistema de niveles: cuanta cordura cuesta morir, de donde sale la hostilidad,
+## que tan cerca hay que estar para fusionarse y cuanto pesa la personalidad sobre la IA. Lo consume
+## EcosystemPopulation (ver obsidian/Gameplay/Enemigos/Ecosistema Vivo).
+
+@export_group("Cordura por muerte")
+## Cordura que pierde un individuo de nivel 1-3 cada vez que muere y vuelve (0-1). Del 4 para
+## arriba no hay cordura que perder: ya estan locos.
+@export_range(0.0, 1.0, 0.01) var sanity_loss_per_death := 0.25
+## Cuanto acelera la perdida un individuo nervioso: la perdida se multiplica por
+## 1 + nervios * esto - valentia * `courage_protection`.
+@export_range(0.0, 2.0, 0.05) var nerves_loss_weight := 0.5
+## Cuanto protege la valentia de perder cordura (ver `nerves_loss_weight`).
+@export_range(0.0, 2.0, 0.05) var courage_protection := 0.5
+
+@export_group("Hostilidad por cordura")
+## Desde esta cordura para arriba, un nivel 1-3 es PASIVO.
+@export_range(0.0, 1.0, 0.01) var passive_sanity := 0.66
+## Desde esta cordura (y debajo de `passive_sanity`) es REACTIVO. Debajo, AGRESIVO; en 0, ULTRA.
+@export_range(0.0, 1.0, 0.01) var reactive_sanity := 0.33
+
+@export_group("Fusion")
+## Metros entre dos del mismo nivel para fusionarse: entre sus puntos de muerte (al empezar el
+## ciclo) o entre los dos cuerpos si estan totalmente locos (en vivo).
+@export var fusion_radius := 4.0
+## Cuanto se corre al azar UNO de los tres rasgos de personalidad del fusionado (la mutacion).
+@export_range(0.0, 1.0, 0.05) var fusion_trait_mutation := 0.15
+
+@export_group("Personalidad")
+## Cuanto mueve la personalidad los knobs del enemigo (huida, guardia, reflejos, pausa entre
+## combos). 0 = todos iguales a su escena; 1 = el rango completo.
+@export_range(0.0, 1.0, 0.05) var personality_strength := 1.0
+
+@export_group("Ritmo del mundo")
+## Segundos entre chequeos de la fusion en vivo entre locos.
+@export var live_fusion_interval := 0.25
+## Segundos entre recalculos de quien lidera a quien.
+@export var leader_interval := 0.5
+## Metros que un nivel 1-3 queda adentro del borde de su zona cuando lo empujan contra el.
+@export var zone_margin := 0.5

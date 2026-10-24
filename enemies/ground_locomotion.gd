@@ -64,7 +64,7 @@ func execute_intent(blackboard: EnemyAIBlackboard, delta: float) -> void:
 	match blackboard.navigation_intent_kind:
 		EnemyAIBlackboard.IntentKind.MOVE_TO:
 			if blackboard.navigation_speed_profile == EnemyAIBlackboard.SpeedProfile.ROAM:
-				roam(delta)
+				roam(delta, blackboard.navigation_intent_point)
 			else:
 				move_to(blackboard.navigation_intent_point, delta, blackboard.navigation_stop_distance)
 		EnemyAIBlackboard.IntentKind.SEARCH_AT:
@@ -102,14 +102,17 @@ func move_to(world_pos: Vector3, delta: float, stop_distance := 0.0) -> void:
 		return
 	_apply_move(to.normalized(), chase_speed, delta)
 
-func roam(delta: float) -> void:
+## Patrulla alrededor de `center` (el intent de roam: su spawn, o su lider en el ecosistema).
+func roam(delta: float, center := Vector3.INF) -> void:
 	if _is_suspended() or _body == null:
 		return
+	if center == Vector3.INF:
+		center = _spawn_position
 	_roam_timer -= delta
 	if _roam_timer <= 0.0 or _body.global_position.distance_to(_roam_target) < 0.5:
 		var angle := randf() * TAU
 		var radius := randf() * roam_radius
-		_roam_target = _spawn_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		_roam_target = center + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		_roam_timer = randf_range(2.0, 5.0)
 	var to := _roam_target - _body.global_position
 	to.y = 0.0

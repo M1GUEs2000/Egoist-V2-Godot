@@ -4,31 +4,88 @@ tags:
   - egoist
   - enemigo
   - ia
-status: planned
+  - sistema
+status: active
 system_status: E2
 hito: H2
 ---
 
 # Ecosistema Vivo
 
-Inspiracion: enemigos con agenda propia, no solo oleadas para el jugador.
+Inspiracion: enemigos con agenda propia, no solo oleadas para el jugador. El jugador es una criatura
+mas ([[ideas]] > "Fusion por niveles, cordura por muerte y jerarquia").
 
-## Ya existe como base
+## Ecosistema de niveles (implementado, E2)
+
+Codigo en `enemies/ecology/`, tuning en `data/ecology_tuning.tres` (`EcologyTuning`). Se prueba en
+la [[Escena Prueba IA]], escenario "Ecosistema". *(2026-10-23)*
+
+| Pieza | Que es |
+|---|---|
+| `Creature` (Resource) | La ficha que **sobrevive a la muerte**: nivel 1-5, cordura 0-1, simpatia/energia/valentia, muertes, vida propia, mutaciones, zona, punto de reaparicion. El cuerpo se libera al morir; la ficha no. |
+| `EcosystemZone` (Area3D) | Zona aislada: el BoxShape3D hijo es su limite. |
+| `EcosystemPopulation` (Node, uno por escena) | Las reglas: ciclo, cordura, fusion, jerarquia, valor y techo de zona. |
+| `EnemyBase.creature` | La ficha del cuerpo. Null = enemigo de siempre (tabla de [[Hostilidad]]). |
+
+### Decisiones de Tutupa (2026-10-23)
+
+- **Un ciclo es una muerte del Player** (`Player.health.died` → `start_cycle`).
+- **Cordura solo en niveles 1-3**: cada muerte del individuo le cuesta cordura y lo vuelve mas hostil. Del **4 para arriba no hay cordura**: estan todos locos. La cordura inicial tambien se pone a mano.
+- **Hostilidad hacia el Player** (`Creature.hostility`): nivel 1-3 por cordura (alta `PASSIVE`, media `REACTIVE`, baja `AGGRESSIVE`, 0 `ULTRA`); nivel 4 `AGGRESSIVE` (manada); nivel 5 `ULTRA` (solitario).
+- **Quien ataca a quien** (`Creature.can_attack`, manda sobre la tabla de alianzas entre criaturas): nadie ataca a uno de nivel mas alto; del 4 para arriba atacan todo lo de abajo; del 1 al 3 solo a su nivel; entre iguales solo loco contra cuerdo (el loco caza, el cuerdo se defiende).
+- **Fusion 4+4 tambien**: dos nivel 4 que se cruzan forman un 5.
+- **El cuerpo no cambia con el nivel**: el nivel se lee como un numero encima del enemigo.
+- **Loco que mata a un cuerdo de su nivel**: se fusionan cuando el loco revive (el ciclo siguiente) y sigue loco.
+
+### Las tres puertas de la fusion
+
+1. Dos del mismo nivel murieron a menos de `fusion_radius` (4 m): vuelven fusionados el ciclo siguiente, en el punto medio.
+2. Un loco mato a un cuerdo de su nivel: el ciclo siguiente se fusionan si el loco sigue loco.
+3. Dos totalmente locos del mismo nivel (1-4) se cruzan vivos: se fusionan ahi mismo, sin morir.
+
+El fusionado es nivel +1 con la **vida sumada** y las mutaciones de los dos.
+
+### Ciclo (`start_cycle`)
+
+Cada muerto suma una muerte y pierde `sanity_loss_per_death` (0.25) de cordura, multiplicado por
+`1 + nervios * nerves_loss_weight - valentia * courage_protection` (la valentia protege, los nervios
+aceleran). Despues se resuelven las puertas 2 y 1, y todos los muertos y fusionados reaparecen (el
+muerto en su spawn, el fusionado en el punto medio) con la hostilidad recalculada. Los vivos se quedan.
+
+### Zonas, valor y techo
+
+- Un nivel 1-3 **no sale nunca** de su zona: si la locomocion lo saca, `GroundedEnemy._keep_inside_zone` lo devuelve al borde (`zone_margin`). Los de 4+ cruzan.
+- Valor de la zona: 1, 2, 4, 8, 16 por nivel, vivos y muertos (`zone_value`). Se conserva con la fusion, asi que fija el techo (`zone_ceiling`: el N con 2^(N-1) <= valor).
+
+### Jerarquia
+
+Cada `leader_interval` (0.5 s) se elige lider por zona: el de mas nivel, entre iguales el de mas
+dominancia. Los demas (niveles 1-4) sin target patrullan alrededor del lider en vez de su spawn
+(`GroundedEnemy.ai_leader` → `navigation_home_position`). El nivel 5 anda solo y no lidera.
+
+### Propuestas de Claude, sin confirmar
+
+- Derivados de la personalidad: nervios = energia × (1 − valentia); agresion = energia × (1 − simpatia); dominancia = (valentia + energia) / 2 × (1 − simpatia / 2).
+- La personalidad mueve los knobs del cuerpo (`apply_personality`, `personality_strength`): valentia → menos huida y mas guardia; nervios → reacciona antes; agresion → menos pausa entre combos. Un rasgo en 0.5 deja el knob como en la escena.
+- Fusionado: cordura = la peor de los padres; personalidad = promedio con una mutacion de un rasgo (`fusion_trait_mutation`).
+- Dos nivel 5 se pelean entre si.
+
+### Pendiente
+
+- Daño sumado en la fusion (hoy solo se suma la vida).
+- Que es exactamente una mutacion (hoy la lista existe pero nadie la llena).
+- Unir con `EcosystemWorld`/`SimulatedEnemy` (la simulacion lejos del jugador, en `world/ecosystem/`) cuando haya que llevarlo a un nivel real.
+
+## Ya existia como base
 
 - `ULTRA_AGGRESSIVE` puede targetear jugador o enemigo, con prefab propio (`ultra_aggressive_enemy.tscn`).
 - Enemigos pueden danarse entre si sin regalar meter al jugador.
 - Matarse entre ellos puede disparar efectos de muerte, incluido world switch.
 - **Histeresis de target**: resuelta con score de utility (proximidad + compromiso). Ver [[Ultra Agresivo]]. *(2026-07-13)*
 
-## Pendiente
-
-- Huir como opcion valida.
-- Escala de madness.
-- Enemigos fuertes que den recompensa por evitarlos o manipularlos.
-
 ## Relacionado
 
 - [[Hostilidad]]
 - [[Mascaras y Cordura]]
 - [[IA]]
-
+- [[Escena Prueba IA]]

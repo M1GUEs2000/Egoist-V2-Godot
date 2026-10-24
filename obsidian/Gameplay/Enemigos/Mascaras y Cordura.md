@@ -26,6 +26,10 @@ Los enemigos son portadores de mascaras rotas. La mascara define su relacion con
 - Not so sane suele mapear a `REACTIVE` o `AGGRESSIVE`.
 - Insane suele mapear a `ULTRA_AGGRESSIVE`.
 
+## Cordura por muerte (implementado, E2)
+
+La cordura dinamica ya existe en el ecosistema de niveles: solo en niveles 1-3, baja con cada muerte del individuo y de ahi sale su hostilidad; del 4 para arriba estan locos. Ver [[Ecosistema Vivo#Ecosistema de niveles (implementado, E2)]]. *(2026-10-23)*
+
 ## Futuro
 
 En H2 puede convertirse en sistema dinamico de locura/mascaras:

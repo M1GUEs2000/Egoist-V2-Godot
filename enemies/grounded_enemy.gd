@@ -228,6 +228,15 @@ var ai_state := AIState.IDLE
 var ai_reason := ""
 ## Hoja del arbol de LimboAI que produjo la decision de este tick (ej. "engage_target").
 var ai_active_task := ""
+## Lider al que sigue sin target (ecosistema de niveles): patrulla alrededor suyo en vez de su
+## spawn. Lo asigna EcosystemPopulation; null = anda por su cuenta.
+var ai_leader: Node3D
+## Zona de la que un nivel 1-3 no sale nunca (ver `_keep_inside_zone`). Null = sin zona.
+var ai_zone: EcosystemZone
+## Metros que queda adentro del borde de `ai_zone` cuando lo empujan contra el.
+var zone_margin := 0.5
+## Ultimo enemigo que le pego. Lo lee EcosystemPopulation al morir (el loco que mato al cuerdo).
+var last_attacker: EnemyBase
 var blackboard := EnemyAIBlackboard.new()
 
 var _player: Player
@@ -301,6 +310,7 @@ func _physics_process(delta: float) -> void:
 	_sync_blackboard()
 	_update_attack_cadence()
 	_tick_limbo(delta)
+	_keep_inside_zone()
 
 ## Reactivos anuncian solo su primer ataque por encuentro. Al perder el target, el siguiente
 ## encuentro vuelve a tener el mismo anticipo; los ataques posteriores usan la cadencia normal.
@@ -530,6 +540,8 @@ func _defend_window_active() -> bool:
 ## Bloqueo real: con la guardia arriba, el golpe de frente come menos dano (`incoming_damage_multiplier`)
 ## y menos poise (`try_apply_stun`). Aca, que corre antes que los dos, se decide si vino de frente.
 func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
+	if from is EnemyBase:
+		last_attacker = from as EnemyBase
 	var blocked := is_defending() and _comes_from_front(from, hit_direction)
 	_blocked_hit_frame = Engine.get_physics_frames() if blocked else -1
 	super.on_hurtbox_hit(from, damage, hit_direction, stun)
@@ -559,9 +571,9 @@ func _comes_from_front(from: Node, hit_direction: Vector3) -> bool:
 	to_attacker.y = 0.0
 	if to_attacker.length_squared() < 0.0001:
 		return true
-	var forward := -global_basis.z
-	forward.y = 0.0
-	return forward.normalized().dot(to_attacker.normalized()) >= defend_front_dot
+	var facing := -global_basis.z
+	facing.y = 0.0
+	return facing.normalized().dot(to_attacker.normalized()) >= defend_front_dot
 
 func limbo_chase_target(delta: float) -> bool:
 	var target := blackboard.perception_target
@@ -1277,8 +1289,39 @@ func _process_search(delta: float, effective_hostility: int) -> void:
 	else:
 		_process_no_target(delta, effective_hostility)
 
+## La personalidad de la criatura mueve sus knobs de escena, una vez antes de entrar al arbol. Cada
+## rasgo en 0.5 deja el knob igual; `strength` 0 los ignora. Propuesta de Claude, sin confirmar:
+## - valentia: menos huida y mas guardia;
+## - nervios: reacciona antes al telegraph;
+## - agresion: menos pausa entre combos.
+func apply_personality(c: Creature, strength: float) -> void:
+	var flee := lerpf(1.0, 2.0 * (1.0 - c.courage), strength)
+	passive_flee_chance = clampf(passive_flee_chance * flee, 0.0, 1.0)
+	reactive_flee_chance = clampf(reactive_flee_chance * flee, 0.0, 1.0)
+	aggressive_flee_chance = clampf(aggressive_flee_chance * flee, 0.0, 1.0)
+	defend_spam_chance = clampf(defend_spam_chance * lerpf(1.0, 2.0 * c.courage, strength), 0.0, 1.0)
+	evade_reaction_time *= lerpf(1.0, 1.5 - c.nerves(), strength)
+	var pause := lerpf(1.0, 1.5 - c.aggression(), strength)
+	attack_pause_min *= pause
+	attack_pause_max *= pause
+
+## Un nivel 1-3 nunca sale de su zona: si la locomocion lo saco (persiguiendo, empujado), vuelve al
+## borde y pierde la velocidad. Es la promesa que sostiene el techo calculable de cada zona. Del 4
+## para arriba cruzan.
+func _keep_inside_zone() -> void:
+	if ai_zone == null or creature == null or creature.level >= Creature.INSANE_LEVEL:
+		return
+	if ai_zone.contains(global_position):
+		return
+	global_position = ai_zone.clamp_inside(global_position, zone_margin)
+	velocity.x = 0.0
+	velocity.z = 0.0
+
 func _sync_blackboard() -> void:
 	blackboard.navigation_home_position = locomotion.home_position() if locomotion != null else global_position
+	# Sin target sigue a su lider: el roam gira alrededor del lider en vez de su spawn.
+	if is_instance_valid(ai_leader):
+		blackboard.navigation_home_position = ai_leader.global_position
 	blackboard.sync_perception(perception)
 	blackboard.combat_attacking = _any_attacking()
 	blackboard.player_gesture_running = _player_read.is_gesture_running()
