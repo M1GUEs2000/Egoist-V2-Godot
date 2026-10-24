@@ -88,6 +88,8 @@ func _lines(state: int) -> PackedStringArray:
 			status.append("token")
 		elif AttackDirector.is_waiting(_enemy):
 			status.append("espera turno")
+	if _enemy.has_method(&"is_defending") and _enemy.call(&"is_defending"):
+		status.append("GUARDIA")
 	if _enemy.is_stunned():
 		status.append("stun")
 	if _enemy.health != null:

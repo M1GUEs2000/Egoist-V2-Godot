@@ -52,6 +52,7 @@ del Player.
 | Escondido | Un enemigo detras de la pared del fondo, de espaldas: hay que rodearla para que te vea. Despues, cortarle la vision para ver memoria y SEARCH. |
 | Huida | Un enemigo con la vida justo arriba del 30 %: el proximo golpe cruza el umbral y tira el dado de FLEE (chance segun hostilidad). |
 | Patrulla | `group_size` enemigos a `patrol_radius` (22 m) en circulo, sin verte: IDLE/ROAM hasta que te acercas. |
+| Defensa | Duelo con `evade_reactive` apagado en la instancia: atacarlo de frente lo hace bloquear (DEFEND, `GUARDIA` en la etiqueta). |
 
 ## Etiqueta sobre cada enemigo
 
@@ -67,7 +68,7 @@ del Player.
    le vio (`player_attack_rate`) y su ritmo (`combat_pace_scale`: < 1 toma la iniciativa, > 1
    paciente) y cuanto le falta para poder atacar (`combat_next_attack_in`: `ataca en N s` o
    `listo`). Sin esos campos, la linea no aparece.
-5. Token del director (`token` / `espera turno`), stun y vida.
+5. Token del director (`token` / `espera turno`), `GUARDIA` (`is_defending()`), stun y vida.
 6. El porque de la decision (`ai_reason`).
 
 > [!note] Contrato con la IA

@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## Se corre con F10 desde el juego (GameManager); F10 adentro vuelve a la main scene.
 
-enum Scenario { DUEL, GROUP, MIXED, HIDDEN, FLEE, PATROL }
+enum Scenario { DUEL, GROUP, MIXED, HIDDEN, FLEE, PATROL, DEFEND }
 
 ## Escenas de enemigo elegibles en el HUD.
 @export var enemy_scenes: Array[PackedScene] = []
@@ -28,6 +28,7 @@ const SCENARIO_LABELS := {
 	Scenario.HIDDEN: "Escondido: tras la pared (vision y memoria)",
 	Scenario.FLEE: "Huida: con poca vida (el proximo golpe tira la huida)",
 	Scenario.PATROL: "Patrulla: lejos, sin verte",
+	Scenario.DEFEND: "Defensa: sin esquive, bloquea de frente",
 }
 ## Id del item "Su escena" del selector de hostilidad (los demas son EnemyBase.Hostility).
 const HOSTILITY_SCENE := -1
@@ -97,8 +98,11 @@ func _respawn() -> void:
 	var origin := _player_spawn.global_position
 	var picked := _enemy_select.get_selected_id()
 	match _scenario:
-		Scenario.DUEL, Scenario.FLEE:
+		Scenario.DUEL, Scenario.FLEE, Scenario.DEFEND:
 			var enemy := _spawn(picked, origin + Vector3.FORWARD * duel_distance, origin)
+			if _scenario == Scenario.DEFEND and enemy != null:
+				# Sin esquive, el golpe de frente que ve venir lo bloquea (DEFEND).
+				enemy.evade_reactive = false
 			if _scenario == Scenario.FLEE and enemy != null and enemy.health != null:
 				# Justo arriba del umbral: el proximo golpe lo cruza y tira el dado de FLEE.
 				var max_hits := enemy.health.max_health
