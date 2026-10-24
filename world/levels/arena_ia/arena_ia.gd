@@ -4,9 +4,15 @@ extends Node3D
 ## corren su arbol de LimboAI tal cual. La escena solo los pone en un escenario, muestra sobre cada
 ## uno que decidio y por que (AIDebugLabel) y lleva un log de sus cambios de estado.
 ##
+## Los escenarios Eco* prueban el ecosistema (fusion por niveles, cordura, jerarquia, zonas): las
+## reglas son de EcosystemPopulation y la ficha Creature; la escena solo siembra, mata, avanza el
+## ciclo y muestra el nivel como un numero grande (LevelNumberLabel). Sin un nodo
+## EcosystemPopulation siembra enemigos comunes con el nivel anotado, solo para ver el armado.
+##
 ## Se corre con F10 desde el juego (GameManager); F10 adentro vuelve a la main scene.
 
-enum Scenario { DUEL, GROUP, MIXED, HIDDEN, FLEE, PATROL, DEFEND }
+enum Scenario { DUEL, GROUP, MIXED, HIDDEN, FLEE, PATROL, DEFEND,
+		ECO_SAME_LEVEL, ECO_HIGHER_LEVEL, ECO_BORDER, ECO_FREE }
 
 ## Escenas de enemigo elegibles en el HUD.
 @export var enemy_scenes: Array[PackedScene] = []
@@ -20,6 +26,15 @@ enum Scenario { DUEL, GROUP, MIXED, HIDDEN, FLEE, PATROL, DEFEND }
 @export var patrol_radius := 22.0
 ## Lineas que guarda el log de decisiones.
 @export var log_lines := 14
+## Ecosistema: distancia entre los dos de los escenarios de hostilidad, en metros.
+@export var eco_pair_distance := 6.0
+## Ecosistema: cordura de un "cuerdo" sembrado a mano (los locos nacen en 0).
+@export_range(0.0, 1.0, 0.05) var eco_sane_sanity := 1.0
+## Ecosistema: metros afuera del borde de la zona en que arranca el Player en los escenarios de
+## hostilidad (lejos de la vision del loco, que tambien lo caza a el).
+@export var eco_player_offset := 12.0
+## Ecosistema: metros adentro del borde en que siembra la simulacion libre.
+@export var eco_seed_margin := 1.5
 
 const SCENARIO_LABELS := {
 	Scenario.DUEL: "Duelo: 1 enemigo de frente",
@@ -29,13 +44,28 @@ const SCENARIO_LABELS := {
 	Scenario.FLEE: "Huida: con poca vida (el proximo golpe tira la huida)",
 	Scenario.PATROL: "Patrulla: lejos, sin verte",
 	Scenario.DEFEND: "Defensa: sin esquive, bloquea de frente",
+	Scenario.ECO_SAME_LEVEL: "Eco: N1 loco vs N1 cuerdo (lo caza)",
+	Scenario.ECO_HIGHER_LEVEL: "Eco: N1 loco vs N2 cuerdo (no lo ataca)",
+	Scenario.ECO_BORDER: "Eco: pegados al borde (no salen de la zona)",
+	Scenario.ECO_FREE: "Eco: simulacion libre (sembrar por zona)",
 }
+const ECO_SCENARIOS: Array[Scenario] = [Scenario.ECO_SAME_LEVEL, Scenario.ECO_HIGHER_LEVEL,
+		Scenario.ECO_BORDER, Scenario.ECO_FREE]
 ## Id del item "Su escena" del selector de hostilidad (los demas son EnemyBase.Hostility).
 const HOSTILITY_SCENE := -1
 const TIME_SCALES: Array[float] = [1.0, 0.5, 0.25]
 const PLAYER_HEALTH := 100000.0
 ## Fraccion de vida a la que IA cruza la huida (GroundedEnemy.low_health_threshold por default).
 const FLEE_HEALTH_FRACTION := 0.30
+## La ficha del ecosistema. Se carga en runtime: la escena no depende de su parseo.
+const CREATURE_PATH := "res://enemies/ecology/creature.gd"
+const MAX_LEVEL := 5
+## Color del borde de cada zona, en orden de $Zones.
+const ZONE_COLORS: Array[Color] = [Color(0.3, 0.8, 1.0), Color(1.0, 0.75, 0.25), Color(0.6, 1.0, 0.4)]
+const ZONE_BORDER_HEIGHT := 0.4
+const ZONE_BORDER_THICKNESS := 0.15
+## Cada cuanto (s) se recalcula el resumen de zonas del HUD.
+const ZONE_STATS_REFRESH := 0.5
 
 var _scenario := Scenario.DUEL
 var _labels_on := true
@@ -43,22 +73,41 @@ var _labels_on := true
 var _last_states: Dictionary = {}
 ## Enemigo -> nombre corto (el de la etiqueta y el log).
 var _names: Dictionary = {}
+var _spawned := 0
 var _log_entries: PackedStringArray = []
 var _player_max_health := 0.0
+var _cycle := 0
+var _zone_stats_left := 0.0
 
 var _scenario_select: OptionButton
 var _enemy_select: OptionButton
 var _hostility_select: OptionButton
 var _log: Label
+var _eco_box: VBoxContainer
+var _cycle_label: Label
+var _zone_select: OptionButton
+var _zone_stats: Label
+var _seed_counts: Array[SpinBox] = []
+var _seed_insane: SpinBox
 
 @onready var _player: Player = $Player
 @onready var _enemies: Node3D = $Enemies
 @onready var _player_spawn: Marker3D = $PlayerSpawn
+@onready var _zones: Node3D = $Zones
+## EcosystemPopulation de la escena (o null: siembra sin reglas). Sin tipar para no depender de ella.
+@onready var _population: Node = get_node_or_null("EcosystemPopulation")
 
 func _ready() -> void:
 	for body: Node in $Geometry.get_children():
 		if body is StaticBody3D:
 			(body as StaticBody3D).collision_layer = World.LAYER_WORLD
+	for i in _zones.get_child_count():
+		var zone := _zones.get_child(i) as Area3D
+		zone.collision_layer = 0
+		zone.collision_mask = 0
+		_build_zone_border(zone, ZONE_COLORS[i % ZONE_COLORS.size()])
+	_enemies.child_entered_tree.connect(_on_enemy_entered)
+	_connect_population()
 	_player_max_health = _player.health.max_health
 	_build_hud()
 	_set_player_immortal(true)
@@ -66,6 +115,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+
+func _process(delta: float) -> void:
+	_zone_stats_left -= delta
+	if _zone_stats_left <= 0.0 and _eco_box.visible:
+		_zone_stats_left = ZONE_STATS_REFRESH
+		_refresh_zone_stats()
 
 func _physics_process(_delta: float) -> void:
 	# Fallback hasta que la IA emita `ai_decision_changed`: comparar el estado de cada frame.
@@ -85,17 +140,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_respawn()
 
 func _respawn() -> void:
-	for child in _enemies.get_children():
-		# Renombrado y liberado sin sacarlo del arbol, como en la arena de combos: un ataque en curso
-		# espera physics_frame y con get_tree() en null revienta.
-		child.name = String(child.name) + "_old"
-		child.queue_free()
-	_last_states.clear()
-	_names.clear()
-	_player.global_position = _player_spawn.global_position
+	_clear_enemies()
+	if _population != null and _population.has_method(&"reset"):
+		_population.call(&"reset")
+	_cycle = 0
+	_eco_box.visible = _scenario in ECO_SCENARIOS
 	_player.velocity = Vector3.ZERO
 	_player.health.refill()
 	var origin := _player_spawn.global_position
+	_player.global_position = origin
 	var picked := _enemy_select.get_selected_id()
 	match _scenario:
 		Scenario.DUEL, Scenario.FLEE, Scenario.DEFEND:
@@ -122,7 +175,40 @@ func _respawn() -> void:
 				var angle := TAU * float(i) / float(group_size)
 				var at := origin + Vector3(cos(angle), 0.0, sin(angle)) * patrol_radius
 				_spawn(picked, at, at + Vector3(sin(angle), 0.0, -cos(angle)))
+		Scenario.ECO_SAME_LEVEL, Scenario.ECO_HIGHER_LEVEL:
+			# El par en el medio de la primera zona y el Player afuera, fuera de su vista (con cordura 0
+			# el loco tambien va por el Player): la pelea, o la falta de pelea, es entre ellos.
+			var zone := _zones.get_child(0) as Area3D
+			var center := _zone_center(zone)
+			var half := Vector3.RIGHT * eco_pair_distance * 0.5
+			var target_level := 1 if _scenario == Scenario.ECO_SAME_LEVEL else 2
+			_spawn_creature(zone, 1, 0.0, center - half, center + half)
+			_spawn_creature(zone, target_level, eco_sane_sanity, center + half, center - half)
+			_player.global_position = Vector3(center.x, origin.y, center.z + _zone_size(zone).z * 0.5 + eco_player_offset)
+		Scenario.ECO_BORDER:
+			# Locos de nivel 1, 2 y 3 en el borde de la zona que da al Player: lo ven y quieren
+			# perseguirlo, pero no pueden cruzar.
+			var zone := _zones.get_child(_zones.get_child_count() - 1) as Area3D
+			var center := _zone_center(zone)
+			var size := _zone_size(zone)
+			var edge_z := center.z - size.z * 0.5 + 1.0
+			for level in 3:
+				var at := Vector3(center.x + (level - 1) * 4.0, center.y, edge_z)
+				_spawn_creature(zone, level + 1, 0.0, at, origin)
+			_player.global_position = Vector3(center.x, origin.y, edge_z - 7.0)
+		Scenario.ECO_FREE:
+			_log_line("Elegi zona, cantidades por nivel y % de locos, y Sembrar.")
 	_log_line("— %s —" % SCENARIO_LABELS[_scenario])
+	_refresh_zone_stats()
+
+func _clear_enemies() -> void:
+	for child in _enemies.get_children():
+		# Renombrado y liberado sin sacarlo del arbol, como en la arena de combos: un ataque en curso
+		# espera physics_frame y con get_tree() en null revienta.
+		child.name = String(child.name) + "_old"
+		child.queue_free()
+	_last_states.clear()
+	_names.clear()
 
 ## Arco de frente al Player (hacia -Z), repartido en 120 grados.
 func _arc(index: int, count: int, radius: float) -> Vector3:
@@ -143,26 +229,46 @@ func _spawn(scene_index: int, at: Vector3, look_at_point: Vector3) -> GroundedEn
 		enemy.hostility = hostility as EnemyBase.Hostility
 	_enemies.add_child(enemy)
 	enemy.global_position = at
-	var flat_target := Vector3(look_at_point.x, at.y, look_at_point.z)
-	if not flat_target.is_equal_approx(at):
+	_face(enemy, look_at_point)
+	return enemy
+
+func _face(enemy: Node3D, point: Vector3) -> void:
+	var flat_target := Vector3(point.x, enemy.global_position.y, point.z)
+	if not flat_target.is_equal_approx(enemy.global_position):
 		enemy.look_at(flat_target, Vector3.UP)
-	var title := "%s#%d" % [_short_name(scene_index), _enemies.get_child_count()]
+
+## Todo enemigo que entra a $Enemies (lo siembre la escena o lo reviva la poblacion al empezar un
+## ciclo) recibe su etiqueta, su numero de nivel y su log. Diferido: la poblacion le asigna la ficha
+## despues de agregarlo.
+func _on_enemy_entered(node: Node) -> void:
+	if node is GroundedEnemy:
+		_decorate.call_deferred(node)
+
+func _decorate(enemy: GroundedEnemy) -> void:
+	if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+		return
+	_spawned += 1
+	var title := "%s#%d" % [_short_name_of(enemy.scene_file_path), _spawned]
 	_names[enemy] = title
 	var label := AIDebugLabel.new()
 	label.setup(enemy, title)
 	label.visible = _labels_on
 	enemy.add_child(label)
+	var number := LevelNumberLabel.new()
+	number.setup(enemy)
+	enemy.add_child(number)
 	if enemy.has_signal(&"ai_decision_changed"):
 		enemy.connect(&"ai_decision_changed",
 				func(old_state: int, new_state: int, reason: String) -> void:
 					_log_transition(enemy, old_state, new_state, reason))
 	else:
 		_last_states[enemy] = enemy.ai_state
-	return enemy
 
 func _short_name(scene_index: int) -> String:
-	return enemy_scenes[scene_index].resource_path.get_file().get_basename() \
-			.trim_prefix("capsula_").trim_suffix("_enemy")
+	return _short_name_of(enemy_scenes[scene_index].resource_path)
+
+func _short_name_of(path: String) -> String:
+	return path.get_file().get_basename().trim_prefix("capsula_").trim_suffix("_enemy")
 
 func _log_transition(enemy: GroundedEnemy, old_state: int, new_state: int, reason: String) -> void:
 	if not is_instance_valid(enemy):
@@ -189,6 +295,245 @@ func _set_labels(on: bool) -> void:
 		for child in enemy.get_children():
 			if child is AIDebugLabel:
 				(child as AIDebugLabel).visible = on
+
+# --- Ecosistema ---
+
+## Siembra un individuo. Con EcosystemPopulation arma su ficha y lo hace nacer ella; sin poblacion,
+## un enemigo comun con el nivel y la cordura en metas (solo para ver el armado, sin reglas).
+func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_at_point: Vector3,
+		row: EcosystemSeed = null) -> void:
+	var zone_id := _zone_id(zone)
+	if _population != null and ResourceLoader.exists(CREATURE_PATH):
+		var creature: Resource = (load(CREATURE_PATH) as Script).new()
+		creature.set(&"level", level)
+		creature.set(&"sanity", sanity)
+		creature.set(&"zone_id", zone_id)
+		for trait_name: StringName in [&"sympathy", &"energy", &"courage"]:
+			creature.set(trait_name, EcosystemSeed.pick(float(row.get(trait_name)) if row != null else -1.0))
+		var xform := Transform3D(Basis.IDENTITY, at)
+		var flat_target := Vector3(look_at_point.x, at.y, look_at_point.z)
+		if not flat_target.is_equal_approx(at):
+			xform = xform.looking_at(flat_target, Vector3.UP)
+		_population.call(&"spawn", creature, xform, _enemies)
+		return
+	var enemy := _spawn(_fallback_scene_index(), at, look_at_point)
+	if enemy != null:
+		enemy.set_meta(&"eco_level", level)
+		enemy.set_meta(&"eco_sanity", sanity)
+		enemy.set_meta(&"eco_zone", zone_id)
+
+func _fallback_scene_index() -> int:
+	for i in enemy_scenes.size():
+		if enemy_scenes[i] != null and enemy_scenes[i].resource_path.ends_with("grounded_enemy.tscn"):
+			return i
+	return 0
+
+## Siembra en la zona elegida del HUD las cantidades por nivel, con el % de locos.
+func _seed_zone() -> void:
+	var zone := _zones.get_child(_zone_select.get_selected_id()) as Area3D
+	var row := EcosystemSeed.new()
+	row.zone_id = _zone_id(zone)
+	var insane_ratio := _seed_insane.value / 100.0
+	var total := 0
+	for level_index in MAX_LEVEL:
+		for i in int(_seed_counts[level_index].value):
+			var insane := randf() < insane_ratio
+			var at := _random_point_in(zone)
+			_spawn_creature(zone, level_index + 1, 0.0 if insane else randf_range(0.5, 1.0), at,
+					at + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)), row)
+			total += 1
+	_log_line("Sembrados %d en la zona %s" % [total, _zone_id(zone)])
+
+## Mata a uno al azar (o a todos) de la zona elegida, como si los matara alguien.
+func _kill_in_zone(all: bool) -> void:
+	var zone := _zones.get_child(_zone_select.get_selected_id()) as Area3D
+	var victims: Array[GroundedEnemy] = []
+	for child in _enemies.get_children():
+		var enemy := child as GroundedEnemy
+		if enemy != null and not enemy.is_queued_for_deletion() and enemy.health != null \
+				and not enemy.health.is_dead() and _zone_contains(zone, enemy.global_position):
+			victims.append(enemy)
+	if victims.is_empty():
+		_log_line("No hay nadie vivo en la zona %s" % _zone_id(zone))
+		return
+	if not all:
+		var chosen: GroundedEnemy = victims.pick_random()
+		victims.clear()
+		victims.append(chosen)
+	for enemy in victims:
+		enemy.health.kill()
+
+func _next_cycle() -> void:
+	if _population == null or not _population.has_method(&"start_cycle"):
+		_log_line("Sin EcosystemPopulation en la escena: no hay ciclos.")
+		return
+	_population.call(&"start_cycle")
+
+func _connect_population() -> void:
+	if _population == null:
+		return
+	if _population.has_signal(&"cycle_started"):
+		_population.connect(&"cycle_started", func(cycle: int) -> void:
+			_cycle = cycle
+			_log_line("— ciclo %d —" % cycle))
+	if _population.has_signal(&"creature_died"):
+		_population.connect(&"creature_died", func(c: Resource) -> void:
+			_log_line("muere %s (muertes: %d)" % [_creature_tag(c), int(c.get(&"deaths"))]))
+	if _population.has_signal(&"creatures_fused"):
+		_population.connect(&"creatures_fused", func(a: Resource, b: Resource, result: Resource) -> void:
+			_log_line("FUSION %s + %s → %s" % [_creature_tag(a), _creature_tag(b), _creature_tag(result)]))
+	if _population.has_signal(&"sanity_changed"):
+		_population.connect(&"sanity_changed", func(c: Resource, old: float) -> void:
+			_log_line("cordura %s: %d%% → %d%%" % [_creature_tag(c), roundi(old * 100.0),
+					roundi(float(c.get(&"sanity")) * 100.0)]))
+
+func _creature_tag(c: Resource) -> String:
+	return "N%d#%d (zona %s)" % [int(c.get(&"level")), int(c.get(&"id")), c.get(&"zone_id")]
+
+func _refresh_zone_stats() -> void:
+	if _zone_stats == null:
+		return
+	var lines := PackedStringArray()
+	for zone_node in _zones.get_children():
+		var zone := zone_node as Area3D
+		var counts: Array[int] = [0, 0, 0, 0, 0]
+		var insane := 0
+		var dead := 0
+		var value := 0
+		var ceiling := 0
+		var zone_id := _zone_id(zone)
+		if _population != null and _population.has_method(&"creatures_in"):
+			# Las fichas, vivas y muertas: los muertos vuelven en el proximo ciclo.
+			for creature: Resource in _population.call(&"creatures_in", zone_id):
+				counts[clampi(int(creature.get(&"level")), 1, MAX_LEVEL) - 1] += 1
+				if bool(creature.call(&"is_insane")):
+					insane += 1
+				if bool(creature.get(&"dead")):
+					dead += 1
+			value = int(_population.call(&"zone_value", zone_id))
+			ceiling = int(_population.call(&"zone_ceiling", zone_id))
+		else:
+			for enemy in _living_in(zone):
+				var level := clampi(_enemy_level(enemy), 1, MAX_LEVEL)
+				counts[level - 1] += 1
+				if _enemy_insane(enemy):
+					insane += 1
+			for i in MAX_LEVEL:
+				value += counts[i] << i
+			ceiling = _ceiling_for(value)
+		var parts := PackedStringArray()
+		for i in MAX_LEVEL:
+			if counts[i] > 0:
+				parts.append("N%d×%d" % [i + 1, counts[i]])
+		lines.append("Zona %s: %s · locos %d · muertos %d · valor %d · techo N%d" % [zone_id,
+				" ".join(parts) if not parts.is_empty() else "vacia", insane, dead, value, ceiling])
+	_zone_stats.text = "\n".join(lines)
+	_cycle_label.text = "Ciclo %d" % _cycle
+
+## Techo de una zona: el nivel mas alto que se puede formar con su valor (N vale 2^(N-1)).
+func _ceiling_for(value: int) -> int:
+	var ceiling := 0
+	for level in range(1, MAX_LEVEL + 1):
+		if value >= 1 << (level - 1):
+			ceiling = level
+	return ceiling
+
+func _living_in(zone: Area3D) -> Array[GroundedEnemy]:
+	var result: Array[GroundedEnemy] = []
+	for child in _enemies.get_children():
+		var enemy := child as GroundedEnemy
+		if enemy == null or enemy.is_queued_for_deletion() or _enemy_level(enemy) <= 0:
+			continue
+		if enemy.health != null and enemy.health.is_dead():
+			continue
+		if _enemy_zone(enemy) == _zone_id(zone):
+			result.append(enemy)
+	return result
+
+func _enemy_level(enemy: GroundedEnemy) -> int:
+	var creature: Object = enemy.get("creature") as Object if "creature" in enemy else null
+	return int(creature.get(&"level")) if creature != null else int(enemy.get_meta(&"eco_level", 0))
+
+func _enemy_insane(enemy: GroundedEnemy) -> bool:
+	var creature: Object = enemy.get("creature") as Object if "creature" in enemy else null
+	if creature != null:
+		return bool(creature.call(&"is_insane"))
+	return float(enemy.get_meta(&"eco_sanity", 1.0)) <= 0.0
+
+func _enemy_zone(enemy: GroundedEnemy) -> StringName:
+	var creature: Object = enemy.get("creature") as Object if "creature" in enemy else null
+	return StringName(creature.get(&"zone_id")) if creature != null \
+			else StringName(enemy.get_meta(&"eco_zone", &""))
+
+func _zone_id(zone: Area3D) -> StringName:
+	var declared: Variant = zone.get(&"zone_id")
+	if declared != null and not StringName(declared).is_empty():
+		return StringName(declared)
+	return StringName(String(zone.name).trim_prefix("Zone"))
+
+func _zone_box(zone: Area3D) -> CollisionShape3D:
+	for child in zone.get_children():
+		if child is CollisionShape3D and (child as CollisionShape3D).shape is BoxShape3D:
+			return child
+	return null
+
+func _zone_center(zone: Area3D) -> Vector3:
+	var box := _zone_box(zone)
+	var center := box.global_position if box != null else zone.global_position
+	return Vector3(center.x, _player_spawn.global_position.y, center.z)
+
+func _zone_size(zone: Area3D) -> Vector3:
+	var box := _zone_box(zone)
+	return (box.shape as BoxShape3D).size if box != null else Vector3.ZERO
+
+func _zone_contains(zone: Area3D, point: Vector3) -> bool:
+	if zone.has_method(&"contains"):
+		return bool(zone.call(&"contains", point))
+	var local := point - _zone_center(zone)
+	var half := _zone_size(zone) * 0.5
+	return absf(local.x) <= half.x and absf(local.z) <= half.z
+
+func _random_point_in(zone: Area3D) -> Vector3:
+	var half := _zone_size(zone) * 0.5 - Vector3.ONE * eco_seed_margin
+	return _zone_center(zone) + Vector3(randf_range(-half.x, half.x), 0.0, randf_range(-half.z, half.z))
+
+## Borde visible de la zona: cuatro tiras traslucidas sobre el piso, en el contorno de su caja, y la
+## letra de la zona flotando en el medio.
+func _build_zone_border(zone: Area3D, color: Color) -> void:
+	var box := _zone_box(zone)
+	if box == null:
+		return
+	var size := (box.shape as BoxShape3D).size
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(color, 0.6)
+	var y := _player_spawn.global_position.y + ZONE_BORDER_HEIGHT * 0.5
+	var center := box.global_position
+	var sides := [
+		[Vector3(0, 0, -size.z * 0.5), Vector3(size.x, ZONE_BORDER_HEIGHT, ZONE_BORDER_THICKNESS)],
+		[Vector3(0, 0, size.z * 0.5), Vector3(size.x, ZONE_BORDER_HEIGHT, ZONE_BORDER_THICKNESS)],
+		[Vector3(-size.x * 0.5, 0, 0), Vector3(ZONE_BORDER_THICKNESS, ZONE_BORDER_HEIGHT, size.z)],
+		[Vector3(size.x * 0.5, 0, 0), Vector3(ZONE_BORDER_THICKNESS, ZONE_BORDER_HEIGHT, size.z)],
+	]
+	for side: Array in sides:
+		var mesh := BoxMesh.new()
+		mesh.size = side[1]
+		mesh.material = material
+		var strip := MeshInstance3D.new()
+		strip.mesh = mesh
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		zone.add_child(strip)
+		strip.global_position = Vector3(center.x, y, center.z) + (side[0] as Vector3)
+	var letter := Label3D.new()
+	letter.text = "Zona %s" % _zone_id(zone)
+	letter.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	letter.font_size = 96
+	letter.pixel_size = 0.01
+	letter.modulate = color
+	letter.outline_size = 16
+	zone.add_child(letter)
+	letter.global_position = Vector3(center.x, y + 5.0, center.z)
 
 # --- HUD ---
 
@@ -227,7 +572,8 @@ func _build_hud() -> void:
 		_scenario_select.add_item(SCENARIO_LABELS[scenario], scenario)
 	_scenario_select.item_selected.connect(func(index: int) -> void:
 		_scenario = _scenario_select.get_item_id(index) as Scenario
-		_respawn())
+		_respawn()
+		panel.reset_size())
 
 	_enemy_select = _add_select(box, "Enemigo")
 	for i in enemy_scenes.size():
@@ -263,6 +609,8 @@ func _build_hud() -> void:
 	reset.pressed.connect(_respawn)
 	box.add_child(reset)
 
+	_build_eco_hud(box)
+
 	_log = Label.new()
 	_log.add_theme_font_size_override("font_size", 12)
 	_log.custom_minimum_size = Vector2(320, 0)
@@ -271,6 +619,71 @@ func _build_hud() -> void:
 	# Los controles no se quedan con el foco: el joypad y el teclado siguen siendo del Player.
 	for control in box.find_children("*", "BaseButton", true, false):
 		(control as BaseButton).focus_mode = Control.FOCUS_NONE
+
+## Seccion del ecosistema: solo visible en los escenarios Eco*.
+func _build_eco_hud(parent: Control) -> void:
+	_eco_box = VBoxContainer.new()
+	_eco_box.add_theme_constant_override("separation", 6)
+	parent.add_child(_eco_box)
+	_eco_box.add_child(HSeparator.new())
+
+	_cycle_label = Label.new()
+	_eco_box.add_child(_cycle_label)
+	var cycle := Button.new()
+	cycle.text = "Nuevo ciclo (muere el Player)"
+	cycle.pressed.connect(_next_cycle)
+	_eco_box.add_child(cycle)
+
+	_zone_select = _add_select(_eco_box, "Zona")
+	for i in _zones.get_child_count():
+		_zone_select.add_item(String(_zone_id(_zones.get_child(i) as Area3D)), i)
+
+	var kill_row := HBoxContainer.new()
+	_eco_box.add_child(kill_row)
+	var kill_one := Button.new()
+	kill_one.text = "Matar uno al azar"
+	kill_one.pressed.connect(_kill_in_zone.bind(false))
+	kill_row.add_child(kill_one)
+	var kill_all := Button.new()
+	kill_all.text = "Matar todos"
+	kill_all.pressed.connect(_kill_in_zone.bind(true))
+	kill_row.add_child(kill_all)
+
+	var seed_row := HBoxContainer.new()
+	_eco_box.add_child(seed_row)
+	for level in range(1, MAX_LEVEL + 1):
+		var caption := Label.new()
+		caption.text = "N%d" % level
+		seed_row.add_child(caption)
+		var count := _add_spin(seed_row, 0, 16, 1)
+		count.value = 4 if level == 1 else 0
+		_seed_counts.append(count)
+	var insane_row := HBoxContainer.new()
+	_eco_box.add_child(insane_row)
+	var insane_caption := Label.new()
+	insane_caption.text = "% locos"
+	insane_row.add_child(insane_caption)
+	_seed_insane = _add_spin(insane_row, 0, 100, 10)
+	_seed_insane.value = 50
+	var seed_button := Button.new()
+	seed_button.text = "Sembrar en la zona"
+	seed_button.pressed.connect(_seed_zone)
+	insane_row.add_child(seed_button)
+
+	_zone_stats = Label.new()
+	_zone_stats.add_theme_font_size_override("font_size", 12)
+	_eco_box.add_child(_zone_stats)
+
+func _add_spin(parent: Control, min_value: float, max_value: float, step: float) -> SpinBox:
+	var spin := SpinBox.new()
+	spin.min_value = min_value
+	spin.max_value = max_value
+	spin.step = step
+	# Solo flechas y rueda: si el campo de texto toma el foco, WASD dejaria de mover al Player.
+	spin.get_line_edit().focus_mode = Control.FOCUS_NONE
+	spin.get_line_edit().editable = false
+	parent.add_child(spin)
+	return spin
 
 func _add_select(parent: Control, caption: String) -> OptionButton:
 	var row := HBoxContainer.new()

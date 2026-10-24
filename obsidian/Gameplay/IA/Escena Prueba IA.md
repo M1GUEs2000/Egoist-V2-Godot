@@ -21,7 +21,7 @@ de LimboAI tal cual. *(2026-10-23)*
 
 | Cosa | Valor |
 |---|---|
-| Escena | `world/levels/arena_ia/arena_ia.tscn` (+ `arena_ia.gd`, `ai_debug_label.gd`) |
+| Escena | `world/levels/arena_ia/arena_ia.tscn` (+ `arena_ia.gd`, `ai_debug_label.gd`, `level_number_label.gd`, `ecosystem_seed.gd`) |
 | Entrar | **F10** desde cualquier escena del juego; F10 adentro vuelve a la main scene. Vive en `GameManager._unhandled_key_input` (`DEBUG_SCENE_KEYS`, junto con F9). |
 | Enemigos | `enemy_scenes` del nodo raiz: capsula veloz, intermedia, fuerte, esfera y el `grounded_enemy` comun |
 | Geometria | Piso de 70 x 70 m y cobertura gris: pared del fondo (14 m, a 14 m del Player), dos pilares, una pared lateral y una cobertura baja detras del Player. Sirve para cortar la linea de vision de `Perception`. |
@@ -54,15 +54,49 @@ del Player.
 | Patrulla | `group_size` enemigos a `patrol_radius` (22 m) en circulo, sin verte: IDLE/ROAM hasta que te acercas. |
 | Defensa | Duelo con `evade_reactive` apagado en la instancia: atacarlo de frente lo hace bloquear (DEFEND, `GUARDIA` en la etiqueta). |
 
+## Ecosistema
+
+Escenarios `Eco:` para probar la fusion por niveles, la cordura, la jerarquia y las zonas
+(reglas en [[Ecosistema Vivo]]; ideas fuente: "Fusion por niveles…" en [[ideas]]). Las reglas son
+de `EcosystemPopulation` y la ficha `Creature` (`enemies/ecology/`); la escena solo siembra, mata,
+avanza el ciclo y muestra. *(2026-10-23)*
+
+- **El nivel es un numero grande** sobre cada enemigo (`LevelNumberLabel`), blanco cuerdo, rojo
+  loco. El cuerpo es siempre el mismo (`default_scene` de la poblacion = `grounded_enemy`).
+- **Zonas**: tres `EcosystemZone` (A y B de 18 x 18 m al fondo, C de 24 x 12 m detras del
+  Player) con borde de color en el piso y su letra flotando. Los 1-3 no salen de la suya.
+- **Un ciclo = una muerte del Player.** Con "Player inmortal" no hay ciclos solos: se avanzan con
+  el boton.
+
+| Escenario | Que se prueba |
+|---|---|
+| Eco: N1 loco vs N1 cuerdo | En la zona A, a 6 m: el loco caza al cuerdo hasta matarlo (y el ciclo siguiente vuelven fusionados en un 2). El Player arranca 12 m afuera para no distraer al loco. |
+| Eco: N1 loco vs N2 cuerdo | Igual, pero el cuerdo es nivel 2: el N1 no lo ataca nunca (`Creature.can_attack`). |
+| Eco: pegados al borde | Locos de nivel 1, 2 y 3 a 1 m del borde de la zona C, el Player 7 m afuera: lo ven y lo quieren perseguir, no cruzan. |
+| Eco: simulacion libre | Vacio: se siembra desde el HUD. |
+
+| Control (solo en `Eco:`) | Que hace |
+|---|---|
+| Ciclo N | Ciclo actual (`cycle_started`). |
+| Nuevo ciclo (muere el Player) | `start_cycle()`: los muertos pierden cordura y vuelven; los que tocan, fusionados. |
+| Zona | Zona sobre la que actuan los botones de abajo. |
+| Matar uno al azar / Matar todos | `Health.kill()` a los vivos de la zona, como si los mataran (cuenta para la fusion). |
+| N1..N5, % locos, Sembrar en la zona | Siembra esa cantidad por nivel en puntos al azar de la zona; cada uno loco (cordura 0) con esa chance, si no cordura 50-100 %. Personalidad al azar. |
+| Resumen por zona | Cuantos hay de cada nivel (vivos y muertos), locos, muertos, valor (1/2/4/8/16) y techo. |
+
+El log suma las muertes (con su cuenta), las fusiones (`N1#3 + N1#4 → N2#7`) y los cambios de
+cordura. Reiniciar llama `EcosystemPopulation.reset()` y libera los cuerpos.
+
 ## Etiqueta sobre cada enemigo
 
 `AIDebugLabel` (Label3D, siempre encima de todo) solo **lee** al enemigo, nunca decide nada:
 
-1. Nombre corto y hostilidad.
+1. Nombre corto y hostilidad. En el ecosistema, debajo: `N2 · cordura 60% (o LOCO) · muertes 1 ·
+   S/E/V` (simpatia, energia, valentia) `· lider: nombre` (`enemy.creature`, `enemy.ai_leader`).
 2. `AIState`, coloreado por familia (gris reposo, naranja persecucion, amarillo busqueda, rojo
    ataque, cian esquive, violeta huida), y la hoja del arbol que corrio (`ai_active_task`).
-3. Percepcion: `ve` / `recuerda` / `sin target`, alerta, busca, y el intent de navegacion del
-   blackboard.
+3. Percepcion: `ve` / `recuerda` / `sin target`, alerta, busca, `objetivo X` si su target es otro
+   enemigo, y el intent de navegacion del blackboard.
 4. Lectura del Player (blackboard): `lo ve atacar` (`player_gesture_running`), `CASTIGO` si la
    ventana de recuperacion del Player esta abierta (`player_recovering`), ataques por segundo que
    le vio (`player_attack_rate`) y su ritmo (`combat_pace_scale`: < 1 toma la iniciativa, > 1

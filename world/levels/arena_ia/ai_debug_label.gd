@@ -43,6 +43,16 @@ func setup(enemy: GroundedEnemy, title: String) -> void:
 	vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	position = Vector3(0, HEIGHT, 0)
 
+func get_title() -> String:
+	return _title
+
+## Nombre corto de otro nodo: el de su etiqueta si tiene una, si no su nombre de nodo.
+static func title_of(node: Node) -> String:
+	for child in node.get_children():
+		if child is AIDebugLabel:
+			return (child as AIDebugLabel).get_title()
+	return "Player" if node.is_in_group("player") else String(node.name)
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_enemy):
 		return
@@ -53,6 +63,9 @@ func _process(_delta: float) -> void:
 func _lines(state: int) -> PackedStringArray:
 	var lines := PackedStringArray()
 	lines.append("%s · %s" % [_title, String(EnemyBase.Hostility.keys()[_enemy.hostility]).to_lower()])
+	var creature_line := _creature_line()
+	if not creature_line.is_empty():
+		lines.append(creature_line)
 	var state_line := String(GroundedEnemy.AIState.keys()[state])
 	var task := String(_enemy.get("ai_active_task")) if "ai_active_task" in _enemy else ""
 	if not task.is_empty():
@@ -65,6 +78,9 @@ func _lines(state: int) -> PackedStringArray:
 		sight += " · alerta"
 	if bb.perception_is_searching:
 		sight += " · busca"
+	# En el ecosistema el target puede ser otro enemigo: decir a quien.
+	if is_instance_valid(bb.perception_target) and not bb.perception_target.is_in_group("player"):
+		sight += " · objetivo " + title_of(bb.perception_target)
 	var intent := String(EnemyAIBlackboard.IntentKind.keys()[bb.navigation_intent_kind])
 	lines.append("%s · intent %s" % [sight, intent])
 
@@ -100,3 +116,24 @@ func _lines(state: int) -> PackedStringArray:
 	if not reason.is_empty():
 		lines.append(reason)
 	return lines
+
+## "N2 · cordura 60% · S/E/V 0.3/0.8/0.5 · lider: veloz#3" desde `enemy.creature` (ficha del
+## ecosistema, duck typing); "" si no es una criatura. Sin ficha pero con la meta `eco_level` (la
+## arena sembro sin EcosystemPopulation) muestra solo nivel y cordura.
+func _creature_line() -> String:
+	var creature: Object = _enemy.get("creature") as Object if "creature" in _enemy else null
+	if creature == null:
+		if not _enemy.has_meta(&"eco_level"):
+			return ""
+		var meta_sanity := float(_enemy.get_meta(&"eco_sanity", 1.0))
+		return "N%d · %s (sin poblacion)" % [int(_enemy.get_meta(&"eco_level")),
+				"LOCO" if meta_sanity <= 0.0 else "cordura %d%%" % roundi(meta_sanity * 100.0)]
+	var insane := creature.has_method(&"is_insane") and bool(creature.call(&"is_insane"))
+	var line := "N%d · %s · muertes %d · S/E/V %.1f/%.1f/%.1f" % [int(creature.get("level")),
+			"LOCO" if insane else "cordura %d%%" % roundi(float(creature.get("sanity")) * 100.0),
+			int(creature.get("deaths")),
+			float(creature.get("sympathy")), float(creature.get("energy")), float(creature.get("courage"))]
+	var leader: Variant = _enemy.get("ai_leader") if "ai_leader" in _enemy else null
+	if leader is Node and is_instance_valid(leader):
+		line += " · lider: " + title_of(leader as Node)
+	return line

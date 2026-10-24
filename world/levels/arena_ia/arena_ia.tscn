@@ -10,6 +10,9 @@
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="8_rig"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="9_camtuning"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="10_occlusion"]
+[ext_resource type="Script" path="res://enemies/ecology/ecosystem_zone.gd" id="11_zone"]
+[ext_resource type="Script" path="res://enemies/ecology/ecosystem_population.gd" id="12_population"]
+[ext_resource type="Resource" path="res://data/ecology_tuning.tres" id="13_ecology_tuning"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
 
@@ -61,6 +64,12 @@ size = Vector3(6, 1.2, 1)
 [sub_resource type="BoxMesh" id="Mesh_low_cover"]
 material = SubResource("Mat_wall")
 size = Vector3(6, 1.2, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_zone_square"]
+size = Vector3(18, 6, 18)
+
+[sub_resource type="BoxShape3D" id="Shape_zone_wide"]
+size = Vector3(24, 6, 12)
 
 [node name="ArenaIA" type="Node3D"]
 script = ExtResource("1_arena")
@@ -148,5 +157,36 @@ far = 400.0
 
 [node name="OcclusionFade" type="Node" parent="CameraRig"]
 script = ExtResource("10_occlusion")
+
+[node name="Zones" type="Node3D" parent="."]
+
+[node name="ZoneA" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 3, -25)
+script = ExtResource("11_zone")
+zone_id = &"A"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneA"]
+shape = SubResource("Shape_zone_square")
+
+[node name="ZoneB" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 3, -25)
+script = ExtResource("11_zone")
+zone_id = &"B"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneB"]
+shape = SubResource("Shape_zone_square")
+
+[node name="ZoneC" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 20)
+script = ExtResource("11_zone")
+zone_id = &"C"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneC"]
+shape = SubResource("Shape_zone_wide")
+
+[node name="EcosystemPopulation" type="Node" parent="."]
+script = ExtResource("12_population")
+tuning = ExtResource("13_ecology_tuning")
+default_scene = ExtResource("7_grounded")
 
 [node name="Enemies" type="Node3D" parent="."]
