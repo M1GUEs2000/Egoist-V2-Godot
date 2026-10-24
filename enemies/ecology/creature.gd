@@ -32,6 +32,9 @@ var death_position := Vector3.ZERO
 var home := Transform3D.IDENTITY
 ## Id del loco del mismo nivel que lo mato (0 = nadie): el proximo ciclo vuelven fusionados.
 var killed_by_id := 0
+## Ids de los de nivel mas alto que lo atacaron en esta vida: a ellos si puede atacarlos (ver
+## `can_attack`). Se vacia al volver a nacer.
+var grudges: Array[int] = []
 ## El EnemyBase que lo encarna. Tipado como Node3D a proposito: EnemyBase ya conoce a Creature, y
 ## que esta clase lo nombre de vuelta arma una referencia circular que el editor recarga mal.
 var body: Node3D
@@ -58,15 +61,21 @@ func aggression() -> float:
 func dominance() -> float:
 	return clampf((courage + energy) * 0.5 * (1.0 - 0.5 * sympathy), 0.0, 1.0)
 
+## Le pego uno de nivel mas alto: desde ahora puede devolverselo.
+func note_attacked_by(attacker: Creature) -> void:
+	if attacker != null and attacker.level > level and not attacker.id in grudges:
+		grudges.append(attacker.id)
+
 ## Quien puede atacar a quien entre criaturas. Manda sobre la tabla de alianzas por hostilidad:
-## - nadie ataca a uno de nivel mas alto, aunque este loco;
+## - nadie ataca a uno de nivel mas alto, aunque este loco, salvo que ese lo haya atacado antes
+##   (`grudges`, decision de Tutupa 2026-10-24: el atacado por un 4 le puede pegar de vuelta);
 ## - del 4 para arriba atacan a todo lo de abajo; del 1 al 3 solo a los de su nivel;
 ## - entre iguales solo hay pelea loco contra cuerdo (el loco caza, el cuerdo se defiende). Dos
 ##   locos iguales no se pelean: se fusionan.
 ## - Dos nivel 5 se pelean (propuesta de Claude: no hay a que fusionarse).
 static func can_attack(attacker: Creature, target: Creature) -> bool:
 	if attacker.level < target.level:
-		return false
+		return target.id in attacker.grudges
 	if attacker.level > target.level:
 		return attacker.level >= INSANE_LEVEL
 	if attacker.level >= MAX_LEVEL:

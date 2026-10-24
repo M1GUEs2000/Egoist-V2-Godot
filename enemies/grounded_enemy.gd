@@ -634,6 +634,9 @@ func _defend_window_active() -> bool:
 func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
 	if from is EnemyBase:
 		last_attacker = from as EnemyBase
+		# Antes de que la base reaccione: asi el golpe de uno mas alto ya lo habilita a devolverlo.
+		if creature != null and last_attacker.creature != null:
+			creature.note_attacked_by(last_attacker.creature)
 	var blocked := is_defending() and _comes_from_front(from, hit_direction)
 	_blocked_hit_frame = Engine.get_physics_frames() if blocked else -1
 	super.on_hurtbox_hit(from, damage, hit_direction, stun)

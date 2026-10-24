@@ -32,7 +32,7 @@ la [[Escena Prueba IA]], escenario "Ecosistema". *(2026-10-23)*
 - **Un ciclo es una muerte del Player** (`Player.health.died` → `start_cycle`).
 - **Cordura solo en niveles 1-3**: cada muerte del individuo le cuesta cordura y lo vuelve mas hostil. Del **4 para arriba no hay cordura**: estan todos locos. La cordura inicial tambien se pone a mano.
 - **Hostilidad hacia el Player** (`Creature.hostility`): nivel 1-3 por cordura (alta `PASSIVE`, media `REACTIVE`, baja `AGGRESSIVE`, 0 `ULTRA`); nivel 4 `AGGRESSIVE` (manada); nivel 5 `ULTRA` (solitario).
-- **Quien ataca a quien** (`Creature.can_attack`, manda sobre la tabla de alianzas entre criaturas): nadie ataca a uno de nivel mas alto; del 4 para arriba atacan todo lo de abajo; del 1 al 3 solo a su nivel; entre iguales solo loco contra cuerdo (el loco caza, el cuerdo se defiende).
+- **Quien ataca a quien** (`Creature.can_attack`, manda sobre la tabla de alianzas entre criaturas): nadie ataca a uno de nivel mas alto, **salvo que ese lo haya atacado** (*2026-10-24*: el que recibe un golpe de un 4 le puede pegar de vuelta; `Creature.grudges`, se anota en `GroundedEnemy.on_hurtbox_hit` y se vacia al volver a nacer); del 4 para arriba atacan todo lo de abajo; del 1 al 3 solo a su nivel; entre iguales solo loco contra cuerdo (el loco caza, el cuerdo se defiende).
 - **Fusion 4+4 tambien**: dos nivel 4 que se cruzan forman un 5.
 - **El cuerpo no cambia con el nivel**: el nivel se lee como un numero encima del enemigo.
 - **Loco que mata a un cuerdo de su nivel**: se fusionan cuando el loco revive (el ciclo siguiente) y sigue loco.

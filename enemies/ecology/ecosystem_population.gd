@@ -61,6 +61,7 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	_parent = parent
 	creature.home = xform
 	creature.dead = false
+	creature.grudges.clear()
 	var packed := creature.scene if creature.scene != null else default_scene
 	if packed == null:
 		push_warning("EcosystemPopulation: sin escena para la criatura %d" % creature.id)
