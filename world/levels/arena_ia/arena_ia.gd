@@ -30,6 +30,14 @@ enum Scenario { DUEL, GROUP, MIXED, HIDDEN, FLEE, PATROL, DEFEND,
 @export var eco_pair_distance := 6.0
 ## Ecosistema: cordura de un "cuerdo" sembrado a mano (los locos nacen en 0).
 @export_range(0.0, 1.0, 0.05) var eco_sane_sanity := 1.0
+## Camara dron (Player apagado): velocidad de vuelo, en m/s (tiempo real).
+@export var drone_speed := 12.0
+## Camara dron: multiplicador de velocidad con Shift.
+@export var drone_fast_multiplier := 3.0
+## Camara dron: radianes por pixel de mouse al mirar con el boton derecho apretado.
+@export var drone_mouse_sensitivity := 0.004
+## Camara dron: velocidad de giro con el stick derecho, en rad/s.
+@export var drone_stick_look_speed := 2.2
 ## Ecosistema: metros afuera del borde de la zona en que arranca el Player en los escenarios de
 ## hostilidad (lejos de la vision del loco, que tambien lo caza a el).
 @export var eco_player_offset := 12.0
@@ -66,6 +74,11 @@ const ZONE_BORDER_HEIGHT := 0.4
 const ZONE_BORDER_THICKNESS := 0.15
 ## Cada cuanto (s) se recalcula el resumen de zonas del HUD.
 const ZONE_STATS_REFRESH := 0.5
+## Donde se estaciona el Player apagado: lejos y bajo el piso, fuera de la vista de todos.
+const PLAYER_PARKED_AT := Vector3(0, -200, 0)
+const DRONE_STICK_DEADZONE := 0.2
+## Tope de cabeceo del dron (85 grados), en radianes.
+const DRONE_PITCH_LIMIT := 1.4835
 
 var _scenario := Scenario.DUEL
 var _labels_on := true
@@ -78,6 +91,9 @@ var _log_entries: PackedStringArray = []
 var _player_max_health := 0.0
 var _cycle := 0
 var _zone_stats_left := 0.0
+var _player_active := true
+var _drone_yaw := 0.0
+var _drone_pitch := 0.0
 
 var _scenario_select: OptionButton
 var _enemy_select: OptionButton
@@ -94,6 +110,9 @@ var _seed_insane: SpinBox
 @onready var _enemies: Node3D = $Enemies
 @onready var _player_spawn: Marker3D = $PlayerSpawn
 @onready var _zones: Node3D = $Zones
+@onready var _camera_rig: Node3D = $CameraRig
+@onready var _rig_camera: Camera3D = $CameraRig/Camera3D
+@onready var _drone: Camera3D = $DroneCamera
 ## EcosystemPopulation de la escena (o null: siembra sin reglas). Sin tipar para no depender de ella.
 @onready var _population: Node = get_node_or_null("EcosystemPopulation")
 
@@ -117,6 +136,8 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 
 func _process(delta: float) -> void:
+	if not _player_active:
+		_tick_drone(delta)
 	_zone_stats_left -= delta
 	if _zone_stats_left <= 0.0 and _eco_box.visible:
 		_zone_stats_left = ZONE_STATS_REFRESH
@@ -138,6 +159,69 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_BACKSPACE:
 		_respawn()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _player_active:
+		return
+	# Dron: mirar arrastrando con el boton derecho; la rueda cambia la velocidad.
+	var motion := event as InputEventMouseMotion
+	if motion != null and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_drone_yaw -= motion.relative.x * drone_mouse_sensitivity
+		_drone_pitch = clampf(_drone_pitch - motion.relative.y * drone_mouse_sensitivity,
+				-DRONE_PITCH_LIMIT, DRONE_PITCH_LIMIT)
+		return
+	var button := event as InputEventMouseButton
+	if button != null and button.pressed:
+		if button.button_index == MOUSE_BUTTON_WHEEL_UP:
+			drone_speed *= 1.2
+		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			drone_speed /= 1.2
+
+## Player apagado: congelado, invisible y estacionado bajo el piso (los enemigos guardan su
+## referencia; asi no lo ven ni lo alcanzan). La camara pasa al dron, que arranca donde estaba la
+## del Player. Prendido: vuelve a su punto y a su CameraRig.
+func _set_player_active(on: bool) -> void:
+	_player_active = on
+	_player.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	_player.visible = on
+	_player.velocity = Vector3.ZERO
+	_player.global_position = _player_spawn.global_position if on else PLAYER_PARKED_AT
+	_camera_rig.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	if on:
+		_rig_camera.make_current()
+		return
+	_drone.global_transform = _rig_camera.global_transform
+	var euler := _drone.global_basis.get_euler()
+	_drone_pitch = euler.x
+	_drone_yaw = euler.y
+	_drone.make_current()
+
+## Vuelo del dron en tiempo real (la camara lenta no lo frena). WASD / stick izquierdo de costado y
+## adelante; E / Espacio sube, Q / Ctrl baja; Shift rapido. Stick derecho mira.
+func _tick_drone(delta: float) -> void:
+	var real_delta := delta / Engine.time_scale if Engine.time_scale > 0.0 else delta
+	var look := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if look.length() > DRONE_STICK_DEADZONE:
+		_drone_yaw -= look.x * drone_stick_look_speed * real_delta
+		_drone_pitch = clampf(_drone_pitch - look.y * drone_stick_look_speed * real_delta,
+				-DRONE_PITCH_LIMIT, DRONE_PITCH_LIMIT)
+	_drone.global_basis = Basis.from_euler(Vector3(_drone_pitch, _drone_yaw, 0.0))
+
+	var move := Vector3.ZERO
+	move.x = _axis(KEY_D, KEY_A) + Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	move.z = _axis(KEY_S, KEY_W) + Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+	move.y = _axis(KEY_E, KEY_Q) + _axis(KEY_SPACE, KEY_CTRL) \
+			+ Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT)
+	if Vector2(move.x, move.z).length() < DRONE_STICK_DEADZONE and absf(move.y) < DRONE_STICK_DEADZONE:
+		return
+	var speed := drone_speed * (drone_fast_multiplier if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
+	# Adelante sigue a donde mira (vuela como un dron), arriba/abajo siempre vertical.
+	var flat_move := _drone.global_basis * Vector3(move.x, 0.0, move.z)
+	_drone.global_position += (flat_move.limit_length(1.0) + Vector3.UP * clampf(move.y, -1.0, 1.0)) \
+			* speed * real_delta
+
+func _axis(positive: Key, negative: Key) -> float:
+	return float(Input.is_physical_key_pressed(positive)) - float(Input.is_physical_key_pressed(negative))
 
 func _respawn() -> void:
 	_clear_enemies()
@@ -198,6 +282,8 @@ func _respawn() -> void:
 			_player.global_position = Vector3(center.x, origin.y, edge_z - 7.0)
 		Scenario.ECO_FREE:
 			_log_line("Elegi zona, cantidades por nivel y % de locos, y Sembrar.")
+	if not _player_active:
+		_player.global_position = PLAYER_PARKED_AT
 	_log_line("— %s —" % SCENARIO_LABELS[_scenario])
 	_refresh_zone_stats()
 
@@ -597,6 +683,20 @@ func _build_hud() -> void:
 	labels.button_pressed = _labels_on
 	labels.toggled.connect(_set_labels)
 	box.add_child(labels)
+
+	var player_on := CheckBox.new()
+	player_on.text = "Player activo"
+	player_on.button_pressed = _player_active
+	box.add_child(player_on)
+	var drone_hint := Label.new()
+	drone_hint.text = "Dron: WASD vuela · E/Q sube/baja · Shift rapido · clic der. mira · rueda velocidad"
+	drone_hint.add_theme_font_size_override("font_size", 11)
+	drone_hint.visible = not _player_active
+	box.add_child(drone_hint)
+	player_on.toggled.connect(func(on: bool) -> void:
+		_set_player_active(on)
+		drone_hint.visible = not on
+		panel.reset_size())
 
 	var immortal := CheckBox.new()
 	immortal.text = "Player inmortal"

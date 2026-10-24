@@ -158,6 +158,10 @@ far = 400.0
 [node name="OcclusionFade" type="Node" parent="CameraRig"]
 script = ExtResource("10_occlusion")
 
+[node name="DroneCamera" type="Camera3D" parent="."]
+fov = 60.0
+far = 400.0
+
 [node name="Zones" type="Node3D" parent="."]
 
 [node name="ZoneA" type="Area3D" parent="Zones"]
