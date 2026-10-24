@@ -134,6 +134,13 @@ const ALL_STATE_FLAGS := (
 @export var punish_recovery := true
 ## Segundos despues de que el Player cierra un gesto en los que cuenta como "recuperandose".
 @export_range(0.0, 2.0, 0.05, "suffix:s") var punish_window := 0.4
+## No se mete en un combo ajeno: mientras su target (Player o enemigo) sigue en su gesto no entra a
+## pegarle. Le tira un proyectil si tiene, o espera afuera de `evade_range` a que termine, y ahi
+## castiga. Apagado, puede entrar a mitad del combo como antes.
+@export var wait_out_combos := true
+## Segundos que sostiene el castigo una vez que vio la apertura: le alcanzan para entrar desde
+## afuera (esperando el combo) aunque `punish_window` se cierre en el camino.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var punish_commit_time := 1.0
 ## Se adapta al ritmo del Player: contra uno que spamea espera mas entre combos (y castiga),
 ## contra uno pasivo toma la iniciativa. Apagado, la pausa es la de siempre.
 @export var adapt_to_player_pace := true
@@ -328,6 +335,9 @@ var _defend_ends_at := -999.0
 ## en el mismo frame que `on_hurtbox_hit`, que es donde se decide si el golpe vino de frente.
 var _blocked_hit_frame := -1
 var _holds_attack_token := false
+## Castigo comprometido (ver `_can_punish`): contra quien y hasta cuando.
+var _punish_target_id := 0
+var _punish_commit_until := -999.0
 
 @onready var perception: Perception = get_node_or_null("Perception") as Perception
 @onready var locomotion: GroundLocomotion = get_node_or_null("GroundLocomotion") as GroundLocomotion
@@ -772,6 +782,8 @@ func _start_attack_node(attack: Node, target: Node3D) -> bool:
 	var started := bool(attack.call("try_attack", target, opening_windup))
 	if started and _reactive_opening_attack_pending:
 		_reactive_opening_attack_pending = false
+	if started:
+		_punish_commit_until = -999.0
 	return started
 
 func _attack_matches_state(attack: Node, state: int) -> bool:
@@ -1018,8 +1030,22 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	var wait_reason := "pausa entre combos (%.1f s, ritmo x%.2f)" \
 			% [_attack_pause_left(), blackboard.combat_pace_scale]
 	var punishing := _can_punish(target)
-
-	if _attack_pause_left() <= 0.0 or punishing:
+	# Un combo ajeno en curso (4 golpes, esquivo el primero): no entra a pegarle a mitad. Si tiene
+	# proyectil y su pausa termino, se lo tira; si no, espera afuera y castiga al cerrarse el combo.
+	var target_busy := not punishing and _target_mid_gesture(target)
+	if target_busy:
+		wait_reason = "%s sigue en su combo: espera afuera a que termine para castigarlo" \
+				% _target_label(target)
+		var shot: Node = null
+		if _attack_pause_left() <= 0.0:
+			shot = _select_attack(distance, AIState.ATTACK_RANGED, true)
+		if shot != null and _state_allowed(AIState.ATTACK_RANGED) and _claim_attack_token(shot, target):
+			_change_state(AIState.ATTACK_RANGED, "%s sigue en su combo: le tira %s mientras"
+					% [_target_label(target), shot.name])
+			if _start_attack_node(shot, target):
+				return
+			_release_attack_token()
+	elif _attack_pause_left() <= 0.0 or punishing:
 		# La ventana se decide UNA vez aca: primero filtra bandas/cooldowns y despues sortea por peso.
 		# Asi dos ataques solapados dan variedad sin cambiar de plan aleatoriamente cada tick.
 		# Sin token no hay compromiso: ni lanza el ataque ni entra a buscarlo. Cae al orbitado de
@@ -1031,8 +1057,7 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 			if _state_allowed(selected_state) and _claim_attack_token(selected, target):
 				var why := "ventana abierta"
 				if punishing:
-					var who := "el Player" if target == _player else str(target.name)
-					why = "%s se esta recuperando: lo castiga" % who
+					why = "%s se esta recuperando: lo castiga" % _target_label(target)
 				_change_state(selected_state, "%s a %.1f m y tiene turno: lanza %s"
 						% [why, distance, selected.name])
 				if _start_attack_node(selected, target):
@@ -1064,6 +1089,9 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	var is_melee := attack_state == AIState.ATTACK_MELEE
 	var ring := reference_range * (melee_ring_fraction if is_melee else ranged_ring_fraction) \
 			* _waiting_ring_scale()
+	# Con un combo ajeno en curso el ring es por lo menos su zona de amenaza: espera fuera del alcance.
+	if target_busy:
+		ring = maxf(ring, evade_range)
 
 	if not _state_allowed(AIState.EVADE):
 		_explain("%s; sin EVADE: espera quieto mirandolo" % wait_reason)
@@ -1072,7 +1100,7 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 
 	# Dentro del ring y con la ventana cerrada: primero gana distancia de frente, y recien
 	# afuera orbita. El margen evita el temblor entre retroceder y orbitar justo en el borde.
-	if (is_melee or _is_ranged_only()) and distance < ring * RING_ENTER_MARGIN:
+	if (is_melee or _is_ranged_only() or target_busy) and distance < ring * RING_ENTER_MARGIN:
 		_change_state(AIState.EVADE, "%s; esta adentro de su ring (%.1f < %.1f m): retrocede"
 				% [wait_reason, distance, ring])
 		blackboard.backpedal_from(target.global_position, ring)
@@ -1393,12 +1421,34 @@ func _pace_scale() -> float:
 
 ## Lo ve y el target (el Player o el enemigo con el que pelea) acaba de cerrar un gesto: atacar
 ## ahora es castigarlo.
+## Una vez vista la apertura la sostiene `punish_commit_time` contra ese mismo target, para entrar
+## desde lejos; la corta si el target arranca otro gesto o si este ya lanzo su ataque.
 func _can_punish(target: Node3D) -> bool:
-	if not punish_recovery or not blackboard.perception_can_see_target:
+	if not punish_recovery or target == null or not blackboard.perception_can_see_target:
+		return false
+	if _target_mid_gesture(target):
+		_punish_commit_until = -999.0
+		return false
+	if target.get_instance_id() == _punish_target_id and World.now() < _punish_commit_until:
+		return true
+	var recovering := blackboard.player_recovering if target == _player \
+			else target == _foe_read_target and blackboard.foe_recovering
+	if recovering:
+		_punish_target_id = target.get_instance_id()
+		_punish_commit_until = World.now() + maxf(punish_commit_time, punish_window)
+	return recovering
+
+## Su target (el Player o el enemigo con el que pelea) sigue en su gesto: un combo en curso.
+func _target_mid_gesture(target: Node3D) -> bool:
+	if not wait_out_combos or target == null:
 		return false
 	if target == _player:
-		return blackboard.player_recovering
-	return target == _foe_read_target and blackboard.foe_recovering
+		return blackboard.player_gesture_running
+	return target == _foe_read_target and blackboard.foe_gesture_running
+
+## Como nombra al target en la traza.
+func _target_label(target: Node3D) -> String:
+	return "el Player" if target == _player else str(target.name)
 
 func _process_chase(delta: float, target: Node3D, effective_hostility: int) -> void:
 	if effective_hostility == Hostility.PASSIVE and not _is_passive_provoked():
@@ -1409,8 +1459,15 @@ func _process_chase(delta: float, target: Node3D, effective_hostility: int) -> v
 		blackboard.roam()
 		execute_ai_intent(delta)
 		return
+	# Tampoco entra persiguiendo a mitad de un combo ajeno: espera de cara, fuera de su amenaza.
+	var distance := _flat_distance_to(target.global_position)
+	if _target_mid_gesture(target) and distance < evade_range:
+		_explain("%s sigue en su combo a %.1f m: espera a que termine" % [_target_label(target), distance])
+		blackboard.face(target.global_position)
+		execute_ai_intent(delta)
+		return
 	_change_state(_fallback_state(AIState.CHASE), "ve al target a %.1f m, fuera de su alcance: persigue"
-			% _flat_distance_to(target.global_position))
+			% distance)
 	if ai_state == AIState.CHASE:
 		blackboard.move_to(target.global_position, EnemyAIBlackboard.SpeedProfile.CHASE)
 	else:

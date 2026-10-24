@@ -66,6 +66,13 @@ lectura (`PlayerRead`, `enemies/ai/player_read.gd`), escrita en el blackboard: `
   `pace_spam_rate` (1.5 ataques/s). La escala se aplica en vivo, sobre la pausa ya sorteada
   (`blackboard.combat_pace_scale`). Contra un spammer espera mas y castiga; contra uno pasivo toma la
   iniciativa.
+- **No meterse en un combo ajeno** (`wait_out_combos`, pedido de Tutupa *2026-10-24*): mientras su
+  target sigue en su gesto (`player_gesture_running` / `foe_gesture_running`; un combo de 4 golpes
+  del que esquivo el primero), no entra a pegarle ni lo persigue adentro de `evade_range`. Si tiene
+  proyectil y su pausa termino, se lo tira; si no, espera afuera de `evade_range`, de cara.
+- **Castigo comprometido** (`punish_commit_time`, 1 s): al ver la apertura la sostiene contra ese
+  target aunque `punish_window` se cierre, para alcanzar a entrar desde afuera. Se corta si el target
+  arranca otro gesto o al lanzar su ataque.
 - Knobs por escena en `GroundedEnemy` > "Leer al Player" (excepcion de enemigos). Primer pase, **sin
   tunear jugando**.
 
