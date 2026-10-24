@@ -802,9 +802,10 @@ func _add_spin(parent: Control, min_value: float, max_value: float, step: float)
 	spin.min_value = min_value
 	spin.max_value = max_value
 	spin.step = step
-	# Solo flechas y rueda: si el campo de texto toma el foco, WASD dejaria de mover al Player.
+	# Solo flechas y rueda: si el campo de texto toma el foco, WASD dejaria de mover al Player. Sin
+	# `editable = false`: el SpinBox lo lee de su LineEdit y con false ignora tambien las flechas.
+	spin.focus_mode = Control.FOCUS_NONE
 	spin.get_line_edit().focus_mode = Control.FOCUS_NONE
-	spin.get_line_edit().editable = false
 	parent.add_child(spin)
 	return spin
 

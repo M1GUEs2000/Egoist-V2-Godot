@@ -87,7 +87,7 @@ avanza el ciclo y muestra. *(2026-10-23)*
 | Nuevo ciclo (muere el Player) | `start_cycle()`: los muertos pierden cordura y vuelven; los que tocan, fusionados. |
 | Zona | Zona sobre la que actuan los botones de abajo. |
 | Matar uno al azar / Matar todos | `Health.kill()` a los vivos de la zona, como si los mataran (cuenta para la fusion). |
-| N1..N5, % locos, Sembrar en la zona | Siembra esa cantidad por nivel en puntos al azar de la zona; cada uno loco (cordura 0) con esa chance, si no cordura 50-100 %. Personalidad al azar. |
+| N1..N5, % locos, Sembrar en la zona | Siembra esa cantidad por nivel en puntos al azar de la zona; cada uno loco (cordura 0) con esa chance, si no cordura 50-100 %. Personalidad al azar. Los numeros se cambian con las flechas o la rueda (no toman foco: no se escriben, WASD sigue siendo del Player). |
 | Resumen por zona | Cuantos hay de cada nivel (vivos y muertos), locos, muertos, valor (1/2/4/8/16) y techo. |
 
 El log suma las muertes (con su cuenta), las fusiones (`N1#3 + N1#4 → N2#7`) y los cambios de
