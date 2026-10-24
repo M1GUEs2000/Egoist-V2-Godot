@@ -88,8 +88,9 @@ hasta que el grande se vaya de la zona, muera o empiece otro ciclo.
 
 - `EcosystemPopulation._assign_mobs` cada `leader_interval`, por "zona|nivel". El grande cuenta si su cuerpo pisa la zona (los 4+ cruzan zonas). Pone `Creature.mob_target_id`/`mob_flee_id` y `GroundedEnemy.mob_target`/`mob_flee_from`.
 - `Creature.can_attack`: el de la turba puede pegarle a su grande y a nadie de su nivel; el que huye no le pega al grande ni aunque le guarde rencor.
-- Mientras estan en turba o huyendo, dos locos iguales no se fusionan en vivo (puerta 3): estan ocupados. *(Decision de Claude, sin confirmar.)*
-- La pelea de la turba no la "mira" el lider (`_assign_watched_fights`): el grande puede ser el lider de la zona.
+- Mientras estan en turba o huyendo, dos locos iguales no se fusionan en vivo (puerta 3): estan ocupados. *(Decision de Claude, sin confirmar.)* La fusion pregunta por el grande en el momento (`_in_mob`), no espera a que `_assign_mobs` arme la turba: si no, dos locos se fusionaban en el medio segundo antes de que arrancara.
+- La pelea de la turba no la "mira" el lider (`_assign_watched_fights`): el grande puede ser el lider de la zona. Si lo es, los de la turba (y los que huyen) **no lo siguen** como manada: sin target volvian a su lugar pegado al grande. `_assign_mobs` corre antes que `_assign_leaders` para que el lider ya sepa quien va contra quien.
+- **La huida va a un punto de la zona, no en linea recta** (`GroundedEnemy._mob_flee_point`): de 8 rumbos a `mob_flee_distance`, llevados adentro del limite de aviso, el mas lejos del grande, descartando los que pasan por el (salvo acorralado). Se rehace cada 0.5 s. Si igual pisa la franja de aviso, la vuelta a la zona usa ese mismo punto en vez del "otro lado", que podia cruzar por el grande. *(2026-10-24, egoist-v-2-e2)*
 - Los cuerdos de nivel 1-3 no entran a la turba (lo pedido fue "locos"). *(Lectura de Claude, sin confirmar.)*
 
 ### Locura en combate
@@ -123,6 +124,8 @@ fuerte de nivel 1.
 - Dos nivel 5 se pelean entre si.
 
 ### Pendiente
+
+- Un nivel 4 dominante mata a todos los de su zona (lo vio Tutupa). Pregunta de diseno abierta: cansancio, turba que tambien sume a los 2-3 contra el 4, limite de presas por ciclo, o dejarlo asi.
 
 - Daño sumado en la fusion (hoy solo se suma la vida).
 - Que es exactamente una mutacion (hoy la lista existe pero nadie la llena).

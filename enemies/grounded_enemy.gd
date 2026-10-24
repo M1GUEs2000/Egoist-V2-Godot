@@ -49,6 +49,11 @@ const ZONE_RETURN_TIMEOUT := 8.0
 const PACK_SLOT_TOLERANCE := 0.6
 ## Angulo aureo: reparte los lugares de la manada en espiral sin que dos caigan en la misma linea.
 const PACK_GOLDEN_ANGLE := 2.39996
+## Huida de la turba (ver `_mob_flee_point`): rumbos que prueba alrededor suyo, el dot maximo con la
+## direccion al grande que todavia no cuenta como "ir hacia el", y cada cuanto rehace el destino.
+const MOB_FLEE_DIRECTIONS := 8
+const MOB_FLEE_TOWARD_DOT := 0.3
+const MOB_FLEE_REPLAN := 0.5
 ## Metros que tiene que moverse la ultima posicion conocida para rehacer el plan de busqueda.
 const SEARCH_REPLAN_DISTANCE := 1.5
 ## Grados por segundo al girar mirando alrededor en cada punto de busqueda.
@@ -331,6 +336,9 @@ var _returning_to_zone := false
 ## A donde va al darse vuelta, y hasta cuando como mucho (ver `_update_zone_return`).
 var _zone_return_point := Vector3.ZERO
 var _zone_return_until := 0.0
+## Destino de la huida de la turba y cuando se rehace (ver `_mob_flee_point`).
+var _mob_flee_target := Vector3.ZERO
+var _mob_flee_replan_at := -1.0
 ## Plan de busqueda: el ultimo punto conocido y los de alrededor, en orden. Se rehace si lo vuelve
 ## a ver o si la ultima posicion conocida cambia.
 var _search_plan: Array[Vector3] = []
@@ -1634,18 +1642,47 @@ func _fleeing_mob() -> bool:
 
 ## Murio el mas valiente de su turba: huye del grande hasta `mob_flee_distance` y desde ahi lo
 ## vigila de cara, sin volver a meterse (un 1-3 no sale de su zona: la huida se queda adentro).
+## Huir en linea recta lo llevaba a la franja de aviso, y la vuelta a la zona lo daba vuelta hacia
+## el otro lado, a veces cruzando por el grande: ahora va a un punto de su zona lejos de el.
 func _process_mob_flee(delta: float) -> void:
 	var from := mob_flee_from.global_position
 	var distance := _flat_distance_to(from)
 	if distance < mob_flee_distance:
 		_change_state(_fallback_state(AIState.FLEE),
 				"murio el mas valiente de la turba: huye del grande (%.1f m)" % distance)
-		blackboard.flee_from(from)
+		if World.now() >= _mob_flee_replan_at:
+			_mob_flee_replan_at = World.now() + MOB_FLEE_REPLAN
+			_mob_flee_target = _mob_flee_point()
+		blackboard.move_to(_mob_flee_target, EnemyAIBlackboard.SpeedProfile.FLEE)
 	else:
 		_change_state(_fallback_state(AIState.GUARD),
 				"la turba se desarmo: vigila al grande desde %.1f m" % distance)
 		blackboard.face(from)
 	execute_ai_intent(delta)
+
+## Destino de la huida: de `MOB_FLEE_DIRECTIONS` rumbos a `mob_flee_distance`, llevados adentro del
+## limite de aviso de su zona, el que queda mas lejos del grande. Descarta los que lo hacen pasar
+## por el grande (salvo que no quede otro, acorralado en un rincon).
+func _mob_flee_point() -> Vector3:
+	var big := mob_flee_from.global_position
+	var to_big := big - global_position
+	to_big.y = 0.0
+	to_big = to_big.normalized()
+	var best := global_position
+	var best_score := -INF
+	for i in MOB_FLEE_DIRECTIONS:
+		var angle := TAU * float(i) / float(MOB_FLEE_DIRECTIONS)
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var point := _inside_own_zone(global_position + direction * mob_flee_distance)
+		var away := point - big
+		away.y = 0.0
+		var score := away.length()
+		if direction.dot(to_big) > MOB_FLEE_TOWARD_DOT:
+			score -= mob_flee_distance * 2.0
+		if score > best_score:
+			best = point
+			best_score = score
+	return best
 
 ## El lider ve como se desarrolla la pelea de su manada: si esta mas cerca que
 ## `leader_watch_distance` retrocede de cara a ella; afuera se queda quieto mirandola. Su manada lo
@@ -1706,7 +1743,8 @@ func _update_zone_return() -> void:
 	if not _returning_to_zone:
 		if not ai_zone.contains(global_position, zone_return_margin):
 			_returning_to_zone = true
-			_zone_return_point = _far_side_point()
+			# Huyendo de la turba, el otro lado de la zona puede quedar pasando por el grande.
+			_zone_return_point = _mob_flee_point() if _fleeing_mob() else _far_side_point()
 			_zone_return_until = World.now() + ZONE_RETURN_TIMEOUT
 		return
 	var to := _zone_return_point - global_position

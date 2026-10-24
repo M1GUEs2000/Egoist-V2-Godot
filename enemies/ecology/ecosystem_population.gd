@@ -45,8 +45,9 @@ func _physics_process(delta: float) -> void:
 	_leader_clock -= delta
 	if _leader_clock <= 0.0:
 		_leader_clock = tuning.leader_interval
-		_assign_leaders()
+		# La turba primero: los lideres leen quien va contra quien.
 		_assign_mobs()
+		_assign_leaders()
 
 ## Olvida todas las criaturas y vuelve el ciclo a 0. Los cuerpos los libera quien los sembro.
 func reset() -> void:
@@ -244,10 +245,11 @@ func _closest_dead_partner(creature: Creature, pool: Array[Creature]) -> Creatur
 
 ## Puerta 3: dos totalmente locos del mismo nivel, vivos y cerca, se fusionan sin morir.
 func _fuse_insane_pairs() -> void:
+	# La turba se pregunta en el momento, no por `mob_target_id`: la arma `_assign_mobs` cada
+	# `leader_interval`, mas lento que este reloj, y si no dos locos se fusionaban antes de armarla.
 	var alive := _creatures.filter(func(c: Creature) -> bool:
 		return not c.dead and c.is_insane() and c.level < Creature.MAX_LEVEL \
-				and is_instance_valid(c.body) \
-				and c.mob_target_id == 0 and c.mob_flee_id == 0)
+				and is_instance_valid(c.body) and not _in_mob(c))
 	for a: Creature in alive:
 		if a.dead or not is_instance_valid(a.body):
 			continue
@@ -297,7 +299,7 @@ func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:
 	return result
 
 ## Lidera el de mas nivel; entre iguales, el de mas dominancia. Los de nivel 1-4 siguen al lider de
-## su zona; el 5 anda solo y no lidera a nadie.
+## su zona, salvo los que van en turba contra el; el 5 anda solo y no lidera a nadie.
 func _assign_leaders() -> void:
 	var leaders := {}
 	for creature in _creatures:
@@ -319,7 +321,10 @@ func _assign_leaders() -> void:
 		var leader: Creature = leaders.get(creature.zone_id)
 		grounded.is_pack_leader = leader == creature
 		grounded.watched_fight = Vector3.INF
-		if leader == null or leader == creature or creature.level >= Creature.MAX_LEVEL:
+		# El que va en turba contra el lider (o huye de el) no lo sigue: sin target volvia a su
+		# lugar en la manada, pegado al grande.
+		if leader == null or leader == creature or creature.level >= Creature.MAX_LEVEL \
+				or leader.id == creature.mob_target_id or leader.id == creature.mob_flee_id:
 			grounded.ai_leader = null
 		else:
 			grounded.ai_leader = leader.body
@@ -376,6 +381,11 @@ func _assign_mobs() -> void:
 		if big == null or big.dead or not is_instance_valid(big.body) \
 				or not _zone_has(StringName(String(key).get_slice("|", 0)), big.body.global_position):
 			_mob_routed.erase(key)
+
+## Va en turba o huye de una: un loco 1-3 con un grande que le toca en su zona.
+func _in_mob(creature: Creature) -> bool:
+	return creature.mob_target_id != 0 or creature.mob_flee_id != 0 \
+			or (creature.level < Creature.INSANE_LEVEL and _mob_big_for(creature) != null)
 
 ## El grande mas cercano que pisa la zona de `creature` y le toca a su nivel.
 func _mob_big_for(creature: Creature) -> Creature:
