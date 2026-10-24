@@ -43,6 +43,9 @@ enum Scenario { DUEL, GROUP, MIXED, HIDDEN, FLEE, PATROL, DEFEND,
 @export var eco_player_offset := 12.0
 ## Ecosistema: metros adentro del borde en que siembra la simulacion libre.
 @export var eco_seed_margin := 1.5
+## Ecosistema: metros adentro del borde verdadero en que se dibuja el borde de aviso ("cerca del
+## limite, volver"). Solo si `EcologyTuning` no trae `zone_return_margin`: ese manda.
+@export var eco_warning_margin := 4.0
 
 const SCENARIO_LABELS := {
 	Scenario.DUEL: "Duelo: 1 enemigo de frente",
@@ -597,34 +600,21 @@ func _random_point_in(zone: Area3D) -> Vector3:
 	var half := _zone_size(zone) * 0.5 - Vector3.ONE * eco_seed_margin
 	return _zone_center(zone) + Vector3(randf_range(-half.x, half.x), 0.0, randf_range(-half.z, half.z))
 
-## Borde visible de la zona: cuatro tiras traslucidas sobre el piso, en el contorno de su caja, y la
-## letra de la zona flotando en el medio.
+## Bordes visibles de la zona: el verdadero (contorno de su caja, opaco) y, adentro, el de aviso
+## (traslucido, a `_warning_margin()` del verdadero: cerca del limite, volver). Y la letra de la zona
+## flotando en el medio.
 func _build_zone_border(zone: Area3D, color: Color) -> void:
 	var box := _zone_box(zone)
 	if box == null:
 		return
 	var size := (box.shape as BoxShape3D).size
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(color, 0.6)
 	var y := _player_spawn.global_position.y + ZONE_BORDER_HEIGHT * 0.5
-	var center := box.global_position
-	var sides := [
-		[Vector3(0, 0, -size.z * 0.5), Vector3(size.x, ZONE_BORDER_HEIGHT, ZONE_BORDER_THICKNESS)],
-		[Vector3(0, 0, size.z * 0.5), Vector3(size.x, ZONE_BORDER_HEIGHT, ZONE_BORDER_THICKNESS)],
-		[Vector3(-size.x * 0.5, 0, 0), Vector3(ZONE_BORDER_THICKNESS, ZONE_BORDER_HEIGHT, size.z)],
-		[Vector3(size.x * 0.5, 0, 0), Vector3(ZONE_BORDER_THICKNESS, ZONE_BORDER_HEIGHT, size.z)],
-	]
-	for side: Array in sides:
-		var mesh := BoxMesh.new()
-		mesh.size = side[1]
-		mesh.material = material
-		var strip := MeshInstance3D.new()
-		strip.mesh = mesh
-		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		zone.add_child(strip)
-		strip.global_position = Vector3(center.x, y, center.z) + (side[0] as Vector3)
+	var center := Vector3(box.global_position.x, y, box.global_position.z)
+	_add_border_strips(zone, center, size, Color(color, 0.85), ZONE_BORDER_HEIGHT)
+	var margin := _warning_margin()
+	var inner := Vector3(size.x - margin * 2.0, size.y, size.z - margin * 2.0)
+	if margin > 0.0 and inner.x > 0.0 and inner.z > 0.0:
+		_add_border_strips(zone, center, inner, Color(color, 0.3), ZONE_BORDER_HEIGHT * 0.5)
 	var letter := Label3D.new()
 	letter.text = "Zona %s" % _zone_id(zone)
 	letter.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -634,6 +624,36 @@ func _build_zone_border(zone: Area3D, color: Color) -> void:
 	letter.outline_size = 16
 	zone.add_child(letter)
 	letter.global_position = Vector3(center.x, y + 5.0, center.z)
+
+## Cuatro tiras sobre el piso en el contorno de un rectangulo de `size` (x, z) centrado en `center`.
+func _add_border_strips(zone: Area3D, center: Vector3, size: Vector3, color: Color, height: float) -> void:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = color
+	var sides := [
+		[Vector3(0, 0, -size.z * 0.5), Vector3(size.x, height, ZONE_BORDER_THICKNESS)],
+		[Vector3(0, 0, size.z * 0.5), Vector3(size.x, height, ZONE_BORDER_THICKNESS)],
+		[Vector3(-size.x * 0.5, 0, 0), Vector3(ZONE_BORDER_THICKNESS, height, size.z)],
+		[Vector3(size.x * 0.5, 0, 0), Vector3(ZONE_BORDER_THICKNESS, height, size.z)],
+	]
+	for side: Array in sides:
+		var mesh := BoxMesh.new()
+		mesh.size = side[1]
+		mesh.material = material
+		var strip := MeshInstance3D.new()
+		strip.mesh = mesh
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		zone.add_child(strip)
+		strip.global_position = center + (side[0] as Vector3)
+
+## Metros del borde de aviso: `zone_return_margin` del tuning de la poblacion si existe (lo usa la
+## IA para volver), si no `eco_warning_margin`.
+func _warning_margin() -> float:
+	var tuning: Variant = _population.get(&"tuning") if _population != null else null
+	if tuning is Object and "zone_return_margin" in tuning:
+		return float((tuning as Object).get(&"zone_return_margin"))
+	return eco_warning_margin
 
 # --- HUD ---
 

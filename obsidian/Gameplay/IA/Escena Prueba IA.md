@@ -70,7 +70,10 @@ avanza el ciclo y muestra. *(2026-10-23)*
   mezclados. Sin `scene`, la poblacion usa `default_scene` (capsula veloz). *(2026-10-24: antes era
   el `grounded_enemy` viejo, que salio de la escena.)*
 - **Zonas**: tres `EcosystemZone` (A y B de 36 x 36 m al fondo, C de 48 x 24 m detras del
-  Player) con borde de color en el piso y su letra flotando. Los 1-3 no salen de la suya.
+  Player) con su letra flotando y **dos bordes** en el piso: el verdadero (opaco, el contorno de
+  la caja: no se cruza) y, adentro, el de aviso (traslucido y mas bajo: "cerca del limite,
+  volver"). El de aviso esta a `zone_return_margin` de `EcologyTuning` si existe, si no a
+  `eco_warning_margin` (4 m) del nodo raiz. Los 1-3 no salen de la suya. *(2026-10-24)*
 - **Un ciclo = una muerte del Player.** Con "Player inmortal" no hay ciclos solos: se avanzan con
   el boton.
 
