@@ -341,7 +341,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, 0)
 
 [node name="Health" type="Node" parent="." unique_id=1832183654]
 script = ExtResource("2_health")
-max_health = 1000.0
+max_health = 100.0
 
 [node name="WorldMembership" type="Node" parent="." unique_id=345613920]
 script = ExtResource("4_membership")
