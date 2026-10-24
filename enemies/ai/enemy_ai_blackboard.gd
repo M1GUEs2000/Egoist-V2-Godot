@@ -26,6 +26,18 @@ var navigation_evade_speed := 0.0
 
 var combat_attacking := false
 var combat_incoming_attack_until := -999.0
+## Multiplicador de la pausa entre combos segun el ritmo del Player (1 = sin ajuste, ver
+## GroundedEnemy `pace_*`). Mayor = mas paciente.
+var combat_pace_scale := 1.0
+## Segundos que le faltan a la pausa entre combos, ya escalada por el ritmo. <= 0 = listo.
+var combat_next_attack_in := 0.0
+
+## Lectura del Player (PlayerRead): que esta haciendo, no donde esta.
+var player_gesture_running := false
+## Cerro un gesto hace menos de `punish_window`: la ventana para castigarlo.
+var player_recovering := false
+## Ataques por segundo que este enemigo le vio tirar en los ultimos `pace_window` segundos.
+var player_attack_rate := 0.0
 
 func sync_perception(perception: Perception) -> void:
 	if perception == null:

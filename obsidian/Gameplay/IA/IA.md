@@ -50,6 +50,25 @@ Todo cambio de estado pasa por `GroundedEnemy._change_state(state, reason)`; un 
 estado (encarar al ver, esperar quieto sin EVADE) va por `_explain`. Es solo lectura: nadie decide con
 estos campos. Los consume la escena de prueba de IA (`world/levels/arena_ia/`, F10).
 
+## Leer al Player
+
+El enemigo decide mirando que **hace** el Player, no solo donde esta. Cada enemigo tiene su propia
+lectura (`PlayerRead`, `enemies/ai/player_read.gd`), escrita en el blackboard: `player_gesture_running`,
+`player_recovering` y `player_attack_rate`. *(2026-10-23)*
+
+- **Castigar la recuperacion** (`punish_recovery`): al cerrarse un gesto del Player (arma activa,
+  `WeaponBase.is_gesture_running` pasa a false) se abre una ventana de `punish_window` (0.4 s). Si en
+  ella el enemigo lo ve y esta en engage, corta su pausa entre combos y ataca ya. Igual necesita banda,
+  cooldown y turno del director: castiga el que puede, no todos a la vez.
+- **Adaptarse a su ritmo** (`adapt_to_player_pace`): cuenta los ataques del Player que vio (telegraph
+  con el Player percibido) en los ultimos `pace_window` (3 s). La pausa entre combos se multiplica por
+  una escala lineal: `pace_initiative_scale` (0.4) si no ataca, `pace_patient_scale` (1.6) desde
+  `pace_spam_rate` (1.5 ataques/s). La escala se aplica en vivo, sobre la pausa ya sorteada
+  (`blackboard.combat_pace_scale`). Contra un spammer espera mas y castiga; contra uno pasivo toma la
+  iniciativa.
+- Knobs por escena en `GroundedEnemy` > "Leer al Player" (excepcion de enemigos). Primer pase, **sin
+  tunear jugando**.
+
 ## Telegraph del ataque del player
 
 `PlayerCombat.attack_telegraphed(origin, direction)` se emite al arrancar un ataque (en el press). **Emisor implementado** (2026-07-08); no agrega delay al ataque (los swings son procedurales, la hoja tarda en barrer). **Receptor implementado** (2026-07-13): `GroundedEnemy._on_player_attack_telegraphed` corre los gates de EVADE, escribe `combat.incoming_attack_until` y agenda el esquive — ver [[Comportamientos]]. El estado DEFEND que reusa esa condicion sigue pendiente. Ver `enemies/ai_spec/leaf_tasks.yaml` (condicion `IncomingAttack`).

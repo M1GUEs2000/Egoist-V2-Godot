@@ -115,6 +115,25 @@ const ALL_STATE_FLAGS := (
 ## inicial y la sostiene antes de avanzar hacia el impacto.
 @export_range(0.0, 3.0, 0.05) var reactive_opening_attack_windup := 0.7
 
+@export_group("Leer al Player")
+## Castiga la recuperacion: si el Player acaba de cerrar un gesto, el enemigo corta su pausa entre
+## combos y ataca ya (igual necesita su banda, su cooldown y el turno del director).
+@export var punish_recovery := true
+## Segundos despues de que el Player cierra un gesto en los que cuenta como "recuperandose".
+@export_range(0.0, 2.0, 0.05, "suffix:s") var punish_window := 0.4
+## Se adapta al ritmo del Player: contra uno que spamea espera mas entre combos (y castiga),
+## contra uno pasivo toma la iniciativa. Apagado, la pausa es la de siempre.
+@export var adapt_to_player_pace := true
+## Segundos hacia atras en los que mide el ritmo del Player (ataques que le vio tirar).
+@export_range(0.5, 10.0, 0.5, "suffix:s") var pace_window := 3.0
+## Ataques por segundo desde los que el Player cuenta como spameando: ahi la pausa llega a
+## `pace_patient_scale`. Entre 0 y esto, la escala va lineal desde `pace_initiative_scale`.
+@export_range(0.1, 5.0, 0.1) var pace_spam_rate := 1.5
+## Multiplicador de la pausa entre combos contra un Player que spamea. Mayor = mas paciente.
+@export_range(0.1, 4.0, 0.05) var pace_patient_scale := 1.6
+## Multiplicador de la pausa contra un Player que no ataca. Menor = mas iniciativa.
+@export_range(0.0, 2.0, 0.05) var pace_initiative_scale := 0.4
+
 @export_group("Turnos de ataque")
 ## Pide turno al AttackDirector antes de comprometerse a atacar: con varios enemigos contra el
 ## mismo target solo entran los que tienen token y el resto orbita mas abierto esperando. Apagado,
@@ -204,7 +223,12 @@ var _low_health_checked := false
 var _flee_requested := false
 var _hide_unlocked := false
 var _limbo_ready := false
-var _next_attack_at := 0.0
+## La pausa entre combos se guarda como inicio + base sorteada, no como instante fijo: la escala del
+## ritmo del Player (`_pace_scale`) se aplica en vivo mientras corre.
+var _attack_pause_from := -999.0
+var _attack_pause_base := 0.0
+var _player_combat: PlayerCombat
+var _player_read := PlayerRead.new()
 var _was_attacking := false
 var _reactive_opening_attack_pending := false
 var _reactive_opening_attack_target: Node3D
@@ -250,6 +274,7 @@ func _physics_process(delta: float) -> void:
 	var effective_hostility := _effective_hostility()
 	perception.tick(_acquire_target(), effective_hostility, World.now() >= _can_chase_at)
 	_update_reactive_opening_attack(effective_hostility)
+	_player_read.tick(_player_combat, punish_window)
 	_sync_blackboard()
 	_update_attack_cadence()
 	_tick_limbo(delta)
@@ -793,9 +818,11 @@ func _process_no_target(delta: float, effective_hostility: int) -> void:
 func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	var distance := _flat_distance_to(target.global_position)
 	# Por que no ataca este tick, si termina orbitando. Lo pisa cada rama que lo descarta.
-	var wait_reason := "pausa entre combos (%.1f s)" % maxf(0.0, _next_attack_at - World.now())
+	var wait_reason := "pausa entre combos (%.1f s, ritmo x%.2f)" \
+			% [_attack_pause_left(), blackboard.combat_pace_scale]
+	var punishing := _can_punish(target)
 
-	if World.now() >= _next_attack_at:
+	if _attack_pause_left() <= 0.0 or punishing:
 		# La ventana se decide UNA vez aca: primero filtra bandas/cooldowns y despues sortea por peso.
 		# Asi dos ataques solapados dan variedad sin cambiar de plan aleatoriamente cada tick.
 		# Sin token no hay compromiso: ni lanza el ataque ni entra a buscarlo. Cae al orbitado de
@@ -805,8 +832,10 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 		if selected != null:
 			var selected_state := _attack_state_for(selected)
 			if _state_allowed(selected_state) and _claim_attack_token(selected, target):
-				_change_state(selected_state, "ventana abierta a %.1f m y tiene turno: lanza %s"
-						% [distance, selected.name])
+				var why := "el Player se esta recuperando: lo castiga" if punishing \
+						else "ventana abierta"
+				_change_state(selected_state, "%s a %.1f m y tiene turno: lanza %s"
+						% [why, distance, selected.name])
 				if _start_attack_node(selected, target):
 					return
 				_release_attack_token()
@@ -873,6 +902,7 @@ func _connect_player_telegraph() -> void:
 	if _player == null:
 		return
 	var player_combat := _player.get_node_or_null("Combat") as PlayerCombat
+	_player_combat = player_combat
 	if player_combat != null and not player_combat.attack_telegraphed.is_connected(_on_player_attack_telegraphed):
 		player_combat.attack_telegraphed.connect(_on_player_attack_telegraphed)
 
@@ -881,6 +911,9 @@ func _connect_player_telegraph() -> void:
 ## Sin dado ni cooldown: con `evade_reactive` y EVADE permitido esquiva cada ataque que lo amenaza.
 ## Sin i-frames: el esquive es moverse fuera de la trayectoria, no invulnerabilidad.
 func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
+	# El ritmo del Player se mide con lo que este enemigo VE, antes de los gates del esquive.
+	if perception != null and perception.target == _player and perception.can_see_target:
+		_player_read.record_attack()
 	if not evade_reactive or not _state_allowed(AIState.EVADE):
 		return
 	# Ya agendado o saltando: un golpe nuevo no le reinicia el salto a la mitad. No es cooldown,
@@ -1083,12 +1116,31 @@ func is_evading() -> bool:
 func _update_attack_cadence() -> void:
 	var attacking := _any_attacking()
 	if _was_attacking and not attacking:
-		_next_attack_at = World.now() + randf_range(attack_pause_min, attack_pause_max)
+		_attack_pause_from = World.now()
+		_attack_pause_base = randf_range(attack_pause_min, attack_pause_max)
 		_release_attack_token()
 	elif _holds_attack_token and not attacking \
 			and AttackDirector.held_time(self) > AttackDirector.approach_timeout():
 		_release_attack_token()
 	_was_attacking = attacking
+
+## Segundos que le quedan a la pausa entre combos, ya escalada por el ritmo del Player.
+func _attack_pause_left() -> float:
+	return maxf(0.0, _attack_pause_from + _attack_pause_base * blackboard.combat_pace_scale
+			- World.now())
+
+## Escala de la pausa segun cuantos ataques le vio tirar al Player: lineal de
+## `pace_initiative_scale` (no ataca) a `pace_patient_scale` (`pace_spam_rate` o mas).
+func _pace_scale() -> float:
+	if not adapt_to_player_pace:
+		return 1.0
+	var t := clampf(blackboard.player_attack_rate / maxf(0.01, pace_spam_rate), 0.0, 1.0)
+	return lerpf(pace_initiative_scale, pace_patient_scale, t)
+
+## El target es el Player, lo ve y acaba de cerrar un gesto: atacar ahora es castigarlo.
+func _can_punish(target: Node3D) -> bool:
+	return punish_recovery and target == _player and blackboard.perception_can_see_target \
+			and blackboard.player_recovering
 
 func _process_chase(delta: float, target: Node3D, effective_hostility: int) -> void:
 	if effective_hostility == Hostility.PASSIVE and not _is_passive_provoked():
@@ -1122,6 +1174,11 @@ func _sync_blackboard() -> void:
 	blackboard.navigation_home_position = locomotion.home_position() if locomotion != null else global_position
 	blackboard.sync_perception(perception)
 	blackboard.combat_attacking = _any_attacking()
+	blackboard.player_gesture_running = _player_read.is_gesture_running()
+	blackboard.player_recovering = _player_read.is_recovering()
+	blackboard.player_attack_rate = _player_read.attack_rate(pace_window)
+	blackboard.combat_pace_scale = _pace_scale()
+	blackboard.combat_next_attack_in = _attack_pause_left()
 
 func _setup_limbo_backend() -> void:
 	if _bt_player == null or not ClassDB.class_exists("BehaviorTree"):
