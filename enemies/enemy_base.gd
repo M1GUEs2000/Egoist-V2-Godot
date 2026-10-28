@@ -259,6 +259,12 @@ var creature: Creature
 ## escena: una veloz a 0.5 sigue siendo mas rapida que una fuerte a 0.5. La pone
 ## EcosystemPopulation.spawn segun el nivel (`EcologyTuning.level_attack_speed`).
 var attack_speed := 1.0
+## Multiplicador del dano de todos sus golpes (espada, proyectil, slam, agarre): lo aplica Hurtbox
+## con `outgoing_damage_multiplier`. Y fraccion del dano recibido que se saca de encima (0-1). Los pone
+## EcosystemPopulation.spawn segun la sinergia de combinacion (`Creature.synergy_*`). No es la
+## armadura de golpes (`armored`), que corta el stun.
+var damage_scale := 1.0
+var damage_reduction := 0.0
 var poise := Poise.new()
 
 var _armor_hits_taken := 0
@@ -1093,7 +1099,12 @@ func _enter_parry_vulnerable() -> void:
 
 ## Multiplicador del daño entrante: >1 mientras dure la ventana cian del parry (lo lee Hurtbox).
 func incoming_damage_multiplier() -> float:
-	return _parry_damage_multiplier if _is_parry_vulnerable() else 1.0
+	var multiplier := _parry_damage_multiplier if _is_parry_vulnerable() else 1.0
+	return multiplier * (1.0 - clampf(damage_reduction, 0.0, 1.0))
+
+## Cuanto pega de mas o de menos cualquier golpe suyo (ver `damage_scale`). Lo lee Hurtbox.
+func outgoing_damage_multiplier() -> float:
+	return damage_scale
 
 func _is_parry_vulnerable() -> bool:
 	return World.now() < _parry_vulnerable_until

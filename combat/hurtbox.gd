@@ -60,5 +60,8 @@ func receive_hit(from: Node, damage: float, _hit_direction: Vector3, _stun: Stun
 		var multiplier := 1.0
 		if owner_node.has_method("incoming_damage_multiplier"):
 			multiplier = owner_node.call("incoming_damage_multiplier")
+		# Y el atacante, el saliente (ej: sinergia de combinacion, ver EnemyBase.damage_scale).
+		if from != null and from.has_method("outgoing_damage_multiplier"):
+			multiplier *= float(from.call("outgoing_damage_multiplier"))
 		return health.take_damage(damage * multiplier)
 	return false

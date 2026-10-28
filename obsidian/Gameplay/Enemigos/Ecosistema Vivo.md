@@ -44,7 +44,8 @@ la [[Escena Prueba IA]], escenario "Ecosistema". *(2026-10-23)*
 2. Un loco mato a un cuerdo de su nivel: el ciclo siguiente se fusionan si el loco sigue loco.
 3. Dos totalmente locos del mismo nivel (1-4) se cruzan vivos: se fusionan ahi mismo, sin morir.
 
-El fusionado es nivel +1 con la **vida sumada** y las mutaciones de los dos.
+El fusionado es nivel +1 con la **vida sumada** y las mutaciones de los dos. Su cuerpo y lo que gana
+(vida, velocidad, armadura, dano) segun las capsulas que se juntan: [[Sinergia de Combinacion]].
 
 - **Cordura del fusionado** (decision de Tutupa, *2026-10-28*): un 2 o un 3 recien fusionado nace con
   el **50 %** (`fusion_sanity` en `data/ecology_tuning.tres`), sean como sean los padres: dos locos

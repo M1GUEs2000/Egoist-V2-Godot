@@ -34,6 +34,12 @@ extends Resource
 ## no hay cordura). Pedido de Tutupa (2026-10-28): antes heredaba la peor de los dos.
 @export_range(0.0, 1.0, 0.05) var fusion_sanity := 0.5
 
+@export_group("Sinergia de combinacion")
+## Que gana el fusionado segun los cuerpos de los padres (vida, velocidad, armadura, dano). Una
+## pareja sin fila no gana nada y su cuerpo sale por moneda. Tabla de Tutupa (2026-10-28), ver boveda:
+## Sinergia de Combinacion.
+@export var fusion_synergies: Array[FusionSynergy] = []
+
 @export_group("Personalidad")
 ## Cuanto mueve la personalidad los knobs del enemigo (huida, guardia, reflejos, pausa entre
 ## combos). 0 = todos iguales a su escena; 1 = el rango completo.
@@ -101,6 +107,15 @@ func attack_speed_for(level: int) -> float:
 	if level_attack_speed.is_empty():
 		return 1.0
 	return level_attack_speed[clampi(level - 1, 0, level_attack_speed.size() - 1)]
+
+## Una fila de sinergia para la pareja de cuerpos `a` + `b`, sorteada si hay varias (veloz + fuerte
+## tiene dos: sale veloz o sale fuerte). Null si la pareja no tiene fila.
+func synergy_for(a: PackedScene, b: PackedScene) -> FusionSynergy:
+	var options: Array[FusionSynergy] = []
+	for row in fusion_synergies:
+		if row != null and row.matches(a, b):
+			options.append(row)
+	return options.pick_random() if not options.is_empty() else null
 
 ## Vida maxima de un cuerpo de `level` cuya escena trae `base` (la del nivel 1), si su escena esta en
 ## `level_health_scenes`; si no, -1 (la vida no depende del nivel).

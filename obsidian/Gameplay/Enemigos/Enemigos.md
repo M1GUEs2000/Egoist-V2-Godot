@@ -29,6 +29,7 @@ Los enemigos de Egoist no son solo unidades de combate. Son portadores de mascar
 | [[Stun]] | Umbral de stun, resistencia por armadura y juggle en el aire. |
 | [[Ataques Enemigos]] | Melee, ranged, hibridos y seleccion por distancia. |
 | [[Ecosistema Vivo]] | Enemigos que se atacan entre si, aggro grupal, objetivos no jugador. |
+| [[Sinergia de Combinacion]] | Que gana el fusionado (vida, velocidad, armadura, dano) segun las capsulas que se juntan. |
 | [[Objetos Golpeables]] | Pickups, bloques, paredes y objetos con `Health` sin IA. |
 | [[Roster Enemigos]] | Roster por area y por hito. |
 | [[Melee Living]] | Enemigo melee H1. |

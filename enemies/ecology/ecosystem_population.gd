@@ -79,7 +79,10 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	# Antes de entrar al arbol: GroundedEnemy toma `hostility` como base en su _ready.
 	enemy.creature = creature
 	enemy.hostility = hostility_for(creature)
-	enemy.attack_speed = tuning.attack_speed_for(creature.level)
+	# Nivel y sinergia de combinacion se suman: el nivel da su velocidad y la sinergia va encima.
+	enemy.attack_speed = tuning.attack_speed_for(creature.level) * creature.synergy_speed
+	enemy.damage_scale = creature.synergy_damage
+	enemy.damage_reduction = creature.synergy_armor
 	var grounded := enemy as GroundedEnemy
 	if grounded != null:
 		grounded.apply_personality(creature, tuning.personality_strength)
@@ -101,10 +104,10 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		var leveled := tuning.health_for(packed, creature.level, enemy.health.max_health)
 		if leveled > 0.0:
 			creature.max_health = leveled
-		if creature.max_health > 0.0:
-			enemy.health.set_max(creature.max_health)
-		else:
+		if creature.max_health <= 0.0:
 			creature.max_health = enemy.health.max_health
+		# La ficha guarda la vida sin sinergia: la fusion suma bases, no multiplicadores ya aplicados.
+		enemy.health.set_max(creature.max_health * creature.synergy_health)
 		enemy.health.died.connect(_on_died.bind(creature))
 	creature.body = enemy
 	return enemy
@@ -288,7 +291,7 @@ func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:
 		1: result.energy = clampf(result.energy + shift, 0.0, 1.0)
 		_: result.courage = clampf(result.courage + shift, 0.0, 1.0)
 	result.zone_id = a.zone_id
-	result.scene = a.scene
+	_apply_synergy(result, a, b)
 	result.max_health = a.max_health + b.max_health
 	for mutation in a.mutations + b.mutations:
 		if not mutation in result.mutations:
@@ -302,6 +305,28 @@ func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:
 	_creatures.append(result)
 	creatures_fused.emit(a, b, result)
 	return result
+
+## Sinergia de combinacion (tabla de Tutupa 2026-10-28): el cuerpo del fusionado sale de la fila de
+## su pareja o por moneda 50/50 entre los padres, y hereda el promedio de lo que traian los dos con
+## la fila sumada encima (acumula entre fusiones: propuesta de Claude, aprobada).
+func _apply_synergy(result: Creature, a: Creature, b: Creature) -> void:
+	var row := tuning.synergy_for(_body_scene(a), _body_scene(b))
+	var body: PackedScene = [a.scene, b.scene].pick_random()
+	result.scene = row.result if row != null and row.result != null else body
+	result.synergy_health = (a.synergy_health + b.synergy_health) * 0.5
+	result.synergy_speed = (a.synergy_speed + b.synergy_speed) * 0.5
+	result.synergy_damage = (a.synergy_damage + b.synergy_damage) * 0.5
+	result.synergy_armor = (a.synergy_armor + b.synergy_armor) * 0.5
+	if row == null:
+		return
+	result.synergy_health *= 1.0 + row.health / 100.0
+	result.synergy_speed *= 1.0 + row.speed / 100.0
+	result.synergy_damage *= 1.0 + row.damage / 100.0
+	# La armadura se compone sobre el golpe que queda: nunca llega al 100 %.
+	result.synergy_armor = 1.0 - (1.0 - result.synergy_armor) * (1.0 - row.armor / 100.0)
+
+func _body_scene(creature: Creature) -> PackedScene:
+	return creature.scene if creature.scene != null else default_scene
 
 ## Lidera el de mas nivel; entre iguales, el de mas dominancia. Los de nivel 1-4 siguen al lider de
 ## su zona, salvo los que van en turba contra el; el 5 anda solo y no lidera a nadie.

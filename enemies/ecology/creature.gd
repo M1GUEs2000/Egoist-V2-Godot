@@ -26,6 +26,13 @@ var deaths := 0
 ## Vida maxima propia. 0 = la de su escena (se anota al primer spawn). La fusion la suma.
 var max_health := 0.0
 var mutations: Array[StringName] = []
+## Sinergia de combinacion acumulada (ver `FusionSynergy`): multiplicadores de vida, velocidad de
+## ataque y dano, y fraccion de dano que la armadura le saca al golpe recibido (0-1). La fusion los
+## hereda (promedio de los padres) y les suma la fila de su pareja. Se aplican al nacer el cuerpo.
+var synergy_health := 1.0
+var synergy_speed := 1.0
+var synergy_damage := 1.0
+var synergy_armor := 0.0
 var dead := false
 var death_position := Vector3.ZERO
 ## Donde vuelve a aparecer al empezar un ciclo.

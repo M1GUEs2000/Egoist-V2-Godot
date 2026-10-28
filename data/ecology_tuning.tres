@@ -1,7 +1,75 @@
-[gd_resource type="Resource" script_class="EcologyTuning" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="EcologyTuning" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://data/ecology_tuning.gd" id="1_ecology"]
 [ext_resource type="PackedScene" uid="uid://c2wfucthkfa1b" path="res://enemies/capsulas/capsula_veloz.tscn" id="2_veloz"]
+[ext_resource type="Script" path="res://data/fusion_synergy.gd" id="3_synergy"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="4_intermedia"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="5_fuerte"]
+
+[sub_resource type="Resource" id="Synergy_ff"]
+script = ExtResource("3_synergy")
+parent_a = ExtResource("5_fuerte")
+parent_b = ExtResource("5_fuerte")
+health = 20.0
+speed = 0.0
+armor = 15.0
+damage = 20.0
+
+[sub_resource type="Resource" id="Synergy_if"]
+script = ExtResource("3_synergy")
+parent_a = ExtResource("4_intermedia")
+parent_b = ExtResource("5_fuerte")
+health = 15.0
+speed = 5.0
+armor = 10.0
+damage = 15.0
+
+[sub_resource type="Resource" id="Synergy_vf_veloz"]
+script = ExtResource("3_synergy")
+parent_a = ExtResource("2_veloz")
+parent_b = ExtResource("5_fuerte")
+result = ExtResource("2_veloz")
+health = 10.0
+speed = 10.0
+armor = 5.0
+damage = 15.0
+
+[sub_resource type="Resource" id="Synergy_vf_fuerte"]
+script = ExtResource("3_synergy")
+parent_a = ExtResource("2_veloz")
+parent_b = ExtResource("5_fuerte")
+result = ExtResource("5_fuerte")
+health = 5.0
+speed = 20.0
+armor = 5.0
+damage = 10.0
+
+[sub_resource type="Resource" id="Synergy_vv"]
+script = ExtResource("3_synergy")
+parent_a = ExtResource("2_veloz")
+parent_b = ExtResource("2_veloz")
+health = 5.0
+speed = 25.0
+armor = 0.0
+damage = 5.0
+
+[sub_resource type="Resource" id="Synergy_vi"]
+script = ExtResource("3_synergy")
+parent_a = ExtResource("2_veloz")
+parent_b = ExtResource("4_intermedia")
+health = 7.5
+speed = 17.5
+armor = 5.0
+damage = 5.0
+
+[sub_resource type="Resource" id="Synergy_ii"]
+script = ExtResource("3_synergy")
+parent_a = ExtResource("4_intermedia")
+parent_b = ExtResource("4_intermedia")
+health = 10.0
+speed = 5.0
+armor = 5.0
+damage = 10.0
 
 [resource]
 script = ExtResource("1_ecology")
@@ -17,5 +85,6 @@ mob_flee_distance = 12.0
 cycle_heal_fraction = 0.8
 level_attack_speed = PackedFloat32Array(0.5, 0.7, 0.9, 1.1, 1.3)
 fusion_sanity = 0.5
+fusion_synergies = Array[ExtResource("3_synergy")]([SubResource("Synergy_ff"), SubResource("Synergy_if"), SubResource("Synergy_vf_veloz"), SubResource("Synergy_vf_fuerte"), SubResource("Synergy_vv"), SubResource("Synergy_vi"), SubResource("Synergy_ii")])
 level_health_growth = 1.2
 level_health_scenes = Array[PackedScene]([ExtResource("2_veloz")])
