@@ -58,7 +58,7 @@ documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel
 | Dano por golpe (`MeleeAttack.attack_damage`) | 5 | 8 | 13 |
 | Dano del proyectil (`projectile_damage`) | 5 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) |
 | Esquive (`evade_chance`) | 60 % | 30 % | 10 % |
-| Tiro desde el aire (`rise_chance`) | 50 % | no sube | el agarre tiene dos nodos: `GrabAttack` (piso) y `JumpGrabAttack` (sube 4 m) |
+| Tiro desde el aire (`rise_chance`) | 50 % | no sube | no sube: el agarre sale solo desde el piso (`GrabAttack`); sube unicamente para el slam |
 
 - **El dano por golpe es la base**: los especiales lo multiplican con su `damage_scale` (uppercut
   y pusher x1.5, heavy x2, dash lanzador 1.5 / 0.8 / 0.8 / 1.5). El slam de la fuerte (15) no se
@@ -189,10 +189,9 @@ cargando, no dispara. *(2026-10-22, aprobado jugando)*
 
 Son cuatro ataques independientes, cada uno con su banda (ver [[Esfera]] para el pusher):
 
-- **Agarre con hold**, dos variantes que comparten banda (8..16 m) y peso:
-  - `GrabAttack` (aro morado): tira desde el piso.
-  - `JumpGrabAttack` (aro lila): primero **salta 4 m** (20 m/s), carga arriba, dispara, queda
-    0.5 s y cae (grupo "Subida antes del tiro", igual que el tiro de la veloz).
+- **Agarre con hold** (`GrabAttack`, aro morado, 8..16 m): tira siempre desde el piso. Hubo una
+  variante `JumpGrabAttack` que saltaba 4 m antes de tirar; se borro *(2026-10-28, pedido de Tutupa)*:
+  la fuerte solo se eleva para el slam.
 
   El proyectil de la esfera te jala hasta 1.2 m del tirador y, al terminar el tiron, **te sostiene
   1 s** pegandote un tick cada 0.33 s (3 ticks de 2 de daño, stun 0.5 s, `escape_fill` 0). Al
