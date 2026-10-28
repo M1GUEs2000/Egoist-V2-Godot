@@ -131,7 +131,9 @@ elegida. La lista de gestos y su orden es `Sword.LOADOUT_SLOTS`. *(2026-10-28)*
 - La variante solo cambia **que secuencia corre**. El coste de RT, los locks, encarar al objetivo y
   el bono de dano siguen siendo del gesto, no de la variante.
 - Lo elegido vive en el arma (`Sword._loadout_choice`), no en el `.tres`: el recurso es compartido y
-  no se muta en runtime. Se pierde al recargar la escena.
+  no se muta en runtime. Se **guarda** en `user://sword_loadout.cfg` cada vez que se cambia y se
+  recupera al armar la Espada, asi que sigue elegido en la proxima corrida. Va por nombre de opcion:
+  una que ya no exista en el tuning vuelve a "Actual". *(2026-10-28)*
 - En los **cargados** la variante reemplaza al gesto entero (`Sword._run_charged_variant`): nada de
   corte pasante, stab ni launcher, solo su secuencia. El sweet spot le llega como `with_meter`, asi
   que el premio lo declara la secuencia con `repeat_with_meter`. Cobra la misma barra que el cargado

@@ -28,6 +28,10 @@ const LOADOUT_SLOTS := {
 	&"charged_y_air": "Y cargado  (aire)",
 }
 const LOADOUT_CURRENT_LABEL := "Actual"
+## Donde queda guardado lo elegido en el menu de pausa, para la proxima corrida. Por NOMBRE de la
+## opcion y no por indice: reordenar o agregar variantes en el tuning no cambia lo elegido.
+const LOADOUT_SAVE_PATH := "user://sword_loadout.cfg"
+const LOADOUT_SAVE_SECTION := "loadout"
 
 # Clips UAL2 del plan de la bóveda (Animacion Espada) — nombres verificados contra el .glb.
 const ANIM_REGULAR_A := &"Sword_Regular_A"
@@ -91,7 +95,8 @@ var _blade_base_heights: Array[float] = []
 ## asi un Y a mitad de un golpe de X no le cambia la hitbox al golpe que ya esta saliendo.
 var _heavy_blade := false
 ## Variante elegida en el menu de pausa por gesto (id de LOADOUT_SLOTS -> indice; 0 = "Actual").
-## Vive en el arma y no en el tuning: el .tres es compartido y no se muta en runtime.
+## Vive en el arma y no en el tuning: el .tres es compartido y no se muta en runtime. Persiste entre
+## corridas en LOADOUT_SAVE_PATH (ver `_load_loadout`).
 var _loadout_choice := {}
 
 @onready var _vertical_hitbox: Hitbox = $VerticalHitbox
@@ -103,6 +108,7 @@ var _loadout_choice := {}
 
 func setup(player: Player) -> void:
 	super.setup(player)
+	_load_loadout()
 	for hitbox: Hitbox in [_blade_hitbox, _vertical_hitbox, _charged_x_dash_hitbox]:
 		if hitbox != null:
 			hitbox.set_debug_enabled(_t().debug_show_hitboxes)
@@ -315,7 +321,32 @@ func set_loadout_choice(slot: StringName, index: int) -> void:
 	if loadout_choice(slot) == index:
 		return
 	_loadout_choice[slot] = index
+	_save_loadout()
 	loadout_changed.emit(slot, index)
+
+## Recupera lo elegido en la corrida anterior. Una opcion que ya no existe en el tuning vuelve a
+## "Actual" sin ruido: el archivo es del jugador, no del proyecto.
+func _load_loadout() -> void:
+	var config := ConfigFile.new()
+	if config.load(LOADOUT_SAVE_PATH) != OK:
+		return
+	for slot in loadout_slots():
+		var saved: Variant = config.get_value(LOADOUT_SAVE_SECTION, String(slot), "")
+		if not saved is String or saved == "":
+			continue
+		var index := loadout_option_names(slot).find(saved)
+		if index > 0:
+			_loadout_choice[slot] = index
+
+func _save_loadout() -> void:
+	var config := ConfigFile.new()
+	for slot in loadout_slots():
+		config.set_value(LOADOUT_SAVE_SECTION, String(slot),
+				loadout_option_names(slot)[loadout_choice(slot)])
+	var error := config.save(LOADOUT_SAVE_PATH)
+	if error != OK:
+		push_warning("No se pudo guardar la eleccion de la Espada en %s (%s)"
+				% [LOADOUT_SAVE_PATH, error_string(error)])
 
 func _loadout_options(slot: StringName) -> Array[SwordMove]:
 	var options: Array[SwordMove] = []
