@@ -52,8 +52,8 @@ El fusionado es nivel +1 con la **vida sumada** y las mutaciones de los dos.
   vivo (puerta 3) hasta volver a enloquecer muriendo. Del 4 para arriba sigue en 0. Antes heredaba la
   peor de los padres (propuesta de Claude).
 - **Vida por nivel** (decision de Tutupa, *2026-10-28*), por ahora solo la **capsula veloz**: nivel 1
-  con la vida de su escena (100) y cada nivel +25 % sobre el anterior: 100 / 125 / 156.25 / 195.3 /
-  244.1. En `data/ecology_tuning.tres` > "Vida por nivel": `level_health_growth` (1.25) y
+  con la vida de su escena (100) y cada nivel +20 % sobre el anterior: 100 / 120 / 144 / 172.8 /
+  207.4 (antes +25 %, bajado a pedido de Tutupa el mismo dia). En `data/ecology_tuning.tres` > "Vida por nivel": `level_health_growth` (1.2) y
   `level_health_scenes` (los cuerpos a los que aplica: hoy solo `capsula_veloz.tscn`). Para esos
   cuerpos el fusionado tiene la vida de su nivel, **no la suma** de los padres; los demas siguen
   sumando. Lo aplica `EcosystemPopulation.spawn` (`EcologyTuning.health_for`).

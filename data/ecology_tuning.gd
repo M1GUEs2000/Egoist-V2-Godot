@@ -61,10 +61,10 @@ extends Resource
 @export var level_attack_speed: PackedFloat32Array = PackedFloat32Array([0.5, 0.7, 0.9, 1.1, 1.3])
 
 @export_group("Vida por nivel")
-## Cuanto crece la vida maxima por cada nivel sobre la de la escena (la del nivel 1): 1.25 = +25 %
-## sobre el nivel anterior (100, 125, 156.25, 195.3, 244.1 con una escena de 100). Pedido de Tutupa
+## Cuanto crece la vida maxima por cada nivel sobre la de la escena (la del nivel 1): 1.2 = +20 %
+## sobre el nivel anterior (1.2: 100, 120, 144, 172.8, 207.4 con una escena de 100). Pedido de Tutupa
 ## (2026-10-28).
-@export_range(1.0, 3.0, 0.05) var level_health_growth := 1.25
+@export_range(1.0, 3.0, 0.05) var level_health_growth := 1.2
 ## Cuerpos a los que se aplica `level_health_growth`. Su fusionado tiene la vida de su nivel, no la
 ## suma de los padres. Los demas siguen sumando la vida al fusionarse.
 @export var level_health_scenes: Array[PackedScene] = []
