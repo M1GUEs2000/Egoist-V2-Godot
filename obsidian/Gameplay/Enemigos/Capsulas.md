@@ -6,7 +6,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -42,7 +42,34 @@ fuerte ~4.1 m desde el eje) sin importar la `scale` que traiga el paso en su `.t
 promete mas alcance que el golpe, uno se lo come creyendo que esquivo.
 
 Color de cuerpo para distinguirlos en greybox: veloz celeste, intermedio amarillo, fuerte rojo.
-El resto (IA veloz, esquive, percepcion, poise, vida) es el de la esfera.
+La IA y la percepcion son las de la esfera.
+
+## Stats base
+
+Valores de Tutupa, *2026-10-28*. Viven como `@export` de la escena de cada capsula (la excepcion
+documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel de la
+[[Ecosistema Vivo]] los multiplican encima, asi que cambiar la base no rompe ninguna de las dos.
+
+| Stat | Veloz | Intermedia | Fuerte |
+|---|---|---|---|
+| Vida (`Health.max_health`) | 75 | 100 | 130 |
+| Poise (`poise_max`) | 3 | 6 | 9 |
+| Armadura (`armored`) | no | moneda al nacer: 50 % (`armor_spawn_chance` 0.5) | si, siempre |
+| Dano por golpe (`MeleeAttack.attack_damage`) | 5 | 8 | 13 |
+| Dano del proyectil (`projectile_damage`) | 5 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) |
+| Esquive (`evade_chance`) | 60 % | 30 % | 10 % |
+| Tiro desde el aire (`rise_chance`) | 50 % | no sube | el agarre tiene dos nodos: `GrabAttack` (piso) y `JumpGrabAttack` (sube 4 m) |
+
+- **El dano por golpe es la base**: los especiales lo multiplican con su `damage_scale` (uppercut
+  y pusher x1.5, heavy x2, dash lanzador 1.5 / 0.8 / 0.8 / 1.5). El slam de la fuerte (15) no se
+  toco.
+- **La armadura** es la de `EnemyBase.armored`: aguanta `armor_hits_to_break` golpes y suma
+  `armor_poise_bonus` a la reserva (la fuerte arma 9 + 6 = 15). `armor_spawn_chance` es el knob
+  nuevo: si pierde la moneda, nace con `armored` apagado y no la recupera.
+- **El esquive** ya no esquiva a mitad de su propio combo: `_any_attacking()` lo corta antes del
+  dado, esa regla no se toco. `evade_leap_chance` (el salto de la veloz) es aparte.
+- **El tiro de la veloz** sube `rise_height` (5 m) solo cuando gana el dado `rise_chance`; si no,
+  carga y dispara desde el piso.
 
 ## Rangos de la veloz (al azar)
 

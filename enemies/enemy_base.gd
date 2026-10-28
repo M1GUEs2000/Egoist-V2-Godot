@@ -48,6 +48,9 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 @export_group("Armadura")
 ## Nace con armadura: aguanta `armor_hits_to_break` golpes y suma `armor_poise_bonus` de reserva.
 @export var armored := false
+## Probabilidad de nacer con la armadura puesta, si `armored` esta prendido. 1.0 = siempre; 0.5 =
+## moneda al nacer (la intermedia). Si pierde la moneda nace sin armadura y `armored` queda apagado.
+@export_range(0.0, 1.0, 0.05) var armor_spawn_chance := 1.0
 ## Golpes que hay que conectarle para romperle la armadura.
 @export var armor_hits_to_break := 3
 
@@ -426,6 +429,8 @@ func _ready() -> void:
 		# Su color es el del mundo OPUESTO: al voltear el mundo, el color que anuncia cambia.
 		WorldManager.world_changed.connect(_on_world_switched)
 
+	if armored and randf() >= armor_spawn_chance:
+		armored = false
 	combat_state = CombatState.ARMORED if armored else initial_combat_state
 	_refresh_visual_state()
 

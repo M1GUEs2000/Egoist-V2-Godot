@@ -43,6 +43,9 @@ signal charge_ended
 @export_range(0.0, 20.0, 0.1, "suffix:m") var rise_height := 0.0
 ## Velocidad de la subida, en m/s.
 @export var rise_speed := 20.0
+## Probabilidad de subir antes de disparar, si `rise_height` > 0. 1.0 = siempre sube; 0.5 = la mitad
+## de los tiros salen desde el piso (la veloz).
+@export_range(0.0, 1.0, 0.05) var rise_chance := 1.0
 ## Segundos que queda quieto arriba despues del tiro (la carga ya se cuenta aparte); despues cae.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var rise_hang := 0.4
 
@@ -128,7 +131,7 @@ func _fire_routine(total_windup: float, with_rise := true) -> void:
 	is_attacking = true
 	_routine_id += 1
 	var id := _routine_id
-	if with_rise and rise_height > 0.0:
+	if with_rise and rise_height > 0.0 and randf() < rise_chance:
 		var risen: bool = await _rise(id, total_windup)
 		if not risen:
 			if id == _routine_id:

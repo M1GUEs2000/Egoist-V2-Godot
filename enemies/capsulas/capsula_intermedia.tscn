@@ -57,6 +57,10 @@ evade_distance = 4.0
 evade_duration = 0.2
 evade_range = 6.0
 airborne_gravity = -15.0
+armored = true
+armor_spawn_chance = 0.5
+evade_chance = 0.3
+poise_max = 6.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, 0)
@@ -104,6 +108,7 @@ blackboard_plan = SubResource("BlackboardPlan_capsula")
 script = ExtResource("7_melee")
 attack_options = Array[ExtResource("11_option")]([ExtResource("12_heavy")])
 attack_range = 2.0
+attack_damage = 8.0
 attack_cooldown = 0.4
 combo_sequence = ExtResource("8_combo")
 parry_window_duration = 0.2
@@ -138,4 +143,5 @@ charge_color = Color(0.95, 0.95, 0.95, 1)
 projectile_speed = 14.0
 homing_turn_rate = 90.0
 projectile_damage = 8.0
+rise_chance = 1.0
 projectile_lifetime = 3.0
