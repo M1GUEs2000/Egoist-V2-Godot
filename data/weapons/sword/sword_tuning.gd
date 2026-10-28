@@ -51,6 +51,10 @@ class_name SwordTuning extends WeaponTuning
 @export_range(0.0, 3.0, 0.05) var heavy_damage_scale := 1.4
 ## Bono % de velocidad de los ataques de Y. Negativo = mas lento.
 @export_range(-80.0, 200.0, 1.0, "suffix:%") var heavy_speed_bonus := -20.0
+## Tinte de la slash card de cada golpe de Y (la de X sale con el color de su escena).
+@export var heavy_slash_tint := Color(1.0, 0.3, 0.3)
+## Opacidad de la slash card de Y (la de X es la de su escena, 0.09).
+@export_range(0.0, 1.0, 0.01) var heavy_slash_opacity := 0.18
 
 # ============================================================================
 @export_category("Ataques normales (tap)")

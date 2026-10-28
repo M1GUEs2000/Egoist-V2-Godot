@@ -290,6 +290,13 @@ func apply_step_hit_profile(step: AttackStep) -> void:
 func _use_blade(slot: World.Slot) -> void:
 	_heavy_blade = slot == World.Slot.Y
 
+## La card de Y sale con su color y su opacidad (heavy_slash_*); la de X queda como su escena.
+func _style_slash(arc: Node3D) -> void:
+	if not _heavy_blade:
+		return
+	arc.set("tint_color", _t().heavy_slash_tint)
+	arc.set("opacity", _t().heavy_slash_opacity)
+
 ## Prende solo la shape de la hoja vigente. Diferido: un paso puede arrancar desde una señal de
 ## fisica (advance_on_hit) y ahi el motor no deja tocar `disabled` en el acto.
 func _apply_blade() -> void:

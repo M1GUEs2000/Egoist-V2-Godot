@@ -347,7 +347,13 @@ func _begin_swing_slash() -> void:
 		return
 	var window := clip.open_seconds(clip.duration) if clip != null and clip.duration > 0.0 else 0.0
 	_slash_arc = _spawn_slash(slash, window, clip != null and clip.play_backwards)
+	if _slash_arc != null:
+		_style_slash(_slash_arc)
 	_begin_card_swing()
+
+## Look propio del arma para la card del swing, encima del de su escena. La Espada tinta la de Y.
+func _style_slash(_arc: Node3D) -> void:
+	pass
 
 ## La hoja se suelta de la mano y sigue la cabeza del corte. Primero el prestamo (señal): CardBlade
 ## mueve el Pivot, y la hoja tiene que estar adentro para moverse con el.
