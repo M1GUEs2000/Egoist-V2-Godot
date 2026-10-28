@@ -285,7 +285,9 @@ var pack_catchup_distance := 6.0
 ## Lider de su manada (lo marca EcosystemPopulation). No se mete en la pelea de los suyos: la mira
 ## desde `leader_watch_distance` (ver `_process_watch_fight`). Si lo atacan a el, se defiende.
 var is_pack_leader := false
-## Centro de la pelea de su manada (promedio de los que pelean). INF = no hay pelea.
+## Pelea que mira sin meterse (INF = ninguna): la de su manada si es lider, o la de los de mas
+## nivel de su zona (jerarquia, ver EcosystemPopulation._assign_watched_fights). Si lo atacan a el,
+## se defiende.
 var watched_fight := Vector3.INF
 var leader_watch_distance := 7.0
 ## Turba (ver EcosystemPopulation._assign_mobs): el grande de su zona contra el que va con los locos
@@ -982,8 +984,11 @@ func _acquire_target() -> Node3D:
 		return mob_target
 	if _base_hostility == Hostility.PASSIVE:
 		return null
-	# El lider mira la pelea de los suyos en vez de buscarse una: solo pelea si lo atacan (arriba).
+	# Mira una pelea (la de su manada si lidera, o la de los de mas nivel) en vez de buscarse una:
+	# solo pelea si lo atacan (arriba). Sin busqueda: no va a rondar al target que solto.
 	if _watching_fight():
+		if perception != null:
+			perception.end_search()
 		return null
 	if hostility != Hostility.AGGRESSIVE and hostility != Hostility.ULTRA_AGGRESSIVE:
 		# Un Player muerto no es target: si no, al matarlo lo seguiria rondando.
@@ -1635,7 +1640,7 @@ func is_fighting() -> bool:
 	return perception != null and perception.target != null and perception.can_see_target
 
 func _watching_fight() -> bool:
-	return is_pack_leader and watched_fight != Vector3.INF
+	return watched_fight != Vector3.INF
 
 func _fleeing_mob() -> bool:
 	return mob_flee_from != null and is_instance_valid(mob_flee_from) and not _is_dead_node(mob_flee_from)
@@ -1684,19 +1689,21 @@ func _mob_flee_point() -> Vector3:
 			best_score = score
 	return best
 
-## El lider ve como se desarrolla la pelea de su manada: si esta mas cerca que
-## `leader_watch_distance` retrocede de cara a ella; afuera se queda quieto mirandola. Su manada lo
-## sigue, asi que los que no pelean tambien quedan mirando.
+## Mira una pelea sin meterse (el lider la de su manada; los de menos nivel la de los de mas): si
+## esta mas cerca que `leader_watch_distance` retrocede de cara a ella; afuera se queda quieto
+## mirandola. La manada sigue al lider, asi que los que no pelean tambien quedan mirando.
 func _process_watch_fight(delta: float) -> void:
 	var distance := _flat_distance_to(watched_fight)
+	var whose := "lidera: la pelea de los suyos" if is_pack_leader \
+			else "jerarquia: pelean los de mas nivel, espera su turno; la pelea"
 	if distance < leader_watch_distance * RING_ENTER_MARGIN:
 		_change_state(_fallback_state(AIState.GUARD),
-				"lidera: la pelea de los suyos esta a %.1f m, se aleja a %.1f m para mirarla"
-				% [distance, leader_watch_distance])
+				"%s esta a %.1f m, se aleja a %.1f m para mirarla"
+				% [whose, distance, leader_watch_distance])
 		blackboard.backpedal_from(watched_fight, leader_watch_distance)
 	else:
 		_change_state(_fallback_state(AIState.GUARD),
-				"lidera: mira la pelea de los suyos a %.1f m sin meterse" % distance)
+				"%s esta a %.1f m: la mira sin meterse" % [whose, distance])
 		blackboard.face(watched_fight)
 	execute_ai_intent(delta)
 

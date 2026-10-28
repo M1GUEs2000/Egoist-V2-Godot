@@ -332,23 +332,65 @@ func _assign_leaders() -> void:
 			next_slot[creature.zone_id] = grounded.pack_slot + 1
 	_assign_watched_fights(leaders)
 
-## El lider de cada zona mira la pelea de su manada: el centro de los suyos que estan peleando.
+## Quien mira que pelea:
+## - Jerarquia (decision de Tutupa 2026-10-28): si en la zona pelean los de mas nivel (contra otro
+##   enemigo o contra el Player), los de menos nivel no pelean: miran el centro de esas peleas
+##   hasta que terminen y les toque. Entre iguales no hay espera.
+## - El lider de cada zona mira la pelea de su manada: el centro de los suyos que estan peleando.
+## La turba (y el grande peleando contra ella) no cuenta: es la excepcion de la jerarquia.
 func _assign_watched_fights(leaders: Dictionary) -> void:
-	var sums := {}
-	var counts := {}
+	# Por zona: el nivel mas alto peleando y el centro de esas peleas, y el centro de la manada.
+	var top_level := {}
+	var top_sum := {}
+	var top_count := {}
+	var pack_sum := {}
+	var pack_count := {}
 	for creature in _creatures:
-		if creature.dead or not is_instance_valid(creature.body) or leaders.get(creature.zone_id) == creature:
+		if creature.dead or not is_instance_valid(creature.body):
 			continue
 		var grounded := creature.body as GroundedEnemy
-		# La turba pelea contra el grande, que puede ser el lider mismo: esa pelea no se mira.
-		if grounded == null or not grounded.is_fighting() or creature.mob_target_id != 0:
+		if grounded == null or not grounded.is_fighting() or _is_mob_fight(creature, grounded):
 			continue
-		sums[creature.zone_id] = sums.get(creature.zone_id, Vector3.ZERO) + grounded.global_position
-		counts[creature.zone_id] = counts.get(creature.zone_id, 0) + 1
-	for zone_id in counts:
-		var leader_body := (leaders[zone_id] as Creature).body as GroundedEnemy
-		if leader_body != null:
-			leader_body.watched_fight = sums[zone_id] / float(counts[zone_id])
+		var at := grounded.global_position
+		for zone_id in _fight_zones(creature):
+			var level: int = top_level.get(zone_id, 0)
+			if creature.level > level:
+				top_level[zone_id] = creature.level
+				top_sum[zone_id] = at
+				top_count[zone_id] = 1
+			elif creature.level == level:
+				top_sum[zone_id] += at
+				top_count[zone_id] += 1
+		if leaders.get(creature.zone_id) != creature:
+			pack_sum[creature.zone_id] = pack_sum.get(creature.zone_id, Vector3.ZERO) + at
+			pack_count[creature.zone_id] = pack_count.get(creature.zone_id, 0) + 1
+	for creature in _creatures:
+		if creature.dead or not is_instance_valid(creature.body):
+			continue
+		var grounded := creature.body as GroundedEnemy
+		if grounded == null or creature.mob_target_id != 0 or creature.mob_flee_id != 0:
+			continue
+		var zone_id := creature.zone_id
+		if creature.level < int(top_level.get(zone_id, 0)):
+			grounded.watched_fight = top_sum[zone_id] / float(top_count[zone_id])
+		elif leaders.get(zone_id) == creature and pack_count.has(zone_id):
+			grounded.watched_fight = pack_sum[zone_id] / float(pack_count[zone_id])
+
+## La turba pelea contra el grande, y el grande contra ella: esas peleas no las mira nadie.
+func _is_mob_fight(creature: Creature, grounded: GroundedEnemy) -> bool:
+	if creature.mob_target_id != 0:
+		return true
+	var foe: EnemyBase = grounded.perception.target as EnemyBase if grounded.perception != null else null
+	return foe != null and foe.creature != null and foe.creature.mob_target_id == creature.id
+
+## Zonas a las que les pesa la pelea de `creature`: la suya y, si es un 4+ que cruza, la que pisa.
+func _fight_zones(creature: Creature) -> Array[StringName]:
+	var result: Array[StringName] = [creature.zone_id]
+	for node in get_tree().get_nodes_in_group("ecosystem_zone"):
+		var zone := node as EcosystemZone
+		if zone != null and not zone.zone_id in result and zone.contains(creature.body.global_position):
+			result.append(zone.zone_id)
+	return result
 
 ## Turba (decision de Tutupa 2026-10-24): si en la zona hay un grande (nivel 4+ para los nivel 1;
 ## nivel 5 para los 2 y 3), los locos de cada nivel 1-3 dejan de pelearse entre ellos y van todos

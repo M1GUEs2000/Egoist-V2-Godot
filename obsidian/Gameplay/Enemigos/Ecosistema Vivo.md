@@ -80,6 +80,22 @@ no, mira quieto (estado `GUARD`). La manada que no pelea lo sigue, asi que tambi
 lo atacan a el (`_forced_target`). Lo arma `EcosystemPopulation._assign_watched_fights` cada
 `leader_interval`.
 
+**Turno por jerarquia** (pedido de Tutupa, *2026-10-28*): si en la zona estan peleando los de mas
+nivel, los de menos nivel **no pelean**: sueltan su target (sin buscarlo) y miran el centro de esas
+peleas desde `leader_watch_distance`, igual que el lider (estado `GUARD`, la etiqueta dice
+"jerarquia: ... espera su turno"). Cuando la pelea de arriba termina, le toca al nivel siguiente.
+Ej.: con 5 N1, 5 N2 y 2 N3 en la zona, si los N3 se pegan, los N1 y N2 miran; si no, pelean los N2
+y miran los N1.
+
+- Cuenta **cualquier pelea**, contra otro enemigo **o contra el Player** (decision de Tutupa).
+- "Pelear" es `is_fighting()`: tener un target a la vista.
+- Entre iguales no hay espera: dos peleas del mismo nivel corren a la vez.
+- Al que mira, si lo atacan, se defiende (`_forced_target` manda).
+- La pelea de un 4+ cuenta para su zona y para la zona que pisa (los 4+ cruzan).
+- La **turba** queda afuera de la regla: sus locos van contra el grande aunque sea de mas nivel, y
+  esa pelea (de los dos lados) no hace mirar a nadie. Los que huyen de la turba tampoco miran.
+  *(Lectura de Claude, sin confirmar.)*
+
 **Turba contra el grande** (pedido de Tutupa, *2026-10-24*): si en la zona de un nivel 1 hay un 4 o
 un 5, los **locos** de nivel 1 dejan de pelearse entre ellos y van todos contra el; los locos de
 nivel 2 y 3 hacen lo mismo, pero **solo contra un 5** (con un 4 siguen como siempre). Si muere el
