@@ -332,7 +332,7 @@ swing_speed_min = 15.0
 destination = Vector3(0, 0, -12)
 
 [node name="EsferaEnemy" parent="." unique_id=1686801105 instance=ExtResource("47_wnlan")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.29999924, -0.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.29999924, -101.93876)
 
 [node name="PuenteV7" parent="." unique_id=1818289032 instance=ExtResource("48_fsxgl")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 0)

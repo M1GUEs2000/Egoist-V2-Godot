@@ -1,14 +1,43 @@
-[gd_resource type="Resource" script_class="AttackSequence" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://b76llb41q8ygi"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
 [ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="4_7xd4b"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="4_stun"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="5_vseg1"]
 
 [sub_resource type="Resource" id="Resource_clip_slash"]
 script = ExtResource("1_clip")
 clip = &"Sword_Dash"
 end_time = 1.0
+
+[sub_resource type="Resource" id="Resource_ydv2s"]
+script = ExtResource("4_7xd4b")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+mode = 1
+float_duration = 0.2
+float_fall_scale = 0.1
+
+[sub_resource type="Resource" id="Resource_01ihc"]
+script = ExtResource("4_7xd4b")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+mode = 1
+float_duration = 0.2
+float_fall_scale = 0.1
+
+[sub_resource type="Resource" id="Resource_23x65"]
+script = ExtResource("5_vseg1")
+player_travel = SubResource("Resource_01ihc")
+enemy_travel = SubResource("Resource_ydv2s")
 
 [sub_resource type="Resource" id="Resource_stun_slash"]
 script = ExtResource("4_stun")
@@ -21,6 +50,7 @@ damage = 5.0
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_slash")
 stun = SubResource("Resource_stun_slash")
+movement = SubResource("Resource_23x65")
 repeat_with_meter = 2
 fires_projectile = true
 projectile_at = 0.5
