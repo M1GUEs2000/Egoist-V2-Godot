@@ -311,6 +311,8 @@ var madness_damage_armor := 0.0
 var madness_stun_hits := 0
 var madness_stun_reset := 2.0
 var madness_evade_loss := 0.0
+## El stun que esta entrando rompe la armadura de locura (solo dura la llamada a `receive_stun`).
+var _armor_piercing_hit := false
 var blackboard := EnemyAIBlackboard.new()
 
 var _player: Player
@@ -683,8 +685,10 @@ func incoming_damage_multiplier() -> float:
 
 func try_apply_stun(duration: float, poise_damage: float,
 		feedback_color := Color.TRANSPARENT) -> bool:
-	# Armadura de locura: aguanta golpes enteros sin stun, pegue lo que pegue cada uno.
-	if poise_damage > 0.0 and not is_stunned() and not _ragdolling and _madness_hits_left() > 0:
+	# Armadura de locura: aguanta golpes enteros sin stun, pegue lo que pegue cada uno (salvo un
+	# golpe que la rompe, ver `receive_stun`).
+	if poise_damage > 0.0 and not is_stunned() and not _ragdolling and not _armor_piercing_hit \
+			and _madness_hits_left() > 0:
 		_madness_hits_absorbed += 1
 		_madness_last_hit = World.now()
 		_play_poise_chip_flash()
@@ -696,10 +700,18 @@ func try_apply_stun(duration: float, poise_damage: float,
 		_madness_hits_absorbed = 0
 	return stunned
 
-## El lanzador consulta el poise ANTES del golpe: con armadura de locura no lo levanta.
+## Un golpe con `StunSettings.breaks_madness_armor` pasa la armadura de locura.
+func receive_stun(stun: StunSettings, feedback_color := Color.TRANSPARENT) -> bool:
+	_armor_piercing_hit = stun != null and stun.breaks_madness_armor
+	var stunned := super.receive_stun(stun, feedback_color)
+	_armor_piercing_hit = false
+	return stunned
+
+## El lanzador consulta el poise ANTES del golpe: con armadura de locura no lo levanta, salvo que el
+## golpe la rompa (`StunSettings.breaks_madness_armor`).
 func _breaks_poise(stun: StunSettings = null) -> bool:
-	if stun != null and not is_stunned() and not _ragdolling and not is_airborne() \
-			and _madness_hits_left() > 0:
+	if stun != null and not stun.breaks_madness_armor and not is_stunned() and not _ragdolling \
+			and not is_airborne() and _madness_hits_left() > 0:
 		return false
 	return super._breaks_poise(stun)
 

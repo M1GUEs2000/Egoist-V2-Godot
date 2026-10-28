@@ -37,6 +37,7 @@ poise_damage = 100.0
 grounded = 1.5
 airborne = 1.5
 escape_fill = 1.5
+breaks_madness_armor = true
 
 [sub_resource type="Resource" id="Resource_step_dash"]
 script = ExtResource("2_step")
