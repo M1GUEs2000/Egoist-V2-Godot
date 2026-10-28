@@ -208,6 +208,30 @@ class_name SwordTuning extends WeaponTuning
 ## null = el sweet spot no hace nada distinto y sale la version normal.
 @export var aerial_charged_y_sweet_sequence: AttackSequence
 
+@export_group("Cargados — variantes del menu de pausa")
+## Lo que el menu de pausa ofrece para cada cargado, ademas de "Actual" (el de arriba). Una variante
+## es solo su secuencia: corre por el runner con `with_meter` = sweet spot, asi que el premio se
+## declara en ella con `repeat_with_meter` (p.ej. el Proyectil: un disparo, dos con sweet spot).
+## Cobra la misma barra que el cargado "Actual" de su boton. Ver SwordMove.
+@export var charged_x_ground_options: Array[SwordMove] = []
+@export var charged_x_air_options: Array[SwordMove] = []
+@export var charged_y_ground_options: Array[SwordMove] = []
+@export var charged_y_air_options: Array[SwordMove] = []
+
+@export_group("Proyectil heavy — onda circular", "ring_wave_")
+## Lo que dispara un paso con `choreography = &"ring_wave"` (el Proyectil del Y cargado) en vez del
+## tajo de `tap_x_meter_projectile_scene`: un anillo que nace en el Player y se expande. Su forma
+## (alto del hitbox, grosor y color del anillo) es de la escena.
+@export var ring_wave_scene: PackedScene
+## Radio final del anillo, en metros.
+@export_range(0.5, 30.0, 0.5, "suffix:m") var ring_wave_radius := 7.0
+## Segundos que tarda en llegar a ese radio.
+@export_range(0.05, 3.0, 0.05, "suffix:s") var ring_wave_duration := 0.45
+## Daño a cada enemigo que alcanza. El stun reutiliza el `stun` de la Espada.
+@export var ring_wave_damage := 4.0
+## Altura del centro del anillo sobre los pies del Player, en metros.
+@export var ring_wave_height := 1.0
+
 # ============================================================================
 @export_category("Taps direccionales (lock-on)")
 # ============================================================================

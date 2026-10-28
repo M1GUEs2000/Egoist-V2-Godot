@@ -11,7 +11,8 @@ signal loadout_changed(slot: StringName, index: int)
 
 ## Gestos que el menu de pausa deja cambiar, en el orden en que los muestra: id -> etiqueta. La
 ## opcion 0 es siempre "Actual" (la secuencia de siempre del SwordTuning); las demas salen del array
-## `<id>_options` del tuning. Los cargados todavia no tienen array: solo muestran "Actual".
+## `<id>_options` del tuning. En los cargados una variante reemplaza al gesto entero (ver
+## `_charged_variant`), no solo su secuencia.
 const LOADOUT_SLOTS := {
 	&"tap_forward_x_ground": "Adelante + X  (suelo)",
 	&"tap_forward_x_air": "Adelante + X  (aire)",
@@ -41,6 +42,12 @@ const ANIM_HEAVY := &"Sword_Heavy_Combo"
 # start_time/end_time del AttackClip de su paso (data/sword_tap_back_y_air.tres).
 
 var _aerial_charged_y_active := false
+## Un cargado elegido en el menu de pausa esta corriendo (ver `_run_charged_variant`). Igual que la
+## Y cargada aerea: el resto del arma no le corta el momentum aereo.
+var _charged_variant_active := false
+## El paso en curso dispara la onda circular y no el tajo (`choreography = &"ring_wave"`). Se anota en
+## on_sequence_step porque el disparo llega diferido (`projectile_at`) y sin el paso.
+var _ring_wave_step := false
 var _charged_x_dash_id := 0
 var _charged_x_dash_connected := false
 var _charged_x_dash_direction := Vector3.FORWARD
@@ -129,7 +136,8 @@ func setup(player: Player) -> void:
 ## La Y cargada aérea usa el MISMO hitbox que los taps: sin este flag, su auto-launch se comería
 ## el corte de momentum del air-hit-stall.
 func is_charged_move_active() -> bool:
-	return _aerial_charged_y_active or attack_movement_overrides_air_hit()
+	return _aerial_charged_y_active or _charged_variant_active \
+			or attack_movement_overrides_air_hit()
 
 ## Los especiales aereos de tap X manejan su propio float/Mover (lo declara `overrides_air_hit` en
 ## su perfil). Evitan que el air-hit-stall generico reemplace el hang propio del gesto.
@@ -361,6 +369,7 @@ func _tap_combo() -> void:
 ## empezado en el borde no te tire) o si es el finisher aéreo (estira los hitboxes en V).
 func on_sequence_step(step: AttackStep, _chain_step: int, _finisher: bool,
 		_duration: float) -> void:
+	_ring_wave_step = step.choreography == &"ring_wave"
 	match step.choreography:
 		&"ground_swing_l", &"ground_swing_r", &"ground_thrust", &"ground_spin":
 			_player.hold_airborne_for_attack()
@@ -744,6 +753,10 @@ func sequence_step_vertical_hitbox(step: AttackStep) -> Hitbox:
 func _hold_x() -> void:
 	cancel_routines()
 	reset_hit_profile()
+	var variant := _charged_variant(World.Slot.X)
+	if variant != null:
+		_run_charged_variant(World.Slot.X, variant)
+		return
 	var grounded := not _player.is_airborne()
 	var air_sequence := _t().charged_x_sequence
 	if sweet_spot and _t().charged_x_sweet_sequence != null:
@@ -772,6 +785,10 @@ func _hold_y() -> void:
 	# arma el finisher de la rama espera sobrevive y el golpe vertical empuja en vez de mover.
 	cancel_routines()
 	reset_hit_profile()
+	var variant := _charged_variant(World.Slot.Y)
+	if variant != null:
+		_run_charged_variant(World.Slot.Y, variant)
+		return
 	# En el aire: Y cargada aérea (movimiento propio + spike/rebote), no el golpe terrestre.
 	if _player.is_airborne():
 		_aerial_charged_y()
@@ -968,7 +985,30 @@ func _on_attack_movement_ended() -> void:
 	_complete_directional_x_mover(_routine_id)
 
 func _fire_attack_projectile(enemy_mover: MoverSettings, enemy_pusher: PushSettings = null) -> void:
+	if _ring_wave_step:
+		_fire_ring_wave()
+		return
 	_fire_tap_x_meter_projectile(enemy_mover, enemy_pusher)
+
+## El proyectil heavy: un anillo que nace en el Player y se expande (SwordRingWave). Como el tajo, la
+## Espada solo decide donde nace; la forma es de la escena.
+func _fire_ring_wave() -> void:
+	var scene := _t().ring_wave_scene
+	if scene == null:
+		return
+	var wave := scene.instantiate() as SwordRingWave
+	if wave == null:
+		push_warning("ring_wave_scene no tiene un SwordRingWave de raiz")
+		return
+	var parent := get_tree().current_scene
+	if parent == null:
+		parent = _player.get_parent()
+	if parent == null:
+		wave.free()  # instanciada y sin arbol donde colgarla: se libera o queda huerfana
+		return
+	parent.add_child(wave)
+	wave.launch(_player.global_position + Vector3.UP * _t().ring_wave_height, _player,
+			_t().ring_wave_radius, _t().ring_wave_duration, _t().ring_wave_damage, tuning.stun)
 
 func _finish_directional_x(routine_id: int) -> void:
 	if _directional_x_routine_id != routine_id or not is_routine_current(routine_id):
@@ -1065,6 +1105,9 @@ func _aerial_charged_y() -> void:
 func charged_duration(slot: World.Slot) -> float:
 	# Se pregunta mientras se carga ese boton: el cargado que viene usa su hoja (y su velocidad).
 	_use_blade(slot)
+	var variant := _charged_variant(slot)
+	if variant != null:
+		return automatic_sequence_duration(variant, sweet_spot)
 	var t := _t()
 	var grounded := not _player.is_airborne()
 	var sequence: AttackSequence
@@ -1094,6 +1137,29 @@ func _run_aerial_charged_y(is_sweet_spot: bool) -> void:
 	# paid_meter: la barra ya se cobro en _aerial_charged_y, que es el unico que llama aca.
 	await run_attack_sequence(&"charged_y_air", sequence, false, true)
 	_aerial_charged_y_active = false
+
+# ---- Cargados elegidos en el menu de pausa ----
+
+## La variante del cargado de `slot` (suelo o aire segun donde esta el Player) elegida en el menu de
+## pausa, o null con "Actual".
+func _charged_variant(slot: World.Slot) -> AttackSequence:
+	var id := "charged_x_" if slot == World.Slot.X else "charged_y_"
+	id += "air" if _player.is_airborne() else "ground"
+	return _loadout_sequence(StringName(id), null)
+
+## Una variante reemplaza al cargado entero: nada de corte pasante, stab ni launcher, solo su
+## secuencia. El sweet spot entra como `with_meter`, asi que el premio lo declara la secuencia
+## (`repeat_with_meter`). Cobra lo mismo que el cargado "Actual" de su boton, y sin barra cae al tap.
+func _run_charged_variant(slot: World.Slot, sequence: AttackSequence) -> void:
+	var paid := _player.meter.spend_charged(1, true, tuning.meter_cost_scale(sweet_spot)) \
+			if slot == World.Slot.X else _player.meter.spend_charged(1, false)
+	if not paid:
+		_tap_combo()
+		return
+	_face_locked_target()
+	_charged_variant_active = true
+	await run_attack_sequence(&"charged_variant", sequence, sweet_spot, true)
+	_charged_variant_active = false
 
 ## Golpe aéreo NORMAL (no cargado) conectado: suspende al enemigo en el aire con un hold puro
 ## (Floater, sin recorrido) mientras dura el juggle — simétrico al air-hit-float del jugador. Sin

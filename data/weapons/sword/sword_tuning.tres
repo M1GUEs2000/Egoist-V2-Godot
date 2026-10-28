@@ -31,6 +31,20 @@
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="41_slash"]
 [ext_resource type="Resource" uid="uid://ds756gflhcduc" path="res://data/weapons/sword/attacks/sword_stab_back_x.tres" id="42_stab_back"]
 [ext_resource type="Resource" uid="uid://c23tmw77wqwkv" path="res://data/weapons/sword/attacks/sword_stab_forward_x.tres" id="43_stab_forward"]
+[ext_resource type="Script" uid="uid://p04kitxvrm4k" path="res://data/weapons/sword/sword_move.gd" id="44_move"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_charged_x_projectile.tres" id="45_cx_projectile"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_charged_y_projectile.tres" id="46_cy_projectile"]
+[ext_resource type="PackedScene" path="res://combat/weapons/sword/sword_ring_wave.tscn" id="47_ring_wave"]
+
+[sub_resource type="Resource" id="Resource_move_cx_projectile"]
+script = ExtResource("44_move")
+display_name = "Proyectil"
+sequence = ExtResource("45_cx_projectile")
+
+[sub_resource type="Resource" id="Resource_move_cy_projectile"]
+script = ExtResource("44_move")
+display_name = "Proyectil"
+sequence = ExtResource("46_cy_projectile")
 
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
@@ -291,6 +305,15 @@ ground_charged_y_sequence = ExtResource("6_4xhsx")
 x_jump_sequence = ExtResource("40_xjump")
 aerial_charged_y_sequence = ExtResource("1_474jx")
 aerial_charged_y_sweet_sequence = ExtResource("2_ov34f")
+charged_x_ground_options = Array[ExtResource("44_move")]([SubResource("Resource_move_cx_projectile")])
+charged_x_air_options = Array[ExtResource("44_move")]([SubResource("Resource_move_cx_projectile")])
+charged_y_ground_options = Array[ExtResource("44_move")]([SubResource("Resource_move_cy_projectile")])
+charged_y_air_options = Array[ExtResource("44_move")]([SubResource("Resource_move_cy_projectile")])
+ring_wave_scene = ExtResource("47_ring_wave")
+ring_wave_radius = 7.0
+ring_wave_duration = 0.45
+ring_wave_damage = 4.0
+ring_wave_height = 1.0
 tap_forward_x_ground_sequence = ExtResource("20_gg8lr")
 tap_forward_x_air_sequence = ExtResource("19_0xx8f")
 tap_back_x_ground_sequence = SubResource("Resource_6vrif")

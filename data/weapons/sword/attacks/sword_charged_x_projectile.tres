@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AttackSequence" load_steps=7 format=3]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="4_stun"]
+
+[sub_resource type="Resource" id="Resource_clip_slash"]
+script = ExtResource("1_clip")
+clip = &"Sword_Dash"
+end_time = 1.0
+
+[sub_resource type="Resource" id="Resource_stun_slash"]
+script = ExtResource("4_stun")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_step_slash"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_slash")
+stun = SubResource("Resource_stun_slash")
+repeat_with_meter = 2
+fires_projectile = true
+projectile_at = 0.5
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_slash")])
+auto_chain = true

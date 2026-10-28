@@ -132,8 +132,23 @@ elegida. La lista de gestos y su orden es `Sword.LOADOUT_SLOTS`. *(2026-10-28)*
   el bono de dano siguen siendo del gesto, no de la variante.
 - Lo elegido vive en el arma (`Sword._loadout_choice`), no en el `.tres`: el recurso es compartido y
   no se muta en runtime. Se pierde al recargar la escena.
-- Los cuatro cargados ya aparecen como fila, pero todavia **sin array de variantes**: solo "Actual",
-  deshabilitados. Sus variantes (y sus sweet spots) se definen aparte.
+- En los **cargados** la variante reemplaza al gesto entero (`Sword._run_charged_variant`): nada de
+  corte pasante, stab ni launcher, solo su secuencia. El sweet spot le llega como `with_meter`, asi
+  que el premio lo declara la secuencia con `repeat_with_meter`. Cobra la misma barra que el cargado
+  "Actual" de su boton. Arrays: `charged_x_ground_options` y familia. *(2026-10-28)*
+
+### Cargado "Proyectil" (sweet spot) *(2026-10-28)*
+
+Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots):
+
+- **X (light)**: el tajo que sale hoy con RT en los taps direccionales (`tap_x_meter_projectile_*`).
+  Uno normal, **dos con sweet spot** (`sword_charged_x_projectile.tres`, Sword_Dash).
+- **Y (heavy)**: el Player da una vuelta entera (Sword_Regular_C) y sale una **onda circular** que se
+  expande desde el (`SwordRingWave`, `combat/weapons/sword/sword_ring_wave.tscn`). Una normal, **dos
+  con sweet spot** (`sword_charged_y_projectile.tres`). El paso la pide con
+  `choreography = &"ring_wave"`; alcance, duracion, dano y altura en el grupo `ring_wave_` del tuning.
+  La onda queda donde nacio y le pega una vez a cada enemigo; no se parrea.
+- Pendiente de feel: en el aire el Player cae mientras dispara (los pasos no declaran Floater).
 - Un gesto sin variantes se ve deshabilitado, para que el slot se vea aunque todavia no tenga opciones.
 
 ## Tuning
