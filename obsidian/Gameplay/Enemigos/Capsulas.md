@@ -32,13 +32,13 @@ movimiento por `chase_speed`/`strafe_speed`/`backpedal_speed` de `GroundLocomoti
 
 **Alcance del golpe**: la hoja (`MeleeAttack/Hand/Pivot/BladeHitbox`) mide 1.4 m de largo en el eje
 radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.875 a `hand_radius` 1.0: un 25 % mas larga que la de la esfera, pedido de Tutupa *2026-10-24*). En la intermedia
-(x2, 2.8 m) y la fuerte (x3.5, 4.9 m) es una capsula de radio 0.7 acostada en ese eje, con el borde
+(x2, 2.8 m) y la fuerte (3.675 m: era x3.5, 4.9 m, y Tutupa la acorto un 25 % *2026-10-28* porque le pegaba a la veloz aunque esquivara) es una capsula de radio 0.7 acostada en ese eje, con el borde
 interior en el mismo lugar y estirada hacia afuera. Vale para todos los golpes melee de la capsula:
 combo y especiales.
 
 **La slash mide lo mismo que la hoja**: las tres tienen `slash_fits_blade` en su `MeleeAttack`, asi
 que cada slash card llega exactamente al borde exterior del hitbox (veloz ~1.9 m, intermedia ~3 m,
-fuerte ~5.3 m desde el eje) sin importar la `scale` que traiga el paso en su `.tres`. Si el arco
+fuerte ~4.1 m desde el eje) sin importar la `scale` que traiga el paso en su `.tres`. Si el arco
 promete mas alcance que el golpe, uno se lo come creyendo que esquivo.
 
 Color de cuerpo para distinguirlos en greybox: veloz celeste, intermedio amarillo, fuerte rojo.

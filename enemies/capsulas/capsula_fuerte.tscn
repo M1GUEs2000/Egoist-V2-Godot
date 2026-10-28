@@ -37,7 +37,7 @@ height = 2.1
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_blade"]
 radius = 0.7
-height = 4.9
+height = 3.675
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_capsula"]
 
@@ -142,7 +142,7 @@ slash_fits_blade = true
 script = ExtResource("10_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeleeAttack/Hand/Pivot/BladeHitbox"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1.75)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1.1375)
 shape = SubResource("CapsuleShape3D_blade")
 
 [node name="ChargeTelegraph" type="Node3D" parent="."]
