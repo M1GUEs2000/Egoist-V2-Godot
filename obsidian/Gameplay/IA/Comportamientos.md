@@ -122,6 +122,23 @@ entra el stun normal; por la espalda o de costado entra entero.
 
 Knobs por escena en `GroundedEnemy` > "Defensa".
 
+## Contraataque con armadura
+
+Pedido de Tutupa, *2026-10-28*. Un enemigo con armadura al que le estan pegando (un combo, un
+proyectil, lo que sea) devuelve el golpe **por instinto** si la armadura le aguanta y no quedo
+stuneado. Estado **E2**.
+
+- **Cuando**: despues del golpe sigue armado (`armored` sin romper) o la armadura de locura se lo
+  comio ([[Ecosistema Vivo]]). Si ese golpe le rompe la armadura o lo stunea, no hay contraataque.
+- **Que hace**: abre `armor_counter_window` (0.6 s) contra el que le pego. En `_process_engage`
+  cuenta como castigo: corta la pausa entre combos, entra aunque el otro siga en su combo
+  (`wait_out_combos` no lo frena) y **no pide turno** al [[IA#Director de ataques|AttackDirector]].
+  Lanza el ataque legal para la distancia (banda y cooldown igual que siempre). La traza dice "la
+  armadura aguanto el golpe de X: se lo devuelve".
+- Solo contra su target actual: si le pega alguien que no es su objetivo, no contraataca.
+- Knobs por escena en `GroundedEnemy` > "Contraataque con armadura": `armor_counter_enabled`,
+  `armor_counter_window`.
+
 ## Relacionado
 
 - [[IA]]

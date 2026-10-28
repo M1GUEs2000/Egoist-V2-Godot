@@ -156,6 +156,15 @@ const ALL_STATE_FLAGS := (
 ## Se adapta al ritmo del Player: contra uno que spamea espera mas entre combos (y castiga),
 ## contra uno pasivo toma la iniciativa. Apagado, la pausa es la de siempre.
 @export var adapt_to_player_pace := true
+
+@export_group("Contraataque con armadura", "armor_counter_")
+## Si le pegan y la armadura aguanta el golpe sin stun (la de golpes, `armored`, o la de locura),
+## devuelve el golpe por instinto: corta la pausa entre combos, no espera a que termine el combo
+## ajeno y no pide turno al director. Pedido de Tutupa 2026-10-28.
+@export var armor_counter_enabled := true
+## Segundos despues del golpe aguantado en los que sigue queriendo devolverlo (le alcanza para
+## entrar en banda si el golpe lo empujo).
+@export_range(0.0, 2.0, 0.05, "suffix:s") var armor_counter_window := 0.6
 ## Segundos hacia atras en los que mide el ritmo del Player (ataques que le vio tirar).
 @export_range(0.5, 10.0, 0.5, "suffix:s") var pace_window := 3.0
 ## Ataques por segundo desde los que el Player cuenta como spameando: ahi la pausa llega a
@@ -373,6 +382,11 @@ var _holds_attack_token := false
 ## Castigo comprometido (ver `_can_punish`): contra quien y hasta cuando.
 var _punish_target_id := 0
 var _punish_commit_until := -999.0
+# Contraataque con armadura: a quien le devuelve el golpe y hasta cuando.
+var _armor_counter_target_id := 0
+var _armor_counter_until := -999.0
+# Frame en que la armadura de locura se comio un golpe (try_apply_stun corre dentro del hit).
+var _madness_absorbed_frame := -1
 
 @onready var perception: Perception = get_node_or_null("Perception") as Perception
 @onready var locomotion: GroundLocomotion = get_node_or_null("GroundLocomotion") as GroundLocomotion
@@ -678,6 +692,23 @@ func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: Stu
 	super.on_hurtbox_hit(from, damage, hit_direction, stun)
 	if blocked and not is_stunned():
 		_play_poise_chip_flash()
+	_note_armor_counter(from)
+
+## La armadura aguanto el golpe (sigue armado despues del hit, o la de locura se lo comio) y no
+## quedo stuneado: abre la ventana para devolverselo al que le pego.
+func _note_armor_counter(from: Node) -> void:
+	if not armor_counter_enabled or not from is Node3D or is_dead() or is_stunned() or _ragdolling:
+		return
+	var absorbed_by_madness := _madness_absorbed_frame == Engine.get_physics_frames()
+	if not is_armored() and not absorbed_by_madness:
+		return
+	_armor_counter_target_id = from.get_instance_id()
+	_armor_counter_until = World.now() + armor_counter_window
+
+## Ventana de contraataque abierta contra este target (ver `_note_armor_counter`).
+func _armor_countering(target: Node3D) -> bool:
+	return target != null and target.get_instance_id() == _armor_counter_target_id \
+			and World.now() < _armor_counter_until and not is_stunned()
 
 func incoming_damage_multiplier() -> float:
 	var multiplier := super.incoming_damage_multiplier() * (1.0 - _madness() * madness_damage_armor)
@@ -691,6 +722,7 @@ func try_apply_stun(duration: float, poise_damage: float,
 			and _madness_hits_left() > 0:
 		_madness_hits_absorbed += 1
 		_madness_last_hit = World.now()
+		_madness_absorbed_frame = Engine.get_physics_frames()
 		_play_poise_chip_flash()
 		return false
 	if _blocking_this_frame():
@@ -1120,7 +1152,9 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	# Por que no ataca este tick, si termina orbitando. Lo pisa cada rama que lo descarta.
 	var wait_reason := "pausa entre combos (%.1f s, ritmo x%.2f)" \
 			% [_attack_pause_left(), blackboard.combat_pace_scale]
-	var punishing := _can_punish(target)
+	# La armadura le aguanto el golpe: lo devuelve ya, aunque el otro siga en su combo.
+	var countering := _armor_countering(target)
+	var punishing := countering or _can_punish(target)
 	# Un combo ajeno en curso (4 golpes, esquivo el primero): no entra a pegarle a mitad. Si tiene
 	# proyectil y su pausa termino, se lo tira; si no, espera afuera y castiga al cerrarse el combo.
 	var target_busy := not punishing and _target_mid_gesture(target)
@@ -1145,13 +1179,19 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 		var selected := _select_attack(distance, -1, true)
 		if selected != null:
 			var selected_state := _attack_state_for(selected)
-			if _state_allowed(selected_state) and _claim_attack_token(selected, target):
+			# El contraataque es instintivo: no espera turno del director.
+			if _state_allowed(selected_state) \
+					and (countering or _claim_attack_token(selected, target)):
 				var why := "ventana abierta"
-				if punishing:
+				if countering:
+					why = "la armadura aguanto el golpe de %s: se lo devuelve" % _target_label(target)
+				elif punishing:
 					why = "%s se esta recuperando: lo castiga" % _target_label(target)
 				_change_state(selected_state, "%s a %.1f m y tiene turno: lanza %s"
 						% [why, distance, selected.name])
 				if _start_attack_node(selected, target):
+					if countering:
+						_armor_counter_until = -999.0
 					return
 				_release_attack_token()
 				wait_reason = "%s no pudo arrancar" % selected.name
