@@ -221,7 +221,7 @@ swing y no viaja con el Player. Tutupa lo pidio asi — siguiendolo leia como pe
 | `SlashPlacement` | `offset`, `rotation_degrees`, `mirror` | Donde y hacia donde barre. Sin girar esta acostada y barre derecha → izquierda por el frente. |
 | `SlashPlacement` | `scale` (1.9) | Del porte del hitbox de la hoja y un poco por fuera: ~1.05 m adentro, ~3.1 m afuera. |
 | `SlashPlacement` | `sweep_scale`, `follow_player` | Largo del barrido respecto de la ventana; si viaja con el Player. |
-| `sword_tuning.tres` | `heavy_slash_tint`, `heavy_slash_opacity` (0.18) | La card de cada golpe de **Y**: tinte propio y el doble de opacidad que la de X (0.09, la de su escena). Lo aplica `Sword._style_slash` (hook de `WeaponBase`) al salir la card. *(2026-10-28, E2: falta verlo jugando; el color es provisorio)* |
+| `sword_tuning.tres` | `heavy_slash_tint`, `heavy_slash_opacity` (0.18) | La card de cada golpe de **Y**: tinte propio y el doble de opacidad que la de X (0.09, la de su escena). Lo aplica `Sword._style_slash` (hook de `WeaponBase`) al salir la card. *(2026-10-28, aprobado jugando)* |
 | `vfx_slash_basico.tscn` | `erode_start` (0.4), `erode_time` (0.12 s), `erode_end` | Cuando arranca a comerse y cuanto tarda. Tutupa la pidio rapida, dos veces. |
 | Capas `.tres` | `length_`, `taper`, `edge`, `noise_*`, `color`, `strength` | La forma de cada capa, valores tomados de Blender. |
 
