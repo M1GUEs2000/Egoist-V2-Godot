@@ -12,9 +12,16 @@ const SECTION_CHARGED := "Cargados"
 const CHARGED_PREFIX := "charged_"
 const SECTION_COLOR := Color(0.75, 0.8, 0.9)
 const OPTION_MIN_WIDTH := 240.0
+## Acciones que, sin nada enfocado, devuelven el foco al control por defecto de la pagina. Con
+## joystick no hay otra forma de recuperarlo si un clic del mouse lo solto.
+const FOCUS_RECOVER_ACTIONS: Array[StringName] = [
+	&"ui_accept", &"ui_up", &"ui_down", &"ui_left", &"ui_right",
+]
 
 var _player: Player
 var _sword: Sword
+## Control que toma el foco al entrar a la pagina actual (A confirma lo enfocado, B vuelve).
+var _default_focus: Control
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _main_page: VBoxContainer = %MainPage
@@ -52,11 +59,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			open()
 		get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed("ui_cancel"):
+	elif not visible:
+		return
+	elif event.is_action_pressed("ui_cancel"):
 		if _sword_page.visible:
 			_show_main_page()
 		else:
 			close()
+		get_viewport().set_input_as_handled()
+	elif get_viewport().gui_get_focus_owner() == null and _is_focus_recover(event):
+		_focus_default()
 		get_viewport().set_input_as_handled()
 
 func open() -> void:
@@ -77,10 +89,7 @@ func _show_main_page() -> void:
 	_sword_page.visible = false
 	_main_page.visible = true
 	_sword_button.disabled = _sword == null
-	if _sword_button.disabled:
-		_resume_button.grab_focus()
-	else:
-		_sword_button.grab_focus()
+	_set_default_focus(_resume_button if _sword_button.disabled else _sword_button)
 
 func _show_sword_page() -> void:
 	if _sword == null:
@@ -118,10 +127,23 @@ func _rebuild_rows() -> void:
 		_rows.add_child(option)
 		if first_option == null and not option.disabled:
 			first_option = option
-	if first_option != null:
-		first_option.grab_focus()
-	else:
-		_back_button.grab_focus()
+	_set_default_focus(first_option if first_option != null else _back_button)
+
+## Diferido: la pagina recien se hizo visible este frame y el motor no deja enfocar un control
+## que todavia no esta visible en el arbol.
+func _set_default_focus(control: Control) -> void:
+	_default_focus = control
+	_focus_default.call_deferred()
+
+func _focus_default() -> void:
+	if visible and _default_focus != null and _default_focus.is_visible_in_tree():
+		_default_focus.grab_focus()
+
+func _is_focus_recover(event: InputEvent) -> bool:
+	for action in FOCUS_RECOVER_ACTIONS:
+		if event.is_action_pressed(action):
+			return true
+	return false
 
 func _add_section_header(text: String) -> void:
 	var header := Label.new()
