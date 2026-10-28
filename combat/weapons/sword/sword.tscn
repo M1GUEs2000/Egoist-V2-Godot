@@ -13,6 +13,10 @@
 radius = 0.7192383
 height = 2.908966
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_heavy"]
+radius = 1.0788575
+height = 3.7816558
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_vertical"]
 size = Vector3(1.2, 1.4, 1.2)
 
@@ -52,6 +56,12 @@ script = ExtResource("3_hitbox")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=592468529]
 transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, -0.16807067)
 shape = SubResource("CapsuleShape3D_fsoeg")
+
+[node name="HeavyCollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox"]
+transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, -0.16807067)
+shape = SubResource("CapsuleShape3D_heavy")
+disabled = true
+debug_color = Color(1, 0.55, 0, 0.42)
 
 [node name="SweetSpotRing" parent="Hand/Pivot" unique_id=857530182 groups=["hand_attachment_payload"] instance=ExtResource("6_sweet_indicator")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)

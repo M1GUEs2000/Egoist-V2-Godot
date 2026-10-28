@@ -75,9 +75,14 @@ var _directional_x_mover_pending := false
 # Estiramiento del hitbox del hachazo aéreo (ver air_finisher_hitbox_v_scale): la cápsula de
 # la hoja se alarga mientras dura el golpe. Shape propio duplicado en setup() (el .tscn comparte
 # el recurso entre instancias). El disco aéreo ya no existe (2026-08-03): en aire golpea la
-# hoja real, así que el alcance extra sale de la propia hoja.
-var _blade_capsule: CapsuleShape3D
-var _blade_base_height := 0.0
+# hoja real, así que el alcance extra sale de la propia hoja. Una cápsula por hoja (light y heavy):
+# se estiran las dos, solo pega la que esté prendida.
+var _blade_capsules: Array[CapsuleShape3D] = []
+var _blade_base_heights: Array[float] = []
+## Hoja del golpe que viene: false = light (X), true = heavy (Y). La elige cada entrada de ataque
+## segun su boton (`_use_blade`) y se aplica al empezar el paso siguiente (apply_step_hit_profile):
+## asi un Y a mitad de un golpe de X no le cambia la hitbox al golpe que ya esta saliendo.
+var _heavy_blade := false
 ## Variante elegida en el menu de pausa por gesto (id de LOADOUT_SLOTS -> indice; 0 = "Actual").
 ## Vive en el arma y no en el tuning: el .tres es compartido y no se muta en runtime.
 var _loadout_choice := {}
@@ -86,6 +91,8 @@ var _loadout_choice := {}
 @onready var _charged_x_dash_hitbox: Hitbox = $ChargedXDashHitbox
 @onready var _charged_x_dash_shape: CollisionShape3D = $ChargedXDashHitbox/CollisionShape3D
 @onready var _charged_x_dash_sweep: ShapeCast3D = $ChargedXDashSweep
+@onready var _light_blade_shape: CollisionShape3D = $Hand/Pivot/BladeHitbox/CollisionShape3D
+@onready var _heavy_blade_shape: CollisionShape3D = $Hand/Pivot/BladeHitbox/HeavyCollisionShape3D
 
 func setup(player: Player) -> void:
 	super.setup(player)
@@ -109,13 +116,15 @@ func setup(player: Player) -> void:
 	# dentro de su perfil, y lo cobra WeaponBase._on_hit para cualquier golpe del arma.
 	_blade_hitbox.landed.connect(_on_aerial_normal_hit)
 
-	# Shape propio para el estiramiento del finisher aéreo: la hoja duplica su cápsula
+	# Shape propio para el estiramiento del finisher aéreo: cada hoja duplica su cápsula
 	# (el .tscn comparte el recurso entre instancias).
-	var blade_shape_node := _blade_hitbox.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if blade_shape_node != null and blade_shape_node.shape is CapsuleShape3D:
-		_blade_capsule = (blade_shape_node.shape as CapsuleShape3D).duplicate()
-		blade_shape_node.shape = _blade_capsule
-		_blade_base_height = _blade_capsule.height
+	for blade_shape_node: CollisionShape3D in [_light_blade_shape, _heavy_blade_shape]:
+		if blade_shape_node != null and blade_shape_node.shape is CapsuleShape3D:
+			var capsule := (blade_shape_node.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
+			blade_shape_node.shape = capsule
+			_blade_capsules.append(capsule)
+			_blade_base_heights.append(capsule.height)
+	_apply_blade()
 
 ## La Y cargada aérea usa el MISMO hitbox que los taps: sin este flag, su auto-launch se comería
 ## el corte de momentum del air-hit-stall.
@@ -131,10 +140,12 @@ func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true
 		return
 	super.register_weapon_hit(hurtbox, died, cuts_air_momentum, triggers_player_float, hit_stun)
 
-func tap(_slot: World.Slot) -> void:
+func tap(slot: World.Slot) -> void:
+	_use_blade(slot)
 	_tap_combo()
 
 func hold(slot: World.Slot, _level: int) -> void:
+	_use_blade(slot)
 	if slot == World.Slot.X:
 		_hold_x()
 	else:
@@ -155,6 +166,7 @@ func charged_meter_cost(slot: World.Slot, held_time: float) -> float:
 func try_lock_back_y_launcher() -> bool:
 	if is_attack_input_locked() or _t().tap_back_y_window <= 0.0:
 		return false
+	_use_blade(World.Slot.Y)
 	cancel_routines()
 	reset_hit_profile()
 	if _player.is_airborne():
@@ -171,6 +183,7 @@ func lock_back_y_launcher_window() -> float:
 func try_lock_forward_y_push() -> bool:
 	if is_attack_input_locked() or _t().tap_forward_y_window <= 0.0:
 		return false
+	_use_blade(World.Slot.Y)
 	cancel_routines()
 	reset_hit_profile()
 	_run_forward_y_push()
@@ -184,6 +197,7 @@ func lock_forward_y_push_window() -> float:
 func try_lock_forward_x_static_spin() -> bool:
 	if is_attack_input_locked() or _t().tap_forward_x_window <= 0.0:
 		return false
+	_use_blade(World.Slot.X)
 	cancel_routines()
 	reset_hit_profile()
 	_begin_directional_x()
@@ -198,6 +212,7 @@ func lock_forward_x_static_spin_window() -> float:
 func try_lock_back_x_retreat() -> bool:
 	if is_attack_input_locked() or _t().tap_back_x_window <= 0.0:
 		return false
+	_use_blade(World.Slot.X)
 	cancel_routines()
 	reset_hit_profile()
 	_begin_directional_x()
@@ -214,6 +229,7 @@ func try_x_jump() -> bool:
 	if is_attack_input_locked() or _t().x_jump_window <= 0.0 or _t().x_jump_sequence == null \
 			or _player.is_airborne():
 		return false
+	_use_blade(World.Slot.X)
 	cancel_routines()
 	reset_hit_profile()
 	_begin_launcher()
@@ -241,6 +257,30 @@ func cancel_routines() -> void:
 	_stop_charged_x_dash()
 	_stop_ground_charged_x()
 	super.cancel_routines()
+
+# ---- Hojas light (X) / heavy (Y) ----
+
+## Velocidad de la hoja vigente: el runner divide por esto pasos, ventanas y recovery. La lee al
+## arrancar cada paso, justo antes de apply_step_hit_profile, asi que ya ve la hoja del press nuevo.
+func attack_speed() -> float:
+	var bonus := _t().heavy_speed_bonus if _heavy_blade else _t().light_speed_bonus
+	return maxf(0.05, 1.0 + bonus / 100.0)
+
+## Cada paso arranca con el perfil de dano del paso y encima la hoja de su boton: prende su shape y
+## escala su dano.
+func apply_step_hit_profile(step: AttackStep) -> void:
+	super.apply_step_hit_profile(step)
+	_apply_blade()
+	_blade_hitbox.damage *= _t().heavy_damage_scale if _heavy_blade else _t().light_damage_scale
+
+func _use_blade(slot: World.Slot) -> void:
+	_heavy_blade = slot == World.Slot.Y
+
+## Prende solo la shape de la hoja vigente. Diferido: un paso puede arrancar desde una señal de
+## fisica (advance_on_hit) y ahi el motor no deja tocar `disabled` en el acto.
+func _apply_blade() -> void:
+	_light_blade_shape.set_deferred(&"disabled", _heavy_blade)
+	_heavy_blade_shape.set_deferred(&"disabled", not _heavy_blade)
 
 # ---- Variantes por gesto (menu de pausa) ----
 
@@ -621,6 +661,7 @@ func try_stab_x() -> bool:
 			kind = &"stab_forward_x"
 			sequence = t.stab_forward_x_sequence
 	_stab.end_for_attack()
+	_use_blade(World.Slot.X)
 	cancel_routines()
 	reset_hit_profile()
 	_face_flat(to_enemy)
@@ -1022,6 +1063,8 @@ func _aerial_charged_y() -> void:
 ## retorna al invalidarse la rutina, y el await de acá resume igual.
 ## La misma eleccion de secuencia (y de `with_meter`) que hacen _hold_x / _hold_y al salir.
 func charged_duration(slot: World.Slot) -> float:
+	# Se pregunta mientras se carga ese boton: el cargado que viene usa su hoja (y su velocidad).
+	_use_blade(slot)
 	var t := _t()
 	var grounded := not _player.is_airborne()
 	var sequence: AttackSequence
@@ -1098,15 +1141,16 @@ func _on_aerial_normal_hit(hurtbox: Hurtbox, _died: bool) -> void:
 ## mitad, el timer devuelve el shape base igual (no contamina el golpe siguiente).
 func _run_finisher_v_stretch() -> void:
 	var s := _t().air_finisher_hitbox_v_scale
-	if s <= 1.0 or _blade_capsule == null:
+	if s <= 1.0 or _blade_capsules.is_empty():
 		return
-	_blade_capsule.height = _blade_base_height * s
+	for index in _blade_capsules.size():
+		_blade_capsules[index].height = _blade_base_heights[index] * s
 	await wait_seconds(tuning.air_step_time)
 	_restore_finisher_hitboxes()
 
 func _restore_finisher_hitboxes() -> void:
-	if _blade_capsule != null:
-		_blade_capsule.height = _blade_base_height
+	for index in _blade_capsules.size():
+		_blade_capsules[index].height = _blade_base_heights[index]
 
 func _t() -> SwordTuning:
 	return tuning as SwordTuning

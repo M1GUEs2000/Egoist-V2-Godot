@@ -31,6 +31,28 @@ class_name SwordTuning extends WeaponTuning
 @export var debug_show_hitboxes := true
 
 # ============================================================================
+@export_category("Hojas: light (X) y heavy (Y)")
+# ============================================================================
+## Todo lo que sale de X (combo, taps direccionales, cargado, X + salto) pega con la hoja LIGHT; todo
+## lo que sale de Y, con la HEAVY. El TAMAÑO de cada hoja es su shape en sword.tscn
+## (BladeHitbox/CollisionShape3D = light, BladeHitbox/HeavyCollisionShape3D = heavy); aca van el
+## dano y la velocidad. La hoja se elige en cada press y se aplica al empezar el paso siguiente, asi
+## que un Y a mitad de un combo de X cambia de hoja recien en el golpe que dispara.
+
+@export_group("Light (X)", "light_")
+## Multiplicador del dano de cada golpe de X (1 = el dano del paso tal cual).
+@export_range(0.0, 3.0, 0.05) var light_damage_scale := 0.8
+## Bono % de velocidad de los ataques de X: acorta pasos, ventanas de encadene y recovery.
+## 0 = la velocidad de los datos; 20 = un 20 % mas rapido.
+@export_range(-80.0, 200.0, 1.0, "suffix:%") var light_speed_bonus := 20.0
+
+@export_group("Heavy (Y)", "heavy_")
+## Multiplicador del dano de cada golpe de Y.
+@export_range(0.0, 3.0, 0.05) var heavy_damage_scale := 1.4
+## Bono % de velocidad de los ataques de Y. Negativo = mas lento.
+@export_range(-80.0, 200.0, 1.0, "suffix:%") var heavy_speed_bonus := -20.0
+
+# ============================================================================
 @export_category("Ataques normales (tap)")
 # ============================================================================
 

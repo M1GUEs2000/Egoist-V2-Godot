@@ -26,6 +26,9 @@ var _already_hit: Array[Hurtbox] = []
 ## activo (begin_swing/end_swing), en vez de depender del "Visible Collision Shapes" del motor
 ## (ese es todo-o-nada, siempre prendido). Solo existe en builds de debug.
 var _debug_gizmo: MeshInstance3D
+## La CollisionShape3D que dibuja el gizmo. Un hitbox con varias shapes (la hoja light/heavy de la
+## Espada) prende una sola a la vez: si cambio desde el ultimo swing, el gizmo se rearma.
+var _debug_gizmo_shape: CollisionShape3D
 ## El dueño (arma) lo apaga con set_debug_enabled(false) si quiere ocultar sus gizmos sin
 ## tocar el resto de hitboxes. true por default: se ve mientras haya build de debug.
 var _debug_enabled := true
@@ -72,6 +75,8 @@ func has_landed() -> bool:
 func begin_swing() -> void:
 	_already_hit.clear()
 	monitoring = true
+	if OS.is_debug_build() and _find_collision_shape() != _debug_gizmo_shape:
+		_build_debug_gizmo()
 	if _debug_gizmo != null and _debug_enabled:
 		_debug_gizmo.visible = true
 	_check_already_overlapping()
@@ -162,10 +167,14 @@ func _on_blade_clash(blade: Hitbox) -> void:
 		_already_hit.append(hurtbox)
 		parried.emit(hurtbox)
 
-## Arma un wireframe rojo del shape de la primera CollisionShape3D hija (misma transform local:
+## Arma un wireframe rojo del shape de la CollisionShape3D activa (misma transform local:
 ## sigue al hitbox si este se mueve/orbita) y lo deja oculto hasta el primer begin_swing().
 func _build_debug_gizmo() -> void:
+	if _debug_gizmo != null:
+		_debug_gizmo.queue_free()
+		_debug_gizmo = null
 	var col := _find_collision_shape()
+	_debug_gizmo_shape = col
 	if col == null or col.shape == null:
 		return
 	var verts := PackedVector3Array()
@@ -187,9 +196,10 @@ func _build_debug_gizmo() -> void:
 	_debug_gizmo.visible = false
 	add_child(_debug_gizmo)
 
+## La primera CollisionShape3D prendida: un hitbox con varias shapes usa la que este activa.
 func _find_collision_shape() -> CollisionShape3D:
 	for child in get_children():
-		if child is CollisionShape3D:
+		if child is CollisionShape3D and not (child as CollisionShape3D).disabled:
 			return child
 	return null
 

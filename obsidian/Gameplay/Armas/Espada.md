@@ -96,6 +96,27 @@ sweet spot aprobado por Tutupa jugando (2026-09-29); el remate del normal, verif
   `x_jump`. `InputBuffer.cancel()` descarta el press de X para que soltarlo no dispare el cargado.
   Aprobado por Tutupa jugando. *(2026-10-07)*
 
+## Hojas light (X) y heavy (Y)
+
+La Espada se parte por boton: **X es light** (hoja mas corta, menos dano, mas rapida) e **Y es heavy**
+(mas ancha y larga, mas dano, mas lenta). Vale para todo lo que sale de cada boton: combo, taps
+direccionales, cargados, X + salto y las salidas con X del Stab. *(2026-10-28)*
+
+- **Tamaño = shape en `sword.tscn`.** `BladeHitbox` tiene dos `CollisionShape3D`: `CollisionShape3D`
+  (light) y `HeavyCollisionShape3D` (heavy, arranco 1.5x de radio y 1.3x de largo). Solo una esta
+  prendida a la vez; `Hitbox` usa siempre la prendida (chequeo de solapamiento y wireframe de debug).
+- **Dano y velocidad = `SwordTuning`, categoria "Hojas"**: `light_damage_scale` / `heavy_damage_scale`
+  (multiplican el dano del paso) y `light_speed_bonus` / `heavy_speed_bonus` (% sobre la velocidad de
+  los datos: acorta pasos, ventana de encadene y recovery; va por `AttackGlue.attack_speed`).
+- **Cuando cambia:** cada press elige la hoja de su boton (`Sword._use_blade`) y se aplica al empezar
+  el paso siguiente (`apply_step_hit_profile`). Un Y apretado a mitad de un golpe de X no le cambia
+  la hitbox al golpe que ya sale; el golpe encolado sale heavy. Asi un combo mezclado (X X Y) ya pega
+  cada golpe con la hoja de su boton, aunque la cadena todavia sea la misma para los dos.
+- El tap Y sigue corriendo el mismo combo que el tap X; los combos propios de Y y los mixtos se
+  definen aparte.
+- Pendiente: el `VerticalHitbox` (Y cargado de suelo, tap atras + Y suelo) no escala su dano por hoja.
+  La malla de la hoja tampoco cambia de tamaño todavia.
+
 ## Menu de pausa: variantes por gesto
 
 `pause` (Escape / Start) abre el menu de pausa (`ui/pause_menu.tscn`, `PauseMenu`, un `CanvasLayer`
