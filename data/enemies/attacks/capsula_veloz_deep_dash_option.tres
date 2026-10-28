@@ -12,5 +12,7 @@ lunge_max_distance = 14.0
 lunge_duration = 0.32
 charge_color = Color(0.2, 0.8, 1, 1)
 sequence = ExtResource("2_sequence")
+lunge_track_turn_rate = 540.0
+lunge_track_lead = 1.0
 lunge_pass_through = true
 lunge_pass_distance = 3.0

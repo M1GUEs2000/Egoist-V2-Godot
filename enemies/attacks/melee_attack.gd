@@ -311,10 +311,24 @@ func _begin_option_lunge(option: EnemyMeleeAttackOption) -> bool:
 				_owner.attack_time(option.lunge_duration), _owner.attack_time(option.lunge_air_hang)):
 			return true
 	if _owner.has_method("begin_attack_lunge"):
-		_owner.call("begin_attack_lunge", _target.global_position, option.lunge_max_distance,
-				option.lunge_stop_distance, _owner.attack_time(option.lunge_duration),
+		var duration: float = _owner.attack_time(option.lunge_duration)
+		var tracking := _tracks_lunge_target(option)
+		var aim := _target.global_position
+		if tracking:
+			aim += Projectile.planar_velocity(_target) * duration * option.lunge_track_lead
+		_owner.call("begin_attack_lunge", aim, option.lunge_max_distance,
+				option.lunge_stop_distance, duration,
 				option.lunge_pass_distance if option.lunge_pass_through else -1.0)
+		if tracking and _owner.has_method("track_attack_lunge"):
+			_owner.call("track_attack_lunge", _target, option.lunge_track_turn_rate,
+					option.lunge_stop_distance)
 	return false
+
+## El lunge sigue al blanco solo contra otro enemigo: contra el Player la direccion queda fija al
+## salir, para que se pueda esquivar (pedido de Tutupa 2026-10-28).
+func _tracks_lunge_target(option: EnemyMeleeAttackOption) -> bool:
+	return option.lunge_track_turn_rate > 0.0 and _target != null \
+			and not _target.is_in_group(&"player")
 
 ## El objetivo salto: sin piso bajo los pies y al menos `min_height` por encima de los del
 ## atacante. Las dos cosas: parado en una cornisa alta no cuenta, y un saltito a ras tampoco.

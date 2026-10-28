@@ -502,6 +502,11 @@ func begin_attack_lunge(target_position: Vector3, max_distance: float, stop_dist
 		locomotion.begin_attack_lunge(target_position, max_distance, stop_distance, duration,
 				pass_distance)
 
+## El lunge en curso sigue a `target` en vuelo (ver `GroundLocomotion.track_attack_lunge`).
+func track_attack_lunge(target: Node3D, turn_rate_degrees: float, stop_distance: float) -> void:
+	if locomotion != null:
+		locomotion.track_attack_lunge(target, turn_rate_degrees, stop_distance)
+
 ## Recorrido del ATACANTE (`player_travel` de su AttackMovementProfile, ver AttackMovement): el
 ## enemigo se mueve a si mismo mientras pega, por ejemplo SUBE con el lanzador y queda sostenido por
 ## el Floater (`float_duration`) para seguir al Player en el aire. Despega como `request_mover`, pero

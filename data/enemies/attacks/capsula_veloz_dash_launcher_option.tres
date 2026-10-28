@@ -14,5 +14,7 @@ lunge_stop_distance = 1.0
 lunge_duration = 0.12
 charge_color = Color(0.3, 1, 0.35, 1)
 sequence = ExtResource("2_sequence")
+lunge_track_turn_rate = 540.0
+lunge_track_lead = 1.0
 lunge_air_enabled = true
 lunge_air_sequence = ExtResource("3_air_sequence")

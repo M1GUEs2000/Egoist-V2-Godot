@@ -33,6 +33,15 @@ class_name EnemyMeleeAttackOption extends Resource
 ## Metros que sigue pasado el objetivo. Respeta `lunge_max_distance` como tope.
 @export var lunge_pass_distance := 3.0
 
+@export_group("Seguir al blanco (vs enemigos)", "lunge_track_")
+## Contra OTRO enemigo (nunca contra el Player), el lunge corrige su direccion en vuelo hacia el
+## blanco, a lo sumo estos grados por segundo. 0 = direccion fija, como contra el Player. Pedido de
+## Tutupa 2026-10-28 para los dashes de la capsula veloz.
+@export_range(0.0, 2000.0, 10.0, "suffix:°/s") var lunge_track_turn_rate := 0.0
+## Contra otro enemigo, el lunge sale apuntado a donde VA a estar el blanco al terminar el recorrido
+## (su velocidad horizontal por `lunge_duration`): 0 = donde esta, 1 = adelanto completo.
+@export_range(0.0, 1.5, 0.05) var lunge_track_lead := 0.0
+
 @export_group("Lunge aereo", "lunge_air_")
 ## Si al terminar la carga el objetivo esta en el aire, el lunge sale en DIAGONAL recto hacia donde
 ## esta en ese instante (no solo por el piso) y el atacante queda colgado alla arriba. Apagado = el

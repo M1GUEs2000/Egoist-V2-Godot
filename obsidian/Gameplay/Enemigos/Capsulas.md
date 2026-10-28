@@ -6,7 +6,7 @@ tags:
   - combate
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -86,6 +86,21 @@ distancia sortea entre proyectil, dash y combo normal.
 
 De 4 a 8 m sale cada uno 1/4 de las veces (el MeleeAttack pesa 3, el proyectil 1); de 8 a 10, los
 dos dashes o proyectil; de 10 a 12, dash o proyectil; de 12 a 14, solo proyectil. Cada uno igual respeta su cooldown (el proyectil, 3 s).
+
+## Dashes que siguen al blanco (veloz, vs enemigos)
+
+Pedido de Tutupa, *2026-10-28*: los tres dashes de la veloz (lunge, dash profundo y dash lanzador)
+pegan mas seguido **contra otros enemigos**. Contra el Player quedan como siempre: la direccion se
+fija al terminar la carga, asi se pueden esquivar. Estado **E2**.
+
+- **Sale adelantado**: apunta a donde va a estar el blanco al final del recorrido (su velocidad
+  horizontal por `lunge_duration`, `lunge_track_lead` 1.0).
+- **Corrige en vuelo**: gira hacia el blanco hasta `lunge_track_turn_rate` (540 °/s). El lunge y el
+  lanzador ademas recalculan donde frenar (a `lunge_stop_distance`), con el tope de su
+  `lunge_max_distance`. El dash profundo deja de seguirlo cuando ya lo paso y sigue derecho.
+- Knobs en cada opcion (`EnemyMeleeAttackOption` > "Seguir al blanco (vs enemigos)"), en 0 por
+  defecto: solo los tres `.tres` de la veloz los prenden. El lunge **aereo** del lanzador (blanco
+  en el aire, sale por el Mover) no sigue al blanco.
 
 ## Dash profundo (veloz)
 

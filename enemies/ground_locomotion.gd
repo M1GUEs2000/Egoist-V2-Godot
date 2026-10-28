@@ -52,6 +52,14 @@ var _attack_lunge_direction := Vector3.ZERO
 var _attack_lunge_speed := 0.0
 var _attack_lunge_remaining := 0.0
 var _attack_lunge_until := -999.0
+## Metros que el lunge todavia puede recorrer (su `max_distance` menos lo andado): el seguimiento
+## puede alargar el recorrido hasta este tope si el objetivo se aleja.
+var _attack_lunge_budget := 0.0
+## Objetivo que el lunge sigue en vuelo (`track_attack_lunge`); null = direccion fija.
+var _attack_lunge_track: Node3D = null
+var _attack_lunge_turn_rate := 0.0
+var _attack_lunge_stop := 0.0
+var _attack_lunge_passing := false
 ## Mascara de colision que tenia el cuerpo antes de un dash profundo (-1 = no hay uno en curso): el
 ## dash atraviesa al Player y a los enemigos, y al terminar se devuelve.
 var _pass_through_mask := -1
@@ -197,7 +205,8 @@ func begin_evade() -> void:
 	_evade_side = [-1.0, 0.0, 1.0][randi() % 3]
 
 ## Compromete un avance de ataque contra la posicion ACTUAL del objetivo. La direccion se fija una
-## sola vez: mover el target durante el lunge no curva el recorrido. `max_distance` es un tope; si
+## sola vez: mover el target durante el lunge no curva el recorrido, salvo que despues se pida
+## `track_attack_lunge`. `max_distance` es un tope; si
 ## el objetivo estaba mas cerca, el atacante frena a `stop_distance` de donde lo vio al salir.
 ## Con `pass_distance` >= 0 es un dash profundo: no frena, sigue de largo esos metros pasado el
 ## objetivo (con el mismo tope) y atraviesa al Player y a los enemigos mientras dura.
@@ -222,6 +231,21 @@ func begin_attack_lunge(target_position: Vector3, max_distance: float, stop_dist
 	_attack_lunge_speed = travel / duration
 	_attack_lunge_remaining = travel
 	_attack_lunge_until = World.now() + duration
+	_attack_lunge_budget = max_distance
+	_attack_lunge_track = null
+	_attack_lunge_passing = pass_distance >= 0.0
+
+## El lunge en curso corrige su direccion hacia `target` mientras vuela, a lo sumo
+## `turn_rate_degrees` por segundo. Sin dash profundo, ademas recalcula cuanto le falta para frenar
+## a `stop_distance` del objetivo (con el tope de su `max_distance`). Con dash profundo deja de
+## seguirlo cuando ya lo paso. Lo usan los ataques enemigo contra enemigo (ver
+## `EnemyMeleeAttackOption.lunge_track_turn_rate`).
+func track_attack_lunge(target: Node3D, turn_rate_degrees: float, stop_distance: float) -> void:
+	if _attack_lunge_remaining <= 0.0 or target == null or turn_rate_degrees <= 0.0:
+		return
+	_attack_lunge_track = target
+	_attack_lunge_turn_rate = turn_rate_degrees
+	_attack_lunge_stop = stop_distance
 
 ## Ejecuta el lunge activo y devuelve true mientras este tiene autoridad horizontal. No consulta
 ## de nuevo al target: tanto direccion como distancia quedaron comprometidas al terminar la carga.
@@ -236,6 +260,7 @@ func tick_attack_lunge(delta: float) -> bool:
 	if _is_suspended() or _body == null:
 		cancel_attack_lunge()
 		return false
+	_steer_attack_lunge(delta)
 	var before := _body.global_position
 	var frame_speed := minf(_attack_lunge_speed,
 			_attack_lunge_remaining / maxf(0.001, delta))
@@ -250,17 +275,44 @@ func tick_attack_lunge(delta: float) -> bool:
 	var traveled := _body.global_position - before
 	traveled.y = 0.0
 	_attack_lunge_remaining = maxf(0.0, _attack_lunge_remaining - traveled.length())
+	_attack_lunge_budget = maxf(0.0, _attack_lunge_budget - traveled.length())
 	face_target(_body.global_position + _attack_lunge_direction)
 	if _attack_lunge_remaining <= 0.0:
 		cancel_attack_lunge()
 		return false
 	return true
 
+## Seguimiento en vuelo (`track_attack_lunge`): gira la direccion hacia el objetivo con el tope de
+## giro y, sin dash profundo, ajusta lo que falta para frenar frente a el.
+func _steer_attack_lunge(delta: float) -> void:
+	if _attack_lunge_track == null:
+		return
+	if not is_instance_valid(_attack_lunge_track):
+		_attack_lunge_track = null
+		return
+	var to_target := _attack_lunge_track.global_position - _body.global_position
+	to_target.y = 0.0
+	if to_target.length_squared() < 0.0001:
+		return
+	if _attack_lunge_passing:
+		# Ya lo paso: sigue derecho los metros que le quedan, sin darse vuelta.
+		if to_target.dot(_attack_lunge_direction) <= 0.0:
+			_attack_lunge_track = null
+			return
+	else:
+		_attack_lunge_remaining = minf(_attack_lunge_budget,
+				maxf(0.0, to_target.length() - _attack_lunge_stop))
+	var max_turn := deg_to_rad(_attack_lunge_turn_rate) * delta
+	var angle := _attack_lunge_direction.signed_angle_to(to_target.normalized(), Vector3.UP)
+	_attack_lunge_direction = _attack_lunge_direction.rotated(Vector3.UP,
+			clampf(angle, -max_turn, max_turn)).normalized()
+
 func cancel_attack_lunge() -> void:
 	_attack_lunge_remaining = 0.0
 	_attack_lunge_until = -999.0
 	_attack_lunge_speed = 0.0
 	_attack_lunge_direction = Vector3.ZERO
+	_attack_lunge_track = null
 	if _body != null and _pass_through_mask >= 0:
 		_body.collision_mask = _pass_through_mask
 	_pass_through_mask = -1

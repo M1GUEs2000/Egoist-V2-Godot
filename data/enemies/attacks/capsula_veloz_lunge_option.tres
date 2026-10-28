@@ -12,3 +12,5 @@ lunge_max_distance = 7.5
 lunge_stop_distance = 1.2
 lunge_duration = 0.2
 sequence = ExtResource("2_combo")
+lunge_track_turn_rate = 540.0
+lunge_track_lead = 1.0
