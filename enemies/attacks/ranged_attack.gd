@@ -199,6 +199,13 @@ func _drop_freed_target() -> void:
 	if _target != null and not is_instance_valid(_target):
 		_target = null
 
+## El tiro predictivo (`lead_target`) es solo contra el Player. Enemigo contra enemigo apunta a donde
+## esta el otro, sin adelantar: salida y homing (pedido de Tutupa 2026-10-28).
+func _lead_for_target() -> float:
+	if _target != null and _target.is_in_group(&"player"):
+		return lead_target
+	return 0.0
+
 func _fire() -> void:
 	if _owner == null:
 		return
@@ -206,9 +213,10 @@ func _fire() -> void:
 	var projectile := _build_projectile()
 	var origin := _owner.global_position - _owner.global_basis.z * muzzle_forward_offset + Vector3.UP * muzzle_height
 	var dir := -_owner.global_basis.z
+	var lead := _lead_for_target()
 	if _target != null:
 		var aim := Projectile.lead_point(origin, _target.global_position + Vector3.UP * 0.8,
-				Projectile.planar_velocity(_target), projectile_speed, lead_target)
+				Projectile.planar_velocity(_target), projectile_speed, lead)
 		dir = (aim - origin).normalized()
 	var parent := get_tree().current_scene
 	if parent == null:
@@ -217,7 +225,7 @@ func _fire() -> void:
 	if grab_hold_duration > 0.0:
 		projectile.player_pulled.connect(_hold_grabbed.bind(_routine_id), CONNECT_ONE_SHOT)
 	projectile.player_pull_locked = grab_locks_player
-	projectile.target_lead = lead_target
+	projectile.target_lead = lead
 	projectile.launch(origin, dir, _target, _owner, projectile_speed, homing_turn_rate,
 			projectile_damage, projectile_lifetime, stun, player_stun_push_speed,
 			player_stun_push_vertical_speed)

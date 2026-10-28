@@ -16,7 +16,7 @@ Los ataques son componentes. Un enemigo puede no tener ataques, tener melee, ran
 | Componente | Funcion |
 |---|---|
 | `MeleeAttack` | Combo cercano + variantes por banda de distancia, dano, cooldown y parry. |
-| `RangedAttack` | Windup, proyectil, homing, cadencia y dano. **Tiro predictivo** (`lead_target`, 1 por defecto): apunta a donde VA a estar el Player, no a donde esta (intercepcion con su velocidad horizontal y la del tiro, `Projectile.lead_point`), en la salida y en el homing. 0 = el tiro viejo. |
+| `RangedAttack` | Windup, proyectil, homing, cadencia y dano. **Tiro predictivo** (`lead_target`, 1 por defecto): apunta a donde VA a estar el Player, no a donde esta (intercepcion con su velocidad horizontal y la del tiro, `Projectile.lead_point`), en la salida y en el homing. 0 = el tiro viejo. **Solo contra el Player** (`_lead_for_target`, grupo `player`): enemigo contra enemigo apunta a donde esta el otro, sin adelantar *(Tutupa, 2026-10-28)*. |
 | `Projectile` | Viaja, gira hacia objetivo si hay homing, impacta y expira. **Parryable**: el arma del player lo deflecta contra el tirador (ver abajo). Export `world_switch_on_player_hit` opcional: si pega al jugador, ademas de dano voltea el mundo. |
 | `AttackLoadout` | **Que familias tiene equipadas**: solo melee, solo ranged o ambas. |
 
