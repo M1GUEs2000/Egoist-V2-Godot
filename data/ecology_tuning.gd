@@ -109,11 +109,12 @@ func attack_speed_for(level: int) -> float:
 	return level_attack_speed[clampi(level - 1, 0, level_attack_speed.size() - 1)]
 
 ## Una fila de sinergia para la pareja de cuerpos `a` + `b`, sorteada si hay varias (veloz + fuerte
-## tiene dos: sale veloz o sale fuerte). Null si la pareja no tiene fila.
-func synergy_for(a: PackedScene, b: PackedScene) -> FusionSynergy:
+## tiene dos: sale veloz o sale fuerte). Con `body` (el cuerpo fijo de un linaje) solo las filas que
+## dan ese cuerpo o no fijan ninguno. Null si la pareja no tiene fila.
+func synergy_for(a: PackedScene, b: PackedScene, body: PackedScene = null) -> FusionSynergy:
 	var options: Array[FusionSynergy] = []
 	for row in fusion_synergies:
-		if row != null and row.matches(a, b):
+		if row != null and row.matches(a, b) and (body == null or row.result == null or row.result == body):
 			options.append(row)
 	return options.pick_random() if not options.is_empty() else null
 

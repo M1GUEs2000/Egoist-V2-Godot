@@ -57,8 +57,11 @@ ajustaron a mano para balancear: la tabla manda, no el promedio.
   cuerpo que salga.
 - **El linaje queda fijo** (Tutupa, 2026-10-28): cuando la moneda decide veloz+fuerte o
   fuerte+veloz, la ficha lo guarda (`Creature.synergy_lineage`). En las fusiones siguientes ya no
-  hay moneda: sale con ese cuerpo y suma solo esa fila, aunque se junte con otra cosa. Si los dos
-  padres traen linajes distintos, moneda entre los dos (*lectura de Claude, sin confirmar*).
+  hay moneda por el cuerpo: sale con el de su linaje. **La fila que suma sale de con quien se
+  junta**: un veloz+fuerte (cuerpo veloz) con una veloz suma la fila Veloz + Veloz; con una fuerte,
+  la de Veloz + Fuerte que sale veloz; con una intermedia, Veloz + Intermedia. Un fuerte+veloz con
+  una fuerte suma Fuerte + Fuerte. Si los dos padres traen linajes distintos, moneda entre los dos
+  (*lectura de Claude, sin confirmar*).
 - **El nivel cuenta las fusiones**: un N2 viene de una fusion, un N3 de dos. Por eso en la
   [[Escena Prueba IA]] un veloz sembrado en N2 ya trae una vez la fila veloz+veloz y uno en N3 la
   trae dos veces acumulada; un N1 nace sin mejoras.

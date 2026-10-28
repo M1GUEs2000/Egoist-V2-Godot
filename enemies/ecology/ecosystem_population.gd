@@ -309,15 +309,22 @@ func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:
 ## Sinergia de combinacion (tabla de Tutupa 2026-10-28): el cuerpo del fusionado sale de la fila de
 ## su pareja o por moneda 50/50 entre los padres, y hereda el promedio de lo que traian los dos con
 ## la fila sumada encima (acumula entre fusiones: propuesta de Claude, aprobada). Un padre con linaje
-## fijo (`Creature.synergy_lineage`) lo pasa: el fusionado sigue siendo eso y suma solo esa fila.
+## fijo (`Creature.synergy_lineage`) lo pasa: el fusionado sigue con ese cuerpo, y la fila que suma
+## sale de con quien se junto (veloz+fuerte con una veloz suma la de veloz+veloz; con una fuerte, la de
+## veloz + fuerte que sale veloz). Decision de Tutupa 2026-10-28.
 func _apply_synergy(result: Creature, a: Creature, b: Creature) -> void:
-	var row := _lineage_of(a, b)
-	if row == null:
-		row = tuning.synergy_for(_body_scene(a), _body_scene(b))
+	var lineage := _lineage_of(a, b)
+	var locked: PackedScene = lineage.result if lineage != null else null
+	var row := tuning.synergy_for(_body_scene(a), _body_scene(b), locked)
 	var body: PackedScene = [a.scene, b.scene].pick_random()
-	result.scene = row.result if row != null and row.result != null else body
-	if row != null and row.result != null:
+	if locked != null:
+		result.scene = locked
+		result.synergy_lineage = lineage
+	elif row != null and row.result != null:
+		result.scene = row.result
 		result.synergy_lineage = row
+	else:
+		result.scene = body
 	result.synergy_health = (a.synergy_health + b.synergy_health) * 0.5
 	result.synergy_speed = (a.synergy_speed + b.synergy_speed) * 0.5
 	result.synergy_damage = (a.synergy_damage + b.synergy_damage) * 0.5
