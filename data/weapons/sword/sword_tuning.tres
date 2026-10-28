@@ -36,6 +36,15 @@
 [ext_resource type="Resource" uid="uid://ce3wcnpnch6pa" path="res://data/weapons/sword/attacks/sword_charged_y_projectile.tres" id="46_cy_projectile"]
 [ext_resource type="PackedScene" path="res://combat/weapons/sword/sword_ring_wave.tscn" id="47_ring_wave"]
 
+[sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
+script = ExtResource("5_floater")
+duration = 0.2
+
+[sub_resource type="Resource" id="Resource_air_hit_player_floater"]
+script = ExtResource("5_floater")
+duration = 0.2
+fall_scale = 0.1
+
 [sub_resource type="Resource" id="Resource_move_cx_projectile"]
 script = ExtResource("5_t7oxu")
 display_name = "Proyectil"
@@ -45,15 +54,6 @@ sequence = ExtResource("45_cx_projectile")
 script = ExtResource("5_t7oxu")
 display_name = "Proyectil"
 sequence = ExtResource("46_cy_projectile")
-
-[sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
-script = ExtResource("5_floater")
-duration = 0.2
-
-[sub_resource type="Resource" id="Resource_air_hit_player_floater"]
-script = ExtResource("5_floater")
-duration = 0.2
-fall_scale = 0.1
 
 [sub_resource type="Resource" id="Resource_ground_cx_launch"]
 script = ExtResource("4_mover")
@@ -279,10 +279,6 @@ metadata/_custom_type_script = "uid://b1oxel8llcohe"
 [resource]
 script = ExtResource("1_tuning")
 debug_show_hitboxes = false
-light_damage_scale = 0.8
-light_speed_bonus = 20.0
-heavy_damage_scale = 1.4
-heavy_speed_bonus = -20.0
 ground_combo = ExtResource("7_mx82r")
 air_combo = ExtResource("3_y3e10")
 air_hit_enemy_floater = SubResource("Resource_air_hit_enemy_floater")
@@ -310,10 +306,6 @@ charged_x_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_mov
 charged_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cy_projectile")])
 charged_y_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cy_projectile")])
 ring_wave_scene = ExtResource("47_ring_wave")
-ring_wave_radius = 7.0
-ring_wave_duration = 0.45
-ring_wave_damage = 4.0
-ring_wave_height = 1.0
 tap_forward_x_ground_sequence = ExtResource("20_gg8lr")
 tap_forward_x_air_sequence = ExtResource("19_0xx8f")
 tap_back_x_ground_sequence = SubResource("Resource_6vrif")

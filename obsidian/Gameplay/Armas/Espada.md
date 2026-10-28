@@ -6,7 +6,7 @@ tags:
   - arma
   - combate
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -118,6 +118,9 @@ direccionales, cargados, X + salto y las salidas con X del Stab. *(2026-10-28)*
   La malla de la hoja tampoco cambia de tamaño todavia.
 
 ## Menu de pausa: variantes por gesto
+
+Menu de pausa (con joystick: A confirma, B vuelve), split light/heavy, cargado "Proyectil" y la
+persistencia de la eleccion: aprobados por Tutupa jugando (2026-10-28). Espada en **E3**.
 
 `pause` (Escape / Start) abre el menu de pausa (`ui/pause_menu.tscn`, `PauseMenu`, un `CanvasLayer`
 instanciado en `player.tscn` —no en el HUD, que la main scene no tiene—): pausa el juego
