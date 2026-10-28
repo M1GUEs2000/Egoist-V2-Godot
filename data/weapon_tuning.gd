@@ -37,6 +37,9 @@ class_name WeaponTuning extends Resource
 ## Fracción del momentum HORIZONTAL (bump) que sobrevive cada golpe aéreo normal (el corte de la
 ## vertical lo hace el Floater; esto es aparte y horizontal). 1.0 = no frena; 0.0 = lo mata.
 @export_range(0.0, 1.0) var air_hit_momentum_keep := 0.3
+## Whiff aereo: si la ventana de un golpe en el aire cierra SIN conectar, se le suma esto a la escala
+## de caida del float que tenga el Player (el del paso: 0.1 pasa a 0.6). 0 = el whiff no cambia nada.
+@export_range(0.0, 1.0, 0.05) var air_whiff_fall_scale_bonus := 0.5
 
 @export_group("Push")
 ## Arco del empujón (velocidad + altura + cierre), inyectable por arma. Lo usa cualquier

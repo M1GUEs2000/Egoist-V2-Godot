@@ -99,6 +99,9 @@ var _last_clip: AttackClip
 ## Arco de slash de la ventana en curso (null si el golpe salio con la estela). El impacto se cruza
 ## perpendicular a su plano (ver `_hit_vfx_aim`).
 var _slash_arc: Node3D
+## La ventana de dano en curso conecto algo. Si cierra en false, es whiff (`_apply_air_whiff_fall`).
+## Arranca en true: un cierre sin ventana abierta (paso cortado antes de abrir) no cuenta como whiff.
+var _window_connected := true
 ## Mueve la hoja por la carta del golpe en curso (la carta ES el golpe, sin animacion de combate).
 var _card_blade: CardBlade
 
@@ -299,6 +302,7 @@ func _finish_air_combo(wait_branch: bool) -> void:
 ## AttackClip, sin un segundo lugar donde tunear cuándo se dibuja el arco. El disco aéreo (si el
 ## arma lo tiene) solo abre con el Player en el aire, como v1.
 func _on_damage_window_opened() -> void:
+	_window_connected = false
 	emit_trail()
 	if _air_disc_hitbox != null and _player != null and _player.is_airborne():
 		_air_disc_hitbox.begin_swing()
@@ -307,6 +311,17 @@ func _on_damage_window_closed() -> void:
 	stop_trail()
 	if _air_disc_hitbox != null:
 		_air_disc_hitbox.end_swing()
+	if not _window_connected:
+		_apply_air_whiff_fall()
+	_window_connected = true
+
+## El golpe aereo que no conecto cae mas: suma `air_whiff_fall_scale_bonus` al float en curso.
+func _apply_air_whiff_fall() -> void:
+	if _player == null or tuning == null or tuning.air_whiff_fall_scale_bonus <= 0.0:
+		return
+	if not _player.is_airborne() or _player.floater == null:
+		return
+	_player.floater.add_fall_scale(tuning.air_whiff_fall_scale_bonus)
 
 ## Un paso con carta propia (`slash` o `cut`) la deja anotada para su swing; el resto sale de la
 ## tabla del arma.
@@ -489,6 +504,7 @@ func _try_trigger_player_pusher() -> void:
 ## cargado): air-hit-stall + meter + progresión de kills.
 func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true,
 		triggers_player_float := true, hit_stun: StunSettings = null) -> void:
+	_window_connected = true
 	# Conectar en el aire contra algo que lo dispara ralentiza la caída del jugador, y (si el golpe
 	# es normal) le come momentum horizontal. Los cargados pasan cuts_air_momentum = false; cada
 	# ruta puede desactivar triggers_player_float si ya tiene un Mover/Floater propio.

@@ -78,7 +78,7 @@ Mover/Floater anterior, salvo el perfil preparado por ese mismo golpe antes del 
 
 Espada usa Mover/Floater para sus rutas verticales, incluido hop, finisher y plunge. Todos los floats
 verticales del jugador (impacto aereo, sweet spot, dash, carga aerea, Brazo) son `FloaterSettings` por
-ataque, igual que los Movers; el whiff conserva gravedad normal. Mazo corre sobre el mismo contrato:
+ataque, igual que los Movers; el whiff aereo le suma `WeaponTuning.air_whiff_fall_scale_bonus` (0.5) al float en curso: si la ventana cierra sin conectar, un hang de 0.1 pasa a caer al 0.6 *(2026-10-28, E2)*. Mazo corre sobre el mismo contrato:
 sus dos launchers de Y piden un `MoverSettings` propio para el enemigo, y el arco de su Y cargado
 aereo sale del solver balistico de `PushSettings` (`MoverSettings.pusher` para el Player,
 `enemy_push` para el enemigo), no de un Mover lineal. El ground pound de su X cargado aereo escribe
