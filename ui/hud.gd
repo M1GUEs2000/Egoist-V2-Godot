@@ -13,7 +13,6 @@ class_name HUD extends CanvasLayer
 @onready var _state_label: Label = $Root/VBox/StateLabel
 @onready var _boost_label: Label = $MeterBoostLabel
 @onready var _loadout_menu: ActionLoadoutMenu = $ActionLoadoutMenu
-@onready var _pause_menu: PauseMenu = $PauseMenu
 
 const AIR_RESOURCE_ACTIVE_ALPHA := 1.0
 const AIR_RESOURCE_INACTIVE_ALPHA := 0.35
@@ -111,8 +110,6 @@ func _bind_player() -> void:
 		_on_arm_taps_changed(player.arm.taps_available(), player.arm.max_taps())
 	if _loadout_menu != null:
 		_loadout_menu.setup(player)
-	if _pause_menu != null:
-		_pause_menu.setup(player)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("open_loadout_menu"):

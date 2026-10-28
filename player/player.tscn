@@ -55,6 +55,7 @@
 [ext_resource type="Material" path="res://assets/models/characters/M_SK_Egoista_Llucho_Brazo_Piel.tres" id="62_brazo_piel"]
 [ext_resource type="Material" path="res://assets/models/characters/M_SK_Egoista_Llucho_Brazo_Huesos.tres" id="63_brazo_huesos"]
 [ext_resource type="ArrayMesh" uid="uid://qwaln2d87xay" path="res://assets/models/characters/SK_Egoista_Llucho_BrazoHuesos_mesh.res" id="64_brazo_huesos_mesh"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="65_pause_menu"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -18213,3 +18214,5 @@ monitorable = false
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WallSlideBox" unique_id=795069016]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.049999952, 0.9128663, 0)
 shape = SubResource("BoxShape3D_ge24q")
+
+[node name="PauseMenu" parent="." instance=ExtResource("65_pause_menu")]

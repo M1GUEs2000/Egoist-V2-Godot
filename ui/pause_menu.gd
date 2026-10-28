@@ -1,9 +1,11 @@
-class_name PauseMenu extends Control
+class_name PauseMenu extends CanvasLayer
 ## Menu de pausa (accion `pause`: Escape / Start). Pausa el juego por GameManager y deja elegir, por
 ## gesto, que variante usa la Espada (ver Sword.LOADOUT_SLOTS y SwordMove). Solo escucha y le pide
 ## cambios al arma: no decide gameplay.
 ##
-## process_mode ALWAYS (en el .tscn): es lo unico que procesa con el arbol pausado.
+## Vive en player.tscn y no en el HUD: el HUD no esta en todos los niveles (la main scene no lo
+## tiene), el Player si. process_mode ALWAYS (en el .tscn): es lo unico que procesa con el arbol
+## pausado.
 
 const SECTION_TAPS := "Taps direccionales"
 const SECTION_CHARGED := "Cargados"
@@ -27,6 +29,11 @@ func _ready() -> void:
 	_sword_button.pressed.connect(_show_sword_page)
 	_resume_button.pressed.connect(close)
 	_back_button.pressed.connect(_show_main_page)
+	call_deferred("_bind_player")
+
+## El Player es el dueño de la escena (player.tscn). Diferido: sus armas se enganchan en su _ready.
+func _bind_player() -> void:
+	setup(owner as Player)
 
 func setup(player: Player) -> void:
 	_player = player

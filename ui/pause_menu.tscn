@@ -2,18 +2,21 @@
 
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1_pause"]
 
-[node name="PauseMenu" type="Control"]
+[node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
+layer = 20
 visible = false
+script = ExtResource("1_pause")
+
+[node name="Root" type="Control" parent="."]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_pause")
 
-[node name="Dim" type="ColorRect" parent="."]
+[node name="Dim" type="ColorRect" parent="Root"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,7 +25,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.55)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,57 +33,57 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
 custom_minimum_size = Vector2(620, 0)
 layout_mode = 2
 
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+[node name="Margin" type="MarginContainer" parent="Root/Center/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 18
 
-[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Root/Center/Panel/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TitleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="TitleLabel" type="Label" parent="Root/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "PAUSA"
 horizontal_alignment = 1
 
-[node name="MainPage" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
+[node name="MainPage" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="SwordButton" type="Button" parent="Center/Panel/Margin/VBox/MainPage"]
+[node name="SwordButton" type="Button" parent="Root/Center/Panel/Margin/VBox/MainPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Espada"
 
-[node name="ResumeButton" type="Button" parent="Center/Panel/Margin/VBox/MainPage"]
+[node name="ResumeButton" type="Button" parent="Root/Center/Panel/Margin/VBox/MainPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Reanudar"
 
-[node name="SwordPage" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
+[node name="SwordPage" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Margin/VBox/SwordPage"]
+[node name="Scroll" type="ScrollContainer" parent="Root/Center/Panel/Margin/VBox/SwordPage"]
 custom_minimum_size = Vector2(0, 420)
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Rows" type="GridContainer" parent="Center/Panel/Margin/VBox/SwordPage/Scroll"]
+[node name="Rows" type="GridContainer" parent="Root/Center/Panel/Margin/VBox/SwordPage/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -88,7 +91,7 @@ theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="BackButton" type="Button" parent="Center/Panel/Margin/VBox/SwordPage"]
+[node name="BackButton" type="Button" parent="Root/Center/Panel/Margin/VBox/SwordPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2

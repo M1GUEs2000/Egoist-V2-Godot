@@ -98,7 +98,8 @@ sweet spot aprobado por Tutupa jugando (2026-09-29); el remate del normal, verif
 
 ## Menu de pausa: variantes por gesto
 
-`pause` (Escape / Start) abre el menu de pausa (`ui/pause_menu.tscn`, `PauseMenu`): pausa el juego
+`pause` (Escape / Start) abre el menu de pausa (`ui/pause_menu.tscn`, `PauseMenu`, un `CanvasLayer`
+instanciado en `player.tscn` —no en el HUD, que la main scene no tiene—): pausa el juego
 con `GameManager.set_state(PAUSED)` y, en **Espada**, muestra una fila por gesto con su variante
 elegida. La lista de gestos y su orden es `Sword.LOADOUT_SLOTS`. *(2026-10-28)*
 
