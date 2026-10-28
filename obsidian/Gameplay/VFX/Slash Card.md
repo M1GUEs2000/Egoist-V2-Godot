@@ -6,7 +6,7 @@ tags:
   - vfx
   - combate
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -19,8 +19,8 @@ la [[Espada]] cuya animacion tiene card asignada. Subnota de [[VFX]]. Es el inte
 > [!important] Desde 2026-10-28 la card ES el golpe de la Espada
 > Las animaciones de combate del Player se dejaron de reproducir (eran placeholder). La hoja y su
 > hitbox **recorren la card** del paso con `CardBlade`: lo que se ve barrer es lo que pega. Detalle
-> en [[Combate#De donde sale el arco de un golpe]]. Por eso la nota bajo a **E2**: el look estaba
-> aprobado, el golpe que sigue a la card falta probarlo jugando.
+> en [[Combate#De donde sale el arco de un golpe]]. La nota bajo a E2 mientras se probaba y volvio a **E3**: Tutupa
+> aprobo jugando el golpe que sigue a la card (2026-10-28).
 >
 > - `VfxSlashArc.head_progress()` / `head_edges(progress)`: donde esta la cabeza del corte y sus
 >   bordes interno/externo, medidos una vez por escena de la UV de la capa Base (`UV.x` = largo,

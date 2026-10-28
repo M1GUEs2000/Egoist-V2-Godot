@@ -6,7 +6,7 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -86,7 +86,7 @@ aereo sale del solver balistico de `PushSettings` (`MoverSettings.pusher` para e
 
 ## De donde sale el arco de un golpe
 
-> [!important] La slash card ES el golpe *(2026-10-28, pedido de Tutupa; E2, falta probarlo jugando)*
+> [!important] La slash card ES el golpe *(2026-10-28, pedido de Tutupa; E3, aprobado jugando el 2026-10-28)*
 > Las animaciones de combate eran placeholder y se dejaron de reproducir: el maniqui sigue en su
 > capa de locomocion mientras ataca. Ahora el arco del golpe lo dibuja la [[Slash Card]] del paso, y
 > **la hoja (visible) y su `BladeHitbox` recorren esa carta**: lo que se ve barrer es lo que pega.
