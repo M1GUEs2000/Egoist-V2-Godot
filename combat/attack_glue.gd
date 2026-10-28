@@ -335,8 +335,10 @@ func begin_damage_window(duration: float, runs_profile_hooks := true,
 		await wait_seconds(open_delay)
 		if id != _window_id:
 			return
-	_blade_hitbox.begin_swing()
+	# El gancho va ANTES de prender la hoja: en el Player ubica la hoja en la slash card (CardBlade),
+	# y `begin_swing` chequea lo que ya esta solapado — tiene que verla donde pega, no en la mano.
 	_on_damage_window_opened()
+	_blade_hitbox.begin_swing()
 	await wait_seconds(open_time)
 	if id != _window_id:
 		return

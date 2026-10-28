@@ -6,11 +6,18 @@ tags:
   - animacion
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
 # Animacion Espada
+
+> [!warning] Apagada desde 2026-10-28
+> Los clips de abajo **ya no se reproducen**: eran placeholder y el golpe lo dibuja la
+> [[Slash Card]], con la hoja recorriendola (ver [[Combate#De donde sale el arco de un golpe]]).
+> `PlayerAnimationController` no conecta `visual_clip_started` y `begin_maintain_animation` no
+> congela nada. Los nombres de clip siguen en los `AttackClip` de los `.tres` porque eligen la card
+> (`slash_by_clip`). Esta nota queda como registro hasta que entren las animaciones nuevas.
 
 Clips UAL para el combate de [[Espada]] sobre el player. Implementado: `sword.gd` emite `visual_clip_started` (señal de `WeaponBase.play_visual_clip`) al arrancar cada golpe y `PlayerAnimationController` reproduce el tramo en el maniqui, escalado a la duracion mecanica del golpe (`swing_time` / `charged_dash_duration`). Los swings por quaternion en `Hand` siguen siendo el motor de hitboxes: la animacion es solo visual. Ver [[Player]] para locomocion/salto/slide.
 

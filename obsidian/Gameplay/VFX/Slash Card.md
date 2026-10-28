@@ -6,7 +6,7 @@ tags:
   - vfx
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -15,6 +15,22 @@ hito: H1
 Arco de corte autorado en Blender que **reemplaza a la [[Trail|estela procedural]]** en los golpes de
 la [[Espada]] cuya animacion tiene card asignada. Subnota de [[VFX]]. Es el intercambio que
 [[Animacion Espada]] > H3 dejaba para mas adelante, adelantado a pedido de Tutupa (2026-10-08).
+
+> [!important] Desde 2026-10-28 la card ES el golpe de la Espada
+> Las animaciones de combate del Player se dejaron de reproducir (eran placeholder). La hoja y su
+> hitbox **recorren la card** del paso con `CardBlade`: lo que se ve barrer es lo que pega. Detalle
+> en [[Combate#De donde sale el arco de un golpe]]. Por eso la nota bajo a **E2**: el look estaba
+> aprobado, el golpe que sigue a la card falta probarlo jugando.
+>
+> - `VfxSlashArc.head_progress()` / `head_edges(progress)`: donde esta la cabeza del corte y sus
+>   bordes interno/externo, medidos una vez por escena de la UV de la capa Base (`UV.x` = largo,
+>   `UV.y` = ancho). No hay formula del arco: sirve para las cuatro variantes y cualquier re-export.
+> - Un clip sin card no mueve la hoja, asi que la tabla cubre TODOS los clips de la Espada. Se
+>   sumaron `Sword_Regular_B` (la diagonal de A espejada), `Sword_Heavy_Combo` (vertical de arriba
+>   hacia abajo: el launcher espejado) y `Sword_Lunge` (como `Sword_Dash`). Son primer disparo,
+>   sin ver en juego.
+> - Para cambiar donde pega un golpe se tunea su card (`offset`, `rotation_degrees`, `scale`,
+>   `mirror`): la hoja la sigue sola.
 
 | Pieza | Archivo |
 |---|---|
@@ -51,9 +67,12 @@ Va en `blend_mix`, no aditivo: sale al aire libre contra el mundo gris claro (ve
 | Clip | Card |
 |---|---|
 | `Sword_Regular_A` | Diagonal, derecha → izquierda, de abajo hacia arriba (alabeo -30°) |
+| `Sword_Regular_B` | La misma diagonal de vuelta, izquierda → derecha (alabeo -30°, `mirror`) — 2026-10-28 |
 | `Sword_Dash` | Horizontal, izquierda → derecha (`mirror`) |
+| `Sword_Lunge` | Como `Sword_Dash` (`mirror`) — 2026-10-28 |
 | `Sword_Regular_C` | La vuelta, izquierda → derecha (`mirror`) |
 | `Sword_Launcher` | Vertical, de abajo hacia arriba (alabeo -90°) |
+| `Sword_Heavy_Combo` | Vertical, de arriba hacia abajo (alabeo -90°, `mirror`) — 2026-10-28 |
 
 - Un clip con `play_backwards` barre **espejado** solo.
 - `AttackStep.slash` pisa la tabla para un golpe puntual.
@@ -181,7 +200,12 @@ conserven la card y que cada glb ligue sus cuatro capas.
 ## Pendiente
 
 - Combo aereo: Tutupa va a describir sus swings; hoy hereda las cards por animacion.
-- `Sword_Heavy_Combo` y `Sword_Regular_B` no tienen card.
+- Probar jugando que la hoja siga a la card en todos los gestos, y las tres cards nuevas
+  (`Sword_Regular_B`, `Sword_Heavy_Combo`, `Sword_Lunge`).
+- El [[Mazo]] es legacy (2026-10-28): no se migra. Sin `Trail` nunca dibuja card y su hoja sigue
+  dependiendo del clip, que ya no se reproduce.
+- Limpieza: borrar `AttackClipPlayer`, el hit-slow, `maintain_animation` y los nombres de clip de los
+  `.tres` (hoy solo eligen la card).
 - Tinte por golpe pagado (el rojo de `meter_tint` de la estela) todavia no llega a la card.
 - Probar jugando el circulo (Adelante + X) y el recto (X + Salto). La card de la subida esta
   calculada contra el Mover, no vista en juego; la de la bajada es un primer disparo.

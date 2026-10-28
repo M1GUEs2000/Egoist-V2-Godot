@@ -7,12 +7,19 @@ tags:
   - gameplay
   - arma
   - combate
-status: active
+  - legacy
+status: legacy
 system_status: E2
 hito: H2
 ---
 	
 # Mazo / Morningstar
+
+> [!warning] Legacy *(2026-10-28, decision de Tutupa)*
+> El Mazo **ya no va a estar en el juego**. Esta nota queda como registro historico de lo que se
+> construyo. El codigo sigue en el repo pero no se mantiene: no tiene slash cards y su hoja todavia
+> depende de la animacion, que la Espada ya no usa (ver [[Slash Card]]). No usarlo como referencia
+> de diseno nuevo.
 
 Arma de mas dano. Controla masas. Tiene bastante knockback. Tumba a los enemigos. Velocidad lenta.
 

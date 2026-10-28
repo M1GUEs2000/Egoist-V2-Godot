@@ -36,7 +36,7 @@ core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifie
 combat/     Health, Hurtbox, Hitbox, InputBuffer, Poise, AttackGlue (base compartida player/enemigo), weapons/ (AttackSequenceRunner, AttackMovement)
 data/       PlayerTuning, MaceTuning, WeaponTuning, StunSettings, PushSettings, GameTuning, AttackDirectorTuning, TraversalBlockTuning, WorldScanTuning, ArmTuning, CameraTuning, FloorSlideTuning
             weapons/sword/    SwordTuning + attacks/ (AttackSequence de cada gesto de la Espada)
-            weapons/mace/     attacks/ (AttackSequence de cada gesto del Mazo; su MaceTuning sigue en data/)
+            weapons/mace/     LEGACY: attacks/ (AttackSequence de cada gesto del Mazo; su MaceTuning sigue en data/)
             enemies/attacks/  AttackSequence de cada enemigo
 player/     Player glue + Locomotion, Dash, Launcher, Meter, Finisher, Combat, LockOn, Arm, ArmGrab, ArmForearm (visual), Swing, WallSlide, EnemyBounce, AirKillReset, Stun, AnimationController
             LedgeHangLimbIK (ledge_hang_limb_ik.gd): IK de manos al filo y pies a la pared, colgado (ver Player)
@@ -131,7 +131,7 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 ## Registro del roster de armas
 
 > [!warning]
-> Roster definitivo segun `Boveda/Gameplay/Armas/Armas.md`: [[Espada]], [[Mazo]], [[Dagas]] y [[Punos]]. No usar Hachas, Capa, Guantes, Ruedarang ni Latigo como armas activas de V2.
+> Roster: [[Espada]], [[Dagas]] y [[Punos]]. El [[Mazo]] es **legacy** desde 2026-10-28 (fuera del juego; su codigo en `combat/weapons/mace/` no se mantiene). No usar Hachas, Capa, Guantes, Ruedarang ni Latigo como armas activas de V2.
 
 ## Patrones obligatorios
 

@@ -5,10 +5,14 @@ tags:
   - gameplay
   - animacion
   - combate
-status: active
+  - legacy
+status: legacy
 system_status: E1
 hito: H1
 ---
+
+> [!warning] Legacy *(2026-10-28)*
+> El [[Mazo]] salio del juego. Nota historica.
 
 # Animacion Mazo
 

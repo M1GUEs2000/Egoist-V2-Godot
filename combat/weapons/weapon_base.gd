@@ -34,6 +34,11 @@ class_name WeaponBase extends AttackGlue
 ## El golpe conecto: la capa de animacion frena el swing a `min_speed` durante `hold` segundos y lo
 ## pone al dia en `recover` (ver AttackClipPlayer.apply_hit_slow). Una vez por ventana de daño.
 signal visual_hit_slow(min_speed: float, hold: float, recover: float)
+## La hoja empieza a recorrer la slash card del golpe (CardBlade): quien tenga la hoja colgada en
+## otro lado (el hueso de la mano) se la devuelve al `Hand/Pivot` del arma mientras dure.
+signal card_swing_started
+## La hoja dejo la carta: vuelve a donde estaba (mano o espalda).
+signal card_swing_ended
 
 @export var tuning: WeaponTuning
 
@@ -94,11 +99,17 @@ var _last_clip: AttackClip
 ## Arco de slash de la ventana en curso (null si el golpe salio con la estela). El impacto se cruza
 ## perpendicular a su plano (ver `_hit_vfx_aim`).
 var _slash_arc: Node3D
+## Mueve la hoja por la carta del golpe en curso (la carta ES el golpe, sin animacion de combate).
+var _card_blade: CardBlade
+
 func _ready() -> void:
 	super._ready()
 	if tuning == null:
 		tuning = _default_tuning()
 	visual_clip_started.connect(func(clip: AttackClip) -> void: _last_clip = clip)
+	_card_blade = CardBlade.new()
+	_card_blade.name = "CardBlade"
+	add_child(_card_blade)
 
 func setup(player: Player) -> void:
 	_player = player
@@ -322,6 +333,23 @@ func _begin_swing_slash() -> void:
 		return
 	var window := clip.open_seconds(clip.duration) if clip != null and clip.duration > 0.0 else 0.0
 	_slash_arc = _spawn_slash(slash, window, clip != null and clip.play_backwards)
+	_begin_card_swing()
+
+## La hoja se suelta de la mano y sigue la cabeza del corte. Primero el prestamo (señal): CardBlade
+## mueve el Pivot, y la hoja tiene que estar adentro para moverse con el.
+func _begin_card_swing() -> void:
+	var arc := _slash_arc as VfxSlashArc
+	var pivot := get_node_or_null("Hand/Pivot") as Node3D
+	if arc == null or pivot == null:
+		return
+	card_swing_started.emit()
+	_card_blade.begin(arc, pivot)
+
+func _end_card_swing() -> void:
+	if _card_blade == null or not _card_blade.is_active():
+		return
+	_card_blade.end()
+	card_swing_ended.emit()
 
 ## La estela se sigue MUESTREANDO, solo que invisible: de sus muestras salen la tangente del swing y
 ## el punto de contacto con que se orientan los impactos (`_hit_vfx_aim`, `_vfx_point`).
@@ -380,6 +408,9 @@ func emit_trail() -> void:
 ## ~2 s de caída), y como los markers cuelgan del hueso la hoja sigue barriendo mundo todo el viaje.
 ## Cortar acá dejaba la espada congelada en pleno swing y sin arco. Lo cierra el fin del recorrido.
 func stop_trail() -> void:
+	# La hoja deja la carta con la ventana: el recorrido de un Mover no la sostiene, eso era la pose
+	# congelada del clip.
+	_end_card_swing()
 	if _trail == null:
 		return
 	if _player != null and _player.mover.maintains_animation():
@@ -949,6 +980,7 @@ func run_vertical_window(hitbox: Hitbox, player_mover: MoverSettings, enemy_move
 ## Lo que WeaponBase tiene que soltar al arrancar una rutina nueva: la ventana vertical y el pusher
 ## propio armado. `begin_routine()` (heredado de AttackGlue) llama este gancho.
 func _on_routine_begin() -> void:
+	_end_card_swing()
 	end_vertical_window()
 	_armed_player_pusher = null
 	_armed_player_pusher_direction = Vector3.ZERO

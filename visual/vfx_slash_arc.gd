@@ -76,9 +76,20 @@ const IGNORED_PREFIX := "Impact"
 
 @export_tool_button("Play") var _play_button := func() -> void: play()
 
+## Tramos en que se parte el largo de la carta para ubicar su cabeza (ver `head_edges`).
+const SPINE_BINS := 32
+
 var _meshes: Array[MeshInstance3D] = []
 var _time := 0.0
 var _playing := false
+## La capa Base: su UV dice donde esta la cabeza del corte en cada `progress`.
+var _base_mesh: MeshInstance3D
+## Donde esta la cabeza del corte: el `progress` que ve el shader ahora mismo.
+var _progress := -0.02
+## Bordes interno/externo por tramo del largo, en el espacio de este nodo. Se mide una vez por
+## escena (las mallas no cambian entre instancias).
+var _spine: Array = []
+static var _spine_by_scene := {}
 
 func _ready() -> void:
 	_bind_layers()
@@ -102,6 +113,7 @@ func _process(delta: float) -> void:
 	var u := clampf(_time / maxf(sweep_time, 0.001), 0.0, 1.0)
 	# Blender: interpolacion EXPO (sale rapido y frena) de -0.02 a 1 en el barrido.
 	var progress := lerpf(-0.02, 1.0, 1.0 - pow(2.0, -10.0 * u))
+	_progress = progress
 	var erode_at := sweep_time * erode_start
 	var v := clampf((_time - erode_at) / maxf(erode_time, 0.001), 0.0, 1.0)
 	var erode := smoothstep(0.0, 1.0, v) * erode_end
@@ -129,6 +141,87 @@ func _bind_layers() -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.position = Vector3.ZERO
 		_meshes.append(mesh)
+		if mat == base_material:
+			_base_mesh = mesh
+
+## Cabeza del corte, 0-1 a lo largo de la carta (el `progress` del shader). Con `head_edges` es lo
+## que sigue la hoja del Player (CardBlade): el golpe pega donde la carta dibuja el corte.
+func head_progress() -> float:
+	return _progress
+
+## Bordes interno y externo de la carta a la altura `progress` de su largo, en el espacio de este
+## nodo (escala y espejo incluidos via su transform). Vacio si la escena no trae capa Base.
+##
+## Sale de la UV de la Base y no de una formula del arco: asi sirve igual para la media luna, el
+## circulo, el recto y la elipse blanca, y para cualquier glb que se re-exporte.
+func head_edges(progress: float) -> PackedVector3Array:
+	if _spine.is_empty():
+		_spine = _measure_spine()
+	if _spine.is_empty():
+		return PackedVector3Array()
+	var inner: PackedVector3Array = _spine[0]
+	var outer: PackedVector3Array = _spine[1]
+	var at := clampf(progress, 0.0, 1.0) * (SPINE_BINS - 1)
+	var i := mini(int(at), SPINE_BINS - 2)
+	var f := at - i
+	return PackedVector3Array([inner[i].lerp(inner[i + 1], f), outer[i].lerp(outer[i + 1], f)])
+
+## Por cada tramo de UV.x, el vertice de UV.y minima (borde interno) y maxima (externo).
+func _measure_spine() -> Array:
+	if _spine_by_scene.has(scene_file_path):
+		return _spine_by_scene[scene_file_path]
+	if _base_mesh == null or _base_mesh.mesh == null:
+		return []
+	var to_arc := _transform_to_self(_base_mesh)
+	var inner := PackedVector3Array()
+	var outer := PackedVector3Array()
+	inner.resize(SPINE_BINS)
+	outer.resize(SPINE_BINS)
+	var inner_v := PackedFloat32Array()
+	var outer_v := PackedFloat32Array()
+	inner_v.resize(SPINE_BINS)
+	outer_v.resize(SPINE_BINS)
+	inner_v.fill(INF)
+	outer_v.fill(-INF)
+	for surface in _base_mesh.mesh.get_surface_count():
+		var arrays := _base_mesh.mesh.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		for k in mini(verts.size(), uvs.size()):
+			var bin := clampi(roundi(uvs[k].x * (SPINE_BINS - 1)), 0, SPINE_BINS - 1)
+			if uvs[k].y < inner_v[bin]:
+				inner_v[bin] = uvs[k].y
+				inner[bin] = to_arc * verts[k]
+			if uvs[k].y > outer_v[bin]:
+				outer_v[bin] = uvs[k].y
+				outer[bin] = to_arc * verts[k]
+	# Tramos sin vertices (malla mas gruesa que SPINE_BINS): copian al vecino mas cercano.
+	var last := -1
+	for bin in SPINE_BINS:
+		if is_inf(inner_v[bin]):
+			continue
+		for gap in range(last + 1, bin):
+			var from := last if last >= 0 and gap - last <= bin - gap else bin
+			inner[gap] = inner[from]
+			outer[gap] = outer[from]
+		last = bin
+	if last < 0:
+		return []
+	for gap in range(last + 1, SPINE_BINS):
+		inner[gap] = inner[last]
+		outer[gap] = outer[last]
+	var spine := [inner, outer]
+	_spine_by_scene[scene_file_path] = spine
+	return spine
+
+func _transform_to_self(node: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != self:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
 
 func _material_for(node_name: String) -> ShaderMaterial:
 	for i in LAYERS.size():

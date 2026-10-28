@@ -289,6 +289,8 @@ var _stun_segment_ends_at := -INF
 var _attack_clip_player: AttackClipPlayer
 var _hand_attachment: BoneAttachment3D
 var _hand_payloads: Dictionary[WeaponBase, Node3D] = {}
+## Armas cuyo payload esta prestado a su slash card (ver `_lend_payload_to_card`).
+var _lent_payloads: Dictionary[WeaponBase, bool] = {}
 var _back_attachment: BoneAttachment3D
 ## Pose de reposo del hueso de la espalda en espacio del esqueleto: pasa los knobs de ejes del cuerpo
 ## a ejes del hueso.
@@ -371,18 +373,22 @@ func _on_slots_changed(_slot_x: WeaponBase, _slot_y: WeaponBase) -> void:
 	_connect_weapons()
 	_attach_missing_weapons()
 
-## Señal hacia arriba: cada arma avisa qué tramo de clip muestra su golpe.
+## Señal hacia arriba: cada arma avisa cuando su hoja recorre la slash card del golpe.
+##
+## Los clips de combate (`visual_clip_started`) ya NO se reproducen: eran placeholder y el golpe lo
+## dibuja la carta (2026-10-28, ver [[Slash Card]]). El maniqui sigue en su capa de locomocion
+## mientras ataca; la capa 1 queda sin conectar hasta que entren las animaciones nuevas.
 func _connect_weapons() -> void:
 	for child in _player.get_children():
 		var weapon := child as WeaponBase
 		if weapon == null:
 			continue
-		if not weapon.visual_clip_started.is_connected(_on_weapon_clip_started):
-			weapon.visual_clip_started.connect(_on_weapon_clip_started)
-		if not weapon.visual_clip_ended.is_connected(_release_override):
-			weapon.visual_clip_ended.connect(_release_override)
-		if not weapon.visual_hit_slow.is_connected(_on_weapon_hit_slow):
-			weapon.visual_hit_slow.connect(_on_weapon_hit_slow)
+		var lend := _lend_payload_to_card.bind(weapon)
+		if not weapon.card_swing_started.is_connected(lend):
+			weapon.card_swing_started.connect(lend)
+		var reclaim := _reclaim_payload_from_card.bind(weapon)
+		if not weapon.card_swing_ended.is_connected(reclaim):
+			weapon.card_swing_ended.connect(reclaim)
 
 func _physics_process(delta: float) -> void:
 	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
@@ -666,20 +672,47 @@ func _move_runtime_payload(child: Node, weapon: WeaponBase) -> void:
 	if payload != null and child.get_parent() == pivot:
 		child.reparent(payload, false)
 
+## La hoja recorre la slash card (CardBlade mueve el `Hand/Pivot` del arma): el payload vuelve al
+## Pivot, en la pose de escena, mientras dure. La mano/espalda no lo reclaman mientras este prestado.
+func _lend_payload_to_card(weapon: WeaponBase) -> void:
+	var payload := _hand_payloads.get(weapon) as Node3D
+	var pivot := weapon.get_node_or_null("Hand/Pivot") as Node3D
+	if not is_instance_valid(payload) or pivot == null:
+		return
+	_lent_payloads[weapon] = true
+	if payload.get_parent() != pivot:
+		payload.reparent(pivot, false)
+	payload.transform = Transform3D.IDENTITY
+
+## Diferido: el cierre puede llegar desde una señal de area (un golpe que cancela la rutina) y ahi
+## Godot no deja sacar un Area3D del arbol. Si la hoja volvio a la carta en el medio, se queda.
+func _reclaim_payload_from_card(weapon: WeaponBase) -> void:
+	_lent_payloads.erase(weapon)
+	_return_payload.call_deferred(weapon)
+
+func _return_payload(weapon: WeaponBase) -> void:
+	if weapon in _lent_payloads:
+		return
+	var payload := _hand_payloads.get(weapon) as Node3D
+	if is_instance_valid(payload):
+		_place_payload(payload, _weapons_on_back)
+
 func _on_weapon_tree_exiting(weapon: WeaponBase) -> void:
 	var payload := _hand_payloads.get(weapon) as Node3D
+	_lent_payloads.erase(weapon)
 	_hand_payloads.erase(weapon)
 	if is_instance_valid(payload):
 		payload.queue_free()
 
 # ---- Freeze de maintain_animation (lo abre y cierra el Mover; ver combat/mover.gd) ----
 
-## Abre la ventana: mientras dure, al terminar el clip del golpe el esqueleto se congela en su
-## último frame visible y las capas 2-4 no lo pisan. Es open-ended a propósito — el que sabe cuánto
-## dura es el Mover, que la cierra al terminar el recorrido.
+## Abriria la ventana en la que, al terminar el clip del golpe, el esqueleto se congela en su ultimo
+## frame visible mientras dure el recorrido del Mover.
+##
+## Sin clips de combate no hay pose de golpe que sostener: congelar ahora dejaria al maniqui
+## clavado en la pose de locomocion durante todo el recorrido. Vuelve con las animaciones nuevas.
 func begin_maintain_animation() -> void:
-	_maintain_hold = true
-	_maintain_frozen = false
+	pass
 
 ## Cierra la ventana: descongela y la cascada vuelve a mandar el mismo frame (al aterrizar eso es
 ## NinjaJump_Land, que es justo lo que se quiere ver al tocar el piso).
@@ -744,7 +777,7 @@ func _sync_weapons_sheath() -> void:
 	_weapons_on_back = on_back
 	for weapon: WeaponBase in _hand_payloads:
 		var payload: Node3D = _hand_payloads[weapon]
-		if is_instance_valid(payload):
+		if is_instance_valid(payload) and not _lent_payloads.has(weapon):
 			_place_payload(payload, on_back)
 
 func _is_attacking() -> bool:

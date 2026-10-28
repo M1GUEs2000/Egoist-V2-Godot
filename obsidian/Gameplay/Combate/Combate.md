@@ -21,7 +21,7 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 | Golpeables | `Health`, `Hurtbox`, `Hitbox` |
 | Input | `InputBuffer` |
 | Combo global | `ComboTracker` |
-| Armas | `WeaponBase` + sus dos subsistemas `AttackSequenceRunner` / `AttackMovement`, `Sword`, `Mace` (combos alineados con Espada, E2 pend. playtest, ver [[Mazo]]). Que hace cada uno: [[Armas]] > Donde vive que cosa |
+| Armas | `WeaponBase` + sus dos subsistemas `AttackSequenceRunner` / `AttackMovement`, `Sword`, `Mace` (**legacy** desde 2026-10-28: fuera del juego, ver [[Mazo]]). Que hace cada uno: [[Armas]] > Donde vive que cosa |
 | Tuning | `WeaponTuning`, `SwordTuning`, `StunSettings`, `PushSettings`, `PlayerTuning` |
 | Movimiento dirigido | [[Mover y Floater]] (`MoverSettings` y `FloaterSettings`) |
 | Gestos y carga | [[Taps Direccionales]], [[Sweet Spots]], [[Finisher]], `InputBuffer`. Combinacion de botones: X + Salto (verbo `WeaponBase.try_x_jump`, ver [[Espada]]) |
@@ -45,7 +45,7 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 - Slot X es ataque ligero; slot Y es ataque pesado.
 - La misma arma cambia comportamiento segun slot.
 - Las armas son procedurales hasta H3: no dependen de animaciones de combate.
-- El arma del jugador la mueve la animacion: el hitbox cuelga del hueso de la mano (ver seccion De donde sale el arco de un golpe).
+- **La slash card ES el golpe** (Espada, 2026-10-28): la hoja y su hitbox recorren la card del paso; los clips de combate ya no se reproducen (ver seccion De donde sale el arco de un golpe). El Mazo es legacy: no se migra.
 - El stun es universal: la fuente define potencia/duracion/tipo (`StunSettings`), pero el receptor decide si entra con su threshold (ver seccion Stun universal). *(2026-07-07)*
 - El **parry hace daño de poise, no de HP**: contragolpear a un enemigo en su ventana mete poise (monto por arma y por tipo de ataque, `WeaponTuning.parry_poise_normal/_charged_x/_charged_y`). Si quiebra la reserva → estado **vulnerable cian** + stun 1.5s + daño multiplicado (`ParryTuning`, `data/parry_tuning.tres`); si no, fogonazo blanco. El X cargado (dash) y el Y cargado terrestre (launcher) ahora también parrian. Detalle en [[Stun]] > Parry. *(2026-07-14, reemplaza el parry de stun plano; pendiente de tunear jugando)*
 - Los **proyectiles enemigos son parryables**, pero su parry es un **deflect**, no el cian: el arma da vuelta el proyectil y lo manda homing contra quien lo tiró, que se auto-staggerea comiendo el daño y el stun de su propio tiro. No abre el estado vulnerable ni usa `current_parry_poise` (`Projectile.try_parry`; knobs en `DeflectTuning`, `data/deflect_tuning.tres`). Detalle en [[Stun]] > Parry de proyectil. *(2026-07-14, pendiente de tunear jugando)*
@@ -86,20 +86,49 @@ aereo sale del solver balistico de `PushSettings` (`MoverSettings.pusher` para e
 
 ## De donde sale el arco de un golpe
 
-**El arma del jugador la mueve la animacion**, no un tween. El `BladeHitbox` y los meshes de la hoja cuelgan del `BoneAttachment3D` del hueso de la mano (marcados con el grupo `hand_attachment_payload` en la escena del arma), asi que el arma golpea exactamente donde el clip la pone. Que tramo de clip dibuja cada golpe y en que fraccion de ese tramo el hitbox esta abierto lo declara su `AttackClip`. Ver [[Contrato AttackClip]].
+> [!important] La slash card ES el golpe *(2026-10-28, pedido de Tutupa; E2, falta probarlo jugando)*
+> Las animaciones de combate eran placeholder y se dejaron de reproducir: el maniqui sigue en su
+> capa de locomocion mientras ataca. Ahora el arco del golpe lo dibuja la [[Slash Card]] del paso, y
+> **la hoja (visible) y su `BladeHitbox` recorren esa carta**: lo que se ve barrer es lo que pega.
+> Es de la Espada; el [[Mazo]] es legacy y no se migra. Las animaciones buenas entran despues,
+> sobre este sistema.
+
+Como funciona:
+
+- Fuera del golpe la hoja sigue colgada del hueso de la mano (o en la espalda, envainada): el
+  `BladeHitbox` y los meshes llevan el grupo `hand_attachment_payload` y `PlayerAnimationController`
+  los muda al `BoneAttachment3D`.
+- Al abrir la ventana sale la card (`WeaponBase._begin_swing_slash`) y el arma avisa
+  `card_swing_started`: el controller le **presta** el payload de vuelta al `Hand/Pivot` del arma, y
+  `CardBlade` (`combat/weapons/card_blade.gd`) para el Pivot cada tick de fisica en la **cabeza del
+  corte**: arranca en el borde interno de la carta y apunta al externo, acostada en su plano.
+- La cabeza sale de la propia carta (`VfxSlashArc.head_progress` / `head_edges`, medidos de la UV de
+  la capa Base), asi que sirve igual para la media luna, el circulo, el recto y la elipse blanca, con
+  su giro, escala y espejo.
+- Al cerrar la ventana (`stop_trail`) o cortarse la rutina, `card_swing_ended`: la hoja vuelve a la
+  mano. El recorrido de un Mover ya no la sostiene (eso era la pose congelada del clip).
+- `AttackGlue.begin_damage_window` ubica la carta ANTES de prender la hoja: el chequeo de lo que ya
+  esta solapado (`Hitbox.begin_swing`) ve la hoja en la carta, no en la mano.
+- Un golpe **sin carta** no mueve la hoja: por eso todo clip que usa la Espada tiene entrada en
+  `slash_by_clip` (lo vigila `tests/test_slash_by_clip.gd`).
+
+Cuando abre y cierra el hitbox lo sigue declarando el `AttackClip` del paso (`hitbox_open` /
+`hitbox_close`); su nombre de clip hoy solo elige la card en `slash_by_clip`. Ver
+[[Contrato AttackClip]].
 
 ```text
 Arma (WeaponBase)
-├── Hand/Pivot (Node3D)      <- percha vacia tras el reparent: sostiene lo que se crea en runtime
-│   ├── BladeMesh            <- grupo hand_attachment_payload -> al hueso
-│   └── BladeHitbox          <- grupo hand_attachment_payload -> al hueso
+├── Hand/Pivot (Node3D)      <- CardBlade lo mueve por la carta durante la ventana
+│   ├── BladeMesh            <- grupo hand_attachment_payload: hueso fuera del golpe, Pivot durante
+│   └── BladeHitbox          <- idem
+├── CardBlade                <- creado en runtime por WeaponBase
 └── AirDiscHitbox            <- NO va al hueso: disco alrededor del player en golpes aereos
 ```
 
 > [!warning] Contrato de escena
 > Un arma sin `Hand/Pivot` no carga: `WeaponBase` resuelve esas rutas con `@onready`. Y el hitbox de la hoja tiene que llevar el grupo del payload — si se lo olvida, vuelve el problema de las dos espadas: una que se ve y otra que golpea.
 
-La **mano orbital** (un nodo `Hand` que rota alrededor del cuerpo llevando una hoja rigida, con angulos como `combo_swing_angle` y `hand_radius`) sigue viva pero solo en los **enemigos**, en `enemies/attacks/melee_attack.gd`. Sus armas todavia no se dibujan con clips.
+La **mano orbital** (un nodo `Hand` que rota alrededor del cuerpo llevando una hoja rigida, con angulos como `combo_swing_angle` y `hand_radius`) sigue viva pero solo en los **enemigos**, en `enemies/attacks/melee_attack.gd`. Ahi la card todavia es solo dibujo: su hoja no la sigue.
 
 ## Loadout X/Y
 

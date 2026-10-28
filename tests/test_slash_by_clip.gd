@@ -1,10 +1,14 @@
 @tool
 extends McpTestSuite
 ## Vigila la tabla de slash cards por animacion de la Espada (WeaponTuning.slash_by_clip): cada clip
-## del combo terrestre tiene su arco, asi todo golpe que repita esa animacion lo dibuja.
+## que usa la Espada tiene su arco, asi todo golpe que repita esa animacion lo dibuja. Desde que la
+## hoja recorre la carta (CardBlade) es mas que un dibujo: un golpe sin carta no mueve la hoja.
 
 const TUNING := "res://data/weapons/sword/sword_tuning.tres"
-const CLIPS := [&"Sword_Regular_A", &"Sword_Dash", &"Sword_Regular_C", &"Sword_Launcher"]
+const CLIPS := [&"Sword_Regular_A", &"Sword_Regular_B", &"Sword_Regular_C", &"Sword_Dash",
+		&"Sword_Launcher", &"Sword_Heavy_Combo", &"Sword_Lunge"]
+const ARCS := ["res://visual/vfx_slash_basico.tscn", "res://visual/vfx_slash_recto.tscn",
+		"res://visual/vfx_slash_circulo.tscn", "res://visual/vfx_slash_blanco.tscn"]
 
 func suite_name() -> String:
 	return "slash_by_clip"
@@ -66,4 +70,24 @@ func test_new_arcs_bind_four_layers() -> void:
 		arc.one_shot = false
 		arc._bind_layers()
 		assert_eq(arc._meshes.size(), 4, "%s liga Wind/Base/Highlight/Specks" % path.get_file())
+		arc.free()
+
+## CardBlade para la hoja en la cabeza del corte: cada carta tiene que poder decir donde esta, con el
+## borde externo afuera del interno y la cabeza avanzando a lo largo.
+func test_arcs_report_their_head() -> void:
+	for path: String in ARCS:
+		var scene := ResourceLoader.load(path) as PackedScene
+		var arc := scene.instantiate() as VfxSlashArc if scene != null else null
+		assert_true(arc != null, "carga %s" % path)
+		if arc == null:
+			continue
+		arc.one_shot = false
+		arc._bind_layers()
+		var start := arc.head_edges(0.0)
+		# A mitad y no al final: el circulo cierra donde arranco.
+		var middle := arc.head_edges(0.5)
+		assert_eq(start.size(), 2, "%s: bordes al arrancar" % path.get_file())
+		if start.size() == 2 and middle.size() == 2:
+			assert_true(start[0].distance_to(start[1]) > 0.1, "%s: la carta tiene ancho" % path.get_file())
+			assert_true(start[1].distance_to(middle[1]) > 0.5, "%s: la cabeza recorre la carta" % path.get_file())
 		arc.free()

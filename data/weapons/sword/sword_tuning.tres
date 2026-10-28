@@ -92,6 +92,20 @@ rotation_degrees = Vector3(0, 0, -30)
 script = ExtResource("41_slash")
 mirror = true
 
+[sub_resource type="Resource" id="slash_regular_b"]
+script = ExtResource("41_slash")
+rotation_degrees = Vector3(0, 0, -30)
+mirror = true
+
+[sub_resource type="Resource" id="slash_heavy_combo"]
+script = ExtResource("41_slash")
+rotation_degrees = Vector3(0, 0, -90)
+mirror = true
+
+[sub_resource type="Resource" id="slash_lunge"]
+script = ExtResource("41_slash")
+mirror = true
+
 [sub_resource type="Resource" id="Resource_stab_jump_push"]
 script = ExtResource("3_push")
 angle_degrees = 20.0
@@ -344,8 +358,11 @@ sweet_spot_aberration_amount = 0.3
 sweet_spot_meter_discount = 0.4
 slash_by_clip = Dictionary[StringName, ExtResource("41_slash")]({
 &"Sword_Dash": SubResource("slash_dash"),
+&"Sword_Heavy_Combo": SubResource("slash_heavy_combo"),
 &"Sword_Launcher": SubResource("slash_launcher"),
+&"Sword_Lunge": SubResource("slash_lunge"),
 &"Sword_Regular_A": SubResource("slash_regular_a"),
+&"Sword_Regular_B": SubResource("slash_regular_b"),
 &"Sword_Regular_C": SubResource("slash_regular_c")
 })
 hit_vfx_scene = ExtResource("19_hit_vfx")

@@ -12,10 +12,16 @@ hito: H1
 
 # Armas
 
-4 armas en total. Se equipan en slot X (ligero) o Y (pesado). El comportamiento cambia segun el slot. Los ataques cargados y el sweet spot son mecanicas transversales a todas las armas; ver [[Combate]].
+3 armas en total. Se equipan en slot X (ligero) o Y (pesado). El comportamiento cambia segun el slot. Los ataques cargados y el sweet spot son mecanicas transversales a todas las armas; ver [[Combate]].
 
 > [!info] Scope
-> Las 4 armas son el roster definitivo: [[Espada]], [[Mazo]], [[Dagas]] y [[Punos]]. H1 se concentra solo en Espada.
+> El roster es [[Espada]], [[Dagas]] y [[Punos]]. H1 se concentra solo en Espada.
+
+> [!warning] El Mazo es legacy *(2026-10-28, decision de Tutupa)*
+> El [[Mazo]] **ya no va a estar en el juego**. Su codigo (`combat/weapons/mace/`, `MaceTuning`,
+> `data/weapons/mace/`) sigue en el repo y se puede equipar desde el loadout, pero no se mantiene:
+> no recibe las slash cards ni el swing sin animacion de la Espada (ver [[Slash Card]]). Lo que se
+> diga del Mazo en otras notas es historico.
 
 ## Reglas base
 
@@ -31,7 +37,7 @@ hito: H1
 | Arma | Rol | Hito |
 |---|---|---|
 | [[Espada]] | Base/equilibrada, mantiene flujo. | H1 |
-| [[Mazo]] | Mas dano, control de masas, knockback. | H2 |
+| ~~[[Mazo]]~~ | **Legacy** (2026-10-28): fuera del juego. | — |
 | [[Dagas]] | Movilidad, persecucion, teletransporte. | H2 |
 | [[Punos]] | Agarre, mover enemigos o moverte tu, conecta con world switch. | H2 |
 
