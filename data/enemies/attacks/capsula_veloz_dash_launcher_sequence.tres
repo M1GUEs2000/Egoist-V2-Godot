@@ -42,7 +42,6 @@ escape_fill = 1.5
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip")
 advance_on_hit = true
-hold_after = 0.2
 damage_scale = 1.5
 stun = SubResource("Resource_stun_dash")
 movement = SubResource("Resource_movement_lift_target")
