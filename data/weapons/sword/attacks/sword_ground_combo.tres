@@ -7,6 +7,8 @@
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="4_rj16u"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="4_whdhe"]
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="5_push"]
+[ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="6_slash"]
+[ext_resource type="PackedScene" path="res://visual/vfx_slash_circulo.tscn" id="7_circulo"]
 
 [sub_resource type="Resource" id="Resource_clip_a"]
 script = ExtResource("1_clip")
@@ -121,11 +123,17 @@ airborne = 0.5
 meter_gain_on_hit = 0.05
 damage = 5.0
 
+[sub_resource type="Resource" id="Resource_slash_spin"]
+script = ExtResource("6_slash")
+scene = ExtResource("7_circulo")
+
 [sub_resource type="Resource" id="Resource_step_spin"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_c")
 stun = SubResource("Resource_785hs")
 movement = SubResource("Resource_y5gun")
+cut = "horizontal_izquierda_a_derecha"
+slash = SubResource("Resource_slash_spin")
 advances = false
 choreography = &"ground_spin"
 
@@ -150,6 +158,8 @@ script = ExtResource("2_step")
 clip = SubResource("Resource_clip_c")
 stun = SubResource("Resource_3c34y")
 movement = SubResource("Resource_profile_spin_push")
+cut = "horizontal_izquierda_a_derecha"
+slash = SubResource("Resource_slash_spin")
 choreography = &"ground_spin"
 
 [sub_resource type="Resource" id="Resource_step_2"]
