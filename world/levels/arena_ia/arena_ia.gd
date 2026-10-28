@@ -110,6 +110,10 @@ var _zone_select: OptionButton
 var _zone_stats: Label
 var _seed_counts: Array[SpinBox] = []
 var _seed_insane: SpinBox
+var _seed_type_select: OptionButton
+## Opciones del selector "Tipo" de la siembra: {scene, synergy}. synergy = la FusionSynergy con la que
+## nace (como si viniera de esa fusion) o null para el cuerpo puro.
+var _seed_types: Array[Dictionary] = []
 
 @onready var _player: Player = $Player
 @onready var _enemies: Node3D = $Enemies
@@ -406,10 +410,13 @@ func _set_labels(on: bool) -> void:
 ## Siembra un individuo con el cuerpo del selector "Enemigo" (la ficha lo recuerda: revive y se
 ## fusiona con ese cuerpo). Con EcosystemPopulation arma su ficha y lo hace nacer ella; sin
 ## poblacion, el enemigo con el nivel y la cordura en metas (solo para ver el armado, sin reglas).
+## `seed_type` (opcional, del selector "Tipo") pisa el cuerpo y le da la sinergia de esa fusion.
 func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_at_point: Vector3,
-		row: EcosystemSeed = null) -> void:
+		row: EcosystemSeed = null, seed_type: Dictionary = {}) -> void:
 	var zone_id := _zone_id(zone)
 	var body_index := _enemy_select.get_selected_id()
+	if not seed_type.is_empty():
+		body_index = enemy_scenes.find(seed_type.scene)
 	if _population != null and ResourceLoader.exists(CREATURE_PATH):
 		var creature: Resource = (load(CREATURE_PATH) as Script).new()
 		creature.set(&"level", level)
@@ -417,6 +424,12 @@ func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_
 		creature.set(&"zone_id", zone_id)
 		if body_index >= 0 and body_index < enemy_scenes.size():
 			creature.set(&"scene", enemy_scenes[body_index])
+		var synergy := seed_type.get("synergy") as FusionSynergy
+		if synergy != null:
+			creature.set(&"synergy_health", 1.0 + synergy.health / 100.0)
+			creature.set(&"synergy_speed", 1.0 + synergy.speed / 100.0)
+			creature.set(&"synergy_damage", 1.0 + synergy.damage / 100.0)
+			creature.set(&"synergy_armor", synergy.armor / 100.0)
 		for trait_name: StringName in [&"sympathy", &"energy", &"courage"]:
 			creature.set(trait_name, EcosystemSeed.pick(float(row.get(trait_name)) if row != null else -1.0))
 		var xform := Transform3D(Basis.IDENTITY, at)
@@ -437,15 +450,18 @@ func _seed_zone() -> void:
 	var row := EcosystemSeed.new()
 	row.zone_id = _zone_id(zone)
 	var insane_ratio := _seed_insane.value / 100.0
+	var type_index := _seed_type_select.selected
+	var seed_type: Dictionary = _seed_types[type_index] if type_index >= 0 and type_index < _seed_types.size() else {}
 	var total := 0
 	for level_index in MAX_LEVEL:
 		for i in int(_seed_counts[level_index].value):
 			var insane := randf() < insane_ratio
 			var at := _random_point_in(zone)
 			_spawn_creature(zone, level_index + 1, 0.0 if insane else randf_range(0.5, 1.0), at,
-					at + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)), row)
+					at + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)), row, seed_type)
 			total += 1
-	_log_line("Sembrados %d en la zona %s" % [total, _zone_id(zone)])
+	var type_name := _seed_type_select.get_item_text(type_index) if not seed_type.is_empty() else ""
+	_log_line("Sembrados %d %s en la zona %s" % [total, type_name, _zone_id(zone)])
 
 ## Mata a uno al azar (o a todos) de la zona elegida, como si los matara alguien.
 func _kill_in_zone(all: bool) -> void:
@@ -802,6 +818,8 @@ func _build_eco_hud(parent: Control) -> void:
 		var count := _add_spin(seed_row, 0, 16, 1)
 		count.value = 4 if level == 1 else 0
 		_seed_counts.append(count)
+	_seed_type_select = _add_select(_eco_box, "Tipo")
+	_build_seed_types()
 	var insane_row := HBoxContainer.new()
 	_eco_box.add_child(insane_row)
 	var insane_caption := Label.new()
@@ -817,6 +835,27 @@ func _build_eco_hud(parent: Control) -> void:
 	_zone_stats = Label.new()
 	_zone_stats.add_theme_font_size_override("font_size", 12)
 	_eco_box.add_child(_zone_stats)
+
+## Tipos para sembrar: cada capsula pura y cada fila de la sinergia con cuerpo fijo (Veloz + Fuerte
+## sale veloz o sale fuerte), que nace con esas mejoras. "fuerte+veloz" = cuerpo fuerte con lo de la veloz.
+func _build_seed_types() -> void:
+	for scene in enemy_scenes:
+		if scene != null and scene.resource_path.contains("capsula_"):
+			_seed_types.append({scene = scene, synergy = null})
+	var tuning: EcologyTuning = _population.get(&"tuning") if _population != null else null
+	if tuning != null:
+		for synergy in tuning.fusion_synergies:
+			if synergy == null or synergy.result == null or not enemy_scenes.has(synergy.result):
+				continue
+			_seed_types.append({scene = synergy.result, synergy = synergy})
+	for i in _seed_types.size():
+		var type := _seed_types[i]
+		var text := _short_name_of((type.scene as PackedScene).resource_path)
+		var synergy := type.synergy as FusionSynergy
+		if synergy != null:
+			var other := synergy.parent_b if synergy.parent_a == synergy.result else synergy.parent_a
+			text += "+" + _short_name_of(other.resource_path)
+		_seed_type_select.add_item(text, i)
 
 func _add_spin(parent: Control, min_value: float, max_value: float, step: float) -> SpinBox:
 	var spin := SpinBox.new()

@@ -95,6 +95,7 @@ avanza el ciclo y muestra. *(2026-10-23)*
 | Zona | Zona sobre la que actuan los botones de abajo. |
 | Matar uno al azar / Matar todos | `Health.kill()` a los vivos de la zona, como si los mataran (cuenta para la fusion). |
 | N1..N5, % locos, Sembrar en la zona | Siembra esa cantidad por nivel en puntos al azar de la zona; cada uno loco (cordura 0) con esa chance, si no cordura 50-100 %. Personalidad al azar. Los numeros se cambian con las flechas o la rueda (no toman foco: no se escriben, WASD sigue siendo del Player). |
+| Tipo | Cuerpo de lo que se siembra (pisa a "Enemigo"): `veloz`, `intermedia`, `fuerte` puras, o `veloz+fuerte` (cuerpo veloz con lo que le da la fuerte) y `fuerte+veloz` (cuerpo fuerte con lo de la veloz). Las dos ultimas nacen con la sinergia de esa fila de [[Sinergia de Combinacion]], como si vinieran de una fusion; el nivel lo da N1..N5 aparte. Las opciones salen de las capsulas de `enemy_scenes` y de las filas de `fusion_synergies` con cuerpo fijo. *(2026-10-28)* |
 | Resumen por zona | Cuantos hay de cada nivel (vivos y muertos), locos, muertos, valor (1/2/4/8/16) y techo. |
 
 El log suma las muertes (con su cuenta), las fusiones (`N1#3 + N1#4 → N2#7`) y los cambios de
