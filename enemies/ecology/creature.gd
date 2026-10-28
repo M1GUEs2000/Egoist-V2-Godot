@@ -33,6 +33,10 @@ var synergy_health := 1.0
 var synergy_speed := 1.0
 var synergy_damage := 1.0
 var synergy_armor := 0.0
+## Linaje fijo (decision de Tutupa 2026-10-28): la fila de cuerpo decidido (Veloz + Fuerte, sale veloz
+## o sale fuerte) que le toco en una fusion. Desde ahi cada fusion le suma solo esa fila y sale con
+## ese cuerpo, sin volver a tirar la moneda. Null = la fila se busca por los cuerpos de los padres.
+var synergy_lineage: FusionSynergy
 var dead := false
 var death_position := Vector3.ZERO
 ## Donde vuelve a aparecer al empezar un ciclo.
@@ -50,6 +54,14 @@ var mob_flee_id := 0
 ## El EnemyBase que lo encarna. Tipado como Node3D a proposito: EnemyBase ya conoce a Creature, y
 ## que esta clase lo nombre de vuelta arma una referencia circular que el editor recarga mal.
 var body: Node3D
+
+## Le suma una fila de la sinergia a lo que ya trae (una fusion).
+func add_synergy(row: FusionSynergy) -> void:
+	synergy_health *= 1.0 + row.health / 100.0
+	synergy_speed *= 1.0 + row.speed / 100.0
+	synergy_damage *= 1.0 + row.damage / 100.0
+	# La armadura se compone sobre el golpe que queda: nunca llega al 100 %.
+	synergy_armor = 1.0 - (1.0 - synergy_armor) * (1.0 - row.armor / 100.0)
 
 func is_insane() -> bool:
 	return level >= INSANE_LEVEL or sanity <= 0.0

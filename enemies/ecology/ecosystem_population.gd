@@ -308,22 +308,31 @@ func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:
 
 ## Sinergia de combinacion (tabla de Tutupa 2026-10-28): el cuerpo del fusionado sale de la fila de
 ## su pareja o por moneda 50/50 entre los padres, y hereda el promedio de lo que traian los dos con
-## la fila sumada encima (acumula entre fusiones: propuesta de Claude, aprobada).
+## la fila sumada encima (acumula entre fusiones: propuesta de Claude, aprobada). Un padre con linaje
+## fijo (`Creature.synergy_lineage`) lo pasa: el fusionado sigue siendo eso y suma solo esa fila.
 func _apply_synergy(result: Creature, a: Creature, b: Creature) -> void:
-	var row := tuning.synergy_for(_body_scene(a), _body_scene(b))
+	var row := _lineage_of(a, b)
+	if row == null:
+		row = tuning.synergy_for(_body_scene(a), _body_scene(b))
 	var body: PackedScene = [a.scene, b.scene].pick_random()
 	result.scene = row.result if row != null and row.result != null else body
+	if row != null and row.result != null:
+		result.synergy_lineage = row
 	result.synergy_health = (a.synergy_health + b.synergy_health) * 0.5
 	result.synergy_speed = (a.synergy_speed + b.synergy_speed) * 0.5
 	result.synergy_damage = (a.synergy_damage + b.synergy_damage) * 0.5
 	result.synergy_armor = (a.synergy_armor + b.synergy_armor) * 0.5
-	if row == null:
-		return
-	result.synergy_health *= 1.0 + row.health / 100.0
-	result.synergy_speed *= 1.0 + row.speed / 100.0
-	result.synergy_damage *= 1.0 + row.damage / 100.0
-	# La armadura se compone sobre el golpe que queda: nunca llega al 100 %.
-	result.synergy_armor = 1.0 - (1.0 - result.synergy_armor) * (1.0 - row.armor / 100.0)
+	if row != null:
+		result.add_synergy(row)
+
+## El linaje fijo de los padres: el de uno si solo uno lo tiene; si los dos tienen uno distinto, moneda
+## (lectura de Claude, sin confirmar). Null si ninguno.
+func _lineage_of(a: Creature, b: Creature) -> FusionSynergy:
+	var rows: Array[FusionSynergy] = []
+	for parent: Creature in [a, b]:
+		if parent.synergy_lineage != null:
+			rows.append(parent.synergy_lineage)
+	return rows.pick_random() if not rows.is_empty() else null
 
 func _body_scene(creature: Creature) -> PackedScene:
 	return creature.scene if creature.scene != null else default_scene

@@ -111,8 +111,8 @@ var _zone_stats: Label
 var _seed_counts: Array[SpinBox] = []
 var _seed_insane: SpinBox
 var _seed_type_select: OptionButton
-## Opciones del selector "Tipo" de la siembra: {scene, synergy}. synergy = la FusionSynergy con la que
-## nace (como si viniera de esa fusion) o null para el cuerpo puro.
+## Opciones del selector "Tipo" de la siembra: {bodies, synergy}. bodies = cuerpos posibles (moneda
+## si son dos); synergy = la fila de FusionSynergy de esa pareja (null si no tiene).
 var _seed_types: Array[Dictionary] = []
 
 @onready var _player: Player = $Player
@@ -410,13 +410,14 @@ func _set_labels(on: bool) -> void:
 ## Siembra un individuo con el cuerpo del selector "Enemigo" (la ficha lo recuerda: revive y se
 ## fusiona con ese cuerpo). Con EcosystemPopulation arma su ficha y lo hace nacer ella; sin
 ## poblacion, el enemigo con el nivel y la cordura en metas (solo para ver el armado, sin reglas).
-## `seed_type` (opcional, del selector "Tipo") pisa el cuerpo y le da la sinergia de esa fusion.
+## `seed_type` (opcional, del selector "Tipo") pisa el cuerpo y le da la sinergia de esa pareja una
+## vez por nivel arriba del 1, como si hubiera nacido de esas fusiones (N2 = 1 fusion, N3 = 2...).
 func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_at_point: Vector3,
 		row: EcosystemSeed = null, seed_type: Dictionary = {}) -> void:
 	var zone_id := _zone_id(zone)
 	var body_index := _enemy_select.get_selected_id()
 	if not seed_type.is_empty():
-		body_index = enemy_scenes.find(seed_type.scene)
+		body_index = enemy_scenes.find((seed_type.bodies as Array).pick_random())
 	if _population != null and ResourceLoader.exists(CREATURE_PATH):
 		var creature: Resource = (load(CREATURE_PATH) as Script).new()
 		creature.set(&"level", level)
@@ -426,10 +427,10 @@ func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_
 			creature.set(&"scene", enemy_scenes[body_index])
 		var synergy := seed_type.get("synergy") as FusionSynergy
 		if synergy != null:
-			creature.set(&"synergy_health", 1.0 + synergy.health / 100.0)
-			creature.set(&"synergy_speed", 1.0 + synergy.speed / 100.0)
-			creature.set(&"synergy_damage", 1.0 + synergy.damage / 100.0)
-			creature.set(&"synergy_armor", synergy.armor / 100.0)
+			if synergy.result != null:
+				creature.set(&"synergy_lineage", synergy)
+			for i in level - 1:
+				creature.call(&"add_synergy", synergy)
 		for trait_name: StringName in [&"sympathy", &"energy", &"courage"]:
 			creature.set(trait_name, EcosystemSeed.pick(float(row.get(trait_name)) if row != null else -1.0))
 		var xform := Transform3D(Basis.IDENTITY, at)
@@ -836,26 +837,38 @@ func _build_eco_hud(parent: Control) -> void:
 	_zone_stats.add_theme_font_size_override("font_size", 12)
 	_eco_box.add_child(_zone_stats)
 
-## Tipos para sembrar: cada capsula pura y cada fila de la sinergia con cuerpo fijo (Veloz + Fuerte
-## sale veloz o sale fuerte), que nace con esas mejoras. "fuerte+veloz" = cuerpo fuerte con lo de la veloz.
+## Tipos para sembrar: cada capsula pura (con la fila de su pareja consigo misma: veloz = veloz+veloz)
+## y cada fila de dos capsulas distintas de `fusion_synergies`. Con cuerpo fijo se nombra cuerpo
+## primero ("fuerte+veloz" = cuerpo fuerte con lo de la veloz) y nace con ese linaje; sin cuerpo fijo
+## (veloz+intermedia) el cuerpo sale por moneda.
 func _build_seed_types() -> void:
-	for scene in enemy_scenes:
-		if scene != null and scene.resource_path.contains("capsula_"):
-			_seed_types.append({scene = scene, synergy = null})
 	var tuning: EcologyTuning = _population.get(&"tuning") if _population != null else null
+	var rows: Array[FusionSynergy] = []
 	if tuning != null:
-		for synergy in tuning.fusion_synergies:
-			if synergy == null or synergy.result == null or not enemy_scenes.has(synergy.result):
-				continue
-			_seed_types.append({scene = synergy.result, synergy = synergy})
-	for i in _seed_types.size():
-		var type := _seed_types[i]
-		var text := _short_name_of((type.scene as PackedScene).resource_path)
-		var synergy := type.synergy as FusionSynergy
-		if synergy != null:
-			var other := synergy.parent_b if synergy.parent_a == synergy.result else synergy.parent_a
-			text += "+" + _short_name_of(other.resource_path)
-		_seed_type_select.add_item(text, i)
+		rows = tuning.fusion_synergies
+	var names: Array[String] = []
+	for scene in enemy_scenes:
+		if scene == null or not scene.resource_path.contains("capsula_"):
+			continue
+		var own: FusionSynergy = null
+		for row in rows:
+			if row != null and row.matches(scene, scene):
+				own = row
+		_seed_types.append({bodies = [scene], synergy = own})
+		names.append(_short_name_of(scene.resource_path))
+	for row in rows:
+		if row == null or row.parent_a == row.parent_b or not enemy_scenes.has(row.parent_a) \
+				or not enemy_scenes.has(row.parent_b):
+			continue
+		var first := row.result if row.result != null else row.parent_a
+		var second := row.parent_b if first == row.parent_a else row.parent_a
+		var bodies: Array[PackedScene] = [first]
+		if row.result == null:
+			bodies.append(second)
+		_seed_types.append({bodies = bodies, synergy = row})
+		names.append(_short_name_of(first.resource_path) + "+" + _short_name_of(second.resource_path))
+	for i in names.size():
+		_seed_type_select.add_item(names[i], i)
 
 func _add_spin(parent: Control, min_value: float, max_value: float, step: float) -> SpinBox:
 	var spin := SpinBox.new()
