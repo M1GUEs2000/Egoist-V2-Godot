@@ -45,7 +45,7 @@ enemies/    EnemyBase, GroundedEnemy, FlyingEnemy, LiftOrbEnemy (orbe de impulso
             ai_spec/  spec YAML del arbol: estados, blackboard, perfiles, hojas
             esfera/   EsferaEnemy y su proyectil de agarre (escenas sobre GroundedEnemy, sin clips)
             capsulas/ capsula_veloz / _intermedia / _fuerte (escenas sobre GroundedEnemy, sin clips)
-ui/         HUD, ActionLoadoutMenu
+ui/         HUD, ActionLoadoutMenu, PauseMenu (accion pause: pausa por GameManager y elige variantes de la Espada)
 visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, WorldScan (driver de world_burn.gdshader)
             grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
             plantado por el Instancer de Terrain3D): ver Cesped

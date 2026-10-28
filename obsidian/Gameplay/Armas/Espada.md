@@ -96,6 +96,24 @@ sweet spot aprobado por Tutupa jugando (2026-09-29); el remate del normal, verif
   `x_jump`. `InputBuffer.cancel()` descarta el press de X para que soltarlo no dispare el cargado.
   Aprobado por Tutupa jugando. *(2026-10-07)*
 
+## Menu de pausa: variantes por gesto
+
+`pause` (Escape / Start) abre el menu de pausa (`ui/pause_menu.tscn`, `PauseMenu`): pausa el juego
+con `GameManager.set_state(PAUSED)` y, en **Espada**, muestra una fila por gesto con su variante
+elegida. La lista de gestos y su orden es `Sword.LOADOUT_SLOTS`. *(2026-10-28)*
+
+- La opcion 0 de cada gesto es siempre **Actual**: la secuencia de siempre del `SwordTuning`
+  (`tap_forward_x_ground_sequence` y familia). Las demas salen del array `<gesto>_<tramo>_options`
+  del tuning, que es una lista de `SwordMove` (nombre + `AttackSequence`). Se cargan en el inspector
+  de `sword_tuning.tres`, cada una en el grupo de su gesto.
+- La variante solo cambia **que secuencia corre**. El coste de RT, los locks, encarar al objetivo y
+  el bono de dano siguen siendo del gesto, no de la variante.
+- Lo elegido vive en el arma (`Sword._loadout_choice`), no en el `.tres`: el recurso es compartido y
+  no se muta en runtime. Se pierde al recargar la escena.
+- Los cuatro cargados ya aparecen como fila, pero todavia **sin array de variantes**: solo "Actual",
+  deshabilitados. Sus variantes (y sus sweet spots) se definen aparte.
+- Un gesto sin variantes se ve deshabilitado, para que el slot se vea aunque todavia no tenga opciones.
+
 ## Tuning
 
 `SwordTuning` (instancia `data/weapons/sword/sword_tuning.tres`) sigue la organizacion por tipo de ataque de [[Armas]]: categoria por familia, grupo por golpe, subgrupo por tramo y un campo por cuerpo. La Espada no escribe velocidad vertical ni llama verbos especializados: pide perfiles `MoverSettings`/`FloaterSettings` a Player y EnemyBase, que son los duenos de su fisica (ver [[Mover y Floater]]).

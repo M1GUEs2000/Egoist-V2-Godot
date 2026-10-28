@@ -200,6 +200,10 @@ class_name SwordTuning extends WeaponTuning
 ## una repeticion del paso, o sea su propia ventana y su propio hit. *(2026-07-30)*
 @export var tap_forward_x_ground_sequence: AttackSequence
 @export var tap_forward_x_air_sequence: AttackSequence
+## Variantes que el menu de pausa ofrece ademas de la "Actual" (la secuencia de arriba). Igual en
+## los demas gestos: `<gesto>_<tramo>_options`. Ver SwordMove.
+@export var tap_forward_x_ground_options: Array[SwordMove] = []
+@export var tap_forward_x_air_options: Array[SwordMove] = []
 
 @export_subgroup("Coreografia, input y dano RT", "tap_forward_x_")
 ## Segundos para pulsar X despues de un tap que se acerca al objetivo lockeado. 0 desactiva
@@ -225,6 +229,8 @@ class_name SwordTuning extends WeaponTuning
 ## `movement` y otro con el mismo clip sin el—, como dice AttackStep.repeat.
 @export var tap_back_x_ground_sequence: AttackSequence
 @export var tap_back_x_air_sequence: AttackSequence
+@export var tap_back_x_ground_options: Array[SwordMove] = []
+@export var tap_back_x_air_options: Array[SwordMove] = []
 
 @export_subgroup("Coreografia, input y dano RT", "tap_back_x_")
 ## Segundos para pulsar X despues de un tap que se aleja del objetivo lockeado. 0 desactiva
@@ -277,6 +283,8 @@ class_name SwordTuning extends WeaponTuning
 ## empujado tambien en piso. Ahora el del aire lo declara su propio paso. *(2026-07-30)*
 @export var tap_forward_y_ground_sequence: AttackSequence
 @export var tap_forward_y_air_sequence: AttackSequence
+@export var tap_forward_y_ground_options: Array[SwordMove] = []
+@export var tap_forward_y_air_options: Array[SwordMove] = []
 
 @export_subgroup("Coreografia e input", "tap_forward_y_")
 ## Segundos para pulsar Y despues de un tap que se acerca al objetivo lockeado. 0 desactiva
@@ -307,6 +315,8 @@ class_name SwordTuning extends WeaponTuning
 ## El estiramiento en V de los hitboxes lo pide el paso con `choreography = air_finisher`, igual que
 ## el finisher del combo aereo. *(2026-07-30)*
 @export var tap_back_y_air_sequence: AttackSequence
+@export var tap_back_y_ground_options: Array[SwordMove] = []
+@export var tap_back_y_air_options: Array[SwordMove] = []
 
 @export_subgroup("Coreografia e input", "tap_back_y_")
 ## Segundos para pulsar Y despues de un tap que se aleja del objetivo lockeado. 0 desactiva

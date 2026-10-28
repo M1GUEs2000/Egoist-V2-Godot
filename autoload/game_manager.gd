@@ -241,8 +241,8 @@ func set_state(new_state: State) -> void:
 	_restore_world_freeze_exempts()
 	state = new_state
 	get_tree().paused = new_state == State.PAUSED
-	if new_state == State.PAUSED:
-		PhysicsServer3D.set_active(false)
+	# Al salir de la pausa la fisica se prende de nuevo: sin esto el mundo quedaba quieto al reanudar.
+	PhysicsServer3D.set_active(new_state != State.PAUSED)
 	state_changed.emit(state)
 
 ## Congela el mundo durante tiempo real salvo `exempt` y la salida completa de camara. La fisica 3D

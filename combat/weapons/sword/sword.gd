@@ -6,6 +6,28 @@ class_name Sword extends WeaponBase
 ## de WeaponBase (run_attack_sequence) los recorre. Acá quedan los especiales y los arcos de mano.
 # ponytail: personalidades X/Y como funcs aquí; extraer strategy cuando exista la 2ª arma.
 
+## El menu de pausa cambio la variante de un gesto (ver set_loadout_choice).
+signal loadout_changed(slot: StringName, index: int)
+
+## Gestos que el menu de pausa deja cambiar, en el orden en que los muestra: id -> etiqueta. La
+## opcion 0 es siempre "Actual" (la secuencia de siempre del SwordTuning); las demas salen del array
+## `<id>_options` del tuning. Los cargados todavia no tienen array: solo muestran "Actual".
+const LOADOUT_SLOTS := {
+	&"tap_forward_x_ground": "Adelante + X  (suelo)",
+	&"tap_forward_x_air": "Adelante + X  (aire)",
+	&"tap_back_x_ground": "Atras + X  (suelo)",
+	&"tap_back_x_air": "Atras + X  (aire)",
+	&"tap_forward_y_ground": "Adelante + Y  (suelo)",
+	&"tap_forward_y_air": "Adelante + Y  (aire)",
+	&"tap_back_y_ground": "Atras + Y  (suelo)",
+	&"tap_back_y_air": "Atras + Y  (aire)",
+	&"charged_x_ground": "X cargado  (suelo)",
+	&"charged_x_air": "X cargado  (aire)",
+	&"charged_y_ground": "Y cargado  (suelo)",
+	&"charged_y_air": "Y cargado  (aire)",
+}
+const LOADOUT_CURRENT_LABEL := "Actual"
+
 # Clips UAL2 del plan de la bóveda (Animacion Espada) — nombres verificados contra el .glb.
 const ANIM_REGULAR_A := &"Sword_Regular_A"
 const ANIM_REGULAR_B := &"Sword_Regular_B"
@@ -56,6 +78,9 @@ var _directional_x_mover_pending := false
 # hoja real, así que el alcance extra sale de la propia hoja.
 var _blade_capsule: CapsuleShape3D
 var _blade_base_height := 0.0
+## Variante elegida en el menu de pausa por gesto (id de LOADOUT_SLOTS -> indice; 0 = "Actual").
+## Vive en el arma y no en el tuning: el .tres es compartido y no se muta en runtime.
+var _loadout_choice := {}
 
 @onready var _vertical_hitbox: Hitbox = $VerticalHitbox
 @onready var _charged_x_dash_hitbox: Hitbox = $ChargedXDashHitbox
@@ -216,6 +241,50 @@ func cancel_routines() -> void:
 	_stop_charged_x_dash()
 	_stop_ground_charged_x()
 	super.cancel_routines()
+
+# ---- Variantes por gesto (menu de pausa) ----
+
+func loadout_slots() -> Array[StringName]:
+	var slots: Array[StringName] = []
+	slots.assign(LOADOUT_SLOTS.keys())
+	return slots
+
+func loadout_label(slot: StringName) -> String:
+	return LOADOUT_SLOTS.get(slot, String(slot))
+
+## Nombres de las opciones del gesto, con "Actual" primero.
+func loadout_option_names(slot: StringName) -> PackedStringArray:
+	var names := PackedStringArray([LOADOUT_CURRENT_LABEL])
+	for move in _loadout_options(slot):
+		names.append(move.display_name if move != null and move.display_name != "" else "?")
+	return names
+
+func loadout_choice(slot: StringName) -> int:
+	return _loadout_choice.get(slot, 0)
+
+func set_loadout_choice(slot: StringName, index: int) -> void:
+	index = clampi(index, 0, _loadout_options(slot).size())
+	if loadout_choice(slot) == index:
+		return
+	_loadout_choice[slot] = index
+	loadout_changed.emit(slot, index)
+
+func _loadout_options(slot: StringName) -> Array[SwordMove]:
+	var options: Array[SwordMove] = []
+	var declared: Variant = _t().get(String(slot) + "_options")
+	if declared is Array:
+		options.assign(declared)
+	return options
+
+## La secuencia que corre el gesto: la variante elegida, o `current` (la del tuning) si se eligio
+## "Actual" o la variante no trae secuencia.
+func _loadout_sequence(slot: StringName, current: AttackSequence) -> AttackSequence:
+	var index := loadout_choice(slot)
+	var options := _loadout_options(slot)
+	if index <= 0 or index > options.size():
+		return current
+	var move := options[index - 1]
+	return move.sequence if move != null and move.sequence != null else current
 
 func _begin_directional_x() -> void:
 	_directional_x_routine_id = _routine_id
@@ -695,7 +764,8 @@ func _run_ground_launcher(with_meter := false) -> void:
 ## y punto. Lo que paga RT son los pasos que la secuencia declara con `repeat_with_meter`.
 func _run_enemy_only_launcher() -> void:
 	_begin_launcher()
-	run_attack_sequence(&"tap_back_y_ground", _t().tap_back_y_ground_sequence,
+	run_attack_sequence(&"tap_back_y_ground",
+			_loadout_sequence(&"tap_back_y_ground", _t().tap_back_y_ground_sequence),
 			_try_spend_tap_back_y_meter())
 
 ## Mismo boton que el resto de los taps direccionales (RT = gasto de meter). Sin barra el launcher
@@ -719,7 +789,8 @@ func _run_air_back_y_plunge() -> void:
 	_player.locomotion.lock_movement(tuning.swing_time)
 	_player.bump_velocity = Vector3.ZERO
 	_plunge_routine_id = _routine_id
-	run_attack_sequence(&"tap_back_y", _t().tap_back_y_air_sequence,
+	run_attack_sequence(&"tap_back_y",
+			_loadout_sequence(&"tap_back_y_air", _t().tap_back_y_air_sequence),
 			_try_spend_tap_back_y_meter())
 
 ## Tap adelante + Y: la misma vuelta final de la rama espera. En suelo solo avanza el Player; en aire
@@ -735,8 +806,9 @@ func _run_forward_y_push() -> void:
 	# El array terrestre tambien declara pasos exclusivos de RT. Si se forzara false en suelo,
 	# esos pasos nunca podrian salir aunque el jugador tuviera y gastara meter.
 	var with_meter := _try_spend_forward_y_meter()
-	var sequence: AttackSequence = _t().tap_forward_y_air_sequence if airborne \
-			else _t().tap_forward_y_ground_sequence
+	var sequence: AttackSequence = \
+			_loadout_sequence(&"tap_forward_y_air", _t().tap_forward_y_air_sequence) if airborne \
+			else _loadout_sequence(&"tap_forward_y_ground", _t().tap_forward_y_ground_sequence)
 	if with_meter:
 		_play_tap_x_meter_flash(sequence)
 	run_attack_sequence(&"tap_forward_y", sequence, with_meter)
@@ -765,8 +837,9 @@ func _run_forward_x_static_spin(with_meter := false) -> void:
 	#
 	# Cada vuelta abre su propia ventana de daño y cuenta su register_hit. Antes era UN clip estirado
 	# a `swing_time * spins` con UNA ventana: se veían las vueltas pero el enemigo cobraba una vez.
-	var sequence: AttackSequence = _t().tap_forward_x_air_sequence if airborne \
-			else _t().tap_forward_x_ground_sequence
+	var sequence: AttackSequence = \
+			_loadout_sequence(&"tap_forward_x_air", _t().tap_forward_x_air_sequence) if airborne \
+			else _loadout_sequence(&"tap_forward_x_ground", _t().tap_forward_x_ground_sequence)
 	if with_meter:
 		_play_tap_x_meter_flash(sequence)
 	await run_attack_sequence(&"tap_forward_x", sequence, with_meter)
@@ -788,8 +861,9 @@ func _run_back_x_retreat(with_meter := false) -> void:
 	_player.bump_velocity = Vector3.ZERO
 	if with_meter:
 		_apply_tap_x_meter_damage(_back_x_meter_damage_bonus(airborne))
-	var sequence: AttackSequence = _t().tap_back_x_air_sequence if airborne \
-			else _t().tap_back_x_ground_sequence
+	var sequence: AttackSequence = \
+			_loadout_sequence(&"tap_back_x_air", _t().tap_back_x_air_sequence) if airborne \
+			else _loadout_sequence(&"tap_back_x_ground", _t().tap_back_x_ground_sequence)
 	if with_meter:
 		_play_tap_x_meter_flash(sequence)
 	await run_attack_sequence(&"tap_back_x", sequence, with_meter)
