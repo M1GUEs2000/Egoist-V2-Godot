@@ -481,9 +481,10 @@ func execute_ai_intent(delta: float) -> void:
 ## GroundLocomotion), asi que el glue los expone y los delega hacia abajo: sin ellos el gesto
 ## declarado con `lunge_max_distance` hacia el windup entero y despues pegaba en el aire.
 func begin_attack_lunge(target_position: Vector3, max_distance: float, stop_distance: float,
-		duration: float) -> void:
+		duration: float, pass_distance := -1.0) -> void:
 	if locomotion != null:
-		locomotion.begin_attack_lunge(target_position, max_distance, stop_distance, duration)
+		locomotion.begin_attack_lunge(target_position, max_distance, stop_distance, duration,
+				pass_distance)
 
 ## Recorrido del ATACANTE (`player_travel` de su AttackMovementProfile, ver AttackMovement): el
 ## enemigo se mueve a si mismo mientras pega, por ejemplo SUBE con el lanzador y queda sostenido por

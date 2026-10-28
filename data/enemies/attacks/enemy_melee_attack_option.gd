@@ -26,6 +26,13 @@ class_name EnemyMeleeAttackOption extends Resource
 ## Golpes, clips, ventanas de dano y efectos que ejecuta esta variante.
 @export var sequence: AttackSequence
 
+@export_group("Dash profundo", "lunge_pass_")
+## El lunge no frena en el objetivo: pasa de largo atravesandolo (y a cualquier cuerpo en el camino)
+## mientras la secuencia sigue pegando. Pedido de Tutupa 2026-10-28 para la capsula veloz.
+@export var lunge_pass_through := false
+## Metros que sigue pasado el objetivo. Respeta `lunge_max_distance` como tope.
+@export var lunge_pass_distance := 3.0
+
 @export_group("Lunge aereo", "lunge_air_")
 ## Si al terminar la carga el objetivo esta en el aire, el lunge sale en DIAGONAL recto hacia donde
 ## esta en ese instante (no solo por el piso) y el atacante queda colgado alla arriba. Apagado = el

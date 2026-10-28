@@ -54,10 +54,22 @@ distancia sortea entre proyectil, dash y combo normal.
 | Combo normal (base de `MeleeAttack`) | 0..2 m | 1 |
 | Combo normal con avance (`capsula_veloz_lunge_option.tres`: carga 0.2 s, lunge hasta 7.5 m en 0.2 s, frena a 1.2 m) | 2.5..8 m | 1 |
 | Dash → lanzador | 4..12 m | 1 |
+| Dash profundo (`capsula_veloz_deep_dash_option.tres`) | 3..10 m | 1 |
 | Proyectil (`RiseShotAttack`) | 4..14 m | 1 |
 
-De 4 a 8 m sale cada uno 1/3 de las veces (el MeleeAttack pesa 2, el proyectil 1); de 8 a 12, dash
-o proyectil; de 12 a 14, solo proyectil. Cada uno igual respeta su cooldown (el proyectil, 3 s).
+De 4 a 8 m sale cada uno 1/4 de las veces (el MeleeAttack pesa 3, el proyectil 1); de 8 a 10, los
+dos dashes o proyectil; de 10 a 12, dash o proyectil; de 12 a 14, solo proyectil. Cada uno igual respeta su cooldown (el proyectil, 3 s).
+
+## Dash profundo (veloz)
+
+Pedido de Tutupa *2026-10-28*: un dash que **no se detiene en el enemigo, pasa de el**, y mientras
+dura va pegando. `capsula_veloz_deep_dash_option.tres`: carga 0.45 s (aro celeste), el lunge sigue
+`lunge_pass_distance` 3 m pasado donde estaba el objetivo al salir (tope `lunge_max_distance` 14 m,
+en 0.32 s) y `capsula_veloz_deep_dash_sequence.tres` corre dos golpes con el hitbox abierto todo el
+paso (0.18 s cada uno), asi que lo corta al pasar. Mientras dura, el cuerpo de la veloz atraviesa al
+Player y a los enemigos (`GroundLocomotion` le saca esas capas de la mascara y la devuelve al
+terminar). Los valores son propuesta de Claude, sin confirmar. Knobs nuevos de
+`EnemyMeleeAttackOption`, grupo "Dash profundo": `lunge_pass_through`, `lunge_pass_distance`.
 
 ## Dash rapidisimo → lanzador (veloz)
 

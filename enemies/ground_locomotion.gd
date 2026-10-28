@@ -52,6 +52,9 @@ var _attack_lunge_direction := Vector3.ZERO
 var _attack_lunge_speed := 0.0
 var _attack_lunge_remaining := 0.0
 var _attack_lunge_until := -999.0
+## Mascara de colision que tenia el cuerpo antes de un dash profundo (-1 = no hay uno en curso): el
+## dash atraviesa al Player y a los enemigos, y al terminar se devuelve.
+var _pass_through_mask := -1
 ## Velocidad que pidio el ultimo `arrive_at`: frena al llegar, asi que el stuck-check la necesita
 ## en vez de la del perfil (si no, el frenado se leeria como trabado).
 var _arrive_speed := 0.0
@@ -196,17 +199,25 @@ func begin_evade() -> void:
 ## Compromete un avance de ataque contra la posicion ACTUAL del objetivo. La direccion se fija una
 ## sola vez: mover el target durante el lunge no curva el recorrido. `max_distance` es un tope; si
 ## el objetivo estaba mas cerca, el atacante frena a `stop_distance` de donde lo vio al salir.
+## Con `pass_distance` >= 0 es un dash profundo: no frena, sigue de largo esos metros pasado el
+## objetivo (con el mismo tope) y atraviesa al Player y a los enemigos mientras dura.
 func begin_attack_lunge(target_position: Vector3, max_distance: float, stop_distance: float,
-		duration: float) -> void:
+		duration: float, pass_distance := -1.0) -> void:
 	if _is_suspended() or _body == null or max_distance <= 0.0 or duration <= 0.0:
 		return
 	var offset := target_position - _body.global_position
 	offset.y = 0.0
 	if offset.length_squared() < 0.01:
 		return
-	var travel := minf(max_distance, maxf(0.0, offset.length() - stop_distance))
+	var reach := offset.length() + pass_distance if pass_distance >= 0.0 \
+			else offset.length() - stop_distance
+	var travel := minf(max_distance, maxf(0.0, reach))
 	if travel <= 0.0:
 		return
+	if pass_distance >= 0.0:
+		if _pass_through_mask < 0:
+			_pass_through_mask = _body.collision_mask
+		_body.collision_mask = _pass_through_mask & ~(World.LAYER_PLAYER | World.LAYER_ENEMY)
 	_attack_lunge_direction = offset.normalized()
 	_attack_lunge_speed = travel / duration
 	_attack_lunge_remaining = travel
@@ -250,6 +261,9 @@ func cancel_attack_lunge() -> void:
 	_attack_lunge_until = -999.0
 	_attack_lunge_speed = 0.0
 	_attack_lunge_direction = Vector3.ZERO
+	if _body != null and _pass_through_mask >= 0:
+		_body.collision_mask = _pass_through_mask
+	_pass_through_mask = -1
 	if _body != null:
 		_body.velocity.x = 0.0
 		_body.velocity.z = 0.0

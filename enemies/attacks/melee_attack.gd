@@ -312,7 +312,8 @@ func _begin_option_lunge(option: EnemyMeleeAttackOption) -> bool:
 			return true
 	if _owner.has_method("begin_attack_lunge"):
 		_owner.call("begin_attack_lunge", _target.global_position, option.lunge_max_distance,
-				option.lunge_stop_distance, _owner.attack_time(option.lunge_duration))
+				option.lunge_stop_distance, _owner.attack_time(option.lunge_duration),
+				option.lunge_pass_distance if option.lunge_pass_through else -1.0)
 	return false
 
 ## El objetivo salto: sin piso bajo los pies y al menos `min_height` por encima de los del
