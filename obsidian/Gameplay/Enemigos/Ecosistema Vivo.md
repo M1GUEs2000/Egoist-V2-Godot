@@ -35,7 +35,7 @@ la [[Escena Prueba IA]], escenario "Ecosistema". *(2026-10-23)*
 - **Quien ataca a quien** (`Creature.can_attack`, manda sobre la tabla de alianzas entre criaturas): nadie ataca a uno de nivel mas alto, **salvo que ese lo haya atacado** (*2026-10-24*: el que recibe un golpe de un 4 le puede pegar de vuelta; `Creature.grudges`, se anota en `GroundedEnemy.on_hurtbox_hit` y se vacia al volver a nacer); del 4 para arriba atacan todo lo de abajo; del 1 al 3 solo a su nivel; entre iguales solo loco contra cuerdo (el loco caza, el cuerdo se defiende).
 - **Fusion 4+4 tambien**: dos nivel 4 que se cruzan forman un 5.
 - **El cuerpo no cambia con el nivel**: el nivel se lee como un numero encima del enemigo.
-- **Loco que mata a un cuerdo de su nivel**: se fusionan cuando el loco revive (el ciclo siguiente) y sigue loco.
+- **Loco que mata a un cuerdo de su nivel**: se fusionan cuando el loco revive (el ciclo siguiente). El fusionado ya no sigue loco: nace con el 50 % como todos (ver abajo, *2026-10-28*).
 - **Un nivel 4 puede matar a todos los de su zona** (*2026-10-24*): es el ecosistema. Nada de cansancio, limite de presas por ciclo ni turba extra para frenarlo.
 
 ### Las tres puertas de la fusion
@@ -45,6 +45,18 @@ la [[Escena Prueba IA]], escenario "Ecosistema". *(2026-10-23)*
 3. Dos totalmente locos del mismo nivel (1-4) se cruzan vivos: se fusionan ahi mismo, sin morir.
 
 El fusionado es nivel +1 con la **vida sumada** y las mutaciones de los dos.
+
+- **Cordura del fusionado** (decision de Tutupa, *2026-10-28*): un 2 o un 3 recien fusionado nace con
+  el **50 %** (`fusion_sanity` en `data/ecology_tuning.tres`), sean como sean los padres: dos locos
+  no dan un loco. Con 50 % su hostilidad hacia el Player es `REACTIVE`, y ya no entra a la fusion en
+  vivo (puerta 3) hasta volver a enloquecer muriendo. Del 4 para arriba sigue en 0. Antes heredaba la
+  peor de los padres (propuesta de Claude).
+- **Vida por nivel** (decision de Tutupa, *2026-10-28*), por ahora solo la **capsula veloz**: nivel 1
+  con la vida de su escena (100) y cada nivel +25 % sobre el anterior: 100 / 125 / 156.25 / 195.3 /
+  244.1. En `data/ecology_tuning.tres` > "Vida por nivel": `level_health_growth` (1.25) y
+  `level_health_scenes` (los cuerpos a los que aplica: hoy solo `capsula_veloz.tscn`). Para esos
+  cuerpos el fusionado tiene la vida de su nivel, **no la suma** de los padres; los demas siguen
+  sumando. Lo aplica `EcosystemPopulation.spawn` (`EcologyTuning.health_for`).
 
 ### Ciclo (`start_cycle`)
 
@@ -137,7 +149,7 @@ fuerte de nivel 1.
 
 - Derivados de la personalidad: nervios = energia × (1 − valentia); agresion = energia × (1 − simpatia); dominancia = (valentia + energia) / 2 × (1 − simpatia / 2).
 - La personalidad mueve los knobs del cuerpo (`apply_personality`, `personality_strength`): valentia → menos huida y mas guardia; nervios → reacciona antes; agresion → menos pausa entre combos. Un rasgo en 0.5 deja el knob como en la escena.
-- Fusionado: cordura = la peor de los padres; personalidad = promedio con una mutacion de un rasgo (`fusion_trait_mutation`).
+- Fusionado: personalidad = promedio con una mutacion de un rasgo (`fusion_trait_mutation`).
 - Dos nivel 5 se pelean entre si.
 
 ### Pendiente

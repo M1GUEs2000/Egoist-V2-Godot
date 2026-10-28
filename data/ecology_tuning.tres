@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="EcologyTuning" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EcologyTuning" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://data/ecology_tuning.gd" id="1_ecology"]
+[ext_resource type="PackedScene" uid="uid://c2wfucthkfa1b" path="res://enemies/capsulas/capsula_veloz.tscn" id="2_veloz"]
 
 [resource]
 script = ExtResource("1_ecology")
@@ -15,3 +16,6 @@ leader_watch_distance = 7.0
 mob_flee_distance = 12.0
 cycle_heal_fraction = 0.8
 level_attack_speed = PackedFloat32Array(0.5, 0.7, 0.9, 1.1, 1.3)
+fusion_sanity = 0.5
+level_health_growth = 1.25
+level_health_scenes = Array[PackedScene]([ExtResource("2_veloz")])

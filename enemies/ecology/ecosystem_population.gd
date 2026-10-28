@@ -97,6 +97,10 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	parent.add_child(enemy)
 	enemy.global_transform = xform
 	if enemy.health != null:
+		# Cuerpo con vida por nivel: la de su nivel sobre la de su escena, aunque sea un fusionado.
+		var leveled := tuning.health_for(packed, creature.level, enemy.health.max_health)
+		if leveled > 0.0:
+			creature.max_health = leveled
 		if creature.max_health > 0.0:
 			enemy.health.set_max(creature.max_health)
 		else:
@@ -267,13 +271,14 @@ func _fuse_insane_pairs() -> void:
 			spawn(result, where, _parent)
 			break
 
-## Uno de nivel +1 con la vida sumada, las mutaciones de los dos y la personalidad promediada mas
-## una mutacion de un rasgo. La cordura del fusionado es la peor de los padres (propuesta de Claude,
-## sin confirmar); del 4 para arriba es 0. Los padres salen de la poblacion.
+## Uno de nivel +1 con la vida sumada (o la de su nivel, si su cuerpo esta en
+## `level_health_scenes`: ver `spawn`), las mutaciones de los dos y la personalidad promediada mas
+## una mutacion de un rasgo. La cordura del fusionado es `fusion_sanity` (0.5) sean como sean los
+## padres (decision de Tutupa 2026-10-28); del 4 para arriba es 0. Los padres salen de la poblacion.
 func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:
 	var result := Creature.new()
 	result.level = mini(a.level + 1, Creature.MAX_LEVEL)
-	result.sanity = 0.0 if result.level >= Creature.INSANE_LEVEL else minf(a.sanity, b.sanity)
+	result.sanity = 0.0 if result.level >= Creature.INSANE_LEVEL else tuning.fusion_sanity
 	result.sympathy = (a.sympathy + b.sympathy) * 0.5
 	result.energy = (a.energy + b.energy) * 0.5
 	result.courage = (a.courage + b.courage) * 0.5

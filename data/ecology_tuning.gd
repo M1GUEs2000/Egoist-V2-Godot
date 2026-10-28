@@ -30,6 +30,9 @@ extends Resource
 @export var fusion_radius := 4.0
 ## Cuanto se corre al azar UNO de los tres rasgos de personalidad del fusionado (la mutacion).
 @export_range(0.0, 1.0, 0.05) var fusion_trait_mutation := 0.15
+## Cordura con la que nace un fusionado de nivel 2-3, sean como sean los padres (del 4 para arriba
+## no hay cordura). Pedido de Tutupa (2026-10-28): antes heredaba la peor de los dos.
+@export_range(0.0, 1.0, 0.05) var fusion_sanity := 0.5
 
 @export_group("Personalidad")
 ## Cuanto mueve la personalidad los knobs del enemigo (huida, guardia, reflejos, pausa entre
@@ -56,6 +59,15 @@ extends Resource
 ## recovery, cooldown, lunge, tiro, slam) por nivel: indice 0 = nivel 1. Relativo a cada capsula: la
 ## veloz a 0.5 sigue siendo mas rapida que la fuerte a 0.5. Pedido de Tutupa (2026-10-24).
 @export var level_attack_speed: PackedFloat32Array = PackedFloat32Array([0.5, 0.7, 0.9, 1.1, 1.3])
+
+@export_group("Vida por nivel")
+## Cuanto crece la vida maxima por cada nivel sobre la de la escena (la del nivel 1): 1.25 = +25 %
+## sobre el nivel anterior (100, 125, 156.25, 195.3, 244.1 con una escena de 100). Pedido de Tutupa
+## (2026-10-28).
+@export_range(1.0, 3.0, 0.05) var level_health_growth := 1.25
+## Cuerpos a los que se aplica `level_health_growth`. Su fusionado tiene la vida de su nivel, no la
+## suma de los padres. Los demas siguen sumando la vida al fusionarse.
+@export var level_health_scenes: Array[PackedScene] = []
 
 @export_group("Manada")
 ## Metros entre lugares de la manada alrededor del lider (en espiral: el anillo k queda a
@@ -89,3 +101,10 @@ func attack_speed_for(level: int) -> float:
 	if level_attack_speed.is_empty():
 		return 1.0
 	return level_attack_speed[clampi(level - 1, 0, level_attack_speed.size() - 1)]
+
+## Vida maxima de un cuerpo de `level` cuya escena trae `base` (la del nivel 1), si su escena esta en
+## `level_health_scenes`; si no, -1 (la vida no depende del nivel).
+func health_for(scene: PackedScene, level: int, base: float) -> float:
+	if scene == null or not scene in level_health_scenes:
+		return -1.0
+	return base * pow(level_health_growth, maxi(level, 1) - 1)
