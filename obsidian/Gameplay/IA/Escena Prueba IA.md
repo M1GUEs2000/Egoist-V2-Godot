@@ -8,7 +8,7 @@ tags:
   - herramienta
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -24,7 +24,7 @@ de LimboAI tal cual. *(2026-10-23)*
 | Escena | `world/levels/arena_ia/arena_ia.tscn` (+ `arena_ia.gd`, `ai_debug_label.gd`, `level_number_label.gd`, `ecosystem_seed.gd`) |
 | Entrar | **F10** desde cualquier escena del juego; F10 adentro vuelve a la main scene. Vive en `GameManager._unhandled_key_input` (`DEBUG_SCENE_KEYS`, junto con F9). |
 | Enemigos | `enemy_scenes` del nodo raiz: capsula veloz, intermedia, fuerte y esfera (el `grounded_enemy` viejo ya no esta) |
-| Geometria | Piso de 100 x 120 m y cobertura gris: pared del fondo (14 m, a 14 m del Player), dos pilares, una pared lateral y una cobertura baja detras del Player. Sirve para cortar la linea de vision de `Perception`. |
+| Geometria | **Solo el piso**, de 1000 x 1200 m (10 veces el de antes por lado). Se saco la cobertura (pared del fondo, pilares, pared lateral y cobertura baja) *(Tutupa, 2026-10-28)*: ya no hay nada que corte la linea de vision de `Perception`. |
 
 ## HUD
 
@@ -51,7 +51,7 @@ del Player.
 | Duelo | Un enemigo a `duel_distance` (8 m), mirandote. |
 | Grupo | `group_size` (4) del mismo tipo en arco a `group_radius` (9 m): turnos del [[IA#Director de ataques|AttackDirector]], ring de espera. |
 | Mixto | Uno de cada tipo en arco: melee y tiradores mezclados (pools separados del director). |
-| Escondido | Un enemigo detras de la pared del fondo, de espaldas: hay que rodearla para que te vea. Despues, cortarle la vision para ver memoria y SEARCH. |
+| Escondido | Un enemigo a 18 m, de espaldas (donde estaba la pared del fondo): no te ve hasta que entras en su cono. Despues, alejarte para ver memoria y SEARCH. Sin cobertura ya no se le puede cortar la vision tapandote. |
 | Huida | Un enemigo con la vida justo arriba del 30 %: el proximo golpe cruza el umbral y tira el dado de FLEE (chance segun hostilidad). |
 | Patrulla | `group_size` enemigos a `patrol_radius` (22 m) en circulo, sin verte: IDLE/ROAM hasta que te acercas. |
 | Defensa | Duelo con `evade_reactive` apagado en la instancia: atacarlo de frente lo hace bloquear (DEFEND, `GUARDIA` en la etiqueta). |

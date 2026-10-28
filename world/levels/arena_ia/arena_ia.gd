@@ -51,7 +51,7 @@ const SCENARIO_LABELS := {
 	Scenario.DUEL: "Duelo: 1 enemigo de frente",
 	Scenario.GROUP: "Grupo: varios del mismo tipo (turnos)",
 	Scenario.MIXED: "Mixto: uno de cada tipo",
-	Scenario.HIDDEN: "Escondido: tras la pared (vision y memoria)",
+	Scenario.HIDDEN: "Escondido: de espaldas (vision y memoria)",
 	Scenario.FLEE: "Huida: con poca vida (el proximo golpe tira la huida)",
 	Scenario.PATROL: "Patrulla: lejos, sin verte",
 	Scenario.DEFEND: "Defensa: sin esquive, bloquea de frente",
@@ -274,8 +274,9 @@ func _respawn() -> void:
 			for i in enemy_scenes.size():
 				_spawn(i, origin + _arc(i, enemy_scenes.size(), group_radius), origin)
 		Scenario.HIDDEN:
-			# Detras de la pared del fondo, de espaldas: hay que rodearla para que te vea.
-			var hidden_at := ($Geometry/BackWall as Node3D).global_position + Vector3.FORWARD * 4.0
+			# De espaldas a 18 m, donde estaba la pared del fondo (la arena hoy es solo piso): no te
+			# ve hasta que entras en su cono. Despues, alejarse para ver memoria y SEARCH.
+			var hidden_at := Vector3(0.0, 0.0, -18.0)
 			_spawn(picked, Vector3(hidden_at.x, origin.y, hidden_at.z), hidden_at + Vector3.FORWARD)
 		Scenario.PATROL:
 			for i in group_size:
