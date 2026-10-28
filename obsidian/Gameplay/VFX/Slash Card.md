@@ -73,7 +73,7 @@ la card va en el paso y no en la tabla:
 
 `MeleeAttack` dibuja la card con el mismo armado que `WeaponBase._spawn_slash`, contra el cuerpo del
 enemigo: primero `AttackStep.slash`, si no la de `vfx_tuning.slash_by_clip`. `VfxSlashArc.opacity`
-(alpha real del tinte en el shader) deja que su card sea translucida; la del player sigue en 1. Ver
+(alpha real del tinte en el shader) deja que su card sea translucida. Ver
 [[Ataques Enemigos]] > Efectos del golpe enemigo.
 
 > [!note] Si un dia la vuelta TODA debe ser circulo
@@ -91,11 +91,23 @@ propias, para no tocar la de las otras.
 | Basico | `Scene` | Media luna de 300° | — |
 | Circulo | `SlashCirculo` | El mismo arco estirado a 360° | Base con `length_` 1.0 y `taper` 0.35: con los valores del basico la cola se apagaba y dejaba un hueco, y no se leia como circulo cerrado. |
 | Recto | `SlashRecto` | Franja de ~4.5 × 1.8 m (escala 1), casi recta, con la cola curvada hacia el lado concavo | La misma Base que el circulo. Sin girar queda acostada y barre de atras (+Z) hacia el frente (-Z); el lado convexo (filo + viento) es +X. |
-| Blanco | `SlashBlanco` | Arco eliptico de 220° (radio 1.6 m, eje menor al 75%, se cierra un 5% en espiral) y banda angosta (~0.6 m): envuelve al cuerpo en vez de llenar el disco | Blanco y translucido: `opacity` 0.6 en la escena (alpha real, no dither) y Base propia blanca (`vfx_slash_blanco_base.tres`, forma del circulo, `strength` 1). Es la **card de los enemigos**: la llevan los cuatro pasos de `melee_ground_combo.tres` (giro y `mirror` copiados de la tabla del player por animacion). |
+| Blanco | `SlashBlanco` | Arco eliptico de 220° (radio 1.6 m, eje menor al 75%, se cierra un 5% en espiral) y banda angosta (~0.6 m): envuelve al cuerpo en vez de llenar el disco | Blanco y translucido (transparencia comun a las cuatro, ver abajo) y Base propia blanca (`vfx_slash_blanco_base.tres`, forma del circulo, `strength` 1). Es la **card de los enemigos**: la llevan los cuatro pasos de `melee_ground_combo.tres` (giro y `mirror` copiados de la tabla del player por animacion). |
 
 > [!important] La curva y el ancho del Recto estan en la MALLA
 > Cuanto se dobla la cola y la proporcion ancho/largo no son uniforms: cambiarlos es regenerar la
 > malla en Blender (script de la escena `SlashRecto`) y re-exportar. El resto se tunea en el `.tres`.
+
+### Transparencia (las cuatro cartas)
+
+El glb solo trae geometria: el Transparent BSDF de Blender no viaja. En Godot la translucidez la ponen
+tres knobs de `VfxSlashArc`, por escena, que pisan a las cuatro capas por instancia (no tocan los
+`.tres` compartidos):
+
+| Knob | Valor (aprobado jugando) | Que hace |
+|---|---|---|
+| `opacity` | 0.09 | Alpha de la carta entera. `MeleeAttack.slash_opacity` lo pisa cuando el enemigo toma prestada la del player. |
+| `mask_alpha` | 0.05 | 0 = alpha plano tras el dither; 1 = el alpha sigue a la mascara y se desvanece hacia bordes y cola. |
+| `dither_pixel_size` | 1 | Pixel de la trama Bayer. 0 = el de cada material (3). |
 
 ### El recto del X + Salto acompana TODA la subida
 

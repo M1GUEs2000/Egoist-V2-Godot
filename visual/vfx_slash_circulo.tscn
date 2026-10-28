@@ -9,6 +9,9 @@
 
 [node name="VfxSlashCirculo" type="Node3D"]
 script = ExtResource("1_script")
+opacity = 0.09
+dither_pixel_size = 1.0
+mask_alpha = 0.05
 wind_material = ExtResource("3_wind")
 base_material = ExtResource("4_base")
 highlight_material = ExtResource("5_highlight")

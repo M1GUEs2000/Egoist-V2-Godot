@@ -55,6 +55,11 @@ instance uniform float progress = -0.02;
 instance uniform float erode = 0.0;
 instance uniform vec4 tint_color : source_color = vec4(1.0);
 instance uniform float brightness = 1.0;
+// VfxSlashArc.dither_pixel_size: pisa el de la capa para toda la carta. 0 = el del material.
+instance uniform float dither_override = 0.0;
+// VfxSlashArc.mask_alpha: 0 = alpha plano (solo dither), 1 = el alpha sigue a la mascara, como el
+// Transparent BSDF de Blender: bordes y cola se desvanecen en vez de cortar.
+instance uniform float mask_alpha = 0.0;
 
 float slash_hash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -87,7 +92,8 @@ float slash_fbm(vec3 p) {
 
 // Copia literal de pixel_toon_bayer().
 float slash_bayer(vec2 fragcoord) {
-	vec2 cell = floor(fragcoord / dither_pixel_size);
+	float pixel = dither_override > 0.0 ? dither_override : dither_pixel_size;
+	vec2 cell = floor(fragcoord / pixel);
 	float x = mod(cell.x, 4.0);
 	float y = mod(cell.y, 4.0);
 	float threshold;
@@ -127,5 +133,5 @@ void fragment() {
 	ALBEDO = color.rgb * tint_color.rgb * bright * strength * brightness;
 	// El alpha del tinte es la opacidad de la carta entera (VfxSlashArc.opacity): 1 = opaca, como
 	// la del Player; el enemigo la baja para que su corte se lea como amenaza y no tape el combate.
-	ALPHA = tint_color.a;
+	ALPHA = tint_color.a * mix(1.0, mask, mask_alpha);
 }

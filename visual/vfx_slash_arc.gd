@@ -55,6 +55,18 @@ const IGNORED_PREFIX := "Impact"
 	set(v):
 		opacity = v
 		_apply_look()
+## Tamano del pixel de la trama para las cuatro capas. 0 = el de cada material (3 hoy); mas chico
+## = dither mas fino.
+@export_range(0.0, 6.0, 1.0, "suffix:px") var dither_pixel_size := 0.0:
+	set(v):
+		dither_pixel_size = v
+		_apply_look()
+## 0 = cada pixel que pasa el dither sale con la opacidad entera; 1 = el alpha sigue a la mascara
+## y la carta se desvanece hacia los bordes y la cola, como en Blender.
+@export_range(0.0, 1.0, 0.01) var mask_alpha := 0.0:
+	set(v):
+		mask_alpha = v
+		_apply_look()
 
 @export_group("Capas")
 @export var wind_material: ShaderMaterial
@@ -134,3 +146,5 @@ func _apply_look() -> void:
 		mesh.set_instance_shader_parameter(&"tint_color",
 				Color(tint_color, tint_color.a * opacity))
 		mesh.set_instance_shader_parameter(&"brightness", brightness)
+		mesh.set_instance_shader_parameter(&"dither_override", dither_pixel_size)
+		mesh.set_instance_shader_parameter(&"mask_alpha", mask_alpha)
