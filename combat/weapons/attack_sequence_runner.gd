@@ -461,7 +461,7 @@ func _begin_sequence_step(step: AttackStep, chain_step: int, finisher: bool, dur
 		_weapon.play_attack_clip(step.clip, duration)
 		_weapon.run_vertical_window_from_profile(vertical_hitbox, movement, id,
 				step.clip.open_seconds(duration), step.clip.open_delay(duration), with_meter,
-				step.slash)
+				step.resolved_slash())
 	else:
 		var timing := MoverSettings.AnimationTiming.DURING
 		if movement != null and movement.player_travel != null:

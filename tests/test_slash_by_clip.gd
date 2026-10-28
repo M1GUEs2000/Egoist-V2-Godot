@@ -72,6 +72,38 @@ func test_new_arcs_bind_four_layers() -> void:
 		assert_eq(arc._meshes.size(), 4, "%s liga Wind/Base/Highlight/Specks" % path.get_file())
 		arc.free()
 
+## Cada `AttackStep.cut` barre hacia donde dice su nombre: se mide la cabeza de la carta basica a un
+## cuarto y a tres cuartos del corte (el tramo del frente) con el giro y el espejo que arma el paso.
+## Signo esperado de (derecha, arriba) entre esos dos puntos.
+const CUT_SWEEPS := {
+	"horizontal_izquierda_a_derecha": Vector2(1, 0), "horizontal_derecha_a_izquierda": Vector2(-1, 0),
+	"vertical_arriba_a_abajo": Vector2(0, -1), "vertical_abajo_a_arriba": Vector2(0, 1),
+	"diagonal_izquierda_abajo_a_derecha_arriba": Vector2(1, 1),
+	"diagonal_izquierda_arriba_a_derecha_abajo": Vector2(1, -1),
+	"diagonal_derecha_abajo_a_izquierda_arriba": Vector2(-1, 1),
+	"diagonal_derecha_arriba_a_izquierda_abajo": Vector2(-1, -1),
+}
+
+func test_every_cut_sweeps_where_it_says() -> void:
+	assert_eq(CUT_SWEEPS.size(), AttackStep.CUTS.size(), "cada direccion tiene su caso")
+	var arc := (load(ARCS[0]) as PackedScene).instantiate() as VfxSlashArc
+	arc.one_shot = false
+	arc._bind_layers()
+	var step := AttackStep.new()
+	for cut: String in CUT_SWEEPS:
+		step.cut = cut
+		var p := step.resolved_slash()
+		assert_true(p != null and p.scene != null, "%s arma una carta" % cut)
+		if p == null:
+			continue
+		var local := Transform3D(Basis.from_euler(p.rotation_degrees * (PI / 180.0)), Vector3.ZERO)
+		local = local.scaled_local(Vector3(-1.0 if p.mirror else 1.0, 1.0, 1.0))
+		var delta := local * arc.head_edges(0.75)[1] - local * arc.head_edges(0.25)[1]
+		var want: Vector2 = CUT_SWEEPS[cut]
+		var got := Vector2(signf(snappedf(delta.x, 0.01)), signf(snappedf(delta.y, 0.01)))
+		assert_eq(got, want, "%s barre %s (delta %s)" % [cut, want, delta])
+	arc.free()
+
 ## CardBlade para la hoja en la cabeza del corte: cada carta tiene que poder decir donde esta, con el
 ## borde externo afuera del interno y la cabeza avanzando a lo largo.
 func test_arcs_report_their_head() -> void:

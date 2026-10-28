@@ -56,6 +56,45 @@ La misma que el impacto `VfxHitLinea` (ver [[VFX]]):
 Va en `blend_mix`, no aditivo: sale al aire libre contra el mundo gris claro (ver
 [[VFX#Aditivo o mezcla: lo decide el FONDO contra el que sale el efecto]]).
 
+## Direccion del corte por paso: `AttackStep.cut` *(2026-10-28)*
+
+> [!tip] La forma corta de pedir un golpe
+> Cada paso de un `AttackSequence` dice **en palabras** hacia donde corta, y la card (y la hoja del
+> Player, que la recorre) sale orientada sola. En el `.tres` es UNA linea dentro del
+> sub-recurso del paso:
+>
+> ```text
+> cut = "diagonal_izquierda_abajo_a_derecha_arriba"
+> ```
+
+Visto desde atras del atacante, de donde arranca a donde termina:
+
+| `cut` | Corte | Giro que arma |
+|---|---|---|
+| `"tabla"` (default) | Como antes: la orientacion de `slash`, o la de `slash_by_clip` | — |
+| `"horizontal_izquierda_a_derecha"` | Horizontal, izquierda → derecha | alabeo 0, `mirror` |
+| `"horizontal_derecha_a_izquierda"` | Horizontal, derecha → izquierda | alabeo 0 |
+| `"vertical_arriba_a_abajo"` | Vertical, arriba → abajo | alabeo -90, `mirror` |
+| `"vertical_abajo_a_arriba"` | Vertical, abajo → arriba | alabeo -90 |
+| `"diagonal_izquierda_abajo_a_derecha_arriba"` | Diagonal, izquierda abajo → derecha arriba | alabeo +30, `mirror` |
+| `"diagonal_izquierda_arriba_a_derecha_abajo"` | Diagonal, izquierda arriba → derecha abajo | alabeo -30, `mirror` |
+| `"diagonal_derecha_abajo_a_izquierda_arriba"` | Diagonal, derecha abajo → izquierda arriba | alabeo -30 |
+| `"diagonal_derecha_arriba_a_izquierda_abajo"` | Diagonal, derecha arriba → izquierda abajo | alabeo +30 |
+
+- Lo resuelve `AttackStep.resolved_slash()`: la tabla `AttackStep.CUTS` traduce cada nombre a
+  alabeo + `mirror`. Las diagonales van a `AttackStep.DIAGONAL_DEGREES` (30, la del `Sword_Regular_A`
+  aprobada jugando).
+- Con un `cut`, la `slash` del paso (si la hay) solo aporta escena, `offset`, `scale` y
+  `sweep_scale`: el giro lo pone el corte. Sin `slash`, sale la carta basica por defecto.
+- Un clip al reves (`play_backwards`) ya no da vuelta un corte dicho en palabras: se descuenta.
+- Sirve para el Player y para los enemigos (`MeleeAttack` lee lo mismo), en cualquier paso, incluidos
+  los X cargados y los launchers de hitbox vertical.
+- Un nombre mal tipeado no rompe: cae a la tabla y deja un `push_warning` con el `.tres`.
+- `tests/test_slash_by_clip.gd` (`test_every_cut_sweeps_where_it_says`) mide la cabeza de la carta y
+  comprueba que cada nombre barre hacia donde dice.
+- Un paso sin animacion (`AttackClip` con nombre vacio) tambien dibuja su card, barriendo lo que dura
+  su ventana (`WeaponBase.note_step_slash`).
+
 ## Es de la ANIMACION, no del golpe
 
 > [!important] Una animacion, una card

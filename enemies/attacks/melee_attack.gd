@@ -329,7 +329,7 @@ func _target_is_airborne(min_height: float) -> bool:
 ## Un paso con `slash` propio lo deja anotado para su swing, como WeaponBase.
 func begin_sequence_step_damage_window(step: AttackStep, duration: float,
 		runs_profile_hooks: bool, clip: AttackClip) -> void:
-	_pending_slash = step.slash
+	_pending_slash = step.resolved_slash()
 	# Un paso sin animacion (AttackClip de nombre vacio) nunca emite `visual_clip_started`, asi que
 	# su carta propia se perdia: el clip del paso ya trae la ventana, alcanza con anotarlo.
 	if clip != null and clip.clip == &"":

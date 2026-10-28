@@ -308,11 +308,25 @@ func _on_damage_window_closed() -> void:
 	if _air_disc_hitbox != null:
 		_air_disc_hitbox.end_swing()
 
-## Un paso con `slash` propio lo deja anotado para su swing; el resto sale de la tabla del arma.
+## Un paso con carta propia (`slash` o `cut`) la deja anotada para su swing; el resto sale de la
+## tabla del arma.
 func begin_sequence_step_damage_window(step: AttackStep, duration: float,
 		runs_profile_hooks: bool, clip: AttackClip) -> void:
-	_pending_slash = step.slash
+	note_step_slash(step, duration, clip)
 	super.begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)
+
+## Anota la carta del paso para el proximo swing. Publico porque las ventanas propias de un arma
+## (los X cargados de la Espada) no pasan por `begin_sequence_step_damage_window` de la base.
+##
+## Un paso sin animacion (AttackClip de nombre vacio) nunca emite `visual_clip_started`, asi que su
+## carta se perdia y barria con el tiempo por defecto de la escena: el clip del paso ya trae la
+## ventana, alcanza con anotarlo con la duracion real del golpe.
+func note_step_slash(step: AttackStep, duration: float, clip: AttackClip) -> void:
+	_pending_slash = step.resolved_slash()
+	if clip != null and clip.clip == &"":
+		var timed := clip.duplicate() as AttackClip
+		timed.duration = duration
+		_last_clip = timed
 
 ## La slash card del swing que arranca: la del paso o la que el arma le da a su animacion. Cuelga de
 ## `emit_trail` porque ese es el UNICO punto por el que pasan todos los swings —la hoja, el hitbox

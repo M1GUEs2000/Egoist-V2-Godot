@@ -415,8 +415,10 @@ func begin_sequence_step_damage_window(step: AttackStep, duration: float,
 		runs_profile_hooks: bool, clip: AttackClip) -> void:
 	match step.choreography:
 		&"air_charged_x":
+			note_step_slash(step, duration, clip)
 			_begin_air_charged_x_window(step)
 		&"ground_charged_x":
+			note_step_slash(step, duration, clip)
 			_begin_ground_charged_x_window(step)
 		_:
 			super.begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)

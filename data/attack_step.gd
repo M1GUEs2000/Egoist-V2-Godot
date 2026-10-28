@@ -171,6 +171,22 @@ static func _default_movement() -> AttackMovementProfile:
 ## data/slash_placement.gd.
 @export var slash: SlashPlacement
 
+## DIRECCION DEL CORTE de este golpe, dicha en palabras: de donde arranca y a donde termina, visto
+## desde atras del atacante. La slash card sale orientada sola (y la hoja del Player la recorre, ver
+## CardBlade), sin tocar `rotation_degrees` ni `mirror` a mano. En el .tres es una linea:
+##
+##     cut = "diagonal_izquierda_abajo_a_derecha_arriba"
+##
+## "tabla" (el default) = como antes: la orientacion de `slash`, o la de `slash_by_clip`.
+## Con una direccion, `slash` (si hay) solo aporta escena, `offset`, `scale` y `sweep_scale`: el giro
+## lo pone el corte. La diagonal va a DIAGONAL_DEGREES, la del Regular_A aprobada jugando.
+@export_enum("tabla",
+		"horizontal_izquierda_a_derecha", "horizontal_derecha_a_izquierda",
+		"vertical_arriba_a_abajo", "vertical_abajo_a_arriba",
+		"diagonal_izquierda_abajo_a_derecha_arriba", "diagonal_izquierda_arriba_a_derecha_abajo",
+		"diagonal_derecha_abajo_a_izquierda_arriba", "diagonal_derecha_arriba_a_izquierda_abajo") \
+		var cut: String = "tabla"
+
 @export_group("Rama por espera")
 ## Segundos que hay que tardar en encadenar DESPUES de este golpe para desviar la cadena. Se mide
 ## entre el fin de este paso y el tap que pide el siguiente, siempre dentro de `chain_window`:
@@ -189,6 +205,41 @@ static func _default_movement() -> AttackMovementProfile:
 ## Es autorreferencia (un AttackStep que contiene AttackSteps), no un ciclo entre dos clases: el
 ## grafo es un arbol y Godot lo serializa anidando sub-recursos.
 @export var wait_steps: Array[AttackStep] = []
+
+## Alabeo de los cortes diagonales, en grados (el del Sword_Regular_A).
+const DIAGONAL_DEGREES := 30.0
+
+## Cada `cut` como alabeo (Z, en grados) + mirror sobre la carta sin girar, que esta acostada y barre
+## de DERECHA a IZQUIERDA por el frente (ver VfxSlashArc). Alabeo negativo baja el lado derecho:
+## con -90 la punta derecha (donde arranca) queda abajo y el corte sube.
+const CUTS := {
+	"horizontal_derecha_a_izquierda": [0.0, false],
+	"horizontal_izquierda_a_derecha": [0.0, true],
+	"vertical_abajo_a_arriba": [-90.0, false],
+	"vertical_arriba_a_abajo": [-90.0, true],
+	"diagonal_derecha_abajo_a_izquierda_arriba": [-DIAGONAL_DEGREES, false],
+	"diagonal_izquierda_arriba_a_derecha_abajo": [-DIAGONAL_DEGREES, true],
+	"diagonal_derecha_arriba_a_izquierda_abajo": [DIAGONAL_DEGREES, false],
+	"diagonal_izquierda_abajo_a_derecha_arriba": [DIAGONAL_DEGREES, true],
+}
+
+## La carta propia de este golpe ya orientada por `cut`; null = que decida la tabla del arma. Es lo
+## que leen las armas en vez de `slash` a secas.
+##
+## El clip al reves (`play_backwards`) espeja la carta mas adelante; con una direccion dicha en
+## palabras eso la daria vuelta, asi que aca se descuenta para que salga exactamente la pedida.
+func resolved_slash() -> SlashPlacement:
+	if not CUTS.has(cut):
+		# Un .tres escrito a mano con una direccion mal tipeada no rompe nada: cae a la tabla. Avisa
+		# para que no pase como "el corte salio para cualquier lado".
+		if cut != "tabla":
+			push_warning("AttackStep.cut desconocido '%s' en %s: usa la tabla" % [cut, resource_path])
+		return slash
+	var placement := slash.duplicate() as SlashPlacement if slash != null else SlashPlacement.new()
+	var spec: Array = CUTS[cut]
+	placement.rotation_degrees = Vector3(0.0, 0.0, spec[0])
+	placement.mirror = (spec[1] as bool) != (clip != null and clip.play_backwards)
+	return placement
 
 ## Vaciar `stun` o `movement` en el inspector tiene que PERSISTIR. Godot omite del .tres toda
 ## propiedad Object que quede en null, asi que el default del @export volvia a llenarla al cargar y
