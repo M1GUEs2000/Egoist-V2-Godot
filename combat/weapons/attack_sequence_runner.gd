@@ -336,6 +336,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		chain_wait_before_step = maxf(0.0, _combo_queued_time - step_end)
 		var waited := step.wait_threshold > 0.0 and chain_wait_before_step >= step.wait_threshold
 		var pressed_y := _combo_queued_slot == World.Slot.Y
+		var tapped_slot := _combo_queued_slot
 		_weapon.on_combo_tap_consumed(_combo_queued_slot)
 		# Ramificar es LOCAL al paso que acaba de salir: por espera + boton Y (`wait_y_steps`),
 		# por espera (`wait_steps`) o por boton Y sin espera (`y_steps`).
@@ -349,6 +350,15 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			steps = step.y_steps
 			index = -1
 		elif not _has_next_sequence_step(steps, index, with_meter):
+			break
+		# Boton equivocado (AttackStep.button): el combo no sigue y se cobra el recovery, como al
+		# completarlo. Un tap sin boton (slot -1) no se juzga.
+		var tapped := "Y" if pressed_y else ("X" if tapped_slot == World.Slot.X else "")
+		var next_step: AttackStep = steps[index + 1] if index + 1 < steps.size() else null
+		if next_step != null and tapped != "" and next_step.button != "cualquiera" \
+				and next_step.button != "" and next_step.button != tapped:
+			_combo_recovery_until = World.now_for(_attacker) \
+					+ _tempo(sequence.recovery_seconds(_weapon.combo_recovery()))
 			break
 		index += 1
 		chain_step += 1

@@ -42,6 +42,7 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_step_1"]
 script = ExtResource("4_step")
 clip = SubResource("Resource_clip_1")
+button = "Y"
 stun = SubResource("Resource_stun_1")
 movement = SubResource("Resource_mov_1")
 cut = "diagonal_derecha_abajo_a_izquierda_arriba"
@@ -82,6 +83,7 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_step_2"]
 script = ExtResource("4_step")
 clip = SubResource("Resource_clip_2")
+button = "Y"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
 cut = "horizontal_izquierda_a_derecha"
@@ -144,6 +146,7 @@ scene = ExtResource("9_circulo")
 [sub_resource type="Resource" id="Resource_step_3"]
 script = ExtResource("4_step")
 clip = SubResource("Resource_clip_3")
+button = "Y"
 stun = SubResource("Resource_stun_3")
 movement = SubResource("Resource_mov_3")
 slash = SubResource("Resource_slash_circulo")

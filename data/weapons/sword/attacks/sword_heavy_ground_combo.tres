@@ -56,6 +56,7 @@ scale = 1.5
 [sub_resource type="Resource" id="Resource_step_1"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_1")
+button = "Y"
 stun = SubResource("Resource_stun_1")
 movement = SubResource("Resource_mov_1")
 slash = SubResource("Resource_slash_1")
@@ -119,6 +120,7 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_wait_step_1"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_4")
+button = "Y"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
 slash = SubResource("Resource_slash_4")
@@ -129,6 +131,7 @@ choreography = &"ground_spin"
 [sub_resource type="Resource" id="Resource_wait_step_2"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_4")
+button = "Y"
 stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_2")
 cut = "vertical_arriba_a_abajo"
@@ -137,6 +140,7 @@ choreography = &"ground_spin"
 [sub_resource type="Resource" id="Resource_wait_x_4_recto"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_1")
+button = "X"
 stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_1")
 slash = SubResource("Resource_slash_1")
@@ -145,6 +149,7 @@ choreography = &"ground_thrust"
 [sub_resource type="Resource" id="Resource_wait_x_3_down"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_4")
+button = "X"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
 cut = "vertical_arriba_a_abajo"
@@ -153,6 +158,7 @@ choreography = &"ground_spin"
 [sub_resource type="Resource" id="Resource_wait_x_2_y_up"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_4")
+button = "Y"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
 cut = "vertical_abajo_a_arriba"
@@ -161,6 +167,7 @@ choreography = &"ground_spin"
 [sub_resource type="Resource" id="Resource_wait_x_1_recto"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_1")
+button = "X"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_1")
 slash = SubResource("Resource_slash_1")
@@ -170,6 +177,7 @@ y_steps = Array[ExtResource("2_step")]([SubResource("Resource_wait_x_2_y_up"), S
 [sub_resource type="Resource" id="Resource_step_2"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_2")
+button = "Y"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
 cut = "horizontal_derecha_a_izquierda"
@@ -218,6 +226,7 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_step_3"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_3")
+button = "Y"
 stun = SubResource("Resource_stun_3")
 movement = SubResource("Resource_mov_3")
 cut = "horizontal_izquierda_a_derecha"
@@ -255,6 +264,7 @@ enemy_push_at = 0.65
 [sub_resource type="Resource" id="Resource_step_4"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_4")
+button = "Y"
 stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_4")
 slash = SubResource("Resource_slash_4")

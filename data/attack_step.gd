@@ -80,6 +80,11 @@ static func _default_movement() -> AttackMovementProfile:
 ## direccion de corte (ej. el doble corte de X en `X X espera Y X Y`).
 @export var auto_advance := false
 
+## Boton que pide este golpe dentro de un combo. Si el tap que lo encadena es el otro boton, la
+## cadena se corta en el acto y arranca el recovery del combo: un input mal metido no sigue el combo.
+## "cualquiera" = no se fija (gestos, cargados, el primer golpe que ya eligio la secuencia).
+@export_enum("cualquiera", "X", "Y") var button: String = "cualquiera"
+
 ## Multiplicador de dano de ESTE paso sobre el dano base del arma. Existe porque partir una cadena
 ## en N impactos multiplica el dano por N sin tocar un solo numero: un flurry de tres suele querer
 ## 1.0 / 0.6 / 0.6 y no 3x plano. 1.0 = el dano de lista del arma.
