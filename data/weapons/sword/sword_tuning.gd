@@ -254,6 +254,29 @@ class_name SwordTuning extends WeaponTuning
 @export_range(0.0, 2.0, 0.05, "suffix:s") var dash_air_sweet_end_float := 0.3
 @export_range(0.0, 1.0, 0.05) var dash_air_sweet_end_fall_scale := 0.1
 
+@export_group("Dash — Y cargado: torbellino", "whirl_")
+## Tipo "Dash" del Y cargado (secuencia con choreography `whirlwind`): el Player se vuelve un
+## torbellino que avanza. El paso de la secuencia pone el stun (daño) y la carta que gira.
+## Sin sweet spot avanza recto (en el aire persigue al objetivo); con sweet spot lo manejas con el
+## stick (en el aire, hacia donde mira la camara: tambien sube y baja).
+@export_range(0.1, 6.0, 0.1, "suffix:s") var whirl_duration := 2.0
+@export_range(0.0, 4.0, 0.1, "suffix:s") var whirl_sweet_extra_duration := 1.0
+@export_range(0.0, 30.0, 0.5, "suffix:m/s") var whirl_speed := 8.0
+## Radio en que el torbellino agarra enemigos.
+@export_range(0.5, 6.0, 0.1, "suffix:m") var whirl_radius := 2.0
+@export_range(1.0, 3.0, 0.05) var whirl_sweet_radius_scale := 1.3
+## Push perpendicular al recorrido, hacia el lado del enemigo. Sin sweet spot sale al tocarlo; con
+## sweet spot, al terminar el torbellino.
+@export var whirl_push: PushSettings
+## Sweet spot: los enemigos pegados reciben un golpe cada `whirl_sweet_tick` segundos, con esta
+## fraccion del daño del golpe.
+@export_range(0.05, 1.0, 0.05, "suffix:s") var whirl_sweet_tick := 0.2
+@export_range(0.0, 2.0, 0.05) var whirl_sweet_tick_damage_scale := 0.25
+## Cada cuanto sale una carta nueva (la del paso) mientras gira.
+@export_range(0.05, 1.0, 0.05, "suffix:s") var whirl_card_interval := 0.25
+## Floater del Player al terminar un torbellino en el aire.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var whirl_air_end_float := 0.3
+
 @export_group("Proyectil heavy — onda circular", "ring_wave_")
 ## Lo que dispara un paso con `choreography = &"ring_wave"` (el Proyectil del Y cargado) en vez del
 ## tajo de `tap_x_meter_projectile_scene`: un anillo que nace en el Player y se expande. Su forma

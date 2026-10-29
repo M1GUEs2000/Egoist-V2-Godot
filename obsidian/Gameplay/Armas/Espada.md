@@ -200,6 +200,24 @@ los sweet spots. Knobs en el grupo `dash_` de `SwordTuning`.
   veces, ida y vuelta, y cada pasada pega. Termina del lado donde empezo, frente al enemigo y
   mirandolo, con un Floater corto (`dash_air_sweet_end_float`). Ambos flotan mientras dura.
 
+### Cargado "Dash" (Y): torbellino *(2026-10-28, E2)*
+
+Pedido por Tutupa. Filas **Y (suelo)** y **Y (aire)** del menu. Secuencia `sword_charged_y_dash.tres`
+(choreography `whirlwind`: el paso pone el daño/stun y la carta circulo que gira); el resto es
+codigo (`Sword._run_whirlwind`) con knobs en el grupo `whirl_` de `SwordTuning`. Mientras gira no
+sale otro ataque.
+
+- **Suelo sin sweet spot**: el Player es un torbellino que avanza recto `whirl_duration` (2 s) a
+  `whirl_speed`. Cada enemigo que toca (radio `whirl_radius`) recibe un golpe y sale empujado
+  **perpendicular al recorrido**, hacia su lado (`whirl_push`: 15°, v18).
+- **Suelo con sweet spot**: dura 1 s mas (`whirl_sweet_extra_duration`), el radio crece
+  (`whirl_sweet_radius_scale` 1.3) y la direccion la manejas con el stick. Los enemigos que toca se
+  quedan **pegados** al torbellino, reciben un golpe cada `whirl_sweet_tick` (0.2 s, 25 % del daño) y
+  al terminar salen con el mismo push.
+- **Aire sin sweet spot**: el mismo torbellino en el aire, persiguiendo al objetivo (hard o soft).
+- **Aire con sweet spot**: como el de suelo con sweet spot, pero el stick mueve hacia donde mira la
+  camara, con su inclinacion: mirando arriba sube, mirando abajo baja.
+
 ### Cargado "Proyectil" (sweet spot) *(2026-10-28)*
 
 Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots):

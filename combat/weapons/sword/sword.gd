@@ -84,6 +84,8 @@ var _charged_x_dash_type := false
 ## Dash aereo: el objetivo es un lock-on duro, y entonces solo a el se lo atraviesa.
 var _charged_x_marked := false
 var _charged_x_dash_sweet := false
+## El torbellino del Y cargado "Dash" esta girando (ver `_run_whirlwind`).
+var _whirlwind_active := false
 ## Rutina X direccional cuyo movimiento/vueltas aun bloquean la ejecucion del hold.
 var _directional_x_routine_id := -1
 var _directional_x_animation_done := true
@@ -1303,6 +1305,8 @@ func charged_duration(slot: World.Slot) -> float:
 	# Se pregunta mientras se carga ese boton: el cargado que viene usa su hoja (y su velocidad).
 	_use_blade(slot)
 	var variant := _charged_variant(slot)
+	if _is_whirlwind(variant):
+		return _whirlwind_duration(sweet_spot)
 	if variant != null:
 		return automatic_sequence_duration(variant, sweet_spot)
 	var t := _t()
@@ -1355,8 +1359,168 @@ func _run_charged_variant(slot: World.Slot, sequence: AttackSequence) -> void:
 		return
 	_face_locked_target()
 	_charged_variant_active = true
-	await run_attack_sequence(&"charged_variant", sequence, sweet_spot, true)
+	if _is_whirlwind(sequence):
+		await _run_whirlwind(sequence.steps[0], sweet_spot)
+	else:
+		await run_attack_sequence(&"charged_variant", sequence, sweet_spot, true)
 	_charged_variant_active = false
+
+# ---- Torbellino: Y cargado "Dash" ----
+
+func _is_whirlwind(sequence: AttackSequence) -> bool:
+	return sequence != null and not sequence.steps.is_empty() and sequence.steps[0] != null \
+			and sequence.steps[0].choreography == &"whirlwind"
+
+func _whirlwind_duration(sweet: bool) -> float:
+	return _t().whirl_duration + (_t().whirl_sweet_extra_duration if sweet else 0.0)
+
+## Mientras gira no sale otro ataque: el torbellino es el gesto entero.
+func is_attack_input_locked() -> bool:
+	return _whirlwind_active or super.is_attack_input_locked()
+
+## El Player se vuelve un torbellino `whirl_duration` segundos (mas `whirl_sweet_extra_duration` con
+## sweet spot). Avanza con un Mover que se re-apunta cada frame:
+##   suelo sin SS  recto hacia adelante
+##   aire sin SS   persigue al objetivo (hard o soft) en 3D
+##   con SS        el stick; en el aire, relativo a la camara con su inclinacion (sube y baja)
+## Sin SS, cada enemigo que toca recibe un golpe y sale empujado perpendicular al recorrido. Con SS
+## (y un radio `whirl_sweet_radius_scale` mas grande) se queda pegado: recibe un golpe cada
+## `whirl_sweet_tick` y al final sale con el mismo push.
+func _run_whirlwind(step: AttackStep, sweet: bool) -> void:
+	var t := _t()
+	var routine := current_routine_id()
+	var airborne := _player.is_airborne()
+	var duration := _whirlwind_duration(sweet)
+	var radius := t.whirl_radius * (t.whirl_sweet_radius_scale if sweet else 1.0)
+	apply_step_hit_profile(step)
+	var damage := _blade_hitbox.damage
+	var stun := step.stun if step.stun != null else tuning.stun
+	var target: Node3D = _player.lock_on.attack_target() if airborne and not sweet else null
+	var direction := _player.forward()
+	var travel := MoverSettings.new()
+	travel.direction = MoverSettings.Direction.FORWARD
+	travel.aimed_direction = direction
+	travel.speed = t.whirl_speed
+	travel.distance = t.whirl_speed * duration + 1.0
+	travel.stop_on = 0
+	_player.mover.start_mover(travel)
+	_player.collision_mask &= ~World.LAYER_ENEMY
+	_whirlwind_active = true
+	var hit: Array[Hurtbox] = []
+	var stuck := {}  # Hurtbox -> offset al Player
+	var elapsed := 0.0
+	var next_card := 0.0
+	var next_tick := t.whirl_sweet_tick
+	while elapsed < duration:
+		await get_tree().physics_frame
+		if not is_routine_current(routine) or _player.is_stunned():
+			break
+		elapsed += get_physics_process_delta_time()
+		direction = _whirlwind_direction(direction, airborne, sweet, target)
+		_player.mover.steer(direction)
+		if not _player.mover.is_moving():
+			_player.mover.start_mover(travel)
+		if elapsed >= next_card:
+			next_card += t.whirl_card_interval
+			_spawn_whirlwind_card(step)
+		for hurtbox in _whirlwind_overlaps(radius):
+			if hurtbox in hit:
+				continue
+			hit.append(hurtbox)
+			if not _dash_extra_hit(hurtbox, damage, stun):
+				continue
+			if sweet:
+				stuck[hurtbox] = hurtbox.owner_node.global_position - _player.global_position
+			else:
+				_whirlwind_push(hurtbox, direction)
+		if sweet:
+			var tick := elapsed >= next_tick
+			if tick:
+				next_tick += t.whirl_sweet_tick
+			for hurtbox: Hurtbox in stuck.keys():
+				if not is_instance_valid(hurtbox) or not hurtbox.can_receive_hit():
+					stuck.erase(hurtbox)
+					continue
+				var body := hurtbox.owner_node as Node3D
+				body.global_position = _player.global_position + stuck[hurtbox]
+				if body is CharacterBody3D:
+					(body as CharacterBody3D).velocity = Vector3.ZERO
+				if tick and not _dash_extra_hit(hurtbox, damage * t.whirl_sweet_tick_damage_scale, stun):
+					stuck.erase(hurtbox)
+	for hurtbox: Hurtbox in stuck.keys():
+		if is_instance_valid(hurtbox) and hurtbox.can_receive_hit():
+			_whirlwind_push(hurtbox, direction)
+	_whirlwind_active = false
+	if _player.mover.is_moving():
+		_player.mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
+	_player.collision_mask |= World.LAYER_ENEMY
+	if airborne and t.whirl_air_end_float > 0.0:
+		_player.floater.start_float(t.whirl_air_end_float, 0.1)
+
+## Hacia donde avanza el torbellino este frame. Sin input con sweet spot sigue hacia donde iba.
+func _whirlwind_direction(current: Vector3, airborne: bool, sweet: bool, target: Node3D) -> Vector3:
+	if not sweet:
+		if airborne and target != null and is_instance_valid(target):
+			var to_target := _player.lock_on.aim_point(target) - _player.global_position
+			if to_target.length_squared() > 0.0001:
+				_face_flat(to_target)
+				return to_target.normalized()
+		return current
+	var input := _player.locomotion.read_move_input()
+	if not _player.locomotion.has_move_input(input):
+		return current
+	var wanted := _player.locomotion.camera_relative(input)
+	if airborne:
+		var camera := get_viewport().get_camera_3d()
+		if camera != null:
+			var forward := -camera.global_basis.z
+			var right := camera.global_basis.x
+			right.y = 0.0
+			wanted = forward.normalized() * input.y + right.normalized() * input.x
+	if wanted.length_squared() < 0.0001:
+		return current
+	_face_flat(wanted)
+	return wanted.normalized()
+
+## Hurtboxes de enemigos dentro del radio del torbellino.
+func _whirlwind_overlaps(radius: float) -> Array[Hurtbox]:
+	var found: Array[Hurtbox] = []
+	var sphere := SphereShape3D.new()
+	sphere.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	query.transform = Transform3D(Basis.IDENTITY, _player.global_position + Vector3.UP)
+	query.collision_mask = World.LAYER_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result in _player.get_world_3d().direct_space_state.intersect_shape(query, 32):
+		var hurtbox := result.get("collider") as Hurtbox
+		if hurtbox != null and hurtbox.owner_node != _player and hurtbox.owner_node is EnemyBase \
+				and hurtbox.can_receive_hit():
+			found.append(hurtbox)
+	return found
+
+## Push perpendicular al recorrido, hacia el lado en que esta el enemigo.
+func _whirlwind_push(hurtbox: Hurtbox, travel_direction: Vector3) -> void:
+	var enemy := hurtbox.owner_node as EnemyBase
+	if enemy == null:
+		return
+	var flat := Vector3(travel_direction.x, 0.0, travel_direction.z)
+	flat = flat.normalized() if flat.length_squared() > 0.0001 else _player.forward()
+	var side := Vector3.UP.cross(flat)
+	var to_enemy := enemy.global_position - _player.global_position
+	if side.dot(to_enemy) < 0.0:
+		side = -side
+	enemy.push(side, _t().whirl_push)
+
+## La carta del paso, colgada del Player, con el look de la Y.
+func _spawn_whirlwind_card(step: AttackStep) -> void:
+	var placement := step.resolved_slash()
+	if placement == null:
+		return
+	var arc := _spawn_slash(placement, _t().whirl_card_interval * 2.0)
+	if arc != null:
+		_style_slash(arc)
 
 ## Golpe aéreo NORMAL (no cargado) conectado: suspende al enemigo en el aire con un hold puro
 ## (Floater, sin recorrido) mientras dura el juggle — simétrico al air-hit-float del jugador. Sin
