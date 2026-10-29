@@ -160,16 +160,20 @@ persistencia de la eleccion: aprobados por Tutupa jugando (2026-10-28). Espada e
 
 `pause` (Escape / Start) abre el menu de pausa (`ui/pause_menu.tscn`, `PauseMenu`, un `CanvasLayer`
 instanciado en `player.tscn` —no en el HUD, que la main scene no tiene—): pausa el juego
-con `GameManager.set_state(PAUSED)` y, en **Espada**, muestra una fila por gesto con su variante
-elegida. La lista de gestos y su orden es `Sword.LOADOUT_SLOTS`. *(2026-10-28)*
+con `GameManager.set_state(PAUSED)` y, en **Espada**, muestra **cuatro filas: X (suelo), X (aire),
+Y (suelo), Y (aire)**, cada una con el **tipo** elegido para ese boton ahi (`Sword.LOADOUT_SLOTS`).
+Los gestos no se eligen sueltos: los taps direccionales (adelante/atras) y el cargado de ese boton
+derivan del tipo de su fila (`Sword.LOADOUT_GESTURES`). Cada gesto corre su variante que se llama
+igual que el tipo; si no tiene una con ese nombre, corre la "Actual". Las opciones de la fila son
+los nombres de las variantes de todos sus gestos, sin repetir. Pedido de Tutupa *(2026-10-28, E2)*.
 
-- La opcion 0 de cada gesto es siempre **Actual**: la secuencia de siempre del `SwordTuning`
+- La opcion 0 de cada fila es siempre **Actual**: la secuencia de siempre del `SwordTuning`
   (`tap_forward_x_ground_sequence` y familia). Las demas salen del array `<gesto>_<tramo>_options`
   del tuning, que es una lista de `SwordMove` (nombre + `AttackSequence`). Se cargan en el inspector
   de `sword_tuning.tres`, cada una en el grupo de su gesto.
 - La variante solo cambia **que secuencia corre**. El coste de RT, los locks, encarar al objetivo y
   el bono de dano siguen siendo del gesto, no de la variante.
-- Lo elegido vive en el arma (`Sword._loadout_choice`), no en el `.tres`: el recurso es compartido y
+- Lo elegido (por fila) vive en el arma (`Sword._loadout_choice`), no en el `.tres`: el recurso es compartido y
   no se muta en runtime. Se **guarda** en `user://sword_loadout.cfg` cada vez que se cambia y se
   recupera al armar la Espada, asi que sigue elegido en la proxima corrida. Va por nombre de opcion:
   una que ya no exista en el tuning vuelve a "Actual". *(2026-10-28)*
@@ -190,7 +194,7 @@ Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots
   `choreography = &"ring_wave"`; alcance, duracion, dano y altura en el grupo `ring_wave_` del tuning.
   La onda queda donde nacio y le pega una vez a cada enemigo; no se parrea.
 - Pendiente de feel: en el aire el Player cae mientras dispara (los pasos no declaran Floater).
-- Un gesto sin variantes se ve deshabilitado, para que el slot se vea aunque todavia no tenga opciones.
+- Una fila sin tipos se ve deshabilitada, para que se vea aunque todavia no tenga opciones.
 
 ## Tuning
 

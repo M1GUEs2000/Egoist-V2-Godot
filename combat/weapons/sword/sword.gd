@@ -13,19 +13,21 @@ signal loadout_changed(slot: StringName, index: int)
 ## opcion 0 es siempre "Actual" (la secuencia de siempre del SwordTuning); las demas salen del array
 ## `<id>_options` del tuning. En los cargados una variante reemplaza al gesto entero (ver
 ## `_charged_variant`), no solo su secuencia.
+## Filas del menu de pausa: el TIPO de cada boton en suelo y en aire. Los taps direccionales y el
+## cargado de ese boton derivan de el (LOADOUT_GESTURES): no se eligen sueltos.
 const LOADOUT_SLOTS := {
-	&"tap_forward_x_ground": "Adelante + X  (suelo)",
-	&"tap_forward_x_air": "Adelante + X  (aire)",
-	&"tap_back_x_ground": "Atras + X  (suelo)",
-	&"tap_back_x_air": "Atras + X  (aire)",
-	&"tap_forward_y_ground": "Adelante + Y  (suelo)",
-	&"tap_forward_y_air": "Adelante + Y  (aire)",
-	&"tap_back_y_ground": "Atras + Y  (suelo)",
-	&"tap_back_y_air": "Atras + Y  (aire)",
-	&"charged_x_ground": "X cargado  (suelo)",
-	&"charged_x_air": "X cargado  (aire)",
-	&"charged_y_ground": "Y cargado  (suelo)",
-	&"charged_y_air": "Y cargado  (aire)",
+	&"x_ground": "X  (suelo)",
+	&"x_air": "X  (aire)",
+	&"y_ground": "Y  (suelo)",
+	&"y_air": "Y  (aire)",
+}
+## Gestos que heredan el tipo de cada fila. Cada gesto corre la variante de su `<gesto>_options` (en
+## SwordTuning) que se llama igual que el tipo elegido; si no tiene una con ese nombre, la "Actual".
+const LOADOUT_GESTURES := {
+	&"x_ground": [&"tap_forward_x_ground", &"tap_back_x_ground", &"charged_x_ground"],
+	&"x_air": [&"tap_forward_x_air", &"tap_back_x_air", &"charged_x_air"],
+	&"y_ground": [&"tap_forward_y_ground", &"tap_back_y_ground", &"charged_y_ground"],
+	&"y_air": [&"tap_forward_y_air", &"tap_back_y_air", &"charged_y_air"],
 }
 const LOADOUT_CURRENT_LABEL := "Actual"
 ## Donde queda guardado lo elegido en el menu de pausa, para la proxima corrida. Por NOMBRE de la
@@ -94,7 +96,7 @@ var _blade_base_heights: Array[float] = []
 ## segun su boton (`_use_blade`) y se aplica al empezar el paso siguiente (apply_step_hit_profile):
 ## asi un Y a mitad de un golpe de X no le cambia la hitbox al golpe que ya esta saliendo.
 var _heavy_blade := false
-## Variante elegida en el menu de pausa por gesto (id de LOADOUT_SLOTS -> indice; 0 = "Actual").
+## Tipo elegido en el menu de pausa por fila (id de LOADOUT_SLOTS -> indice; 0 = "Actual").
 ## Vive en el arma y no en el tuning: el .tres es compartido y no se muta en runtime. Persiste entre
 ## corridas en LOADOUT_SAVE_PATH (ver `_load_loadout`).
 var _loadout_choice := {}
@@ -316,18 +318,22 @@ func loadout_slots() -> Array[StringName]:
 func loadout_label(slot: StringName) -> String:
 	return LOADOUT_SLOTS.get(slot, String(slot))
 
-## Nombres de las opciones del gesto, con "Actual" primero.
+## Tipos de la fila, con "Actual" primero: los nombres de las variantes de todos sus gestos, sin
+## repetir (un tipo puede existir solo para el cargado, por ejemplo).
 func loadout_option_names(slot: StringName) -> PackedStringArray:
 	var names := PackedStringArray([LOADOUT_CURRENT_LABEL])
-	for move in _loadout_options(slot):
-		names.append(move.display_name if move != null and move.display_name != "" else "?")
+	for gesture: StringName in LOADOUT_GESTURES.get(slot, []):
+		for move in _loadout_options(gesture):
+			var move_name := move.display_name if move != null and move.display_name != "" else "?"
+			if not names.has(move_name):
+				names.append(move_name)
 	return names
 
 func loadout_choice(slot: StringName) -> int:
 	return _loadout_choice.get(slot, 0)
 
 func set_loadout_choice(slot: StringName, index: int) -> void:
-	index = clampi(index, 0, _loadout_options(slot).size())
+	index = clampi(index, 0, loadout_option_names(slot).size() - 1)
 	if loadout_choice(slot) == index:
 		return
 	_loadout_choice[slot] = index
@@ -365,15 +371,25 @@ func _loadout_options(slot: StringName) -> Array[SwordMove]:
 		options.assign(declared)
 	return options
 
-## La secuencia que corre el gesto: la variante elegida, o `current` (la del tuning) si se eligio
-## "Actual" o la variante no trae secuencia.
-func _loadout_sequence(slot: StringName, current: AttackSequence) -> AttackSequence:
+## La secuencia que corre el gesto: su variante con el nombre del tipo elegido en su fila, o `current`
+## (la del tuning) si se eligio "Actual" o el gesto no tiene variante de ese tipo.
+func _loadout_sequence(gesture: StringName, current: AttackSequence) -> AttackSequence:
+	var slot := _loadout_slot_of(gesture)
 	var index := loadout_choice(slot)
-	var options := _loadout_options(slot)
-	if index <= 0 or index > options.size():
+	if index <= 0:
 		return current
-	var move := options[index - 1]
-	return move.sequence if move != null and move.sequence != null else current
+	var chosen := loadout_option_names(slot)[index]
+	for move in _loadout_options(gesture):
+		if move != null and move.display_name == chosen and move.sequence != null:
+			return move.sequence
+	return current
+
+## La fila del menu de la que deriva el gesto.
+func _loadout_slot_of(gesture: StringName) -> StringName:
+	for slot: StringName in LOADOUT_GESTURES:
+		if LOADOUT_GESTURES[slot].has(gesture):
+			return slot
+	return &""
 
 func _begin_directional_x() -> void:
 	_directional_x_routine_id = _routine_id
