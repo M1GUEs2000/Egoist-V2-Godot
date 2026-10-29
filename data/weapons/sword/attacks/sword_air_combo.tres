@@ -262,9 +262,19 @@ stop_on = 15
 float_duration = 0.3
 float_fall_scale = 0.5
 
+[sub_resource type="Resource" id="Resource_push_air3"]
+script = ExtResource("6_push")
+angle_degrees = -30.0
+initial_speed = 25.0
+acceleration = -25.0
+floor_bounce_times = 1
+floor_bounce_decay_percent = 50.0
+
 [sub_resource type="Resource" id="Resource_btcqk"]
 script = ExtResource("2_movement")
 player_travel = SubResource("Resource_v4q3t")
+enemy_push = SubResource("Resource_push_air3")
+enemy_push_at = 0.35
 
 [sub_resource type="Resource" id="Resource_xqfbs"]
 script = ExtResource("7_v2dmb")

@@ -34,8 +34,8 @@ const STOP_ON_HIT := 8
 ## Porcentaje que pierde cada repeticion SEGUIDA del mismo ataque conectando (ver
 ## AttackGlue._scaled_push_settings). La primera vez pushea entero; la segunda pierde este %,
 ## la tercera lo pierde otra vez sobre lo que quedaba, etc. Se reinicia apenas conecta un ataque
-## de otro tipo. 0 desactiva el debilitamiento.
-@export_range(0.0, 100.0, 1.0, "suffix:%") var repeat_push_decay_percent := 25.0
+## de otro tipo. 0 desactiva el debilitamiento (apagado por pedido de Tutupa, 2026-10-28).
+@export_range(0.0, 100.0, 1.0, "suffix:%") var repeat_push_decay_percent := 0.0
 
 ## Devuelve (velocidad horizontal, velocidad vertical inicial) en m/s.
 func initial_velocity() -> Vector2:

@@ -289,6 +289,10 @@ func apply_step_hit_profile(step: AttackStep) -> void:
 func _use_blade(slot: World.Slot) -> void:
 	_heavy_blade = slot == World.Slot.Y
 
+## El push de un golpe de Y congela `heavy_push_hitstop_scale` veces lo del de X.
+func _push_hitstop_scale() -> float:
+	return _t().heavy_push_hitstop_scale if _heavy_blade else 1.0
+
 ## La card de Y sale con su color y su opacidad (heavy_slash_*); la de X queda como su escena.
 func _style_slash(arc: Node3D) -> void:
 	if not _heavy_blade:

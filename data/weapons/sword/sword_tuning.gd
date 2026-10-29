@@ -55,6 +55,9 @@ class_name SwordTuning extends WeaponTuning
 @export var heavy_slash_tint := Color(1.0, 0.3, 0.3)
 ## Opacidad de la slash card de Y (la de X es la de su escena, 0.09).
 @export_range(0.0, 1.0, 0.01) var heavy_slash_opacity := 0.18
+## Multiplicador de los frames de hitstop del push de Y (antes y despues), sobre los de PlayerTuning
+## que usa el push de X.
+@export_range(0.0, 5.0, 0.05) var heavy_push_hitstop_scale := 2.0
 
 # ============================================================================
 @export_category("Ataques normales (tap)")

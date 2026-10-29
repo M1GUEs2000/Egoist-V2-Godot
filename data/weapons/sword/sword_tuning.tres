@@ -298,6 +298,7 @@ debug_show_hitboxes = false
 heavy_speed_bonus = -40.0
 heavy_slash_tint = Color(1, 0.3, 0.3, 1)
 heavy_slash_opacity = 0.18
+heavy_push_hitstop_scale = 2.0
 air_whiff_fall_scale_bonus = 0.5
 air_whiff_float_time_scale = 0.5
 ground_combo = ExtResource("7_mx82r")
