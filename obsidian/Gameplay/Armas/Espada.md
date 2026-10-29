@@ -79,6 +79,7 @@ en que sale.
 | X X espera X Y | X = carta circulo, horizontal izquierda -> derecha; Y = carta recta (estocada) | Y: **25°** arriba, v15, al 50 % |
 | Y Y Y | Diagonal derecha abajo -> izquierda arriba; horizontal izquierda -> derecha; carta circulo, horizontal derecha -> izquierda | Ultimo golpe: **-25°** abajo, v20, al 50 % (un rebote) |
 | Y Y espera X Y | X = dos diagonales cruzadas con un tap (derecha arriba -> izquierda abajo, izquierda arriba -> derecha abajo); Y = vertical arriba -> abajo | Ultima Y: **-90°** abajo, v15, al 50 % (un rebote) |
+| Y Y espera Y | Y = horizontal izquierda -> derecha | **-45°** abajo, v15, al 50 % (un rebote) |
 
 El push de Y congela el doble de hitstop que el de X (`heavy_push_hitstop_scale`) y el push repetido no
 pierde fuerza (`PushSettings.repeat_push_decay_percent` = 0). Ver [[Combate]].
