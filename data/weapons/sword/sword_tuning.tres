@@ -13,6 +13,8 @@
 [ext_resource type="Resource" uid="uid://c0if3ppeo1aj2" path="res://data/weapons/sword/attacks/sword_ground_charged_y.tres" id="6_4xhsx"]
 [ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="6_movement"]
 [ext_resource type="Resource" uid="uid://bnvtkfyxgglnp" path="res://data/weapons/sword/attacks/sword_ground_combo.tres" id="7_mx82r"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_heavy_ground_combo.tres" id="8_heavy_ground"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_heavy_air_combo.tres" id="9_heavy_air"]
 [ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="12_kqt3o"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="13_c06jm"]
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="14_c06jm"]
@@ -293,12 +295,15 @@ metadata/_custom_type_script = "uid://b1oxel8llcohe"
 [resource]
 script = ExtResource("1_tuning")
 debug_show_hitboxes = false
+heavy_speed_bonus = -40.0
 heavy_slash_tint = Color(1, 0.3, 0.3, 1)
 heavy_slash_opacity = 0.18
 air_whiff_fall_scale_bonus = 0.5
 air_whiff_float_time_scale = 0.5
 ground_combo = ExtResource("7_mx82r")
+heavy_ground_combo = ExtResource("8_heavy_ground")
 air_combo = ExtResource("3_y3e10")
+heavy_air_combo = ExtResource("9_heavy_air")
 air_hit_enemy_floater = SubResource("Resource_air_hit_enemy_floater")
 ground_charged_x_sequence = ExtResource("24_ground_cx")
 ground_charged_x_sweet_launch = SubResource("Resource_ground_cx_launch")

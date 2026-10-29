@@ -50,7 +50,7 @@ class_name SwordTuning extends WeaponTuning
 ## Multiplicador del dano de cada golpe de Y.
 @export_range(0.0, 3.0, 0.05) var heavy_damage_scale := 1.4
 ## Bono % de velocidad de los ataques de Y. Negativo = mas lento.
-@export_range(-80.0, 200.0, 1.0, "suffix:%") var heavy_speed_bonus := -20.0
+@export_range(-80.0, 200.0, 1.0, "suffix:%") var heavy_speed_bonus := -40.0
 ## Tinte de la slash card de cada golpe de Y (la de X sale con el color de su escena).
 @export var heavy_slash_tint := Color(1.0, 0.3, 0.3)
 ## Opacidad de la slash card de Y (la de X es la de su escena, 0.09).
@@ -67,6 +67,10 @@ class_name SwordTuning extends WeaponTuning
 ## son forma de la cadena, no personalidad del arma.
 @export var ground_combo: AttackSequence
 
+@export_group("Combo terrestre Y (Y Y Y Y)")
+## La cadena terrestre del boton Y (heavy). null = usa `ground_combo`.
+@export var heavy_ground_combo: AttackSequence
+
 @export_group("Combo aereo (X X X)")
 ## La cadena aerea como datos, con sus DOS ramas de espera: tras el golpe 1 se va a vueltas
 ## (X espera X X) y tras el golpe 2 al plunge (X X espera X). Los Movers del spike, del hop y del
@@ -74,6 +78,10 @@ class_name SwordTuning extends WeaponTuning
 ## la cadena en el que sale un recorrido es justamente lo que un paso puede expresar y un campo
 ## suelto no. Ver data/attack_sequence.gd.
 @export var air_combo: AttackSequence
+
+@export_group("Combo aereo Y (Y Y Y)")
+## La cadena aerea del boton Y (heavy). null = usa `air_combo`.
+@export var heavy_air_combo: AttackSequence
 
 @export_subgroup("Hitbox del finisher aereo")
 ## Estira el hitbox del hachazo aereo mientras dura ese golpe: alarga la capsula de la hoja a lo

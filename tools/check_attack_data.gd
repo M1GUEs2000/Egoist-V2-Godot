@@ -100,6 +100,8 @@ func _check_steps(path: String, steps: Variant, known: PackedStringArray) -> voi
 		_steps_seen += 1
 		_check_step(path, step, known)
 		_check_steps(path, step.get("wait_steps"), known)
+		_check_steps(path, step.get("y_steps"), known)
+		_check_steps(path, step.get("wait_y_steps"), known)
 
 func _check_step(path: String, step: Variant, known: PackedStringArray) -> void:
 	# El bool viejo: si sobrevive en algun .tres, ese golpe dejo de empujar sin avisar.

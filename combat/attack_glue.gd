@@ -131,8 +131,14 @@ func registers_combo_hit() -> bool:
 
 # ---- Motor de cadenas de golpes (delega en AttackSequenceRunner) ----
 
-func try_queue_combo(kind: StringName) -> bool:
-	return _sequence_runner.try_queue_combo(kind)
+func try_queue_combo(kind: StringName, slot: int = -1) -> bool:
+	return _sequence_runner.try_queue_combo(kind, slot)
+
+## Gancho cuando el runner consume un tap encolado para pasar al golpe siguiente (`slot` es
+## `World.Slot` en el Player, o -1 si no aplica). La Espada lo usa para cambiar de hoja light/heavy
+## recien al empezar el paso que disparo ese boton.
+func on_combo_tap_consumed(_slot: int) -> void:
+	pass
 
 func is_attack_input_locked() -> bool:
 	return _sequence_runner.is_gesture_locked()

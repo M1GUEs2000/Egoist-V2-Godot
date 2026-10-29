@@ -155,8 +155,7 @@ func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true
 	super.register_weapon_hit(hurtbox, died, cuts_air_momentum, triggers_player_float, hit_stun)
 
 func tap(slot: World.Slot) -> void:
-	_use_blade(slot)
-	_tap_combo()
+	_tap_combo(slot)
 
 func hold(slot: World.Slot, _level: int) -> void:
 	_use_blade(slot)
@@ -385,18 +384,30 @@ func _begin_directional_x() -> void:
 ## La forma de las dos cadenas —cuántos golpes, con qué clip, cuánto pega cada uno, dónde ramifican
 ## y qué Mover sale en qué beat— vive en SwordTuning.ground_combo / air_combo. Acá quedan solo los
 ## arcos procedurales de la mano, que son lo único que todavía no es dato.
-func _tap_combo() -> void:
+func on_combo_tap_consumed(slot: int) -> void:
+	if slot >= 0:
+		_use_blade(slot as World.Slot)
+
+func _tap_combo(slot := World.Slot.X) -> void:
 	# Entrada de ataque: devuelve el hitbox a su daño base. Sin esto, el bono de daño de un tap
 	# direccional RT previo (ver _apply_tap_x_meter_damage) seguiría vivo en el combo siguiente.
 	var airborne := _player.is_airborne()
+	var use_heavy_ground := not airborne and slot == World.Slot.Y and _t().heavy_ground_combo != null
+	var use_heavy_air := airborne and slot == World.Slot.Y and _t().heavy_air_combo != null
 	var kind: StringName = &"air" if airborne else &"ground"
-	if try_queue_combo(kind):
+	if try_queue_combo(kind, slot):
 		return
 	if is_attack_input_locked():
 		return
+	_use_blade(slot)
 	reset_hit_profile()
+	var sequence: AttackSequence
+	if airborne:
+		sequence = _t().heavy_air_combo if use_heavy_air else _t().air_combo
+	else:
+		sequence = _t().heavy_ground_combo if use_heavy_ground else _t().ground_combo
 	# El tope solo existe pegado a la pared (0 en todo lo demás): ver wall_slide_chain_cap.
-	run_attack_sequence(kind, _t().air_combo if airborne else _t().ground_combo, false, false,
+	run_attack_sequence(kind, sequence, false, false,
 			wall_slide_chain_cap())
 
 ## Lo único que un paso NO puede declarar como dato: mecánicas propias de la Espada. El dibujo del

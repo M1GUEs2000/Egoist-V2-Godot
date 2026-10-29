@@ -33,6 +33,7 @@ var _combo_window_open := false
 var _combo_recovery_until := 0.0
 var _combo_queued := false
 var _combo_queued_time := 0.0
+var _combo_queued_slot := -1
 ## Cuando termina el golpe en curso (World.now): un tap a menos de `combo_input_buffer()` de este
 ## instante ya encola el siguiente, sin esperar a que abra la ventana.
 var _step_ends_at := 0.0
@@ -77,7 +78,7 @@ func reset_for_new_routine() -> void:
 ## abierta o si el golpe en curso termina dentro del buffer (`combo_input_buffer`). Antes de eso,
 ## al principio del swing, se ignora: un tap temprano no compromete el golpe siguiente. Devuelve
 ## true si el tap fue consumido; false si no hay cadena de este tipo corriendo y hay que arrancar una.
-func try_queue_combo(kind: StringName) -> bool:
+func try_queue_combo(kind: StringName, slot: int = -1) -> bool:
 	# Un gesto no encadena por input, asi que encolarle un tap se lo TRAGA: devolveria true (input
 	# consumido) y despues el runner nunca lo mira. Devolver false deja que el tap arranque su combo,
 	# que es lo que ya pasa hoy cuando un tap interrumpe un cargado.
@@ -87,6 +88,7 @@ func try_queue_combo(kind: StringName) -> bool:
 			or World.now_for(_attacker) >= _step_ends_at - _weapon.combo_input_buffer():
 		_combo_queued = true
 		_combo_queued_time = World.now_for(_attacker)
+		_combo_queued_slot = slot
 	return true
 
 ## Solo un GESTO ya decidido bloquea iniciar otro ataque. Un combo normal sigue
@@ -251,6 +253,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 	# cero pero la numeracion sigue. Es lo que ve la coreografia del arma (on_sequence_step), no
 	# lo que decide las ramas — esas cuelgan del paso.
 	var chain_step := 1
+	var from_auto_advance := false
 
 	while index < steps.size():
 		var step := steps[index]
@@ -267,7 +270,10 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			index += 1
 			continue
 		var finisher := _is_last_sequence_step(steps, index, with_meter)
-		_combo_queued = false
+		if not from_auto_advance:
+			_combo_queued = false
+			_combo_queued_slot = -1
+		from_auto_advance = false
 		_combo_window_open = false
 		var duration := _step_duration(step, sequence, with_meter)
 		# `step.advance_on_hit` es del paso ACTUAL, no inferido del siguiente: un follow-up que exige
@@ -308,10 +314,10 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 					+ _tempo(sequence.recovery_seconds(_weapon.combo_recovery()))
 			break
 
-		# Un GESTO de varios tramos (un cargado, una secuencia de RT) no pide input entre pasos: ya se
-		# decidio cuando se disparo. Sin esto se quedaba esperando un tap que nunca llega y el gesto
-		# salia con su primer paso nada mas. Un gesto tampoco ramifica: no hay espera que medir.
-		if sequence.auto_chain:
+		# Un GESTO de varios tramos (un cargado, una secuencia de RT) o un paso con `auto_advance`
+		# no pide input antes del siguiente tramo: ya se decidio cuando se disparo.
+		if sequence.auto_chain or step.auto_advance:
+			from_auto_advance = step.auto_advance and not sequence.auto_chain
 			index += 1
 			chain_step += 1
 			continue
@@ -328,13 +334,22 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			break
 
 		chain_wait_before_step = maxf(0.0, _combo_queued_time - step_end)
-		# Ramificar es LOCAL al paso que acaba de salir: si declaro una espera y se cumplio, sus
-		# wait_steps reemplazan todo lo que venia despues. Como cada paso lleva sus propias ramas,
-		# la cadena puede ramificar tantas veces como golpes tenga (X X espera X espera X X X).
-		if step.wait_threshold > 0.0 and not step.wait_steps.is_empty() \
-				and chain_wait_before_step >= step.wait_threshold:
+		var waited := step.wait_threshold > 0.0 and chain_wait_before_step >= step.wait_threshold
+		var pressed_y := _combo_queued_slot == World.Slot.Y
+		_weapon.on_combo_tap_consumed(_combo_queued_slot)
+		# Ramificar es LOCAL al paso que acaba de salir: por espera + boton Y (`wait_y_steps`),
+		# por espera (`wait_steps`) o por boton Y sin espera (`y_steps`).
+		if waited and pressed_y and not step.wait_y_steps.is_empty():
+			steps = step.wait_y_steps
+			index = -1
+		elif waited and not step.wait_steps.is_empty():
 			steps = step.wait_steps
 			index = -1
+		elif pressed_y and not step.y_steps.is_empty():
+			steps = step.y_steps
+			index = -1
+		elif not _has_next_sequence_step(steps, index, with_meter):
+			break
 		index += 1
 		chain_step += 1
 
@@ -352,11 +367,18 @@ func _sequence_step_repeat_count(step: AttackStep, with_meter: bool) -> int:
 
 ## El finisher es el ultimo paso que realmente saldra en esta variante. Un paso posterior con
 ## `repeat = 0` o `rt_only` sin RT no puede quitarle recovery ni hooks de cierre al anterior.
+## Tampoco es finisher un paso que aun puede ramificar por espera o por boton Y.
 func _is_last_sequence_step(steps: Array[AttackStep], index: int, with_meter: bool) -> bool:
+	var step := steps[index]
+	if not step.y_steps.is_empty() or not step.wait_steps.is_empty() or not step.wait_y_steps.is_empty():
+		return false
+	return not _has_next_sequence_step(steps, index, with_meter)
+
+func _has_next_sequence_step(steps: Array[AttackStep], index: int, with_meter: bool) -> bool:
 	for next_index in range(index + 1, steps.size()):
 		if _sequence_step_repeat_count(steps[next_index], with_meter) > 0:
-			return false
-	return true
+			return true
+	return false
 
 ## Espera el tiempo normal del paso, salvo que su follow-up condicional haya quedado habilitado.
 ## Al terminar naturalmente, un paso cuyo siguiente tramo requiere impacto espera UN tick de fisica

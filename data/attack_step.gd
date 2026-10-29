@@ -75,6 +75,11 @@ static func _default_movement() -> AttackMovementProfile:
 ## esta subiendo. 0 = el siguiente sale enseguida, como siempre. No corre tras el ultimo paso.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var hold_after := 0.0
 
+## Si esta prendido, al terminar este paso encadena solo al paso siguiente sin pedir otro tap.
+## Sirve para que un unico press dentro de un combo ejecute dos golpes seguidos con distinta
+## direccion de corte (ej. el doble corte de X en `X X espera Y X Y`).
+@export var auto_advance := false
+
 ## Multiplicador de dano de ESTE paso sobre el dano base del arma. Existe porque partir una cadena
 ## en N impactos multiplica el dano por N sin tocar un solo numero: un flurry de tres suele querer
 ## 1.0 / 0.6 / 0.6 y no 3x plano. 1.0 = el dano de lista del arma.
@@ -205,6 +210,15 @@ static func _default_movement() -> AttackMovementProfile:
 ## Es autorreferencia (un AttackStep que contiene AttackSteps), no un ciclo entre dos clases: el
 ## grafo es un arbol y Godot lo serializa anidando sub-recursos.
 @export var wait_steps: Array[AttackStep] = []
+
+@export_group("Rama por boton Y")
+## Pasos que reemplazan lo que seguia de la cadena si el siguiente tap tras este golpe es Y (sin
+## esperar `wait_threshold`). Permite combos mixtos como `X X X Y`.
+@export var y_steps: Array[AttackStep] = []
+
+## Pasos que reemplazan lo que seguia de la cadena si tras este golpe se cumplio `wait_threshold` y
+## el tap fue Y (ej. `X X espera Y X Y`).
+@export var wait_y_steps: Array[AttackStep] = []
 
 ## Alabeo de los cortes diagonales, en grados (el del Sword_Regular_A).
 const DIAGONAL_DEGREES := 30.0
