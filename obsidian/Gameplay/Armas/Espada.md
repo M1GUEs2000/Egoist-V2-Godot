@@ -182,6 +182,24 @@ los nombres de las variantes de todos sus gestos, sin repetir. Pedido de Tutupa 
   que el premio lo declara la secuencia con `repeat_with_meter`. Cobra la misma barra que el cargado
   "Actual" de su boton. Arrays: `charged_x_ground_options` y familia. *(2026-10-28)*
 
+### Cargado "Dash" (X) *(2026-10-28, E2)*
+
+Pedido por Tutupa: el primer tipo del juego. Se elige en las filas **X (suelo)** y **X (aire)** del menu
+de pausa. Usa el mismo recorrido que el X cargado "Actual" (`sword_charged_x_dash_ground.tres` /
+`sword_charged_x_dash_air.tres`, choreography `ground_charged_x_dash` / `air_charged_x_dash`); cambian
+los sweet spots. Knobs en el grupo `dash_` de `SwordTuning`.
+
+- **Suelo sin sweet spot**: atraviesa a todos los enemigos del camino, como el Actual.
+- **Suelo con sweet spot**: a cada enemigo cortado, `dash_ground_sweet_delay` (0.4 s) despues de SU
+  corte, le caen `dash_ground_sweet_slashes` (5) slashes seguidos, cada uno con el 20 % del daño del
+  corte (`dash_ground_sweet_slash_damage_scale`). Queda stuneado hasta entonces. No hay launcher.
+- **Aire sin sweet spot**: siempre persigue. Con lock-on duro atraviesa al **marcado** (los demas
+  no lo frenan); sin lock-on persigue al soft y atraviesa al primero que toca. No frena en el enemigo
+  ni hay stab: sigue de largo hasta el final del recorrido.
+- **Aire con sweet spot**: al conectar, el Player atraviesa al enemigo `dash_air_sweet_passes` (4)
+  veces, ida y vuelta, y cada pasada pega. Termina del lado donde empezo, frente al enemigo y
+  mirandolo, con un Floater corto (`dash_air_sweet_end_float`). Ambos flotan mientras dura.
+
 ### Cargado "Proyectil" (sweet spot) *(2026-10-28)*
 
 Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots):

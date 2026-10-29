@@ -35,6 +35,8 @@
 [ext_resource type="Resource" uid="uid://ds756gflhcduc" path="res://data/weapons/sword/attacks/sword_stab_back_x.tres" id="42_stab_back"]
 [ext_resource type="Resource" uid="uid://c23tmw77wqwkv" path="res://data/weapons/sword/attacks/sword_stab_forward_x.tres" id="43_stab_forward"]
 [ext_resource type="Resource" uid="uid://b76llb41q8ygi" path="res://data/weapons/sword/attacks/sword_charged_x_projectile.tres" id="45_cx_projectile"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_charged_x_dash_ground.tres" id="47_cx_dash_ground"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_charged_x_dash_air.tres" id="48_cx_dash_air"]
 [ext_resource type="Resource" uid="uid://ce3wcnpnch6pa" path="res://data/weapons/sword/attacks/sword_charged_y_projectile.tres" id="46_cy_projectile"]
 [ext_resource type="PackedScene" path="res://combat/weapons/sword/sword_ring_wave.tscn" id="47_ring_wave"]
 
@@ -51,6 +53,16 @@ fall_scale = 0.1
 script = ExtResource("5_t7oxu")
 display_name = "Proyectil"
 sequence = ExtResource("45_cx_projectile")
+
+[sub_resource type="Resource" id="Resource_move_cx_dash_ground"]
+script = ExtResource("5_t7oxu")
+display_name = "Dash"
+sequence = ExtResource("47_cx_dash_ground")
+
+[sub_resource type="Resource" id="Resource_move_cx_dash_air"]
+script = ExtResource("5_t7oxu")
+display_name = "Dash"
+sequence = ExtResource("48_cx_dash_air")
 
 [sub_resource type="Resource" id="Resource_move_cy_projectile"]
 script = ExtResource("5_t7oxu")
@@ -325,10 +337,19 @@ ground_charged_y_sequence = ExtResource("6_4xhsx")
 x_jump_sequence = ExtResource("40_xjump")
 aerial_charged_y_sequence = ExtResource("1_474jx")
 aerial_charged_y_sweet_sequence = ExtResource("2_ov34f")
-charged_x_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cx_projectile")])
-charged_x_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cx_projectile")])
+charged_x_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cx_dash_ground"), SubResource("Resource_move_cx_projectile")])
+charged_x_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cx_dash_air"), SubResource("Resource_move_cx_projectile")])
 charged_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cy_projectile")])
 charged_y_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cy_projectile")])
+dash_ground_sweet_delay = 0.4
+dash_ground_sweet_slashes = 5
+dash_ground_sweet_slash_damage_scale = 0.2
+dash_ground_sweet_slash_interval = 0.03
+dash_air_sweet_passes = 4
+dash_air_sweet_pass_time = 0.08
+dash_air_sweet_overshoot = 2.5
+dash_air_sweet_end_float = 0.3
+dash_air_sweet_end_fall_scale = 0.1
 ring_wave_scene = ExtResource("47_ring_wave")
 tap_forward_x_ground_sequence = ExtResource("20_gg8lr")
 tap_forward_x_air_sequence = ExtResource("19_0xx8f")

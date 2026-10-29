@@ -233,6 +233,27 @@ class_name SwordTuning extends WeaponTuning
 @export var charged_y_ground_options: Array[SwordMove] = []
 @export var charged_y_air_options: Array[SwordMove] = []
 
+@export_group("Dash — X cargado del menu de pausa", "dash_")
+## Tipo "Dash" del X cargado: el mismo recorrido que el Actual (secuencias con choreography
+## `ground_charged_x_dash` / `air_charged_x_dash`), con sus propios sweet spots.
+## SUELO con sweet spot: a cada enemigo cortado, tantos segundos despues de su corte, le caen
+## `dash_ground_sweet_slashes` slashes seguidos.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var dash_ground_sweet_delay := 0.4
+@export_range(1, 20, 1) var dash_ground_sweet_slashes := 5
+## Daño de cada uno de esos slashes, sobre el daño del corte.
+@export_range(0.0, 2.0, 0.05) var dash_ground_sweet_slash_damage_scale := 0.2
+## Segundos entre slash y slash (0 = todos en el mismo frame).
+@export_range(0.0, 0.3, 0.01, "suffix:s") var dash_ground_sweet_slash_interval := 0.03
+## AIRE con sweet spot: veces que el Player atraviesa al enemigo (cada pasada pega). Con un numero
+## par termina del lado donde empezo, frente al enemigo.
+@export_range(1, 10, 1) var dash_air_sweet_passes := 4
+@export_range(0.02, 0.5, 0.01, "suffix:s") var dash_air_sweet_pass_time := 0.08
+## Metros que el Player se pasa del centro del enemigo hacia cada lado en cada pasada.
+@export_range(0.5, 6.0, 0.1, "suffix:m") var dash_air_sweet_overshoot := 2.5
+## Floater del Player al terminar las pasadas (gravedad `dash_air_sweet_end_fall_scale`).
+@export_range(0.0, 2.0, 0.05, "suffix:s") var dash_air_sweet_end_float := 0.3
+@export_range(0.0, 1.0, 0.05) var dash_air_sweet_end_fall_scale := 0.1
+
 @export_group("Proyectil heavy — onda circular", "ring_wave_")
 ## Lo que dispara un paso con `choreography = &"ring_wave"` (el Proyectil del Y cargado) en vez del
 ## tajo de `tap_x_meter_projectile_scene`: un anillo que nace en el Player y se expande. Su forma
