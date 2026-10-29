@@ -20,8 +20,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 
 | Input                | Descripcion                                                                                                                |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| X X X X              | Swing horizontal, swing horizontal, estocada, estocada. |
-| X X espera X X       | Izquierda a derecha, derecha a izquierda, vuelta completa, vuelta completa. El ultimo golpe empuja.                        |
+| Combos de X y de Y   | Ver [[#Combos]]. |
 | X cargado            | Corte pasante: avanzas recto en la pose de `Sword_Dash` (congelada) y atraviesas a TODOS los enemigos del camino, a cada uno le sale un tajo potenciado. Terminas donde se acaba la distancia; una pared te frena. No es el dash: es un Mover propio. Rompe armadura. |
 | X cargado sweet spot | El mismo corte pasante. Cada enemigo cortado queda stuneado `ground_charged_x_sweet_launch_delay` (0.4 s) con su propio timer, que arranca al cortarlo: salen en el orden en que los atravesaste, disparados 5 m hacia arriba con el humo del push detras. La subida es un **launcher de verdad**: primero el recorrido y, ya en el aire, su stun (`ground_charged_x_sweet_launch_stun`), que lo acuesta y pone la animacion de launcher. El stun del corte dura exactamente la espera. |
 | Tap adelante + X (lock-on) | Vueltas estaticas: no mueven al Player, no empujan al enemigo y nunca sueltan onda en piso. RT gasta medio meter, activa el brillo y repite la vuelta mas veces. |
@@ -36,9 +35,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 
 | Input                | Descripcion                                                                                                                                                                        |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| X X X                | Diagonal, diagonal, hacia abajo.                                                                                                                                                   |
-| X espera X X         | Diagonal, doble vuelta con empuje hacia adelante. La primera vuelta te eleva un poco; el empuje final es un arco tuneable (`push`: velocidad + altura + cierre). *(2026-07-09)*    |
-| X X espera X         | Diagonal, diagonal, plunge: tu y el enemigo golpeado caen juntos hasta el piso a velocidad constante. Cada cuerpo baja con su Mover DOWN, declarado en el perfil del paso. El enemigo se alinea a tu altura al conectar (si estaba arriba tuyo baja a tu Y) para dejar servido el rebote. El rebote en enemigo cancela el plunge; el doble salto no sale (ni se gasta) mientras dura. |
+| Combos de X y de Y   | Ver [[#Combos]]. |
 | X cargado            | Te lleva hasta el enemigo. Recorrido recto en la pose de `Sword_Dash` (Mover propio, no el dash) que **siempre persigue** al objetivo hard o, sin hard, al soft (que puede ser un bloque de traversal: lo persigue hasta su nucleo); sin objetivo va recto. Le pega al PRIMER enemigo que toca, sigue hasta quedar pegado a el (`charged_x_hit_gap`, 0.9 m de su centro) y remata con el primer golpe del combo aereo (`charged_x_follow_up`), que cuelga a Player y enemigo 0.1 s con gravedad 0. *(2026-09-29)* |
 | X cargado sweet spot | **Stab_State**: el recorrido persigue igual y, al conectar, te clavas al enemigo (el stab no hace daño). Quedan pegados como un solo cuerpo: Floater de 1.5 s con gravedad 0.05 y despues caen juntos, a la misma altura y sin que los cuerpos se empujen; la camara queda a 10 m mirando la pelvis mientras dura, en la pose `Sword_Stab_Idle`. Cuatro salidas: **salto** = rebote de wall jump al 100 % a 45 grados hacia el stick (neutro: 90, derecho arriba), sin gastar el doble salto, pega y empuja al enemigo al lado contrario; **X** = el combo aereo desde el golpe A; **atras + X** (alejandose del enemigo) = spike, el remate del tercer golpe del combo aereo; **adelante + X** (hacia el) = lo saca hacia arriba y adelante con el push de tap atras + Y aereo. Sin salida, a los 2 s te soltas solo con un enemy bounce. Dodge, Y y el Brazo no salen mientras dura. *(2026-10-09)* |
 | Tap adelante + X (lock-on) | Vueltas con Floater y sin onda. RT + medio meter usa mas vueltas y Floaters RT propios para Player y Enemy. |
@@ -47,6 +44,44 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 | Tap atras + Y (lock-on) | Plunge sin barra: hachazo y, al cerrar el swing, Player y enemigo golpeado caen juntos. En whiff el Player tambien cae. El tap se lee contra el eje jugador-objetivo y fija el facing al enemigo durante el hachazo. |
 | Tap adelante + Y (lock-on) | Vuelta final, Mover de avance hacia el objetivo y push al enemigo, a diferencia de la variante terrestre. |
 | Y cargado sweet spot | Los dos primeros golpes van repetidos (A B A B) y despues entra el MISMO remate en diagonal: cinco golpes en vez de tres. Cuesta lo mismo que la version normal — el premio es el largo del gesto, no un final distinto. |
+
+## Combos
+
+Estado al 2026-10-28 (E2, pendiente de que Tutupa los apruebe jugando). Viven en
+`data/weapons/sword/attacks/`: `sword_ground_combo` (X tierra), `sword_heavy_ground_combo` (Y tierra),
+`sword_air_combo` (X aire) y `sword_heavy_air_combo` (Y aire). El primer boton elige el combo; despues
+cada golpe pide su boton (`AttackStep.button`) y el equivocado corta la cadena con recovery. "Espera" =
+dejar pasar `wait_threshold` (0.2 s) antes del siguiente tap. Todos los golpes cuelgan al Player 0.3 s.
+
+**Push:** el angulo es respecto del piso, alejando al enemigo del jugador. Positivo = hacia arriba,
+negativo = hacia abajo (-90 = clavado al piso). `v` = velocidad inicial (m/s); "al" = fraccion del golpe
+en que sale.
+
+### Tierra
+
+| Input | Golpes | Push |
+| --- | --- | --- |
+| X X X X | Diagonal derecha arriba -> izquierda abajo; horizontal izquierda -> derecha; diagonal derecha abajo -> izquierda arriba; diagonal derecha arriba -> izquierda abajo | Ultimo golpe: **15°** arriba, v15, al 65 % |
+| X X X Y | Los tres primeros de X X X X; Y = carta circulo, horizontal derecha -> izquierda | Y: **15°** arriba, v22, al 65 % |
+| X X espera X X X | Diagonal derecha abajo -> izquierda arriba; vertical arriba -> abajo; vertical abajo -> arriba | Ultimo golpe: **35°** arriba, v15, al 65 % |
+| X X espera Y X Y | Y = carta recta (estocada); X = dos diagonales cruzadas con un tap (izquierda abajo -> derecha arriba, izquierda arriba -> derecha abajo); Y = vertical abajo -> arriba | Ultima Y: **45°** arriba, v15, al 65 % |
+| Y Y Y Y | Carta recta (estocada); horizontal derecha -> izquierda; horizontal izquierda -> derecha; carta circulo, horizontal derecha -> izquierda | Ultimo golpe: **15°** arriba, v22, al 65 % |
+| Y Y espera X Y X X | X = carta recta; Y = vertical abajo -> arriba; X = vertical arriba -> abajo; X = carta recta | Sin push |
+| Y Y espera Y Y | Carta circulo, horizontal izquierda -> derecha; vertical arriba -> abajo | Sin push |
+
+### Aire
+
+| Input | Golpes | Push |
+| --- | --- | --- |
+| X X X | Vertical arriba -> abajo; diagonal derecha abajo -> izquierda arriba; horizontal derecha -> izquierda | Ultimo golpe: **-30°** abajo, v25, al 35 % (un rebote) |
+| X Y Y | X = vertical arriba -> abajo; Y = diagonal derecha arriba -> izquierda abajo; Y = vertical abajo -> arriba | Ultima Y: **65°** arriba, v18, al 40 % (el del tap atras + Y aereo) |
+| X X espera X X | Carta circulo, horizontal izquierda -> derecha; vertical arriba -> abajo | Ultimo golpe: **-90°** abajo, v15, al 50 % (un rebote) |
+| X X espera X Y | X = carta circulo, horizontal izquierda -> derecha; Y = carta recta (estocada) | Y: **25°** arriba, v15, al 50 % |
+| Y Y Y | Diagonal derecha abajo -> izquierda arriba; horizontal izquierda -> derecha; carta circulo, horizontal derecha -> izquierda | Ultimo golpe: **-25°** abajo, v20, al 50 % (un rebote) |
+| Y Y espera X Y | X = dos diagonales cruzadas con un tap (derecha arriba -> izquierda abajo, izquierda arriba -> derecha abajo); Y = vertical arriba -> abajo | Ultima Y: **-90°** abajo, v15, al 50 % (un rebote) |
+
+El push de Y congela el doble de hitstop que el de X (`heavy_push_hitstop_scale`) y el push repetido no
+pierde fuerza (`PushSettings.repeat_push_decay_percent` = 0). Ver [[Combate]].
 
 ## Estado Godot
 
