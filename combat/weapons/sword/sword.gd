@@ -1123,9 +1123,36 @@ func _run_back_x_retreat(with_meter := false) -> void:
 			else _loadout_sequence(&"tap_back_x_ground", _t().tap_back_x_ground_sequence)
 	if with_meter:
 		_play_tap_x_meter_flash(sequence)
-	await run_attack_sequence(&"tap_back_x", sequence, with_meter)
+	if airborne and _is_dash_plunge(sequence):
+		await _run_dash_plunge(sequence, with_meter)
+	else:
+		await run_attack_sequence(&"tap_back_x", sequence, with_meter)
 	if is_routine_current(id):
 		_finish_directional_x(id)
+
+## Tap atras + X aereo del tipo "Dash": plunge junto con el enemigo y, con RT, ya en el piso, el
+## launcher que lo vuelve a subir. El runner no espera aterrizajes entre pasos, asi que el gesto
+## corre en dos tramos: el primer paso, y el resto cuando el Player toca el suelo. El segundo tramo
+## sigue en la misma rutina, asi que cualquier otro ataque lo cancela igual.
+func _is_dash_plunge(sequence: AttackSequence) -> bool:
+	return sequence != null and not sequence.steps.is_empty() \
+			and sequence.steps[0].choreography == &"dash_plunge"
+
+func _run_dash_plunge(sequence: AttackSequence, with_meter: bool) -> void:
+	var plunge: AttackSequence = sequence.duplicate()
+	plunge.steps = sequence.steps.slice(0, 1)
+	await run_attack_sequence(&"tap_back_x", plunge, with_meter)
+	if not with_meter or sequence.steps.size() < 2:
+		return
+	var id := current_routine_id()
+	while not _player.is_on_floor():
+		await get_tree().physics_frame
+		if not is_routine_current(id):
+			return
+	var rest: AttackSequence = sequence.duplicate()
+	rest.steps = sequence.steps.slice(1)
+	_face_locked_target()
+	await run_attack_sequence(&"tap_back_x", rest, with_meter, false, 0, false)
 
 func _forward_x_meter_damage_bonus(airborne: bool) -> float:
 	return _t().tap_forward_x_air_meter_damage_bonus if airborne \

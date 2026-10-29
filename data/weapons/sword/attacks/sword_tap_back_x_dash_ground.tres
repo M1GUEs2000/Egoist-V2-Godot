@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="6_push"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="7_stun"]
+
+[sub_resource type="Resource" id="Resource_clip_retreat"]
+script = ExtResource("1_clip")
+clip = &"Sword_Regular_A"
+start_time = 0.2
+end_time = 0.6
+speed_bonus = 50.0
+
+[sub_resource type="Resource" id="Resource_player_retreat"]
+script = ExtResource("5_mover")
+direction = 3
+distance = 5.0
+speed = 25.0
+stop_on = 5
+
+[sub_resource type="Resource" id="Resource_profile_retreat"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_player_retreat")
+
+[sub_resource type="Resource" id="Resource_stun_retreat"]
+script = ExtResource("7_stun")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_step_retreat"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_retreat")
+stun = SubResource("Resource_stun_retreat")
+movement = SubResource("Resource_profile_retreat")
+advances = false
+cut = "horizontal_derecha_a_izquierda"
+
+[sub_resource type="Resource" id="Resource_clip_return"]
+script = ExtResource("1_clip")
+clip = &"Sword_Regular_C"
+start_time = 0.5
+end_time = 0.9
+speed_bonus = 50.0
+hitbox_open = 0.1
+hitbox_close = 0.9
+
+[sub_resource type="Resource" id="Resource_player_return"]
+script = ExtResource("5_mover")
+direction = 2
+distance = 5.0
+speed = 25.0
+stop_on = 13
+
+[sub_resource type="Resource" id="Resource_push_return"]
+script = ExtResource("6_push")
+angle_degrees = 15.0
+initial_speed = 15.0
+
+[sub_resource type="Resource" id="Resource_profile_return"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_player_return")
+enemy_push = SubResource("Resource_push_return")
+enemy_push_at = 0.5
+
+[sub_resource type="Resource" id="Resource_stun_return"]
+script = ExtResource("7_stun")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_step_return"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_return")
+stun = SubResource("Resource_stun_return")
+movement = SubResource("Resource_profile_return")
+repeat = 0
+repeat_with_meter = 1
+advances = false
+cut = "horizontal_izquierda_a_derecha"
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_retreat"), SubResource("Resource_step_return")])
+auto_chain = true
+recovery = 0.0

@@ -219,6 +219,19 @@ sale otro ataque.
 - **Aire con sweet spot**: como el de suelo con sweet spot, pero el stick mueve hacia donde mira la
   camara, con su inclinacion: mirando arriba sube, mirando abajo baja.
 
+### Taps de X "Dash" *(2026-10-28, E2)*
+
+Pedido por Tutupa. Salen al elegir "Dash" en las filas **X (suelo)** y **X (aire)**. Todo es dato
+(`sword_tap_<adelante|atras>_x_dash_<ground|air>.tres`), salvo el plunge con RT, que espera a tocar
+suelo (`Sword._run_dash_plunge`). RT cobra lo mismo que en los taps "Actual".
+
+| Gesto | Sin RT | Con RT |
+|---|---|---|
+| Atrás, suelo | Un corte horizontal (der → izq) al arrancar y retrocede 5 m. | Lo mismo y vuelve 5 m hacia adelante con un horizontal izq → der que empuja a **15°**; frena al pegar. |
+| Adelante, suelo | Dash de hasta 8 m que frena al impactar y te deja frente al enemigo. No atraviesa: no te volvés intangible. | Si impactó, 5 swings rectos más (`vfx_slash_recto`). |
+| Atrás, aire | Plunge: hachazo vertical y, al cerrarse, bajan los dos juntos (el enemigo se alinea a tu altura). Sin enemigo, caés solo igual. | El mismo plunge; al tocar suelo, el launcher del tap atrás Y (push a **90°**) lo vuelve a subir. Vos te quedás en el piso. |
+| Adelante, aire | Dash recto de 7 m sin tracking; al impactar, los dos quedan quietos 0.3 s (Floater). | Dash de 10 m (`rt_travel_distance_bonus` 43 %) y, si impactó, 5 swings rectos más, flotando los dos. |
+
 ### Cargado "Proyectil" (sweet spot) *(2026-10-28)*
 
 Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots):
