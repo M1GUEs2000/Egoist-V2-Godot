@@ -232,6 +232,19 @@ suelo (`Sword._run_dash_plunge`). RT cobra lo mismo que en los taps "Actual".
 | Atrás, aire | Plunge: hachazo vertical y, al cerrarse, bajan los dos juntos (el enemigo se alinea a tu altura). Sin enemigo, caés solo igual. | El mismo plunge; al tocar suelo, el launcher del tap atrás Y (push a **90°**) lo vuelve a subir. Vos te quedás en el piso. |
 | Adelante, aire | Dash recto de 7 m sin tracking; al impactar, los dos quedan quietos 0.3 s (Floater). | Dash de 10 m (`rt_travel_distance_bonus` 43 %) y, si impactó, 5 swings rectos más, flotando los dos. |
 
+### Taps de Y "Dash" *(2026-10-28, E2)*
+
+Pedido por Tutupa. Filas **Y (suelo)** y **Y (aire)** en "Dash"
+(`sword_tap_<adelante|atras>_y_dash_<ground|air>.tres`, todo dato). Los de suelo arrancaron como
+copia de los "Actual" para que el Dash tenga los suyos propios.
+
+| Gesto | Sin RT | Con RT |
+|---|---|---|
+| Atrás, suelo | Igual al Actual: launcher que eleva solo al enemigo (push 90°). | El mismo launcher y el segundo golpe ya no es un push: el enemigo sube con un **Mover** (UP 5 m), junto con el Player. |
+| Adelante, suelo | Igual al Actual. | Igual al Actual. |
+| Atrás, aire | Corte diagonal que bota al enemigo a **−45°** hacia abajo. Floater 0.3 s. | Lo mismo, pero el enemigo rebota una vez en el piso y tu Floater dura el doble (0.6 s). |
+| Adelante, aire | Dash recto de 7 m; al impactar manda al enemigo **recto** (push 0°). | El dash no empuja: al impactar, dos golpes más con los dos flotando, un recto y después un vertical de abajo a arriba que lo manda a **50°**. |
+
 ### Cargado "Proyectil" (sweet spot) *(2026-10-28)*
 
 Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots):

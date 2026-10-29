@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="4_mover"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="4_pcf23"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="5_movement"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="7_ttdlo"]
+
+[sub_resource type="Resource" id="Resource_clip_launcher"]
+script = ExtResource("1_clip")
+clip = &"Sword_Launcher"
+start_time = 0.3
+end_time = 0.6
+speed_bonus = 50.0
+hitbox_open = 0.125
+hitbox_close = 0.66
+
+[sub_resource type="Resource" id="Resource_hwskc"]
+script = ExtResource("4_pcf23")
+angle_degrees = 90.0
+initial_speed = 18.0
+acceleration = -25.0
+metadata/_custom_type_script = "uid://cprdodv3kypq1"
+
+[sub_resource type="Resource" id="Resource_launcher_movement"]
+script = ExtResource("5_movement")
+enemy_travel_at = 0
+enemy_push = SubResource("Resource_hwskc")
+enemy_push_at = 0.35
+
+[sub_resource type="Resource" id="Resource_iopqw"]
+script = ExtResource("7_ttdlo")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_launcher_step"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_launcher")
+uses_vertical_hitbox = true
+stun = SubResource("Resource_iopqw")
+movement = SubResource("Resource_launcher_movement")
+repeat_with_meter = 1
+advances = false
+choreography = &"tap_back_y_ground_launcher"
+
+[sub_resource type="Resource" id="Resource_ttdlo"]
+script = ExtResource("1_clip")
+clip = &"Sword_Launcher"
+start_time = 0.2
+end_time = 0.8
+speed_bonus = 50.0
+metadata/_custom_type_script = "uid://b0xd72invappo"
+
+[sub_resource type="Resource" id="Resource_m161f"]
+script = ExtResource("4_mover")
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 5
+float_duration = 0.1
+float_fall_scale = 0.2
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_eclda"]
+script = ExtResource("4_mover")
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 5
+float_duration = 0.1
+float_fall_scale = 0.2
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
+[sub_resource type="Resource" id="Resource_4ovcj"]
+script = ExtResource("5_movement")
+player_travel = SubResource("Resource_eclda")
+enemy_travel = SubResource("Resource_m161f")
+metadata/_custom_type_script = "uid://df6a6rp7vamdn"
+
+[sub_resource type="Resource" id="Resource_sm6dj"]
+script = ExtResource("7_ttdlo")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_pcf23"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_ttdlo")
+requires_previous_hit = true
+stun = SubResource("Resource_sm6dj")
+movement = SubResource("Resource_4ovcj")
+repeat = 0
+repeat_with_meter = 1
+metadata/_custom_type_script = "uid://b1755lpansqbo"
+
+[resource]
+script = ExtResource("3_sequence")
+steps = Array[ExtResource("2_step")]([SubResource("Resource_launcher_step"), SubResource("Resource_pcf23")])
+step_time = 0.4
+auto_chain = true

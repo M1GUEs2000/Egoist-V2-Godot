@@ -42,6 +42,10 @@
 [ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_forward_x_dash_air.tres" id="51_tfx_dash_air"]
 [ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_back_x_dash_ground.tres" id="52_tbx_dash_ground"]
 [ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_back_x_dash_air.tres" id="53_tbx_dash_air"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_forward_y_dash_ground.tres" id="54_tfy_dash_ground"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_forward_y_dash_air.tres" id="55_tfy_dash_air"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_back_y_dash_ground.tres" id="56_tby_dash_ground"]
+[ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_back_y_dash_air.tres" id="57_tby_dash_air"]
 [ext_resource type="Resource" uid="uid://ce3wcnpnch6pa" path="res://data/weapons/sword/attacks/sword_charged_y_projectile.tres" id="46_cy_projectile"]
 [ext_resource type="PackedScene" path="res://combat/weapons/sword/sword_ring_wave.tscn" id="47_ring_wave"]
 
@@ -93,6 +97,26 @@ sequence = ExtResource("52_tbx_dash_ground")
 script = ExtResource("5_t7oxu")
 display_name = "Dash"
 sequence = ExtResource("53_tbx_dash_air")
+
+[sub_resource type="Resource" id="Resource_move_tfy_dash_ground"]
+script = ExtResource("5_t7oxu")
+display_name = "Dash"
+sequence = ExtResource("54_tfy_dash_ground")
+
+[sub_resource type="Resource" id="Resource_move_tfy_dash_air"]
+script = ExtResource("5_t7oxu")
+display_name = "Dash"
+sequence = ExtResource("55_tfy_dash_air")
+
+[sub_resource type="Resource" id="Resource_move_tby_dash_ground"]
+script = ExtResource("5_t7oxu")
+display_name = "Dash"
+sequence = ExtResource("56_tby_dash_ground")
+
+[sub_resource type="Resource" id="Resource_move_tby_dash_air"]
+script = ExtResource("5_t7oxu")
+display_name = "Dash"
+sequence = ExtResource("57_tby_dash_air")
 
 [sub_resource type="Resource" id="Resource_whirl_push"]
 script = ExtResource("3_push")
@@ -380,6 +404,10 @@ tap_forward_x_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resou
 tap_forward_x_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tfx_dash_air")])
 tap_back_x_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tbx_dash_ground")])
 tap_back_x_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tbx_dash_air")])
+tap_forward_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tfy_dash_ground")])
+tap_forward_y_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tfy_dash_air")])
+tap_back_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tby_dash_ground")])
+tap_back_y_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tby_dash_air")])
 dash_ground_sweet_delay = 0.4
 dash_ground_sweet_slashes = 5
 dash_ground_sweet_slash_damage_scale = 0.2
