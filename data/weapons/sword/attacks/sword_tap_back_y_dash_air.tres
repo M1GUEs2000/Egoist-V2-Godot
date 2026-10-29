@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://busy83x43g6po"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -14,13 +14,6 @@ clip = &"Sword_Heavy_Combo"
 start_time = 0.9
 end_time = 1.3
 speed_bonus = 50.0
-
-[sub_resource type="Resource" id="Resource_stun_spike"]
-script = ExtResource("7_stun")
-poise_damage = 5.0
-grounded = 0.5
-airborne = 0.5
-damage = 5.0
 
 [sub_resource type="Resource" id="Resource_push_spike"]
 script = ExtResource("6_push")
@@ -40,6 +33,13 @@ player_travel = SubResource("Resource_player_hang")
 enemy_push = SubResource("Resource_push_spike")
 enemy_push_at = 0.4
 overrides_air_hit = true
+
+[sub_resource type="Resource" id="Resource_stun_spike"]
+script = ExtResource("7_stun")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
 
 [sub_resource type="Resource" id="Resource_step_spike"]
 script = ExtResource("2_step")

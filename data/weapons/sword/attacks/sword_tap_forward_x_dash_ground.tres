@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://dbfgq4m5kc2u3"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -40,6 +40,7 @@ clip = SubResource("Resource_clip_dash")
 stun = SubResource("Resource_stun_dash")
 movement = SubResource("Resource_profile_dash")
 advances = false
+choreography = &"dash_impact"
 cut = "horizontal_izquierda_a_derecha"
 
 [sub_resource type="Resource" id="Resource_clip_recto"]
@@ -48,6 +49,27 @@ clip = &"Sword_Regular_A"
 start_time = 0.2
 end_time = 0.6
 speed_bonus = 100.0
+
+[sub_resource type="Resource" id="Resource_xcmxv"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_dpl0v"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_pu0pu"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_dpl0v")
+enemy_travel = SubResource("Resource_xcmxv")
 
 [sub_resource type="Resource" id="Resource_slash_recto"]
 script = ExtResource("8_slash")
@@ -67,6 +89,7 @@ script = ExtResource("2_step")
 clip = SubResource("Resource_clip_recto")
 requires_previous_hit = true
 stun = SubResource("Resource_stun_recto")
+movement = SubResource("Resource_pu0pu")
 repeat = 0
 repeat_with_meter = 5
 advances = false

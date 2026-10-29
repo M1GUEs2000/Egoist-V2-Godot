@@ -469,6 +469,8 @@ func on_sequence_step(step: AttackStep, _chain_step: int, _finisher: bool,
 		&"ground_charged_x_dash":
 			_charged_x_dash_type = true
 			_ground_charged_x_sweet = sweet_spot
+		&"dash_impact":
+			_run_dash_impact()
 
 ## Los X cargados (suelo y aire) usan un hitbox propio que dura lo que dura su recorrido. La
 ## secuencia sigue siendo dueña del clip, daño, stun y del Mover; Sword solo reemplaza la ventana.
@@ -1514,14 +1516,51 @@ func _whirlwind_direction(current: Vector3, airborne: bool, sweet: bool, target:
 	_face_flat(wanted)
 	return wanted.normalized()
 
+## Dash que frena al impactar (taps del tipo "Dash", choreography `dash_impact`). A la velocidad del
+## recorrido el Player cruza al enemigo entre dos ticks de fisica y la hoja no llega a tocarlo. Cada
+## tick se mira el tramo que viene: si ahi hay un enemigo, el Player queda pegado delante de el y el
+## Mover se corta como Stop On Hit; el golpe lo cobra la hoja, que sigue abierta, con todos los hooks
+## del paso (push, hang, `requires_previous_hit`).
+func _run_dash_impact() -> void:
+	var id := _routine_id
+	await get_tree().physics_frame
+	var radius := _player_radius()
+	while is_routine_current(id) and _player.mover.is_moving():
+		var direction := _player.velocity.normalized() if _player.velocity.length_squared() > 0.01 \
+				else _player.forward()
+		var reach := _player.velocity.length() / Engine.physics_ticks_per_second * 2.0
+		var from := _player.global_position
+		var travelled := 0.0
+		while travelled < reach:
+			var next := minf(reach, travelled + radius * 0.5)
+			var hurtboxes := _enemy_hurtboxes_at(from + direction * next, radius)
+			if not hurtboxes.is_empty():
+				_player.global_position = from + direction * travelled
+				_face_flat(hurtboxes[0].global_position - _player.global_position)
+				_player.mover.notify_owner_landed_hit()
+				return
+			travelled = next
+		await get_tree().physics_frame
+
+## Radio de la capsula del Player: el dash se frena con el cuerpo justo tocando al enemigo.
+func _player_radius() -> float:
+	for child in _player.get_children():
+		if child is CollisionShape3D and (child as CollisionShape3D).shape is CapsuleShape3D:
+			return ((child as CollisionShape3D).shape as CapsuleShape3D).radius
+	return 0.5
+
 ## Hurtboxes de enemigos dentro del radio del torbellino.
 func _whirlwind_overlaps(radius: float) -> Array[Hurtbox]:
+	return _enemy_hurtboxes_at(_player.global_position, radius)
+
+## Hurtboxes de enemigos golpeables dentro de una esfera a la altura del torso (`center` son los pies).
+func _enemy_hurtboxes_at(center: Vector3, radius: float) -> Array[Hurtbox]:
 	var found: Array[Hurtbox] = []
 	var sphere := SphereShape3D.new()
 	sphere.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
-	query.transform = Transform3D(Basis.IDENTITY, _player.global_position + Vector3.UP)
+	query.transform = Transform3D(Basis.IDENTITY, center + Vector3.UP)
 	query.collision_mask = World.LAYER_HURTBOX
 	query.collide_with_areas = true
 	query.collide_with_bodies = false

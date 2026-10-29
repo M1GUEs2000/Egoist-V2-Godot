@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://bq7pbvjbhliv0"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -15,7 +15,7 @@ start_time = 0.9
 end_time = 1.3
 speed_bonus = 50.0
 
-[sub_resource type="Resource" id="Resource_player_plunge"]
+[sub_resource type="Resource" id="Resource_enemy_plunge"]
 script = ExtResource("5_mover")
 direction = 1
 distance = 100.0
@@ -23,7 +23,7 @@ speed = 25.0
 acceleration = 30.0
 stop_on = 7
 
-[sub_resource type="Resource" id="Resource_enemy_plunge"]
+[sub_resource type="Resource" id="Resource_player_plunge"]
 script = ExtResource("5_mover")
 direction = 1
 distance = 100.0

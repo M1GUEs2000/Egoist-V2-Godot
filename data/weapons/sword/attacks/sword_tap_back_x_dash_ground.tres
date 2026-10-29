@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://c7wrt6cw8dlob"]
 
 [ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="1_clip"]
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="2_step"]
@@ -52,6 +52,27 @@ speed_bonus = 50.0
 hitbox_open = 0.1
 hitbox_close = 0.9
 
+[sub_resource type="Resource" id="Resource_pp7lo"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_3wxbb"]
+script = ExtResource("5_mover")
+only_floater = true
+distance = 5.0
+speed = 20.0
+acceleration = 10.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Resource_1e5j2"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_3wxbb")
+enemy_travel = SubResource("Resource_pp7lo")
+
 [sub_resource type="Resource" id="Resource_slash_circulo"]
 script = ExtResource("8_slash")
 scene = ExtResource("9_circulo")
@@ -67,6 +88,7 @@ damage = 5.0
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_spin")
 stun = SubResource("Resource_stun_spin")
+movement = SubResource("Resource_1e5j2")
 repeat = 0
 repeat_with_meter = 2
 advances = false
@@ -82,17 +104,17 @@ speed_bonus = 50.0
 hitbox_open = 0.1
 hitbox_close = 0.9
 
+[sub_resource type="Resource" id="Resource_push_return"]
+script = ExtResource("6_push")
+angle_degrees = 15.0
+initial_speed = 15.0
+
 [sub_resource type="Resource" id="Resource_player_return"]
 script = ExtResource("5_mover")
 direction = 2
 distance = 5.0
 speed = 25.0
 stop_on = 13
-
-[sub_resource type="Resource" id="Resource_push_return"]
-script = ExtResource("6_push")
-angle_degrees = 15.0
-initial_speed = 15.0
 
 [sub_resource type="Resource" id="Resource_profile_return"]
 script = ExtResource("4_movement")
@@ -115,6 +137,7 @@ movement = SubResource("Resource_profile_return")
 repeat = 0
 repeat_with_meter = 1
 advances = false
+choreography = &"dash_impact"
 cut = "horizontal_izquierda_a_derecha"
 
 [resource]

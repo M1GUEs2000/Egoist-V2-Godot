@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://bq354vwxjj1fh"]
 
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="1_mover"]
 [ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="2_movement"]
@@ -45,9 +45,9 @@ clip = SubResource("Resource_clip_1")
 button = "Y"
 stun = SubResource("Resource_stun_1")
 movement = SubResource("Resource_mov_1")
-cut = "diagonal_derecha_abajo_a_izquierda_arriba"
 advances = false
 choreography = &"air_diagonal_l"
+cut = "diagonal_derecha_abajo_a_izquierda_arriba"
 
 [sub_resource type="Resource" id="Resource_clip_2"]
 script = ExtResource("3_clip")
@@ -80,6 +80,25 @@ airborne = 0.5
 meter_gain_on_hit = 0.05
 damage = 5.0
 
+[sub_resource type="Resource" id="Resource_wx_a"]
+script = ExtResource("4_step")
+clip = SubResource("Resource_clip_2")
+auto_advance = true
+button = "X"
+stun = SubResource("Resource_stun_2")
+movement = SubResource("Resource_mov_2")
+advances = false
+cut = "diagonal_derecha_arriba_a_izquierda_abajo"
+
+[sub_resource type="Resource" id="Resource_wx_b"]
+script = ExtResource("4_step")
+clip = SubResource("Resource_clip_2")
+button = "X"
+stun = SubResource("Resource_stun_2")
+movement = SubResource("Resource_mov_2")
+advances = false
+cut = "diagonal_izquierda_arriba_a_derecha_abajo"
+
 [sub_resource type="Resource" id="Resource_clip_3"]
 script = ExtResource("3_clip")
 clip = &"Sword_Regular_C"
@@ -89,10 +108,10 @@ speed_bonus = 100.0
 hitbox_open = 0.1
 hitbox_close = 0.9
 
-[sub_resource type="Resource" id="Resource_push_3"]
+[sub_resource type="Resource" id="Resource_push_spike"]
 script = ExtResource("6_push")
-angle_degrees = -25.0
-initial_speed = 20.0
+angle_degrees = -90.0
+initial_speed = 15.0
 floor_bounce_times = 1
 
 [sub_resource type="Resource" id="Resource_mover_e3"]
@@ -115,11 +134,11 @@ stop_on = 15
 float_duration = 0.3
 float_fall_scale = 0.5
 
-[sub_resource type="Resource" id="Resource_mov_3"]
+[sub_resource type="Resource" id="Resource_mov_spike"]
 script = ExtResource("2_movement")
 player_travel = SubResource("Resource_mover_p3")
 enemy_travel = SubResource("Resource_mover_e3")
-enemy_push = SubResource("Resource_push_3")
+enemy_push = SubResource("Resource_push_spike")
 enemy_push_at = 0.5
 
 [sub_resource type="Resource" id="Resource_stun_3"]
@@ -130,61 +149,14 @@ airborne = 0.5
 meter_gain_on_hit = 0.07
 damage = 5.0
 
-[sub_resource type="Resource" id="Resource_slash_circulo"]
-script = ExtResource("8_slash")
-scene = ExtResource("9_circulo")
-
-[sub_resource type="Resource" id="Resource_step_3"]
-script = ExtResource("4_step")
-clip = SubResource("Resource_clip_3")
-button = "Y"
-stun = SubResource("Resource_stun_3")
-movement = SubResource("Resource_mov_3")
-slash = SubResource("Resource_slash_circulo")
-cut = "horizontal_derecha_a_izquierda"
-advances = false
-choreography = &"air_finisher"
-
-[sub_resource type="Resource" id="Resource_push_spike"]
-script = ExtResource("6_push")
-angle_degrees = -90.0
-initial_speed = 15.0
-floor_bounce_times = 1
-
-[sub_resource type="Resource" id="Resource_mov_spike"]
-script = ExtResource("2_movement")
-player_travel = SubResource("Resource_mover_p3")
-enemy_travel = SubResource("Resource_mover_e3")
-enemy_push = SubResource("Resource_push_spike")
-enemy_push_at = 0.5
-
-[sub_resource type="Resource" id="Resource_wx_a"]
-script = ExtResource("4_step")
-clip = SubResource("Resource_clip_2")
-button = "X"
-stun = SubResource("Resource_stun_2")
-movement = SubResource("Resource_mov_2")
-cut = "diagonal_derecha_arriba_a_izquierda_abajo"
-advances = false
-auto_advance = true
-
-[sub_resource type="Resource" id="Resource_wx_b"]
-script = ExtResource("4_step")
-clip = SubResource("Resource_clip_2")
-button = "X"
-stun = SubResource("Resource_stun_2")
-movement = SubResource("Resource_mov_2")
-cut = "diagonal_izquierda_arriba_a_derecha_abajo"
-advances = false
-
 [sub_resource type="Resource" id="Resource_wy_spike"]
 script = ExtResource("4_step")
 clip = SubResource("Resource_clip_3")
 button = "Y"
 stun = SubResource("Resource_stun_3")
 movement = SubResource("Resource_mov_spike")
-cut = "vertical_arriba_a_abajo"
 advances = false
+cut = "vertical_arriba_a_abajo"
 
 [sub_resource type="Resource" id="Resource_push_45"]
 script = ExtResource("6_push")
@@ -205,8 +177,8 @@ clip = SubResource("Resource_clip_3")
 button = "Y"
 stun = SubResource("Resource_stun_3")
 movement = SubResource("Resource_mov_45")
-cut = "horizontal_izquierda_a_derecha"
 advances = false
+cut = "horizontal_izquierda_a_derecha"
 
 [sub_resource type="Resource" id="Resource_step_2"]
 script = ExtResource("4_step")
@@ -214,11 +186,39 @@ clip = SubResource("Resource_clip_2")
 button = "Y"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
-cut = "horizontal_izquierda_a_derecha"
 choreography = &"air_diagonal_r"
+cut = "horizontal_izquierda_a_derecha"
 wait_threshold = 0.2
 wait_steps = Array[ExtResource("4_step")]([SubResource("Resource_wx_a"), SubResource("Resource_wx_b"), SubResource("Resource_wy_spike")])
 wait_y_steps = Array[ExtResource("4_step")]([SubResource("Resource_wy_45")])
+
+[sub_resource type="Resource" id="Resource_push_3"]
+script = ExtResource("6_push")
+angle_degrees = -25.0
+initial_speed = 20.0
+floor_bounce_times = 1
+
+[sub_resource type="Resource" id="Resource_mov_3"]
+script = ExtResource("2_movement")
+player_travel = SubResource("Resource_mover_p3")
+enemy_travel = SubResource("Resource_mover_e3")
+enemy_push = SubResource("Resource_push_3")
+enemy_push_at = 0.5
+
+[sub_resource type="Resource" id="Resource_slash_circulo"]
+script = ExtResource("8_slash")
+scene = ExtResource("9_circulo")
+
+[sub_resource type="Resource" id="Resource_step_3"]
+script = ExtResource("4_step")
+clip = SubResource("Resource_clip_3")
+button = "Y"
+stun = SubResource("Resource_stun_3")
+movement = SubResource("Resource_mov_3")
+advances = false
+choreography = &"air_finisher"
+slash = SubResource("Resource_slash_circulo")
+cut = "horizontal_derecha_a_izquierda"
 
 [resource]
 script = ExtResource("5_sequence")
@@ -226,4 +226,3 @@ steps = Array[ExtResource("4_step")]([SubResource("Resource_step_1"), SubResourc
 step_time = 0.25
 chain_window = 0.45
 recovery = 0.3
-
