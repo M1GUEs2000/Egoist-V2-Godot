@@ -227,7 +227,7 @@ suelo (`Sword._run_dash_plunge`). RT cobra lo mismo que en los taps "Actual".
 
 | Gesto | Sin RT | Con RT |
 |---|---|---|
-| Atrás, suelo | Un corte horizontal (der → izq) al arrancar y retrocede 5 m. | Lo mismo y vuelve 5 m hacia adelante con un horizontal izq → der que empuja a **15°**; frena al pegar. |
+| Atrás, suelo | Un corte horizontal (der → izq) al arrancar y retrocede 5 m. | Lo mismo, 2 vueltas verticales en el lugar y después el lunge: vuelve 5 m hacia adelante con un horizontal izq → der que empuja a **15°**; frena al pegar. |
 | Adelante, suelo | Dash de hasta 8 m que frena al impactar y te deja frente al enemigo. No atraviesa: no te volvés intangible. | Si impactó, 5 swings rectos más (`vfx_slash_recto`). |
 | Atrás, aire | Plunge: hachazo vertical y, al cerrarse, bajan los dos juntos (el enemigo se alinea a tu altura). Sin enemigo, caés solo igual. | El mismo plunge; al tocar suelo, el launcher del tap atrás Y (push a **90°**) lo vuelve a subir. Vos te quedás en el piso. |
 | Adelante, aire | Dash recto de 7 m sin tracking; al impactar, los dos quedan quietos 0.3 s (Floater). | Dash de 10 m (`rt_travel_distance_bonus` 43 %) y, si impactó, 5 swings rectos más, flotando los dos. |

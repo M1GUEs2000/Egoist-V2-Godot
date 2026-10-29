@@ -7,6 +7,8 @@
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_mover"]
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="6_push"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="7_stun"]
+[ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="8_slash"]
+[ext_resource type="PackedScene" path="res://visual/vfx_slash_circulo.tscn" id="9_circulo"]
 
 [sub_resource type="Resource" id="Resource_clip_retreat"]
 script = ExtResource("1_clip")
@@ -40,6 +42,36 @@ stun = SubResource("Resource_stun_retreat")
 movement = SubResource("Resource_profile_retreat")
 advances = false
 cut = "horizontal_derecha_a_izquierda"
+
+[sub_resource type="Resource" id="Resource_clip_spin"]
+script = ExtResource("1_clip")
+clip = &"Sword_Regular_C"
+start_time = 0.5
+end_time = 0.9
+speed_bonus = 50.0
+hitbox_open = 0.1
+hitbox_close = 0.9
+
+[sub_resource type="Resource" id="Resource_slash_circulo"]
+script = ExtResource("8_slash")
+scene = ExtResource("9_circulo")
+
+[sub_resource type="Resource" id="Resource_stun_spin"]
+script = ExtResource("7_stun")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_step_spin"]
+script = ExtResource("2_step")
+clip = SubResource("Resource_clip_spin")
+stun = SubResource("Resource_stun_spin")
+repeat = 0
+repeat_with_meter = 2
+advances = false
+slash = SubResource("Resource_slash_circulo")
+cut = "vertical_arriba_a_abajo"
 
 [sub_resource type="Resource" id="Resource_clip_return"]
 script = ExtResource("1_clip")
@@ -87,6 +119,6 @@ cut = "horizontal_izquierda_a_derecha"
 
 [resource]
 script = ExtResource("3_sequence")
-steps = Array[ExtResource("2_step")]([SubResource("Resource_step_retreat"), SubResource("Resource_step_return")])
+steps = Array[ExtResource("2_step")]([SubResource("Resource_step_retreat"), SubResource("Resource_step_spin"), SubResource("Resource_step_return")])
 auto_chain = true
 recovery = 0.0
