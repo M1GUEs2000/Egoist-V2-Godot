@@ -29,12 +29,14 @@ func start_float(duration: float, new_fall_scale: float) -> void:
 	_float_until = maxf(_float_until, World.now_for(_body) + duration)
 	_fall_scale = clampf(new_fall_scale, 0.0, 1.0)
 
-## Suma `bonus` a la escala de caida del float en curso (tope 1 = gravedad normal). Sin float
-## activo no hace nada. Es el whiff aereo: el golpe que no conecta cae mas (WeaponBase).
-func add_fall_scale(bonus: float) -> void:
+## Whiff aereo (WeaponBase): el float en curso cae mas (`fall_bonus` sumado a la escala, tope 1 =
+## gravedad normal) y le queda menos (lo que faltaba por `time_scale`). Sin float activo no hace nada.
+func apply_whiff(fall_bonus: float, time_scale: float) -> void:
 	if not is_floating():
 		return
-	_fall_scale = clampf(_fall_scale + bonus, 0.0, 1.0)
+	_fall_scale = clampf(_fall_scale + fall_bonus, 0.0, 1.0)
+	var now := World.now_for(_body)
+	_float_until = now + (_float_until - now) * clampf(time_scale, 0.0, 1.0)
 
 ## Corta el float en el acto y devuelve el control a la gravedad normal.
 func cancel_float() -> void:

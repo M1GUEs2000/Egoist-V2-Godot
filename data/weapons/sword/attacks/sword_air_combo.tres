@@ -22,7 +22,7 @@ direction = 2
 distance = 0.5
 stop_on = 0
 mode = 1
-float_duration = 0.1
+float_duration = 0.3
 float_fall_scale = 0.7
 metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 
@@ -62,7 +62,7 @@ metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 [sub_resource type="Resource" id="Resource_0i6xe"]
 script = ExtResource("1_mover")
 only_floater = true
-float_duration = 0.1
+float_duration = 0.3
 float_fall_scale = 0.7
 metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 
@@ -101,7 +101,7 @@ script = ExtResource("1_mover")
 distance = 1.0
 speed = 10.0
 stop_on = 15
-float_duration = 0.1
+float_duration = 0.3
 float_fall_scale = 0.4
 
 [sub_resource type="Resource" id="Resource_26tnk"]
@@ -155,7 +155,7 @@ distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
-float_duration = 0.1
+float_duration = 0.3
 float_fall_scale = 0.7
 
 [sub_resource type="Resource" id="Resource_snur5"]
@@ -215,7 +215,7 @@ distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
-float_duration = 0.1
+float_duration = 0.3
 float_fall_scale = 0.5
 
 [sub_resource type="Resource" id="Resource_btcqk"]

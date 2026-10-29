@@ -40,6 +40,9 @@ class_name WeaponTuning extends Resource
 ## Whiff aereo: si la ventana de un golpe en el aire cierra SIN conectar, se le suma esto a la escala
 ## de caida del float que tenga el Player (el del paso: 0.1 pasa a 0.6). 0 = el whiff no cambia nada.
 @export_range(0.0, 1.0, 0.05) var air_whiff_fall_scale_bonus := 0.5
+## Whiff aereo: fraccion del float que le QUEDA al Player tras el golpe que no conecto (0.5 = la
+## mitad de lo que faltaba; 1 = el whiff no acorta el float; 0 = lo corta en el acto).
+@export_range(0.0, 1.0, 0.05) var air_whiff_float_time_scale := 0.5
 
 @export_group("Push")
 ## Arco del empujón (velocidad + altura + cierre), inyectable por arma. Lo usa cualquier

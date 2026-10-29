@@ -296,6 +296,7 @@ debug_show_hitboxes = false
 heavy_slash_tint = Color(1, 0.3, 0.3, 1)
 heavy_slash_opacity = 0.18
 air_whiff_fall_scale_bonus = 0.5
+air_whiff_float_time_scale = 0.5
 ground_combo = ExtResource("7_mx82r")
 air_combo = ExtResource("3_y3e10")
 air_hit_enemy_floater = SubResource("Resource_air_hit_enemy_floater")

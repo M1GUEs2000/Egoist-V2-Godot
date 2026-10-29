@@ -31,6 +31,7 @@ distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
+float_duration = 0.3
 
 [sub_resource type="Resource" id="Resource_14ga2"]
 script = ExtResource("4_movement")
@@ -73,6 +74,7 @@ distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
+float_duration = 0.3
 
 [sub_resource type="Resource" id="Resource_x0upv"]
 script = ExtResource("4_movement")
@@ -109,6 +111,7 @@ distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
+float_duration = 0.3
 
 [sub_resource type="Resource" id="Resource_y5gun"]
 script = ExtResource("4_movement")
@@ -214,6 +217,7 @@ distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
+float_duration = 0.3
 
 [sub_resource type="Resource" id="Resource_dq0c0"]
 script = ExtResource("4_movement")
@@ -258,6 +262,7 @@ distance = 5.0
 speed = 20.0
 acceleration = 10.0
 stop_on = 15
+float_duration = 0.3
 
 [sub_resource type="Resource" id="Resource_lyw08"]
 script = ExtResource("4_movement")

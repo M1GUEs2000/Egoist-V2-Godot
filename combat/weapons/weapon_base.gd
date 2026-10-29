@@ -315,13 +315,14 @@ func _on_damage_window_closed() -> void:
 		_apply_air_whiff_fall()
 	_window_connected = true
 
-## El golpe aereo que no conecto cae mas: suma `air_whiff_fall_scale_bonus` al float en curso.
+## El golpe aereo que no conecto cae mas y flota menos: `air_whiff_fall_scale_bonus` y
+## `air_whiff_float_time_scale` sobre el float en curso.
 func _apply_air_whiff_fall() -> void:
-	if _player == null or tuning == null or tuning.air_whiff_fall_scale_bonus <= 0.0:
+	if _player == null or tuning == null:
 		return
 	if not _player.is_airborne() or _player.floater == null:
 		return
-	_player.floater.add_fall_scale(tuning.air_whiff_fall_scale_bonus)
+	_player.floater.apply_whiff(tuning.air_whiff_fall_scale_bonus, tuning.air_whiff_float_time_scale)
 
 ## Un paso con carta propia (`slash` o `cut`) la deja anotada para su swing; el resto sale de la
 ## tabla del arma.
