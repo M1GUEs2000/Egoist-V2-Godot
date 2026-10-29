@@ -212,7 +212,8 @@ sale otro ataque.
   **perpendicular al recorrido**, hacia su lado (`whirl_push`: 15°, v18).
 - **Suelo con sweet spot**: dura 1 s mas (`whirl_sweet_extra_duration`), el radio crece
   (`whirl_sweet_radius_scale` 1.3) y la direccion la manejas con el stick. Los enemigos que toca se
-  quedan **pegados** al torbellino, reciben un golpe cada `whirl_sweet_tick` (0.2 s, 25 % del daño) y
+  quedan **pegados a los costados** del torbellino (a la izquierda o la derecha de la marcha, segun el
+  lado por el que los agarro, a `whirl_sweet_side_distance`; giran con el), reciben un golpe cada `whirl_sweet_tick` (0.2 s, 25 % del daño) y
   al terminar salen con el mismo push.
 - **Aire sin sweet spot**: el mismo torbellino en el aire, persiguiendo al objetivo (hard o soft).
 - **Aire con sweet spot**: como el de suelo con sweet spot, pero el stick mueve hacia donde mira la

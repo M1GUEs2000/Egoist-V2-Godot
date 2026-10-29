@@ -265,6 +265,9 @@ class_name SwordTuning extends WeaponTuning
 ## Radio en que el torbellino agarra enemigos.
 @export_range(0.5, 6.0, 0.1, "suffix:m") var whirl_radius := 2.0
 @export_range(1.0, 3.0, 0.05) var whirl_sweet_radius_scale := 1.3
+## Sweet spot: metros al costado del torbellino a los que viajan los enemigos pegados (a la
+## izquierda o a la derecha de la marcha, segun el lado por el que los agarro).
+@export_range(0.5, 6.0, 0.1, "suffix:m") var whirl_sweet_side_distance := 1.8
 ## Push perpendicular al recorrido, hacia el lado del enemigo. Sin sweet spot sale al tocarlo; con
 ## sweet spot, al terminar el torbellino.
 @export var whirl_push: PushSettings

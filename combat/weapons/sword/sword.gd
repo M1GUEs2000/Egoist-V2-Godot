@@ -1407,7 +1407,7 @@ func _run_whirlwind(step: AttackStep, sweet: bool) -> void:
 	_player.collision_mask &= ~World.LAYER_ENEMY
 	_whirlwind_active = true
 	var hit: Array[Hurtbox] = []
-	var stuck := {}  # Hurtbox -> offset al Player
+	var stuck := {}  # Hurtbox -> Vector2(lado: +1 izquierda / -1 derecha, altura relativa al Player)
 	var elapsed := 0.0
 	var next_card := 0.0
 	var next_tick := t.whirl_sweet_tick
@@ -1430,7 +1430,9 @@ func _run_whirlwind(step: AttackStep, sweet: bool) -> void:
 			if not _dash_extra_hit(hurtbox, damage, stun):
 				continue
 			if sweet:
-				stuck[hurtbox] = hurtbox.owner_node.global_position - _player.global_position
+				var offset: Vector3 = hurtbox.owner_node.global_position - _player.global_position
+				var side := 1.0 if _whirlwind_side(direction).dot(offset) >= 0.0 else -1.0
+				stuck[hurtbox] = Vector2(side, offset.y)
 			else:
 				_whirlwind_push(hurtbox, direction)
 		if sweet:
@@ -1442,7 +1444,10 @@ func _run_whirlwind(step: AttackStep, sweet: bool) -> void:
 					stuck.erase(hurtbox)
 					continue
 				var body := hurtbox.owner_node as Node3D
-				body.global_position = _player.global_position + stuck[hurtbox]
+				# Pegado al COSTADO del torbellino, del lado por el que lo agarro: gira con el recorrido.
+				var pin: Vector2 = stuck[hurtbox]
+				body.global_position = _player.global_position \
+						+ _whirlwind_side(direction) * pin.x * t.whirl_sweet_side_distance + Vector3.UP * pin.y
 				if body is CharacterBody3D:
 					(body as CharacterBody3D).velocity = Vector3.ZERO
 				if tick and not _dash_extra_hit(hurtbox, damage * t.whirl_sweet_tick_damage_scale, stun):
@@ -1500,14 +1505,18 @@ func _whirlwind_overlaps(radius: float) -> Array[Hurtbox]:
 			found.append(hurtbox)
 	return found
 
+## Horizontal perpendicular al recorrido (hacia la izquierda de la marcha).
+func _whirlwind_side(travel_direction: Vector3) -> Vector3:
+	var flat := Vector3(travel_direction.x, 0.0, travel_direction.z)
+	flat = flat.normalized() if flat.length_squared() > 0.0001 else _player.forward()
+	return Vector3.UP.cross(flat)
+
 ## Push perpendicular al recorrido, hacia el lado en que esta el enemigo.
 func _whirlwind_push(hurtbox: Hurtbox, travel_direction: Vector3) -> void:
 	var enemy := hurtbox.owner_node as EnemyBase
 	if enemy == null:
 		return
-	var flat := Vector3(travel_direction.x, 0.0, travel_direction.z)
-	flat = flat.normalized() if flat.length_squared() > 0.0001 else _player.forward()
-	var side := Vector3.UP.cross(flat)
+	var side := _whirlwind_side(travel_direction)
 	var to_enemy := enemy.global_position - _player.global_position
 	if side.dot(to_enemy) < 0.0:
 		side = -side

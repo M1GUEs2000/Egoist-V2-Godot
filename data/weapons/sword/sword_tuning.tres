@@ -366,6 +366,7 @@ whirl_sweet_extra_duration = 1.0
 whirl_speed = 8.0
 whirl_radius = 2.0
 whirl_sweet_radius_scale = 1.3
+whirl_sweet_side_distance = 1.8
 whirl_push = SubResource("Resource_whirl_push")
 whirl_sweet_tick = 0.2
 whirl_sweet_tick_damage_scale = 0.25
