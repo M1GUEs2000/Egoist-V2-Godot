@@ -47,7 +47,7 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 
 ## Combos
 
-Estado al 2026-10-28 (E2, pendiente de que Tutupa los apruebe jugando). Viven en
+Estado al 2026-10-28 (aprobados por Tutupa jugando). Viven en
 `data/weapons/sword/attacks/`: `sword_ground_combo` (X tierra), `sword_heavy_ground_combo` (Y tierra),
 `sword_air_combo` (X aire) y `sword_heavy_air_combo` (Y aire). El primer boton elige el combo; despues
 cada golpe pide su boton (`AttackStep.button`) y el equivocado corta la cadena con recovery. "Espera" =
