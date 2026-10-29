@@ -29,6 +29,7 @@
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="52_e5q8i"]
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="53_38w0l"]
+[ext_resource type="PackedScene" path="res://enemies/dummy/training_dummy.tscn" id="54_dummy"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="57_57f8h"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
 [ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="campo_medium"]
@@ -350,3 +351,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.20448, 2.5974693, -41.986
 
 [node name="CapsulaFuerte" parent="." unique_id=1221270295 instance=ExtResource("53_38w0l")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.733383, 2.5974693, -41.986374)
+
+[node name="TrainingDummy" parent="." instance=ExtResource("54_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 28.3, -0.85)

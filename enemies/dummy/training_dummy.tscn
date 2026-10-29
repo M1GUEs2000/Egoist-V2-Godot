@@ -1,0 +1,16 @@
+[gd_scene format=4]
+
+[ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://enemies/dummy/training_dummy.gd" id="2_dummy"]
+
+[node name="TrainingDummy" instance=ExtResource("1_base")]
+script = ExtResource("2_dummy")
+hostility = 0
+passive_remembers_attackers = false
+armored = false
+punish_recovery = false
+armor_counter_enabled = false
+evade_reactive = false
+
+[node name="MeleeAttack" parent="."]
+visible = false
