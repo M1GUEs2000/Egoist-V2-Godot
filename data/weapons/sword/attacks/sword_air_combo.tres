@@ -40,17 +40,6 @@ meter_gain_on_hit = 0.05
 damage = 5.0
 metadata/_custom_type_script = "uid://w0b3i18w442a"
 
-[sub_resource type="Resource" id="Resource_step_1"]
-script = ExtResource("4_step")
-clip = SubResource("Resource_clip_a")
-button = "X"
-stun = SubResource("Resource_0v3tu")
-movement = SubResource("Resource_sg1sa")
-advances = false
-choreography = &"air_diagonal_l"
-wait_threshold = 0.17
-cut = "vertical_arriba_a_abajo"
-
 [sub_resource type="Resource" id="Resource_clip_b"]
 script = ExtResource("3_clip")
 clip = &"Sword_Regular_B"
@@ -295,6 +284,50 @@ advances = false
 choreography = &"air_finisher"
 cut = "horizontal_derecha_a_izquierda"
 metadata/_custom_type_script = "uid://b1755lpansqbo"
+
+[sub_resource type="Resource" id="Resource_push_xyy"]
+script = ExtResource("6_push")
+angle_degrees = 65.0
+initial_speed = 18.0
+acceleration = -25.0
+
+[sub_resource type="Resource" id="Resource_mov_xyy"]
+script = ExtResource("2_movement")
+player_travel = SubResource("Resource_0i6xe")
+enemy_travel = SubResource("Resource_yqqr3")
+enemy_travel_aligns_y = true
+enemy_push = SubResource("Resource_push_xyy")
+enemy_push_at = 0.4
+
+[sub_resource type="Resource" id="Resource_xyy_2"]
+script = ExtResource("4_step")
+clip = SubResource("Resource_clip_b")
+button = "Y"
+stun = SubResource("Resource_1fdig")
+movement = SubResource("Resource_py82g")
+advances = false
+cut = "diagonal_derecha_arriba_a_izquierda_abajo"
+
+[sub_resource type="Resource" id="Resource_xyy_3"]
+script = ExtResource("4_step")
+clip = SubResource("Resource_iurid")
+button = "Y"
+stun = SubResource("Resource_66xpb")
+movement = SubResource("Resource_mov_xyy")
+advances = false
+cut = "vertical_abajo_a_arriba"
+
+[sub_resource type="Resource" id="Resource_step_1"]
+script = ExtResource("4_step")
+clip = SubResource("Resource_clip_a")
+button = "X"
+stun = SubResource("Resource_0v3tu")
+movement = SubResource("Resource_sg1sa")
+advances = false
+choreography = &"air_diagonal_l"
+wait_threshold = 0.17
+cut = "vertical_arriba_a_abajo"
+y_steps = Array[ExtResource("4_step")]([SubResource("Resource_xyy_2"), SubResource("Resource_xyy_3")])
 
 [resource]
 script = ExtResource("5_sequence")
