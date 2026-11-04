@@ -56,8 +56,10 @@ documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel
 | Poise (`poise_max`) | 3 | 6 | 9 |
 | Armadura (`armored`) | no | moneda al nacer: 50 % (`armor_spawn_chance` 0.5) | si, siempre |
 | Dano por golpe (`MeleeAttack.attack_damage`) | 5 | 8 | 13 |
-| Dano del proyectil (`projectile_damage`) | 5 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) |
-| Esquive (`evade_chance`) | 60 % | 30 % | 10 % |
+| Dano del proyectil (`projectile_damage`) | 5 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
+| Esquive (`evade_chance`) | 50 % | 33 % | 15 % (Tutupa, 2026-11-04) |
+| I-frames del esquive (`evade_iframe_fraction`, desde que arranca) | 75 % | 40 % | 25 % (Tutupa, 2026-11-04) |
+| Golpes que aguanta sin stun estando loco (`madness_stun_hits`, ver [[Ecosistema Vivo]] > "Locura en combate") | 1 | 2 | 3 (Tutupa, 2026-11-04) |
 | Tiro desde el aire (`rise_chance`) | 50 % | no sube | no sube: el agarre sale solo desde el piso (`GrabAttack`); sube unicamente para el slam |
 
 - **El dano por golpe es la base**: los especiales lo multiplican con su `damage_scale` (uppercut
@@ -128,6 +130,12 @@ dash lejos de la esfera (4..12 m, 11 m en 0.12 s, frena a 1 m). Su secuencia,
 3. Un golpe aereo. 4. Remate (`requires_previous_hit`): `enemy_push` a **-60°**, hacia adelante y abajo (30 m/s), que clava al Player contra el piso.
 
 Si el dash falla, el paso 2 no sale y la capsula no sube: cada paso exige que el anterior conecte.
+
+**Hoja de los remates** (*2026-11-04*, Tutupa: "el hitbox de elevarle es grande y arriba el de los golpes no
+conecta, deben ser el mismo"): el dash barre metros con la hoja y no falla; arriba la hoja queda quieta
+y el elevado quedaba a ~2 m. `MeleeAttack.follow_up_blade_scale` (2.0 en la veloz) agranda el radio de
+la `BladeHitbox` en los pasos con `requires_previous_hit`. Va en el nodo y no en `AttackStep` porque
+ese script es `@tool` (ver la nota de exports nuevos).
 
 > [!important] Por que cada subida va donde va
 > - La del **Player** cuelga del golpe del dash (`ON_HIT`) y no de un golpe posterior: `WINDOW_END`

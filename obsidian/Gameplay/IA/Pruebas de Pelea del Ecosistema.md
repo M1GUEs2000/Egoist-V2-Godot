@@ -76,22 +76,157 @@ siempre. Los heavy/uppercut/pusher además se eligen desde más lejos de lo que 
 - **Azar idéntico entre individuos**: en las zonas A y C dos duelos iguales hicieron exactamente los mismos
   eventos en el mismo instante. La IA no varía entre enemigos con la misma escena y el mismo setup.
 
+## Segunda tanda (tras los cambios del 2026-11-04)
+
+Cambios pedidos por Tutupa: el loco **debe** ganar el 1v1 (los cuerdos ganan por número, los locos por
+fuerza); hoja más grande en los remates del launcher (`follow_up_blade_scale` 2.0); esquive veloz 50 % /
+intermedia 33 % / fuerte 15 % con i-frames desde el arranque en el 75 / 40 / 25 % del esquive; espaciado
+en su propio estado `SPACING`; proyectiles contra enemigos con el daño de su cápsula (5 / 8 / 13).
+18 combates: iguales N1 (con el loco de cada lado), mezclados N1 y N3 (`user://eco_probe_6.json`).
+
+- **Gana el loco 17 de 17** que terminaron; 1 timeout (intermedia vs intermedia, el cuerdo a 4 de vida).
+  Peleas más cortas: veloz vs veloz 20 s (antes 32-59), N3 10-53 s.
+- **Remates del launcher arreglados**: en N1 conectan 29 golpes en el aire y falla 1 ventana (antes 3 de 8
+  combos completos). En total 52/53 ventanas.
+
+| Ataque | Sale | Conecta (ventanas) |
+|---|---|---|
+| Veloz combo | 51 | 67 % (antes 25-40 % en N1) |
+| Veloz dash launcher | 20 | 98 % |
+| Veloz deep dash | 16 | 82 % |
+| Veloz tiro (`RiseShotAttack`) | 41 | 22/38 proyectiles |
+| Intermedia heavy | **71** (lo que más saca) | 36 % |
+| Intermedia combo | 19 | 54 % |
+| Intermedia proyectil | 71 | 36/68 |
+| Fuerte agarre (`GrabAttack`) | 35 | 19/32 proyectiles |
+| Fuerte uppercut | 28 | **32 %** |
+| Fuerte pusher | 20 | 40 % |
+| Fuerte slam | 17 | 13 golpes de 15, stunean 11 |
+| Fuerte combo | 15 | 49 % |
+
+- **Esquives reales**: 17 en 18 peleas (veloz 7, intermedia 7, fuerte 3). Golpes de hoja perdidos por
+  i-frames: 2. Con la locura bajando la chance (×0.2 al loco) casi solo esquiva el cuerdo.
+- **Proyectiles**: ahora pesan — intermedia 258 de daño real, fuerte 193, veloz 84.
+- **Sigue**: `SPACING` entra 145-264 veces por tipo (alterna con otros estados); el heavy de la intermedia
+  es lo que más sale y conecta solo 36 %; uppercut y pusher siguen cortos (~5.4 m).
+
+## Tercera tanda: un loco contra el grupo (*2026-11-04*)
+
+Pedido de Tutupa: probar que "los cuerdos tienen la ventaja en números y los locos en fuerza". 12 tandas en
+N1, cada una con 2v1, 3v1 y 4v1 a la vez (zonas A, B, C). El loco va solo; los cuerdos son: de su tipo,
+fuertes, intermedias y variados al azar. `user://eco_probe_7_rondas1-5.json`, `eco_probe_8_rondas6-9.json`,
+`eco_probe_9.json`.
+
+| Loco | 2v1 gana el loco | 3v1 | 4v1 |
+|---|---|---|---|
+| veloz | 3/4 (pierde solo contra 2 fuertes) | 0/4 | 0/4 |
+| intermedia | 0/4 | 0/4 | 0/4 |
+| fuerte | 3/4 (pierde contra 2 fuertes) | 0/4 | 1/4 (mató a 4 intermedias) |
+
+- **La regla se cumple desde 3v1**: el loco muere casi siempre (1 de 24). En 2v1 la veloz y la fuerte locas
+  suelen ganar; la intermedia loca no gana nunca, ni 2v1.
+- **La intermedia es la más floja** de las tres: pierde todos sus duelos de grupo y en 1v1 fue la de los timeouts.
+- Las peleas de grupo duran 18-150 s; el 4v1 termina antes (18-52 s salvo la fuerte loca).
+
+## Cuarta tanda: 540 peleas y la formula (*2026-11-04*)
+
+Pedido de Tutupa: datos suficientes para sacar una probabilidad y "dejarlo a la chance": si el jugador no
+ve la pelea, la resuelve una formula. Antes de correr cambio la armadura de locura: golpes sin stun por
+capsula (veloz 1, intermedia 2, fuerte 3), recarga 4 s, el loco pierde el 50 % del esquive (antes 80 %)
+— ver [[Ecosistema Vivo]] > "Locura en combate".
+
+Se agregaron 6 zonas a la arena (D-I, 9 en total): 9 peleas a la vez, 60 rondas, ~2 h 15 min.
+Cuerdos de tipo al azar. `user://eco_probe_formula.json` (campo `data`: una fila por pelea con
+tipos, nivel, ganador, duracion y vida que le queda a cada uno).
+
+| Loco | 1v1 | 2v1 | 3v1 | 4v1 |
+|---|---|---|---|---|
+| N1 veloz | 30/30 | 8/30 (27 %) | 0/30 | 0/30 |
+| N1 intermedia | 24/27 (89 %) | 3/28 (11 %) | 1/30 | 0/30 |
+| N1 fuerte | 30/30 | 24/30 (80 %) | 4/30 (13 %) | 0/30 |
+| N2 veloz / intermedia / fuerte | 15/15 cada una | 6/15 · 10/15 · 15/15 | — | — |
+| N3 veloz / intermedia / fuerte | 15/15 cada una | 6/15 · 4/15 · 14/15 | — | — |
+
+5 timeouts (de 150 s) en 540. Con 30 por casilla el margen es ±15-18 puntos; con 15, ±25 (las N2/N3
+de la intermedia 67 % y 27 % son el mismo numero con ruido).
+
+- **El 1v1 lo gana el loco siempre** (salvo 3 intermedias N1). **Desde 3v1 pierde siempre**. El 2v1 depende del
+  tipo: la fuerte loca lo gana (80-100 %), la veloz 27-40 %, la intermedia 11-27 %.
+- **El azar ya era independiente**: todos usan el `randf()` global (Godot cambia la semilla en cada
+  arranque) y la personalidad sale al azar por ficha. Las dos peleas identicas de la primera tanda fueron
+  decisiones deterministas, no azar compartido: con el mismo setup la casilla N1 fuerte 2v1 dio 24 a 6.
+- Duracion media: 1v1 34-65 s; 2v1 48-65 s; 4v1 31-52 s (mas cuerdos, mas corta).
+
+| Ataque | Sale | Conecta (ventanas) |
+|---|---|---|
+| Veloz combo | 2078 | 60 % |
+| Veloz dash launcher | 1043 | 89 % |
+| Veloz deep dash | 1118 | 74 % |
+| Intermedia combo | 1091 | 67 % |
+| Intermedia heavy | 2547 (lo que mas saca) | **37 %** |
+| Fuerte combo | 739 | 59 % |
+| Fuerte uppercut | 1132 | 44 % |
+| Fuerte pusher | 881 | 46 % |
+| Proyectiles (veloz / intermedia / fuerte) | 1859 / 2430 / 1773 | 57 / 53 / 47 % |
+
+### La formula
+
+*Modelo de Claude ajustado a los datos (sin confirmar por Tutupa).* Es la ley cuadratica de Lanchester:
+un bando pesa su vida total por su fuerza total, asi que los numeros cuentan al cuadrado.
+
+```
+poder de un bando = (suma de vida) × (suma de fuerza)
+  vida:   la de su capsula por nivel (75 / 100 / 130 × 1.2^(nivel-1))
+  fuerza: veloz 1.00 · intermedia 0.41 · fuerte 0.85
+  loco:   su poder × locura (veloz 2.77 · intermedia 5.04 · fuerte 3.96) × 1.16^(nivel-1)
+P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.4
+```
+
+- Acierta el ganador en **487 de 535** peleas (91 %); el error medio por casilla es de 4 puntos.
+- Ejemplo: veloz loca N1 (75 × 1 × 2.77 = 208) contra 1 veloz cuerda (75 × 1 = 75) → 99 %; contra 2
+  veloces (150 × 2 = 300) → 16 %; contra 2 fuertes (260 × 1.7 = 442) → 4 %.
+- La **fuerza** sale de los datos, no de un DPS calculado. La intermedia (0.41) es la mas floja: su heavy es
+  lo que mas tira y conecta solo 37 %.
+- El **multiplicador de locura** junta todo lo que da la locura (mitad de daño, golpes sin stun, menos
+  esquive). La intermedia lo tiene mas alto (5.04) porque compensa su fuerza baja en el 1v1.
+- Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data.json` (maxima verosimilitud; las 540 filas
+  quedan en el repo). Un modelo con una sola locura para las tres
+  ajusta peor (AIC 232 contra 220).
+- **Falta**: llevarla al codigo (una funcion en `EcologyTuning` con estos numeros como knobs) y que
+  `EcosystemPopulation` la use para las peleas lejos del jugador. Solo cubre loco contra cuerdos del mismo
+  nivel; los locos de nivel 4-5 y las peleas con sinergia no se midieron.
+
 ## Bugs encontrados
 
 - **Arreglado** (*2026-11-04*): `Projectile._on_area_entered` casteaba `_shooter` ya liberado (el tirador
   murió con el tiro en vuelo, o la arena lo reinició) → el juego se frenaba en el debugger. Guarda
   `is_instance_valid(_shooter)` al entrar a `_on_body_entered` / `_on_area_entered`.
-- **Abierto**: `enemy_base.gd:1940` (`_die`) cambia `monitorable` dentro de una señal de física: error en el
-  log en cada muerte ("usar set_deferred").
+- **Arreglado** (*2026-11-04*): `RangedAttack._drop_freed_target` chequeaba `_target != null and not
+  is_instance_valid(_target)`, pero un objeto liberado compara igual a null: nunca lo limpiaba y `launch`
+  frenaba el juego cuando el target moría en la carga. Ahora solo `is_instance_valid`.
+- **Arreglado** (*2026-11-04*): `SlamAttack._pass_through_target` casteaba el target liberado; y
+  `MeleeAttack._target_is_airborne` lo leía sin guarda.
+- **Arreglado** (*2026-11-04*): `player_arm_grab.gd` (`_reach_interactable` y `_reach_enemy`) usaba el
+  mismo `!= null and not is_instance_valid`: liberado nunca se limpiaba. Ahora `typeof(x) == TYPE_OBJECT`
+  (sigue en TYPE_OBJECT liberado; TYPE_NIL solo si no hay nada). Comprobado en vivo: liberado `== null` da true.
+- **Arreglado** (*2026-11-04*): `EnemyBase._die` cambiaba `monitorable`/`monitoring` dentro de una señal
+  de fisica: ahora `set_deferred`.
+- **Arreglado** (*2026-11-04*): si el target del `SlamAttack` (o el enemigo clavado por `SwordStab`) se
+  liberaba durante el ataque, la excepcion de colision quedaba en el otro cuerpo con un RID muerto
+  (`enemy_base.gd:621` "Parameter body is null" al listar excepciones). Ahora se guarda el RID y se quita
+  con `PhysicsServer3D.body_remove_collision_exception`.
+- **Abierto (motor)**: `jolt_area_3d.cpp:151` "ref_count <= 0" una vez en 2 h de peleas; y
+  `LimboDebugger::unregister_bt_instance` en cada reinicio de escenario (es el debugger del editor, no el juego).
 
 ## Para mejorar (propuestas de Claude, sin confirmar)
 
-- Que el cuerdo tenga alguna respuesta a la locura (o que la locura dé menos), si no el loco gana siempre.
+- ~~Que el cuerdo tenga respuesta a la locura~~: descartado, Tutupa (*2026-11-04*): está bien que el loco
+  gane el 1v1; los cuerdos tienen la ventaja en números.
 - Cortar un combo cuando el target salió de rango, en vez de tirar los 3 golpes al aire.
 - Alinear la banda de selección del heavy / uppercut / pusher con su alcance real.
 - Decidir si los proyectiles entre enemigos deben hacer más que 1 y si alguno rompe locura.
 - Separar el espaciado del estado `EVADE` (o no reingresarlo cada tick).
-- Variar el azar por individuo.
+- ~~Variar el azar por individuo~~: no hacia falta, ya es independiente (ver cuarta tanda).
 
 ## Relacionado
 

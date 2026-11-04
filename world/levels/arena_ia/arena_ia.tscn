@@ -111,6 +111,54 @@ zone_id = &"C"
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneC"]
 shape = SubResource("Shape_zone_wide")
 
+[node name="ZoneD" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 3, -40)
+script = ExtResource("11_zone")
+zone_id = &"D"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneD"]
+shape = SubResource("Shape_zone_square")
+
+[node name="ZoneE" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 3, -40)
+script = ExtResource("11_zone")
+zone_id = &"E"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneE"]
+shape = SubResource("Shape_zone_square")
+
+[node name="ZoneF" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 3, 36)
+script = ExtResource("11_zone")
+zone_id = &"F"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneF"]
+shape = SubResource("Shape_zone_square")
+
+[node name="ZoneG" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 3, 36)
+script = ExtResource("11_zone")
+zone_id = &"G"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneG"]
+shape = SubResource("Shape_zone_square")
+
+[node name="ZoneH" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, -96)
+script = ExtResource("11_zone")
+zone_id = &"H"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneH"]
+shape = SubResource("Shape_zone_square")
+
+[node name="ZoneI" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 3, -96)
+script = ExtResource("11_zone")
+zone_id = &"I"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneI"]
+shape = SubResource("Shape_zone_square")
+
 [node name="EcosystemPopulation" type="Node" parent="."]
 script = ExtResource("12_population")
 tuning = ExtResource("13_ecology_tuning")

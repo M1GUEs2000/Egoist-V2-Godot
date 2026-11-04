@@ -27,11 +27,13 @@ func _stat(key: String, field: String, amount := 1.0) -> void:
 func _now() -> String:
 	return "%6.2f" % World.now()
 
-func _type_of(enemy: Node) -> String:
-	var path := enemy.scene_file_path.get_file().get_basename()
+func _type_of(enemy) -> String:
+	if enemy == null or not is_instance_valid(enemy):
+		return "?"
+	var path: String = enemy.scene_file_path.get_file().get_basename()
 	return path.replace("capsula_", "")
 
-func _name_of(enemy: Node) -> String:
+func _name_of(enemy) -> String:
 	if enemy == null or not is_instance_valid(enemy):
 		return "?"
 	if enemy is Player:
@@ -59,7 +61,8 @@ func _physics_process(_delta: float) -> void:
 
 func _track(enemy: GroundedEnemy) -> void:
 	var blade := enemy.find_child("BladeHitbox", true, false) as Hitbox
-	var entry := {enemy = enemy, blade = blade, monitoring = false, win_start = 0.0, win_seq = "", win_dist = 0.0}
+	var entry := {enemy = enemy, blade = blade, monitoring = false, win_start = 0.0, win_seq = "", win_dist = 0.0,
+			busy = {}, win_iframes = false}
 	_known[enemy.get_instance_id()] = entry
 	if enemy.hurtbox != null:
 		enemy.hurtbox.hit.connect(_on_hit.bind(enemy))
@@ -88,8 +91,14 @@ func _tick_blade(entry: Dictionary) -> void:
 	var blade: Hitbox = entry.blade
 	if blade == null or not is_instance_valid(blade):
 		return
+	_tick_uses(entry)
 	var on := blade.monitoring
+	if on:
+		var t = entry.get("win_target")
+		if is_instance_valid(t) and t.has_method("is_invulnerable") and t.is_invulnerable():
+			entry.win_iframes = true
 	if on and not entry.monitoring:
+		entry.win_iframes = false
 		entry.win_start = World.now()
 		entry.win_seq = _seq_name(enemy)
 		var target: Node3D = enemy.perception.target if enemy.perception != null and is_instance_valid(enemy.perception.target) else null
@@ -101,6 +110,9 @@ func _tick_blade(entry: Dictionary) -> void:
 		_stat(key, "ventanas")
 		if blade.has_landed():
 			_stat(key, "conectan")
+		elif entry.win_iframes:
+			_stat(key, "esquivadas_con_iframes")
+			events.append("%s ESQUIVA CON I-FRAMES %s [%s]" % [_now(), _name_of(entry.get("win_target")), entry.win_seq])
 		else:
 			var target = entry.get("win_target")
 			var now_dist := enemy.global_position.distance_to(target.global_position) if is_instance_valid(target) else -1.0
@@ -110,7 +122,27 @@ func _tick_blade(entry: Dictionary) -> void:
 					_state_name(target)])
 	entry.monitoring = on
 
-func _state_name(node: Node) -> String:
+## Cuantas veces SALE cada ataque: flanco de subida de `is_attacking` de cada ataque hijo. El melee se
+## nombra por su secuencia (un frame despues, cuando ya la eligio).
+func _tick_uses(entry: Dictionary) -> void:
+	var enemy: GroundedEnemy = entry.enemy
+	var busy: Dictionary = entry.busy
+	for attack in enemy.get(&"_attacks"):
+		if not is_instance_valid(attack):
+			continue
+		var on := bool(attack.get(&"is_attacking"))
+		var id: int = attack.get_instance_id()
+		var was := int(busy.get(id, 0))
+		if on and was == 0:
+			busy[id] = 1
+		elif on and was == 1:
+			busy[id] = 2
+			var attack_name: String = _seq_name(enemy) if attack is MeleeAttack else String(attack.name)
+			_stat("%s:%s" % [_type_of(enemy), attack_name], "sale")
+		elif not on:
+			busy[id] = 0
+
+func _state_name(node) -> String:
 	if node == null or not is_instance_valid(node):
 		return "-"
 	if node is GroundedEnemy:
@@ -195,7 +227,6 @@ func _finish_hit(rec: Dictionary) -> void:
 	var victim: GroundedEnemy = rec.victim
 	var alive := is_instance_valid(victim)
 	var stunned_after := alive and victim.is_stunned()
-	var absorbed_after: int = victim._madness_hits_absorbed if alive else int(rec.absorbed_before)
 	var armor := ""
 	if bool(rec.get("absorbed_now", false)):
 		armor = "ARMADURA LOCURA aguanta (le quedan %d)" % rec.hits_left
@@ -241,6 +272,9 @@ func _on_died(enemy: GroundedEnemy) -> void:
 
 func _on_decision(_old: int, new_state: int, reason: String, enemy: GroundedEnemy) -> void:
 	var s: String = GroundedEnemy.AIState.keys()[new_state]
+	if s == "SPACING":
+		_stat(_type_of(enemy), "entradas a SPACING")
+		return
 	if s in ["EVADE", "DEFEND", "FLEE"]:
 		var why := reason.split(";")[0].split("(")[0].strip_edges()
 		_stat(_type_of(enemy), "%s: %s" % [s.to_lower(), why])
@@ -252,20 +286,21 @@ func _on_decision(_old: int, new_state: int, reason: String, enemy: GroundedEnem
 var _queue: Array = []
 var _fight_index := 0
 var _fight_started := 0.0
-var _fight_label := ""
 var _fight_results: Array = []
 var _fight_over := true
 var out_path := ""
 var timeout := 150.0
+var max_saved_events := 5000
 
-## `rounds`: lista de rondas; cada ronda es una lista de hasta 3 combates {a, b, level, sanity_a,
-## sanity_b}, uno por zona (A, B, C), que corren a la vez. La ronda termina cuando en cada zona murio
+## `rounds`: lista de rondas; cada ronda es una lista de combates, uno por zona (hasta 9, A-I), que
+## corren a la vez: {a, b, level, sanity_a, sanity_b} (duelo) o {loco, cuerdos: [tipos], level} (grupo). La ronda termina cuando en cada zona murio
 ## alguien (o `timeout`).
 var _active: Array = []   # [{zone_id, label, over}]
 
 func run_queue(rounds: Array, path: String) -> void:
 	_queue = rounds.duplicate()
 	_fight_results.clear()
+	_fight_data.clear()
 	out_path = path
 	clear()
 	_next_fight()
@@ -274,7 +309,10 @@ func _next_fight() -> void:
 	if _queue.is_empty():
 		_write_report()
 		return
-	var round: Array = _queue.pop_front()
+	# Parcial tras cada tanda: si el juego se frena a mitad, lo ya corrido no se pierde.
+	if _fight_index > 0:
+		_write_report(out_path + ".parcial.json")
+	var batch: Array = _queue.pop_front()
 	_fight_index += 1
 	_arena.set(&"_scenario", 10)  # Scenario.ECO_FREE
 	_arena.call(&"_respawn")
@@ -282,10 +320,13 @@ func _next_fight() -> void:
 		_arena.call(&"_set_player_active", false)
 	_active.clear()
 	var zones: Node = _arena.get(&"_zones")
-	for i in mini(round.size(), zones.get_child_count()):
-		var f: Dictionary = round[i]
+	for i in mini(batch.size(), zones.get_child_count()):
+		var f: Dictionary = batch[i]
 		var zone: Area3D = zones.get_child(i)
 		var center: Vector3 = _arena.call(&"_zone_center", zone)
+		if f.has("cuerdos"):
+			_spawn_group(zone, center, f)
+			continue
 		var half := Vector3.RIGHT * float(f.get("distance", 6.0)) * 0.5
 		var level := int(f.get("level", 1))
 		_arena.call(&"_spawn_creature", zone, level, float(f.sanity_a), center - half, center + half, null, _seed_type(f.a))
@@ -297,6 +338,22 @@ func _next_fight() -> void:
 		events.append("===== %s =====" % label)
 	_fight_started = World.now()
 	_fight_over = false
+
+## Un loco solo en el centro contra `cuerdos` (lista de tipos) en circulo a `distance` m, todos mirandolo.
+func _spawn_group(zone: Area3D, center: Vector3, f: Dictionary) -> void:
+	var level := int(f.get("level", 1))
+	var radius := float(f.get("distance", 7.0))
+	_arena.call(&"_spawn_creature", zone, level, 0.0, center, center + Vector3.FORWARD, null, _seed_type(f.loco))
+	var cuerdos: Array = f.cuerdos
+	for i in cuerdos.size():
+		var angle := TAU * float(i) / float(cuerdos.size())
+		var at := center + Vector3(cos(angle), 0.0, sin(angle)) * radius
+		_arena.call(&"_spawn_creature", zone, level, 1.0, at, center, null, _seed_type(cuerdos[i]))
+	var zone_id: StringName = _arena.call(&"_zone_id", zone)
+	var label := "Ronda %d zona %s: LOCO %s vs %d cuerdos [%s] N%d" % [_fight_index, zone_id, f.loco,
+			cuerdos.size(), ", ".join(cuerdos), level]
+	_active.append({zone_id = zone_id, label = label, over = false, group = true, spec = f})
+	events.append("===== %s =====" % label)
 
 func _seed_type(type_name: String) -> Dictionary:
 	var select: OptionButton = _arena.get(&"_seed_type_select")
@@ -324,10 +381,18 @@ func _process(_delta: float) -> void:
 		if fight.over:
 			continue
 		var alive := 0
+		var locos := 0
+		var cuerdos := 0
 		for e in _zone_bodies(fight.zone_id):
 			if not e.is_dead():
 				alive += 1
-		if alive < 2:
+				if e.creature.madness() >= 0.99:
+					locos += 1
+				else:
+					cuerdos += 1
+		if fight.get("group", false) and (locos == 0 or cuerdos == 0):
+			_end_zone(fight, "%s a los %.1f s" % ["MUERE EL LOCO" if locos == 0 else "EL LOCO MATA A TODOS", elapsed])
+		elif not fight.get("group", false) and alive < 2:
 			_end_zone(fight, "muerte a los %.1f s" % elapsed)
 		elif elapsed > timeout:
 			_end_zone(fight, "TIMEOUT %.0f s sin muerte" % timeout)
@@ -341,15 +406,46 @@ func _end_zone(fight: Dictionary, why: String) -> void:
 	fight.over = true
 	var hp := []
 	for e in _zone_bodies(fight.zone_id):
+		if e.is_dead():
+			continue
 		hp.append("%s vida %.0f/%.0f" % [_name_of(e), e.health.current, e.health.max_health])
 	_fight_results.append("%s -> %s; quedan: %s" % [fight.label, why, ", ".join(hp)])
+	if fight.has("spec"):
+		_fight_data.append(_fight_record(fight, why))
 	events.append("===== fin zona %s: %s =====" % [fight.zone_id, why])
 
-func _write_report() -> void:
-	var file := FileAccess.open(out_path, FileAccess.WRITE)
+## Fila de datos de un combate de grupo para la formula: quien gano, cuanto tardo y como quedaron.
+var _fight_data: Array = []
+
+func _fight_record(fight: Dictionary, why: String) -> Dictionary:
+	var spec: Dictionary = fight.spec
+	var loco_hp := 0.0
+	var loco_max := 0.0
+	var survivors := []
+	for e in _zone_bodies(fight.zone_id):
+		if e.is_dead():
+			continue
+		if e.creature.madness() >= 0.99:
+			loco_hp = e.health.current
+			loco_max = e.health.max_health
+		else:
+			survivors.append({type = _type_of(e), hp = e.health.current, max = e.health.max_health})
+	var outcome := "timeout"
+	if why.begins_with("MUERE EL LOCO"):
+		outcome = "cuerdos"
+	elif why.begins_with("EL LOCO MATA"):
+		outcome = "loco"
+	return {loco = spec.loco, cuerdos = spec.cuerdos, level = int(spec.get("level", 1)), outcome = outcome,
+			time = snappedf(World.now() - _fight_started, 0.1), loco_hp = loco_hp, loco_max = loco_max,
+			survivors = survivors}
+
+func _write_report(path := "") -> void:
+	var file := FileAccess.open(path if path != "" else out_path, FileAccess.WRITE)
 	if file == null:
 		return
-	file.store_string(JSON.stringify({results = _fight_results, stats = stats, events = events}, "  "))
+	# Los eventos de una corrida larga pesan cientos de MB: solo los ultimos.
+	var tail := events.slice(maxi(0, events.size() - max_saved_events))
+	file.store_string(JSON.stringify({data = _fight_data, results = _fight_results, stats = stats, events = tail}, "  "))
 	file.close()
 
 func report(max_events := 400) -> Dictionary:

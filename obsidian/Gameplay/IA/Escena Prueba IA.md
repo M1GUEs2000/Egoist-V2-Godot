@@ -69,8 +69,9 @@ avanza el ciclo y muestra. *(2026-10-23)*
   del primero. En la simulacion libre cambiar "Enemigo" no reinicia, asi se siembran tipos
   mezclados. Sin `scene`, la poblacion usa `default_scene` (capsula veloz). *(2026-10-24: antes era
   el `grounded_enemy` viejo, que salio de la escena.)*
-- **Zonas**: tres `EcosystemZone` (A y B de 36 x 36 m al fondo, C de 48 x 24 m detras del
-  Player) con su letra flotando y **dos bordes** en el piso: el verdadero (opaco, el contorno de
+- **Zonas**: nueve `EcosystemZone`: A y B de 36 x 36 m al fondo, C de 48 x 24 m detras del
+  Player, y D-I de 36 x 36 m alrededor (D/E a los costados de A/B, F/G a los de C, H/I detras de A/B),
+  agregadas para correr 9 peleas a la vez (*2026-11-04*). Cada una con su letra flotando y **dos bordes** en el piso: el verdadero (opaco, el contorno de
   la caja: no se cruza) y, adentro, el de aviso (traslucido y mas bajo: "cerca del limite,
   volver"). El de aviso esta a `zone_return_margin` de `EcologyTuning` si existe, si no a
   `eco_warning_margin` (4 m) del nodo raiz. Los 1-3 no salen de la suya: si pisan la franja de
@@ -109,7 +110,7 @@ cordura. Reiniciar llama `EcosystemPopulation.reset()` y libera los cuerpos.
    S/E/V` (simpatia, energia, valentia) `· locura NN%` (`Creature.madness()`: da armadura y quita
    esquive) `· lider: nombre` (`enemy.creature`, `enemy.ai_leader`).
 2. `AIState`, coloreado por familia (gris reposo, naranja persecucion, amarillo busqueda, rojo
-   ataque, cian esquive, violeta huida), y la hoja del arbol que corrio (`ai_active_task`).
+   ataque, cian esquive, cian apagado `SPACING`, violeta huida), y la hoja del arbol que corrio (`ai_active_task`).
 3. Percepcion: `ve` / `recuerda` / `sin target`, alerta, busca, `objetivo X` si su target es otro
    enemigo, y el intent de navegacion del blackboard.
 4. Lectura del Player (blackboard): `lo ve atacar` (`player_gesture_running`), `CASTIGO` si la
