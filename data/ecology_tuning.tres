@@ -74,9 +74,8 @@ damage = 10.0
 [resource]
 script = ExtResource("1_ecology")
 madness_damage_armor = 0.5
-madness_stun_hits = 3
-madness_stun_reset = 2.0
-madness_evade_loss = 0.8
+madness_stun_reset = 4.0
+madness_evade_loss = 0.5
 zone_return_margin = 4.0
 pack_spacing = 2.0
 pack_catchup_distance = 6.0

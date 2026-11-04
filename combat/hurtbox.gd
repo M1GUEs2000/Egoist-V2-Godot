@@ -37,6 +37,9 @@ func _ready() -> void:
 func can_receive_hit() -> bool:
 	if owner_node.has_method("can_receive_hit") and not owner_node.call("can_receive_hit"):
 		return false
+	# I-frames del dueño (el esquive de un GroundedEnemy): vivo, pero intocable.
+	if owner_node.has_method("is_invulnerable") and owner_node.call("is_invulnerable"):
+		return false
 	return health == null or not health.is_dead()
 
 ## Punto de entrada único del daño. Devuelve true si el golpe mató al dueño.

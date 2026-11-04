@@ -19,6 +19,7 @@ const STATE_COLORS := {
 	GroundedEnemy.AIState.ATTACK_RANGED: Color(1.0, 0.3, 0.3),
 	GroundedEnemy.AIState.ATTACK_GROUP: Color(1.0, 0.3, 0.3),
 	GroundedEnemy.AIState.EVADE: Color(0.3, 1.0, 1.0),
+	GroundedEnemy.AIState.SPACING: Color(0.55, 0.75, 0.75),
 	GroundedEnemy.AIState.DEFEND: Color(0.3, 1.0, 1.0),
 	GroundedEnemy.AIState.CALL_HELP: Color(0.8, 0.5, 1.0),
 	GroundedEnemy.AIState.FLEE: Color(0.8, 0.5, 1.0),

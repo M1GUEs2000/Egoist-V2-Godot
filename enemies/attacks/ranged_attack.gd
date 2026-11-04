@@ -196,7 +196,9 @@ func _face_target() -> void:
 ## El target puede liberarse en plena carga (en el ecosistema es otro enemigo que muere o se fusiona):
 ## `!= null` no lo detecta y `launch` revienta. Sin target, tira derecho.
 func _drop_freed_target() -> void:
-	if _target != null and not is_instance_valid(_target):
+	# Sin `_target != null` delante: un objeto liberado compara igual a null, asi que ese chequeo
+	# dejaba pasar la referencia liberada y `launch` frenaba el juego igual (2026-11-04).
+	if not is_instance_valid(_target):
 		_target = null
 
 ## El tiro predictivo (`lead_target`) es solo contra el Player. Enemigo contra enemigo apunta a donde

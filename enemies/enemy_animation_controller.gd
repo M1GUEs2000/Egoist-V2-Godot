@@ -401,9 +401,8 @@ func _update_locomotion_animation(horizontal_speed: float) -> void:
 	var moving := horizontal_speed >= moving_speed_threshold
 	match _enemy.ai_state:
 		GroundedEnemy.AIState.EVADE:
-			# AIState.EVADE es compartido: tambien lo usa el reposicionamiento de combate
-			# (strafe/backpedal), no solo el esquive reactivo del telegraph. El roll solo
-			# corresponde al esquive real, que es el unico que emite IntentKind.EVADE.
+			# El reposicionamiento de combate ya es SPACING; el esquive saltando y el final de la
+			# ventana pueden dejar EVADE sin IntentKind.EVADE, y ahi el roll no corresponde.
 			if _enemy.blackboard.navigation_intent_kind == EnemyAIBlackboard.IntentKind.EVADE:
 				_play_slot(&"evade")
 			else:

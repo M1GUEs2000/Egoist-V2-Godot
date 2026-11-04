@@ -80,7 +80,9 @@ evade_duration = 0.2
 evade_range = 6.0
 airborne_gravity = -15.0
 armored = true
-evade_chance = 0.1
+evade_chance = 0.15
+evade_iframe_fraction = 0.25
+madness_stun_hits = 3
 poise_max = 9.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

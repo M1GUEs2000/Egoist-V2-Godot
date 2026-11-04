@@ -596,11 +596,13 @@ func tick_reach(delta: float) -> void:
 	if _reach_ledge != null and not is_instance_valid(_reach_ledge.collider):
 		_clear_reach()
 		return
-	if _reach_interactable != null and not is_instance_valid(_reach_interactable):
+	# Un objeto liberado compara igual a null: `!= null` no lo detecta. typeof sigue en TYPE_OBJECT
+	# aunque este liberado, y es TYPE_NIL solo si de verdad no hay nada.
+	if typeof(_reach_interactable) == TYPE_OBJECT and not is_instance_valid(_reach_interactable):
 		_clear_reach()
 		return
 	# Un tiro fallido no depende del enemigo: la punta va a un punto fijo y vuelve igual.
-	if _reach_enemy != null and not _reach_miss_point.is_finite() \
+	if typeof(_reach_enemy) == TYPE_OBJECT and not _reach_miss_point.is_finite() \
 			and (not is_instance_valid(_reach_enemy) or not _reach_enemy.can_receive_hit()):
 		_clear_reach()
 		return

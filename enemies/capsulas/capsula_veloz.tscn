@@ -61,7 +61,9 @@ evade_leap_airdash_angle = 0.0
 evade_leap_dash_option = ExtResource("12_dash_launcher")
 alert_radius = 20.0
 airborne_gravity = -15.0
-evade_chance = 0.6
+evade_chance = 0.5
+evade_iframe_fraction = 0.75
+madness_stun_hits = 1
 poise_max = 3.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1169182423]
@@ -116,6 +118,7 @@ combo_sequence = ExtResource("8_combo")
 parry_window_duration = 0.2
 stun = SubResource("Resource_melee_stun")
 hand_radius = 1.0
+follow_up_blade_scale = 2.0
 slash_fits_blade = true
 
 [node name="Hand" type="Node3D" parent="MeleeAttack" unique_id=681056591]

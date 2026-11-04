@@ -49,6 +49,11 @@ signal charge_ended
 @export var combo_swing_angle := 140.0
 ## Metros extra que se extiende la mano durante las estocadas 3 y 4.
 @export var thrust_reach := 0.8
+## Escala del radio de la hoja (`BladeHitbox`, si es esfera) en los pasos con
+## `requires_previous_hit`: los remates de un golpe que ya conecto. El dash que eleva barre metros
+## con la hoja y no falla; los golpes de arriba la dejan quieta y el elevado queda a ~2 m, afuera.
+## Con esto el remate alcanza lo que el golpe que lo habilito alcanzo. 1 = la hoja de siempre.
+@export_range(1.0, 4.0, 0.05) var follow_up_blade_scale := 1.0
 
 @export_group("Efectos")
 ## Arma de la que el enemigo toma sus efectos: la slash card de cada animacion (`slash_by_clip`) y
@@ -99,6 +104,10 @@ var _slash_arc: Node3D
 var _blade_reach := 0.0
 ## Radio exterior de cada escena de slash a escala 1, medido una vez de su malla.
 static var _arc_radius_by_scene := {}
+## Esfera propia de la hoja (duplicada: la del .tscn la comparten todas las instancias) y su radio
+## de escena, para `follow_up_blade_scale`.
+var _blade_sphere: SphereShape3D
+var _blade_base_radius := 0.0
 
 @onready var _hand: Node3D = $Hand
 @onready var _pivot: Node3D = $Hand/Pivot
@@ -108,6 +117,23 @@ func _ready() -> void:
 	_hand.position = Vector3.UP * hand_height
 	_reset_hand()
 	_blade_reach = _measure_blade_reach()
+	var blade_shape := _blade_hitbox.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if blade_shape != null and blade_shape.shape is SphereShape3D:
+		_blade_sphere = blade_shape.shape.duplicate() as SphereShape3D
+		blade_shape.shape = _blade_sphere
+		_blade_base_radius = _blade_sphere.radius
+
+func apply_step_hit_profile(step: AttackStep) -> void:
+	super.apply_step_hit_profile(step)
+	_set_blade_scale(follow_up_blade_scale if step.requires_previous_hit else 1.0)
+
+func reset_hit_profile() -> void:
+	super.reset_hit_profile()
+	_set_blade_scale(1.0)
+
+func _set_blade_scale(factor: float) -> void:
+	if _blade_sphere != null:
+		_blade_sphere.radius = _blade_base_radius * factor
 
 func setup(body: EnemyBase) -> void:
 	_owner = body
@@ -333,6 +359,8 @@ func _tracks_lunge_target(option: EnemyMeleeAttackOption) -> bool:
 ## El objetivo salto: sin piso bajo los pies y al menos `min_height` por encima de los del
 ## atacante. Las dos cosas: parado en una cornisa alta no cuenta, y un saltito a ras tampoco.
 func _target_is_airborne(min_height: float) -> bool:
+	if not is_instance_valid(_target):
+		return false
 	if _target.global_position.y - _owner.global_position.y < min_height:
 		return false
 	var body := _target as CharacterBody3D

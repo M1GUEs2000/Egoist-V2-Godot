@@ -235,7 +235,7 @@ func _on_body_entered(body: Node3D) -> void:
 		var enemy_shooter := _shooter as EnemyBase
 		_declare_hit_direction(enemy)
 		_prepare_enemy_launcher(enemy)
-		enemy.take_hit_from_enemy(_enemy_hits, _velocity.normalized(), _stun, enemy_shooter)
+		enemy.take_hit_from_enemy(_enemy_damage(), _velocity.normalized(), _stun, enemy_shooter)
 		_push_enemy(enemy)
 		_spawn_hit_vfx(enemy)
 		_consume_on_hit()
@@ -245,6 +245,12 @@ func _on_body_entered(body: Node3D) -> void:
 		var collider = body
 		if collider != null and collider.collision_layer & World.LAYER_WORLD:
 			queue_free()
+
+## Lo que le saca a un EnemyBase. Tirado por un enemigo pega su `_damage`, el mismo del Player:
+## `projectile_damage` de cada capsula ya es igual a su melee (5 / 8 / 13), asi el tiro pesa lo que
+## pesa su capsula (Tutupa, 2026-11-04; antes era 1 fijo). Deflectado por el Player sigue en hits.
+func _enemy_damage() -> float:
+	return _damage if _shooter is EnemyBase else _enemy_hits
 
 func _on_area_entered(area: Area3D) -> void:
 	# El tirador puede haber muerto (o sido liberado) con el proyectil en vuelo: castear o pasar
@@ -266,7 +272,7 @@ func _on_area_entered(area: Area3D) -> void:
 			and not EnemyBase.can_damage_enemy(enemy_shooter, enemy_target):
 		queue_free()
 		return
-	var amount := _enemy_hits if hurtbox.owner_node is EnemyBase else _damage
+	var amount := _enemy_damage() if hurtbox.owner_node is EnemyBase else _damage
 	_declare_hit_direction(hurtbox.owner_node)
 	_prepare_enemy_launcher(hurtbox.owner_node)
 	hurtbox.receive_hit(_shooter, amount, _velocity.normalized(), _stun)

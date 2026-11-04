@@ -21,6 +21,10 @@ enum AIState {
 	CALL_HELP,
 	FLEE,
 	HIDE,
+	## Espaciado de combate: retrocede u orbita en su ring esperando ventana. Antes era EVADE; se
+	## separo para que EVADE sea solo el esquive real (Tutupa, 2026-11-04). No tiene flag propio en
+	## `allowed_state_flags`: lo habilita el flag de EVADE, como siempre.
+	SPACING,
 }
 
 ## Cono de trayectoria del telegraph: dot minimo entre la direccion del swing y la direccion
@@ -197,7 +201,15 @@ const ALL_STATE_FLAGS := (
 @export var evade_reactive := true
 ## Chance de esquivar cada golpe que ve venir (antes era siempre). El que no esquiva se lo come. La
 ## locura la baja mas (`madness_evade_loss`).
-@export_range(0.0, 1.0, 0.05) var evade_chance := 0.7
+@export_range(0.0, 1.0, 0.01) var evade_chance := 0.7
+## Fraccion del esquive con i-frames, desde que arranca (tras `evade_reaction_time`): ningun golpe
+## ni proyectil lo toca mientras dura (`is_invulnerable`). 0 = sin i-frames (moverse fuera de la
+## trayectoria y nada mas). En el esquive saltando cuenta la misma cantidad de segundos desde el
+## salto. Tutupa (2026-11-04): veloz 0.75, intermedia 0.4, fuerte 0.25.
+@export_range(0.0, 1.0, 0.01) var evade_iframe_fraction := 0.0
+## Golpes que aguanta sin stun con locura total (armadura de locura, ver `_madness_hits_left`): con
+## locura 0.5, la mitad. Cuerdo, 0. Tutupa (2026-11-04): veloz 1, intermedia 2, fuerte 3.
+@export_range(0, 10) var madness_stun_hits := 3
 ## Segundos entre el telegraph y el inicio del esquive: retraso humano simulado. Los swings
 ## procedurales tardan en llegar, asi que la ventana es real sin tocar el feel del player.
 @export var evade_reaction_time := 0.2
@@ -317,8 +329,7 @@ var last_attacker: EnemyBase
 ## Mas loco, mas armadura y menos esquive (ver `_madness`). Los copia EcosystemPopulation de
 ## EcologyTuning al hacerlo nacer; sin poblacion quedan en 0 y no cambian nada.
 var madness_damage_armor := 0.0
-var madness_stun_hits := 0
-var madness_stun_reset := 2.0
+var madness_stun_reset := 4.0
 var madness_evade_loss := 0.0
 ## El stun que esta entrando rompe la armadura de locura (solo dura la llamada a `receive_stun`).
 var _armor_piercing_hit := false
@@ -372,6 +383,8 @@ var _reactive_opening_attack_target: Node3D
 var _evade_starts_at := INF
 var _evade_ends_at := -999.0
 var _evade_from := Vector3.ZERO
+var _evade_iframe_starts_at := INF
+var _evade_iframe_ends_at := -999.0
 var _evade_leap_id := 0
 var _defend_starts_at := INF
 var _defend_ends_at := -999.0
@@ -1237,11 +1250,11 @@ func _process_engage(delta: float, target: Node3D, attack_range: float) -> void:
 	# Dentro del ring y con la ventana cerrada: primero gana distancia de frente, y recien
 	# afuera orbita. El margen evita el temblor entre retroceder y orbitar justo en el borde.
 	if (is_melee or _is_ranged_only() or target_busy) and distance < ring * RING_ENTER_MARGIN:
-		_change_state(AIState.EVADE, "%s; esta adentro de su ring (%.1f < %.1f m): retrocede"
+		_change_state(AIState.SPACING, "%s; esta adentro de su ring (%.1f < %.1f m): retrocede"
 				% [wait_reason, distance, ring])
 		blackboard.backpedal_from(target.global_position, ring)
 	else:
-		_change_state(AIState.EVADE, "%s; orbita en su ring de %.1f m" % [wait_reason, ring])
+		_change_state(AIState.SPACING, "%s; orbita en su ring de %.1f m" % [wait_reason, ring])
 		blackboard.strafe_around(target.global_position, ring)
 	execute_ai_intent(delta)
 
@@ -1273,7 +1286,7 @@ func _connect_player_telegraph() -> void:
 ## los gates en orden barato→caro y, si todos pasan, agenda el esquive con retraso humano (o la
 ## guardia de DEFEND, ver `_defend_chance`).
 ## Sin dado ni cooldown: con `evade_reactive` y EVADE permitido esquiva cada ataque que lo amenaza.
-## Sin i-frames: el esquive es moverse fuera de la trayectoria, no invulnerabilidad.
+## I-frames: `evade_iframe_fraction` del esquive, desde que arranca (ver `is_invulnerable`).
 func _on_player_attack_telegraphed(origin: Vector3, direction: Vector3) -> void:
 	# El ritmo del Player se mide con lo que este enemigo VE, antes de los gates del esquive.
 	if perception != null and perception.target == _player and perception.can_see_target:
@@ -1368,6 +1381,7 @@ func _begin_evade(origin: Vector3, allow_leap := true) -> void:
 		return
 	_evade_starts_at = World.now() + evade_reaction_time
 	_evade_ends_at = _evade_starts_at + evade_duration
+	_set_evade_iframes(_evade_starts_at)
 	_evade_from = origin
 	blackboard.combat_incoming_attack_until = _evade_ends_at
 	# La forma del salto (recto atras / diagonal a un lado) se sortea aca, una vez, y se sostiene
@@ -1394,6 +1408,7 @@ func _run_evade_leap() -> void:
 	if is_airborne() or _any_attacking():
 		_end_evade_leap(id)
 		return
+	_set_evade_iframes(World.now())
 	var back := _evade_leap_back_dir()
 	_launch_self(back * evade_leap_back_speed
 			+ Vector3.UP * sqrt(2.0 * absf(airborne_gravity) * evade_leap_height))
@@ -1510,6 +1525,18 @@ func _first_melee_attack() -> MeleeAttack:
 		if attack is MeleeAttack:
 			return attack
 	return null
+
+## I-frames del esquive: `evade_iframe_fraction` de `evade_duration` desde `from`.
+func _set_evade_iframes(from: float) -> void:
+	_evade_iframe_starts_at = from
+	_evade_iframe_ends_at = from + evade_duration * evade_iframe_fraction
+
+## Dentro de los i-frames del esquive: la Hurtbox no recibe nada (ver Hurtbox.can_receive_hit) y
+## `take_hit_from_enemy` lo ignora. No es `can_receive_hit`: ese tambien dice "esta vivo y activo"
+## y lo usan los ataques propios.
+func is_invulnerable() -> bool:
+	var now := World.now()
+	return now >= _evade_iframe_starts_at and now < _evade_iframe_ends_at
 
 ## Velocidad del salto para recorrer `evade_distance` en `evade_duration`. El knob es la
 ## distancia: la velocidad es consecuencia, no algo que haya que recalcular a mano.

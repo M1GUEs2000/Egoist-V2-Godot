@@ -16,6 +16,8 @@ var _player: Player
 var _tuning: SwordTuning
 var _active := false
 var _enemy: EnemyBase
+## RID del enemigo clavado: si se libera durante el estoque, la excepcion del Player se quita por RID.
+var _enemy_rid := RID()
 var _hurtbox: Hurtbox
 ## Donde va el enemigo respecto del Player mientras estan pegados: horizontal a `stab_gap` y a la
 ## MISMA altura, asi se ven como un solo cuerpo aunque el recorrido conectara con desnivel.
@@ -54,6 +56,7 @@ func begin(target: Hurtbox) -> bool:
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else _player.forward()
 	_offset = flat * _tuning.stab_gap
 	# Sin esto el arrastre del enemigo frena contra la capsula del Player y quedan separados.
+	_enemy_rid = enemy.get_rid()
 	_player.add_collision_exception_with(enemy)
 	enemy.add_collision_exception_with(_player)
 	CameraRig.request_zoom(self, _tuning.stab_camera_distance, _tuning.stab_camera_focus_height)
@@ -145,5 +148,8 @@ func _release() -> void:
 		_enemy.release_hold()
 		_player.remove_collision_exception_with(_enemy)
 		_enemy.remove_collision_exception_with(_player)
+	elif _enemy_rid.is_valid():
+		PhysicsServer3D.body_remove_collision_exception(_player.get_rid(), _enemy_rid)
+	_enemy_rid = RID()
 	_enemy = null
 	_hurtbox = null

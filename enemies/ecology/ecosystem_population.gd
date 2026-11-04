@@ -94,7 +94,6 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.leader_watch_distance = tuning.leader_watch_distance
 		grounded.mob_flee_distance = tuning.mob_flee_distance
 		grounded.madness_damage_armor = tuning.madness_damage_armor
-		grounded.madness_stun_hits = tuning.madness_stun_hits
 		grounded.madness_stun_reset = tuning.madness_stun_reset
 		grounded.madness_evade_loss = tuning.madness_evade_loss
 	parent.add_child(enemy)

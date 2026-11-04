@@ -54,6 +54,8 @@ var _last_attack := -999.0
 var _routine_id := 0
 ## Cuerpo con el que se puso la excepcion de colision del salto (null = ninguno).
 var _passing_through: PhysicsBody3D
+## RID del cuerpo atravesado: si muere a mitad del slam, la excepcion se quita por RID.
+var _passing_rid := RID()
 
 func setup(body: EnemyBase) -> void:
 	_owner = body
@@ -166,7 +168,7 @@ func _rise_settings() -> MoverSettings:
 
 func _fall_settings() -> MoverSettings:
 	var aim := Vector3.DOWN
-	if _target != null:
+	if is_instance_valid(_target):
 		var to := _target.global_position - _owner.global_position
 		if to.y < -0.1:
 			aim = to.normalized()
@@ -209,15 +211,23 @@ func _end(id: int) -> void:
 ## La excepcion va en los DOS cuerpos: el move_and_slide de cada uno solo mira las suyas.
 func _pass_through_target(on: bool) -> void:
 	if on:
-		_passing_through = _target as PhysicsBody3D
+		# El target puede haber muerto en la carga (en el ecosistema es otro enemigo): castearlo
+		# liberado frena el juego (visto en la arena F10, 2026-11-04).
+		_passing_through = _target as PhysicsBody3D if is_instance_valid(_target) else null
 		if _passing_through != null:
+			_passing_rid = _passing_through.get_rid()
 			_owner.add_collision_exception_with(_passing_through)
 			_passing_through.add_collision_exception_with(_owner)
 		return
-	if _passing_through != null and is_instance_valid(_passing_through):
+	if is_instance_valid(_passing_through):
 		_owner.remove_collision_exception_with(_passing_through)
 		_passing_through.remove_collision_exception_with(_owner)
+	elif _passing_rid.is_valid() and is_instance_valid(_owner):
+		# El target murio a mitad del slam: sin objeto no se puede quitar por nodo, y la excepcion
+		# vieja quedaba en el owner (error "body is null" al listar sus excepciones).
+		PhysicsServer3D.body_remove_collision_exception(_owner.get_rid(), _passing_rid)
 	_passing_through = null
+	_passing_rid = RID()
 
 func _face_target() -> void:
 	var flat := _flat_to_target()

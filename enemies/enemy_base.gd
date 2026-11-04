@@ -705,6 +705,8 @@ func take_hit_from_enemy(hits: float = 1.0, hit_direction: Vector3 = Vector3.ZER
 		stun: StunSettings = null, attacker: EnemyBase = null) -> bool:
 	if not can_receive_hit() or health == null:
 		return false
+	if has_method("is_invulnerable") and call("is_invulnerable"):
+		return false
 	if attacker != null and not can_damage_enemy(attacker, self):
 		return false
 	if _preserve_vertical_on_next_hit:
@@ -1936,12 +1938,14 @@ func _die() -> void:
 	remove_from_group("enemy")  # los vivos ya no lo ven (targeting/provocación)
 	collision_layer = 0
 	collision_mask = 0
+	# Diferido: _die suele correr dentro de una senal de fisica (el golpe que lo mata), donde el
+	# motor bloquea cambiar monitoring/monitorable.
 	if hurtbox != null:
-		hurtbox.monitorable = false
-		hurtbox.monitoring = false
+		hurtbox.set_deferred("monitorable", false)
+		hurtbox.set_deferred("monitoring", false)
 	if ground_sense != null:
-		ground_sense.monitoring = false
-		ground_sense.monitorable = false
+		ground_sense.set_deferred("monitoring", false)
+		ground_sense.set_deferred("monitorable", false)
 	_refresh_visual_state()
 	if is_world_switch():
 		_play_death_flash()
