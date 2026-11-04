@@ -200,6 +200,10 @@ func _consume_on_hit() -> void:
 		queue_free()
 
 func _on_body_entered(body: Node3D) -> void:
+	# El tirador puede haber muerto (o sido liberado) con el proyectil en vuelo: castear o pasar
+	# una referencia liberada frena el juego. Sin tirador, el golpe sigue siendo de nadie.
+	if not is_instance_valid(_shooter):
+		_shooter = null
 	if _is_shooter(body):
 		return
 	if not _claim_hit(body):
@@ -243,6 +247,10 @@ func _on_body_entered(body: Node3D) -> void:
 			queue_free()
 
 func _on_area_entered(area: Area3D) -> void:
+	# El tirador puede haber muerto (o sido liberado) con el proyectil en vuelo: castear o pasar
+	# una referencia liberada frena el juego. Sin tirador, el golpe sigue siendo de nadie.
+	if not is_instance_valid(_shooter):
+		_shooter = null
 	if _is_shooter(area):
 		return
 	var hurtbox := area as Hurtbox

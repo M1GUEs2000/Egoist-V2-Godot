@@ -130,6 +130,7 @@ cordura. Reiniciar llama `EcosystemPopulation.reset()` y libera los cuerpos.
 
 ## Relacionado
 
+- [[Pruebas de Pelea del Ecosistema]] (resultados medidos de duelos loco vs cuerdo, `tools/eco_combat_probe.gd`)
 - [[IA]]
 - [[Comportamientos]]
 - [[Escena Prueba Enemigos]]
