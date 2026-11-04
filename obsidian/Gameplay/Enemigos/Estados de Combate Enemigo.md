@@ -43,4 +43,3 @@ El sistema completo de umbral de stun, resistencia por armadura y su interaccion
 - [[Espada]]
 - [[Armored Enemy]]
 - [[Stun]]
-

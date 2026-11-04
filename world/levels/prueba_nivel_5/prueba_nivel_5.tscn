@@ -344,13 +344,15 @@ enable_world_switch = true
 world_switch_max_radius = 250.0
 
 [node name="CapsulaVeloz" parent="." unique_id=88543065 instance=ExtResource("51_47b2y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.0725, 2.5974693, -41.986374)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.58322, 2.5974693, -98.2841)
 
 [node name="CapsulaIntermedia" parent="." unique_id=1286420187 instance=ExtResource("52_e5q8i")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.20448, 2.5974693, -41.986374)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28480148, 2.5974693, -98.2841)
 
 [node name="CapsulaFuerte" parent="." unique_id=1221270295 instance=ExtResource("53_38w0l")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.733383, 2.5974693, -41.986374)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.222664, 2.5974693, -98.2841)
 
-[node name="TrainingDummy" parent="." instance=ExtResource("54_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 28.3, -0.85)
+[node name="TrainingDummy" parent="." unique_id=1798837434 instance=ExtResource("54_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.926422, 0.66588306, -33.751266)
+return_delay = 1.0
+home_tolerance = 0.3
