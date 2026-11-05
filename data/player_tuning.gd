@@ -25,6 +25,10 @@ class_name PlayerTuning extends Resource
 ## Fraccion de ese avance que retrocede el enemigo golpeado por un paso con `advances` (0.75 = 75%),
 ## a la misma velocidad que el lunge. 0 = el golpeado no retrocede.
 @export_range(0.0, 2.0, 0.05) var attack_step_hit_recoil_ratio := 0.75
+## Puntos de armadura que le quita a un enemigo cada golpe segun el boton (ver
+## `EnemyBase.armor_hit_points`). Tutupa (2026-11-04): X 0.75, Y 1.25.
+@export_range(0.0, 5.0, 0.05) var armor_hit_points_x := 0.75
+@export_range(0.0, 5.0, 0.05) var armor_hit_points_y := 1.25
 ## Altura maxima (m) de un bordillo que el player sube automaticamente al caminar. 0 = desactivado.
 @export_range(0.0, 0.5, 0.01) var ground_step_height := 0.1
 

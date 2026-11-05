@@ -82,7 +82,13 @@ airborne_gravity = -15.0
 armored = true
 evade_chance = 0.15
 evade_iframe_fraction = 0.25
-madness_stun_hits = 3
+armor_hits_to_break = 3
+armor_roll_weights = PackedFloat32Array(0.6, 0.3, 0.1)
+armor_damage_reduction = 0.2
+armor_break_points = 1.25
+madness_armor_points = 4.0
+madness_armor_reset = 7.0
+madness_evade_loss = 0.5
 poise_max = 9.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

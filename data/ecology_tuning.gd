@@ -50,15 +50,11 @@ extends Resource
 ## del 4 para arriba, 1) y cada knob es lo que pesa con locura total. Valores: propuesta de Claude.
 ## Fraccion del dano que absorbe: entra `1 - locura * esto`.
 @export_range(0.0, 1.0, 0.05) var madness_damage_armor := 0.5
-## Los golpes que aguanta sin stun son de cada capsula (GroundedEnemy `madness_stun_hits`: veloz 1,
-## intermedia 2, fuerte 3, Tutupa 2026-11-04).
-## Segundos sin que le peguen tras los que la armadura de locura se recarga entera (Tutupa
-## 2026-11-04: 4 s).
-@export_range(0.0, 10.0, 0.1, "suffix:s") var madness_stun_reset := 4.0
-## Chance de esquive que pierde: esquiva con `1 - locura * esto`. El que no esquiva se come el golpe
-## (no bloquea en su lugar).
-## Tutupa (2026-11-04): 0.5 para las tres capsulas.
-@export_range(0.0, 1.0, 0.05) var madness_evade_loss := 0.5
+## Puntos de armadura, recarga y esquive perdido son de cada capsula (GroundedEnemy `madness_armor_*`
+## y `madness_evade_loss`, Tutupa 2026-11-04).
+## Velocidad de ataque que gana con locura total: se multiplica por `1 + locura * esto`, sobre la de
+## su nivel. Tutupa (2026-11-04): 25 %.
+@export_range(0.0, 2.0, 0.05) var madness_attack_speed_bonus := 0.25
 
 @export_group("Velocidad de ataque por nivel")
 ## Multiplicador de la velocidad de TODOS los ataques del cuerpo (windup, pasos, espera tras el paso,

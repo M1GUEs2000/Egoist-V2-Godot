@@ -250,6 +250,11 @@ func is_stun_pose() -> bool:
 func is_armored() -> bool:
 	return false
 
+## Puntos que le saca a la armadura de un enemigo (ver `EnemyBase.armor_hit_points`).
+func armor_hit_points() -> float:
+	return tuning.armor_hit_points_y if combat.last_attack_slot == World.Slot.Y \
+			else tuning.armor_hit_points_x
+
 ## Duck typing que consulta Hurtbox.can_receive_hit(): i-frames del dodge de esquiva y del escape.
 func can_receive_hit() -> bool:
 	return not dash.is_invulnerable() and not escape.is_invulnerable()

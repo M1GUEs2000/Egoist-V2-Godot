@@ -80,7 +80,10 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	enemy.creature = creature
 	enemy.hostility = hostility_for(creature)
 	# Nivel y sinergia de combinacion se suman: el nivel da su velocidad y la sinergia va encima.
-	enemy.attack_speed = tuning.attack_speed_for(creature.level) * creature.synergy_speed
+	enemy.attack_speed = tuning.attack_speed_for(creature.level) * creature.synergy_speed \
+			* (1.0 + creature.madness() * tuning.madness_attack_speed_bonus)
+	enemy.skip_armor_roll = creature.skip_birth_armor
+	creature.skip_birth_armor = false
 	enemy.damage_scale = creature.synergy_damage
 	enemy.damage_reduction = creature.synergy_armor
 	var grounded := enemy as GroundedEnemy
@@ -94,8 +97,6 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.leader_watch_distance = tuning.leader_watch_distance
 		grounded.mob_flee_distance = tuning.mob_flee_distance
 		grounded.madness_damage_armor = tuning.madness_damage_armor
-		grounded.madness_stun_reset = tuning.madness_stun_reset
-		grounded.madness_evade_loss = tuning.madness_evade_loss
 	parent.add_child(enemy)
 	enemy.global_transform = xform
 	if enemy.health != null:
@@ -151,6 +152,10 @@ func start_cycle() -> void:
 		revived.erase(partner)
 		var midpoint := Transform3D(a.home.basis, (a.death_position + partner.death_position) * 0.5)
 		fused.append(_fuse(a, partner, midpoint))
+	# Al revivir tira el dado de armadura solo el que no esta loco. Los fusionados del ciclo lo tiran:
+	# el Player acaba de morir, no esta presente.
+	for creature in revived:
+		creature.skip_birth_armor = creature.is_insane()
 	revived.append_array(fused)
 	for creature in revived:
 		if creature.body == null or not is_instance_valid(creature.body):
@@ -270,6 +275,7 @@ func _fuse_insane_pairs() -> void:
 			_free_body(a)
 			_free_body(b)
 			var result := _fuse(a, b, where)
+			result.skip_birth_armor = _player_in_zone(result.zone_id)
 			spawn(result, where, _parent)
 			break
 
@@ -510,6 +516,11 @@ func _check_mob_rout(creature: Creature) -> void:
 	if creature.mob_target_id != 0 and _mob_anchor.get(key, 0) == creature.id:
 		_mob_routed[key] = creature.mob_target_id
 		_assign_mobs()
+
+## El Player esta presente en esa zona: una fusion ahi nace sin armadura de nacimiento.
+func _player_in_zone(zone_id: StringName) -> bool:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	return player != null and _zone_has(zone_id, player.global_position)
 
 ## Saca el cuerpo de una criatura que se fusiona sin morir: no pasa por `Health.died`, asi que no
 ## cuenta como muerte.

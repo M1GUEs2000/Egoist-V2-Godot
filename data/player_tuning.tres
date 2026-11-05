@@ -40,6 +40,8 @@ point_count = 2
 [resource]
 script = ExtResource("1_tuning")
 move_speed = 11.0
+armor_hit_points_x = 0.75
+armor_hit_points_y = 1.25
 ground_step_height = 0.5
 sprint_input_enabled = true
 sprint_block_boost_duration = 1.3

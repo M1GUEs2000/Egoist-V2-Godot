@@ -54,20 +54,34 @@ documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel
 |---|---|---|---|
 | Vida (`Health.max_health`) | 75 | 100 | 130 |
 | Poise (`poise_max`) | 3 | 6 | 9 |
-| Armadura (`armored`) | no | moneda al nacer: 50 % (`armor_spawn_chance` 0.5) | si, siempre |
+| Armadura de nacimiento: puntos y peso del dado (`armor_hits_to_break` + `armor_roll_weights`) | 0 (70 %) o 1 (30 %) | 2 (70 %) o 3 (30 %) | 3 (60 %), 4 (30 %) o 5 (10 %) |
+| Reduccion de dano de esa armadura (`armor_damage_reduction`) | 0 % | 10 % | 20 % |
+| Puntos que le quita a una armadura cada golpe suyo (`armor_break_points`) | 0.75 | 1 | 1.25 |
 | Dano por golpe (`MeleeAttack.attack_damage`) | 5 | 8 | 13 |
 | Dano del proyectil (`projectile_damage`) | 5 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
 | Esquive (`evade_chance`) | 50 % | 33 % | 15 % (Tutupa, 2026-11-04) |
 | I-frames del esquive (`evade_iframe_fraction`, desde que arranca) | 75 % | 40 % | 25 % (Tutupa, 2026-11-04) |
-| Golpes que aguanta sin stun estando loco (`madness_stun_hits`, ver [[Ecosistema Vivo]] > "Locura en combate") | 1 | 2 | 3 (Tutupa, 2026-11-04) |
+| Armadura de locura: puntos (`madness_armor_points`, ver [[Ecosistema Vivo]] > "Locura en combate") | 2 | 3 | 4 (Tutupa, 2026-11-04) |
+| Recarga de esa armadura (`madness_armor_reset`) | 4 s | 5 s | 7 s |
+| Esquive que pierde estando loco (`madness_evade_loss`) | 0.34 (queda 33 %) | 0.5 (16.5 %) | 0.5 (7.5 %) |
 | Tiro desde el aire (`rise_chance`) | 50 % | no sube | no sube: el agarre sale solo desde el piso (`GrabAttack`); sube unicamente para el slam |
 
 - **El dano por golpe es la base**: los especiales lo multiplican con su `damage_scale` (uppercut
   y pusher x1.5, heavy x2, dash lanzador 1.5 / 0.8 / 0.8 / 1.5). El slam de la fuerte (15) no se
   toco.
-- **La armadura** es la de `EnemyBase.armored`: aguanta `armor_hits_to_break` golpes y suma
-  `armor_poise_bonus` a la reserva (la fuerte arma 9 + 6 = 15). `armor_spawn_chance` es el knob
-  nuevo: si pierde la moneda, nace con `armored` apagado y no la recupera.
+- **Armadura de nacimiento** (Tutupa, 2026-11-04; la de `EnemyBase.armored`): se tira el dado al nacer
+  y son **puntos**. Mientras queden, ningun golpe lo stunea (salvo los especiales, ver [[Ecosistema Vivo]]
+  > "Locura en combate") y recibe menos dano; cada golpe le quita los puntos de quien pega. Rota no vuelve
+  y pierde su reduccion. Con 0 puntos nace sin armadura. Si tiene las dos, primero gasta esta, y las
+  reducciones se multiplican: una fuerte loca con las dos recibe el 40 %.
+  - **Cuando se tira el dado**: al nacer; al revivir en otro ciclo, solo si no esta loca; al fusionarse,
+    solo si el Player no esta presente (con el Player presente nace sin armadura).
+  - *Propuesta de Claude, sin confirmar por Tutupa:* "Player presente" = el Player esta dentro de la zona
+    de la fusion. El dado tambien aplica a los locos sembrados de cero.
+  - **Tambien contra el Player**: la armadura bloquea su stun, y no hay ataque del Player con
+    `breaks_madness_armor`. Antes la armadura era "resistencia, nunca inmunidad" (el sweet spot del
+    [[Mazo]] la quebraba de un golpe); ahora eso no pasa. **Abierto: decidir si algun golpe del Player
+    stunea con armadura.** El parry sigue entrando (`resolve_parry` no pasa por los puntos).
 - **El esquive** ya no esquiva a mitad de su propio combo: `_any_attacking()` lo corta antes del
   dado, esa regla no se toco. `evade_leap_chance` (el salto de la veloz) es aparte.
 - **El tiro de la veloz** sube `rise_height` (5 m) solo cuando gana el dado `rise_chance`; si no,

@@ -37,6 +37,9 @@ var synergy_armor := 0.0
 ## o sale fuerte) que le toco en una fusion. Desde ahi cada fusion le suma solo esa fila y sale con
 ## ese cuerpo, sin volver a tirar la moneda. Null = la fila se busca por los cuerpos de los padres.
 var synergy_lineage: FusionSynergy
+## El proximo cuerpo nace sin armadura de nacimiento (ver EcosystemPopulation): revivio loco, o se
+## fusiono con el Player presente. Se consume al nacer.
+var skip_birth_armor := false
 var dead := false
 var death_position := Vector3.ZERO
 ## Donde vuelve a aparecer al empezar un ciclo.

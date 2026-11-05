@@ -54,10 +54,10 @@ Un golpe con `poise_damage = 0` **nunca** staggerea, ni con la reserva en cero: 
 
 La armadura **SUMA reserva de poise**, no es un umbral aparte:
 
-- `armored` (export) define si el enemigo inicia armado (`combat_state = ARMORED` en `_ready` si `armored` esta activo).
-- Mientras esta `ARMORED`, su reserva es `poise_max + armor_poise_bonus` (6 + 6 = 12 por default). Es **resistencia, nunca inmunidad**: un golpe con suficiente poise (el sweet spot del [[Mazo]], 12) lo quiebra igual de un solo impacto.
-- `armor_hits_to_break` define cuantos **golpes** aguanta la armadura antes de romperse (`_damage_armor` cuenta hits, no daño bruto ni poise). Corre **en paralelo** al poise: son dos medidores independientes sobre el mismo golpe.
-- Al romperse: `combat_state` vuelve a `NORMAL`, se resetea `_armor_hits_taken` y **pierde el `armor_poise_bonus`** — la reserva cae al base sola, sin avisarle nada al `Poise`.
+- `armored` (export) define si el enemigo puede nacer armado: en `_ready` tira el dado de puntos (`armor_hits_to_break` + `armor_roll_weights`). Con 0 puntos nace sin armadura.
+- **Mientras le queden puntos ningun golpe lo stunea** (Tutupa, *2026-11-04*; antes era "resistencia, nunca inmunidad"): la armadura se come el stun antes de llegar al poise. La excepcion son los golpes con `StunSettings.breaks_madness_armor`. El sweet spot del [[Mazo]] ya no la quiebra de un impacto: abierto en [[Capsulas]].
+- Cada golpe le quita `armor_hit_points()` de quien pega (`_damage_armor`, en puntos: veloz 0.75, intermedia 1, fuerte 1.25, Player X 0.75 e Y 1.25). Ya stuneado no cobra.
+- Al romperse: `combat_state` vuelve a `NORMAL` y **pierde el `armor_poise_bonus`** y `armor_damage_reduction`. `is_armored()` mira los puntos, no `combat_state`: un stun que entra con armadura pisa el estado, no la armadura.
 - `apply_armor(duration)` reactiva la armadura por tiempo limitado (usado por ataques que la re-arman) y la revierte a `NORMAL` sola si nadie la cambio antes.
 
 ## Tuning del poise

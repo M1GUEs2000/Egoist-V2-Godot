@@ -22,7 +22,7 @@ class_name StunSettings extends Resource
 ## Cuanto llena ESTE golpe la barra de escape del player (ver PlayerEscape). La barra mide
 ## `escape_max_fill` golpes ligeros: 1 = un golpe ligero, 2 = uno pesado, 0 = no la llena.
 @export var escape_fill := 1.0
-## Rompe la armadura de locura del enemigo (GroundedEnemy `madness_stun_hits`): este golpe stunea
+## Rompe la armadura de locura del enemigo (GroundedEnemy `madness_armor_points`): este golpe stunea
 ## y levanta/empuja a un loco aunque todavia le queden golpes por aguantar. Para los golpes propios
 ## de cada enemigo contra los locos (veloz: el dash que eleva; fuerte: el uppercut). Tutupa 2026-10-28.
 @export var breaks_madness_armor := false

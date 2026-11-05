@@ -29,6 +29,8 @@ signal charge_meter_preview_changed(bars: float, glow: Color)
 var _body: Player
 var _last_attack_time := -999.0
 var _charging_weapon: WeaponBase  # arma del último press: recibe el glow de carga
+## Boton del ultimo ataque: decide cuanta armadura le quita a un enemigo (Player.armor_hit_points).
+var last_attack_slot := World.Slot.X
 var _charging_slot := World.Slot.X  # slot de ese press: decide cuánto meter costaría el cargado
 var _charge_preview := 0.0  # último valor emitido en charge_meter_preview_changed
 var _active_weapon: WeaponBase  # arma visible actualmente
@@ -300,6 +302,7 @@ func _try_lock_back_x_retreat() -> bool:
 ## El tap direccional sale al press, pero ese mismo press tambien alimenta la carga. Si se suelta
 ## cargado durante la rutina, el callback espera a que terminen sus vueltas/Mover antes de ejecutarse.
 func _start_lock_special(weapon: WeaponBase, slot: World.Slot, start_special: Callable) -> bool:
+	last_attack_slot = slot
 	buffer.release()
 	if _charging_weapon != null:
 		_charging_weapon.set_sweet_spot_charge(0.0, false)
@@ -343,6 +346,7 @@ func _fire_hold_after_directional_special(weapon: WeaponBase, slot: World.Slot,
 func _on_press(weapon: WeaponBase, slot: World.Slot) -> void:
 	if weapon == null:
 		return
+	last_attack_slot = slot
 	var locked_weapon := _locked_attack_weapon()
 	if locked_weapon != null:
 		# El mismo arma puede recibir un tap para encolar su combo. Cualquier otro

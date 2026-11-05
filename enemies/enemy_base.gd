@@ -46,13 +46,24 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 @export var initial_combat_state := CombatState.NORMAL
 
 @export_group("Armadura")
-## Nace con armadura: aguanta `armor_hits_to_break` golpes y suma `armor_poise_bonus` de reserva.
+## Armadura de nacimiento: mientras le queden puntos ningun golpe lo stunea (salvo los que stunean
+## igual, `StunSettings.breaks_madness_armor`), recibe menos dano (`armor_damage_reduction`) y suma
+## `armor_poise_bonus` de reserva. Cada golpe le quita los puntos de quien pega (`armor_break_points`).
+## Rota, no vuelve. Tutupa (2026-11-04).
 @export var armored := false
 ## Probabilidad de nacer con la armadura puesta, si `armored` esta prendido. 1.0 = siempre; 0.5 =
 ## moneda al nacer (la intermedia). Si pierde la moneda nace sin armadura y `armored` queda apagado.
 @export_range(0.0, 1.0, 0.05) var armor_spawn_chance := 1.0
-## Golpes que hay que conectarle para romperle la armadura.
+## Puntos minimos de armadura al nacer. Con `armor_roll_weights` se le suma 0, 1, 2...
 @export var armor_hits_to_break := 3
+## Peso de cada resultado del dado, desde el minimo: [0.6, 0.3, 0.1] = 60 % el minimo, 30 % +1, 10 %
+## +2. Vacio = siempre el minimo. Si sale 0 puntos nace sin armadura.
+@export var armor_roll_weights: PackedFloat32Array = PackedFloat32Array()
+## Fraccion del dano que saca mientras la armadura este entera. Se multiplica con las demas.
+@export_range(0.0, 1.0, 0.01) var armor_damage_reduction := 0.0
+## Puntos de armadura que le quita cada golpe suyo a otro. Tutupa (2026-11-04): veloz 0.75,
+## intermedia 1, fuerte 1.25.
+@export_range(0.0, 5.0, 0.05) var armor_break_points := 1.0
 
 # El stun no entra golpe a golpe: cada ataque come poise y el stun llega cuando el acumulado
 # supera la reserva. Ver combat/poise.gd. La armadura SUMA reserva (no es un umbral aparte):
@@ -270,7 +281,16 @@ var damage_scale := 1.0
 var damage_reduction := 0.0
 var poise := Poise.new()
 
-var _armor_hits_taken := 0
+## No tira el dado de armadura al nacer. Lo pone EcosystemPopulation antes de entrar al arbol.
+var skip_armor_roll := false
+var _armor_points := 0.0
+var _armor_rolled_points := 0.0
+## Puntos que le quita el golpe que esta entrando (solo dura la llamada al stun).
+var _incoming_armor_points := 1.0
+## El stun que esta entrando stunea con armadura (solo dura la llamada a `receive_stun`).
+var _armor_piercing_hit := false
+## Frame en que se rompio: ese golpe la aguanto, asi que todavia cuenta su reduccion de dano.
+var _armor_broke_frame := -1
 var _dead := false
 var _is_active := true
 var _last_hit_direction := Vector3.FORWARD
@@ -429,8 +449,12 @@ func _ready() -> void:
 		# Su color es el del mundo OPUESTO: al voltear el mundo, el color que anuncia cambia.
 		WorldManager.world_changed.connect(_on_world_switched)
 
-	if armored and randf() >= armor_spawn_chance:
+	if armored and (skip_armor_roll or randf() >= armor_spawn_chance):
 		armored = false
+	if armored:
+		_armor_rolled_points = _roll_armor_points()
+		_armor_points = _armor_rolled_points
+		armored = _armor_points > 0.0
 	combat_state = CombatState.ARMORED if armored else initial_combat_state
 	_refresh_visual_state()
 
@@ -515,8 +539,9 @@ func forward() -> Vector3:
 func is_stunned() -> bool:
 	return combat_state == CombatState.STUNNED
 
+## Por puntos y no por `combat_state`: un stun que entra con armadura pisa el estado, no la armadura.
 func is_armored() -> bool:
-	return combat_state == CombatState.ARMORED
+	return armored and _armor_points > 0.0
 
 func is_ragdolling() -> bool:
 	return _ragdolling
@@ -545,6 +570,8 @@ func _breaks_poise(stun: StunSettings = null) -> bool:
 		# que oponer: todo desplazamiento entra por completo mientras siga sin tocar el suelo.
 		return true
 	if stun == null or poise == null:
+		return false
+	if is_armored() and not stun.breaks_madness_armor:
 		return false
 	return poise.would_break(stun.poise_damage, is_armored())
 
@@ -605,6 +632,12 @@ var _hit_recoil_id := 0
 ## `_sync_player_air_pass`).
 var _air_pass_player: Player
 var _air_pass_on := false
+
+## Liberado en el aire: sin esto la excepcion queda en el Player con un RID muerto.
+func _exit_tree() -> void:
+	if _air_pass_on and is_instance_valid(_air_pass_player):
+		_air_pass_player.remove_collision_exception_with(self)
+		_air_pass_on = false
 
 ## El Player y el enemigo no chocan fisicamente mientras alguno de los dos este en el aire: se
 ## atraviesan hasta que ambos esten en el piso. La excepcion va en los DOS cuerpos (el move_and_slide
@@ -716,11 +749,11 @@ func take_hit_from_enemy(hits: float = 1.0, hit_direction: Vector3 = Vector3.ZER
 	_remember_hit_direction(attacker, hit_direction)
 	_play_hit_sparks()
 	_play_hit_flash()
-	var died := health.take_damage(hits)
+	var died := health.take_damage(hits * incoming_damage_multiplier())
 	if not died:
-		if is_armored():
-			_damage_armor(int(ceil(hits)))
+		_incoming_armor_points = _armor_points_from(attacker)
 		_apply_stun_from_settings(stun)
+		_incoming_armor_points = 1.0
 	return died
 
 func apply_stun(duration: float, feedback_color := Color.TRANSPARENT) -> void:
@@ -758,20 +791,21 @@ func apply_armor(duration: float) -> void:
 	if not armored or duration <= 0.0:
 		return
 	combat_state = CombatState.ARMORED
-	_armor_hits_taken = 0
+	_armor_points = _armor_rolled_points
 	_stunned_until = -999.0
 	_reset_stun_reaction()
 	_refresh_visual_state()
 	await get_tree().create_timer(duration).timeout
 	if not _dead and combat_state == CombatState.ARMORED:
 		combat_state = CombatState.NORMAL
+		_armor_points = 0.0
 		_refresh_visual_state()
 
 func set_armored(enabled: bool) -> void:
 	if enabled and not armored:
 		return
 	combat_state = CombatState.ARMORED if enabled else CombatState.NORMAL
-	_armor_hits_taken = 0
+	_armor_points = _armor_rolled_points if enabled else 0.0
 	_stunned_until = -999.0
 	_reset_stun_reaction()
 	_refresh_visual_state()
@@ -1107,6 +1141,8 @@ func _enter_parry_vulnerable() -> void:
 ## Multiplicador del daño entrante: >1 mientras dure la ventana cian del parry (lo lee Hurtbox).
 func incoming_damage_multiplier() -> float:
 	var multiplier := _parry_damage_multiplier if _is_parry_vulnerable() else 1.0
+	if is_armored() or _armor_broke_frame == Engine.get_physics_frames():
+		multiplier *= 1.0 - armor_damage_reduction
 	return multiplier * (1.0 - clampf(damage_reduction, 0.0, 1.0))
 
 ## Cuanto pega de mas o de menos cualquier golpe suyo (ver `damage_scale`). Lo lee Hurtbox.
@@ -1134,13 +1170,19 @@ func parry_weapon_point() -> Vector3:
 func receive_stun(stun: StunSettings, feedback_color := Color.TRANSPARENT) -> bool:
 	if stun == null:
 		return false
-	return try_apply_stun(stun.duration_for(is_airborne()), stun.poise_damage, feedback_color)
+	_armor_piercing_hit = stun.breaks_madness_armor
+	var stunned := try_apply_stun(stun.duration_for(is_airborne()), stun.poise_damage, feedback_color)
+	_armor_piercing_hit = false
+	return stunned
 
 ## Gate del stun: el golpe come poise y solo stunea si quiebra la reserva. Ya stuneado (o caido en
 ## ragdoll, que tambien es un estado quebrado) no hay poise que romper: el golpe entra directo y
 ## extiende — eso sostiene el juggle y encadenar sobre un cuerpo en el piso.
 func try_apply_stun(duration: float, poise_damage: float,
 		feedback_color := Color.TRANSPARENT) -> bool:
+	if _armor_absorbs(poise_damage):
+		_play_poise_chip_flash()  # la armadura aguanto: fogonazo blanco, sin stun
+		return false
 	if not is_stunned() and not _ragdolling and not poise.take_poise_damage(poise_damage, is_armored()):
 		_play_poise_chip_flash()  # aguanto: fogonazo blanco, sin stun
 		return false
@@ -1157,11 +1199,9 @@ func apply_spike_hit(damage: float, push_direction: Vector3, stun: StunSettings,
 		_last_hit_direction = push_direction.normalized()
 	_play_hit_sparks()
 	_play_hit_flash()
-	var died := health.take_damage(damage)
+	var died := health.take_damage(damage * incoming_damage_multiplier())
 	if died:
 		return true
-	if is_armored():
-		_damage_armor(int(ceil(damage)))
 	# El stun corre ANTES del push a proposito: push() solo empuja si la reserva quedo quebrada
 	# (ver su gate). Un enemigo que aguanta el hazard come el daño y el fogonazo blanco, y no se mueve.
 	if stun != null:
@@ -1218,7 +1258,7 @@ func _derive_bounce_radius(body_shape: Shape3D) -> float:
 		return maxf(cylinder.radius, cylinder.height * 0.5) + 0.45
 	return 1.0
 
-func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
+func on_hurtbox_hit(from: Node, _damage: float, hit_direction: Vector3, stun: StunSettings) -> void:
 	if not can_receive_hit():
 		return
 	_remember_hit_direction(from, hit_direction)
@@ -1229,9 +1269,9 @@ func on_hurtbox_hit(from: Node, damage: float, hit_direction: Vector3, stun: Stu
 		_on_passive_attacked(from)
 	elif from is EnemyBase:
 		react_to_enemy_attack(from)
-	if is_armored():
-		_damage_armor(int(ceil(damage)))
+	_incoming_armor_points = _armor_points_from(from)
 	_apply_stun_from_settings(stun)
+	_incoming_armor_points = 1.0
 
 func _on_passive_attacked(from: Node) -> void:
 	_provoke_nearby(from)
@@ -1247,12 +1287,43 @@ func _apply_stun_from_settings(stun: StunSettings) -> void:
 	else:
 		receive_stun(stun)
 
-func _damage_armor(hits: int) -> void:
-	_armor_hits_taken += maxi(1, hits)
-	if _armor_hits_taken < maxi(1, armor_hits_to_break):
+## Puntos que le saca cada golpe suyo a una armadura. Lo pregunta el que recibe.
+func armor_hit_points() -> float:
+	return armor_break_points
+
+func _armor_points_from(from: Node) -> float:
+	if is_instance_valid(from) and from.has_method("armor_hit_points"):
+		return float(from.call("armor_hit_points"))
+	return 1.0
+
+## El dado de nacimiento: `armor_hits_to_break` mas lo que salga en `armor_roll_weights`.
+func _roll_armor_points() -> float:
+	var total := 0.0
+	for weight in armor_roll_weights:
+		total += weight
+	var roll := randf() * total
+	for i in armor_roll_weights.size():
+		roll -= armor_roll_weights[i]
+		if roll < 0.0:
+			return float(armor_hits_to_break + i)
+	return float(armor_hits_to_break)
+
+## La armadura se come el stun de este golpe. Ya stuneado o caido no cobra puntos: por eso todo el
+## combo de un golpe que stunea con armadura cuenta una sola vez.
+func _armor_absorbs(poise_damage: float) -> bool:
+	if poise_damage <= 0.0 or is_stunned() or _ragdolling or not is_armored():
+		return false
+	_damage_armor(_incoming_armor_points)
+	return not _armor_piercing_hit
+
+func _damage_armor(points: float) -> void:
+	_armor_points -= points
+	if _armor_points > 0.0:
 		return
-	combat_state = CombatState.NORMAL
-	_armor_hits_taken = 0
+	_armor_points = 0.0
+	_armor_broke_frame = Engine.get_physics_frames()
+	if combat_state == CombatState.ARMORED:
+		combat_state = CombatState.NORMAL
 	_refresh_visual_state()
 
 func _provoke_nearby(attacker: Node) -> void:

@@ -6,7 +6,7 @@ tags:
   - ia
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H2
 ---
 
@@ -129,16 +129,22 @@ Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)
 
 - Locura 0-1 (`Creature.madness`): 1 − cordura en niveles 1-3; del 4 para arriba, 1.
 - Armadura de daño: el daño entra × `1 − locura × madness_damage_armor` (0.5). Se suma al bloqueo de DEFEND.
-- Armadura de stun, **por golpes** (*2026-10-24*, Tutupa: "no se siente la armadura, siempre se estunean salvo con proyectiles"): aguanta `round(locura × madness_stun_hits)` golpes sin stun, pegue lo que pegue cada uno; tambien frena al lanzador. **Cuantos golpes es de cada capsula** (Tutupa, *2026-11-04*): veloz **1**, intermedia **2**, fuerte **3** (`GroundedEnemy.madness_stun_hits`, en la escena de cada una; antes 3 para todas desde `EcologyTuning`). Se recarga entera tras `madness_stun_reset` (**4 s**, Tutupa *2026-11-04*; antes 2) sin que le peguen. Antes escalaba el poise × 0.5, y no servia: el melee de las capsulas mete 100 de poise contra una reserva de 6, asi que solo se notaba con proyectiles (poise chico).
-  - **Golpes que la rompen** (*2026-10-28*, Tutupa: "van a haber golpes especificos por enemigo que rompan esa armadura"): un stun con `StunSettings.breaks_madness_armor` stunea y levanta/empuja al loco aunque le queden golpes por aguantar (no gasta ni recarga la cuenta). Hoy: el golpe que eleva del dash lanzador de la veloz (`capsula_veloz_dash_launcher_sequence.tres`, paso 1) y el uppercut de la fuerte (`capsula_fuerte_uppercut_sequence.tres`). El 50 % menos de dano por locura sigue igual.
+- Armadura de stun, **por puntos** (Tutupa, *2026-11-04*; antes contaba golpes enteros): mientras le queden puntos, ningun golpe lo stunea. Tiene `locura × madness_armor_points`: veloz **2**, intermedia **3**, fuerte **4** (`GroundedEnemy`, en la escena de cada capsula). Cada golpe le quita los puntos de quien pega (`armor_hit_points`): veloz **0.75**, intermedia **1**, fuerte **1.25**; Player X **0.75**, Y **1.25**. El golpe que la deja en 0 tambien aguanta: una fuerte loca aguanta 6 golpes de veloz o 4 de fuerte, y el siguiente la stunea (comprobado en vivo, ver [[Pruebas de Pelea del Ecosistema]]). Se recarga entera tras `madness_armor_reset` sin que le peguen: **4 / 5 / 7 s**. El melee de las capsulas mete 100 de poise, asi que sin armadura cada golpe stunea.
+  - **Se suma a la de nacimiento** ([[Capsulas]] > "Armadura de nacimiento"): primero gasta la de nacimiento y despues la de locura.
+  - **Golpes especiales** (*2026-10-28*, Tutupa: "van a haber golpes especificos por enemigo que rompan esa armadura"): un stun con `StunSettings.breaks_madness_armor` stunea aunque le queden puntos, y todo su combo cobra **una sola vez** (el resto entra ya stuneado): no la rompe entera. Hoy: el golpe que eleva del dash lanzador de la veloz (`capsula_veloz_dash_launcher_sequence.tres`, paso 1) y el uppercut de la fuerte (`capsula_fuerte_uppercut_sequence.tres`).
+  - *Propuesta de Claude, sin confirmar por Tutupa:* un stun ya no rellena la armadura de locura (antes si): solo vuelve por tiempo, y cualquier golpe atrasa la recarga, tambien los que entran ya stuneado. Es un cambio de balance.
+  - *Propuesta de Claude, sin confirmar por Tutupa:* el 50 % de dano de la locura no depende de los puntos: sigue entero con la armadura de locura en 0. Lo que se rompe es la armadura de stun.
 - **El loco gana el 1v1, y está bien** (Tutupa, *2026-11-04*): "los cuerdos tienen la ventaja en números
-  mientras que los locos en fuerza". Medido en [[Pruebas de Pelea del Ecosistema]]: ~95-100 % de los duelos.
-- Esquive: ante un golpe que vio venir esquiva con chance `evade_chance × (1 − locura × madness_evade_loss)`. `madness_evade_loss` **0.5** para las tres (Tutupa, *2026-11-04*; antes 0.8): el loco esquiva la mitad que el cuerdo de su capsula (veloz 25 %, intermedia 16.5 %, fuerte 7.5 %). Si no esquiva se come el golpe con su armadura: no bloquea en su lugar.
-- Knobs en `data/ecology_tuning.tres` > "Locura en combate" (daño, recarga, esquive; los golpes van por capsula); `EcosystemPopulation.spawn` los copia al cuerpo. Se leen en vivo: si la cordura cambia, la armadura cambia. Sin ficha (enemigos sueltos) no aplica. Valores: propuesta de Claude.
+  mientras que los locos en fuerza". Medido en [[Pruebas de Pelea del Ecosistema]]: 90 de 91 duelos con la
+  armadura por puntos. El 2v1 queda parejo para la veloz y la intermedia; desde 3v1 solo la fuerte gana alguna.
+- Esquive: ante un golpe que vio venir esquiva con chance `evade_chance × (1 − locura × madness_evade_loss)`. `madness_evade_loss` es de cada capsula (Tutupa, *2026-11-04*; antes 0.8 para todas): veloz **0.34**, intermedia y fuerte **0.5**, asi que el loco esquiva veloz 33 %, intermedia 16.5 %, fuerte 7.5 %. Si no esquiva se come el golpe con su armadura: no bloquea en su lugar.
+- **Velocidad de ataque**: el loco ataca **25 %** mas rapido, las tres capsulas (`madness_attack_speed_bonus`, Tutupa *2026-11-04*): `1 + locura × 0.25`, multiplicado sobre la de su nivel (N1 loco: 0.625 en vez de 0.5). Se fija al nacer: la cordura solo cambia entre ciclos, y ahi el cuerpo renace.
+- Knobs: el daño y la velocidad en `data/ecology_tuning.tres` > "Locura en combate" (`EcosystemPopulation.spawn` los copia al cuerpo); puntos, recarga y esquive perdido en la escena de cada capsula. La armadura se lee en vivo: si la cordura cambia, la armadura cambia. Sin ficha (enemigos sueltos) no aplica. Valores: propuesta de Claude.
 - Entre enemigos se leen el telegraph, la recuperacion y el ritmo como al Player ([[IA]] > "Entre enemigos").
 - **Pelea que el jugador no ve: se resuelve con una formula** (pedido de Tutupa, *2026-11-04*: "si el
   jugador no ve la pelea, se delega a la formula o porcentaje que dice quien va a ganar"). La formula y
-  sus numeros, ajustados con 535 peleas medidas, estan en [[Pruebas de Pelea del Ecosistema#La formula]].
+  sus numeros, ajustados con 267 peleas medidas con la armadura por puntos (falta la otra mitad), estan en
+  [[Pruebas de Pelea del Ecosistema#La formula]].
   Todavia no esta en el codigo.
 
 ### Velocidad de ataque por nivel

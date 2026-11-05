@@ -62,7 +62,7 @@ func _physics_process(_delta: float) -> void:
 func _track(enemy: GroundedEnemy) -> void:
 	var blade := enemy.find_child("BladeHitbox", true, false) as Hitbox
 	var entry := {enemy = enemy, blade = blade, monitoring = false, win_start = 0.0, win_seq = "", win_dist = 0.0,
-			busy = {}, win_iframes = false}
+			busy = {}, win_iframes = false, birth = enemy._armor_points}
 	_known[enemy.get_instance_id()] = entry
 	if enemy.hurtbox != null:
 		enemy.hurtbox.hit.connect(_on_hit.bind(enemy))
@@ -73,7 +73,7 @@ func _track(enemy: GroundedEnemy) -> void:
 	enemy.ai_decision_changed.connect(_on_decision.bind(enemy))
 	events.append("%s nace %s  vida %.0f  locura %.2f (aguanta %d golpes sin stun, dano x%.2f)" % [_now(),
 			_name_of(enemy), enemy.health.max_health if enemy.health else 0.0, enemy._madness(),
-			enemy._madness_hits_left(), enemy.incoming_damage_multiplier()])
+			enemy._madness_points_left(), enemy.incoming_damage_multiplier()])
 
 func _seq_name(enemy: GroundedEnemy) -> String:
 	var melee := enemy.find_child("MeleeAttack", true, false)
@@ -193,10 +193,15 @@ func _source_of(attacker, victim: Node3D) -> String:
 	return "otro"
 
 func _on_hit(from: Node, damage: float, victim: GroundedEnemy) -> void:
+	# La armadura ya cobro (on_hurtbox_hit corre antes de `hit`): lo gastado es la diferencia.
+	var entry: Dictionary = _known.get(victim.get_instance_id(), {})
+	var birth_spent: float = float(entry.get("birth", victim._armor_points)) - victim._armor_points
+	entry.birth = victim._armor_points
 	var rec := {
+		birth_spent = birth_spent, birth_left = victim._armor_points,
 		frame = Engine.get_physics_frames(), victim = victim, attacker = from, raw = damage,
 		source = _source_of(from, victim), hp_before = victim.health.current, dealt = 0.0,
-		absorbed_before = victim._madness_hits_absorbed, hits_left = victim._madness_hits_left(),
+		absorbed_before = victim._madness_points_spent, hits_left = victim._madness_points_left(),
 		stunned_before = victim.is_stunned() and int(_stun_frame.get(victim.get_instance_id(), -1)) != Engine.get_physics_frames(),
 		absorbed_now = int(victim.get(&"_madness_absorbed_frame")) == Engine.get_physics_frames(),
 		defending = victim.is_defending(),
@@ -217,7 +222,7 @@ func _on_damaged(amount: float, victim: GroundedEnemy) -> void:
 	var rec := {
 		frame = Engine.get_physics_frames(), victim = victim, attacker = attacker, raw = amount,
 		source = "SIN HURTBOX (%s)" % _source_of(attacker, victim), hp_before = victim.health.current + amount,
-		dealt = amount, absorbed_before = victim._madness_hits_absorbed, hits_left = victim._madness_hits_left(),
+		dealt = amount, absorbed_before = victim._madness_points_spent, hits_left = victim._madness_points_left(),
 		stunned_before = victim.is_stunned(), defending = victim.is_defending(),
 		mult = 1.0, via = "cuerpo", victim_state = _state_name(victim),
 	}
@@ -228,10 +233,13 @@ func _finish_hit(rec: Dictionary) -> void:
 	var alive := is_instance_valid(victim)
 	var stunned_after := alive and victim.is_stunned()
 	var armor := ""
-	if bool(rec.get("absorbed_now", false)):
-		armor = "ARMADURA LOCURA aguanta (le quedan %d)" % rec.hits_left
-	elif int(rec.hits_left) > 0 and stunned_after and not bool(rec.stunned_before):
-		armor = "ROMPE armadura locura (le quedaban %d)" % rec.hits_left
+	if float(rec.get("birth_spent", 0.0)) > 0.0:
+		armor = "%s NACIMIENTO (le quedan %.2f)" % ["ROMPE armadura" if stunned_after else "ARMADURA aguanta",
+				rec.birth_left]
+	elif bool(rec.get("absorbed_now", false)):
+		armor = "ARMADURA LOCURA aguanta (le quedan %.2f)" % rec.hits_left
+	elif float(rec.hits_left) > 0.0 and stunned_after and not bool(rec.stunned_before):
+		armor = "ROMPE armadura locura (le quedaban %.2f)" % rec.hits_left
 	elif victim_madness(rec) > 0.0 and stunned_after and not bool(rec.stunned_before):
 		armor = "armadura locura AGOTADA"
 	elif bool(rec.stunned_before):
@@ -245,9 +253,13 @@ func _finish_hit(rec: Dictionary) -> void:
 	_stat(key, "dano_real", float(rec.dealt))
 	if stun_txt == "STUN":
 		_stat(key, "stunean")
-	if armor.begins_with("ARMADURA"):
+	if armor.begins_with("ARMADURA LOCURA"):
 		_stat(key, "absorbidos_por_locura")
-	if armor.begins_with("ROMPE"):
+	if armor.begins_with("ARMADURA aguanta"):
+		_stat(key, "absorbidos_por_nacimiento")
+	if armor.begins_with("ROMPE armadura NAC"):
+		_stat(key, "stunean_con_nacimiento")
+	if armor.begins_with("ROMPE armadura locura"):
 		_stat(key, "rompen_locura")
 	events.append("%s GOLPE %s -> %s [%s] crudo %.1f real %.1f (x%.2f%s) vida %.0f->%.0f %s %s  (victima %s)" % [
 			_now(), _name_of(atk), _name_of(victim) if alive else "muerto", rec.source, rec.raw, rec.dealt,
@@ -289,13 +301,25 @@ var _fight_started := 0.0
 var _fight_results: Array = []
 var _fight_over := true
 var out_path := ""
-var timeout := 150.0
+var timeout := 120.0
 var max_saved_events := 5000
 
 ## `rounds`: lista de rondas; cada ronda es una lista de combates, uno por zona (hasta 9, A-I), que
 ## corren a la vez: {a, b, level, sanity_a, sanity_b} (duelo) o {loco, cuerdos: [tipos], level} (grupo). La ronda termina cuando en cada zona murio
 ## alguien (o `timeout`).
 var _active: Array = []   # [{zone_id, label, over}]
+var _flow := false
+const HEARTBEAT_PATH := "user://eco_probe_heartbeat.txt"
+const HEARTBEAT_EVERY := 10.0
+var _total := 0
+var _partial_size := 0
+var _fusions: Array = []
+var _next_heartbeat := 0.0
+var _fps_min := 9999.0
+var _gap_max := 0.0
+var _heartbeat_frames := 0
+var _heartbeat_usec := 0
+var _ticks_min := 9999.0
 
 func run_queue(rounds: Array, path: String) -> void:
 	_queue = rounds.duplicate()
@@ -304,6 +328,119 @@ func run_queue(rounds: Array, path: String) -> void:
 	out_path = path
 	clear()
 	_next_fight()
+
+## Cola sin rondas: apenas termina una zona arranca la proxima pelea ahi, sin esperar a las demas.
+## `fights` es una lista de {loco, cuerdos, level}. Limpia solo esa zona, no reinicia la arena.
+func run_flow(fights: Array, path: String, max_zones := 0) -> void:
+	_queue = fights.duplicate()
+	_total = fights.size()
+	_fight_results.clear()
+	_fight_data.clear()
+	out_path = path
+	clear()
+	_arena.set(&"_scenario", 10)  # Scenario.ECO_FREE
+	_arena.call(&"_respawn")
+	if _arena.get(&"_player_active"):
+		_arena.call(&"_set_player_active", false)
+	_active.clear()
+	_flow = true
+	_fight_over = true
+	var population: Node = _arena.get(&"_population")
+	if not population.is_connected(&"creatures_fused", _on_fused):
+		population.connect(&"creatures_fused", _on_fused)
+	var zones: Array = _arena.get(&"_zones").get_children()
+	for i in (zones.size() if max_zones <= 0 else mini(max_zones, zones.size())):
+		_flow_next(zones[i])
+
+## Una fusion en plena pelea saca al loco sin matarlo: sin esto se anota como victoria de los cuerdos
+## (el fusionado nace con cordura 0.5 y cuenta como cuerdo). Las peleas tocadas no valen: se repiten.
+func _on_fused(a: Creature, b: Creature, result: Creature) -> void:
+	_fusions.append({zone_a = a.zone_id, zone_b = b.zone_id, level = a.level,
+			at = "%v" % result.home.origin, time = snappedf(World.now(), 0.1)})
+	events.append("%s FUSION zonas %s+%s N%d en %v" % [_now(), a.zone_id, b.zone_id, a.level, result.home.origin])
+	for fight: Dictionary in _active:
+		if not fight.over and (fight.zone_id == a.zone_id or fight.zone_id == b.zone_id):
+			fight.fused = true
+
+func _flow_next(zone: Area3D) -> void:
+	if _queue.is_empty():
+		return
+	_fight_index += 1
+	_spawn_group(zone, _arena.call(&"_zone_center", zone), _queue.pop_front())
+	var fight: Dictionary = _active.back()
+	fight.zone = zone
+	fight.started = World.now()
+
+## Saca de la poblacion lo que quedo en la zona, para que no se meta en la pelea siguiente.
+func _clear_zone(zone_id: StringName) -> void:
+	var population: Node = _arena.get(&"_population")
+	for creature: Creature in population.call(&"all_creatures").duplicate():
+		if creature.zone_id != zone_id:
+			continue
+		if is_instance_valid(creature.body):
+			creature.body.queue_free()
+		population.get(&"_creatures").erase(creature)
+
+## Latido a disco: lo vigila un proceso de afuera. Si el juego se frena (error en el debugger, crash),
+## el archivo deja de cambiar. fps_min y gap_max dicen si la fisica aguanto el ritmo del reloj real.
+func _write_heartbeat(status := "CORRIENDO") -> void:
+	var file := FileAccess.open(HEARTBEAT_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	var bodies := get_tree().get_nodes_in_group(&"enemy").size()
+	# Ticks de fisica por segundo real: bajo 60 los cuerpos van mas lento que el reloj de World.now().
+	var usec := Time.get_ticks_usec()
+	var ticks := float(Engine.get_physics_frames() - _heartbeat_frames) / maxf(0.001, (usec - _heartbeat_usec) / 1000000.0)
+	_heartbeat_frames = Engine.get_physics_frames()
+	_heartbeat_usec = usec
+	_ticks_min = minf(_ticks_min, ticks) if _heartbeat_usec > 0 and _fight_data.size() > 0 else _ticks_min
+	file.store_string("%s hechas=%d total=%d cola=%d activas=%d cuerpos=%d fusiones=%d ticks=%.1f ticks_min=%.1f fps=%.0f fps_min=%.0f gap_max=%.3f fisica_ms=%.1f proceso_ms=%.1f t=%.0f\n" % [
+			status, _fight_data.size(), _total, _queue.size(), _active.size(), bodies, _fusions.size(),
+			ticks, _ticks_min, Engine.get_frames_per_second(), _fps_min, _gap_max,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, World.now()])
+	file.close()
+	_fps_min = 9999.0
+	_gap_max = 0.0
+
+func _tick_flow() -> void:
+	for fight: Dictionary in _active.duplicate():
+		var elapsed := World.now() - float(fight.started)
+		if fight.over:
+			if World.now() >= float(fight.restart_at):
+				_clear_zone(fight.zone_id)
+				_active.erase(fight)
+				_flow_next(fight.zone)
+			continue
+		if elapsed < 1.0:
+			continue
+		var locos := 0
+		var cuerdos := 0
+		for e in _zone_bodies(fight.zone_id):
+			if e.is_dead():
+				continue
+			if e.creature.madness() >= 0.99:
+				locos += 1
+			else:
+				cuerdos += 1
+		var why := ""
+		if fight.get("fused", false):
+			why = "FUSION a los %.1f s" % elapsed
+			_queue.append(fight.spec)
+		elif locos == 0 or cuerdos == 0:
+			why = "%s a los %.1f s" % ["MUERE EL LOCO" if locos == 0 else "EL LOCO MATA A TODOS", elapsed]
+		elif elapsed > timeout:
+			why = "TIMEOUT %.0f s sin muerte" % timeout
+		if why != "":
+			_end_zone(fight, why)
+			fight.restart_at = World.now() + 1.0
+			if _fight_data.size() - _partial_size >= 6:
+				_partial_size = _fight_data.size()
+				_write_report(out_path + ".parcial.json")
+	if _active.is_empty():
+		_flow = false
+		_write_report()
+		_write_heartbeat("TERMINADO")
 
 func _next_fight() -> void:
 	if _queue.is_empty():
@@ -352,7 +489,15 @@ func _spawn_group(zone: Area3D, center: Vector3, f: Dictionary) -> void:
 	var zone_id: StringName = _arena.call(&"_zone_id", zone)
 	var label := "Ronda %d zona %s: LOCO %s vs %d cuerdos [%s] N%d" % [_fight_index, zone_id, f.loco,
 			cuerdos.size(), ", ".join(cuerdos), level]
-	_active.append({zone_id = zone_id, label = label, over = false, group = true, spec = f})
+	var armor := {loco = 0.0, cuerdos = []}
+	for e in _zone_bodies(zone_id):
+		if e.is_dead():
+			continue
+		if e.creature.madness() >= 0.99:
+			armor.loco = e._armor_points
+		else:
+			armor.cuerdos.append(e._armor_points)
+	_active.append({zone_id = zone_id, label = label, over = false, group = true, spec = f, armor = armor})
 	events.append("===== %s =====" % label)
 
 func _seed_type(type_name: String) -> Dictionary:
@@ -363,14 +508,25 @@ func _seed_type(type_name: String) -> Dictionary:
 			return types[i]
 	return {}
 
+## Sin los que estan por liberarse: al limpiar la zona siguen en el grupo hasta fin de frame, y la
+## pelea siguiente se anotaba la armadura de los cuerpos viejos.
 func _zone_bodies(zone_id: StringName) -> Array:
 	var out := []
 	for e in get_tree().get_nodes_in_group(&"enemy"):
-		if e is GroundedEnemy and not String(e.name).ends_with("_old") and e.creature != null 				and e.creature.zone_id == zone_id:
+		if e is GroundedEnemy and not e.is_queued_for_deletion() and not String(e.name).ends_with("_old") \
+				and e.creature != null and e.creature.zone_id == zone_id:
 			out.append(e)
 	return out
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _flow:
+		_fps_min = minf(_fps_min, Engine.get_frames_per_second())
+		_gap_max = maxf(_gap_max, delta)
+		if World.now() >= _next_heartbeat:
+			_next_heartbeat = World.now() + HEARTBEAT_EVERY
+			_write_heartbeat()
+		_tick_flow()
+		return
 	if _fight_over:
 		return
 	var elapsed := World.now() - _fight_started
@@ -435,9 +591,11 @@ func _fight_record(fight: Dictionary, why: String) -> Dictionary:
 		outcome = "cuerdos"
 	elif why.begins_with("EL LOCO MATA"):
 		outcome = "loco"
+	elif why.begins_with("FUSION"):
+		outcome = "fusion"
 	return {loco = spec.loco, cuerdos = spec.cuerdos, level = int(spec.get("level", 1)), outcome = outcome,
-			time = snappedf(World.now() - _fight_started, 0.1), loco_hp = loco_hp, loco_max = loco_max,
-			survivors = survivors}
+			time = snappedf(World.now() - float(fight.get("started", _fight_started)), 0.1), loco_hp = loco_hp,
+			loco_max = loco_max, survivors = survivors, armor = fight.armor}
 
 func _write_report(path := "") -> void:
 	var file := FileAccess.open(path if path != "" else out_path, FileAccess.WRITE)
@@ -445,7 +603,7 @@ func _write_report(path := "") -> void:
 		return
 	# Los eventos de una corrida larga pesan cientos de MB: solo los ultimos.
 	var tail := events.slice(maxi(0, events.size() - max_saved_events))
-	file.store_string(JSON.stringify({data = _fight_data, results = _fight_results, stats = stats, events = tail}, "  "))
+	file.store_string(JSON.stringify({data = _fight_data, fusions = _fusions, results = _fight_results, stats = stats, events = tail}, "  "))
 	file.close()
 
 func report(max_events := 400) -> Dictionary:

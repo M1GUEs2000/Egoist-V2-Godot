@@ -207,9 +207,16 @@ const ALL_STATE_FLAGS := (
 ## trayectoria y nada mas). En el esquive saltando cuenta la misma cantidad de segundos desde el
 ## salto. Tutupa (2026-11-04): veloz 0.75, intermedia 0.4, fuerte 0.25.
 @export_range(0.0, 1.0, 0.01) var evade_iframe_fraction := 0.0
-## Golpes que aguanta sin stun con locura total (armadura de locura, ver `_madness_hits_left`): con
-## locura 0.5, la mitad. Cuerdo, 0. Tutupa (2026-11-04): veloz 1, intermedia 2, fuerte 3.
-@export_range(0, 10) var madness_stun_hits := 3
+## Puntos de armadura de locura con locura total (ver `_madness_points_left`): con locura 0.5, la
+## mitad. Cuerdo, 0. Cada golpe le quita los puntos de quien pega. Tutupa (2026-11-04): veloz 2,
+## intermedia 3, fuerte 4.
+@export_range(0.0, 10.0, 0.25) var madness_armor_points := 3.0
+## Segundos sin que le peguen tras los que la armadura de locura se recarga entera. Tutupa
+## (2026-11-04): veloz 4, intermedia 5, fuerte 7.
+@export_range(0.0, 15.0, 0.1, "suffix:s") var madness_armor_reset := 4.0
+## Fraccion del esquive que pierde con locura total. Tutupa (2026-11-04): intermedia y fuerte 0.5;
+## la veloz loca esquiva 33 % (0.34 sobre su 50 %).
+@export_range(0.0, 1.0, 0.01) var madness_evade_loss := 0.5
 ## Segundos entre el telegraph y el inicio del esquive: retraso humano simulado. Los swings
 ## procedurales tardan en llegar, asi que la ventana es real sin tocar el feel del player.
 @export var evade_reaction_time := 0.2
@@ -329,10 +336,6 @@ var last_attacker: EnemyBase
 ## Mas loco, mas armadura y menos esquive (ver `_madness`). Los copia EcosystemPopulation de
 ## EcologyTuning al hacerlo nacer; sin poblacion quedan en 0 y no cambian nada.
 var madness_damage_armor := 0.0
-var madness_stun_reset := 4.0
-var madness_evade_loss := 0.0
-## El stun que esta entrando rompe la armadura de locura (solo dura la llamada a `receive_stun`).
-var _armor_piercing_hit := false
 var blackboard := EnemyAIBlackboard.new()
 
 var _player: Player
@@ -371,8 +374,8 @@ var _search_index := 0
 var _search_pause_until := -1.0
 ## Tope para llegar al punto actual: uno que no alcanza (detras de un muro) se saltea.
 var _search_leg_until := -1.0
-## Armadura de locura (ver `_madness_hits_left`): golpes aguantados y cuando fue el ultimo.
-var _madness_hits_absorbed := 0
+## Armadura de locura (ver `_madness_points_left`): puntos gastados y cuando fue el ultimo golpe.
+var _madness_points_spent := 0.0
 var _madness_last_hit := -999.0
 var _search_look := Vector3.FORWARD
 ## Ultimo target que tuvo. Si muere, lo olvida (ver `_forget_dead_target`).
@@ -734,43 +737,43 @@ func incoming_damage_multiplier() -> float:
 
 func try_apply_stun(duration: float, poise_damage: float,
 		feedback_color := Color.TRANSPARENT) -> bool:
-	# Armadura de locura: aguanta golpes enteros sin stun, pegue lo que pegue cada uno (salvo un
-	# golpe que la rompe, ver `receive_stun`).
-	if poise_damage > 0.0 and not is_stunned() and not _ragdolling and not _armor_piercing_hit \
-			and _madness_hits_left() > 0:
-		_madness_hits_absorbed += 1
-		_madness_last_hit = World.now()
-		_madness_absorbed_frame = Engine.get_physics_frames()
-		_play_poise_chip_flash()
-		return false
 	if _blocking_this_frame():
 		poise_damage *= defend_poise_scale
-	var stunned := super.try_apply_stun(duration, poise_damage, feedback_color)
-	if stunned:
-		_madness_hits_absorbed = 0
-	return stunned
+	return super.try_apply_stun(duration, poise_damage, feedback_color)
 
-## Un golpe con `StunSettings.breaks_madness_armor` pasa la armadura de locura.
-func receive_stun(stun: StunSettings, feedback_color := Color.TRANSPARENT) -> bool:
-	_armor_piercing_hit = stun != null and stun.breaks_madness_armor
-	var stunned := super.receive_stun(stun, feedback_color)
-	_armor_piercing_hit = false
-	return stunned
+## Primero gasta la armadura de nacimiento y despues la de locura. Un golpe con
+## `StunSettings.breaks_madness_armor` stunea igual, pero le cobra sus puntos una vez.
+func _armor_absorbs(poise_damage: float) -> bool:
+	var had_birth_armor := is_armored()
+	if super._armor_absorbs(poise_damage):
+		return true
+	if poise_damage <= 0.0:
+		return false
+	var left := _madness_points_left()
+	# Cualquier golpe atrasa la recarga, tambien los que entran ya stuneado.
+	_madness_last_hit = World.now()
+	if had_birth_armor or is_stunned() or _ragdolling or left <= 0.0:
+		return false
+	_madness_points_spent += _incoming_armor_points
+	if _armor_piercing_hit:
+		return false
+	_madness_absorbed_frame = Engine.get_physics_frames()
+	return true
 
 ## El lanzador consulta el poise ANTES del golpe: con armadura de locura no lo levanta, salvo que el
 ## golpe la rompa (`StunSettings.breaks_madness_armor`).
 func _breaks_poise(stun: StunSettings = null) -> bool:
 	if stun != null and not stun.breaks_madness_armor and not is_stunned() and not _ragdolling \
-			and not is_airborne() and _madness_hits_left() > 0:
+			and not is_airborne() and _madness_points_left() > 0.0:
 		return false
 	return super._breaks_poise(stun)
 
-## Golpes que todavia aguanta sin stun por su locura (`madness_stun_hits` con locura total). Se
-## recarga entera tras `madness_stun_reset` segundos sin que le peguen.
-func _madness_hits_left() -> int:
-	if World.now() - _madness_last_hit > madness_stun_reset:
-		_madness_hits_absorbed = 0
-	return roundi(_madness() * madness_stun_hits) - _madness_hits_absorbed
+## Puntos que le quedan a su armadura de locura (`madness_armor_points` con locura total). Se recarga
+## entera tras `madness_armor_reset` segundos sin que le peguen.
+func _madness_points_left() -> float:
+	if World.now() - _madness_last_hit > madness_armor_reset:
+		_madness_points_spent = 0.0
+	return _madness() * madness_armor_points - _madness_points_spent
 
 func _blocking_this_frame() -> bool:
 	return _blocked_hit_frame == Engine.get_physics_frames()

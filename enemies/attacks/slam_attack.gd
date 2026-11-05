@@ -208,6 +208,11 @@ func _end(id: int) -> void:
 	is_attacking = false
 	_last_attack = World.now()
 
+## El dueño se libera a mitad del slam: sin esto la excepcion queda en el target con un RID muerto
+## (error "body is null" cada vez que lista sus excepciones, visto en la arena F10, 2026-11-04).
+func _exit_tree() -> void:
+	_pass_through_target(false)
+
 ## La excepcion va en los DOS cuerpos: el move_and_slide de cada uno solo mira las suyas.
 func _pass_through_target(on: bool) -> void:
 	if on:

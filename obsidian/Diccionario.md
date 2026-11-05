@@ -32,15 +32,15 @@ el aire, así que un enemigo stuneado o lanzado no recupera reserva. Fuente: [[S
 
 ## Armadura
 
-Estado de enemigo (`ARMORED`) que **suma reserva de poise** (`armor_poise_bonus`, +6 por default):
-es **resistencia, nunca inmunidad** — un golpe con suficiente poise (el sweet spot del [[Mazo]], 12)
-lo quiebra igual de un impacto. **Se rompe por cantidad de golpes** (`armor_hits_to_break`, cuenta
-**hits**, no daño ni vida), corriendo en paralelo al medidor de poise. Al romperse vuelve a `NORMAL`
-y **pierde el bonus** de poise. Fuente: [[Stun]] › Armadura, [[Armored Enemy]].
+Puntos que tiene un enemigo: **mientras le queden, ningun golpe lo stunea** (salvo los que tienen
+`breaks_madness_armor`). Cada golpe le quita los puntos de quien pega (`armor_hit_points`). Hay dos: la
+**de nacimiento** (dado al nacer, rota no vuelve) y la **de locura** (se recarga). Al romperse la de
+nacimiento vuelve a `NORMAL` y **pierde el bonus** de poise y su reduccion de daño. Fuente: [[Stun]] ›
+Armadura, [[Capsulas]], [[Ecosistema Vivo]].
 
 > [!warning] La armadura NO se rompe por vida
-> `armor_hits_to_break` cuenta **golpes**, no HP ni daño bruto. Son dos medidores independientes
-> sobre el mismo golpe: la vida (HP) y la armadura (conteo de hits) van por separado.
+> La armadura cuenta **puntos** por golpe, no HP ni daño bruto. Son dos medidores independientes
+> sobre el mismo golpe: la vida (HP) y la armadura van por separado.
 
 ## Meter
 
