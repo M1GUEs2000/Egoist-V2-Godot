@@ -131,7 +131,7 @@ terminar). Los valores son propuesta de Claude, sin confirmar. Knobs nuevos de
 
 ## Dash rapidisimo → lanzador (veloz)
 
-`capsula_veloz_dash_launcher_option.tres` tiene la banda, la carga (aro verde, 0.6 s) y el lunge del
+`capsula_veloz_dash_launcher_option.tres` tiene la banda, la carga (aro verde, 0.45 s) y el lunge del
 dash lejos de la esfera (4..12 m, 11 m en 0.12 s, frena a 1 m). Su secuencia,
 `capsula_veloz_dash_launcher_sequence.tres` es un gesto `auto_chain` de 4 pasos:
 
@@ -213,7 +213,7 @@ daño, sin stun, 3 s de vida):
 
 | Capsula | Nodo | Banda | Carga | Tiro |
 |---|---|---|---|---|
-| Veloz | `RiseShotAttack` | 4..14 m | 0.5 s, aro celeste claro, **ya arriba** | Primero **sube 5 m** (20 m/s), carga arriba, dispara (18 m/s, homing 60°/s), queda 0.4 s quieta y cae |
+| Veloz | `RiseShotAttack` | 4..14 m | 0.45 s, aro celeste claro, **ya arriba** | Primero **sube 5 m** (20 m/s), carga arriba, dispara (18 m/s, homing 60°/s), queda 0.4 s quieta y cae |
 | Intermedia | `ProjectileAttack` | 7..15 m | 0.6 s, aro blanco | Desde el piso (14 m/s, homing 90°/s) |
 
 La subida es el grupo "Subida antes del tiro" del `RangedAttack`: `rise_height` (0 = tira desde el

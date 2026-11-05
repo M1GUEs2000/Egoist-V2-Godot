@@ -8,7 +8,7 @@
 script = ExtResource("1_option")
 min_distance = 4.0
 max_distance = 12.0
-windup = 0.6
+windup = 0.45
 lunge_max_distance = 11.0
 lunge_stop_distance = 1.0
 lunge_duration = 0.12
