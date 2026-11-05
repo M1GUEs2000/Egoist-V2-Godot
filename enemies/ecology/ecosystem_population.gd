@@ -497,6 +497,9 @@ func _mob_big_for(creature: Creature) -> Creature:
 	return best
 
 func _apply_mob(creature: Creature, big: Creature) -> void:
+	# `_assign_mobs` llega aca con cuerpos ya liberados: castear uno frena el juego.
+	if not is_instance_valid(creature.body):
+		return
 	var grounded := creature.body as GroundedEnemy
 	if grounded == null:
 		return

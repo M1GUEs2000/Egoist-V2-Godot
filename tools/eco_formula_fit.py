@@ -107,8 +107,8 @@ def cross_validate(rows, x0, folds=5):
 def main():
     measure_hp(sys.argv[1:])
     rows = load(sys.argv[1:])
-    raw = json.load(open(sys.argv[1], encoding="utf-8"))
-    count = collections.Counter(r["outcome"] for r in raw.get("data", []))
+    count = collections.Counter(r["outcome"] for p in sys.argv[1:]
+            for r in json.load(open(p, encoding="utf-8")).get("data", []))
     print("peleas con resultado:", len(rows), " timeouts:", count["timeout"], " fusiones:", count["fusion"])
     print("vida medida:", {"%s N%d" % key: value for key, value in sorted(HP.items())})
     # Tabla observada
@@ -163,4 +163,5 @@ def main():
     hp = {"%s N%d" % key: value for key, value in HP.items()}
     json.dump({"s": s, "A": A, "k": k, "b": b, "HP": hp}, open(sys.argv[1] + ".fit.json", "w"), indent=1)
 
-main()
+if __name__ == "__main__":
+    main()

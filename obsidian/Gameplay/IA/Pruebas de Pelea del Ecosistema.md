@@ -159,7 +159,7 @@ de la intermedia 67 % y 27 % son el mismo numero con ruido).
 - **4 de las 540 no valen**: al final habia un cuerpo de mas, con la vida llena (una veloz de 94.5, la vida
   exacta de una veloz N2). El loco se **fusiono** en plena pelea y la sonda lo anoto como "MUERE EL LOCO", porque
   el fusionado nace con cordura 0.5 y cuenta como cuerdo. Con quien se fusiono no se sabe: habia un solo loco
-  por zona. Desde la quinta tanda la sonda lo detecta y repite la pelea (0 fusiones en 270).
+  por zona, asi que seria con el de otra (en la quinta tanda se vio una entera, zonas H y A). Desde la quinta tanda la sonda lo detecta y repite la pelea (0 fusiones en 270).
 - Duracion media: 1v1 34-65 s; 2v1 48-65 s; 4v1 31-52 s (mas cuerdos, mas corta).
 
 | Ataque | Sale | Conecta (ventanas) |
@@ -201,17 +201,18 @@ P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.4
 - Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data.json` (maxima verosimilitud; las 540 filas
   quedan en el repo). Un modelo con una sola locura para las tres
   ajusta peor (AIC 232 contra 220).
-## Quinta tanda: armadura por puntos, primera mitad (*2026-11-04*)
+## Quinta tanda: armadura por puntos (*2026-11-04 y 05*)
 
 Pedido de Tutupa: repetir la prueba con la armadura nueva ([[Ecosistema Vivo]] > "Locura en combate",
-[[Capsulas]] > "Armadura de nacimiento"). **270 peleas, la mitad del plan de 540**: 15 por casilla en N1 y
-7-8 en N2/N3, cuerdos de tipo al azar, limite 120 s, cola sin rondas (`run_flow`). Los numeros de la cuarta
-tanda ya no valen: cambio la armadura.
+[[Capsulas]] > "Armadura de nacimiento"). **540 peleas en dos corridas de 270**: 30 por casilla en N1 y 15 en
+N2/N3, cuerdos de tipo al azar, limite 120 s, cola sin rondas (`run_flow`). Los numeros de la cuarta tanda ya no
+valen: cambio la armadura.
 
 - **10 zonas, no 18**: con 18 el juego cayo a 9-20 FPS; Tutupa lo bajo a 10. Con 10 la fisica se mantuvo en
-  59.8-60 ticks por segundo toda la corrida (37-145 FPS), asi que los resultados valen: `World.now()` corre con
+  58-60 ticks por segundo las dos corridas (33-145 FPS), asi que los resultados valen: `World.now()` corre con
   reloj real, y si la fisica se atrasa, cooldowns y recargas van mas rapido que los cuerpos.
-- Duro **20 min**, sin paradas. 3 timeouts, 0 fusiones. Filas en `tools/eco_formula_data_armadura.json`.
+- Duraron **20-21 min** cada una, sin paradas. 5 timeouts y 1 fusion, que toco 2 peleas (se repitieron). Filas en
+  `tools/eco_formula_data_armadura.json` y `tools/eco_formula_data_armadura_2.json`.
 - **Antes de correr** se comprobo la armadura con golpes directos a capsulas reales, y todo dio lo esperado: la
   loca aguanta veloz 3/2/2, intermedia 4/3/3, fuerte 6/4/4 golpes (de veloz / intermedia / fuerte) y el
   siguiente la stunea; el golpe especial stunea, cobra 0.75 y los remates no cobran mas; con las dos armaduras
@@ -219,48 +220,55 @@ tanda ya no valen: cambio la armadura.
 
 | Loco | 1v1 | 2v1 | 3v1 | 4v1 |
 |---|---|---|---|---|
-| N1 veloz | 15/15 | 9/15 (60 %; antes 27 %) | 0/15 | 0/15 |
-| N1 intermedia | 14/14 | 8/14 (57 %; antes 11 %) | 1/15 (7 %) | 0/15 |
-| N1 fuerte | 15/15 | 13/15 (87 %; antes 80 %) | 5/15 (33 %; antes 13 %) | 0/15 |
-| N2 veloz / intermedia / fuerte | 8/8 · 7/7 · 8/8 | 3/7 · 3/7 · 7/7 | — | — |
-| N3 veloz / intermedia / fuerte | 8/8 · 7/8 · 8/8 | 1/7 · 2/7 · 6/7 | — | — |
+| N1 veloz | 30/30 | 15/30 (50 %; antes 27 %) | 0/30 | 0/30 |
+| N1 intermedia | 28/29 | 15/27 (56 %; antes 11 %) | 1/30 (3 %) | 0/30 |
+| N1 fuerte | 30/30 | 24/30 (80 %; antes 80 %) | 7/30 (23 %; antes 13 %) | 0/30 |
+| N2 veloz / intermedia / fuerte | 15/15 · 14/14 · 15/15 | 6/15 · 5/15 · 14/15 | — | — |
+| N3 veloz / intermedia / fuerte | 15/15 · 14/15 · 15/15 | 5/15 · 3/15 · 11/15 | — | — |
 
-Con 15 por casilla el margen es de unos ±25 puntos; con 7-8, mas de ±30. Las N2/N3 son orientativas.
+Con 30 por casilla el margen es de unos ±18 puntos; con 15, unos ±25. Sin contar timeouts.
 
-- **El 1v1 lo sigue ganando el loco** (90 de 91). **El 4v1 lo pierde siempre** (0 de 45).
+- **El 1v1 lo sigue ganando el loco** (176 de 178). **El 4v1 lo pierde siempre** (0 de 90).
 - **El 2v1 de N1 se volvio pareja** para la veloz y la intermedia. La intermedia loca, que no ganaba nunca,
-  ahora gana la mitad: es lo que mas cambio. El salto es grande aun con el margen.
-- **La fuerte loca empieza a ganar 3v1** (33 %). Las otras dos no.
-- **Las peleas no se alargaron**: se acortaron. 1v1 26-48 s (antes 34-65), 2v1 39-58 s (antes 48-65), 4v1
-  24-52 s. Lectura de Claude: el +25 % de velocidad del loco pesa mas que la armadura de los cuerdos.
-- **Los 3 timeouts son de la intermedia** loca contra intermedias cuerdas: el mismo hueco de siempre.
-- La armadura trabaja mucho: se comio 1515 stuns la de nacimiento y 1185 la de locura. Los golpes especiales
-  la pasaron unas 620 veces; casi todos los de la veloz (542), que tiene un launcher que conecta 90 %. El
-  uppercut de la fuerte, 78.
+  ahora gana la mitad: es lo que mas cambio, y el salto supera el margen. La fuerte loca no cambio: 80 %.
+- **La fuerte es la unica que gana 3v1 con algo de frecuencia** (23 %). La primera mitad decia 33 %; la segunda,
+  13 %: entre mitades las casillas de 15 se movieron hasta 20 puntos, por azar.
+- **El 2v1 depende de contra quien.** La fuerte loca gana 100 % contra dos veloces o dos intermedias, 50 % contra
+  dos fuertes. La veloz loca: 7 de 7 contra dos intermedias, 0 de 8 contra dos fuertes. Son casillas de 2 a 20
+  peleas.
+- **Las peleas no se alargaron**: se acortaron. 1v1 27-46 s (antes 34-65), 2v1 41-54 s (antes 48-65), 4v1
+  28-51 s. Lectura de Claude: el +25 % de velocidad del loco pesa mas que la armadura de los cuerdos.
+- **Los 5 timeouts son de la intermedia** loca, contra grupos con otra intermedia: el mismo hueco de siempre.
+- **La fusion se vio entera**: dos locos de las zonas H y A se fusionaron en plena pelea. Apoya que los "cuerpos
+  de mas" de la cuarta tanda eran fusiones entre locos de zonas vecinas. La sonda repitio las dos peleas.
+- La armadura trabaja mucho: se comio 3040 stuns la de nacimiento y 2452 la de locura. Los golpes especiales
+  la pasaron unas 1260 veces; casi todos los de la veloz (1060), que tiene un launcher que conecta 89 %. La
+  fuerte, 192.
 
 | Ataque | Sale | Conecta (ventanas) |
 |---|---|---|
-| Veloz combo | 987 | 63 % |
-| Veloz dash launcher | 455 | 90 % |
-| Veloz deep dash | 522 | 78 % |
-| Intermedia combo | 521 | 78 % |
-| Intermedia heavy | 1235 (lo que mas saca) | **40 %** |
-| Fuerte combo | 408 | 73 % |
-| Fuerte uppercut | 445 | 52 % |
-| Fuerte pusher | 364 | 50 % |
-| Proyectiles (veloz / intermedia / fuerte) | 809 / 1143 / 815 | 52 / 53 / 47 % |
+| Veloz combo | 2016 | 63 % |
+| Veloz dash launcher | 967 | 89 % |
+| Veloz deep dash | 1150 | 75 % |
+| Intermedia combo | 1064 | 78 % |
+| Intermedia heavy | 2380 (lo que mas saca) | **40 %** |
+| Fuerte combo | 853 | 72 % |
+| Fuerte uppercut | 963 | 51 % |
+| Fuerte pusher | 756 | 50 % |
+| Proyectiles (veloz / intermedia / fuerte) | 1694 / 2148 / 1605 | 54 / 52 / 48 % |
 
 ### La formula
 
-*Modelo de Claude ajustado a los datos (sin confirmar por Tutupa). Con 267 peleas: se reajusta al sumar la otra
-mitad.* Reemplaza a la de la cuarta tanda. Sigue siendo la ley cuadratica de Lanchester:
+*Modelo de Claude ajustado a los datos (sin confirmar por Tutupa). Con las 535 peleas que tuvieron ganador.*
+Reemplaza a la de la cuarta tanda y a la de la primera mitad. Sigue siendo la ley cuadratica de Lanchester:
 
 ```
 poder de un bando = (suma de vida efectiva) × (suma de fuerza)
-  vida efectiva: la real de su tipo y nivel × (1 + 0.062 × puntos de armadura de nacimiento)
-  fuerza: veloz 1.00 · intermedia 0.66 · fuerte 0.92
-  loco:   su poder × 4.84 (el mismo para las tres)
-P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.62
+  vida efectiva: la real de su tipo y nivel × (1 + 0.029 × puntos de armadura de nacimiento)
+  fuerza: veloz 1.00 · intermedia 0.58 · fuerte 0.87
+  loco:   su poder × locura × 0.89^(nivel - 1)
+          locura: veloz 4.44 · intermedia 5.53 · fuerte 4.56
+P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.58
 ```
 
 | Vida | N1 | N2 | N3 |
@@ -269,26 +277,29 @@ P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.62
 | Intermedia | 100 | 110 | 121 |
 | Fuerte | 130 | 156 | 187 |
 
-- **Sobre peleas que no vio** (validacion cruzada de 5 partes): acierta **240 de 267 (90 %)**. Una regla simple
-  ("gana lo que mas gano en esa casilla de tipo de loco y cantidad") acierta 223 (84 %). La formula aporta 6
-  puntos, y casi todos en el 2v1 y 3v1: el resto se adivina solo. Error medio por casilla: 5 puntos.
-- Ejemplo: veloz loca N1 sin armadura (75 × 1 × 4.84 = 363) contra 1 veloz cuerda (75) → 99.9 %; contra 2
-  veloces (150 × 2 = 300) → 71 %; contra 2 fuertes con 3 puntos (308 × 1.84 = 567) → 11 %.
-- **Una sola locura para las tres** alcanza ahora (AIC 124 contra 126 del modelo con una por tipo). Antes la
-  intermedia necesitaba la suya: la armadura por puntos la emparejo. Su fuerza subio de 0.41 a 0.66.
-- **La armadura de nacimiento pesa poco**: cada punto vale +6 % de vida. Lo que decide es la locura.
+| Sobre peleas que no vio | Formula | Una sola locura | Regla simple |
+|---|---|---|---|
+| Validacion cruzada, 5 partes | **479/535 (90 %)** | 460 (86 %) | 465 (87 %) |
+| Ajusta la 1.ª corrida, predice la 2.ª | 235/268 (88 %) | 236 (88 %) | 234 (87 %) |
+| Ajusta la 2.ª corrida, predice la 1.ª | 242/267 (91 %) | 239 (90 %) | 231 (87 %) |
+
+- **Aporta menos de lo que parecia.** Con la primera mitad daba 6 puntos sobre la regla simple ("gana lo que mas
+  gano en esa casilla de tipo de loco y cantidad"); con las 535 son **3**. Esa regla ya acierta 87 %, porque el
+  1v1 y el 4v1 se adivinan solos. Error medio por casilla: 3 puntos.
+- **Cambio el modelo**: con la primera mitad alcanzaba una sola locura; con todas gana el de una por tipo y un
+  factor por nivel (AIC 255 contra 257, y 19 peleas mas en la validacion). La intermedia vuelve a necesitar la
+  suya. El factor 0.89 dice que el loco pierde ventaja al subir de nivel.
+- **La armadura de nacimiento no se distingue de cero**: con remuestreo, cada punto vale entre 0 y +24 % de
+  vida (modelo de una locura). El 2v1 tampoco muestra escalera: fuerte loca con 3 / 4 / 5 puntos gana 78 / 95 /
+  60 %. El 0.029 es el mejor numero que hay, no uno firme. Lo que decide es la locura.
+- Ejemplo: veloz loca N1 sin armadura (75 × 1 × 4.44 = 333) contra 2 veloces (150 × 2 = 300) → 62 %; contra 2
+  fuertes con 3 puntos (283 × 1.74 = 492) → 14 %.
 - La vida sale de los datos: la intermedia crece ×1.10 por nivel y la fuerte ×1.20. La veloz, ×1.26 (el ×1.2 de
   `level_health_growth` y su sinergia encima). `tools/eco_formula_fit.py` ya no asume un factor.
-- Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data_armadura.json` (acepta varios archivos: la otra
-  mitad se suma como segundo argumento).
-- **Falta**: la otra mitad (ver abajo), llevarla al codigo (una funcion en `EcologyTuning` con estos
-  numeros como knobs) y que `EcosystemPopulation` la use para las peleas lejos del jugador. Solo cubre loco
-  contra cuerdos del mismo nivel; los locos de nivel 4-5 y las peleas con sinergia no se midieron.
-
-> [!todo] La otra mitad
-> Mismas 270: 15 por casilla en N1 y 7-8 en N2/N3 con los 7 y los 8 cambiados, para llegar a 15 en cada una.
-> F10, sonda con `CACHE_MODE_REPLACE`, `run_flow(peleas, "user://eco_probe_armadura_2.json", 10)`. Ojo: un
-> `game_eval` no puede esperar mas de 8 s; si se pasa, su continuacion frena el juego.
+- Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data_armadura.json tools/eco_formula_data_armadura_2.json`.
+- **Falta**: llevarla al codigo (una funcion en `EcologyTuning` con estos numeros como knobs) y que
+  `EcosystemPopulation` la use para las peleas lejos del jugador. Solo cubre loco contra cuerdos del mismo nivel;
+  los locos de nivel 4-5 y las peleas con sinergia no se midieron.
 
 ## Bugs encontrados
 
@@ -307,8 +318,8 @@ P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.62
   de fisica: ahora `set_deferred`.
 - **Arreglado** (*2026-11-04*): si el target del `SlamAttack` (o el enemigo clavado por `SwordStab`) se
   liberaba durante el ataque, la excepcion de colision quedaba en el otro cuerpo con un RID muerto
-  (`enemy_base.gd:621` "Parameter body is null" al listar excepciones). Ahora se guarda el RID y se quita
-  con `PhysicsServer3D.body_remove_collision_exception`.
+  (`enemy_base.gd:621` "Parameter body is null" al listar excepciones). En `SlamAttack` ese arreglo llegaba
+  tarde: ver el del target en el aire, abajo.
 - **Arreglado** (*2026-11-04*): si el **dueño** del `SlamAttack` se liberaba a mitad del slam, la excepcion
   quedaba en el target con un RID muerto: ~170 errores "Parameter body is null" en
   `_sync_player_air_pass` (`get_collision_exceptions`) en 270 peleas, cada vez que el sobreviviente saltaba. El
@@ -316,6 +327,16 @@ P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.62
   resultado: era ruido del log. Comprobado en vivo: 1 excepcion, liberado el dueño, 0.
 - **Arreglado** (*2026-11-04*): lo mismo con el Player: un enemigo liberado en el aire le dejaba su excepcion
   (`_sync_player_air_pass`), y reventaria en `PlayerWallSlide.assist_snap`. Ahora `EnemyBase._exit_tree`.
+- **Arreglado** (*2026-11-05*): si el target del `SlamAttack` se liberaba con el dueño en el aire, la excepcion
+  seguia en el dueño hasta aterrizar: ~38 errores "Parameter body is null" seguidos en 270 peleas, uno por frame.
+  Ahora se quita en `tree_exiting` del target, antes de que muera su RID, y el camino por RID ya no existe. No
+  cambia ningun resultado. Comprobado en vivo: target liberado 1 → 0, fin normal sin señal colgada, dueño
+  liberado 1 → 0.
+- **Arreglado** (*2026-11-05*): `EcosystemPopulation._apply_mob` casteaba `creature.body` sin guarda, y
+  `_assign_mobs` lo llama justo cuando el cuerpo ya no es valido: cualquier cuerpo liberado por fuera de la
+  poblacion frenaba el juego ("Trying to cast a freed object"). En las peleas no pasa, porque la poblacion
+  pone `body = null`; lo dispararon dos pruebas que liberaban cuerpos con `free()`. Se descarto una vez como
+  artefacto de la prueba, y era un bug.
 - **Arreglado** (*2026-11-04*, sonda): `_zone_bodies` contaba los cuerpos por liberar, y la pelea siguiente en
   esa zona se anotaba la armadura de los viejos. Se corrigio antes de correr.
 - **Abierto (motor)**: `jolt_area_3d.cpp:151` "ref_count <= 0", varias veces en 20 min de peleas; y
