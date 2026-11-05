@@ -127,7 +127,7 @@ func try_parry() -> bool:
 ## Con subida, el orden es subir → cargar arriba → disparar: el aro se ve en el aire, donde va a
 ## salir el tiro, y no en el piso antes de despegar.
 func _fire_routine(total_windup: float, with_rise := true) -> void:
-	total_windup = _owner.attack_time(total_windup)
+	total_windup = _owner.charge_time(total_windup)
 	is_attacking = true
 	_routine_id += 1
 	var id := _routine_id

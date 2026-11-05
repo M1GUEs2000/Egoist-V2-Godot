@@ -80,11 +80,17 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	enemy.creature = creature
 	enemy.hostility = hostility_for(creature)
 	# Nivel y sinergia de combinacion se suman: el nivel da su velocidad y la sinergia va encima.
-	enemy.attack_speed = tuning.attack_speed_for(creature.level) * creature.synergy_speed \
+	var stats := tuning.stats_for(packed)
+	var level_speed := stats.at(stats.attack_speed, creature.level) if stats != null \
+			else tuning.attack_speed_for(creature.level)
+	enemy.attack_speed = level_speed * creature.synergy_speed \
 			* (1.0 + creature.madness() * tuning.madness_attack_speed_bonus)
+	if stats != null:
+		enemy.charge_speed = creature.synergy_speed * lerpf(level_speed,
+				stats.madness_charge_speed(creature.level), creature.madness())
 	enemy.skip_armor_roll = creature.skip_birth_armor
 	creature.skip_birth_armor = false
-	enemy.damage_scale = creature.synergy_damage
+	enemy.damage_scale = creature.synergy_damage * (stats.damage_scale(creature.level) if stats != null else 1.0)
 	enemy.damage_reduction = creature.synergy_armor
 	var grounded := enemy as GroundedEnemy
 	if grounded != null:
@@ -97,13 +103,21 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.leader_watch_distance = tuning.leader_watch_distance
 		grounded.mob_flee_distance = tuning.mob_flee_distance
 		grounded.madness_damage_armor = tuning.madness_damage_armor
+		if stats != null:
+			grounded.evade_distance = stats.at(stats.evade_speed, creature.level) * grounded.evade_duration
+			grounded.madness_evade_chance = stats.at(stats.madness_evade_chance, creature.level)
 	parent.add_child(enemy)
 	enemy.global_transform = xform
+	if stats != null and grounded != null and grounded.locomotion != null:
+		var legs := grounded.locomotion
+		var move_speed := stats.at(stats.move_speed, creature.level)
+		legs.backpedal_speed *= move_speed / legs.chase_speed
+		legs.chase_speed = move_speed
+		legs.strafe_speed = move_speed
 	if enemy.health != null:
-		# Cuerpo con vida por nivel: la de su nivel sobre la de su escena, aunque sea un fusionado.
-		var leveled := tuning.health_for(packed, creature.level, enemy.health.max_health)
-		if leveled > 0.0:
-			creature.max_health = leveled
+		# Capsula: la vida de su nivel, aunque sea un fusionado.
+		if stats != null:
+			creature.max_health = stats.at(stats.health, creature.level)
 		if creature.max_health <= 0.0:
 			creature.max_health = enemy.health.max_health
 		# La ficha guarda la vida sin sinergia: la fusion suma bases, no multiplicadores ya aplicados.
@@ -280,7 +294,7 @@ func _fuse_insane_pairs() -> void:
 			break
 
 ## Uno de nivel +1 con la vida sumada (o la de su nivel, si su cuerpo esta en
-## `level_health_scenes`: ver `spawn`), las mutaciones de los dos y la personalidad promediada mas
+## `capsule_levels`: ver `spawn`), las mutaciones de los dos y la personalidad promediada mas
 ## una mutacion de un rasgo. La cordura del fusionado es `fusion_sanity` (0.5) sean como sean los
 ## padres (decision de Tutupa 2026-10-28); del 4 para arriba es 0. Los padres salen de la poblacion.
 func _fuse(a: Creature, b: Creature, where: Transform3D) -> Creature:

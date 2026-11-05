@@ -271,8 +271,11 @@ var creature: Creature
 ## Velocidad de sus ataques (1 = la de sus datos; 0.5 = la mitad de rapido). Divide los tiempos de
 ## cada gesto: windup, pasos, espera tras el paso, recovery, cooldown y lunge. Es relativa a la
 ## escena: una veloz a 0.5 sigue siendo mas rapida que una fuerte a 0.5. La pone
-## EcosystemPopulation.spawn segun el nivel (`EcologyTuning.level_attack_speed`).
+## EcosystemPopulation.spawn segun la capsula y el nivel (`EcologyTuning.capsule_levels`).
 var attack_speed := 1.0
+## Velocidad de sus cargas (windups). 0 = la de `attack_speed`. La locura mueve las cargas con su
+## propia tabla (`CapsuleLevelStats.madness_charge`), no con el bono del resto de los tiempos.
+var charge_speed := 0.0
 ## Multiplicador del dano de todos sus golpes (espada, proyectil, slam, agarre): lo aplica Hurtbox
 ## con `outgoing_damage_multiplier`. Y fraccion del dano recibido que se saca de encima (0-1). Los pone
 ## EcosystemPopulation.spawn segun la sinergia de combinacion (`Creature.synergy_*`). No es la
@@ -589,6 +592,10 @@ func can_attack() -> bool:
 ## `seconds` de un gesto a su `attack_speed`: lo que tarda de verdad.
 func attack_time(seconds: float) -> float:
 	return seconds / maxf(0.05, attack_speed)
+
+## `seconds` de una carga a su `charge_speed`: lo que tarda de verdad.
+func charge_time(seconds: float) -> float:
+	return seconds / maxf(0.05, charge_speed if charge_speed > 0.0 else attack_speed)
 
 func can_receive_hit() -> bool:
 	return _is_active and not _dead

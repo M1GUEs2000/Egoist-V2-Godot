@@ -170,7 +170,7 @@ func try_attack(target: Node3D, opening_windup := 0.0) -> bool:
 		return false
 	_target = target
 	var own_windup := option.windup if option != null else 0.0
-	_run_melee_sequence(_owner.attack_time(maxf(own_windup, opening_windup)), sequence, option)
+	_run_melee_sequence(_owner.charge_time(maxf(own_windup, opening_windup)), sequence, option)
 	return true
 
 ## Dash aereo fuera del sorteo: lo pide el esquive saltando (`GroundedEnemy.evade_leap_*`) con el

@@ -52,12 +52,9 @@ El fusionado es nivel +1 con la **vida sumada** y las mutaciones de los dos. Su 
   no dan un loco. Con 50 % su hostilidad hacia el Player es `REACTIVE`, y ya no entra a la fusion en
   vivo (puerta 3) hasta volver a enloquecer muriendo. Del 4 para arriba sigue en 0. Antes heredaba la
   peor de los padres (propuesta de Claude).
-- **Vida por nivel** (decision de Tutupa, *2026-10-28*), por ahora solo la **capsula veloz**: nivel 1
-  con la vida de su escena (100) y cada nivel +20 % sobre el anterior: 100 / 120 / 144 / 172.8 /
-  207.4 (antes +25 %, bajado a pedido de Tutupa el mismo dia). En `data/ecology_tuning.tres` > "Vida por nivel": `level_health_growth` (1.2) y
-  `level_health_scenes` (los cuerpos a los que aplica: hoy solo `capsula_veloz.tscn`). Para esos
-  cuerpos el fusionado tiene la vida de su nivel, **no la suma** de los padres; los demas siguen
-  sumando. Lo aplica `EcosystemPopulation.spawn` (`EcologyTuning.health_for`).
+- **Vida por nivel** (decision de Tutupa, *2026-11-05*): las tres capsulas tienen la vida de su nivel
+  ([[Capsulas]] > "Valores por nivel"), **no la suma** de los padres. Solo los cuerpos sin fila en
+  `capsule_levels` (la esfera) siguen sumando.
 
 ### Ciclo (`start_cycle`)
 
@@ -128,7 +125,7 @@ hasta que el grande se vaya de la zona, muera o empiece otro ciclo.
 Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)*
 
 - Locura 0-1 (`Creature.madness`): 1 − cordura en niveles 1-3; del 4 para arriba, 1.
-- Armadura de daño: el daño entra × `1 − locura × madness_damage_armor` (0.5). Se suma al bloqueo de DEFEND.
+- Armadura de daño: el daño entra × `1 − locura × madness_damage_armor` (0.3333: la loca total recibe el 67 %, vida efectiva x1.5, Tutupa *2026-11-05*). Se suma al bloqueo de DEFEND.
 - Armadura de stun, **por puntos** (Tutupa, *2026-11-04*; antes contaba golpes enteros): mientras le queden puntos, ningun golpe lo stunea. Tiene `locura × madness_armor_points`: veloz **2**, intermedia **3**, fuerte **4** (`GroundedEnemy`, en la escena de cada capsula). Cada golpe le quita los puntos de quien pega (`armor_hit_points`): veloz **0.75**, intermedia **1**, fuerte **1.25**; Player X **0.75**, Y **1.25**. El golpe que la deja en 0 tambien aguanta: una fuerte loca aguanta 6 golpes de veloz o 4 de fuerte, y el siguiente la stunea (comprobado en vivo, ver [[Pruebas de Pelea del Ecosistema]]). Se recarga entera tras `madness_armor_reset` sin que le peguen: **4 / 5 / 7 s**. El melee de las capsulas mete 100 de poise, asi que sin armadura cada golpe stunea.
   - **Se suma a la de nacimiento** ([[Capsulas]] > "Armadura de nacimiento"): primero gasta la de nacimiento y despues la de locura.
   - **Golpes especiales** (*2026-10-28*, Tutupa: "van a haber golpes especificos por enemigo que rompan esa armadura"): un stun con `StunSettings.breaks_madness_armor` stunea aunque le queden puntos, y todo su combo cobra **una sola vez** (el resto entra ya stuneado): no la rompe entera. Hoy: el golpe que eleva del dash lanzador de la veloz (`capsula_veloz_dash_launcher_sequence.tres`, paso 1) y el uppercut de la fuerte (`capsula_fuerte_uppercut_sequence.tres`).
@@ -137,7 +134,7 @@ Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)
 - **El loco gana el 1v1, y está bien** (Tutupa, *2026-11-04*): "los cuerdos tienen la ventaja en números
   mientras que los locos en fuerza". Medido en [[Pruebas de Pelea del Ecosistema]]: 90 de 91 duelos con la
   armadura por puntos. El 2v1 queda parejo para la veloz y la intermedia; desde 3v1 solo la fuerte gana alguna.
-- Esquive: ante un golpe que vio venir esquiva con chance `evade_chance × (1 − locura × madness_evade_loss)`. `madness_evade_loss` es de cada capsula (Tutupa, *2026-11-04*, veloz *2026-11-05*; antes 0.8 para todas): veloz **0.33**, intermedia y fuerte **0.5**, asi que el loco esquiva veloz 50 %, intermedia 16.5 %, fuerte 7.5 %. Si no esquiva se come el golpe con su armadura: no bloquea en su lugar.
+- Esquive: ante un golpe que vio venir esquiva con una chance que va de `evade_chance` (cuerda) a la de su nivel con locura total ([[Capsulas]] > "Valores por nivel"). Si no esquiva se come el golpe con su armadura: no bloquea en su lugar.
 - **Velocidad de ataque**: el loco ataca **25 %** mas rapido, las tres capsulas (`madness_attack_speed_bonus`, Tutupa *2026-11-04*): `1 + locura × 0.25`, multiplicado sobre la de su nivel (N1 loco: 0.625 en vez de 0.5). Se fija al nacer: la cordura solo cambia entre ciclos, y ahi el cuerpo renace.
 - Knobs: el daño y la velocidad en `data/ecology_tuning.tres` > "Locura en combate" (`EcosystemPopulation.spawn` los copia al cuerpo); puntos, recarga y esquive perdido en la escena de cada capsula. La armadura se lee en vivo: si la cordura cambia, la armadura cambia. Sin ficha (enemigos sueltos) no aplica. Valores: propuesta de Claude.
 - Entre enemigos se leen el telegraph, la recuperacion y el ritmo como al Player ([[IA]] > "Entre enemigos").
@@ -149,13 +146,13 @@ Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)
 
 ### Velocidad de ataque por nivel
 
-Decision de Tutupa (*2026-10-24*): nivel 1 al **50 %**, 2 al **70 %**, 3 al **90 %**, 4 al **110 %**, 5 al
-**130 %**, en todas las capsulas y en todos sus ataques. El porcentaje es **por capsula**, no absoluto:
-cada una parte de sus propios tiempos, asi que una veloz de nivel 1 sigue siendo mas rapida que una
-fuerte de nivel 1.
+Cada capsula tiene la suya por nivel ([[Capsulas]] > "Valores por nivel", Tutupa *2026-11-05*). Todas parten
+de x0.5 en N1, pero el multiplicador es **por capsula**, no absoluto: cada una parte de sus propios tiempos,
+asi que una veloz de nivel 1 sigue siendo mas rapida que una fuerte de nivel 1.
 
-- Tabla en `data/ecology_tuning.tres` > `level_attack_speed` (indice 0 = nivel 1). `EcosystemPopulation.spawn` pone `EnemyBase.attack_speed` segun el nivel; sin ficha queda en 1.
-- `EnemyBase.attack_time(s)` = s / attack_speed. Divide: el windup/carga de cada opcion (y el `reactive_opening_attack_windup`), la duracion de cada paso del combo, el `hold_after`, el recovery, la ventana de encadene, el cooldown, el lunge (duracion y colgada aerea), el giro visual de la mano, la carga y la colgada del tiro (`RangedAttack`), la carga y la colgada del slam (`SlamAttack`) y la pausa entre combos.
+- Tabla en `data/ecology_tuning.tres` > `capsule_levels`. `EcosystemPopulation.spawn` pone `EnemyBase.attack_speed` segun capsula y nivel; un cuerpo sin fila usa `level_attack_speed` y sin ficha queda en 1.
+- `EnemyBase.charge_time(s)` = s / charge_speed. Divide las cargas: el windup de cada opcion (y el `reactive_opening_attack_windup`), la del tiro y la del slam. Cuerda es igual a `attack_speed`; con locura va hacia `madness_charge`.
+- `EnemyBase.attack_time(s)` = s / attack_speed. Divide: la duracion de cada paso del combo, el `hold_after`, el recovery, la ventana de encadene, el cooldown, el lunge (duracion y colgada aerea), el giro visual de la mano, la colgada del tiro (`RangedAttack`), la colgada del slam (`SlamAttack`) y la pausa entre combos.
 - El runner lo lee por `AttackGlue.attack_speed()` (1 para el Player: no lo toca).
 - No escala las velocidades de los Mover (el empujon, el levantar al target, la subida del tiro): son distancias a una velocidad, no tiempos del gesto.
 

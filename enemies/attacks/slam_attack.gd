@@ -92,7 +92,7 @@ func try_parry() -> bool:
 	return false
 
 func _slam_routine(total_windup: float) -> void:
-	total_windup = _owner.attack_time(total_windup)
+	total_windup = _owner.charge_time(total_windup)
 	is_attacking = true
 	_routine_id += 1
 	var id := _routine_id

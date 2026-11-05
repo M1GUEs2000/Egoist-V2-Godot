@@ -48,8 +48,8 @@ extends Resource
 @export_group("Locura en combate")
 ## Mas loco, mas armadura pero esquiva menos. La locura es 0-1 (`Creature.madness`: 1 - cordura;
 ## del 4 para arriba, 1) y cada knob es lo que pesa con locura total. Valores: propuesta de Claude.
-## Fraccion del dano que absorbe: entra `1 - locura * esto`.
-@export_range(0.0, 1.0, 0.05) var madness_damage_armor := 0.5
+## Fraccion del dano que absorbe: entra `1 - locura * esto`. Tutupa (2026-11-05): vida efectiva x1.5.
+@export_range(0.0, 1.0, 0.0001) var madness_damage_armor := 0.5
 ## Puntos de armadura, recarga y esquive perdido son de cada capsula (GroundedEnemy `madness_armor_*`
 ## y `madness_evade_loss`, Tutupa 2026-11-04).
 ## Velocidad de ataque que gana con locura total: se multiplica por `1 + locura * esto`, sobre la de
@@ -58,18 +58,14 @@ extends Resource
 
 @export_group("Velocidad de ataque por nivel")
 ## Multiplicador de la velocidad de TODOS los ataques del cuerpo (windup, pasos, espera tras el paso,
-## recovery, cooldown, lunge, tiro, slam) por nivel: indice 0 = nivel 1. Relativo a cada capsula: la
-## veloz a 0.5 sigue siendo mas rapida que la fuerte a 0.5. Pedido de Tutupa (2026-10-24).
+## recovery, cooldown, lunge, tiro, slam) por nivel: indice 0 = nivel 1. Solo para cuerpos sin fila en
+## `capsule_levels`. Pedido de Tutupa (2026-10-24).
 @export var level_attack_speed: PackedFloat32Array = PackedFloat32Array([0.5, 0.7, 0.9, 1.1, 1.3])
 
-@export_group("Vida por nivel")
-## Cuanto crece la vida maxima por cada nivel sobre la de la escena (la del nivel 1): 1.2 = +20 %
-## sobre el nivel anterior (1.2: 100, 120, 144, 172.8, 207.4 con una escena de 100). Pedido de Tutupa
-## (2026-10-28).
-@export_range(1.0, 3.0, 0.05) var level_health_growth := 1.2
-## Cuerpos a los que se aplica `level_health_growth`. Su fusionado tiene la vida de su nivel, no la
-## suma de los padres. Los demas siguen sumando la vida al fusionarse.
-@export var level_health_scenes: Array[PackedScene] = []
+@export_group("Capsulas por nivel")
+## Vida, dano, velocidades y esquive de cada capsula en cada nivel (tabla de Tutupa, 2026-11-05). Los
+## cuerpos sin fila usan su escena y suman la vida de los padres al fusionarse.
+@export var capsule_levels: Array[CapsuleLevelStats] = []
 
 @export_group("Manada")
 ## Metros entre lugares de la manada alrededor del lider (en espiral: el anillo k queda a
@@ -104,6 +100,13 @@ func attack_speed_for(level: int) -> float:
 		return 1.0
 	return level_attack_speed[clampi(level - 1, 0, level_attack_speed.size() - 1)]
 
+## La fila de `capsule_levels` del cuerpo `scene`, o null si no tiene.
+func stats_for(scene: PackedScene) -> CapsuleLevelStats:
+	for row in capsule_levels:
+		if row != null and row.scene == scene:
+			return row
+	return null
+
 ## Una fila de sinergia para la pareja de cuerpos `a` + `b`, sorteada si hay varias (veloz + fuerte
 ## tiene dos: sale veloz o sale fuerte). Con `body` (el cuerpo fijo de un linaje) solo las filas que
 ## dan ese cuerpo o no fijan ninguno. Null si la pareja no tiene fila.
@@ -113,10 +116,3 @@ func synergy_for(a: PackedScene, b: PackedScene, body: PackedScene = null) -> Fu
 		if row != null and row.matches(a, b) and (body == null or row.result == null or row.result == body):
 			options.append(row)
 	return options.pick_random() if not options.is_empty() else null
-
-## Vida maxima de un cuerpo de `level` cuya escena trae `base` (la del nivel 1), si su escena esta en
-## `level_health_scenes`; si no, -1 (la vida no depende del nivel).
-func health_for(scene: PackedScene, level: int, base: float) -> float:
-	if scene == null or not scene in level_health_scenes:
-		return -1.0
-	return base * pow(level_health_growth, maxi(level, 1) - 1)

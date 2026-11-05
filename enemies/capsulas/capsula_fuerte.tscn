@@ -75,7 +75,7 @@ attack_pause_max = 0.6
 combo_turn_speed = 240.0
 combo_swing_turn_speed = 30.0
 evade_reaction_time = 0.08
-evade_distance = 4.0
+evade_distance = 2.0
 evade_duration = 0.2
 evade_range = 6.0
 airborne_gravity = -15.0
@@ -104,7 +104,7 @@ surface_material_override/0 = SubResource("Mat_body")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
-max_health = 130.0
+max_health = 125.0
 
 [node name="WorldMembership" type="Node" parent="."]
 script = ExtResource("4_membership")
@@ -124,9 +124,9 @@ alert_duration = 0.15
 
 [node name="GroundLocomotion" type="Node" parent="."]
 script = ExtResource("6_locomotion")
-chase_speed = 8.1
-strafe_speed = 8.1
-backpedal_speed = 7.2
+chase_speed = 7.0
+strafe_speed = 7.0
+backpedal_speed = 6.2
 
 [node name="BTPlayer" type="BTPlayer" parent="."]
 update_mode = 2

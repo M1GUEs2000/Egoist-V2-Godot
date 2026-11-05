@@ -34,17 +34,20 @@ Que tipo aporta que (idea de partida): **vida** todas, la veloz menos que la int
 intermedia menos que la fuerte; **velocidad** solo la veloz y la intermedia; **armadura** y **dano**
 solo la fuerte y la intermedia.
 
-## Tabla (valores de Tutupa, 2026-10-28)
+## Tabla (valores de Tutupa, 2026-10-28; lineas puras en 0 desde 2026-11-05)
+
+Las lineas puras ya no dan nada: lo que crecen por nivel esta en [[Capsulas]] > "Valores por nivel". Solo las
+parejas mixtas multiplican encima de esa tabla.
 
 | Combinacion | Vida | Velocidad | Armadura | Dano | Total |
 |---|---|---|---|---|---|
-| Fuerte + Fuerte | 20 | 0 | 15 | 20 | 55 |
+| Fuerte + Fuerte | 0 | 0 | 0 | 0 | 0 |
 | Intermedia + Fuerte | 15 | 5 | 10 | 15 | 45 |
 | Veloz + Fuerte → sale veloz | 10 | 10 | 5 | 15 | 40 |
 | Veloz + Fuerte → sale fuerte | 5 | 20 | 5 | 10 | 40 |
-| Veloz + Veloz | 5 | 25 | 0 | 5 | 35 |
+| Veloz + Veloz | 0 | 0 | 0 | 0 | 0 |
 | Veloz + Intermedia | 7.5 | 17.5 | 5 | 5 | 35 |
-| Intermedia + Intermedia | 10 | 5 | 5 | 10 | 30 |
+| Intermedia + Intermedia | 0 | 0 | 0 | 0 | 0 |
 
 Los numeros se armaron en Excel partiendo de promediar el aporte de cada tipo y despues se
 ajustaron a mano para balancear: la tabla manda, no el promedio.
@@ -65,11 +68,11 @@ ajustaron a mano para balancear: la tabla manda, no el promedio.
 - **El nivel cuenta las fusiones**: un N2 viene de una fusion, un N3 de dos. Por eso en la
   [[Escena Prueba IA]] un veloz sembrado en N2 ya trae una vez la fila veloz+veloz y uno en N3 la
   trae dos veces acumulada; un N1 nace sin mejoras.
-- **Se suma con el nivel**: el nivel sigue dando lo suyo ([[Ecosistema Vivo]] > velocidad de ataque
-  por nivel y vida por nivel de la veloz); la sinergia multiplica encima.
+- **Se suma con el nivel**: el nivel da lo suyo ([[Capsulas]] > "Valores por nivel") y la sinergia de
+  las parejas mixtas multiplica encima.
 - **Se acumula entre fusiones**: el fusionado hereda el promedio de lo que traian los padres y le
-  suma la fila de su pareja. Dos N2 que ya tenian +25 % de velocidad dan un N3 con
-  1.25 × 1.25 = +56 %. La armadura se compone sobre el golpe que queda (15 % y 15 % = 27.75 %), asi
+  suma la fila de su pareja. Dos N2 que ya tenian +20 % de velocidad dan un N3 con
+  1.2 × 1.2 = +44 %. La armadura se compone sobre el golpe que queda (10 % y 10 % = 19 %), asi
   que nunca llega a 100 %.
 - **La esfera queda afuera**: no tiene filas, su pareja no gana nada y su cuerpo sale por moneda.
 - Las mejoras viven en la ficha (`Creature.synergy_*`): sobreviven a la muerte y vuelven con el
@@ -85,8 +88,8 @@ ajustaron a mano para balancear: la tabla manda, no el promedio.
 | `EcosystemPopulation.spawn` | Al nacer: vida × `synergy_health`, `attack_speed` × `synergy_speed`, `EnemyBase.damage_scale` y `EnemyBase.damage_reduction`. |
 | `Hurtbox.receive_hit` | Multiplica el dano por `outgoing_damage_multiplier()` del atacante (y por `incoming_damage_multiplier()` del que recibe, como antes). |
 
-La vida guardada en la ficha es la base sin sinergia: la fusion suma bases (en cuerpos sin vida por
-nivel) y el multiplicador se aplica al nacer. La `damage_reduction` no es la armadura de golpes de
+La vida guardada en la ficha es la base sin sinergia: la de su nivel en las capsulas, la suma de los
+padres en cuerpos sin tabla. El multiplicador se aplica al nacer. La `damage_reduction` no es la armadura de golpes de
 `EnemyBase.armored` (esa corta el stun) ni la de locura (`madness_damage_armor`): se multiplican.
 
 ## Pendiente

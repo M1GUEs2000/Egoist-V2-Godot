@@ -336,6 +336,9 @@ var last_attacker: EnemyBase
 ## Mas loco, mas armadura y menos esquive (ver `_madness`). Los copia EcosystemPopulation de
 ## EcologyTuning al hacerlo nacer; sin poblacion quedan en 0 y no cambian nada.
 var madness_damage_armor := 0.0
+## Chance de esquivar con locura total segun su nivel (`CapsuleLevelStats.madness_evade_chance`). La
+## pone EcosystemPopulation.spawn. Negativo = sin tabla: `evade_chance` baja con `madness_evade_loss`.
+var madness_evade_chance := -1.0
 var blackboard := EnemyAIBlackboard.new()
 
 var _player: Player
@@ -782,9 +785,11 @@ func _blocking_this_frame() -> bool:
 func _madness() -> float:
 	return creature.madness() if creature != null else 0.0
 
-## Chance de esquivar un golpe que vio venir: `evade_chance` cuerdo, baja con la locura
-## (`madness_evade_loss`).
+## Chance de esquivar un golpe que vio venir: `evade_chance` cuerdo y, con la locura, va hacia la de
+## su nivel (`madness_evade_chance`); sin tabla baja con `madness_evade_loss`.
 func _evade_chance() -> float:
+	if madness_evade_chance >= 0.0:
+		return lerpf(evade_chance, madness_evade_chance, _madness())
 	return evade_chance * (1.0 - _madness() * madness_evade_loss)
 
 ## Esta atacando (cualquier gesto, del windup a la recuperacion). Lo lee el enemigo que pelea con
@@ -1425,7 +1430,7 @@ func _run_evade_leap() -> void:
 	var route := _pick_evade_leap_route()
 	var use_projectile := _evade_leap_uses_projectile()
 	# La carga del tiro se estira con la velocidad de ataque (RangedAttack la escala igual).
-	var hang := evade_leap_hang + (attack_time(evade_leap_projectile_windup) if use_projectile else 0.0)
+	var hang := evade_leap_hang + (charge_time(evade_leap_projectile_windup) if use_projectile else 0.0)
 	if route != EvadeLeapRoute.ATTACK:
 		var side := 1.0 if randf() < 0.5 else -1.0
 		var yaw := deg_to_rad(side * (evade_leap_airdash_yaw

@@ -21,14 +21,14 @@ y el aro de carga. Ningun `.gd` nuevo: todo es escena + `.tres`.
 
 La velocidad del **combo normal** (el de cerca, 3 golpes) se mide contra el combo de la esfera
 (0.22 s por golpe = 100) y cambia por `step_time` de su secuencia; la de movimiento, contra el
-intermedio = 100. El
+intermedio = 100, en N1. El
 movimiento por `chase_speed`/`strafe_speed`/`backpedal_speed` de `GroundLocomotion` (9 / 9 / 8 = 100).
 
 | Tipo | Escena | Ancho (radio) | Combo | Movimiento | Especiales |
 |---|---|---|---|---|---|
-| Veloz | `enemies/capsulas/capsula_veloz.tscn` | 0.28 (flaca) | 120 % (`capsula_veloz_combo_sequence.tres`, 0.183 s) | 110 % (9.9 / 9.9 / 8.8) | Dash rapidisimo → combo aereo del lanzador; sube y dispara |
+| Veloz | `enemies/capsulas/capsula_veloz.tscn` | 0.28 (flaca) | 120 % (`capsula_veloz_combo_sequence.tres`, 0.183 s) | 111 % (10 / 10 / 8.9) | Dash rapidisimo → combo aereo del lanzador; sube y dispara |
 | Intermedio | `enemies/capsulas/capsula_intermedia.tscn` | 0.4 (= Player) | 80 % (`capsula_intermedia_combo_sequence.tres`, 0.275 s) | 100 % (9 / 9 / 8) | Dash normal (el "ataque fuerte" amarillo de la esfera); proyectil |
-| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 90 % (8.1 / 8.1 / 7.2) | Agarre con hold (desde el piso o saltando), pusher, uppercut y slam |
+| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 78 % (7 / 7 / 6.2) | Agarre con hold (desde el piso o saltando), pusher, uppercut y slam |
 
 **Alcance del golpe**: la hoja (`MeleeAttack/Hand/Pivot/BladeHitbox`) mide 1.4 m de largo en el eje
 radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.875 a `hand_radius` 1.0: un 25 % mas larga que la de la esfera, pedido de Tutupa *2026-10-24*). En la intermedia
@@ -47,23 +47,22 @@ La IA y la percepcion son las de la esfera.
 ## Stats base
 
 Valores de Tutupa, *2026-10-28*. Viven como `@export` de la escena de cada capsula (la excepcion
-documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel de la
-[[Ecosistema Vivo]] los multiplican encima, asi que cambiar la base no rompe ninguna de las dos.
+documentada de "enemigos por escena"). Son los de N1: desde ahi manda la tabla de "Valores por nivel", y la
+[[Sinergia de Combinacion]] de las parejas mixtas multiplica encima.
 
 | Stat | Veloz | Intermedia | Fuerte |
 |---|---|---|---|
-| Vida (`Health.max_health`) | 85 (Tutupa, 2026-11-05; antes 75) | 100 | 130 |
+| Vida (`Health.max_health`) | 85 (Tutupa, 2026-11-05; antes 75) | 100 | 125 (Tutupa, 2026-11-05) |
 | Poise (`poise_max`) | 3 | 6 | 9 |
 | Armadura de nacimiento: puntos y peso del dado (`armor_hits_to_break` + `armor_roll_weights`) | 0 (70 %) o 1 (30 %) | 2 (70 %) o 3 (30 %) | 3 (60 %), 4 (30 %) o 5 (10 %) |
 | Reduccion de dano de esa armadura (`armor_damage_reduction`) | 0 % | 10 % | 20 % |
 | Puntos que le quita a una armadura cada golpe suyo (`armor_break_points`) | 0.75 | 1 | 1.25 |
-| Dano por golpe (`MeleeAttack.attack_damage`) | 5 | 8 | 13 |
-| Dano del proyectil (`projectile_damage`) | 5 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
+| Dano por golpe (`MeleeAttack.attack_damage`) | 6 (Tutupa, 2026-11-05) | 8 | 13 |
+| Dano del proyectil (`projectile_damage`) | 6 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
 | Esquive (`evade_chance`) | 75 % (Tutupa, 2026-11-05) | 33 % | 15 % (Tutupa, 2026-11-04) |
 | I-frames del esquive (`evade_iframe_fraction`, desde que arranca) | 90 % (Tutupa, 2026-11-05) | 40 % | 25 % (Tutupa, 2026-11-04) |
 | Armadura de locura: puntos (`madness_armor_points`, ver [[Ecosistema Vivo]] > "Locura en combate") | 2 | 3 | 4 (Tutupa, 2026-11-04) |
 | Recarga de esa armadura (`madness_armor_reset`) | 4 s | 5 s | 7 s |
-| Esquive que pierde estando loco (`madness_evade_loss`) | 0.33 (queda 50 %) | 0.5 (16.5 %) | 0.5 (7.5 %) |
 | Tiro desde el aire (`rise_chance`) | 50 % | no sube | no sube: el agarre sale solo desde el piso (`GrabAttack`); sube unicamente para el slam |
 
 - **El dano por golpe es la base**: los especiales lo multiplican con su `damage_scale` (uppercut
@@ -73,7 +72,7 @@ documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel
   y son **puntos**. Mientras queden, ningun golpe lo stunea (salvo los especiales, ver [[Ecosistema Vivo]]
   > "Locura en combate") y recibe menos dano; cada golpe le quita los puntos de quien pega. Rota no vuelve
   y pierde su reduccion. Con 0 puntos nace sin armadura. Si tiene las dos, primero gasta esta, y las
-  reducciones se multiplican: una fuerte loca con las dos recibe el 40 %.
+  reducciones se multiplican: una fuerte loca con las dos recibe el 53 % (x0.67 de locura, x0.8 de nacimiento).
   - **Cuando se tira el dado**: al nacer; al revivir en otro ciclo, solo si no esta loca; al fusionarse,
     solo si el Player no esta presente (con el Player presente nace sin armadura).
   - *Propuesta de Claude, sin confirmar por Tutupa:* "Player presente" = el Player esta dentro de la zona
@@ -264,6 +263,31 @@ tambien a la esfera. Si una capsula necesita su propio valor, se duplica el `.tr
 ## Pendiente
 
 - No estan en ningun nivel: hay que instanciarlas a mano.
+
+## Valores por nivel
+
+Tabla de Tutupa (*2026-11-05*), hecha para que las tres lineas crezcan parecido: antes la fuerte llegaba a 749 de vida
+en N3 y la veloz a 135. Vive en `data/ecology_tuning.tres` > `capsule_levels` (`CapsuleLevelStats`, una fila por capsula)
+y la aplica `EcosystemPopulation.spawn`. La columna N1 tiene que coincidir con la escena.
+
+| Dato | Veloz N1 | N2 | N3 | Inter. N1 | N2 | N3 | Fuerte N1 | N2 | N3 |
+|---|---|---|---|---|---|---|---|---|---|
+| Vida | 85 | 105 | 125 | 100 | 130 | 160 | 125 | 170 | 205 |
+| Dano por golpe | 6 | 7 | 8 | 8 | 9.5 | 11 | 13 | 15 | 17 |
+| Velocidad de ataque, cuerda | x0.5 | x1 | x1.5 | x0.5 | x0.75 | x1 | x0.5 | x0.65 | x0.8 |
+| Carga promedio, loca | 0.6 s | 0.4 s | 0.2 s | 0.9 s | 0.75 s | 0.6 s | 1 s | 0.9 s | 0.8 s |
+| Movimiento (m/s) | 10 | 12 | 14 | 9 | 10 | 11 | 7 | 8 | 9 |
+| Velocidad de esquive (m/s) | 20 | 25 | 30 | 15 | 19 | 23 | 10 | 14 | 18 |
+| Esquive, loca | 50 % | 55 % | 60 % | 16.5 % | 18 % | 25 % | 7.5 % | 12 % | 17 % |
+
+- **Vida**: el fusionado tiene la de su nivel, no la suma de los padres.
+- **Dano**: escala todos sus golpes con nivel / nivel 1, incluidos slam y agarre.
+- **Velocidad de ataque**: divide todos los tiempos; la locura le suma 25 %. Las cargas locas no siguen ese bono: tienen
+  su propia fila (`madness_charge`, con `EnemyBase.charge_time`). Con locura parcial se interpola.
+- **Esquive**: `evade_distance` = velocidad x `evade_duration` (0.2 s), asi que los i-frames no cambian: 0.18 / 0.08 /
+  0.05 s en todos los niveles. La chance cuerda sigue siendo `evade_chance` de la escena en todos los niveles.
+- **Niveles 4 y 5**: *propuesta de Claude, sin confirmar*: siguen el paso de N2 a N3.
+- Si cambia un `windup`, actualizar `charge_base` (promedio de las cargas a velocidad 1: 0.3875 / 0.75 / 0.8).
 
 ## Relacionado
 

@@ -310,11 +310,6 @@ var max_saved_events := 5000
 var _active: Array = []   # [{zone_id, label, over}]
 ## Peleas entre niveles distintos (`cuerdo_level` en la pelea): apaga las reglas de nivel mientras corre.
 var ignore_levels := false
-## Vida de un fusionado de verdad: la siembra solo aplica la sinergia, la fusion ademas suma la vida de
-## los padres (x2 en N2, x4 en N3). Los cuerpos veloces no suman: usan la vida de su nivel.
-var real_health := false
-## Fuerte+veloz N3 con cuerpo fuerte: viene de 2 fuertes (130) y 2 veloces (85).
-const MIXED_N3_HEALTH := 430.0
 var _flow := false
 const HEARTBEAT_PATH := "user://eco_probe_heartbeat.txt"
 const HEARTBEAT_EVERY := 10.0
@@ -496,9 +491,6 @@ func _spawn_group(zone: Area3D, center: Vector3, f: Dictionary) -> void:
 		var at := center + Vector3(cos(angle), 0.0, sin(angle)) * radius
 		_arena.call(&"_spawn_creature", zone, int(f.get("cuerdo_level", level)), 1.0, at, center, null, _seed_type(cuerdos[i]))
 	var zone_id: StringName = _arena.call(&"_zone_id", zone)
-	if real_health:
-		for e in _zone_bodies(zone_id):
-			_apply_real_health(e, f)
 	var label := "Ronda %d zona %s: LOCO %s N%d vs %d cuerdos [%s] N%d" % [_fight_index, zone_id, f.loco, level,
 			cuerdos.size(), ", ".join(cuerdos), int(f.get("cuerdo_level", level))]
 	var armor := {loco = 0.0, cuerdos = []}
@@ -511,14 +503,6 @@ func _spawn_group(zone: Area3D, center: Vector3, f: Dictionary) -> void:
 			armor.cuerdos.append(e._armor_points)
 	_active.append({zone_id = zone_id, label = label, over = false, group = true, spec = f, armor = armor})
 	events.append("===== %s =====" % label)
-
-func _apply_real_health(e: GroundedEnemy, f: Dictionary) -> void:
-	var c: Creature = e.creature
-	if e.is_dead() or c.level < 2 or e.scene_file_path.ends_with("capsula_veloz.tscn"):
-		return
-	var mixed := c.madness() >= 0.99 and String(f.loco) == "fuerte+veloz" and c.level == 3
-	c.max_health = MIXED_N3_HEALTH if mixed else c.max_health * float(c.value())
-	e.health.set_max(c.max_health * c.synergy_health)
 
 func _seed_type(type_name: String) -> Dictionary:
 	var select: OptionButton = _arena.get(&"_seed_type_select")

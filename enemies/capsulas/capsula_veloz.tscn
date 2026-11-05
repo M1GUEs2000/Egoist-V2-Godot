@@ -105,9 +105,9 @@ alert_duration = 0.15
 
 [node name="GroundLocomotion" type="Node" parent="." unique_id=1250166225]
 script = ExtResource("6_locomotion")
-chase_speed = 9.9
-strafe_speed = 9.9
-backpedal_speed = 8.8
+chase_speed = 10.0
+strafe_speed = 10.0
+backpedal_speed = 8.9
 
 [node name="BTPlayer" type="BTPlayer" parent="." unique_id=2109965685]
 update_mode = 2
@@ -117,7 +117,7 @@ blackboard_plan = SubResource("BlackboardPlan_capsula")
 [node name="MeleeAttack" type="Node3D" parent="." unique_id=1393458450]
 script = ExtResource("7_melee")
 attack_range = 2.0
-attack_damage = 5.0
+attack_damage = 6.0
 attack_options = Array[ExtResource("11_option")]([ExtResource("12_dash_launcher"), ExtResource("17_lunge"), ExtResource("18_deep_dash")])
 attack_cooldown = 0.4
 combo_sequence = ExtResource("8_combo")
@@ -151,7 +151,7 @@ windup = 0.45
 charge_color = Color(0.6, 0.95, 1, 1)
 projectile_speed = 18.0
 homing_turn_rate = 60.0
-projectile_damage = 5.0
+projectile_damage = 6.0
 projectile_lifetime = 3.0
 rise_height = 5.0
 rise_chance = 0.5
