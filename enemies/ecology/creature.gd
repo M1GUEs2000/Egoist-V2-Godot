@@ -9,6 +9,9 @@ extends Resource
 const MAX_LEVEL := 5
 ## Desde este nivel no hay cordura: estan locos de por si.
 const INSANE_LEVEL := 4
+## Solo la sonda de peleas (`tools/eco_combat_probe.gd`): el nivel deja de decidir quien ataca a quien
+## y manda loco contra cuerdo, para medir una N3 contra niveles menores. El juego lo deja apagado.
+static var probe_ignore_levels := false
 
 ## Nivel 1-5. Vale 1, 2, 4, 8, 16 (ver `value`): dos del mismo nivel hacen uno del siguiente.
 @export_range(1, 5) var level := 1
@@ -104,6 +107,8 @@ func note_attacked_by(attacker: Creature) -> void:
 static func can_attack(attacker: Creature, target: Creature) -> bool:
 	if target.id == attacker.mob_flee_id:
 		return false
+	if probe_ignore_levels:
+		return attacker.is_insane() != target.is_insane()
 	if attacker.mob_target_id != 0 and attacker.level == target.level:
 		return false
 	if attacker.level < target.level:

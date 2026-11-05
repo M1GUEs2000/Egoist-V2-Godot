@@ -361,8 +361,40 @@ casillas. 60 ticks, 1 timeout, 0 fusiones. Vida medida: 85 / 107 / 135 en N1 / N
 - Los grupos de cuerdos tambien llevan veloces con 85: mide a la capsula entera, no solo a la loca.
 - La formula de la quinta tanda se ajusto con la veloz vieja: su fila de vida quedo desactualizada.
 
+## Octava tanda: N3 contra niveles menores (*2026-11-05*)
+
+Pedido de Tutupa: medir las cinco N3 (veloz, intermedia, fuerte, veloz+fuerte, fuerte+veloz) locas contra grupos de
+cuerdos N1 o N2 de tipo al azar, con **vida real de fusion**. Fase 1: 180 peleas, 6 por casilla en 2v1 y 3v1, 3 en
+4v1 y 5v1. Fase 2: 20 peleas 5v1 de la mas fuerte. Limite 180 s, 10 zonas, 60 ticks, veloz con cargas de 0.45 s. Filas
+en `tools/eco_formula_data_n3_fase1.json` y `_fase2.json`.
+
+En el juego esta pelea **no existe**: una N3 no ataca hacia abajo y los menores no la atacan. La sonda lo habilita con
+`Creature.probe_ignore_levels` (loco contra cuerdo, sin mirar nivel y sin lider que mira). Se apaga al terminar.
+La cordura no baja durante la prueba: solo baja en `start_cycle`, y la sonda no corre ciclos.
+
+| N3 | Vida real | Contra N1 (2/3/4/5v1) | Contra N2 (2/3/4/5v1) | Total fase 1 |
+|---|---|---|---|---|
+| Fuerte | 749 | 6/6 · 6/6 · 3/3 · 3/3 | 6/6 · 6/6 · 3/3 · 2/3 | 35/36 (97 %) |
+| Fuerte+veloz | 474 | 6/6 · 6/6 · 3/3 · 3/3 | 6/6 · 6/6 · 3/3 · 0/3 | 33/36 (92 %) |
+| Intermedia | 484 | 6/6 · 6/6 · 3/3 · 3/3 | 6/6 · 3/6 · 1/3 · 0/3 | 28/36 (78 %) |
+| Veloz+fuerte | 148 | 6/6 · 4/6 · 0/3 · 0/3 | 4/6 · 1/6 · 0/3 · 0/3 | 15/36 (42 %) |
+| Veloz | 135 | 6/6 · 5/6 · 1/3 · 0/3 | 1/6 · 0/6 · 0/3 · 0/3 | 13/36 (36 %) |
+
+Fase 2, fuerte 5v1: contra N1 **10/10** (80 s, termina con 81 % de vida); contra N2 **7/10** y 3 timeouts (156 s, 48 %
+de vida). Sumando las dos fases: 13/13 y 9/13.
+
+- **La vida sumada decide**: los tres cuerpos que suman vida ganan casi todo contra N1. Los dos cuerpos veloces no suman
+  (`level_health_scenes`) y son las unicas N3 que pierden contra N1.
+- **La N3 veloz casi no le gana a dos N2** (1/6): tiene 135 de vida, y una fuerte N2 tiene 312.
+- Las duraciones van de 21 a 162 s de media; la intermedia es la mas lenta (99 s en fase 1).
+- 8 fusiones en fase 1 (N3 locas de zonas vecinas): 16 peleas descartadas y repetidas. Los N4 solo pegaron en esas zonas.
+- Con 3 a 6 peleas por casilla, cada casilla sola dice poco; el total de 36 tiene margen de ±16 puntos.
+
 ## Bugs encontrados
 
+- **Arreglado** (*2026-11-05*): la sonda frenaba el juego en `_finish_hit` si una zona se limpiaba con un golpe
+  pendiente: `var victim: GroundedEnemy = rec.victim` asignaba un cuerpo liberado. Solo era de la sonda, no del juego.
+  La fase 2 de la octava tanda se repitio entera.
 - **Arreglado** (*2026-11-04*): `Projectile._on_area_entered` casteaba `_shooter` ya liberado (el tirador
   murió con el tiro en vuelo, o la arena lo reinició) → el juego se frenaba en el debugger. Guarda
   `is_instance_valid(_shooter)` al entrar a `_on_body_entered` / `_on_area_entered`.

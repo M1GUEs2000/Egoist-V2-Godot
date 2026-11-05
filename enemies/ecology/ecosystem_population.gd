@@ -390,6 +390,8 @@ func _assign_leaders() -> void:
 ## - El lider de cada zona mira la pelea de su manada: el centro de los suyos que estan peleando.
 ## La turba (y el grande peleando contra ella) no cuenta: es la excepcion de la jerarquia.
 func _assign_watched_fights(leaders: Dictionary) -> void:
+	if Creature.probe_ignore_levels:
+		return
 	# Por zona: el nivel mas alto peleando y el centro de esas peleas, y el centro de la manada.
 	var top_level := {}
 	var top_sum := {}

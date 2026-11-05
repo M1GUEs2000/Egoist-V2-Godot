@@ -229,9 +229,9 @@ func _on_damaged(amount: float, victim: GroundedEnemy) -> void:
 	_pending[id] = rec
 
 func _finish_hit(rec: Dictionary) -> void:
-	var victim: GroundedEnemy = rec.victim
-	var alive := is_instance_valid(victim)
-	var stunned_after := alive and victim.is_stunned()
+	var victim = rec.victim  # Sin tipo: al limpiar una zona con un golpe pendiente ya esta liberado.
+	var alive: bool = is_instance_valid(victim)
+	var stunned_after: bool = alive and victim.is_stunned()
 	var armor := ""
 	if float(rec.get("birth_spent", 0.0)) > 0.0:
 		armor = "%s NACIMIENTO (le quedan %.2f)" % ["ROMPE armadura" if stunned_after else "ARMADURA aguanta",
@@ -269,7 +269,7 @@ func _finish_hit(rec: Dictionary) -> void:
 var _stun_frame := {}
 
 func victim_madness(rec: Dictionary) -> float:
-	var v: GroundedEnemy = rec.victim
+	var v = rec.victim
 	return v._madness() if is_instance_valid(v) else 0.0
 
 func _on_stun(airborne: bool, enemy: GroundedEnemy) -> void:
@@ -308,6 +308,13 @@ var max_saved_events := 5000
 ## corren a la vez: {a, b, level, sanity_a, sanity_b} (duelo) o {loco, cuerdos: [tipos], level} (grupo). La ronda termina cuando en cada zona murio
 ## alguien (o `timeout`).
 var _active: Array = []   # [{zone_id, label, over}]
+## Peleas entre niveles distintos (`cuerdo_level` en la pelea): apaga las reglas de nivel mientras corre.
+var ignore_levels := false
+## Vida de un fusionado de verdad: la siembra solo aplica la sinergia, la fusion ademas suma la vida de
+## los padres (x2 en N2, x4 en N3). Los cuerpos veloces no suman: usan la vida de su nivel.
+var real_health := false
+## Fuerte+veloz N3 con cuerpo fuerte: viene de 2 fuertes (130) y 2 veloces (85).
+const MIXED_N3_HEALTH := 430.0
 var _flow := false
 const HEARTBEAT_PATH := "user://eco_probe_heartbeat.txt"
 const HEARTBEAT_EVERY := 10.0
@@ -338,6 +345,7 @@ func run_flow(fights: Array, path: String, max_zones := 0) -> void:
 	_fight_data.clear()
 	out_path = path
 	clear()
+	Creature.probe_ignore_levels = ignore_levels
 	_arena.set(&"_scenario", 10)  # Scenario.ECO_FREE
 	_arena.call(&"_respawn")
 	if _arena.get(&"_player_active"):
@@ -439,6 +447,7 @@ func _tick_flow() -> void:
 				_write_report(out_path + ".parcial.json")
 	if _active.is_empty():
 		_flow = false
+		Creature.probe_ignore_levels = false
 		_write_report()
 		_write_heartbeat("TERMINADO")
 
@@ -485,10 +494,13 @@ func _spawn_group(zone: Area3D, center: Vector3, f: Dictionary) -> void:
 	for i in cuerdos.size():
 		var angle := TAU * float(i) / float(cuerdos.size())
 		var at := center + Vector3(cos(angle), 0.0, sin(angle)) * radius
-		_arena.call(&"_spawn_creature", zone, level, 1.0, at, center, null, _seed_type(cuerdos[i]))
+		_arena.call(&"_spawn_creature", zone, int(f.get("cuerdo_level", level)), 1.0, at, center, null, _seed_type(cuerdos[i]))
 	var zone_id: StringName = _arena.call(&"_zone_id", zone)
-	var label := "Ronda %d zona %s: LOCO %s vs %d cuerdos [%s] N%d" % [_fight_index, zone_id, f.loco,
-			cuerdos.size(), ", ".join(cuerdos), level]
+	if real_health:
+		for e in _zone_bodies(zone_id):
+			_apply_real_health(e, f)
+	var label := "Ronda %d zona %s: LOCO %s N%d vs %d cuerdos [%s] N%d" % [_fight_index, zone_id, f.loco, level,
+			cuerdos.size(), ", ".join(cuerdos), int(f.get("cuerdo_level", level))]
 	var armor := {loco = 0.0, cuerdos = []}
 	for e in _zone_bodies(zone_id):
 		if e.is_dead():
@@ -499,6 +511,14 @@ func _spawn_group(zone: Area3D, center: Vector3, f: Dictionary) -> void:
 			armor.cuerdos.append(e._armor_points)
 	_active.append({zone_id = zone_id, label = label, over = false, group = true, spec = f, armor = armor})
 	events.append("===== %s =====" % label)
+
+func _apply_real_health(e: GroundedEnemy, f: Dictionary) -> void:
+	var c: Creature = e.creature
+	if e.is_dead() or c.level < 2 or e.scene_file_path.ends_with("capsula_veloz.tscn"):
+		return
+	var mixed := c.madness() >= 0.99 and String(f.loco) == "fuerte+veloz" and c.level == 3
+	c.max_health = MIXED_N3_HEALTH if mixed else c.max_health * float(c.value())
+	e.health.set_max(c.max_health * c.synergy_health)
 
 func _seed_type(type_name: String) -> Dictionary:
 	var select: OptionButton = _arena.get(&"_seed_type_select")
@@ -593,7 +613,8 @@ func _fight_record(fight: Dictionary, why: String) -> Dictionary:
 		outcome = "loco"
 	elif why.begins_with("FUSION"):
 		outcome = "fusion"
-	return {loco = spec.loco, cuerdos = spec.cuerdos, level = int(spec.get("level", 1)), outcome = outcome,
+	return {loco = spec.loco, cuerdos = spec.cuerdos, level = int(spec.get("level", 1)),
+			cuerdo_level = int(spec.get("cuerdo_level", spec.get("level", 1))), outcome = outcome,
 			time = snappedf(World.now() - float(fight.get("started", _fight_started)), 0.1), loco_hp = loco_hp,
 			loco_max = loco_max, survivors = survivors, armor = fight.armor}
 
