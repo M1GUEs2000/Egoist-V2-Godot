@@ -1,0 +1,5172 @@
+{
+ "data": [
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 91.5,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 19.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     1.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 65.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 75.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 21.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 116.226,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 22.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     5.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 92.826,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 26.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 66.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 29.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 57.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 35.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     3.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 91.6,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 55.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 38.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 66.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 24.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 23.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 114.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 30.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 28.6,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 8.0,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 54.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     1.0,
+     5.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 18.75,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 34.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     1.0,
+     2.0,
+     5.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 70.3,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 24.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 111.6,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 55.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 45.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 56.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     5.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 86.706,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 35.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     0.0,
+     3.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 52.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 81.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 75.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 28.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 10.3,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 49.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 107.1,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 12.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0,
+     4.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 37.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 62.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 34.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 118.4085,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 8.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 22.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 62.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     2.0,
+     1.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 91.5,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 66.2,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 66.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 46.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.727249999999976,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 35.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 100.403370625,
+     "max": 121.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 168.08265,
+     "max": 187.2,
+     "type": "fuerte"
+    }
+   ],
+   "time": 10.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 101.621861875,
+     "max": 187.2,
+     "type": "fuerte"
+    },
+    {
+     "hp": 177.641325,
+     "max": 187.2,
+     "type": "fuerte"
+    }
+   ],
+   "time": 49.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 22.3,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 59.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 9.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 72.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 73.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 26.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     2.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 14.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 80.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 15.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 80.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 47.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 82.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 114.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 48.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 95.61975,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 27.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     4.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 44.75,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 112.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 31.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 52.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     5.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 39.75,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 60.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 25.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 72.5,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 32.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 58.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 98.3,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 27.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     4.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 34.5,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 56.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 38.85,
+     "max": 107.1,
+     "type": "veloz"
+    },
+    {
+     "hp": 136.008,
+     "max": 156.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 42.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 58.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 37.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     2.0,
+     0.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 84.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 65.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 15.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 49.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 134.946,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 18.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     1.0,
+     3.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 65.3,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 52.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 103.6,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 49.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     2.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 22.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 76.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 74.8,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 37.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0,
+     2.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 45.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 91.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 40.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 89.1,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 24.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0,
+     2.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte",
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 91.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 109.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 31.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 99.6,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 86.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 70.3,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 74.8,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 47.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 37.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 51.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     2.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 37.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 34.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     0.0,
+     4.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 95.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 70.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 118.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 45.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 40.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 134.946,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 14.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 26.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 40.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 125.266,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 25.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 74.7,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 28.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 21.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 79.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     0.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 118.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 65.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 28.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 100.075,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 32.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 71.001,
+     "max": 134.946,
+     "type": "veloz"
+    },
+    {
+     "hp": 176.84476875,
+     "max": 187.2,
+     "type": "fuerte"
+    }
+   ],
+   "time": 35.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     3.0,
+     2.0,
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 110.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 60.8,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 65.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 37.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 61.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 43.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 72.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 30.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 71.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 86.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 51.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 82.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 39.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 15.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 55.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 28.75,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 25.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 50.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 91.35,
+     "max": 107.1,
+     "type": "veloz"
+    },
+    {
+     "hp": 89.955,
+     "max": 156.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 41.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0,
+     4.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 16.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 33.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 110.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 118.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 39.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     0.0,
+     0.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 66.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 81.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 25.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 72.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 23.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 4.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 68.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     3.0,
+     0.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 118.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 40.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 27.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 58.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 45.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 67.1,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 32.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 92.826,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 39.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 45.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 40.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 42.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 96.3585,
+     "max": 134.946,
+     "type": "veloz"
+    },
+    {
+     "hp": 158.8202,
+     "max": 187.2,
+     "type": "fuerte"
+    }
+   ],
+   "time": 23.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 73.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 54.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 43.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 12.1,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 77.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 89.5,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 19.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 19.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 60.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 89.25,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 20.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     2.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 45.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 80.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 82.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 103.6,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 41.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 36.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 114.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 50.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 65.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 45.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 72.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 34.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 8.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 60.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 123.156,
+     "max": 156.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 91.35,
+     "max": 107.1,
+     "type": "veloz"
+    }
+   ],
+   "time": 37.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 107.1,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 13.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 70.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 70.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 103.6,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 36.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     5.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 109.6,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 77.75,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 26.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 49.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 66.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     2.0,
+     4.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 50.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 95.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 118.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 31.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     4.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 71.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 28.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 31.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 62.0,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 49.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     2.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 77.1,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 44.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 63.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 56.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 113.9985,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 15.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 85.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 18.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 21.25,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 73.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 81.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 34.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 82.6985,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 51.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 70.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 21.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 80.7,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 20.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     1.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 45.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 70.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 111.6,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 42.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 81.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 36.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 52.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 82.9,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 29.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 82.07,
+     "max": 110.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 96.6,
+     "max": 107.1,
+     "type": "veloz"
+    }
+   ],
+   "time": 21.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 32.3,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 54.75,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 54.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 21.75,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 87.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 77.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 26.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0,
+     0.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte",
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 72.4,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 93.2,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 65.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 52.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 57.5,
+   "loco_max": 85.0,
+   "outcome": "timeout",
+   "survivors": [
+    {
+     "hp": 35.2,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 120.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 65.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 22.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 116.75475,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 17.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 65.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 34.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     1.0,
+     3.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 95.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 30.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 91.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 83.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 40.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 91.386,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 35.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 122.26725,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 15.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 130.106,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 22.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 72.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 33.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 81.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 36.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 36.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     2.0,
+     0.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 86.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 55.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 25.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 107.1,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 11.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     1.0,
+     0.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 76.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 62.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 29.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     0.0,
+     2.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "intermedia",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 60.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 70.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 23.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0,
+     2.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 32.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 95.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 95.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 23.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     1.0,
+     1.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 114.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 75.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 25.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0,
+     1.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 75.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 72.5,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 35.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 63.6,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 84.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 37.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     5.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 43.566,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 76.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 102.7,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 17.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 101.066,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 39.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 69.426,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 26.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 12.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 48.75,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 44.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 77.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 23.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0,
+     1.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 81.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 79.3,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 70.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 95.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 26.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 38.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 50.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 85.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 16.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 62.792134375,
+     "max": 121.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 127.75450625,
+     "max": 187.2,
+     "type": "fuerte"
+    }
+   ],
+   "time": 34.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     4.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 91.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 40.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 101.85,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 14.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0,
+     4.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 18.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 99.6,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 50.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 96.6,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 15.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 102.7,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 15.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 96.6,
+     "max": 107.1,
+     "type": "veloz"
+    },
+    {
+     "hp": 141.72,
+     "max": 156.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 21.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 44.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 52.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 89.2,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 35.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 40.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0,
+     0.0,
+     4.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 50.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 75.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 27.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 77.7,
+     "max": 107.1,
+     "type": "veloz"
+    },
+    {
+     "hp": 82.95,
+     "max": 107.1,
+     "type": "veloz"
+    }
+   ],
+   "time": 23.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 65.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 24.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 51.646,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 54.2
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 89.5,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 13.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 30.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 89.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 72.1035,
+     "max": 134.946,
+     "type": "veloz"
+    },
+    {
+     "hp": 102.592384375,
+     "max": 121.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 21.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     2.0,
+     1.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 67.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 95.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 34.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 9.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 61.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 82.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 21.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     2.0,
+     3.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 86.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 69.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 41.475,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 38.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 47.825,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 49.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 71.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 71.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 61.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     1.0,
+     3.0,
+     4.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "intermedia",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 18.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 55.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 12.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 44.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 43.466,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 54.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 58.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 46.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 77.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 31.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 90.846,
+     "max": 134.946,
+     "type": "veloz"
+    },
+    {
+     "hp": 118.4085,
+     "max": 134.946,
+     "type": "veloz"
+    }
+   ],
+   "time": 20.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     4.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 104.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 25.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     3.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 65.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 122.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 86.5,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 27.9
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     1.0,
+     1.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 65.1,
+     "max": 107.1,
+     "type": "veloz"
+    },
+    {
+     "hp": 96.6,
+     "max": 107.1,
+     "type": "veloz"
+    }
+   ],
+   "time": 21.7
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 78.5,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 28.5
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 69.0,
+   "loco_max": 85.0,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 37.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "intermedia"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 130.106,
+   "loco_max": 134.946,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 20.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     0.0,
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "veloz",
+    "veloz",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 70.3,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 65.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 60.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 27.8
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     2.0,
+     3.0,
+     5.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 76.5,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 126.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 114.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 32.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     4.0,
+     4.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "fuerte",
+    "fuerte"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 92.4,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 63.6,
+     "max": 130.0,
+     "type": "fuerte"
+    }
+   ],
+   "time": 75.4
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     2.0,
+     5.0,
+     0.0
+    ],
+    "loco": 1.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia",
+    "fuerte",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 30.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 100.0,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 130.0,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 34.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 38.1
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz",
+    "veloz"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 80.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 85.0,
+     "max": 85.0,
+     "type": "veloz"
+    },
+    {
+     "hp": 60.0,
+     "max": 85.0,
+     "type": "veloz"
+    }
+   ],
+   "time": 33.0
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     0.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "veloz"
+   ],
+   "level": 3,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 56.6685,
+     "max": 134.946,
+     "type": "veloz"
+    },
+    {
+     "hp": 28.830375,
+     "max": 134.946,
+     "type": "veloz"
+    }
+   ],
+   "time": 39.6
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     0.0,
+     3.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "veloz",
+    "intermedia"
+   ],
+   "level": 2,
+   "loco": "veloz",
+   "loco_hp": 95.675,
+   "loco_max": 107.1,
+   "outcome": "loco",
+   "survivors": [],
+   "time": 33.3
+  },
+  {
+   "armor": {
+    "cuerdos": [
+     3.0,
+     3.0,
+     2.0
+    ],
+    "loco": 0.0
+   },
+   "cuerdos": [
+    "intermedia",
+    "fuerte",
+    "intermedia"
+   ],
+   "level": 1,
+   "loco": "veloz",
+   "loco_hp": 0.0,
+   "loco_max": 0.0,
+   "outcome": "cuerdos",
+   "survivors": [
+    {
+     "hp": 37.9,
+     "max": 100.0,
+     "type": "intermedia"
+    },
+    {
+     "hp": 69.7,
+     "max": 130.0,
+     "type": "fuerte"
+    },
+    {
+     "hp": 78.3,
+     "max": 100.0,
+     "type": "intermedia"
+    }
+   ],
+   "time": 36.0
+  }
+ ],
+ "fusions": [],
+ "stats": {
+  "fuerte": {
+   "defend: le tiran golpes y bloquea": 55.0,
+   "entradas a SPACING": 1428.0,
+   "evade: le tiraron un golpe de frente y lo vio venir: esquiva": 60.0,
+   "flee: vida baja y salio el dado de huida: huye": 6.0,
+   "stuns_aereos": 264.0,
+   "stuns_recibidos": 1181.0
+  },
+  "fuerte:GrabAttack": {
+   "sale": 271.0
+  },
+  "fuerte:SlamAttack": {
+   "sale": 184.0
+  },
+  "fuerte:capsula_fuerte_combo": {
+   "conectan": 159.0,
+   "esquivadas_con_iframes": 6.0,
+   "sale": 116.0,
+   "ventanas": 313.0
+  },
+  "fuerte:capsula_fuerte_uppercut": {
+   "conectan": 69.0,
+   "esquivadas_con_iframes": 2.0,
+   "sale": 179.0,
+   "ventanas": 171.0
+  },
+  "fuerte:esfera_pusher": {
+   "conectan": 44.0,
+   "esquivadas_con_iframes": 1.0,
+   "sale": 147.0,
+   "ventanas": 141.0
+  },
+  "fuerte:melee": {
+   "absorbidos_por_locura": 98.0,
+   "absorbidos_por_nacimiento": 9.0,
+   "dano_crudo": 4095.0,
+   "dano_real": 2280.46,
+   "golpes": 262.0,
+   "rompen_locura": 23.0,
+   "stunean": 155.0,
+   "stunean_con_nacimiento": 1.0
+  },
+  "fuerte:otro(combo?, ATTACK_MELEE)": {
+   "absorbidos_por_locura": 57.0,
+   "absorbidos_por_nacimiento": 1.0,
+   "dano_crudo": 1245.0,
+   "dano_real": 663.9,
+   "golpes": 83.0,
+   "rompen_locura": 1.0,
+   "stunean": 25.0
+  },
+  "fuerte:proyectil": {
+   "absorbidos_por_locura": 76.0,
+   "absorbidos_por_nacimiento": 1.0,
+   "conectan": 112.0,
+   "dano_crudo": 1430.0,
+   "dano_real": 768.3,
+   "disparos": 257.0,
+   "golpes": 110.0,
+   "rompen_locura": 3.0,
+   "stunean": 24.0
+  },
+  "intermedia": {
+   "defend: le tiran golpes y bloquea": 42.0,
+   "entradas a SPACING": 2180.0,
+   "evade: le tiraron un golpe de frente y lo vio venir: esquiva": 156.0,
+   "flee: vida baja y salio el dado de huida: huye": 6.0,
+   "stuns_aereos": 365.0,
+   "stuns_recibidos": 1405.0
+  },
+  "intermedia:ProjectileAttack": {
+   "sale": 462.0
+  },
+  "intermedia:SIN HURTBOX (otro(combo?, SPACING))": {
+   "dano_crudo": 6.5,
+   "dano_real": 6.5,
+   "golpes": 1.0
+  },
+  "intermedia:capsula_intermedia_combo": {
+   "conectan": 217.0,
+   "esquivadas_con_iframes": 13.0,
+   "sale": 148.0,
+   "ventanas": 405.0
+  },
+  "intermedia:esfera_heavy": {
+   "conectan": 115.0,
+   "esquivadas_con_iframes": 6.0,
+   "sale": 433.0,
+   "ventanas": 412.0
+  },
+  "intermedia:melee": {
+   "absorbidos_por_locura": 131.0,
+   "absorbidos_por_nacimiento": 17.0,
+   "dano_crudo": 3408.0,
+   "dano_real": 1778.2,
+   "golpes": 321.0,
+   "stunean": 174.0
+  },
+  "intermedia:proyectil": {
+   "absorbidos_por_locura": 128.0,
+   "absorbidos_por_nacimiento": 7.0,
+   "conectan": 187.0,
+   "dano_crudo": 1496.0,
+   "dano_real": 774.92,
+   "disparos": 423.0,
+   "golpes": 187.0,
+   "rompen_locura": 3.0,
+   "stunean": 26.0
+  },
+  "veloz": {
+   "defend: le tiran golpes y bloquea": 66.0,
+   "entradas a SPACING": 4556.0,
+   "evade: le tiraron un golpe de frente y lo vio venir: esquiva": 525.0,
+   "flee: vida baja y salio el dado de huida: huye": 4.0,
+   "stuns_aereos": 728.0,
+   "stuns_recibidos": 2868.0
+  },
+  "veloz:RiseShotAttack": {
+   "sale": 1182.0
+  },
+  "veloz:SIN HURTBOX (otro(combo?, ROAM))": {
+   "dano_crudo": 6.5,
+   "dano_real": 6.5,
+   "golpes": 1.0
+  },
+  "veloz:capsula_veloz_combo": {
+   "conectan": 2752.0,
+   "esquivadas_con_iframes": 111.0,
+   "sale": 1483.0,
+   "ventanas": 4146.0
+  },
+  "veloz:capsula_veloz_dash_launcher": {
+   "conectan": 958.0,
+   "esquivadas_con_iframes": 2.0,
+   "sale": 579.0,
+   "ventanas": 1066.0
+  },
+  "veloz:capsula_veloz_dash_launcher_air": {
+   "conectan": 85.0,
+   "esquivadas_con_iframes": 1.0,
+   "ventanas": 111.0
+  },
+  "veloz:capsula_veloz_deep_dash": {
+   "conectan": 847.0,
+   "esquivadas_con_iframes": 11.0,
+   "sale": 832.0,
+   "ventanas": 1150.0
+  },
+  "veloz:melee": {
+   "absorbidos_por_locura": 271.0,
+   "absorbidos_por_nacimiento": 586.0,
+   "dano_crudo": 29947.0,
+   "dano_real": 24665.7462329688,
+   "golpes": 5722.0,
+   "rompen_locura": 199.0,
+   "stunean": 4865.0,
+   "stunean_con_nacimiento": 119.0
+  },
+  "veloz:proyectil": {
+   "absorbidos_por_locura": 96.0,
+   "absorbidos_por_nacimiento": 178.0,
+   "conectan": 616.0,
+   "dano_crudo": 3075.0,
+   "dano_real": 2446.044140625,
+   "disparos": 1057.0,
+   "golpes": 615.0,
+   "rompen_locura": 3.0,
+   "stunean": 131.0
+  }
+ }
+}

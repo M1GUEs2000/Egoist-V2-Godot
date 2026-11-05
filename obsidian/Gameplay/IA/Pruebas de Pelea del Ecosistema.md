@@ -337,6 +337,30 @@ repitieron). Filas en `tools/eco_formula_data_veloz_esquive.json`.
 - La formula de la quinta tanda se ajusto con el esquive viejo. Para la veloz los numeros no se movieron, pero no
   se reajusto.
 
+## Septima tanda: veloz con 85 de vida (*2026-11-05*)
+
+Pedido de Tutupa: subirle la vida a **85** (antes 75), con el esquive de la sexta tanda. **180 peleas**, las mismas
+casillas. 60 ticks, 1 timeout, 0 fusiones. Vida medida: 85 / 107 / 135 en N1 / N2 / N3. Filas en
+`tools/eco_formula_data_veloz_vida85.json`.
+
+| Veloz loca | Base (75, esquive 50/33) | Esquive 75/50 | Esquive 75/50 y vida 85 |
+|---|---|---|---|
+| N1 1v1 | 30/30 | 30/30 | 30/30 |
+| N1 2v1 | 15/30 (50 %) | 16/30 (53 %) | 16/29 (55 %) |
+| N1 3v1 | 0/30 | 0/30 | **3/30 (10 %)** |
+| N1 4v1 | 0/30 | 0/30 | 0/30 |
+| N2 2v1 | 6/15 (40 %) | 7/15 (47 %) | 8/15 (53 %) |
+| N3 2v1 | 5/15 (33 %) | 5/15 (33 %) | 7/15 (47 %) |
+| Total | 86/180 (48 %) | 88/180 (49 %) | 94/179 (53 %) |
+| Duracion media | 33 s | 33 s | 38 s |
+
+- **Todo sube un poco, pero nada se separa del azar**: 2v1 de 43 a 53 % (p = 0.36), total de 48 a 53 % (p = 0.40). La
+  tendencia va en la direccion esperada en las tres columnas.
+- **Por primera vez gana un 3v1**: 3 de 30, las tres contra grupos sin fuertes (3 de 8).
+- **Las peleas se alargan 5 s**. El loco termina con algo menos de vida relativa (2v1 de 43 a 38 %).
+- Los grupos de cuerdos tambien llevan veloces con 85: mide a la capsula entera, no solo a la loca.
+- La formula de la quinta tanda se ajusto con la veloz vieja: su fila de vida quedo desactualizada.
+
 ## Bugs encontrados
 
 - **Arreglado** (*2026-11-04*): `Projectile._on_area_entered` casteaba `_shooter` ya liberado (el tirador

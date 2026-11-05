@@ -52,7 +52,7 @@ documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel
 
 | Stat | Veloz | Intermedia | Fuerte |
 |---|---|---|---|
-| Vida (`Health.max_health`) | 75 | 100 | 130 |
+| Vida (`Health.max_health`) | 85 (Tutupa, 2026-11-05; antes 75) | 100 | 130 |
 | Poise (`poise_max`) | 3 | 6 | 9 |
 | Armadura de nacimiento: puntos y peso del dado (`armor_hits_to_break` + `armor_roll_weights`) | 0 (70 %) o 1 (30 %) | 2 (70 %) o 3 (30 %) | 3 (60 %), 4 (30 %) o 5 (10 %) |
 | Reduccion de dano de esa armadura (`armor_damage_reduction`) | 0 % | 10 % | 20 % |

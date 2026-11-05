@@ -85,7 +85,7 @@ surface_material_override/0 = SubResource("Mat_body")
 
 [node name="Health" type="Node" parent="." unique_id=413653617]
 script = ExtResource("2_health")
-max_health = 75.0
+max_health = 85.0
 
 [node name="WorldMembership" type="Node" parent="." unique_id=439248214]
 script = ExtResource("4_membership")
