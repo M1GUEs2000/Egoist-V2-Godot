@@ -59,11 +59,11 @@ documentada de "enemigos por escena"); la [[Sinergia de Combinacion]] y el nivel
 | Puntos que le quita a una armadura cada golpe suyo (`armor_break_points`) | 0.75 | 1 | 1.25 |
 | Dano por golpe (`MeleeAttack.attack_damage`) | 5 | 8 | 13 |
 | Dano del proyectil (`projectile_damage`) | 5 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
-| Esquive (`evade_chance`) | 50 % | 33 % | 15 % (Tutupa, 2026-11-04) |
-| I-frames del esquive (`evade_iframe_fraction`, desde que arranca) | 75 % | 40 % | 25 % (Tutupa, 2026-11-04) |
+| Esquive (`evade_chance`) | 75 % (Tutupa, 2026-11-05) | 33 % | 15 % (Tutupa, 2026-11-04) |
+| I-frames del esquive (`evade_iframe_fraction`, desde que arranca) | 90 % (Tutupa, 2026-11-05) | 40 % | 25 % (Tutupa, 2026-11-04) |
 | Armadura de locura: puntos (`madness_armor_points`, ver [[Ecosistema Vivo]] > "Locura en combate") | 2 | 3 | 4 (Tutupa, 2026-11-04) |
 | Recarga de esa armadura (`madness_armor_reset`) | 4 s | 5 s | 7 s |
-| Esquive que pierde estando loco (`madness_evade_loss`) | 0.34 (queda 33 %) | 0.5 (16.5 %) | 0.5 (7.5 %) |
+| Esquive que pierde estando loco (`madness_evade_loss`) | 0.33 (queda 50 %) | 0.5 (16.5 %) | 0.5 (7.5 %) |
 | Tiro desde el aire (`rise_chance`) | 50 % | no sube | no sube: el agarre sale solo desde el piso (`GrabAttack`); sube unicamente para el slam |
 
 - **El dano por golpe es la base**: los especiales lo multiplican con su `damage_scale` (uppercut

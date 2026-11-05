@@ -215,7 +215,7 @@ const ALL_STATE_FLAGS := (
 ## (2026-11-04): veloz 4, intermedia 5, fuerte 7.
 @export_range(0.0, 15.0, 0.1, "suffix:s") var madness_armor_reset := 4.0
 ## Fraccion del esquive que pierde con locura total. Tutupa (2026-11-04): intermedia y fuerte 0.5;
-## la veloz loca esquiva 33 % (0.34 sobre su 50 %).
+## la veloz loca esquiva 50 % (0.33 sobre su 75 %).
 @export_range(0.0, 1.0, 0.01) var madness_evade_loss := 0.5
 ## Segundos entre el telegraph y el inicio del esquive: retraso humano simulado. Los swings
 ## procedurales tardan en llegar, asi que la ventana es real sin tocar el feel del player.

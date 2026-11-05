@@ -301,6 +301,38 @@ P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.58
   `EcosystemPopulation` la use para las peleas lejos del jugador. Solo cubre loco contra cuerdos del mismo nivel;
   los locos de nivel 4-5 y las peleas con sinergia no se midieron.
 
+## Sexta tanda: esquive de la veloz (*2026-11-05*)
+
+Pedido de Tutupa: subir el esquive de la veloz a **75 % cuerda, 50 % loca** y los i-frames a **90 %** (antes 50 %,
+33 % y 75 %), y correr solo la veloz. **180 peleas**, las mismas casillas de la veloz loca que en la quinta tanda:
+30 en N1 y 15 en N2/N3, cuerdos al azar, 10 zonas, 60 ticks. Sin timeouts; 1 fusion que toco 2 peleas (se
+repitieron). Filas en `tools/eco_formula_data_veloz_esquive.json`.
+
+| Veloz loca | Antes | Ahora |
+|---|---|---|
+| N1 1v1 | 30/30 | 30/30 |
+| N1 2v1 | 15/30 (50 %) | 16/30 (53 %) |
+| N1 3v1 | 0/30 | 0/30 |
+| N1 4v1 | 0/30 | 0/30 |
+| N2 1v1 / 2v1 | 15/15 · 6/15 (40 %) | 15/15 · 7/15 (47 %) |
+| N3 1v1 / 2v1 | 15/15 · 5/15 (33 %) | 15/15 · 5/15 (33 %) |
+| **Total** | **86/180 (48 %)** | **88/180 (49 %)** |
+
+| Veloz, golpes evitados como maximo | Antes | Ahora |
+|---|---|---|
+| Loca | 6.5 % (vida efectiva 80) | 8.8 % (82) |
+| Cuerda | 14.3 % (87) | 17.2 % (91) |
+| I-frames que salvan, por 100 golpes (loca / cuerda) | 1.0 / 1.3 | 1.9 / 3.1 |
+
+- **No se ve cambio en las victorias**: 2v1 de 43 a 47 %, dentro del azar (p = 0.86). Con 60 peleas de 2v1 solo se
+  detectaria un cambio de unos 20 puntos o mas: un efecto chico no se descarta.
+- **El esquive subio menos que el dado**: el dado +50 %, los golpes evitados +20 a +35 %. Faltan oportunidades, no
+  probabilidad: solo se tira con golpe de frente, visto, sin atacar y sin stun.
+- Las duraciones y la vida del ganador tampoco cambiaron.
+- La veloz **cuerda** no se midio aparte: esta en los grupos de cuerdos, pero no alcanza para separarla.
+- La formula de la quinta tanda se ajusto con el esquive viejo. Para la veloz los numeros no se movieron, pero no
+  se reajusto.
+
 ## Bugs encontrados
 
 - **Arreglado** (*2026-11-04*): `Projectile._on_area_entered` casteaba `_shooter` ya liberado (el tirador
