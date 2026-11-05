@@ -326,8 +326,12 @@ repitieron). Filas en `tools/eco_formula_data_veloz_esquive.json`.
 
 - **No se ve cambio en las victorias**: 2v1 de 43 a 47 %, dentro del azar (p = 0.86). Con 60 peleas de 2v1 solo se
   detectaria un cambio de unos 20 puntos o mas: un efecto chico no se descarta.
-- **El esquive subio menos que el dado**: el dado +50 %, los golpes evitados +20 a +35 %. Faltan oportunidades, no
-  probabilidad: solo se tira con golpe de frente, visto, sin atacar y sin stun.
+- **El dado funciona; "golpes evitados" engaña**, porque cuenta golpes que no se pueden esquivar. El dado se tira una vez
+  por ataque y solo sin stun ni ataque propio. De los ataques que podia esquivar, esquivo: cuerda 64 % con dado 50 y
+  80 % con dado 75; loca 31 % con dado 33 y 40 % con dado 50 (estimado con eventos: separa ataques por 1.2 s). Lo
+  que limita es el stun: **83-87 % de los golpes a la cuerda y 57 % a la loca le entran ya stuneada**. Un ataque de
+  alguien que no es su objetivo tampoco se esquiva (no medido).
+- Tras esquivar, 62-72 % de las veces no le pegan en 1 s.
 - Las duraciones y la vida del ganador tampoco cambiaron.
 - La veloz **cuerda** no se midio aparte: esta en los grupos de cuerdos, pero no alcanza para separarla.
 - La formula de la quinta tanda se ajusto con el esquive viejo. Para la veloz los numeros no se movieron, pero no
