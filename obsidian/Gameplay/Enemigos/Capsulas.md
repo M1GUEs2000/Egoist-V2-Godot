@@ -287,6 +287,7 @@ y la aplica `EcosystemPopulation.spawn`. La columna N1 tiene que coincidir con l
 - **Esquive**: `evade_distance` = velocidad x `evade_duration` (0.2 s), asi que los i-frames no cambian: 0.18 / 0.08 /
   0.05 s en todos los niveles. La chance cuerda sigue siendo `evade_chance` de la escena en todos los niveles.
 - **Niveles 4 y 5**: *propuesta de Claude, sin confirmar*: siguen el paso de N2 a N3.
+- **Medido**: golpes por pelea, vida que quita y vida que recibe por nivel, en [[Pruebas de Pelea del Ecosistema]] > "Novena tanda".
 - Si cambia un `windup`, actualizar `charge_base` (promedio de las cargas a velocidad 1: 0.3875 / 0.75 / 0.8).
 
 ## Relacionado

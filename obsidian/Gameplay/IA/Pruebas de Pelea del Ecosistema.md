@@ -390,6 +390,102 @@ de vida). Sumando las dos fases: 13/13 y 9/13.
 - 8 fusiones en fase 1 (N3 locas de zonas vecinas): 16 peleas descartadas y repetidas. Los N4 solo pegaron en esas zonas.
 - Con 3 a 6 peleas por casilla, cada casilla sola dice poco; el total de 36 tiene margen de ±16 puntos.
 
+## Novena tanda: tabla de valores por nivel (*2026-11-05*)
+
+Pedido de Tutupa: medir la evolucion nueva de las capsulas ([[Capsulas]] > "Valores por nivel"), loco contra cuerdos
+del mismo nivel. **540 peleas** en dos corridas de 270, las mismas casillas de la quinta tanda, 10 zonas, limite 120 s.
+Fisica en 59.8 ticks durante las peleas, sin paradas. 6 timeouts y 2 fusiones (4 filas repetidas). Filas en
+`tools/eco_formula_data_niveles.json` y `_niveles_2.json`.
+
+**Antes de correr** se comparo cada capsula sembrada contra la tabla, en N1-N3, cuerda y loca, y todo coincidio. Con
+golpes reales la loca recibe 66.7 % (veloz), 60 % (intermedia con nacimiento) y 53.3 % (fuerte con nacimiento); las
+mixtas suman su bono de ida y vuelta (veloz+fuerte N2 pega x1.34 y recibe 63.3 %).
+
+Cambiaron varias cosas a la vez (vida, dano, velocidad, cargas, esquive, armadura de locura), asi que estas tablas
+**no aislan la causa** de ninguna diferencia. "Antes" es la septima tanda para la veloz y la quinta para las otras.
+
+| Loco | 1v1 | 2v1 | 3v1 | 4v1 |
+|---|---|---|---|---|
+| N1 veloz | 30/30 (antes 30/30) | 8/30 (16/30) | 3/30 (3/30) | 0/30 (0/30) |
+| N1 intermedia | 25/30 (28/30) | 7/30 (15/30) | 0/30 (1/30) | 0/30 (0/30) |
+| N1 fuerte | 30/30 (30/30) | 13/30 (24/30) | 1/30 (7/30) | 0/30 (0/30) |
+| N2 veloz / intermedia / fuerte | 15/15 · 9/15 · 15/15 (15 · 14 · 15) | 6/15 · 3/15 · 8/15 (8 · 5 · 14) | — | — |
+| N3 veloz / intermedia / fuerte | 14/15 · 10/15 · 15/15 (15 · 14 · 15) | 8/15 · 3/15 · 9/15 (7 · 3 · 11) | — | — |
+
+| Medida | Quinta tanda | Novena |
+|---|---|---|
+| Gano el loco | 282/540 (52 %) | 232/540 (43 %) |
+| Timeouts | 5 | 6 (5 de la intermedia loca) |
+| Duracion N1: 1v1 / 2v1 / 3v1 / 4v1 | 32-56 / 52-72 / 36-57 / 28-51 s | 22-58 / 38-54 / 31-36 / 21-27 s |
+| Vida del loco ganador: 1v1 / 2v1 | 72-91 % / 20-57 % | 65-82 % / 17-60 % |
+
+- **El 2v1 bajo en casi todas las casillas**: en N1 la fuerte paso de 80 a 43 %, la intermedia de 50 a 23 % y la veloz
+  de 53 a 27 %. Encaja con que la loca recibe 67 % y no 50 %, pero no esta aislado.
+- **La intermedia loca dejo de ganar siempre el 1v1, y es contra un solo rival**: contra la veloz cuerda gana 10/23 (6/8
+  en N1, 2/8 en N2, 2/7 en N3). Contra las otras dos gana 34/37, y las 3 restantes son timeouts contra otra intermedia.
+- **Lo que conecta casi no cambio**: veloz combo 64 %, dash lanzador 89 %, deep dash 75 %; intermedia combo 75 %, heavy
+  38 %; fuerte combo 73 %, uppercut 52 %, pusher 48 %; proyectiles 54 / 50 / 47 %.
+- La armadura se comio 2905 stuns la de nacimiento y 2075 la de locura.
+- Con 30 por casilla el margen es de unos ±18 puntos; con 15, unos ±25.
+- La formula de la quinta tanda quedo vieja: se ajusto con otra vida, otro dano y otra armadura de locura.
+
+### Golpes, vida que quita y vida que recibe
+
+Promedio **por cuerpo y por pelea**, solo en 1v1 y 2v1: N1 tambien tiene 3v1 y 4v1, y con ellos el aumento N1→N2 salia
+inflado (hasta +174 %). Entre parentesis, el aumento sobre el nivel anterior. Sale de los eventos de las dos corridas.
+"Vida que recibe" tiene techo: la vida maxima del cuerpo, si muere.
+
+| Capsula | Dato | N1 | N2 | N3 |
+|---|---|---|---|---|
+| Veloz | Golpes | 14.3 | 17.3 (+21 %) | 19.5 (+13 %) |
+| | Vida que quita | 74 | 100 (+36 %) | 131 (+31 %) |
+| | Vida que recibe | 57 | 67 (+16 %) | 78 (+17 %) |
+| Intermedia | Golpes | 8.3 | 8.5 (+2 %) | 8.3 (-2 %) |
+| | Vida que quita | 63 | 84 (+33 %) | 98 (+16 %) |
+| | Vida que recibe | 78 | 103 (+31 %) | 126 (+23 %) |
+| Fuerte | Golpes | 6.7 | 7.0 (+4 %) | 7.8 (+11 %) |
+| | Vida que quita | 81 | 96 (+18 %) | 123 (+29 %) |
+| | Vida que recibe | 81 | 114 (+42 %) | 142 (+25 %) |
+
+| Separado (golpes / quita / recibe) | N1 | N2 | N3 |
+|---|---|---|---|
+| Veloz loca | 19.3 / 114 / 44 | 22.8 / 157 / 51 | 25.5 / 199 / 60 |
+| Veloz cuerda | 10.7 / 44 / 67 | 14.0 / 66 / 76 | 14.9 / 79 / 92 |
+| Intermedia loca | 14.0 / 118 / 64 | 12.5 / 136 / 102 | 12.5 / 171 / 121 |
+| Intermedia cuerda | 4.9 / 29 / 87 | 4.8 / 37 / 103 | 5.5 / 50 / 130 |
+| Fuerte loca | 10.0 / 139 / 65 | 10.8 / 171 / 89 | 13.2 / 234 / 93 |
+| Fuerte cuerda | 4.6 / 43 / 91 | 4.8 / 53 / 129 | 4.5 / 57 / 172 |
+
+- **La veloz es la unica que pega mas seguido al subir de nivel** (+36 % de golpes de N1 a N3). La intermedia no: sube
+  su velocidad de ataque de x0.5 a x1 y da los mismos golpes, y lo que quita sube solo por el dano.
+- La intermedia loca recibe +59 % de N1 a N2, y da menos golpes: es la casilla donde empieza a perder el 1v1.
+
+## Decima tanda: N3 contra menores con la tabla (*2026-11-05*)
+
+Lo mismo que la octava con la tabla nueva. Sin vida de fusion: la vida es la de la tabla, por sinergia en las mixtas.
+Limite 180 s, 10 zonas, 59.6 ticks o mas. Fase 1: 180 peleas, sin timeouts, 3 fusiones (6 filas repetidas). Fase 2: 20
+peleas, 1 timeout, 1 fusion (2 filas repetidas). Los cuerdos siguieron en cordura 100 % en todos los eventos de la fase
+1. Filas en `tools/eco_formula_data_niveles_n3_fase1.json` y `_fase2.json`.
+
+| N3 | Vida | Contra N1 (2/3/4/5v1) | Contra N2 (2/3/4/5v1) | Total | Antes |
+|---|---|---|---|---|---|
+| Fuerte+veloz | 226 | 6/6 · 6/6 · 3/3 · 3/3 | 6/6 · 6/6 · 1/3 · 1/3 | 32/36 (89 %) | 33/36 (92 %) |
+| Veloz+fuerte | 151 | 6/6 · 6/6 · 3/3 · 2/3 | 5/6 · 3/6 · 1/3 · 1/3 | 27/36 (75 %) | 15/36 (42 %) |
+| Fuerte | 205 | 6/6 · 6/6 · 3/3 · 1/3 | 5/6 · 2/6 · 0/3 · 0/3 | 23/36 (64 %) | 35/36 (97 %) |
+| Veloz | 125 | 6/6 · 6/6 · 1/3 · 1/3 | 3/6 · 2/6 · 0/3 · 0/3 | 19/36 (53 %) | 13/36 (36 %) |
+| Intermedia | 160 | 5/6 · 3/6 · 3/3 · 0/3 | 2/6 · 1/6 · 0/3 · 0/3 | 14/36 (39 %) | 28/36 (78 %) |
+
+Fase 2, fuerte+veloz 5v1: contra N1 **3/10** y 1 timeout (61 s, 51 % de vida); contra N2 **1/10** (35 s, 18 % de vida).
+Sumando las dos fases: 6/13 y 2/13. En la octava, la fuerte hacia 10/10 y 7/10.
+
+- **Se acabo la N3 que barre**: ninguna gana con constancia un 5v1, y contra N2 el 4v1 ya casi no sale.
+- **Las mixtas son las mejores** porque la sinergia al cuadrado de N3 es lo unico que las separa de las puras. Las dos
+  puras que pegan fuerte perdieron lo que les daba la vida sumada.
+- **La intermedia paso de tercera a ultima.** La veloz y la veloz+fuerte subieron: antes no sumaban vida y las otras si.
+- Duracion media 27-41 s; en la octava llegaba a 162 s. Sin timeouts en la fase 1.
+- Con 3 a 6 peleas por casilla, cada casilla sola dice poco: la fuerte+veloz sale 3/3 contra N1 en 5v1 en la fase 1, y
+  3/10 en la fase 2. El total de 36 tiene margen de ±16 puntos.
+
 ## Bugs encontrados
 
 - **Arreglado** (*2026-11-05*): la sonda frenaba el juego en `_finish_hit` si una zona se limpiaba con un golpe
@@ -443,6 +539,10 @@ de vida). Sumando las dos fases: 13/13 y 9/13.
 - Decidir si los proyectiles entre enemigos deben hacer más que 1 y si alguno rompe locura.
 - Separar el espaciado del estado `EVADE` (o no reingresarlo cada tick).
 - ~~Variar el azar por individuo~~: no hacia falta, ya es independiente (ver cuarta tanda).
+- Mirar por que la intermedia loca pierde contra la veloz cuerda desde N2 (ver novena tanda). Sospecha, no medida: la
+  veloz cuerda esquiva 75 % y la intermedia carga 0.6-0.9 s y su heavy conecta 38 %.
+- La carga de la veloz N2 quedo invertida: loca 0.40 s, cuerda 0.39 s. En las demas casillas la loca carga mas rapido.
+- La fuerte N3 esquiva mas loca (17 %) que cuerda (15 %): en las demas casillas la locura le baja el esquive.
 
 ## Relacionado
 
