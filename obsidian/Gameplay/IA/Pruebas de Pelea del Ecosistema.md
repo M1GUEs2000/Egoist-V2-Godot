@@ -479,8 +479,11 @@ Fase 2, fuerte+veloz 5v1: contra N1 **3/10** y 1 timeout (61 s, 51 % de vida); c
 Sumando las dos fases: 6/13 y 2/13. En la octava, la fuerte hacia 10/10 y 7/10.
 
 - **Se acabo la N3 que barre**: ninguna gana con constancia un 5v1, y contra N2 el 4v1 ya casi no sale.
-- **Las mixtas son las mejores** porque la sinergia al cuadrado de N3 es lo unico que las separa de las puras. Las dos
-  puras que pegan fuerte perdieron lo que les daba la vida sumada.
+- **Las mixtas son las mejores** porque la sinergia es lo unico que las separa de las puras. Las dos puras que pegan
+  fuerte perdieron lo que les daba la vida sumada.
+- **Ojo: la siembra exagera un poco a las mixtas N3.** La arena aplica la fila dos veces (`level - 1`), pero una fusion
+  real promedia a los padres y suma una fila. Calculado del codigo, sin medir: la veloz+fuerte real tiene 138-148 de
+  vida y x1.15-1.29 de dano (sembrada 151 y x1.32); la fuerte+veloz, x1.20-1.38 de velocidad (sembrada x1.44).
 - **La intermedia paso de tercera a ultima.** La veloz y la veloz+fuerte subieron: antes no sumaban vida y las otras si.
 - Duracion media 27-41 s; en la octava llegaba a 162 s. Sin timeouts en la fase 1.
 - Con 3 a 6 peleas por casilla, cada casilla sola dice poco: la fuerte+veloz sale 3/3 contra N1 en 5v1 en la fase 1, y
