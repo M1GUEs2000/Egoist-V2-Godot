@@ -291,6 +291,52 @@ y la aplica `EcosystemPopulation.spawn`. La columna N1 tiene que coincidir con l
 - **Medido**: golpes por pelea, vida que quita y vida que recibe por nivel, en [[Pruebas de Pelea del Ecosistema]] > "Novena tanda".
 - Si cambia un `windup`, actualizar `charge_base` (promedio de las cargas a velocidad 1: 0.3875 / 0.75 / 0.8).
 
+## Tabla objetivo (sin implementar)
+
+Tabla de Tutupa (*2026-11-06*). Es el destino del tuning: **el juego sigue con [[#Valores por nivel]] y lo de "Stats base"**
+hasta que se implemente. Reemplaza vida, dano, movimiento, velocidad de ataque y armadura de todas las capsulas, no solo de
+los hibridos.
+
+| Nivel | Capsula | Tipo | Vida | Dano | Movimiento (m/s) | Vel. ataque | Recibe con armadura | Prob. de armadura | Puntos | Golpes de veloz o X | Golpes de intermedia | Golpes de fuerte o Y |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | Veloz | Pura | 85 | 6 a 8 | 10 | x0.5 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
+|  | Intermedia | Pura | 100 | 8 a 10 | 9 | x0.5 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
+|  | Fuerte | Pura | 125 | 12 a 14 | 7 | x0.5 | 70 % | 75 % | 3 a 6 | 4 a 8 | 3 a 6 | 3 a 5 |
+| N2 | Veloz con intermedia | -25 % | 100 | 8 a 10 | 12 | x0.88 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
+|  | Veloz | Pura | 105 | 8 a 10 | 13 | x1 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
+|  | Veloz + fuerte | Hibrida | 130 | 11 a 13 | 10 | x0.75 | 75 % | 44 % | 2 a 4 | 3 a 6 | 2 a 4 | 2 a 4 |
+|  | Intermedia | Pura | 130 | 10 a 12 | 10 | x0.75 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
+|  | Fuerte con intermedia | -25 % | 160 | 13 a 15 | 8 | x0.61 | 80 % | 60 % | 2 a 5 | 3 a 7 | 2 a 5 | 2 a 4 |
+|  | Fuerte | Pura | 170 | 14 a 16 | 8 | x0.65 | 70 % | 75 % | 3 a 6 | 4 a 8 | 3 a 6 | 3 a 5 |
+|  | Fuerte + veloz | Hibrida | 120 | 10 a 12 | 12 | x1 | 85 % | 50 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
+| N3 | Veloz con intermedia | -25 % | 110 | 10 a 12 | 14 | x1.12 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
+|  | Veloz | Pura | 125 | 10 a 12 | 16 | x1.5 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
+|  | Veloz + fuerte | Hibrida | 160 | 13 a 15 | 11 | x1 | 75 % | 44 % | 2 a 4 | 3 a 6 | 2 a 4 | 2 a 4 |
+|  | Intermedia | Pura | 160 | 12 a 14 | 11 | x1 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
+|  | Fuerte con intermedia | -25 % | 175 | 15 a 17 | 9 | x0.8 | 80 % | 60 % | 2 a 5 | 3 a 7 | 2 a 5 | 2 a 4 |
+|  | Fuerte | Pura | 205 | 16 a 18 | 9 | x0.8 | 70 % | 75 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
+|  | Fuerte + veloz | Hibrida | 145 | 12 a 14 | 13 | x1.2 | 85 % | 60 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
+
+- **Recibe con armadura**: % del dano que le entra mientras la armadura de nacimiento sigue viva. Rota, recibe 100 %.
+- **Puntos**: la resistencia de esa armadura. Se tiran al nacer; cada golpe resta los puntos de quien pega (`armor_break_points`):
+  veloz y X 0.75, intermedia 1, fuerte e Y 1.25.
+- **Golpes**: cuantos aguanta sin stunearse, puntos / lo que resta cada golpe, redondeado para arriba. El siguiente lo stunea.
+- **Regla de los hibridos** (Tutupa): la veloz que se hace fuerte no gana tanta velocidad, pero tiene mas vida y dano; la
+  fuerte que se hace veloz no gana tanta vida ni dano, pero se mueve y ataca mas rapido.
+- **Necesita codigo**: hoy el dano es fijo por nivel y la armadura va por cuerpo, sin valores propios por hibrido o por fusion
+  con intermedia. La chance de armadura tampoco cambia por nivel.
+
+**Abierto, a decidir por Tutupa:**
+
+- Fusion con intermedia: la tabla dice -25 %, el juego tiene -33 % ([[Sinergia de Combinacion]]) y sus numeros no siguen
+  exacto ninguno de los dos.
+- Armadura con intermedia: la fuerte pierde armadura y la veloz no.
+- Fuerte + veloz: su chance de armadura sube de 50 % a 60 % en N3; ninguna otra cambia por nivel.
+- Fuerte N3: puntos 3 a 5, contra 3 a 6 en N1 y N2.
+- Dano en rango: si sale al azar por golpe o depende del ataque.
+- *Lectura de Claude, sin medir en peleas:* la fuerte pura queda cerca de 40 % arriba de fuerte + veloz en N2 y N3, sin contar
+  movimiento. Fusionar una fuerte con una veloz sale peor que con otra fuerte.
+
 ## Relacionado
 
 - [[Escena Prueba Enemigos]] (para probar cada ataque a mano)

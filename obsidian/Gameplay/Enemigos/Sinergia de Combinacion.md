@@ -100,7 +100,7 @@ padres en cuerpos sin tabla. El multiplicador se aplica al nacer. La `damage_red
 ## Pendiente
 
 - Enemigo especial y brazo/pierna extra.
-- Tuning de los hibridos veloz + fuerte (Tutupa, 2026-11-05).
+- Tuning de los hibridos veloz + fuerte: tabla de Tutupa en [[Capsulas]] > "Tabla objetivo (sin implementar)".
 - Mostrar las mejoras en la etiqueta de la [[Escena Prueba IA]] (hoy solo se ven la vida y el efecto).
 
 ## Relacionado
