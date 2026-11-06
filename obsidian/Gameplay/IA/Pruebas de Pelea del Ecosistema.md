@@ -489,6 +489,125 @@ Sumando las dos fases: 6/13 y 2/13. En la octava, la fuerte hacia 10/10 y 7/10.
 - Con 3 a 6 peleas por casilla, cada casilla sola dice poco: la fuerte+veloz sale 3/3 contra N1 en 5v1 en la fase 1, y
   3/10 en la fase 2. El total de 36 tiene margen de ±16 puntos.
 
+## Undecima tanda: la tabla en juego, por fases (*2026-11-06*)
+
+Primera tanda con la tabla de [[Capsulas]] aplicada: la sola va loca, el grupo cuerdo, 12 zonas (+25 % de area) y 12 peleas
+por casilla. Los fusionados van de rivales en todas las fases, salvo en N1, donde solo hay puras. 1344 peleas validas, 13
+descartadas por 7 fusiones, 4 sin final. Fisica a 55 ticks o mas.
+
+Columnas: **1v1 a 1v5**, peleas que gano la sola. **Sin final**: llego al limite de 120 s. **Seg.**: duracion media. **Vida al
+ganar**: la que le queda a la sola, en % de su maximo. **Sola**: por pelea. **Grupo**: por cuerpo de ese tipo, cuando va en el
+grupo. **x golpe**: dano medio de cada golpe que conecta. **Sola: top dano**: peleas donde pego mas que cualquier cuerpo del
+grupo. **Grupo: top dano**: peleas con dos tipos o mas en el grupo donde ese tipo pego mas por cuerpo. La segunda tabla de cada
+fase da, por combate, *dano de la sola / el tipo del grupo que mas dano hizo por cuerpo*.
+
+### Fase 1: mismo nivel
+
+| Nivel | Cápsula | 1v1 | 1v2 | 1v3 | 1v4 | Gana % | Sin final | Seg. | Vida al ganar | Sola: daño | Sola: recibe | Sola: golpes | Sola: x golpe | Sola: DPS | Sola: top daño | Grupo: daño | Grupo: recibe | Grupo: golpes | Grupo: x golpe | Grupo: top daño |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | Veloz | 12/12 | 6/12 | 0/12 | 0/12 | 38% | 0 | 26 | 59% | 104 | 63 | 15.9 | 6.6 | 4.0 | 90% | 41 | 41 | 8.5 | 4.8 | 72% |
+|  | Intermedia | 9/12 | 4/12 | 0/12 | 0/12 | 27% | 2 | 38 | 59% | 98 | 80 | 10.4 | 9.4 | 2.6 | 81% | 21 | 45 | 2.9 | 7.2 | 14% |
+|  | Fuerte | 11/12 | 11/12 | 1/12 | 0/12 | 48% | 0 | 45 | 52% | 137 | 91 | 10.3 | 13.3 | 3.0 | 98% | 32 | 49 | 3.4 | 9.4 | 49% |
+| N2 | Veloz | 12/12 | 7/12 | 0/12 | 0/12 | 40% | 0 | 19 | 72% | 126 | 70 | 14.8 | 8.5 | 6.7 | 77% | 51 | 40 | 8.2 | 6.2 | 57% |
+|  | Veloz + fuerte | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 61 | 49 | 7.6 | 8.1 | 75% |
+|  | Veloz con inter. | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 45 | 40 | 7.3 | 6.2 | 49% |
+|  | Intermedia | 10/12 | 0/12 | 0/12 | 0/12 | 21% | 0 | 25 | 63% | 95 | 110 | 8.2 | 11.6 | 3.7 | 71% | 24 | 57 | 2.8 | 8.6 | 11% |
+|  | Fuerte | 12/12 | 4/12 | 2/12 | 0/12 | 38% | 0 | 34 | 56% | 152 | 129 | 10.1 | 15.1 | 4.5 | 88% | 37 | 56 | 3.4 | 10.8 | 26% |
+|  | Fuerte + veloz | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 38 | 51 | 4.6 | 8.2 | 29% |
+|  | Fuerte con inter. | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 29 | 58 | 2.8 | 10.2 | 24% |
+| N3 | Veloz | 11/12 | 8/12 | 0/12 | 1/12 | 42% | 0 | 17 | 63% | 172 | 91 | 16.1 | 10.7 | 10.3 | 88% | 72 | 47 | 9.7 | 7.5 | 60% |
+|  | Veloz + fuerte | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 73 | 61 | 7.7 | 9.5 | 67% |
+|  | Veloz con inter. | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 60 | 63 | 8.2 | 7.2 | 53% |
+|  | Intermedia | 9/12 | 2/12 | 0/12 | 0/12 | 23% | 0 | 26 | 59% | 138 | 136 | 8.6 | 16.0 | 5.4 | 69% | 33 | 69 | 3.0 | 11.0 | 15% |
+|  | Fuerte | 12/12 | 5/12 | 1/12 | 0/12 | 38% | 0 | 26 | 74% | 174 | 144 | 10.1 | 17.3 | 6.6 | 75% | 31 | 82 | 2.4 | 12.9 | 16% |
+|  | Fuerte + veloz | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 43 | 63 | 4.5 | 9.5 | 24% |
+|  | Fuerte con inter. | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 25 | 70 | 2.1 | 12.0 | 15% |
+
+| Nivel | Sola | 1v1 | 1v2 | 1v3 | 1v4 |
+|---|---|---|---|---|---|
+| N1 | Veloz | 109 / Veloz 27 | 164 / Veloz 42 | 83 / Fuerte 36 | 63 / Veloz 31 |
+| N1 | Intermedia | 90 / Veloz 66 | 131 / Veloz 52 | 98 / Veloz 49 | 73 / Veloz 34 |
+| N1 | Fuerte | 99 / Fuerte 48 | 195 / Veloz 54 | 139 / Veloz 60 | 115 / Veloz 37 |
+| N2 | Veloz | 143 / Veloz + fuerte 33 | 214 / Veloz + fuerte 68 | 68 / Veloz + fuerte 50 | 80 / Veloz + fuerte 43 |
+| N2 | Intermedia | 117 / Veloz 134 | 106 / Veloz + fuerte 114 | 95 / Veloz + fuerte 62 | 61 / Veloz 55 |
+| N2 | Fuerte | 114 / Veloz 165 | 210 / Veloz + fuerte 145 | 179 / Fuerte 84 | 107 / Veloz + fuerte 73 |
+| N3 | Veloz | 145 / Veloz + fuerte 73 | 269 / Veloz con inter. 64 | 112 / Veloz 58 | 160 / Veloz + fuerte 52 |
+| N3 | Intermedia | 147 / Veloz + fuerte 165 | 161 / Veloz + fuerte 110 | 130 / Veloz + fuerte 89 | 115 / Veloz + fuerte 68 |
+| N3 | Fuerte | 157 / Fuerte + veloz 78 | 227 / Veloz con inter. 110 | 192 / Veloz + fuerte 88 | 120 / Veloz 100 |
+
+### Fase 2: la sola de nivel mayor
+
+En esta fase la sola siempre es pura; el nivel del grupo es el de la derecha.
+
+| Nivel | Cápsula | 1v1 | 1v2 | 1v3 | 1v4 | Gana % | Sin final | Seg. | Vida al ganar | Sola: daño | Sola: recibe | Sola: golpes | Sola: x golpe | Sola: DPS | Sola: top daño | Grupo: daño | Grupo: recibe | Grupo: golpes | Grupo: x golpe | Grupo: top daño |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N2 vs N1 | Veloz | 12/12 | 12/12 | 7/12 | 3/12 | 71% | 0 | 23 | 73% | 196 | 49 | 23.0 | 8.5 | 8.5 | 100% | 35 | 70 | 7.5 | 4.7 | 51% |
+|  | Intermedia | 12/12 | 11/12 | 3/12 | 2/12 | 58% | 0 | 41 | 62% | 193 | 80 | 15.6 | 12.3 | 4.7 | 98% | 19 | 79 | 2.5 | 7.3 | 22% |
+|  | Fuerte | 12/12 | 9/12 | 10/12 | 2/12 | 69% | 0 | 41 | 60% | 215 | 95 | 14.0 | 15.3 | 5.3 | 98% | 34 | 92 | 3.6 | 9.7 | 53% |
+| N3 vs N1 | Veloz | 12/12 | 12/12 | 12/12 | 8/12 | 92% | 0 | 23 | 70% | 256 | 44 | 24.7 | 10.3 | 11.1 | 100% | 32 | 82 | 6.7 | 4.8 | 55% |
+|  | Intermedia | 12/12 | 11/12 | 9/12 | 2/12 | 71% | 0 | 36 | 73% | 223 | 74 | 14.0 | 15.9 | 6.3 | 100% | 16 | 95 | 2.3 | 7.1 | 25% |
+|  | Fuerte | 12/12 | 12/12 | 9/12 | 7/12 | 83% | 0 | 37 | 74% | 239 | 76 | 13.5 | 17.7 | 6.5 | 100% | 28 | 112 | 2.9 | 9.8 | 49% |
+| N3 vs N2 | Veloz | 12/12 | 8/12 | 2/12 | 2/12 | 50% | 0 | 18 | 67% | 169 | 79 | 15.8 | 10.7 | 9.5 | 90% | 54 | 59 | 8.8 | 6.1 | 59% |
+|  | Veloz + fuerte | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 59 | 59 | 7.2 | 8.2 | 55% |
+|  | Veloz con inter. | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 55 | 66 | 9.0 | 6.1 | 69% |
+|  | Intermedia | 12/12 | 4/12 | 2/12 | 0/12 | 38% | 0 | 23 | 79% | 160 | 109 | 9.9 | 16.1 | 6.9 | 85% | 27 | 76 | 3.0 | 9.1 | 25% |
+|  | Fuerte | 12/12 | 10/12 | 4/12 | 1/12 | 56% | 0 | 30 | 73% | 221 | 117 | 12.6 | 17.5 | 7.3 | 98% | 33 | 99 | 2.9 | 11.4 | 18% |
+|  | Fuerte + veloz | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 35 | 63 | 4.3 | 8.1 | 22% |
+|  | Fuerte con inter. | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 26 | 92 | 2.6 | 10.3 | 16% |
+
+| Nivel | Sola | 1v1 | 1v2 | 1v3 | 1v4 |
+|---|---|---|---|---|---|
+| N2 vs N1 | Veloz | 102 / Fuerte 6 | 212 / Veloz 19 | 230 / Veloz 30 | 242 / Veloz 25 |
+| N2 vs N1 | Intermedia | 103 / Veloz 24 | 221 / Fuerte 41 | 203 / Veloz 53 | 244 / Fuerte 42 |
+| N2 vs N1 | Fuerte | 97 / Veloz 24 | 182 / Veloz 64 | 303 / Veloz 43 | 276 / Fuerte 45 |
+| N3 vs N1 | Veloz | 104 / Fuerte 10 | 211 / Veloz 13 | 321 / Veloz 34 | 387 / Veloz 26 |
+| N3 vs N1 | Intermedia | 96 / Fuerte 17 | 213 / Veloz 32 | 299 / Veloz 44 | 282 / Veloz 41 |
+| N3 vs N1 | Fuerte | 101 / Veloz 10 | 209 / Veloz 35 | 281 / Fuerte 39 | 363 / Veloz 47 |
+| N3 vs N2 | Veloz | 135 / Veloz con inter. 20 | 206 / Veloz con inter. 57 | 168 / Veloz con inter. 59 | 168 / Veloz 43 |
+| N3 vs N2 | Intermedia | 135 / Veloz con inter. 50 | 167 / Veloz con inter. 97 | 208 / Veloz + fuerte 85 | 130 / Veloz 61 |
+| N3 vs N2 | Fuerte | 125 / Veloz + fuerte 46 | 257 / Veloz con inter. 87 | 273 / Veloz + fuerte 73 | 230 / Veloz + fuerte 71 |
+
+### Fase 3: fusionadas solas
+
+| Nivel | Cápsula | 1v1 | 1v2 | 1v3 | 1v4 | 1v5 | Gana % | Sin final | Seg. | Vida al ganar | Sola: daño | Sola: recibe | Sola: golpes | Sola: x golpe | Sola: DPS | Sola: top daño | Grupo: daño | Grupo: recibe | Grupo: golpes | Grupo: x golpe | Grupo: top daño |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N2 | Veloz | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 46 | 36 | 7.4 | 6.2 | 59% |
+|  | Veloz + fuerte | 12/12 | 6/12 | 1/12 | 0/12 | 0/12 | 32% | 1 | 22 | 73% | 140 | 95 | 12.5 | 11.2 | 6.3 | 87% | 47 | 41 | 5.7 | 8.2 | 67% |
+|  | Veloz con inter. | 11/12 | 10/12 | 1/12 | 0/12 | 0/12 | 37% | 0 | 18 | 65% | 124 | 76 | 14.3 | 8.6 | 6.8 | 80% | 45 | 39 | 7.4 | 6.1 | 42% |
+|  | Intermedia | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 21 | 46 | 2.3 | 8.9 | 12% |
+|  | Fuerte | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 26 | 44 | 2.4 | 10.8 | 24% |
+|  | Fuerte + veloz | 11/12 | 4/12 | 0/12 | 0/12 | 0/12 | 25% | 0 | 28 | 57% | 122 | 101 | 10.6 | 11.6 | 4.4 | 80% | 25 | 40 | 3.1 | 8.2 | 19% |
+|  | Fuerte con inter. | 9/12 | 4/12 | 0/12 | 0/12 | 0/12 | 22% | 0 | 31 | 61% | 134 | 135 | 9.3 | 14.3 | 4.3 | 75% | 23 | 58 | 2.2 | 10.5 | 14% |
+| N3 | Veloz | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 51 | 49 | 6.8 | 7.5 | 59% |
+|  | Veloz + fuerte | 12/12 | 9/12 | 1/12 | 0/12 | 0/12 | 37% | 0 | 18 | 69% | 175 | 117 | 13.0 | 13.4 | 9.8 | 85% | 57 | 50 | 6.1 | 9.4 | 69% |
+|  | Veloz con inter. | 12/12 | 5/12 | 1/12 | 0/12 | 0/12 | 30% | 0 | 14 | 63% | 125 | 87 | 12.0 | 10.4 | 8.7 | 80% | 50 | 47 | 6.6 | 7.6 | 47% |
+|  | Intermedia | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 24 | 47 | 2.2 | 10.9 | 9% |
+|  | Fuerte | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | 31 | 60 | 2.5 | 12.5 | 24% |
+|  | Fuerte + veloz | 12/12 | 3/12 | 1/12 | 0/12 | 0/12 | 27% | 0 | 25 | 66% | 147 | 115 | 10.9 | 13.5 | 5.9 | 80% | 28 | 43 | 2.9 | 9.5 | 11% |
+|  | Fuerte con inter. | 12/12 | 4/12 | 0/12 | 0/12 | 0/12 | 27% | 1 | 27 | 71% | 155 | 135 | 9.5 | 16.3 | 5.8 | 88% | 26 | 55 | 2.2 | 11.7 | 18% |
+
+| Nivel | Sola | 1v1 | 1v2 | 1v3 | 1v4 | 1v5 |
+|---|---|---|---|---|---|---|
+| N2 | Veloz + fuerte | 139 / Veloz 44 | 194 / Fuerte con inter. 77 | 170 / Fuerte + veloz 64 | 105 / Veloz 49 | 89 / Veloz 35 |
+| N2 | Veloz con inter. | 108 / Veloz + fuerte 101 | 262 / Veloz 52 | 101 / Veloz 43 | 77 / Veloz con inter. 38 | 70 / Veloz 39 |
+| N2 | Fuerte + veloz | 110 / Veloz 81 | 161 / Veloz + fuerte 71 | 148 / Veloz + fuerte 70 | 107 / Veloz 40 | 85 / Veloz 34 |
+| N2 | Fuerte con inter. | 120 / Veloz 101 | 180 / Veloz con inter. 102 | 151 / Veloz con inter. 83 | 120 / Veloz 73 | 96 / Veloz + fuerte 51 |
+| N3 | Veloz + fuerte | 148 / Veloz con inter. 34 | 250 / Veloz 68 | 189 / Veloz + fuerte 97 | 151 / Veloz con inter. 63 | 134 / Veloz + fuerte 57 |
+| N3 | Veloz con inter. | 151 / Veloz + fuerte 84 | 175 / Veloz + fuerte 86 | 107 / Fuerte con inter. 51 | 74 / Veloz con inter. 51 | 117 / Veloz + fuerte 41 |
+| N3 | Fuerte + veloz | 156 / Veloz + fuerte 98 | 209 / Veloz + fuerte 121 | 163 / Veloz 67 | 112 / Veloz 71 | 93 / Veloz + fuerte 45 |
+| N3 | Fuerte con inter. | 156 / Veloz 67 | 183 / Veloz + fuerte 153 | 184 / Veloz 83 | 134 / Veloz + fuerte 69 | 117 / Veloz 55 |
+
+### Lectura
+
+*Lectura de Claude, sin confirmar. Con 12 peleas por casilla y rivales mezclados, una diferencia de 2 o 3 peleas no alcanza para
+sacar nada.*
+
+- La sola de igual nivel gana casi siempre el 1v1, reparte el 1v2, casi nunca gana el 1v3 y gano 1 de las 300 peleas de 1v4 y 1v5.
+- En grupo, veloz + fuerte es quien mas dano hace por cuerpo en las tres fases; la intermedia, quien menos.
+- Sola, la fuerte hace mas dano por pelea en casi todas las filas (en N3 contra N1 la supera la veloz) y la veloz siempre tiene mas DPS. La intermedia es la que menos gana en las fases 1 y 2.
+- Fuerte + veloz gana casi lo mismo que fuerte con intermedia (25-27 % contra 22-27 %).
+- La fuerte sola N1 gana 11/12 en 1v2 y en N2 y N3 baja a 4 y 5: alli enfrenta fusionados, en N1 no.
+
 ## Bugs encontrados
 
 - **Arreglado** (*2026-11-05*): la sonda frenaba el juego en `_finish_hit` si una zona se limpiaba con un golpe
