@@ -19,7 +19,7 @@ class_name FusionSynergy extends Resource
 @export_range(0.0, 100.0, 0.5, "suffix:%") var damage := 0.0
 ## Cuanto recibe el fusionado de lo que sube por nivel (1 = todo). Las parejas con una intermedia son
 ## fusiones imperfectas: sale el cuerpo de la otra, puro, con menos subida (Tutupa, 2026-11-05).
-@export_range(0.0, 1.0, 0.05) var level_boost := 1.0
+@export_range(0.0, 1.0, 0.01) var level_boost := 1.0
 
 ## Da alguna mejora: solo entonces es un hibrido de verdad y deja linaje.
 func gives_bonus() -> bool:

@@ -56,11 +56,11 @@ ajustaron a mano para balancear: la tabla manda, no el promedio.
 
 - **El unico hibrido es veloz + fuerte** (Tutupa, 2026-11-05). La intermedia es un comodin: con una veloz sale
   veloz, con una fuerte sale fuerte, y con otra intermedia sale intermedia. Sale pura, sin sinergia y sin linaje.
-- **Fusion imperfecta** (Tutupa, 2026-11-05): la pareja con una intermedia de otro tipo sube **25 % menos** en todo lo
-  que da el nivel (`FusionSynergy.level_boost` = 0.75). Si la veloz sube de 85 a 105, sube 15 y no 20: queda en 100. Vale
+- **Fusion imperfecta** (Tutupa, 2026-11-05): la pareja con una intermedia de otro tipo sube **33 % menos** en todo lo
+  que da el nivel (`FusionSynergy.level_boost` = 0.67). Si la veloz sube de 85 a 105, sube 13.4 y no 20: queda en 98.4. Vale
   para vida, dano, velocidad de ataque, carga loca, movimiento y esquive. La armadura no cambia por nivel.
   - *Lectura de Claude, sin confirmar:* cada fusion pesa igual y los padres se promedian (`Creature.fusion_boost`). Dos
-    veloces N2 que vienen de una intermedia dan una fusion perfecta: la veloz N3 sube 15 + 20 y queda en 120.
+    veloces N2 que vienen de una intermedia dan una fusion perfecta: la veloz N3 sube 13.4 + 20 y queda en 118.4.
 - **Cuerpo del fusionado**: Veloz + Fuerte tiene dos filas, y la moneda elige la fila: o sale una veloz que gana lo de
   la fuerte (dano, vida) o una fuerte que gana lo de la veloz (velocidad).
 - **El linaje queda fijo** (Tutupa, 2026-10-28): cuando la moneda decide veloz+fuerte o

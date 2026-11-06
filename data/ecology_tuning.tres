@@ -25,7 +25,7 @@ health = 0.0
 speed = 0.0
 armor = 0.0
 damage = 0.0
-level_boost = 0.75
+level_boost = 0.67
 
 [sub_resource type="Resource" id="Synergy_vf_veloz"]
 script = ExtResource("3_synergy")
@@ -65,7 +65,7 @@ health = 0.0
 speed = 0.0
 armor = 0.0
 damage = 0.0
-level_boost = 0.75
+level_boost = 0.67
 
 [sub_resource type="Resource" id="Synergy_ii"]
 script = ExtResource("3_synergy")
