@@ -69,8 +69,8 @@ avanza el ciclo y muestra. *(2026-10-23)*
   del primero. En la simulacion libre cambiar "Enemigo" no reinicia, asi se siembran tipos
   mezclados. Sin `scene`, la poblacion usa `default_scene` (capsula veloz). *(2026-10-24: antes era
   el `grounded_enemy` viejo, que salio de la escena.)*
-- **Zonas**: dieciocho `EcosystemZone`: A y B de 36 x 36 m al fondo, C de 48 x 24 m detras del
-  Player, y D-R de 36 x 36 m alrededor (D/E a los costados de A/B, F/G a los de C, H/I detras de A/B, J-R
+- **Zonas**: dieciocho `EcosystemZone`: A y B de 40.25 x 40.25 m al fondo, C de 53.67 x 26.83 m detras del
+  Player, y D-R de 40.25 x 40.25 m alrededor (D/E a los costados de A/B, F/G a los de C, H/I detras de A/B, J-R
   mas afuera), agregadas para correr peleas a la vez (*2026-11-04*). Con las 18 llenas el juego cae a 9-20
   FPS: las pruebas usan 10 (`run_flow(peleas, ruta, 10)`). Cada una con su letra flotando y **dos bordes** en el piso: el verdadero (opaco, el contorno de
   la caja: no se cruza) y, adentro, el de aviso (traslucido y mas bajo: "cerca del limite,

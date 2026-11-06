@@ -428,9 +428,9 @@ func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_
 			creature.set(&"scene", enemy_scenes[body_index])
 		var synergy := seed_type.get("synergy") as FusionSynergy
 		if synergy != null:
-			if synergy.result != null:
+			if synergy.hybrid:
 				creature.set(&"synergy_lineage", synergy)
-				creature.set(&"level_stats", synergy.stats)
+			creature.set(&"level_stats", synergy.stats)
 			for i in level - 1:
 				creature.call(&"add_synergy", synergy)
 		for trait_name: StringName in [&"sympathy", &"energy", &"courage"]:

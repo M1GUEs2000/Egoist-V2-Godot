@@ -34,10 +34,10 @@ material = SubResource("Mat_floor")
 size = Vector3(1000, 1, 1200)
 
 [sub_resource type="BoxShape3D" id="Shape_zone_square"]
-size = Vector3(36, 6, 36)
+size = Vector3(40.25, 6, 40.25)
 
 [sub_resource type="BoxShape3D" id="Shape_zone_wide"]
-size = Vector3(48, 6, 24)
+size = Vector3(53.67, 6, 26.83)
 
 [node name="ArenaIA" type="Node3D"]
 script = ExtResource("1_arena")

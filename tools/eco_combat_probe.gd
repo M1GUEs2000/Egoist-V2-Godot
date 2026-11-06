@@ -30,8 +30,13 @@ func _now() -> String:
 func _type_of(enemy) -> String:
 	if enemy == null or not is_instance_valid(enemy):
 		return "?"
-	var path: String = enemy.scene_file_path.get_file().get_basename()
-	return path.replace("capsula_", "")
+	var path: String = enemy.scene_file_path.get_file().get_basename().replace("capsula_", "")
+	var c: Creature = enemy.get(&"creature")
+	if c == null or c.level_stats == null:
+		return path
+	if c.synergy_lineage != null:
+		return path + ("+fuerte" if path == "veloz" else "+veloz")
+	return path + "+intermedia"
 
 func _name_of(enemy) -> String:
 	if enemy == null or not is_instance_valid(enemy):
@@ -247,6 +252,7 @@ func _finish_hit(rec: Dictionary) -> void:
 	var stun_txt := "STUN" if stunned_after and not bool(rec.stunned_before) else ("sigue stun" if stunned_after else "sin stun")
 	var atk = rec.attacker if is_instance_valid(rec.attacker) else null
 	var atk_type := _type_of(atk) if atk is GroundedEnemy else _name_of(atk)
+	_count_fight_hit(atk, victim if alive else null, float(rec.dealt))
 	var key := "%s:%s" % [atk_type, String(rec.source).split(":")[0] if String(rec.source).begins_with("melee") else rec.source]
 	_stat(key, "golpes")
 	_stat(key, "dano_crudo", float(rec.raw))
@@ -265,6 +271,32 @@ func _finish_hit(rec: Dictionary) -> void:
 			_now(), _name_of(atk), _name_of(victim) if alive else "muerto", rec.source, rec.raw, rec.dealt,
 			rec.mult, " GUARDIA" if rec.defending else "", rec.hp_before, rec.hp_before - rec.dealt,
 			stun_txt, armor, rec.victim_state])
+
+## Suma el golpe a la pelea de su zona: por el loco y por cada tipo de cuerdo, quien pega y quien recibe.
+func _count_fight_hit(attacker, victim, dealt: float) -> void:
+	var body = attacker if attacker is GroundedEnemy else victim
+	if not body is GroundedEnemy or body.creature == null:
+		return
+	for fight: Dictionary in _active:
+		if fight.over or fight.zone_id != body.creature.zone_id:
+			continue
+		if not fight.has("damage"):
+			fight.damage = {}
+		if attacker is GroundedEnemy:
+			var row := _damage_row(fight, attacker)
+			row.golpes += 1
+			row.quita += dealt
+		if victim is GroundedEnemy:
+			var row := _damage_row(fight, victim)
+			row.recibidos += 1
+			row.recibe += dealt
+		return
+
+func _damage_row(fight: Dictionary, enemy: GroundedEnemy) -> Dictionary:
+	var key := "loco" if enemy.creature.madness() >= 0.99 else _type_of(enemy)
+	if not fight.damage.has(key):
+		fight.damage[key] = {golpes = 0, quita = 0.0, recibidos = 0, recibe = 0.0}
+	return fight.damage[key]
 
 var _stun_frame := {}
 
@@ -505,6 +537,11 @@ func _spawn_group(zone: Area3D, center: Vector3, f: Dictionary) -> void:
 	events.append("===== %s =====" % label)
 
 func _seed_type(type_name: String) -> Dictionary:
+	if type_name.ends_with("+intermedia"):
+		# La arena no las ofrece: solo las siembra la sonda.
+		for row: FusionSynergy in _arena.get(&"_population").tuning.fusion_synergies:
+			if row.stats != null and not row.hybrid and row.result.resource_path.contains(type_name.get_slice("+", 0)):
+				return {bodies = [row.result], synergy = row}
 	var select: OptionButton = _arena.get(&"_seed_type_select")
 	var types: Array = _arena.get(&"_seed_types")
 	for i in select.item_count:
@@ -600,7 +637,7 @@ func _fight_record(fight: Dictionary, why: String) -> Dictionary:
 	return {loco = spec.loco, cuerdos = spec.cuerdos, level = int(spec.get("level", 1)),
 			cuerdo_level = int(spec.get("cuerdo_level", spec.get("level", 1))), outcome = outcome,
 			time = snappedf(World.now() - float(fight.get("started", _fight_started)), 0.1), loco_hp = loco_hp,
-			loco_max = loco_max, survivors = survivors, armor = fight.armor}
+			loco_max = loco_max, survivors = survivors, armor = fight.armor, damage = fight.get("damage", {})}
 
 func _write_report(path := "") -> void:
 	var file := FileAccess.open(path if path != "" else out_path, FileAccess.WRITE)
