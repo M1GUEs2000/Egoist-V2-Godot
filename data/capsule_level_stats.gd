@@ -24,13 +24,14 @@ extends Resource
 ## Chance de esquivar con locura total (0-1). Cuerda es `evade_chance` de la escena.
 @export var madness_evade_chance: PackedFloat32Array
 
-## El valor de `values` en `level`. Fuera de la tabla, la ultima entrada.
-func at(values: PackedFloat32Array, level: int) -> float:
-	return values[clampi(level - 1, 0, values.size() - 1)]
+## El valor de `values` en `level`. Fuera de la tabla, la ultima entrada. `boost` es la fraccion de la
+## subida sobre el nivel 1 que recibe (`Creature.fusion_boost`).
+func at(values: PackedFloat32Array, level: int, boost := 1.0) -> float:
+	return values[0] + (values[clampi(level - 1, 0, values.size() - 1)] - values[0]) * boost
 
-func damage_scale(level: int) -> float:
-	return at(damage, level) / damage[0]
+func damage_scale(level: int, boost := 1.0) -> float:
+	return at(damage, level, boost) / damage[0]
 
 ## Velocidad que le da a sus cargas la carga promedio de `madness_charge`.
-func madness_charge_speed(level: int) -> float:
-	return charge_base / at(madness_charge, level)
+func madness_charge_speed(level: int, boost := 1.0) -> float:
+	return charge_base / at(madness_charge, level, boost)

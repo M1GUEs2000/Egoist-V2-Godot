@@ -281,6 +281,7 @@ y la aplica `EcosystemPopulation.spawn`. La columna N1 tiene que coincidir con l
 | Esquive, loca | 50 % | 55 % | 60 % | 16.5 % | 18 % | 25 % | 7.5 % | 12 % | 17 % |
 
 - **Vida**: el fusionado tiene la de su nivel, no la suma de los padres.
+- **Fusion con intermedia**: sale pura y sube 25 % menos en toda esta tabla (ver [[Sinergia de Combinacion]]).
 - **Dano**: escala todos sus golpes con nivel / nivel 1, incluidos slam y agarre.
 - **Velocidad de ataque**: divide todos los tiempos; la locura le suma 25 %. Las cargas locas no siguen ese bono: tienen
   su propia fila (`madness_charge`, con `EnemyBase.charge_time`). Con locura parcial se interpola.

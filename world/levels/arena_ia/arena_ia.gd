@@ -858,7 +858,7 @@ func _build_seed_types() -> void:
 		_seed_types.append({bodies = [scene], synergy = own})
 		names.append(_short_name_of(scene.resource_path))
 	for row in rows:
-		if row == null or row.parent_a == row.parent_b or not enemy_scenes.has(row.parent_a) \
+		if row == null or row.parent_a == row.parent_b or not row.gives_bonus() or not enemy_scenes.has(row.parent_a) \
 				or not enemy_scenes.has(row.parent_b):
 			continue
 		var first := row.result if row.result != null else row.parent_a

@@ -81,16 +81,16 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 	enemy.hostility = hostility_for(creature)
 	# Nivel y sinergia de combinacion se suman: el nivel da su velocidad y la sinergia va encima.
 	var stats := tuning.stats_for(packed)
-	var level_speed := stats.at(stats.attack_speed, creature.level) if stats != null \
+	var level_speed := stats.at(stats.attack_speed, creature.level, creature.fusion_boost) if stats != null \
 			else tuning.attack_speed_for(creature.level)
 	enemy.attack_speed = level_speed * creature.synergy_speed \
 			* (1.0 + creature.madness() * tuning.madness_attack_speed_bonus)
 	if stats != null:
 		enemy.charge_speed = creature.synergy_speed * lerpf(level_speed,
-				stats.madness_charge_speed(creature.level), creature.madness())
+				stats.madness_charge_speed(creature.level, creature.fusion_boost), creature.madness())
 	enemy.skip_armor_roll = creature.skip_birth_armor
 	creature.skip_birth_armor = false
-	enemy.damage_scale = creature.synergy_damage * (stats.damage_scale(creature.level) if stats != null else 1.0)
+	enemy.damage_scale = creature.synergy_damage * (stats.damage_scale(creature.level, creature.fusion_boost) if stats != null else 1.0)
 	enemy.damage_reduction = creature.synergy_armor
 	var grounded := enemy as GroundedEnemy
 	if grounded != null:
@@ -104,20 +104,20 @@ func spawn(creature: Creature, xform: Transform3D, parent: Node) -> EnemyBase:
 		grounded.mob_flee_distance = tuning.mob_flee_distance
 		grounded.madness_damage_armor = tuning.madness_damage_armor
 		if stats != null:
-			grounded.evade_distance = stats.at(stats.evade_speed, creature.level) * grounded.evade_duration
-			grounded.madness_evade_chance = stats.at(stats.madness_evade_chance, creature.level)
+			grounded.evade_distance = stats.at(stats.evade_speed, creature.level, creature.fusion_boost) * grounded.evade_duration
+			grounded.madness_evade_chance = stats.at(stats.madness_evade_chance, creature.level, creature.fusion_boost)
 	parent.add_child(enemy)
 	enemy.global_transform = xform
 	if stats != null and grounded != null and grounded.locomotion != null:
 		var legs := grounded.locomotion
-		var move_speed := stats.at(stats.move_speed, creature.level)
+		var move_speed := stats.at(stats.move_speed, creature.level, creature.fusion_boost)
 		legs.backpedal_speed *= move_speed / legs.chase_speed
 		legs.chase_speed = move_speed
 		legs.strafe_speed = move_speed
 	if enemy.health != null:
 		# Capsula: la vida de su nivel, aunque sea un fusionado.
 		if stats != null:
-			creature.max_health = stats.at(stats.health, creature.level)
+			creature.max_health = stats.at(stats.health, creature.level, creature.fusion_boost)
 		if creature.max_health <= 0.0:
 			creature.max_health = enemy.health.max_health
 		# La ficha guarda la vida sin sinergia: la fusion suma bases, no multiplicadores ya aplicados.
@@ -341,7 +341,8 @@ func _apply_synergy(result: Creature, a: Creature, b: Creature) -> void:
 		result.synergy_lineage = lineage
 	elif row != null and row.result != null:
 		result.scene = row.result
-		result.synergy_lineage = row
+		if row.gives_bonus():
+			result.synergy_lineage = row
 	else:
 		result.scene = body
 	result.synergy_health = (a.synergy_health + b.synergy_health) * 0.5
@@ -350,6 +351,10 @@ func _apply_synergy(result: Creature, a: Creature, b: Creature) -> void:
 	result.synergy_armor = (a.synergy_armor + b.synergy_armor) * 0.5
 	if row != null:
 		result.add_synergy(row)
+	# Promedio de todas sus fusiones: lo que trae cada padre pesa por las fusiones que ya tenia.
+	var steps := float(maxi(result.level - 1, 1))
+	result.fusion_boost = ((a.fusion_boost + b.fusion_boost) * 0.5 * (steps - 1.0)
+			+ (row.level_boost if row != null else 1.0)) / steps
 
 ## El linaje fijo de los padres: el de uno si solo uno lo tiene; si los dos tienen uno distinto, moneda
 ## (lectura de Claude, sin confirmar). Null si ninguno.

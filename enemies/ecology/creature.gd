@@ -36,6 +36,9 @@ var synergy_health := 1.0
 var synergy_speed := 1.0
 var synergy_damage := 1.0
 var synergy_armor := 0.0
+## Fraccion de lo que sube por nivel que tiene este cuerpo: promedio de sus fusiones (1 = todas
+## perfectas, ver `FusionSynergy.level_boost`).
+var fusion_boost := 1.0
 ## Linaje fijo (decision de Tutupa 2026-10-28): la fila de cuerpo decidido (Veloz + Fuerte, sale veloz
 ## o sale fuerte) que le toco en una fusion. Desde ahi cada fusion le suma solo esa fila y sale con
 ## ese cuerpo, sin volver a tirar la moneda. Null = la fila se busca por los cuerpos de los padres.

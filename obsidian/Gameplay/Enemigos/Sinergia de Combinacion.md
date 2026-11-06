@@ -42,11 +42,11 @@ parejas mixtas multiplican encima de esa tabla.
 | Combinacion | Vida | Velocidad | Armadura | Dano | Total |
 |---|---|---|---|---|---|
 | Fuerte + Fuerte | 0 | 0 | 0 | 0 | 0 |
-| Intermedia + Fuerte | 15 | 5 | 10 | 15 | 45 |
+| Intermedia + Fuerte → sale fuerte, imperfecta | 0 | 0 | 0 | 0 | 0 |
 | Veloz + Fuerte → sale veloz | 10 | 10 | 5 | 15 | 40 |
 | Veloz + Fuerte → sale fuerte | 5 | 20 | 5 | 10 | 40 |
 | Veloz + Veloz | 0 | 0 | 0 | 0 | 0 |
-| Veloz + Intermedia | 7.5 | 17.5 | 5 | 5 | 35 |
+| Veloz + Intermedia → sale veloz, imperfecta | 0 | 0 | 0 | 0 | 0 |
 | Intermedia + Intermedia | 0 | 0 | 0 | 0 | 0 |
 
 Los numeros se armaron en Excel partiendo de promediar el aporte de cada tipo y despues se
@@ -54,15 +54,20 @@ ajustaron a mano para balancear: la tabla manda, no el promedio.
 
 ## Reglas
 
-- **Cuerpo del fusionado**: moneda 50/50 entre los cuerpos de los padres. Veloz + Fuerte tiene dos
-  filas, y la moneda elige la fila: o sale una veloz que gana lo de la fuerte (dano, vida) o una
-  fuerte que gana lo de la veloz (velocidad). En las demas parejas el resultado es el mismo salga el
-  cuerpo que salga.
+- **El unico hibrido es veloz + fuerte** (Tutupa, 2026-11-05). La intermedia es un comodin: con una veloz sale
+  veloz, con una fuerte sale fuerte, y con otra intermedia sale intermedia. Sale pura, sin sinergia y sin linaje.
+- **Fusion imperfecta** (Tutupa, 2026-11-05): la pareja con una intermedia de otro tipo sube **25 % menos** en todo lo
+  que da el nivel (`FusionSynergy.level_boost` = 0.75). Si la veloz sube de 85 a 105, sube 15 y no 20: queda en 100. Vale
+  para vida, dano, velocidad de ataque, carga loca, movimiento y esquive. La armadura no cambia por nivel.
+  - *Lectura de Claude, sin confirmar:* cada fusion pesa igual y los padres se promedian (`Creature.fusion_boost`). Dos
+    veloces N2 que vienen de una intermedia dan una fusion perfecta: la veloz N3 sube 15 + 20 y queda en 120.
+- **Cuerpo del fusionado**: Veloz + Fuerte tiene dos filas, y la moneda elige la fila: o sale una veloz que gana lo de
+  la fuerte (dano, vida) o una fuerte que gana lo de la veloz (velocidad).
 - **El linaje queda fijo** (Tutupa, 2026-10-28): cuando la moneda decide veloz+fuerte o
   fuerte+veloz, la ficha lo guarda (`Creature.synergy_lineage`). En las fusiones siguientes ya no
   hay moneda por el cuerpo: sale con el de su linaje. **La fila que suma sale de con quien se
   junta**: un veloz+fuerte (cuerpo veloz) con una veloz suma la fila Veloz + Veloz; con una fuerte,
-  la de Veloz + Fuerte que sale veloz; con una intermedia, Veloz + Intermedia. Un fuerte+veloz con
+  la de Veloz + Fuerte que sale veloz; con una intermedia, la fila imperfecta. Un fuerte+veloz con
   una fuerte suma Fuerte + Fuerte. Si los dos padres traen linajes distintos, moneda entre los dos
   (*lectura de Claude, sin confirmar*).
 - **El nivel cuenta las fusiones**: un N2 viene de una fusion, un N3 de dos. Por eso en la
@@ -83,7 +88,7 @@ ajustaron a mano para balancear: la tabla manda, no el promedio.
 | Pieza | Que hace |
 |---|---|
 | `data/fusion_synergy.gd` (`FusionSynergy`) | Una fila: los dos cuerpos padres, el cuerpo que sale (vacio = moneda) y los cuatro %. |
-| `data/ecology_tuning.tres` > "Sinergia de combinacion" | `fusion_synergies`: las 7 filas de la tabla. Se tunea ahi. |
+| `data/ecology_tuning.tres` > "Sinergia de combinacion" | `fusion_synergies`: las 7 filas de la tabla y su `level_boost`. Se tunea ahi. |
 | `EcosystemPopulation._apply_synergy` | En `_fuse`: sortea la fila, elige el cuerpo y acumula los multiplicadores. |
 | `EcosystemPopulation.spawn` | Al nacer: vida × `synergy_health`, `attack_speed` × `synergy_speed`, `EnemyBase.damage_scale` y `EnemyBase.damage_reduction`. |
 | `Hurtbox.receive_hit` | Multiplica el dano por `outgoing_damage_multiplier()` del atacante (y por `incoming_damage_multiplier()` del que recibe, como antes). |
