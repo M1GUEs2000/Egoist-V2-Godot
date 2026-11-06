@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EcologyTuning" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="EcologyTuning" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://data/ecology_tuning.gd" id="1_ecology"]
 [ext_resource type="PackedScene" uid="uid://c2wfucthkfa1b" path="res://enemies/capsulas/capsula_veloz.tscn" id="2_veloz"]
@@ -6,6 +6,78 @@
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="4_intermedia"]
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="5_fuerte"]
 [ext_resource type="Script" path="res://data/capsule_level_stats.gd" id="6_levels"]
+
+[sub_resource type="Resource" id="Levels_veloz_intermedia"]
+script = ExtResource("6_levels")
+scene = ExtResource("2_veloz")
+health = PackedFloat32Array(85, 100, 110, 120, 130)
+damage_base = 6
+damage_min = PackedFloat32Array(6, 8, 10, 12, 14)
+damage_max = PackedFloat32Array(8, 10, 12, 14, 16)
+attack_speed = PackedFloat32Array(0.5, 0.88, 1.12, 1.36, 1.6)
+charge_base = 0.3875
+madness_charge = PackedFloat32Array(0.6, 0.466, 0.332, 0.2985, 0.2784)
+move_speed = PackedFloat32Array(10, 12, 14, 16, 18)
+evade_speed = PackedFloat32Array(20, 23.35, 26.7, 30.05, 33.4)
+madness_evade_chance = PackedFloat32Array(0.5, 0.5335, 0.567, 0.6005, 0.634)
+armor_chance = PackedFloat32Array(0.33, 0.33, 0.33, 0.33, 0.33)
+armor_reduction = PackedFloat32Array(0.1, 0.1, 0.1, 0.1, 0.1)
+armor_points_min = PackedFloat32Array(1, 1, 1, 1, 1)
+armor_points_max = PackedFloat32Array(2, 2, 2, 2, 2)
+
+[sub_resource type="Resource" id="Levels_fuerte_intermedia"]
+script = ExtResource("6_levels")
+scene = ExtResource("5_fuerte")
+health = PackedFloat32Array(125, 160, 175, 190, 205)
+damage_base = 13
+damage_min = PackedFloat32Array(12, 13, 15, 17, 19)
+damage_max = PackedFloat32Array(14, 15, 17, 19, 21)
+attack_speed = PackedFloat32Array(0.5, 0.61, 0.8, 0.99, 1.18)
+charge_base = 0.8
+madness_charge = PackedFloat32Array(1, 0.933, 0.866, 0.7789, 0.7186)
+move_speed = PackedFloat32Array(7, 8, 9, 10, 11)
+evade_speed = PackedFloat32Array(10, 12.68, 15.36, 18.04, 20.72)
+madness_evade_chance = PackedFloat32Array(0.075, 0.1051, 0.1386, 0.1722, 0.2056)
+armor_chance = PackedFloat32Array(0.6, 0.6, 0.6, 0.6, 0.6)
+armor_reduction = PackedFloat32Array(0.2, 0.2, 0.2, 0.2, 0.2)
+armor_points_min = PackedFloat32Array(2, 2, 2, 2, 2)
+armor_points_max = PackedFloat32Array(5, 5, 5, 5, 5)
+
+[sub_resource type="Resource" id="Levels_veloz_fuerte"]
+script = ExtResource("6_levels")
+scene = ExtResource("2_veloz")
+health = PackedFloat32Array(85, 130, 160, 190, 220)
+damage_base = 6
+damage_min = PackedFloat32Array(6, 11, 13, 15, 17)
+damage_max = PackedFloat32Array(8, 13, 15, 17, 19)
+attack_speed = PackedFloat32Array(0.5, 0.75, 1, 1.25, 1.5)
+charge_base = 0.3875
+madness_charge = PackedFloat32Array(0.6, 0.4, 0.2, 0.15, 0.12)
+move_speed = PackedFloat32Array(10, 10, 11, 12, 13)
+evade_speed = PackedFloat32Array(20, 25, 30, 35, 40)
+madness_evade_chance = PackedFloat32Array(0.5, 0.55, 0.6, 0.65, 0.7)
+armor_chance = PackedFloat32Array(0.44, 0.44, 0.44, 0.44, 0.44)
+armor_reduction = PackedFloat32Array(0.25, 0.25, 0.25, 0.25, 0.25)
+armor_points_min = PackedFloat32Array(2, 2, 2, 2, 2)
+armor_points_max = PackedFloat32Array(4, 4, 4, 4, 4)
+
+[sub_resource type="Resource" id="Levels_fuerte_veloz"]
+script = ExtResource("6_levels")
+scene = ExtResource("5_fuerte")
+health = PackedFloat32Array(125, 120, 145, 170, 195)
+damage_base = 13
+damage_min = PackedFloat32Array(12, 10, 12, 14, 16)
+damage_max = PackedFloat32Array(14, 12, 14, 16, 18)
+attack_speed = PackedFloat32Array(0.5, 1, 1.2, 1.4, 1.6)
+charge_base = 0.8
+madness_charge = PackedFloat32Array(1, 0.9, 0.8, 0.67, 0.58)
+move_speed = PackedFloat32Array(7, 12, 13, 14, 15)
+evade_speed = PackedFloat32Array(10, 14, 18, 22, 26)
+madness_evade_chance = PackedFloat32Array(0.075, 0.12, 0.17, 0.22, 0.27)
+armor_chance = PackedFloat32Array(0.5, 0.5, 0.6, 0.7, 0.8)
+armor_reduction = PackedFloat32Array(0.15, 0.15, 0.15, 0.15, 0.15)
+armor_points_min = PackedFloat32Array(3, 3, 3, 3, 3)
+armor_points_max = PackedFloat32Array(5, 5, 5, 5, 5)
 
 [sub_resource type="Resource" id="Synergy_ff"]
 script = ExtResource("3_synergy")
@@ -25,27 +97,31 @@ health = 0.0
 speed = 0.0
 armor = 0.0
 damage = 0.0
-level_boost = 0.67
+stats = SubResource("Levels_fuerte_intermedia")
 
 [sub_resource type="Resource" id="Synergy_vf_veloz"]
 script = ExtResource("3_synergy")
 parent_a = ExtResource("2_veloz")
 parent_b = ExtResource("5_fuerte")
 result = ExtResource("2_veloz")
-health = 10.0
-speed = 10.0
-armor = 5.0
-damage = 15.0
+health = 0.0
+speed = 0.0
+armor = 0.0
+damage = 0.0
+hybrid = true
+stats = SubResource("Levels_veloz_fuerte")
 
 [sub_resource type="Resource" id="Synergy_vf_fuerte"]
 script = ExtResource("3_synergy")
 parent_a = ExtResource("2_veloz")
 parent_b = ExtResource("5_fuerte")
 result = ExtResource("5_fuerte")
-health = 5.0
-speed = 20.0
-armor = 5.0
-damage = 10.0
+health = 0.0
+speed = 0.0
+armor = 0.0
+damage = 0.0
+hybrid = true
+stats = SubResource("Levels_fuerte_veloz")
 
 [sub_resource type="Resource" id="Synergy_vv"]
 script = ExtResource("3_synergy")
@@ -65,7 +141,7 @@ health = 0.0
 speed = 0.0
 armor = 0.0
 damage = 0.0
-level_boost = 0.67
+stats = SubResource("Levels_veloz_intermedia")
 
 [sub_resource type="Resource" id="Synergy_ii"]
 script = ExtResource("3_synergy")
@@ -80,37 +156,55 @@ damage = 0.0
 script = ExtResource("6_levels")
 scene = ExtResource("2_veloz")
 health = PackedFloat32Array(85, 105, 125, 145, 165)
-damage = PackedFloat32Array(6, 7, 8, 9, 10)
+damage_base = 6
+damage_min = PackedFloat32Array(6, 8, 10, 12, 14)
+damage_max = PackedFloat32Array(8, 10, 12, 14, 16)
 attack_speed = PackedFloat32Array(0.5, 1, 1.5, 2, 2.5)
 charge_base = 0.3875
 madness_charge = PackedFloat32Array(0.6, 0.4, 0.2, 0.15, 0.12)
-move_speed = PackedFloat32Array(10, 12, 14, 16, 18)
+move_speed = PackedFloat32Array(10, 13, 16, 19, 22)
 evade_speed = PackedFloat32Array(20, 25, 30, 35, 40)
 madness_evade_chance = PackedFloat32Array(0.5, 0.55, 0.6, 0.65, 0.7)
+armor_chance = PackedFloat32Array(0.33, 0.33, 0.33, 0.33, 0.33)
+armor_reduction = PackedFloat32Array(0.1, 0.1, 0.1, 0.1, 0.1)
+armor_points_min = PackedFloat32Array(1, 1, 1, 1, 1)
+armor_points_max = PackedFloat32Array(2, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Levels_intermedia"]
 script = ExtResource("6_levels")
 scene = ExtResource("4_intermedia")
 health = PackedFloat32Array(100, 130, 160, 190, 220)
-damage = PackedFloat32Array(8, 9.5, 11, 12.5, 14)
+damage_base = 8
+damage_min = PackedFloat32Array(8, 10, 12, 14, 16)
+damage_max = PackedFloat32Array(10, 12, 14, 16, 18)
 attack_speed = PackedFloat32Array(0.5, 0.75, 1, 1.25, 1.5)
 charge_base = 0.75
 madness_charge = PackedFloat32Array(0.9, 0.75, 0.6, 0.48, 0.4)
 move_speed = PackedFloat32Array(9, 10, 11, 12, 13)
 evade_speed = PackedFloat32Array(15, 19, 23, 27, 31)
 madness_evade_chance = PackedFloat32Array(0.165, 0.18, 0.25, 0.32, 0.39)
+armor_chance = PackedFloat32Array(0.45, 0.45, 0.45, 0.45, 0.45)
+armor_reduction = PackedFloat32Array(0.2, 0.2, 0.2, 0.2, 0.2)
+armor_points_min = PackedFloat32Array(2, 2, 2, 2, 2)
+armor_points_max = PackedFloat32Array(3, 3, 3, 3, 3)
 
 [sub_resource type="Resource" id="Levels_fuerte"]
 script = ExtResource("6_levels")
 scene = ExtResource("5_fuerte")
 health = PackedFloat32Array(125, 170, 205, 240, 275)
-damage = PackedFloat32Array(13, 15, 17, 19, 21)
+damage_base = 13
+damage_min = PackedFloat32Array(12, 14, 16, 18, 20)
+damage_max = PackedFloat32Array(14, 16, 18, 20, 22)
 attack_speed = PackedFloat32Array(0.5, 0.65, 0.8, 0.95, 1.1)
 charge_base = 0.8
 madness_charge = PackedFloat32Array(1, 0.9, 0.8, 0.67, 0.58)
 move_speed = PackedFloat32Array(7, 8, 9, 10, 11)
 evade_speed = PackedFloat32Array(10, 14, 18, 22, 26)
 madness_evade_chance = PackedFloat32Array(0.075, 0.12, 0.17, 0.22, 0.27)
+armor_chance = PackedFloat32Array(0.75, 0.75, 0.75, 0.75, 0.75)
+armor_reduction = PackedFloat32Array(0.3, 0.3, 0.3, 0.3, 0.3)
+armor_points_min = PackedFloat32Array(3, 3, 3, 3, 3)
+armor_points_max = PackedFloat32Array(6, 6, 5, 5, 5)
 
 [resource]
 script = ExtResource("1_ecology")

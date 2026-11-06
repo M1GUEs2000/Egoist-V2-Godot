@@ -53,7 +53,7 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 @export var armored := false
 ## Probabilidad de nacer con la armadura puesta, si `armored` esta prendido. 1.0 = siempre; 0.5 =
 ## moneda al nacer (la intermedia). Si pierde la moneda nace sin armadura y `armored` queda apagado.
-@export_range(0.0, 1.0, 0.05) var armor_spawn_chance := 1.0
+@export_range(0.0, 1.0, 0.01) var armor_spawn_chance := 1.0
 ## Puntos minimos de armadura al nacer. Con `armor_roll_weights` se le suma 0, 1, 2...
 @export var armor_hits_to_break := 3
 ## Peso de cada resultado del dado, desde el minimo: [0.6, 0.3, 0.1] = 60 % el minimo, 30 % +1, 10 %
@@ -281,6 +281,8 @@ var charge_speed := 0.0
 ## EcosystemPopulation.spawn segun la sinergia de combinacion (`Creature.synergy_*`). No es la
 ## armadura de golpes (`armored`), que corta el stun.
 var damage_scale := 1.0
+## Tope del multiplicador: cada golpe sale al azar entre `damage_scale` y este valor.
+var damage_scale_max := 0.0
 var damage_reduction := 0.0
 var poise := Poise.new()
 
@@ -1154,7 +1156,7 @@ func incoming_damage_multiplier() -> float:
 
 ## Cuanto pega de mas o de menos cualquier golpe suyo (ver `damage_scale`). Lo lee Hurtbox.
 func outgoing_damage_multiplier() -> float:
-	return damage_scale
+	return randf_range(damage_scale, maxf(damage_scale, damage_scale_max))
 
 func _is_parry_vulnerable() -> bool:
 	return World.now() < _parry_vulnerable_until

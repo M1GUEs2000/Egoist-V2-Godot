@@ -47,15 +47,16 @@ La IA y la percepcion son las de la esfera.
 ## Stats base
 
 Valores de Tutupa, *2026-10-28*. Viven como `@export` de la escena de cada capsula (la excepcion
-documentada de "enemigos por escena"). Son los de N1: desde ahi manda la tabla de "Valores por nivel", y la
-[[Sinergia de Combinacion]] de las parejas mixtas multiplica encima.
+documentada de "enemigos por escena"). Son los de N1 y los que usan las arenas sin ecosistema: en el ecosistema manda
+la tabla de "Valores por nivel".
 
 | Stat | Veloz | Intermedia | Fuerte |
 |---|---|---|---|
 | Vida (`Health.max_health`) | 85 (Tutupa, 2026-11-05; antes 75) | 100 | 125 (Tutupa, 2026-11-05) |
 | Poise (`poise_max`) | 3 | 6 | 9 |
-| Armadura de nacimiento: puntos y peso del dado (`armor_hits_to_break` + `armor_roll_weights`) | 0 (70 %) o 1 (30 %) | 2 (70 %) o 3 (30 %) | 3 (60 %), 4 (30 %) o 5 (10 %) |
-| Reduccion de dano de esa armadura (`armor_damage_reduction`) | 0 % | 10 % | 20 % |
+| Chance de nacer con armadura (`armor_spawn_chance`) | 33 % | 45 % | 75 % |
+| Armadura de nacimiento: puntos (`armor_hits_to_break` + `armor_roll_weights`) | 1 a 2 | 2 a 3 | 3 a 6 |
+| Reduccion de dano de esa armadura (`armor_damage_reduction`) | 10 % | 20 % | 30 % |
 | Puntos que le quita a una armadura cada golpe suyo (`armor_break_points`) | 0.75 | 1 | 1.25 |
 | Dano por golpe (`MeleeAttack.attack_damage`) | 6 (Tutupa, 2026-11-05) | 8 | 13 |
 | Dano del proyectil (`projectile_damage`) | 6 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
@@ -72,7 +73,7 @@ documentada de "enemigos por escena"). Son los de N1: desde ahi manda la tabla d
   y son **puntos**. Mientras queden, ningun golpe lo stunea (salvo los especiales, ver [[Ecosistema Vivo]]
   > "Locura en combate") y recibe menos dano; cada golpe le quita los puntos de quien pega. Rota no vuelve
   y pierde su reduccion. Con 0 puntos nace sin armadura. Si tiene las dos, primero gasta esta, y las
-  reducciones se multiplican: una fuerte loca con las dos recibe el 53 % (x0.67 de locura, x0.8 de nacimiento).
+  reducciones se multiplican: una fuerte loca con las dos recibe el 47 % (x0.67 de locura, x0.7 de nacimiento).
   - **Cuando se tira el dado**: al nacer; al revivir en otro ciclo, solo si no esta loca; al fusionarse,
     solo si el Player no esta presente (con el Player presente nace sin armadura).
   - *Propuesta de Claude, sin confirmar por Tutupa:* "Player presente" = el Player esta dentro de la zona
@@ -266,36 +267,9 @@ tambien a la esfera. Si una capsula necesita su propio valor, se duplica el `.tr
 
 ## Valores por nivel
 
-Tabla de Tutupa (*2026-11-05*), hecha para que las tres lineas crezcan parecido: antes la fuerte llegaba a 749 de vida
-en N3 y la veloz a 135. Vive en `data/ecology_tuning.tres` > `capsule_levels` (`CapsuleLevelStats`, una fila por capsula)
-y la aplica `EcosystemPopulation.spawn`. La columna N1 tiene que coincidir con la escena.
-
-| Dato | Veloz N1 | N2 | N3 | Inter. N1 | N2 | N3 | Fuerte N1 | N2 | N3 |
-|---|---|---|---|---|---|---|---|---|---|
-| Vida | 85 | 105 | 125 | 100 | 130 | 160 | 125 | 170 | 205 |
-| Dano por golpe | 6 | 7 | 8 | 8 | 9.5 | 11 | 13 | 15 | 17 |
-| Velocidad de ataque, cuerda | x0.5 | x1 | x1.5 | x0.5 | x0.75 | x1 | x0.5 | x0.65 | x0.8 |
-| Carga promedio, loca | 0.6 s | 0.4 s | 0.2 s | 0.9 s | 0.75 s | 0.6 s | 1 s | 0.9 s | 0.8 s |
-| Movimiento (m/s) | 10 | 12 | 14 | 9 | 10 | 11 | 7 | 8 | 9 |
-| Velocidad de esquive (m/s) | 20 | 25 | 30 | 15 | 19 | 23 | 10 | 14 | 18 |
-| Esquive, loca | 50 % | 55 % | 60 % | 16.5 % | 18 % | 25 % | 7.5 % | 12 % | 17 % |
-
-- **Vida**: el fusionado tiene la de su nivel, no la suma de los padres.
-- **Fusion con intermedia**: sale pura y sube 33 % menos en toda esta tabla (ver [[Sinergia de Combinacion]]).
-- **Dano**: escala todos sus golpes con nivel / nivel 1, incluidos slam y agarre.
-- **Velocidad de ataque**: divide todos los tiempos; la locura le suma 25 %. Las cargas locas no siguen ese bono: tienen
-  su propia fila (`madness_charge`, con `EnemyBase.charge_time`). Con locura parcial se interpola.
-- **Esquive**: `evade_distance` = velocidad x `evade_duration` (0.2 s), asi que los i-frames no cambian: 0.18 / 0.08 /
-  0.05 s en todos los niveles. La chance cuerda sigue siendo `evade_chance` de la escena en todos los niveles.
-- **Niveles 4 y 5**: *propuesta de Claude, sin confirmar*: siguen el paso de N2 a N3.
-- **Medido**: golpes por pelea, vida que quita y vida que recibe por nivel, en [[Pruebas de Pelea del Ecosistema]] > "Novena tanda".
-- Si cambia un `windup`, actualizar `charge_base` (promedio de las cargas a velocidad 1: 0.3875 / 0.75 / 0.8).
-
-## Tabla objetivo (sin implementar)
-
-Tabla de Tutupa (*2026-11-06*). Es el destino del tuning: **el juego sigue con [[#Valores por nivel]] y lo de "Stats base"**
-hasta que se implemente. Reemplaza vida, dano, movimiento, velocidad de ataque y armadura de todas las capsulas, no solo de
-los hibridos.
+Tabla de Tutupa (*2026-11-06*). Las puras viven en `data/ecology_tuning.tres` > `capsule_levels`; los hibridos y las
+fusiones con intermedia, en la fila `stats` de su `FusionSynergy`. Todas son `CapsuleLevelStats` y las aplica
+`EcosystemPopulation.spawn`. La columna N1 de las puras tiene que coincidir con la escena.
 
 | Nivel | Capsula | Tipo | Vida | Dano | Movimiento (m/s) | Vel. ataque | Recibe con armadura | Prob. de armadura | Puntos | Golpes de veloz o X | Golpes de intermedia | Golpes de fuerte o Y |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -317,23 +291,37 @@ los hibridos.
 |  | Fuerte | Pura | 205 | 16 a 18 | 9 | x0.8 | 70 % | 75 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
 |  | Fuerte + veloz | Hibrida | 145 | 12 a 14 | 13 | x1.2 | 85 % | 60 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
 
+Lo que la tabla no da sale de la pura de su cuerpo; las fusiones con intermedia suben 33 % menos en estas tres filas:
+
+| Dato | Veloz N1 | N2 | N3 | Inter. N1 | N2 | N3 | Fuerte N1 | N2 | N3 |
+|---|---|---|---|---|---|---|---|---|---|
+| Carga promedio, loca | 0.6 s | 0.4 s | 0.2 s | 0.9 s | 0.75 s | 0.6 s | 1 s | 0.9 s | 0.8 s |
+| Velocidad de esquive (m/s) | 20 | 25 | 30 | 15 | 19 | 23 | 10 | 14 | 18 |
+| Esquive, loca | 50 % | 55 % | 60 % | 16.5 % | 18 % | 25 % | 7.5 % | 12 % | 17 % |
+
+- **Vida**: el fusionado tiene la de su nivel, no la suma de los padres.
+- **Dano**: escala todos sus golpes, incluidos slam y agarre, por dano / `damage_base` (el `attack_damage` de la escena).
+  *Lectura de Claude, sin confirmar:* cada golpe sale al azar entre el minimo y el maximo.
 - **Recibe con armadura**: % del dano que le entra mientras la armadura de nacimiento sigue viva. Rota, recibe 100 %.
 - **Puntos**: la resistencia de esa armadura. Se tiran al nacer; cada golpe resta los puntos de quien pega (`armor_break_points`):
-  veloz y X 0.75, intermedia 1, fuerte e Y 1.25.
+  veloz y X 0.75, intermedia 1, fuerte e Y 1.25. *Lectura de Claude, sin confirmar:* todos los valores del rango salen con
+  la misma chance.
 - **Golpes**: cuantos aguanta sin stunearse, puntos / lo que resta cada golpe, redondeado para arriba. El siguiente lo stunea.
 - **Regla de los hibridos** (Tutupa): la veloz que se hace fuerte no gana tanta velocidad, pero tiene mas vida y dano; la
   fuerte que se hace veloz no gana tanta vida ni dano, pero se mueve y ataca mas rapido.
-- **Necesita codigo**: hoy el dano es fijo por nivel y la armadura va por cuerpo, sin valores propios por hibrido o por fusion
-  con intermedia. La chance de armadura tampoco cambia por nivel.
+- **Velocidad de ataque**: divide todos los tiempos; la locura le suma 25 %. Las cargas locas no siguen ese bono: tienen
+  su propia fila (`madness_charge`, con `EnemyBase.charge_time`). Con locura parcial se interpola.
+- **Esquive**: `evade_distance` = velocidad x `evade_duration` (0.2 s), asi que los i-frames no cambian: 0.18 / 0.08 /
+  0.05 s en todos los niveles. La chance cuerda sigue siendo `evade_chance` de la escena en todos los niveles.
+- **Niveles 4 y 5**: *propuesta de Claude, sin confirmar*: siguen el paso de N2 a N3.
+- Si cambia un `windup`, actualizar `charge_base` (promedio de las cargas a velocidad 1: 0.3875 / 0.75 / 0.8).
 
 **Abierto, a decidir por Tutupa:**
 
-- Fusion con intermedia: la tabla dice -25 %, el juego tiene -33 % ([[Sinergia de Combinacion]]) y sus numeros no siguen
-  exacto ninguno de los dos.
+- Fusion con intermedia: la tabla dice -25 %, sus numeros no siguen exacto ningun % y las filas de arriba usan -33 %.
 - Armadura con intermedia: la fuerte pierde armadura y la veloz no.
 - Fuerte + veloz: su chance de armadura sube de 50 % a 60 % en N3; ninguna otra cambia por nivel.
 - Fuerte N3: puntos 3 a 5, contra 3 a 6 en N1 y N2.
-- Dano en rango: si sale al azar por golpe o depende del ataque.
 - *Lectura de Claude, sin medir en peleas:* la fuerte pura queda cerca de 40 % arriba de fuerte + veloz en N2 y N3, sin contar
   movimiento. Fusionar una fuerte con una veloz sale peor que con otra fuerte.
 

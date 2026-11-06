@@ -430,6 +430,7 @@ func _spawn_creature(zone: Area3D, level: int, sanity: float, at: Vector3, look_
 		if synergy != null:
 			if synergy.result != null:
 				creature.set(&"synergy_lineage", synergy)
+				creature.set(&"level_stats", synergy.stats)
 			for i in level - 1:
 				creature.call(&"add_synergy", synergy)
 		for trait_name: StringName in [&"sympathy", &"energy", &"courage"]:
@@ -858,7 +859,7 @@ func _build_seed_types() -> void:
 		_seed_types.append({bodies = [scene], synergy = own})
 		names.append(_short_name_of(scene.resource_path))
 	for row in rows:
-		if row == null or row.parent_a == row.parent_b or not row.gives_bonus() or not enemy_scenes.has(row.parent_a) \
+		if row == null or row.parent_a == row.parent_b or not row.hybrid or not enemy_scenes.has(row.parent_a) \
 				or not enemy_scenes.has(row.parent_b):
 			continue
 		var first := row.result if row.result != null else row.parent_a
