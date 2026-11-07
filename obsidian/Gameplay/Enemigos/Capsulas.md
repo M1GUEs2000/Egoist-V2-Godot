@@ -281,14 +281,14 @@ fusiones con intermedia, en la fila `stats` de su `FusionSynergy`. Todas son `Ca
 |  | Veloz + fuerte | Hibrida | 130 | 11 a 13 | 10 | x0.75 | 75 % | 44 % | 2 a 4 | 3 a 6 | 2 a 4 | 2 a 4 |
 |  | Intermedia | Pura | 130 | 10 a 12 | 10 | x0.75 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
 |  | Fuerte con intermedia | -25 % | 160 | 13 a 15 | 8 | x0.61 | 80 % | 60 % | 2 a 5 | 3 a 7 | 2 a 5 | 2 a 4 |
-|  | Fuerte | Pura | 170 | 14 a 16 | 8 | x0.65 | 70 % | 75 % | 3 a 6 | 4 a 8 | 3 a 6 | 3 a 5 |
+|  | Fuerte | Pura | 185 | 14 a 16 | 8 | x0.65 | 70 % | 75 % | 3 a 6 | 4 a 8 | 3 a 6 | 3 a 5 |
 |  | Fuerte + veloz | Hibrida | 120 | 10 a 12 | 12 | x1 | 85 % | 50 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
 | N3 | Veloz con intermedia | -25 % | 110 | 10 a 12 | 14 | x1.12 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
 |  | Veloz | Pura | 125 | 10 a 12 | 16 | x1.5 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
 |  | Veloz + fuerte | Hibrida | 160 | 13 a 15 | 11 | x1 | 75 % | 44 % | 2 a 4 | 3 a 6 | 2 a 4 | 2 a 4 |
 |  | Intermedia | Pura | 160 | 12 a 14 | 11 | x1 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
 |  | Fuerte con intermedia | -25 % | 175 | 15 a 17 | 9 | x0.8 | 80 % | 60 % | 2 a 5 | 3 a 7 | 2 a 5 | 2 a 4 |
-|  | Fuerte | Pura | 205 | 16 a 18 | 9 | x0.8 | 70 % | 75 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
+|  | Fuerte | Pura | 225 | 16 a 18 | 9 | x0.8 | 70 % | 75 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
 |  | Fuerte + veloz | Hibrida | 145 | 12 a 14 | 13 | x1.2 | 85 % | 60 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
 
 Lo que la tabla no da sale de la pura de su cuerpo; las fusiones con intermedia suben 33 % menos en estas tres filas:

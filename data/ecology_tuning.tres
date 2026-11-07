@@ -191,7 +191,7 @@ armor_points_max = PackedFloat32Array(3, 3, 3, 3, 3)
 [sub_resource type="Resource" id="Levels_fuerte"]
 script = ExtResource("6_levels")
 scene = ExtResource("5_fuerte")
-health = PackedFloat32Array(125, 170, 205, 240, 275)
+health = PackedFloat32Array(125, 185, 225, 265, 305)
 damage_base = 13
 damage_min = PackedFloat32Array(12, 14, 16, 18, 20)
 damage_max = PackedFloat32Array(14, 16, 18, 20, 22)
