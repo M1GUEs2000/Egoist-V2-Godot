@@ -256,8 +256,8 @@ Son cinco ataques independientes, cada uno con su banda (ver [[Esfera]] para el 
 - **Uppercut** (`capsula_fuerte_uppercut_option.tres`, 3.2..5.5 m, aro rosa): el pusher con el
   empujon a **45°** (`capsula_fuerte_uppercut_sequence.tres`). Comparte banda y peso con el pusher.
 - **Avance** (`capsula_fuerte_avance_option.tres`, 1.5..6.5 m, aro amarillo, carga 0.8 s; Tutupa, 2026-11-06): dos cortes horizontales
-  y una vuelta entera (`choreography = &"vuelta"`, `MeleeAttack._play_spin`), avanzando hacia el blanco mientras pega: el lunge dura
-  lo que la secuencia (1.2 s, hasta 6 m). Recovery 0.6 s. Contra otro enemigo el avance lo sigue (360 °/s). *Lectura de Claude, sin
+  y una vuelta entera (`choreography = &"vuelta"`, `MeleeAttack._play_spin`), avanzando hacia el blanco mientras pega: el lunge recorre hasta 6 m en 0.7 s,
+  sin llegar a la vuelta. Recovery 0.6 s. Contra otro enemigo el avance lo sigue (360 °/s). *Lectura de Claude, sin
   confirmar:* banda, carga, recorrido y dano de cada golpe (x1). Carga, pasos y recovery se escalan con `attack_speed`.
 - **Slam** (`SlamAttack`, 6..11 m, aro azul, carga 0.9 s): sube en diagonal hacia el Player a
   **45°** hasta quedar **5 m** arriba (18 m/s), espera 0.2 s y cae en linea recta sobre donde esta

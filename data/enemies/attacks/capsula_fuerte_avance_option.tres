@@ -12,6 +12,6 @@ windup = 0.8
 charge_color = Color(1, 0.8, 0.1, 1)
 lunge_max_distance = 6.0
 lunge_stop_distance = 1.0
-lunge_duration = 1.2
+lunge_duration = 0.7
 sequence = ExtResource("2_sequence")
 lunge_track_turn_rate = 360.0
