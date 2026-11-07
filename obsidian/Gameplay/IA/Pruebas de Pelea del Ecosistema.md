@@ -496,7 +496,7 @@ Primera tanda con la tabla de [[Capsulas]] aplicada: la sola va loca, el grupo c
 por casilla. Los fusionados van de rivales en todas las fases, salvo en N1, donde solo hay puras. 1344 peleas validas, 13
 descartadas por 7 fusiones, 4 sin final. Fisica a 55 ticks o mas.
 
-Columnas: **1v1 a 1v5**, peleas que gano la sola. **Sin final**: llego al limite de 120 s. **Seg.**: duracion media. **Vida al
+Columnas: **1v1 a 1v5**, peleas que gano la sola. **Sin final**: llego al limite de 120 s (180 en la fase 2). **Seg.**: duracion media. **Vida al
 ganar**: la que le queda a la sola, en % de su maximo. **Sola**: por pelea. **Grupo**: por cuerpo de ese tipo, cuando va en el
 grupo. **x golpe**: dano medio de cada golpe que conecta. **Sola: top dano**: peleas donde pego mas que cualquier cuerpo del
 grupo. **Grupo: top dano**: peleas con dos tipos o mas en el grupo donde ese tipo pego mas por cuerpo. La segunda tabla de cada
@@ -659,11 +659,40 @@ el grupo.
 - Ejemplo: fuerte loca N2 sin armadura (185 × 0.82 × 3.65 = 551) contra 2 veloces (210 × 3.8 = 798) → 24 %; contra 2 fuertes
   (370 × 1.63 = 605) → 43 %.
 - **La fuerte pura cambio despues de estas peleas** (*2026-11-06*): mas vida, +1 de dano, mas movimiento y armadura 4 a 6, ver
-  [[Capsulas]]. Vida y armadura entran solas en la formula; su fuerza de 0.43 se midio con el dano y el movimiento viejos, asi que
-  hoy la subestima. Sin una tanda nueva no se sabe cuanto.
+  [[Capsulas]]. Vida y armadura entran solas en la formula; su fuerza de 0.43 se midio con el dano y el movimiento viejos, y la
+  duodecima tanda da 0.46 (entre 0.40 y 0.52): no se distingue del 0.43, asi que la formula sigue valiendo para ella.
 - Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data_fase_1.json tools/eco_formula_data_fase_2.json tools/eco_formula_data_fase_3.json`.
 - **No cubre**: N4 y N5, hibridos solos contra niveles menores, ni peleas entre varios locos. **Falta**: llevarla al codigo (una
   funcion en `EcologyTuning` con estos numeros como knobs) y que `EcosystemPopulation` la use para las peleas lejos del jugador.
+
+## Duodecima tanda: la fuerte con los valores nuevos (*2026-11-06*)
+
+Pedido de Tutupa: medir solo la fuerte pura tras subirle vida, dano, movimiento y armadura ([[Capsulas]]). Mismas condiciones que
+las fases 1 y 2 de la undecima tanda. **288 peleas** validas, 1 fusion, ninguna sin final; fisica en 59 ticks o mas. Filas en
+`tools/eco_formula_data_fuerte_1.json` y `_2.json`. Vida, armadura (75 % nace con ella, 4 a 6 puntos) y dano por golpe medidos
+coinciden con la tabla.
+
+| Nivel | Cuando | 1v1 | 1v2 | 1v3 | 1v4 | Gana % | Seg. | Vida al ganar | Dano | Recibe | Golpes | x golpe | DPS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | Antes | 11/12 | 11/12 | 1/12 | 0/12 | 48 % | 45 | 52 % | 137 | 91 | 10.3 | 13.3 | 3.0 |
+|  | Ahora | 12/12 | 6/12 | 2/12 | 0/12 | 42 % | 43 | 63 % | 153 | 89 | 10.6 | 14.3 | 3.6 |
+| N2 | Antes | 12/12 | 4/12 | 2/12 | 0/12 | 38 % | 34 | 56 % | 152 | 129 | 10.1 | 15.1 | 4.5 |
+|  | Ahora | 12/12 | 7/12 | 1/12 | 0/12 | 42 % | 37 | 67 % | 170 | 127 | 10.6 | 16.0 | 4.6 |
+| N3 | Antes | 12/12 | 5/12 | 1/12 | 0/12 | 38 % | 26 | 74 % | 174 | 144 | 10.1 | 17.3 | 6.6 |
+|  | Ahora | 12/12 | 4/12 | 1/12 | 0/12 | 35 % | 32 | 67 % | 178 | 166 | 9.8 | 18.2 | 5.6 |
+| N2 vs N1 | Antes | 12/12 | 9/12 | 10/12 | 2/12 | 69 % | 41 | 60 % | 215 | 95 | 14.0 | 15.3 | 5.3 |
+|  | Ahora | 12/12 | 12/12 | 10/12 | 3/12 | 77 % | 40 | 70 % | 218 | 81 | 13.2 | 16.5 | 5.4 |
+| N3 vs N1 | Antes | 12/12 | 12/12 | 9/12 | 7/12 | 83 % | 37 | 74 % | 239 | 76 | 13.5 | 17.7 | 6.5 |
+|  | Ahora | 12/12 | 12/12 | 12/12 | 8/12 | 92 % | 41 | 74 % | 255 | 70 | 13.5 | 18.9 | 6.3 |
+| N3 vs N2 | Antes | 12/12 | 10/12 | 4/12 | 1/12 | 56 % | 30 | 73 % | 221 | 117 | 12.6 | 17.5 | 7.3 |
+|  | Ahora | 12/12 | 10/12 | 6/12 | 2/12 | 62 % | 28 | 72 % | 243 | 119 | 13.3 | 18.3 | 8.7 |
+
+*Lectura de Claude, sin confirmar:*
+
+- Contra su nivel no cambio: 59/144 antes, 57/144 ahora. Contra niveles menores subio: 100/144 a 111/144.
+- En estas peleas las fuertes rivales tambien traen los valores nuevos: parte del buff se anula sola.
+- Conecta los mismos golpes que antes, unos 10 contra su nivel. El movimiento no le dio mas golpes; lo que subio es el dano de cada uno.
+- Sigue debajo de la veloz en DPS. Lo que la limita parece ser su velocidad de ataque y sus cargas, no llegar al rival.
 
 ## Bugs encontrados
 
