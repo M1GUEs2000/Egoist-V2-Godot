@@ -140,7 +140,7 @@ Decision de Tutupa: **mas loco, mas armadura pero esquiva menos**. *(2026-10-24)
 - Entre enemigos se leen el telegraph, la recuperacion y el ritmo como al Player ([[IA]] > "Entre enemigos").
 - **Pelea que el jugador no ve: se resuelve con una formula** (pedido de Tutupa, *2026-11-04*: "si el
   jugador no ve la pelea, se delega a la formula o porcentaje que dice quien va a ganar"). La formula y
-  sus numeros, ajustados con 535 peleas medidas con la armadura por puntos, estan en
+  sus numeros, ajustados con 1340 peleas medidas con la tabla de [[Capsulas]], estan en
   [[Pruebas de Pelea del Ecosistema#La formula]].
   Todavia no esta en el codigo.
 

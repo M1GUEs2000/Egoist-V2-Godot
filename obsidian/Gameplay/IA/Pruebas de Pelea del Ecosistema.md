@@ -177,7 +177,7 @@ de la intermedia 67 % y 27 % son el mismo numero con ruido).
 ### La formula de la armadura vieja
 
 > [!warning] Ya no vale
-> Se ajusto con la armadura por golpes. La vigente esta en la quinta tanda: [[#La formula]].
+> Se ajusto con la armadura por golpes. La vigente esta en la undecima tanda: [[#La formula]].
 
 *Modelo de Claude ajustado a los datos (sin confirmar por Tutupa).* Es la ley cuadratica de Lanchester:
 un bando pesa su vida total por su fuerza total, asi que los numeros cuentan al cuadrado.
@@ -198,8 +198,7 @@ P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.4
   lo que mas tira y conecta solo 37 %.
 - El **multiplicador de locura** junta todo lo que da la locura (mitad de daño, golpes sin stun, menos
   esquive). La intermedia lo tiene mas alto (5.04) porque compensa su fuerza baja en el 1v1.
-- Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data.json` (maxima verosimilitud; las 540 filas
-  quedan en el repo). Un modelo con una sola locura para las tres
+- Un modelo con una sola locura para las tres
   ajusta peor (AIC 232 contra 220).
 ## Quinta tanda: armadura por puntos (*2026-11-04 y 05*)
 
@@ -257,7 +256,10 @@ Con 30 por casilla el margen es de unos ±18 puntos; con 15, unos ±25. Sin cont
 | Fuerte pusher | 756 | 50 % |
 | Proyectiles (veloz / intermedia / fuerte) | 1694 / 2148 / 1605 | 54 / 52 / 48 % |
 
-### La formula
+### La formula de la quinta tanda
+
+> [!warning] Ya no vale
+> Se ajusto con otra vida, otro dano y otra armadura de locura. La vigente esta en la undecima tanda: [[#La formula]].
 
 *Modelo de Claude ajustado a los datos (sin confirmar por Tutupa). Con las 535 peleas que tuvieron ganador.*
 Reemplaza a la de la cuarta tanda y a la de la primera mitad. Sigue siendo la ley cuadratica de Lanchester:
@@ -296,7 +298,6 @@ P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 4.58
   fuertes con 3 puntos (283 × 1.74 = 492) → 14 %.
 - La vida sale de los datos: la intermedia crece ×1.10 por nivel y la fuerte ×1.20. La veloz, ×1.26 (el ×1.2 de
   `level_health_growth` y su sinergia encima). `tools/eco_formula_fit.py` ya no asume un factor.
-- Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data_armadura.json tools/eco_formula_data_armadura_2.json`.
 - **Falta**: llevarla al codigo (una funcion en `EcologyTuning` con estos numeros como knobs) y que
   `EcosystemPopulation` la use para las peleas lejos del jugador. Solo cubre loco contra cuerdos del mismo nivel;
   los locos de nivel 4-5 y las peleas con sinergia no se midieron.
@@ -607,6 +608,61 @@ sacar nada.*
 - Sola, la fuerte hace mas dano por pelea en casi todas las filas (en N3 contra N1 la supera la veloz) y la veloz siempre tiene mas DPS. La intermedia es la que menos gana en las fases 1 y 2.
 - Fuerte + veloz gana casi lo mismo que fuerte con intermedia (25-27 % contra 22-27 %).
 - La fuerte sola N1 gana 11/12 en 1v2 y en N2 y N3 baja a 4 y 5: alli enfrenta fusionados, en N1 no.
+
+### La formula
+
+*Modelo de Claude ajustado a los datos (sin confirmar por Tutupa). Con las 1340 peleas de las tres fases que tuvieron
+ganador.* Es la vigente: la primera que cubre las siete variantes y bandos de distinto nivel. Sigue siendo la ley
+cuadratica de Lanchester:
+
+```
+poder de un bando = (suma de vida efectiva) × (suma de fuerza)
+  vida efectiva: la de la tabla de Capsulas × (1 + 0.112 × puntos de armadura de nacimiento)
+  fuerza: la de su variante × 1.90^(nivel - 1)
+  loco:   su poder × locura × 0.905^(nivel - 1)
+P(gana el bando A) = poderA^k / (poderA^k + poderB^k),   k = 3.06
+```
+
+| Variante | Fuerza | Margen 90 % | Locura de su cuerpo |
+|---|---|---|---|
+| Veloz | 1.00 | fija | 3.78 |
+| Veloz + fuerte | 1.08 | 0.91 a 1.30 | 3.78 |
+| Veloz con intermedia | 1.09 | 0.90 a 1.31 | 3.78 |
+| Fuerte + veloz | 0.62 | 0.48 a 0.77 | 4.03 |
+| Fuerte | 0.43 | 0.34 a 0.52 | 4.03 |
+| Fuerte con intermedia | 0.39 | 0.28 a 0.52 | 4.03 |
+| Intermedia | 0.32 | 0.23 a 0.42 | 4.59 |
+
+| Peleas que el ajuste no vio | Formula | Regla simple |
+|---|---|---|
+| Validacion cruzada, 5 partes | 1179/1340 (88 %) | 1183 (88 %) |
+| Fase 1 afuera | 374/430 (87 %) | 280 (65 %) |
+| Fase 2 afuera | 317/432 (73 %) | 150 (35 %) |
+| Fase 3 afuera | 431/478 (90 %) | 337 (71 %) |
+
+La regla simple dice "gana lo que mas gano en esa casilla". Con una fase afuera no conoce esas casillas y dice que gana
+el grupo.
+
+- **Empata con la regla simple donde hay casilla medida.** Lo que aporta es predecir lo que no se midio: otro nivel, otra
+  mezcla de rivales, otra vida. Sin la fase 2 baja a 73 % porque es la unica con niveles distintos.
+- **Error medio: 3.6 puntos** por formato y nivel. Lo peor: N3 contra N2 en 1v2 (predice 77 %, salio 61 %) y N2 contra N1 en
+  1v3 (40 %, salio 56 %).
+- **La fuerza mide cuanto rinde en grupo, no el dano del golpe.** La fuerte pega mas fuerte, pero rinde 0.43 de una veloz. Las
+  tres de cuerpo veloz no se distinguen entre si. Fuerte + veloz rinde mas que la fuerte en grupo, aunque tenga menos vida.
+- **La armadura de nacimiento ya cuenta**: cada punto vale +11 % de vida (entre 7 y 16 %).
+- **El nivel pesa mucho**: x1.90 de fuerza por nivel (entre 1.75 y 2.08), ademas de la vida de la tabla.
+- **El loco pierde ventaja al subir de nivel**: x0.905 por nivel (entre 0.83 y 0.98).
+- **Comparada con la de la quinta tanda**: esa, sin reajustar y mirando solo el cuerpo, acierta 797 de 908 peleas de igual
+  nivel (88 %). No cubre niveles distintos ni separa variantes.
+- **Modelos**: una locura por variante no mejora (AIC 688.6 contra 689.4, con 4 parametros mas); una fuerza por cuerpo es peor
+  (694.6). A menos de 2 puntos de AIC gana el de menos parametros.
+- Ejemplo: fuerte loca N2 sin armadura (185 × 0.82 × 3.65 = 551) contra 2 veloces (210 × 3.8 = 798) → 24 %; contra 2 fuertes
+  (370 × 1.63 = 605) → 43 %.
+- **Vida nueva de la fuerte**: las peleas se corrieron con 170 / 205. Con 185 / 225, la formula predice en 1v2 de 40 a 44 % en N2 y
+  de 33 a 38 % en N3; contra 2 a 4 rivales, de 16 a 18 % y de 13 a 16 %. Es prediccion, no se midio.
+- Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data_fase_1.json tools/eco_formula_data_fase_2.json tools/eco_formula_data_fase_3.json`.
+- **No cubre**: N4 y N5, hibridos solos contra niveles menores, ni peleas entre varios locos. **Falta**: llevarla al codigo (una
+  funcion en `EcologyTuning` con estos numeros como knobs) y que `EcosystemPopulation` la use para las peleas lejos del jugador.
 
 ## Bugs encontrados
 

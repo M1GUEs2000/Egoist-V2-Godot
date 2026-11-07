@@ -16,7 +16,7 @@ Etapas (casilla → estado del ciclo E0-E4): `[ ]` Por implementar (E0) · `[/]`
 
 - [x] Atacar desde la pared: golpe solo de torso sobre el loop del wall slide (el maniqui no se despega del muro) y tope de los dos primeros golpes del combo aereo — [[Wall Slide y Wall Jump]] [[Player]] ✅ 2026-08-27
 - [ ] Definir que pasa tras la muerte del player (hoy solo estado global) — [[Combate]]
-- [ ] Ecosistema: resolver las peleas que el jugador no ve con la formula medida (Lanchester, 91 % de acierto en 535 peleas): funcion en `EcologyTuning` con sus numeros como knobs y uso desde `EcosystemPopulation` — [[Ecosistema Vivo]] [[Pruebas de Pelea del Ecosistema]]
+- [ ] Ecosistema: resolver las peleas que el jugador no ve con la formula medida (Lanchester, 88 % de acierto en 1340 peleas): funcion en `EcologyTuning` con sus numeros como knobs y uso desde `EcosystemPopulation` — [[Ecosistema Vivo]] [[Pruebas de Pelea del Ecosistema]]
 - [ ] Rediseñar el HUD de combate: armas, meter, combo y cooldowns — [[Combate]]
 - [x] Decidir el knockback de golpes normales — [[Combate]] ✅ 2026-08-04
 - [x] Implementar Visual de mundos (WorldVisual: 2 Environments + lerp) — [[Colores de mundo]] ✅ 2026-08-04
