@@ -28,7 +28,7 @@ movimiento por `chase_speed`/`strafe_speed`/`backpedal_speed` de `GroundLocomoti
 |---|---|---|---|---|---|
 | Veloz | `enemies/capsulas/capsula_veloz.tscn` | 0.28 (flaca) | 120 % (`capsula_veloz_combo_sequence.tres`, 0.183 s) | 111 % (10 / 10 / 8.9) | Dash rapidisimo → combo aereo del lanzador; sube y dispara |
 | Intermedio | `enemies/capsulas/capsula_intermedia.tscn` | 0.4 (= Player) | 80 % (`capsula_intermedia_combo_sequence.tres`, 0.275 s) | 100 % (9 / 9 / 8) | Dash normal (el "ataque fuerte" amarillo de la esfera); proyectil |
-| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 78 % (7 / 7 / 6.2) | Agarre con hold (desde el piso o saltando), pusher, uppercut y slam |
+| Fuerte | `enemies/capsulas/capsula_fuerte.tscn` | 0.6 (gordo) | 50 % (`capsula_fuerte_combo_sequence.tres`, 0.44 s) | 89 % (8 / 8 / 7.1) | Agarre con hold (desde el piso o saltando), pusher, uppercut y slam |
 
 **Alcance del golpe**: la hoja (`MeleeAttack/Hand/Pivot/BladeHitbox`) mide 1.4 m de largo en el eje
 radial (hacia afuera del cuerpo) en la veloz (esfera de radio 0.875 a `hand_radius` 1.0: un 25 % mas larga que la de la esfera, pedido de Tutupa *2026-10-24*). En la intermedia
@@ -55,11 +55,11 @@ la tabla de "Valores por nivel".
 | Vida (`Health.max_health`) | 85 (Tutupa, 2026-11-05; antes 75) | 100 | 125 (Tutupa, 2026-11-05) |
 | Poise (`poise_max`) | 3 | 6 | 9 |
 | Chance de nacer con armadura (`armor_spawn_chance`) | 33 % | 45 % | 75 % |
-| Armadura de nacimiento: puntos (`armor_hits_to_break` + `armor_roll_weights`) | 1 a 2 | 2 a 3 | 3 a 6 |
+| Armadura de nacimiento: puntos (`armor_hits_to_break` + `armor_roll_weights`) | 1 a 2 | 2 a 3 | 4 a 6 |
 | Reduccion de dano de esa armadura (`armor_damage_reduction`) | 10 % | 20 % | 30 % |
 | Puntos que le quita a una armadura cada golpe suyo (`armor_break_points`) | 0.75 | 1 | 1.25 |
-| Dano por golpe (`MeleeAttack.attack_damage`) | 6 (Tutupa, 2026-11-05) | 8 | 13 |
-| Dano del proyectil (`projectile_damage`) | 6 | 8 | 13 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
+| Dano por golpe (`MeleeAttack.attack_damage`) | 6 (Tutupa, 2026-11-05) | 8 | 14 (Tutupa, 2026-11-06) |
+| Dano del proyectil (`projectile_damage`) | 6 | 8 | 14 (el impacto del agarre; los ticks siguen en 2) — el mismo contra otro enemigo (Tutupa, 2026-11-04; antes 1 fijo) |
 | Esquive (`evade_chance`) | 75 % (Tutupa, 2026-11-05) | 33 % | 15 % (Tutupa, 2026-11-04) |
 | I-frames del esquive (`evade_iframe_fraction`, desde que arranca) | 90 % (Tutupa, 2026-11-05) | 40 % | 25 % (Tutupa, 2026-11-04) |
 | Armadura de locura: puntos (`madness_armor_points`, ver [[Ecosistema Vivo]] > "Locura en combate") | 2 | 3 | 4 (Tutupa, 2026-11-04) |
@@ -67,7 +67,7 @@ la tabla de "Valores por nivel".
 | Tiro desde el aire (`rise_chance`) | 50 % | no sube | no sube: el agarre sale solo desde el piso (`GrabAttack`); sube unicamente para el slam |
 
 - **El dano por golpe es la base**: los especiales lo multiplican con su `damage_scale` (uppercut
-  y pusher x1.5, heavy x2, dash lanzador 1.5 / 0.8 / 0.8 / 1.5). El slam de la fuerte (15) no se
+  y pusher x1.5, heavy x2, dash lanzador 1.5 / 0.8 / 0.8 / 1.5). El slam de la fuerte (16) no se
   toco.
 - **Armadura de nacimiento** (Tutupa, 2026-11-04; la de `EnemyBase.armored`): se tira el dado al nacer
   y son **puntos**. Mientras queden, ningun golpe lo stunea (salvo los especiales, ver [[Ecosistema Vivo]]
@@ -251,7 +251,7 @@ Son cuatro ataques independientes, cada uno con su banda (ver [[Esfera]] para el
   **45°** hasta quedar **5 m** arriba (18 m/s), espera 0.2 s y cae en linea recta sobre donde esta
   el Player en ese instante (28 m/s, corta al tocar piso o pared). Desde que despega hasta que
   aterriza es **intangible para el Player** (lo atraviesa, no lo choca). Al aterrizar pega una vez a
-  quien este a menos de 2.5 m: 15 de daño, stun 0.8 s. Si lo stunean en el aire, el ataque se corta.
+  quien este a menos de 2.5 m: 16 de daño, stun 0.8 s. Si lo stunean en el aire, el ataque se corta.
   Knobs en `slam_attack.gd` (grupos Subida, Caida, Impacto); el stun es un subrecurso de la escena.
 
 ## Reusa sin tocar
@@ -275,20 +275,20 @@ fusiones con intermedia, en la fila `stats` de su `FusionSynergy`. Todas son `Ca
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | N1 | Veloz | Pura | 85 | 6 a 8 | 10 | x0.5 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
 |  | Intermedia | Pura | 100 | 8 a 10 | 9 | x0.5 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
-|  | Fuerte | Pura | 125 | 12 a 14 | 7 | x0.5 | 70 % | 75 % | 3 a 6 | 4 a 8 | 3 a 6 | 3 a 5 |
+|  | Fuerte | Pura | 125 | 13 a 15 | 8 | x0.5 | 70 % | 75 % | 4 a 6 | 6 a 8 | 4 a 6 | 4 a 5 |
 | N2 | Veloz con intermedia | -25 % | 100 | 8 a 10 | 12 | x0.88 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
 |  | Veloz | Pura | 105 | 8 a 10 | 13 | x1 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
 |  | Veloz + fuerte | Hibrida | 130 | 11 a 13 | 10 | x0.75 | 75 % | 44 % | 2 a 4 | 3 a 6 | 2 a 4 | 2 a 4 |
 |  | Intermedia | Pura | 130 | 10 a 12 | 10 | x0.75 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
 |  | Fuerte con intermedia | -25 % | 160 | 13 a 15 | 8 | x0.61 | 80 % | 60 % | 2 a 5 | 3 a 7 | 2 a 5 | 2 a 4 |
-|  | Fuerte | Pura | 185 | 14 a 16 | 8 | x0.65 | 70 % | 75 % | 3 a 6 | 4 a 8 | 3 a 6 | 3 a 5 |
+|  | Fuerte | Pura | 185 | 15 a 17 | 10 | x0.65 | 70 % | 75 % | 4 a 6 | 6 a 8 | 4 a 6 | 4 a 5 |
 |  | Fuerte + veloz | Hibrida | 120 | 10 a 12 | 12 | x1 | 85 % | 50 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
 | N3 | Veloz con intermedia | -25 % | 110 | 10 a 12 | 14 | x1.12 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
 |  | Veloz | Pura | 125 | 10 a 12 | 16 | x1.5 | 90 % | 33 % | 1 a 2 | 2 a 3 | 1 a 2 | 1 a 2 |
 |  | Veloz + fuerte | Hibrida | 160 | 13 a 15 | 11 | x1 | 75 % | 44 % | 2 a 4 | 3 a 6 | 2 a 4 | 2 a 4 |
 |  | Intermedia | Pura | 160 | 12 a 14 | 11 | x1 | 80 % | 45 % | 2 a 3 | 3 a 4 | 2 a 3 | 2 a 3 |
 |  | Fuerte con intermedia | -25 % | 175 | 15 a 17 | 9 | x0.8 | 80 % | 60 % | 2 a 5 | 3 a 7 | 2 a 5 | 2 a 4 |
-|  | Fuerte | Pura | 225 | 16 a 18 | 9 | x0.8 | 70 % | 75 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
+|  | Fuerte | Pura | 225 | 17 a 19 | 11 | x0.8 | 70 % | 75 % | 4 a 6 | 6 a 8 | 4 a 6 | 4 a 5 |
 |  | Fuerte + veloz | Hibrida | 145 | 12 a 14 | 13 | x1.2 | 85 % | 60 % | 3 a 5 | 4 a 7 | 3 a 5 | 3 a 4 |
 
 Lo que la tabla no da sale de la pura de su cuerpo; las fusiones con intermedia suben 33 % menos en estas tres filas:
@@ -321,8 +321,7 @@ Lo que la tabla no da sale de la pura de su cuerpo; las fusiones con intermedia 
 - Fusion con intermedia: la tabla dice -25 %, sus numeros no siguen exacto ningun % y las filas de arriba usan -33 %.
 - Armadura con intermedia: la fuerte pierde armadura y la veloz no.
 - Fuerte + veloz: su chance de armadura sube de 50 % a 60 % en N3; ninguna otra cambia por nivel.
-- Fuerte N3: puntos 3 a 5, contra 3 a 6 en N1 y N2.
-- *Lectura de Claude, sin medir en peleas:* la fuerte pura queda cerca de 40 % arriba de fuerte + veloz en N2 y N3, sin contar
+- *Lectura de Claude, sin medir en peleas:* la fuerte pura queda bien arriba de fuerte + veloz en N2 y N3, sin contar
   movimiento. Fusionar una fuerte con una veloz sale peor que con otra fuerte.
 
 ## Relacionado

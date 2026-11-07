@@ -658,8 +658,9 @@ el grupo.
   (694.6). A menos de 2 puntos de AIC gana el de menos parametros.
 - Ejemplo: fuerte loca N2 sin armadura (185 × 0.82 × 3.65 = 551) contra 2 veloces (210 × 3.8 = 798) → 24 %; contra 2 fuertes
   (370 × 1.63 = 605) → 43 %.
-- **Vida nueva de la fuerte**: las peleas se corrieron con 170 / 205. Con 185 / 225, la formula predice en 1v2 de 40 a 44 % en N2 y
-  de 33 a 38 % en N3; contra 2 a 4 rivales, de 16 a 18 % y de 13 a 16 %. Es prediccion, no se midio.
+- **La fuerte pura cambio despues de estas peleas** (*2026-11-06*): mas vida, +1 de dano, mas movimiento y armadura 4 a 6, ver
+  [[Capsulas]]. Vida y armadura entran solas en la formula; su fuerza de 0.43 se midio con el dano y el movimiento viejos, asi que
+  hoy la subestima. Sin una tanda nueva no se sabe cuanto.
 - Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data_fase_1.json tools/eco_formula_data_fase_2.json tools/eco_formula_data_fase_3.json`.
 - **No cubre**: N4 y N5, hibridos solos contra niveles menores, ni peleas entre varios locos. **Falta**: llevarla al codigo (una
   funcion en `EcologyTuning` con estos numeros como knobs) y que `EcosystemPopulation` la use para las peleas lejos del jugador.
