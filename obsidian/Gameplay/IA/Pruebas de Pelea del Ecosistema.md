@@ -659,8 +659,8 @@ el grupo.
 - Ejemplo: fuerte loca N2 sin armadura (185 × 0.82 × 3.65 = 551) contra 2 veloces (210 × 3.8 = 798) → 24 %; contra 2 fuertes
   (370 × 1.63 = 605) → 43 %.
 - **La fuerte pura cambio despues de estas peleas** (*2026-11-06*): mas vida, +1 de dano, mas movimiento y armadura 4 a 6, ver
-  [[Capsulas]]. Vida y armadura entran solas en la formula; su fuerza de 0.43 se midio con el dano y el movimiento viejos, y la
-  duodecima tanda da 0.46 (entre 0.40 y 0.52): no se distingue del 0.43, asi que la formula sigue valiendo para ella.
+  [[Capsulas]]. Vida y armadura entran solas en la formula; su fuerza de 0.43 se midio con el dano y el movimiento viejos, y las
+  tandas duodecima y decimotercera dan 0.46 (entre 0.40 y 0.52) y 0.43 (entre 0.39 y 0.48): no se distinguen del 0.43, asi que la formula sigue valiendo para ella.
 - Ajuste: `python tools/eco_formula_fit.py tools/eco_formula_data_fase_1.json tools/eco_formula_data_fase_2.json tools/eco_formula_data_fase_3.json`.
 - **No cubre**: N4 y N5, hibridos solos contra niveles menores, ni peleas entre varios locos. **Falta**: llevarla al codigo (una
   funcion en `EcologyTuning` con estos numeros como knobs) y que `EcosystemPopulation` la use para las peleas lejos del jugador.
@@ -693,6 +693,50 @@ coinciden con la tabla.
 - En estas peleas las fuertes rivales tambien traen los valores nuevos: parte del buff se anula sola.
 - Conecta los mismos golpes que antes, unos 10 contra su nivel. El movimiento no le dio mas golpes; lo que subio es el dano de cada uno.
 - Sigue debajo de la veloz en DPS. Lo que la limita parece ser su velocidad de ataque y sus cargas, no llegar al rival.
+
+## Decimotercera tanda: la fuerte con agarre real y Avance (*2026-11-06*)
+
+Pedido de Tutupa: medir la fuerte pura con agarre real, super armor y el Avance a 0.7 s ([[Capsulas]]). Mismas condiciones que la
+duodecima tanda. **288 peleas** validas, 2 fusiones, 1 sin final; fisica en 59 ticks o mas. Filas en
+`tools/eco_formula_data_fuerte_b_1.json` y `_2.json`. "Tanda 12" es la duodecima, sin agarre real ni Avance.
+
+| Nivel | Cuando | 1v1 | 1v2 | 1v3 | 1v4 | Gana % | Seg. | Vida al ganar | Dano | Recibe | Golpes | DPS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | Tanda 12 | 12/12 | 6/12 | 2/12 | 0/12 | 42 % | 43 | 63 % | 153 | 89 | 10.6 | 3.6 |
+|  | Ahora | 12/12 | 10/12 | 3/12 | 0/12 | 52 % | 52 | 49 % | 154 | 85 | 15.0 | 2.9 |
+| N2 | Tanda 12 | 12/12 | 7/12 | 1/12 | 0/12 | 42 % | 37 | 67 % | 170 | 127 | 10.6 | 4.6 |
+|  | Ahora | 12/12 | 6/12 | 0/12 | 0/12 | 38 % | 39 | 62 % | 146 | 131 | 11.4 | 3.8 |
+| N3 | Tanda 12 | 12/12 | 4/12 | 1/12 | 0/12 | 35 % | 32 | 67 % | 178 | 166 | 9.8 | 5.6 |
+|  | Ahora | 12/12 | 3/12 | 0/12 | 0/12 | 31 % | 32 | 67 % | 158 | 166 | 11.9 | 4.9 |
+| N2 vs N1 | Tanda 12 | 12/12 | 12/12 | 10/12 | 3/12 | 77 % | 40 | 70 % | 218 | 81 | 13.2 | 5.4 |
+|  | Ahora | 12/12 | 12/12 | 9/12 | 4/12 | 77 % | 47 | 69 % | 213 | 81 | 16.1 | 4.5 |
+| N3 vs N1 | Tanda 12 | 12/12 | 12/12 | 12/12 | 8/12 | 92 % | 41 | 74 % | 255 | 70 | 13.5 | 6.3 |
+|  | Ahora | 12/12 | 12/12 | 12/12 | 7/12 | 90 % | 42 | 71 % | 242 | 77 | 17.2 | 5.8 |
+| N3 vs N2 | Tanda 12 | 12/12 | 10/12 | 6/12 | 2/12 | 62 % | 28 | 72 % | 243 | 119 | 13.3 | 8.7 |
+|  | Ahora | 12/12 | 7/12 | 3/12 | 1/12 | 48 % | 33 | 68 % | 205 | 143 | 13.6 | 6.2 |
+
+Golpes cuenta tambien los ticks del agarre, de 2 de dano cada uno.
+
+### Ataques de cuerpo fuerte
+
+Suma la loca y las cuerdas puras fuertes de las 288 peleas.
+
+| Ataque | Salidas tanda 12 | Salidas ahora | Conecta tanda 12 | Conecta ahora | Golpes por salida tanda 12 | Golpes por salida ahora |
+|---|---|---|---|---|---|---|
+| Combo | 893 | 149 | 79 % | 79 % | 2.1 | 2.2 |
+| Uppercut | 782 | 389 | 56 % | 62 % | 0.5 | 0.6 |
+| Pusher | 574 | 291 | 55 % | 61 % | 0.5 | 0.6 |
+| Avance | - | 1757 | - | 41 % | - | 1.0 |
+| Agarre (disparos) | 1307 | 1115 | 47 % | 59 % | 0.5 | 0.6 |
+
+El agarre stunea 535 veces, contra 53 en la tanda 12.
+
+*Lectura de Claude, sin confirmar:*
+
+- Ganar no cambio: 58/144 contra su nivel (57 en la tanda 12) y 103/144 contra menores (111). Con 48 peleas por fila, la baja de N3 vs N2 cabe en el azar.
+- La fuerza estimada queda en 0.43 (entre 0.39 y 0.48), igual que la formula.
+- El Avance se come al combo: sale desde 6.5 m, antes de que la fuerte llegue a los 2 m del combo. Es su ataque que mas sale y conecta la mitad de golpes por salida que el combo.
+- En una muestra de 707 ventanas falladas, la distancia casi no baja: 6.7 m al empezar y al terminar, con el 52 % de los blancos en SPACING. El rival parece alejarse casi tan rapido como avanza el lunge.
 
 ## Bugs encontrados
 
