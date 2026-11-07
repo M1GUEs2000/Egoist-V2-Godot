@@ -1,6 +1,9 @@
 class_name RangedAttack extends Node3D
 ## Ataque a distancia componible (ex RangedAttack.cs): apunta y dispara Projectile.
 
+## Tope del tiron contra otro enemigo, en segundos: si algo lo traba, el hold arranca igual.
+const GRAB_PULL_LIMIT := 1.0
+
 ## Arranca el windup antes del disparo (`duration` en segundos). Mismo contrato que MeleeAttack:
 ## quien dibuja el telegraph escucha esto y `charge_ended`.
 signal charge_started(duration: float, color: Color)
@@ -67,8 +70,15 @@ signal charge_ended
 @export var grab_release_push: PushSettings
 ## Segundos que sigue stuneado despues del empujon de salida: lo que dura el vuelo sin control.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var grab_release_stun := 0.6
+## SUPER ARMOR (`EnemyBase.super_armor`) mientras carga y mientras sostiene al agarrado. Tutupa
+## (2026-11-06): solo la fuerte. El vuelo del proyectil no cuenta: el tirador ya termino el tiro.
+@export var grab_super_armor := false
 
-var is_attacking := false
+var is_attacking := false:
+	set(value):
+		is_attacking = value
+		if grab_super_armor and _owner != null:
+			_owner.super_armor = value
 
 var _owner: EnemyBase
 var _target: Node3D
@@ -226,6 +236,8 @@ func _fire() -> void:
 	parent.add_child(projectile)
 	if grab_hold_duration > 0.0:
 		projectile.player_pulled.connect(_hold_grabbed.bind(_routine_id), CONNECT_ONE_SHOT)
+		if grab_locks_player:
+			projectile.enemy_pulled.connect(_hold_enemy.bind(_routine_id), CONNECT_ONE_SHOT)
 	projectile.player_pull_locked = grab_locks_player
 	projectile.target_lead = lead
 	projectile.launch(origin, dir, _target, _owner, projectile_speed, homing_turn_rate,
@@ -287,6 +299,55 @@ func _hold_continues(id: int, hurtbox: Hurtbox) -> bool:
 	if id == _routine_id:
 		is_attacking = false
 	return false
+
+## El mismo agarre contra otro enemigo: conectar alcanza, no pasa por su poise ni su armadura (Tutupa,
+## 2026-11-06). Lo jala frente al tirador, lo sostiene con los mismos ticks y lo suelta con el empujon.
+func _hold_enemy(victim: EnemyBase, pull_speed: float, stop_distance: float, routine_id: int) -> void:
+	if _owner == null or routine_id != _routine_id or not victim.seize(GRAB_PULL_LIMIT):
+		return
+	is_attacking = true
+	_routine_id += 1
+	var id := _routine_id
+	_target = victim
+	var pull_deadline := World.now() + GRAB_PULL_LIMIT
+	while World.now() < pull_deadline:
+		await get_tree().physics_frame
+		if not _enemy_hold_continues(id, victim):
+			return
+		if not victim.pull_step(_owner.global_position,
+				pull_speed * get_physics_process_delta_time(), stop_distance):
+			break
+	victim.seize(grab_hold_duration)
+	var hold_until := World.now() + grab_hold_duration
+	var next_tick := World.now() + grab_hold_tick_interval
+	while World.now() < hold_until:
+		await get_tree().physics_frame
+		if not _enemy_hold_continues(id, victim):
+			return
+		_face_target()
+		if World.now() >= next_tick:
+			next_tick += grab_hold_tick_interval
+			victim.hurtbox.receive_hit(_owner, grab_hold_tick_damage, _away_from_owner(victim),
+					grab_hold_tick_stun)
+	if _enemy_hold_continues(id, victim):
+		victim.seize(grab_release_stun)
+		if grab_release_push != null:
+			victim.push(_away_from_owner(victim), grab_release_push)
+		_last_attack = World.now()
+		is_attacking = false
+
+func _enemy_hold_continues(id: int, victim: EnemyBase) -> bool:
+	if id == _routine_id and _can_keep_attacking() and is_instance_valid(victim) \
+			and victim.can_receive_hit():
+		return true
+	if id == _routine_id:
+		is_attacking = false
+	return false
+
+func _away_from_owner(victim: EnemyBase) -> Vector3:
+	var direction := victim.global_position - _owner.global_position
+	direction.y = 0.0
+	return direction.normalized() if direction.length_squared() > 0.0001 else -_owner.global_basis.z
 
 func _build_projectile() -> Projectile:
 	if projectile_scene != null:

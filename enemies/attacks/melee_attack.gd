@@ -14,6 +14,9 @@ signal charge_started(duration: float, color: Color)
 ## La carga termino: el golpe sale ya, o se cancelo (stun, muerte, rutina nueva).
 signal charge_ended
 
+## `AttackStep.choreography` del paso que da una vuelta entera.
+const SPIN_CHOREOGRAPHY := &"vuelta"
+
 @export_group("Seleccion por distancia")
 ## Distancia minima del combo base. Las variantes declaran su propia banda.
 @export var min_attack_range := 0.0
@@ -505,10 +508,13 @@ func default_hit_stun() -> StunSettings:
 
 ## Arranca el swing/estocada del paso (misma coreografia terrestre de Sword: swing, swing,
 ## estocada, estocada) y trackea `is_in_swing`/la ventana de parry por la duracion real del paso.
-func on_sequence_step(_step: AttackStep, chain_step: int, _finisher: bool, duration: float) -> void:
+func on_sequence_step(step: AttackStep, chain_step: int, _finisher: bool, duration: float) -> void:
 	_parried_this_swing = false
-	_set_combo_start_pose(chain_step)
-	_play_combo_step(chain_step)
+	if step.choreography == SPIN_CHOREOGRAPHY:
+		_play_spin(duration)
+	else:
+		_set_combo_start_pose(chain_step)
+		_play_combo_step(chain_step)
 	_track_step_window(duration)
 
 ## `is_in_swing` y la ventana de parry ya no se leen de un `progress` calculado a mano frame a
@@ -568,6 +574,17 @@ func _set_combo_start_pose(step: int) -> void:
 	else:
 		_hand.quaternion = _hand_rest()
 		_set_hand_radius(hand_radius)
+
+## La hoja da una vuelta entera alrededor del cuerpo mientras dura el paso.
+func _play_spin(duration: float) -> void:
+	_kill_swing_tween()
+	_set_hand_radius(hand_radius)
+	_swing_tween = create_tween()
+	_swing_tween.tween_method(_set_spin_angle, 0.0, TAU, duration)
+	_swing_tween.tween_callback(_reset_hand)
+
+func _set_spin_angle(angle: float) -> void:
+	_hand.quaternion = Quaternion(Vector3.UP, angle)
 
 func _play_thrust() -> void:
 	_kill_swing_tween()

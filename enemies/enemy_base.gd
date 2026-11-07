@@ -284,6 +284,10 @@ var damage_scale := 1.0
 ## Tope del multiplicador: cada golpe sale al azar entre `damage_scale` y este valor.
 var damage_scale_max := 0.0
 var damage_reduction := 0.0
+## SUPER ARMOR: armadura y poise infinitos mientras dure. Ningun golpe lo stunea ni lo mueve, no gasta
+## armadura ni poise, y saca la reduccion de `armor_damage_reduction` aunque la armadura este rota.
+## Lo prende quien lo necesita mientras dura su gesto (`RangedAttack.grab_super_armor`).
+var super_armor := false
 var poise := Poise.new()
 
 ## No tira el dado de armadura al nacer. Lo pone EcosystemPopulation antes de entrar al arbol.
@@ -569,6 +573,8 @@ func is_recovering_from_stun() -> bool:
 ## golpe la va a cobrar despues en on_hurtbox_hit. Los que corren DESPUES del golpe (push, slam,
 ## slam_arc, en landed) no lo pasan: para entonces el stun ya entro y alcanza con is_stunned().
 func _breaks_poise(stun: StunSettings = null) -> bool:
+	if super_armor:
+		return false
 	if is_stunned() or _ragdolling or is_airborne():
 		# Reserva ya quebrada (stun), cuerpo caido (ragdoll) o EN EL AIRE: el juggle entra directo.
 		# Sin pies en el piso no hay postura que defender, asi que un enemigo aereo no tiene poise
@@ -795,6 +801,24 @@ func apply_stun(duration: float, feedback_color := Color.TRANSPARENT) -> void:
 		# Golpeado en el aire = queda acostado, sin alterar el movimiento ya pedido por el ataque.
 		_lying = true
 	_refresh_visual_state()
+
+## Lo agarra otro enemigo: stun directo, sin pasar por poise ni armadura. Solo `super_armor` lo resiste.
+func seize(duration: float) -> bool:
+	if not can_receive_hit() or super_armor:
+		return false
+	apply_stun(duration)
+	return true
+
+## Un tramo del tiron del agarre hacia `point`, frenando a `stop_distance`. false = ya llego.
+func pull_step(point: Vector3, distance: float, stop_distance: float) -> bool:
+	var to := point - global_position
+	to.y = 0.0
+	var left := to.length() - stop_distance
+	if left <= 0.0:
+		return false
+	velocity = Vector3.ZERO
+	move_and_collide(to.normalized() * minf(distance, left))
+	return true
 
 func apply_armor(duration: float) -> void:
 	if not armored or duration <= 0.0:
@@ -1150,7 +1174,7 @@ func _enter_parry_vulnerable() -> void:
 ## Multiplicador del daño entrante: >1 mientras dure la ventana cian del parry (lo lee Hurtbox).
 func incoming_damage_multiplier() -> float:
 	var multiplier := _parry_damage_multiplier if _is_parry_vulnerable() else 1.0
-	if is_armored() or _armor_broke_frame == Engine.get_physics_frames():
+	if super_armor or is_armored() or _armor_broke_frame == Engine.get_physics_frames():
 		multiplier *= 1.0 - armor_damage_reduction
 	return multiplier * (1.0 - clampf(damage_reduction, 0.0, 1.0))
 
@@ -1189,6 +1213,9 @@ func receive_stun(stun: StunSettings, feedback_color := Color.TRANSPARENT) -> bo
 ## extiende — eso sostiene el juggle y encadenar sobre un cuerpo en el piso.
 func try_apply_stun(duration: float, poise_damage: float,
 		feedback_color := Color.TRANSPARENT) -> bool:
+	if super_armor:
+		_play_poise_chip_flash()
+		return false
 	if _armor_absorbs(poise_damage):
 		_play_poise_chip_flash()  # la armadura aguanto: fogonazo blanco, sin stun
 		return false

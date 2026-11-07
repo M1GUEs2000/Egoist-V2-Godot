@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://celg1ykyrejsp" path="res://data/enemies/attacks/enemy_melee_attack_option.gd" id="11_option"]
 [ext_resource type="Resource" path="res://data/enemies/attacks/esfera_pusher_option.tres" id="12_pusher"]
 [ext_resource type="Resource" path="res://data/enemies/attacks/capsula_fuerte_uppercut_option.tres" id="15_uppercut"]
+[ext_resource type="Resource" path="res://data/enemies/attacks/capsula_fuerte_avance_option.tres" id="20_avance"]
 [ext_resource type="Script" path="res://enemies/attacks/attack_charge_telegraph.gd" id="13_telegraph"]
 [ext_resource type="Script" path="res://enemies/attacks/ranged_attack.gd" id="16_ranged"]
 [ext_resource type="PackedScene" path="res://enemies/esfera/esfera_grab_projectile.tscn" id="17_grab_projectile"]
@@ -86,7 +87,7 @@ armor_spawn_chance = 0.75
 armor_hits_to_break = 4
 armor_roll_weights = PackedFloat32Array(1, 1, 1)
 armor_damage_reduction = 0.3
-armor_break_points = 1.25
+armor_break_points = 1.5
 madness_armor_points = 4.0
 madness_armor_reset = 7.0
 madness_evade_loss = 0.5
@@ -136,7 +137,7 @@ blackboard_plan = SubResource("BlackboardPlan_capsula")
 
 [node name="MeleeAttack" type="Node3D" parent="."]
 script = ExtResource("7_melee")
-attack_options = Array[ExtResource("11_option")]([ExtResource("12_pusher"), ExtResource("15_uppercut")])
+attack_options = Array[ExtResource("11_option")]([ExtResource("12_pusher"), ExtResource("15_uppercut"), ExtResource("20_avance")])
 attack_range = 2.0
 attack_damage = 14.0
 attack_cooldown = 0.4
@@ -170,7 +171,7 @@ attack_range = 16.0
 attack_cooldown = 2.5
 windup = 0.7
 charge_color = Color(0.7, 0.3, 1, 1)
-projectile_speed = 30.0
+projectile_speed = 45.0
 homing_turn_rate = 0.0
 projectile_damage = 14.0
 projectile_lifetime = 1.0
@@ -183,6 +184,7 @@ grab_hold_tick_stun = SubResource("Resource_grab_hold_stun")
 grab_locks_player = true
 grab_release_push = SubResource("Resource_grab_release_push")
 grab_release_stun = 0.8
+grab_super_armor = true
 
 [node name="SlamAttack" type="Node3D" parent="."]
 script = ExtResource("18_slam")

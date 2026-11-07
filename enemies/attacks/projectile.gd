@@ -9,6 +9,9 @@ class_name Projectile extends Area3D
 ## El agarre jalo al Player (ver `player_pull_speed`). Lo escucha el RangedAttack que lo disparo
 ## para sostenerlo despues del tiron (hold del agarre).
 signal player_pulled(hurtbox: Hurtbox)
+## El agarre conecto contra otro enemigo: el RangedAttack que lo disparo lo jala y lo sostiene. Solo
+## con `player_pull_locked`, el agarre que no se suelta.
+signal enemy_pulled(enemy: EnemyBase, pull_speed: float, stop_distance: float)
 
 ## Variante de world switch: si pega al jugador, voltea el mundo de todos ademas del dano.
 @export var world_switch_on_player_hit := false
@@ -237,6 +240,7 @@ func _on_body_entered(body: Node3D) -> void:
 		_prepare_enemy_launcher(enemy)
 		enemy.take_hit_from_enemy(_enemy_damage(), _velocity.normalized(), _stun, enemy_shooter)
 		_push_enemy(enemy)
+		_pull_enemy(enemy)
 		_spawn_hit_vfx(enemy)
 		_consume_on_hit()
 	else:
@@ -279,6 +283,7 @@ func _on_area_entered(area: Area3D) -> void:
 	_push_enemy(hurtbox.owner_node)
 	if _pull_player(hurtbox.owner_node):
 		player_pulled.emit(hurtbox)
+	_pull_enemy(hurtbox.owner_node)
 	_spawn_hit_vfx(hurtbox.owner_node)
 	_consume_on_hit()
 
@@ -351,6 +356,10 @@ func _pull_player(target: Node) -> bool:
 		stop_point += from_shooter.normalized() * player_pull_stop_distance
 	target.call("pull_toward", stop_point, player_pull_speed, player_pull_locked)
 	return true
+
+func _pull_enemy(target: Node) -> void:
+	if player_pull_speed > 0.0 and player_pull_locked and not _deflected and target is EnemyBase:
+		enemy_pulled.emit(target, player_pull_speed, player_pull_stop_distance)
 
 func _is_shooter(node: Node) -> bool:
 	if not is_instance_valid(_shooter) or node == null:
