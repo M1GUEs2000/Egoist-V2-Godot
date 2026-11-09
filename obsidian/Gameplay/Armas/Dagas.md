@@ -5,11 +5,15 @@ tags:
   - gameplay
   - arma
   - combate
-status: planned
+status: cancelled
 hito: H2
 ---
 
 # Dagas
+
+> [!warning] Fuera del juego *(2026-11-09, decision de Tutupa)*
+> La [[Espada]] es la unica arma (ver [[Armas]]). Esta nota queda como registro del diseño que hubo;
+> nunca tuvo codigo.
 
 Arma de movilidad. Da mas opciones de reposicionamiento. Sirve para perseguir enemigos. Velocidad rapida.
 

@@ -12,10 +12,18 @@ hito: H1
 
 # Armas
 
-3 armas en total. Se equipan en slot X (ligero) o Y (pesado). El comportamiento cambia segun el slot. Los ataques cargados y el sweet spot son mecanicas transversales a todas las armas; ver [[Combate]].
+Una sola arma: la [[Espada]]. X es el ataque ligero e Y el pesado. Los ataques cargados y el sweet spot son mecanicas transversales; ver [[Combate]].
 
-> [!info] Scope
-> El roster es [[Espada]], [[Dagas]] y [[Punos]]. H1 se concentra solo en Espada.
+> [!important] Una sola arma *(2026-11-09, decision de Tutupa)*
+> [[Dagas]] y [[Punos]] **salen del juego**. La Espada es la unica arma y lo que crece es ella:
+> - **Un modo para X y uno para Y**, sin separar suelo y aire (reemplaza las cuatro filas del menu de
+>   pausa, ver [[Espada]] > Menu de pausa).
+> - Los modos se **cambian con las flechas** mientras se juega.
+> - **Modos, combos y piezas se desbloquean**; las piezas le dan un modo nuevo a la Espada. Es la
+>   mejora de armas del juego.
+>
+> Sin implementar. Ver [[Vision y Scope]]. El "Como se hace un arma" de abajo queda como referencia
+> de como esta construida la Espada.
 
 > [!warning] El Mazo es legacy *(2026-10-28, decision de Tutupa)*
 > El [[Mazo]] **ya no va a estar en el juego**. Su codigo (`combat/weapons/mace/`, `MaceTuning`,
@@ -38,8 +46,8 @@ hito: H1
 |---|---|---|
 | [[Espada]] | Base/equilibrada, mantiene flujo. | H1 |
 | ~~[[Mazo]]~~ | **Legacy** (2026-10-28): fuera del juego. | — |
-| [[Dagas]] | Movilidad, persecucion, teletransporte. | H2 |
-| [[Punos]] | Agarre, mover enemigos o moverte tu, conecta con world switch. | H2 |
+| ~~[[Dagas]]~~ | **Sale** (2026-11-09). Era movilidad, persecucion, teletransporte. | — |
+| ~~[[Punos]]~~ | **Sale** (2026-11-09). Era agarre y conexion con el world switch. | — |
 
 ## Como se hace un arma
 

@@ -29,7 +29,7 @@ No es backlog activo. Sirve para no perder direccion.
 
 ### H2 — Sistemas completos
 - Loadout y cambio de armas por slot.
-- [[Mazo]], [[Dagas]] jugables.
+- Modos de la [[Espada]]: uno para X y uno para Y, cambiados con las flechas; desbloqueo de modos, combos y piezas. *(2026-11-09: reemplaza a "Mazo, Dagas jugables")*
 - Mejora de armas y quests de asesinato.
 - NPCs, dialogo simple y robo de mascara como verbo.
 - Save flags. Jefe Playa. Pausa y mapa basico. Congelamiento de mecanicas.
@@ -45,7 +45,7 @@ No es backlog activo. Sirve para no perder direccion.
 - Area final. Plot twist. Batalla final y finales. Audio, QA, demo, Steam.
 
 ### V2.0
-Ciudad blanca y areas opcionales. No agregar armas nuevas: el roster definitivo es [[Espada]], [[Mazo]], [[Dagas]] y [[Punos]].
+Ciudad blanca y areas opcionales. No agregar armas nuevas: la unica arma es la [[Espada]] *(2026-11-09)*.
 
 ## Relacionado
 

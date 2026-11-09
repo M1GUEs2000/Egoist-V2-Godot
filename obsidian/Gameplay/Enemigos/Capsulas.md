@@ -19,6 +19,11 @@ y el aro de carga. Ningun `.gd` nuevo: todo es escena + `.tres`.
 
 ## Los tres tipos
 
+> [!important] Fuertes y peleles *(Tutupa, 2026-11-09)*
+> Las fuertes del juego son la **veloz**, la **fuerte** y las **híbridas**. La **intermedia se queda
+> como pelele**: el juego necesita enemigos débiles. A todas les falta más moveset, más armas, más
+> individualidad y cosas especiales. Ver [[Vision y Scope]].
+
 La velocidad del **combo normal** (el de cerca, 3 golpes) se mide contra el combo de la esfera
 (0.22 s por golpe = 100) y cambia por `step_time` de su secuencia; la de movimiento, contra el
 intermedio = 100, en N1. El
