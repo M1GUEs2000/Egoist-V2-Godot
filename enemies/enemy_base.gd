@@ -1278,6 +1278,14 @@ func _setup_bounce_hitbox() -> void:
 	_bounce_hitbox = EnemyBounceHitbox.new()
 	add_child(_bounce_hitbox)
 	_bounce_hitbox.setup(self, radius, bounce_hitbox_debug)
+	_center_bounce_hitbox()
+
+## La esfera de rebote va centrada en la capsula del cuerpo, no en el origen del enemigo (los pies):
+## en el origen quedaba medio enterrada y a la altura de la cabeza no se alcanzaba. Se re-centra
+## cada vez que la pose mueve la capsula (acostado), asi la esfera sigue al cuerpo fisico.
+func _center_bounce_hitbox() -> void:
+	if _bounce_hitbox != null and _body_shape != null:
+		_bounce_hitbox.position = _body_shape.position
 
 ## Radio del volumen de rebote derivado del shape corporal. Cubre el volumen del cuerpo entero
 ## mas un margen generoso para que el rebote sea pedible desde fuera de la colision solida.
@@ -1540,6 +1548,7 @@ func _apply_visual_rotation(q: Quaternion, pivot: Vector3) -> void:
 	if body_collision_follows_pose:
 		if _body_shape != null:
 			_body_shape.transform = pose * _body_shape_rest
+			_center_bounce_hitbox()
 		if hurtbox != null:
 			hurtbox.transform = pose * _hurtbox_rest
 

@@ -1,9 +1,11 @@
 class_name EnemyBounceHitbox extends Area3D
-## Volumen desde el que se puede pedir el rebote sobre un enemigo. Es una esfera cuyo radio se
-## edita desde la escena del enemigo (bounce_hitbox_radius en EnemyBase).
+## Volumen desde el que se puede pedir el rebote sobre un enemigo. Es una esfera centrada en la
+## capsula del cuerpo (la ubica EnemyBase), cuyo radio se edita desde la escena del enemigo
+## (bounce_hitbox_radius en EnemyBase).
 ##
-## No bloquea movimiento ni participa en daño: solo avisa contacto. La reaccion (impulso del
-## jugador, stun y push del enemigo) la decide PlayerEnemyBounce.
+## No bloquea movimiento ni participa en daño: solo avisa contacto. Basta con que la capsula del
+## jugador TOQUE la esfera (solape de shapes del Area3D), no hace falta tener el cuerpo adentro. La
+## reaccion (impulso del jugador, stun y push del enemigo) la decide PlayerEnemyBounce.
 
 var _enemy: EnemyBase
 var _shape: CollisionShape3D

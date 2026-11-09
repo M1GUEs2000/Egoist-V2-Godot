@@ -19,6 +19,8 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 - `PlayerEnemyBounce` es nodo hijo `EnemyBounce` del player.
 - `Player._on_jump()` mantiene el orden: suelo, wall jump, enemy bounce, doble salto.
 - Cada `EnemyBase` crea un `BounceHitbox` (`EnemyBounceHitbox`, `Area3D`) con una **esfera**: radio `bounce_hitbox_radius` en la escena del enemigo, o derivado de su `CollisionShape3D` corporal si vale 0.
+- La esfera va **centrada en la capsula del cuerpo**, no en el origen del enemigo (los pies): ahi quedaba medio enterrada y a la altura de la cabeza no se alcanzaba. Cuando el enemigo se acuesta y la capsula gira (`body_collision_follows_pose`), la esfera la sigue.
+- Basta con que la capsula del jugador **toque** la esfera (solape de shapes del `Area3D`); no hace falta tener el cuerpo adentro.
 - La esfera detecta solo `World.LAYER_PLAYER`; no bloquea movimiento ni participa en dano. La normal del rebote va del centro de la esfera al centro del cuerpo del jugador.
 - **Enganche asistido**, el mismo del [[Wall Slide y Wall Jump|wall slide y el Wall Bounce]]: sin contacto por la esfera, si la `WallSlideBox` del player toca la **capsula** del enemigo, el salto te acerca a el (`move_and_collide` hasta tocarlo, la camara ignora el tramo) y rebota con la normal de la capsula. Se detecta antes y se acerca recien cuando el rebote paso todas sus reglas (input hacia el enemigo, cooldown): un salto que no rebota no te deja movido. Si lo primero que tocas no es ese enemigo, no hay rebote.
 - La velocidad de contacto (`enemy_bounce_momentum_keep`) se mide con `approach_velocity`, la de **antes** del move: ni el recorte contra la capsula ni el tp asistido la tocan.
