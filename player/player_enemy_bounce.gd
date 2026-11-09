@@ -3,8 +3,9 @@ class_name PlayerEnemyBounce extends Node
 ## una ventana breve tras entrar en la EnemyBounceHitbox del enemigo. La superficie se lee como
 ## impulso instantaneo.
 ##
-## Este modulo recuerda el ultimo contacto valido y, al pedir salto, decide el impulso del jugador y
-## la reaccion del enemigo. Player.\_on_jump orquesta el orden (suelo, wall jump, rebote, doble salto).
+## Este modulo recuerda el ultimo contacto valido y, al pedir salto, decide si hay rebote; la DIRECCION
+## de salida la elige el stick durante la pausa (`enemy_bounce_pause`), en cualquier sentido. Player.
+## \_on_jump orquesta el orden (suelo, wall jump, rebote, doble salto).
 
 var _body: Player
 var _enemy: Node
@@ -17,13 +18,12 @@ var _bounced_id := 0
 var _bounce_time := -999.0
 var _move_lock_until := -999.0
 ## Datos de la PAUSA (`enemy_bounce_pause`), el mismo mecanismo que el JUMP_PAUSE del wall jump: el
-## rebote se resuelve AL APRETAR y espera. Mientras `_hold_until` no vence, el jugador queda quieto
-## en el aire; al vencer sale `_pending_launch` (horizontal + vertical) y el push del enemigo, juntos.
-## `_pending_away` es la direccion de salida aplanada (cero en el stomp: no hay push).
+## rebote se decide AL APRETAR y espera. Mientras `_hold_until` no vence, el jugador queda quieto
+## en el aire y elige con el stick hacia donde sale (neutro = recto hacia arriba); al vencer salen el
+## impulso y el push del enemigo, juntos. `_pending_contact_speed` congela la llegada al apretar:
+## durante la espera la esfera sigue reportando contacto, ya con el jugador quieto.
 var _hold_until := -999.0
-var _pending_launch := Vector3.ZERO
-var _pending_away := Vector3.ZERO
-var _pending_locks := false
+var _pending_contact_speed := 0.0
 var _pending_enemy: Node
 
 func setup(body: Player) -> void:
@@ -49,17 +49,14 @@ func try_bounce(input_dir: Vector3) -> bool:
 		if not _find_assisted_contact():
 			return false
 		assisted = true
-	var t := _body.tuning
 	var flat := Vector3(_normal.x, 0.0, _normal.z)
 
-	# Stomp: sin componente horizontal no hay impulso lateral que proteger, asi que tampoco se
-	# bloquea el input de movimiento (bloquearlo solo quitaria control aereo).
+	# Stomp: no exige input para activarse; la salida la decide el stick igual que en el lateral.
 	if flat.length_squared() < 0.0001:
 		if assisted and not _snap_to_enemy():
 			return false
 		_mark_bounced()
-		_start(Vector3(0.0, t.enemy_bounce_up_speed, 0.0), Vector3.ZERO, false,
-				_body.global_position, Vector3.UP)
+		_start(_body.global_position, Vector3.UP)
 		return true
 
 	# El rebote lateral exige input dirigido hacia el enemigo: neutro o alejandose no activa,
@@ -76,17 +73,7 @@ func try_bounce(input_dir: Vector3) -> bool:
 
 	_mark_bounced()
 	flat = flat.normalized()
-	var tangent := input_dir
-	tangent.y = 0.0
-	tangent = tangent.slide(flat)
-	tangent = tangent.normalized() * t.enemy_bounce_along_speed \
-			if tangent.length_squared() > 0.0001 else Vector3.ZERO
-
-	var dir := flat * t.enemy_bounce_away_speed + tangent
-	var carried := dir.normalized() * (_contact_speed * t.enemy_bounce_momentum_keep)
-	var horizontal := dir + carried
-	_start(horizontal + Vector3.UP * t.enemy_bounce_up_speed, flat, true,
-			_body.global_position - flat * 0.35, flat)
+	_start(_body.global_position - flat * 0.35, flat)
 	return true
 
 func is_holding() -> bool:
@@ -106,7 +93,7 @@ func apply_hold(horizontal: Vector3) -> Vector3:
 		_body.vertical_velocity = 0.0
 		return Vector3.ZERO
 	_hold_until = -999.0
-	_fire(_pending_launch, _pending_away, _pending_locks)
+	_fire()
 	return Vector3.ZERO
 
 func blocks_move_input() -> bool:
@@ -121,9 +108,7 @@ func cancel() -> void:
 	_contact_time = -999.0
 	_move_lock_until = -999.0
 	_hold_until = -999.0
-	_pending_launch = Vector3.ZERO
-	_pending_away = Vector3.ZERO
-	_pending_locks = false
+	_pending_contact_speed = 0.0
 	_release_enemy()
 
 ## Suelta al enemigo sujetado (si lo hay) y olvida la referencia. Un rebote cancelado a mitad de la
@@ -137,20 +122,19 @@ func _mark_bounced() -> void:
 	_bounced_id = _enemy.get_instance_id()
 	_bounce_time = World.real_now()
 
-## Arranca el rebote ya resuelto. El golpe visual y el stun del enemigo salen AL APRETAR —es lo que
-## hace legible la pausa y deja al enemigo quieto—; el impulso del jugador y el push del enemigo
-## salen juntos al vencerla. Sin pausa, todo sale en este mismo frame.
-func _start(launch: Vector3, away: Vector3, locks: bool, vfx_pos: Vector3, vfx_normal: Vector3) -> void:
+## Arranca el rebote. El golpe visual y el stun del enemigo salen AL APRETAR —es lo que hace legible
+## la pausa y deja al enemigo quieto—; el impulso del jugador y el push del enemigo salen juntos al
+## vencerla, hacia donde apunte el stick en ese instante. Sin pausa, todo sale en este mismo frame
+## (con el stick de este frame).
+func _start(vfx_pos: Vector3, vfx_normal: Vector3) -> void:
 	_body.air_state = Player.AirState.AIRBORNE
 	_body.spawn_traversal_bounce_vfx(vfx_pos, vfx_normal)
 	_stun_enemy()
+	_pending_contact_speed = _contact_speed
 	var pause := _body.tuning.enemy_bounce_pause
 	if pause <= 0.0:
-		_fire(launch, away, locks)
+		_fire()
 		return
-	_pending_launch = launch
-	_pending_away = away
-	_pending_locks = locks
 	_hold_until = World.real_now() + pause
 	# El enemigo queda pegado al jugador durante la espera: sin esto el knockback del stun, la
 	# gravedad o el descenso del plunge lo separan antes de que salgan los impulsos.
@@ -159,15 +143,34 @@ func _start(launch: Vector3, away: Vector3, locks: bool, vfx_pos: Vector3, vfx_n
 	_body.set_momentum(Vector3.ZERO)
 	_body.vertical_velocity = 0.0
 
-## Aplica el impulso del jugador y el push del enemigo. Los locks cuentan desde el DESPEGUE, no desde
-## el boton: la pausa no se los come.
-func _fire(launch: Vector3, away: Vector3, locks: bool) -> void:
-	_body.set_momentum(Vector3(launch.x, 0.0, launch.z))
-	_body.vertical_velocity = launch.y
+## Aplica el impulso del jugador y el push del enemigo, en la direccion de `_exit_direction()`. La
+## horizontal es fija (`enemy_bounce_away_speed` + la llegada que conserva `momentum_keep`) y la
+## vertical tambien: cambia solo hacia donde sale. El lock de input cuenta desde el DESPEGUE, no
+## desde el boton —la pausa no se lo come— y protege solo un impulso horizontal: con el stick neutro
+## el rebote sale vertical y no bloquea nada.
+func _fire() -> void:
+	var t := _body.tuning
+	var out_dir := _exit_direction()
+	var speed := t.enemy_bounce_away_speed + _pending_contact_speed * t.enemy_bounce_momentum_keep
+	_body.set_momentum(out_dir * speed)
+	_body.vertical_velocity = t.enemy_bounce_up_speed
 	_body.air_state = Player.AirState.AIRBORNE
-	if locks:
-		_move_lock_until = World.real_now() + _body.tuning.enemy_bounce_lock_time
-	_push_enemy(away)
+	if out_dir.length_squared() > 0.0001:
+		_move_lock_until = World.real_now() + t.enemy_bounce_lock_time
+	_push_enemy(out_dir)
+
+## Hacia donde sale el rebote: el stick al vencer la pausa, en CUALQUIER direccion —hacia el enemigo
+## lo pasa de largo, de costado lo esquiva, hacia atras rebota—. Con el stick neutro no hay
+## horizontal: sale recto hacia arriba (y sin push al enemigo).
+func _exit_direction() -> Vector3:
+	var locomotion := _body.locomotion
+	var stick := locomotion.read_move_input()
+	if locomotion.has_move_input(stick):
+		var dir := locomotion.camera_relative(stick)
+		dir.y = 0.0
+		if dir.length_squared() > 0.0001:
+			return dir.normalized()
+	return Vector3.ZERO
 
 func _can_bounce() -> bool:
 	if not _body_can_bounce():
@@ -249,8 +252,9 @@ func _stun_enemy() -> void:
 		_pending_enemy.call("try_apply_stun", stun.duration_for(_pending_enemy.is_airborne()),
 				stun.poise_damage)
 
-## `away` es la normal aplanada y normalizada — la direccion en la que sale el jugador. En un stomp
-## viene en cero: no hay horizontal, asi que se stunea pero no se empuja.
+## `away` es la direccion horizontal en la que sale el jugador (la del stick o la normal); el enemigo
+## sale hacia el lado contrario. Con el stick neutro viene en cero: no hay horizontal, asi que se
+## stunea pero no se empuja.
 func _push_enemy(away: Vector3) -> void:
 	var enemy := _pending_enemy
 	_release_enemy()

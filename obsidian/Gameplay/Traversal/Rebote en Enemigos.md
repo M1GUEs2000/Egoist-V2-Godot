@@ -6,13 +6,13 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
 # Rebote en Enemigos
 
-Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir salto dentro de una ventana breve tras entrar en la caja de rebote del enemigo. La superficie se lee como impulso instantaneo.
+Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir salto dentro de una ventana breve tras entrar en la caja de rebote del enemigo. Al apretar queda quieto un instante (la pausa) y **sale hacia donde apunte el stick**, en cualquier direccion; con el stick suelto sale recto hacia arriba.
 
 ## Implementado en Godot
 
@@ -27,14 +27,17 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 ## Reglas
 
 - Solo en el aire.
-- Solo se activa si hay input de movimiento DIRIGIDO HACIA el enemigo (stick apuntando hacia adentro, no alejandose ni neutro).
+- Solo se activa si hay input de movimiento DIRIGIDO HACIA el enemigo (stick apuntando hacia adentro, no alejandose ni neutro). Esto decide si HAY rebote, no hacia donde sale.
+- **Direccion por stick**: la salida se decide al **vencer la pausa**, con el stick de ese instante (relativo a camara, aplanado). Cualquier direccion vale: hacia el enemigo lo pasa de largo (en el aire no hay choque fisico con enemigos), de costado lo esquiva, hacia atras rebota como antes. La rapidez horizontal es siempre la misma (`enemy_bounce_away_speed` + la llegada que conserva `momentum_keep`, recortada al techo de momentum) y la vertical tambien (`enemy_bounce_up_speed`).
+- **Stick neutro al vencer la pausa = recto hacia arriba**: solo vertical, sin horizontal, sin lock de input y sin push al enemigo (solo queda el stun del apretar). Para rebotar hacia atras hay que tirar el stick hacia atras.
+- La llegada (`approach_velocity`) se congela al apretar: durante la pausa la esfera sigue reportando contacto con el jugador ya quieto y la pisaria con cero.
 - El rebote no consume doble salto y tampoco lo restaura.
 - `enemy_bounce_grace` permite saltar un instante despues del contacto.
 - `enemy_bounce_cooldown` bloquea rebotar del mismo enemigo dos veces seguidas, pero permite encadenar enemigos distintos.
-- El stomp (`normal == Vector3.UP`, sin normal horizontal) da solo vertical: `bump_velocity = Vector3.ZERO`, sin reaccion del enemigo y sin bloquear el input de movimiento — no hay impulso horizontal que proteger, y bloquearlo solo quitaria control aereo.
+- El stomp (`normal == Vector3.UP`, sin normal horizontal) no exige input para activarse; la salida la decide el stick igual que en el lateral (neutro = solo vertical, sin push ni lock). El lock de input (`enemy_bounce_lock_time`) solo existe cuando hay impulso horizontal que proteger.
 - El cooldown recuerda al enemigo por `instance_id`, no por referencia: un enemigo muerto se libera (`EnemyBase._die`) mientras su cooldown sigue corriendo.
-- La reaccion del enemigo es un `push` en arco (**sin daño**) via `enemy_bounce_push` (`player_tuning.tres`), en direccion opuesta a la salida del jugador y **solo en el rebote lateral** (el stomp no tiene horizontal). El `push` esta sujeto al gate de poise y cancela el Mover activo del enemigo — ambas reglas viven en [[Stun]] (*El poise es el gate de TODO desplazamiento* y *Autoridad vertical*). En la practica desplaza al enemigo del plunge de la [[Espada]], que ya esta stuneado por el golpe, y lo saca del descenso que hacia a la par del jugador.
-- **Pausa** (`enemy_bounce_pause`), la misma idea que la del [[Wall Slide y Wall Jump|wall jump]]: el rebote se resuelve **al apretar** y espera. Durante la pausa el jugador queda quieto en el aire (sin gravedad ni input) y el enemigo queda **pegado a el**: stuneado y sujetado con `EnemyBase.hold_in_place` (sin gravedad, knockback, Mover del plunge ni IA); al vencer salen **juntos** el impulso del jugador y el `push` del enemigo. El golpe visual y el stun salen al apretar; el `enemy_bounce_lock_time` cuenta desde el despegue. Machacar salto durante la pausa no hace nada; tocar piso, dash, agarre, stun o un wall jump la descartan y sueltan al enemigo. El push va al enemigo rebotado aunque otro enemigo pise el contacto durante la espera. En cero sale instantaneo, como antes.
+- La reaccion del enemigo es un `push` en arco (**sin daño**) via `enemy_bounce_push` (`player_tuning.tres`), en direccion opuesta a la salida del jugador (la que eligio el stick) y **solo si hubo salida horizontal** (con el stick neutro no hay push). El `push` esta sujeto al gate de poise y cancela el Mover activo del enemigo — ambas reglas viven en [[Stun]] (*El poise es el gate de TODO desplazamiento* y *Autoridad vertical*). En la practica desplaza al enemigo del plunge de la [[Espada]], que ya esta stuneado por el golpe, y lo saca del descenso que hacia a la par del jugador.
+- **Pausa** (`enemy_bounce_pause`), la misma idea que la del [[Wall Slide y Wall Jump|wall jump]]: el rebote se decide **al apretar** y espera; es la ventana para elegir la direccion con el stick. Durante la pausa el jugador queda quieto en el aire (sin gravedad ni input) y el enemigo queda **pegado a el**: stuneado y sujetado con `EnemyBase.hold_in_place` (sin gravedad, knockback, Mover del plunge ni IA); al vencer salen **juntos** el impulso del jugador y el `push` del enemigo. El golpe visual y el stun salen al apretar; el `enemy_bounce_lock_time` cuenta desde el despegue. Machacar salto durante la pausa no hace nada; tocar piso, dash, agarre, stun o un wall jump la descartan y sueltan al enemigo. El push va al enemigo rebotado aunque otro enemigo pise el contacto durante la espera. En cero sale instantaneo, como antes.
 - Un rebote exitoso **cancela el plunge** del jugador (el finisher X X espera X de la [[Espada]]): es su unica salida antes del piso. Durante el plunge el doble salto no sale ni se gasta.
 
 ## Tuning
@@ -44,13 +47,12 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 | Tuning | Funcion |
 |---|---|
 | `enemy_bounce_up_speed` | Impulso vertical fijo. Encadenar no sube mas alto. |
-| `enemy_bounce_away_speed` | Impulso horizontal perpendicular al enemigo. |
-| `enemy_bounce_along_speed` | Componente lateral si habia input. |
+| `enemy_bounce_away_speed` | Impulso horizontal de salida, hacia donde apunte el stick al vencer la pausa. Con el stick neutro no se usa (sale recto arriba). |
 | `enemy_bounce_momentum_keep` | Fraccion de velocidad de llegada redirigida a la salida. Default 0.0. |
 | `enemy_bounce_grace` | Ventana tras el contacto. |
 | `enemy_bounce_cooldown` | Bloqueo contra el mismo enemigo. |
-| `enemy_bounce_pause` | Pausa entre el boton y el rebote: jugador quieto, enemigo pegado a el; al vencer salen los dos impulsos juntos. `0.15` en tuning. |
-| `enemy_bounce_lock_time` | Tiempo en que el rebote lateral bloquea input de movimiento. El stomp no lo usa. |
+| `enemy_bounce_pause` | Pausa entre el boton y el rebote: jugador quieto, enemigo pegado a el; es la ventana para elegir la direccion con el stick, y al vencer salen los dos impulsos juntos. `0.15` en tuning. En `0` la direccion es la del stick al apretar (que apunta al enemigo: lo pasa de largo). |
+| `enemy_bounce_lock_time` | Tiempo en que el impulso horizontal bloquea input de movimiento, desde el despegue. Con el stick neutro no se usa. |
 | `enemy_bounce_push` | `PushSettings` de la reaccion del enemigo (knockback sin daño). Configurado en tuning. |
 
 ## Bordes conocidos
@@ -61,7 +63,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 
 ## Estado
 
-E3. El rebote sale, cancela el plunge y empuja al enemigo stuneado. La pausa (jugador quieto y enemigo pegado a el hasta que salen los dos impulsos) fue aprobada jugando con `enemy_bounce_pause = 0.15`. Sigue en tuning de feel (gracia, cooldown, direccion y arco del `push`).
+E2. El rebote sale, cancela el plunge y empuja al enemigo stuneado. La pausa (jugador quieto y enemigo pegado a el hasta que salen los dos impulsos) fue aprobada jugando con `enemy_bounce_pause = 0.15`. Baja de E3 a E2 por el cambio a **direccion por stick** (2026-11-09): Tutupa probo jugando la salida direccional y quedo bien; falta que pruebe el stick neutro = recto arriba para volver a E3. Sigue en tuning de feel (gracia, cooldown, arco del `push`).
 
 ## Relacionado
 

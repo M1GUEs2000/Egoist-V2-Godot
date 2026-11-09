@@ -414,22 +414,23 @@ class_name PlayerTuning extends Resource
 @export_group("Enemy bounce")
 ## Impulso vertical del rebote sobre enemigos (m/s). Encadenar enemigos no aumenta esta altura.
 @export var enemy_bounce_up_speed := 7.2
-## Impulso horizontal perpendicular al enemigo (m/s).
+## Impulso horizontal del rebote (m/s). Sale hacia donde apunte el stick al vencer la pausa, en
+## cualquier direccion; con el stick neutro no hay horizontal: sale recto hacia arriba.
 @export var enemy_bounce_away_speed := 4.8
-## Componente lateral del rebote cuando el input traia direccion (m/s).
-@export var enemy_bounce_along_speed := 2.0
 ## Fraccion de la velocidad horizontal de llegada que se redirige hacia la salida del rebote.
 @export_range(0.0, 1.0) var enemy_bounce_momentum_keep := 0.0
 ## Ventana tras el ultimo contacto en que el salto todavia rebota (segundos).
 @export var enemy_bounce_grace := 0.1
 ## Bloqueo para rebotar del mismo enemigo otra vez; otros enemigos siempre se permiten.
 @export var enemy_bounce_cooldown := 0.25
-## Tiempo en que el rebote lateral manda: bloquea el input de movimiento un instante. El stomp no lo usa.
+## Tiempo en que el impulso horizontal del rebote manda: bloquea el input de movimiento un instante
+## desde el despegue. El rebote con el stick neutro sale solo vertical y no lo usa.
 @export var enemy_bounce_lock_time := 0.2
 ## PAUSA del rebote, la misma idea que `wall_slide_wall_jump_pause`: al apretar, el jugador queda
 ## quieto en el aire y el enemigo stuneado, y recién al vencer sale el impulso del jugador junto con
-## el push del enemigo. El rebote se resuelve al apretar; el lock cuenta desde el despegue.
-## En cero sale instantáneo, como antes de que la pausa existiera.
+## el push del enemigo. Es la ventana para ELEGIR LA DIRECCION: sale hacia donde apunte el stick al
+## vencer (neutro = recto hacia arriba). El lock cuenta desde el despegue.
+## En cero sale instantáneo, con el stick del momento de apretar (que apunta al enemigo).
 @export_range(0.0, 2.0, 0.01) var enemy_bounce_pause := 0.0
 ## Stun que aplica el rebote (poise, nunca daño). Es lo que le da derecho al push a desplazar al
 ## enemigo: `EnemyBase.push()` solo mueve si la reserva quedo quebrada, asi que sin esto el empujon
