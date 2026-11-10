@@ -72,15 +72,15 @@ al enemigo; ya no te lleva hacia el ni lo trae hacia vos. La secuencia `arm_tap_
 no trae `movement` (se borraron el tiron con el Pusher, el GRABBED del enemigo y los knobs
 `pull_stop_distance`, `grab_enemy_fall_scale`, `grab_max_duration`).
 
-**Floater al impactar en el aire**: si el golpe conecta con el jugador en el aire, flotan los dos
-un instante (`PlayerArm._apply_hit_float`):
+**Floater al impactar en el aire**: se aplica igual que en la [[Espada]] (`PlayerArm._apply_hit_float`):
+cada cuerpo flota si ESE cuerpo esta en el aire, sin depender del otro.
 
 | Knob (`ArmTuning`) | Valor | A quien |
 |---|---|---|
-| `air_hit_player_floater` | 0.15 s, 0.3 de gravedad | Jugador (`Player.request_float`: en piso o en dash no hace nada) |
-| `air_hit_enemy_floater` | 0.15 s, 0.1 de gravedad | Enemigo golpeado, si esta en el aire y el golpe lo dejo aceptando control vertical (`EnemyBase.request_float`) |
+| `air_hit_player_floater` | 0.15 s, 0.3 de gravedad | Jugador, si esta en el aire y el hurtbox dispara el air-hit-stall (`Player.request_float`: en piso o en dash no hace nada) |
+| `air_hit_enemy_floater` | 0.15 s, 0.1 de gravedad | Enemigo golpeado, si esta en el aire y quebrado (`EnemyBase.request_float`), estes vos en el piso o en el aire |
 
-En piso no hay floater para ninguno. Ver [[Mover y Floater]].
+Un cuerpo en el piso no flota. Ver [[Mover y Floater]].
 
 **Carga mas corta contra enemigos**: la carga en el muñon del golpe al enemigo dura la mitad
 (`enemy_reach_charge_scale` 0.5 en `ArmTuning`), asi que conecta antes. Filos, interactuables y

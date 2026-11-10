@@ -971,8 +971,7 @@ func _resolve_target() -> EnemyBase:
 	return _player.lock_on.nearest_in_cone(_player.forward())
 
 func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
-	if not died:
-		_apply_hit_float(hurtbox)
+	_apply_hit_float(hurtbox)  # como la Espada: tambien en el golpe que mata (el hold del remate)
 	if _player.meter != null:
 		_player.meter.gain_bars(tuning.meter_gain_on_hit)
 	# El Brazo es UN gesto para la variedad: no se desglosa por golpe como los kinds de un arma.
@@ -980,18 +979,20 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
 
-## El Brazo ya no te lleva al enemigo ni lo trae: el puño llega y solo le pega. Si el impacto te
-## agarra en el aire, flotan los dos un instante: el jugador con `air_hit_player_floater`
-## (Player.request_float ya ignora el piso y el dash) y el enemigo con `air_hit_enemy_floater` si
-## esta en el aire y el golpe lo dejo aceptando control vertical (EnemyBase.request_float).
+## El Brazo ya no te lleva al enemigo ni lo trae: el puño llega y solo le pega. Los floaters del
+## impacto se aplican como en la Espada (WeaponBase.register_weapon_hit y Sword._on_aerial_normal_hit):
+## - Jugador: `air_hit_player_floater` si el hurtbox dispara el air-hit-stall. Player.request_float ya
+##   ignora el piso y el dash.
+## - Enemigo: `air_hit_enemy_floater` SIN mirar donde esta el jugador: pegarle cayendo desde el piso es
+##   el juggle comun. EnemyBase.request_float ya exige que el enemigo este en el aire y quebrado.
 func _apply_hit_float(hurtbox: Hurtbox) -> void:
-	if _player.is_on_floor():
+	if hurtbox == null:
 		return
 	var pf := tuning.air_hit_player_floater
-	if pf != null and pf.duration > 0.0:
+	if pf != null and pf.duration > 0.0 and hurtbox.triggers_air_hit_stall:
 		_player.request_float(pf.duration, pf.fall_scale)
 	var ef := tuning.air_hit_enemy_floater
-	if ef == null or ef.duration <= 0.0 or hurtbox == null:
+	if ef == null or ef.duration <= 0.0:
 		return
 	var target: Node = hurtbox.owner_node
 	if target is EnemyBase:
