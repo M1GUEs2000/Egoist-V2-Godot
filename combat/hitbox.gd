@@ -17,6 +17,11 @@ signal parried(hurtbox: Hurtbox)
 ## El launcher lo apaga: en v1 el cono nunca preguntaba parry (ver ConeLauncherHitbox).
 @export var can_be_parried := true
 
+## Menu F2 (ui/hitbox_debug_menu.gd): muestra los gizmos de los golpes del Player / de los
+## enemigos. Se leen en cada begin_swing, encima de `set_debug_enabled` de cada hitbox.
+static var debug_show_player_attacks := true
+static var debug_show_enemy_attacks := true
+
 ## Quien ataca: su propia hurtbox se ignora (se setea al crear el arma/ataque).
 var source: Node
 
@@ -77,7 +82,7 @@ func begin_swing() -> void:
 	monitoring = true
 	if OS.is_debug_build() and _find_collision_shape() != _debug_gizmo_shape:
 		_build_debug_gizmo()
-	if _debug_gizmo != null and _debug_enabled:
+	if _debug_gizmo != null and _debug_enabled and _debug_side_shown():
 		_debug_gizmo.visible = true
 	_check_already_overlapping()
 
@@ -167,6 +172,24 @@ func _on_blade_clash(blade: Hitbox) -> void:
 		_already_hit.append(hurtbox)
 		parried.emit(hurtbox)
 
+## El menu F2 deja ver los golpes de este lado (enemigo o Player)?
+func _debug_side_shown() -> bool:
+	return debug_show_enemy_attacks if source is EnemyBase else debug_show_player_attacks
+
+## Wireframe liviano (aristas o tres circulos) de `shape` en su espacio local; null si el tipo de
+## shape no se dibuja. Lo usa tambien el menu F2 para las hurtboxes.
+static func wireframe_mesh(shape: Shape3D) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	_append_shape_wireframe(shape, verts)
+	if verts.is_empty():
+		return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+	return mesh
+
 ## Arma un wireframe rojo del shape de la CollisionShape3D activa (misma transform local:
 ## sigue al hitbox si este se mueve/orbita) y lo deja oculto hasta el primer begin_swing().
 func _build_debug_gizmo() -> void:
@@ -177,15 +200,9 @@ func _build_debug_gizmo() -> void:
 	_debug_gizmo_shape = col
 	if col == null or col.shape == null:
 		return
-	var verts := PackedVector3Array()
-	_append_shape_wireframe(col.shape, verts)
-	if verts.is_empty():
+	var mesh := wireframe_mesh(col.shape)
+	if mesh == null:
 		return
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(1.0, 0.0, 0.0)
@@ -203,7 +220,7 @@ func _find_collision_shape() -> CollisionShape3D:
 			return child
 	return null
 
-func _append_shape_wireframe(shape: Shape3D, verts: PackedVector3Array) -> void:
+static func _append_shape_wireframe(shape: Shape3D, verts: PackedVector3Array) -> void:
 	if shape is BoxShape3D:
 		_append_box_wireframe((shape as BoxShape3D).size * 0.5, verts)
 	elif shape is SphereShape3D:
@@ -212,7 +229,7 @@ func _append_shape_wireframe(shape: Shape3D, verts: PackedVector3Array) -> void:
 		_append_capsule_wireframe(shape as CapsuleShape3D, verts)
 	# Otros Shape3D (no usados hoy por ninguna arma) quedan sin gizmo en vez de romper.
 
-func _append_box_wireframe(half: Vector3, verts: PackedVector3Array) -> void:
+static func _append_box_wireframe(half: Vector3, verts: PackedVector3Array) -> void:
 	var c := [
 		Vector3(-half.x, -half.y, -half.z), Vector3(half.x, -half.y, -half.z),
 		Vector3(half.x, -half.y, half.z), Vector3(-half.x, -half.y, half.z),
@@ -229,14 +246,14 @@ func _append_box_wireframe(half: Vector3, verts: PackedVector3Array) -> void:
 		verts.append(c[e[1]])
 
 ## axis 0 = circulo en YZ, 1 = XZ, 2 = XY.
-func _append_circle(radius: float, axis: int, verts: PackedVector3Array, segments := 24) -> void:
+static func _append_circle(radius: float, axis: int, verts: PackedVector3Array, segments := 24) -> void:
 	for i in segments:
 		var a0 := TAU * i / segments
 		var a1 := TAU * (i + 1) / segments
 		verts.append(_circle_point(radius, axis, a0))
 		verts.append(_circle_point(radius, axis, a1))
 
-func _circle_point(radius: float, axis: int, angle: float) -> Vector3:
+static func _circle_point(radius: float, axis: int, angle: float) -> Vector3:
 	var x := cos(angle) * radius
 	var y := sin(angle) * radius
 	match axis:
@@ -244,12 +261,12 @@ func _circle_point(radius: float, axis: int, angle: float) -> Vector3:
 		1: return Vector3(x, 0.0, y)
 		_: return Vector3(x, y, 0.0)
 
-func _append_sphere_wireframe(radius: float, verts: PackedVector3Array) -> void:
+static func _append_sphere_wireframe(radius: float, verts: PackedVector3Array) -> void:
 	_append_circle(radius, 0, verts)
 	_append_circle(radius, 1, verts)
 	_append_circle(radius, 2, verts)
 
-func _append_capsule_wireframe(shape: CapsuleShape3D, verts: PackedVector3Array) -> void:
+static func _append_capsule_wireframe(shape: CapsuleShape3D, verts: PackedVector3Array) -> void:
 	var half_seg := shape.height * 0.5 - shape.radius
 	_append_circle(shape.radius, 0, verts)
 	for v in verts.size():
