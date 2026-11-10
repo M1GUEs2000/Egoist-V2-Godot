@@ -1,7 +1,7 @@
 class_name PlayerEnemyBounce extends Node
 ## Rebote manual sobre enemigos. El jugador no rebota por contacto: rebota al PEDIR salto dentro de
-## una ventana breve tras entrar en la EnemyBounceHitbox del enemigo. La superficie se lee como
-## impulso instantaneo.
+## una ventana breve tras entrar en la EnemyBounceHitbox del enemigo, estando en el aire. El stick no
+## hace falta para activarlo. La superficie se lee como impulso instantaneo.
 ##
 ## Este modulo recuerda el ultimo contacto valido y, al pedir salto, decide si hay rebote; la DIRECCION
 ## de salida la elige el stick durante la pausa (`enemy_bounce_pause`), en cualquier sentido. Player.
@@ -35,7 +35,8 @@ func remember_contact(enemy: Node, normal: Vector3) -> void:
 		return
 	_remember_contact_if_enemy(enemy, normal, _approach_speed())
 
-func try_bounce(input_dir: Vector3) -> bool:
+## `_input_dir` ya no decide nada: el rebote no exige stick. Queda en la firma por los llamadores.
+func try_bounce(_input_dir: Vector3) -> bool:
 	# Ya hay un rebote esperando en la pausa: el boton se consume y no pasa nada mas (ni doble salto,
 	# ni estirar la espera). Mismo criterio que machacar salto en la pausa del wall jump.
 	if is_holding():
@@ -49,31 +50,17 @@ func try_bounce(input_dir: Vector3) -> bool:
 		if not _find_assisted_contact():
 			return false
 		assisted = true
-	var flat := Vector3(_normal.x, 0.0, _normal.z)
-
-	# Stomp: no exige input para activarse; la salida la decide el stick igual que en el lateral.
-	if flat.length_squared() < 0.0001:
-		if assisted and not _snap_to_enemy():
-			return false
-		_mark_bounced()
-		_start(_body.global_position, Vector3.UP)
-		return true
-
-	# El rebote lateral exige input dirigido hacia el enemigo: neutro o alejandose no activa,
-	# asi que el salto sigue de largo hacia el doble salto en vez de forzar un rebote accidental.
-	var flat_input := Vector3(input_dir.x, 0.0, input_dir.z)
-	if flat_input.length_squared() < 0.0001:
-		return false
-	var dir_to_enemy := -flat.normalized()
-	var dot := dir_to_enemy.dot(flat_input.normalized())
-	if dot < 0.0:
-		return false
+	# Ni el stomp ni el lateral piden stick para activarse: basta saltar en el aire dentro de la
+	# esfera. El stick solo decide hacia donde sale, al vencer la pausa (ver `_exit_direction`).
 	if assisted and not _snap_to_enemy():
 		return false
-
 	_mark_bounced()
-	flat = flat.normalized()
-	_start(_body.global_position - flat * 0.35, flat)
+	var flat := Vector3(_normal.x, 0.0, _normal.z)
+	if flat.length_squared() < 0.0001:
+		_start(_body.global_position, Vector3.UP)
+	else:
+		flat = flat.normalized()
+		_start(_body.global_position - flat * 0.35, flat)
 	return true
 
 func is_holding() -> bool:
