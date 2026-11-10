@@ -138,6 +138,14 @@ func _start(vfx_pos: Vector3, vfx_normal: Vector3) -> void:
 func _fire() -> void:
 	var t := _body.tuning
 	var out_dir := _exit_direction()
+	# Stick neutro: sale recto arriba con la parabola del doble salto a potencia maxima, no con
+	# `enemy_bounce_up_speed` (sobre la gravedad normal quedaba muy corto). Sin horizontal: ni lock
+	# ni push, solo queda el stun del apretar.
+	if out_dir.length_squared() < 0.0001:
+		_body.set_momentum(Vector3.ZERO)
+		_body.jump_straight_up_like_double_jump()
+		_release_enemy()
+		return
 	var speed := t.enemy_bounce_away_speed + _pending_contact_speed * t.enemy_bounce_momentum_keep
 	_body.set_momentum(out_dir * speed)
 	_body.vertical_velocity = t.enemy_bounce_up_speed

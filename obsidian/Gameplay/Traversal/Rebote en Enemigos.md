@@ -31,7 +31,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 - Solo en el aire.
 - **Sin gate de stick** (2026-11-10): saltar en el aire dentro de la esfera rebota siempre, con el stick neutro o apuntando a cualquier lado. Antes el lateral pedia el stick hacia el enemigo y con el stick neutro el salto seguia al doble salto; ahora dentro de la esfera el salto es siempre rebote. El stick solo decide hacia donde sale.
 - **Direccion por stick**: la salida se decide al **vencer la pausa**, con el stick de ese instante (relativo a camara, aplanado). Cualquier direccion vale: hacia el enemigo lo pasa de largo (en el aire no hay choque fisico con enemigos), de costado lo esquiva, hacia atras rebota como antes. La rapidez horizontal es siempre la misma (`enemy_bounce_away_speed` + la llegada que conserva `momentum_keep`, recortada al techo de momentum) y la vertical tambien (`enemy_bounce_up_speed`).
-- **Stick neutro al vencer la pausa = recto hacia arriba**: solo vertical, sin horizontal, sin lock de input y sin push al enemigo (solo queda el stun del apretar). Para rebotar hacia atras hay que tirar el stick hacia atras.
+- **Stick neutro al vencer la pausa = recto hacia arriba con la potencia del doble salto** (2026-11-10): sale con la parabola del doble salto a altura maxima (`jump_max_apex_height`, `jump_duration`, via `Player.jump_straight_up_like_double_jump`), no con `enemy_bounce_up_speed`, que sobre la gravedad normal quedaba muy corto. No gasta el doble salto. Sin horizontal, sin lock de input y sin push al enemigo (solo queda el stun del apretar). Con `enemy_bounce_pause = 0` el `_cancel_jump_impulse` de `_on_jump` corre despues y le corta la parabola: hoy no pasa porque la pausa es 0.15. Para rebotar hacia atras hay que tirar el stick hacia atras.
 - La llegada (`approach_velocity`) se congela al apretar: durante la pausa la esfera sigue reportando contacto con el jugador ya quieto y la pisaria con cero.
 - El rebote no consume doble salto y tampoco lo restaura.
 - `enemy_bounce_grace` permite saltar un instante despues del contacto.
@@ -48,7 +48,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 
 | Tuning | Funcion |
 |---|---|
-| `enemy_bounce_up_speed` | Impulso vertical fijo. Encadenar no sube mas alto. |
+| `enemy_bounce_up_speed` | Impulso vertical fijo de la salida con stick (con el stick neutro manda la parabola del doble salto). Encadenar no sube mas alto. |
 | `enemy_bounce_away_speed` | Impulso horizontal de salida, hacia donde apunte el stick al vencer la pausa. Con el stick neutro no se usa (sale recto arriba). |
 | `enemy_bounce_momentum_keep` | Fraccion de velocidad de llegada redirigida a la salida. Default 0.0. |
 | `enemy_bounce_grace` | Ventana tras el contacto. |

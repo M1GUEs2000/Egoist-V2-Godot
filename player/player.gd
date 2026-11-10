@@ -874,6 +874,14 @@ func jump_from_support(hold_ratio := 1.0, forced_direction := Vector3.ZERO, powe
 	_start_jump_impulse(direction, hold_ratio, true, power_scale)
 	air_state = AirState.AIRBORNE
 
+## Subida de un doble salto a potencia maxima, recto hacia arriba, sin gastar el doble salto ni
+## heredar la velocidad de una plataforma. La usa el rebote en enemigos con el stick neutro
+## (PlayerEnemyBounce._fire): sale con la misma potencia que el doble salto.
+func jump_straight_up_like_double_jump() -> void:
+	_cancel_jump_charge()
+	_start_jump_impulse(Vector3.ZERO, 1.0, false)
+	air_state = AirState.AIRBORNE
+
 ## Salto base y doble salto comparten una parabola dirigida definida por altura, distancia y
 ## duracion. La fuerza vertical y la gravedad se calculan: no son knobs de tuning.
 func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: bool, power_scale := 1.0) -> void:
