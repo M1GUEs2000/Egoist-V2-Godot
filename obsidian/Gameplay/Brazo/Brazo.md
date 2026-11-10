@@ -148,7 +148,7 @@ desde el apreton.
   seco, sin curva) y recien despues sale el disparo. Cada cuerda tiene la suya en `PlayerTuning`,
   grupo **Hitstop**: columpio de wall slide `hitstop_arm_swing_frames` (2), agarre holdeando —filo
   e interactuables— `hitstop_arm_hold_frames` (6), tap de empujon `hitstop_arm_tap_frames` (4) y
-  golpe al enemigo `hitstop_arm_enemy_frames` (4). *(2026-10-16, pendiente de feel)*
+  golpe al enemigo `hitstop_arm_enemy_frames` (0 desde 2026-11-10: el golpe al enemigo no pausa). *(2026-10-16, pendiente de feel)*
 
 | Knob (`ArmTuning`, grupo **Carga de la cuerda**) | Default | Que es |
 |---|---|---|

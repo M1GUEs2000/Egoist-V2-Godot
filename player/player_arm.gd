@@ -8,11 +8,9 @@ class_name PlayerArm extends Node
 ##   golpe viaja: sale la cuerda con el antebrazo y conecta cuando el puño llega (ver
 ##   PlayerArmGrab.start_enemy_reach). Al conectar solo le pega: no hay tiron. En el aire, el
 ##   impacto deja flotando un instante a los dos cuerpos (ver _apply_hit_float). Daño
-##   y poise bajos; genera meter propio y bajo al conectar. Gasta una carga de una reserva de
-##   `max_taps`: cada golpe dispara el paso de `tuning.tap_sequence` en esa posicion (pum, pum, pum).
-##   La reserva se regenera ENTERA de una sola vez, `cooldown_duration` segundos despues de gastar
-##   la ultima carga (ver _refresh_regen). No pega mas rapido que `tuning.tap_cadence`: mashear no
-##   acelera, encola los taps de mas en vez de perderlos (hasta agotar max_taps).
+##   y poise bajos; genera meter propio y bajo al conectar. Sin limite de golpes ni recarga: cada
+##   golpe dispara el siguiente paso de `tuning.tap_sequence` en ronda (pum, pum, pum). No pega mas
+##   rapido que `tuning.tap_cadence`: mashear no acelera, encola UN tap de mas.
 ## - Interaccion: si no hay enemigo, marca el objeto interactuable (fucsia, `ArmInteractable`) mas
 ##   centrado dentro de la MISMA caja que los filos. El tap le tira la cuerda y el objeto se
 ##   activa cuando la punta llega; no gasta cargas. El cooldown lo pone el objeto, no el brazo.
@@ -25,16 +23,11 @@ class_name PlayerArm extends Node
 
 const LEDGE_MARKER_SHADER := preload("res://visual/ledge_lock_marker.gdshader")
 
-## Cambio en la reserva de golpes de combate disponibles. Lo escucha el HUD para dibujar un icono
-## por golpe. Se emite al gastar uno y al regenerarse uno, nunca al encolar (ver taps_available).
-signal taps_changed(available: int, max_taps: int)
 ## Salio el jalon del tap de empujon (la cuerda llego al punto). Lo escucha la animacion.
 signal tap_push_fired
 
-var _taps_used := 0
-## Instante en que vuelve la reserva entera. Solo se arma cuando `_taps_used` llega a `max_taps`
-## (la ultima carga gastada); usar 1 o 2 y parar no dispara ningun reloj (ver _refresh_regen).
-var _regen_at := -999.0
+## Golpes al enemigo lanzados: elige el paso de `tap_sequence` en ronda. No hay limite ni recarga.
+var _taps_fired := 0
 var _player: Player
 var _swing_id := 0
 
@@ -88,7 +81,7 @@ const TAP_PUSH_CROSS_SIZE := 0.35
 const RAY_MISS_DIM := 0.25
 
 ## El paso que ya se pago y espera a que la cuerda llegue al enemigo (ver _tap_enemy y
-## connect_enemy). La carga se gasta al lanzar: el golpe ya salio, aunque todavia vuele.
+## connect_enemy). Se elige al lanzar: el golpe ya salio, aunque todavia vuele.
 var _queued_step: AttackStep
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
@@ -109,7 +102,6 @@ func _ready() -> void:
 ## no depende de armas afuera ni de estar atacando, a diferencia del reticle de combate (ver
 ## LockOn._process). Prioriza enemigo, interactuable y finalmente cornisa.
 func _process(_delta: float) -> void:
-	_refresh_regen()
 	if _player == null:
 		return
 	# Soltar L1 cancela la cuerda en vuelo y libera la trepada o el giro.
@@ -173,32 +165,6 @@ func _process(_delta: float) -> void:
 	if ledge != null:
 		_ledge_marker.visible = true
 		_ledge_marker.global_position = ledge.marker_position(tuning)
-
-## Golpes de combate que quedan en la reserva. Cuenta SOLO los ya gastados
-## (`_taps_used`, que sube cuando el puño sale de verdad), NO los encolados: el HUD tiene que
-## apagarse al ritmo de los golpes que se ven, no al del boton. Con una cadencia larga los
-## encolados salen bastante despues del apreton y descontarlos aca desfasaba la UI del gameplay.
-func taps_available() -> int:
-	return maxi(0, tuning.max_taps - _taps_used)
-
-func max_taps() -> int:
-	return tuning.max_taps
-
-## Regeneracion de golpes: ES un bloqueo por agotamiento a proposito. Gastar 1 o 2 cargas y parar
-## no arranca ningun reloj (te quedas con la reserva parcial hasta la proxima vez que la vacies
-## del todo); solo gastar la ULTIMA carga arma `_regen_at` (ver _tap_enemy). Al cumplirse vuelve
-## la reserva ENTERA de una, no de a una.
-## Vive en _process y NO dentro de _tap_enemy: el guard de _try_tap corta antes de llegar a pegar
-## cuando no hay margen, asi que si la recuperacion dependiera de un tap el brazo quedaria muerto
-## para siempre al agotarse.
-func _refresh_regen() -> void:
-	if _taps_used < tuning.max_taps or World.real_now() < _regen_at:
-		return
-	_taps_used = 0
-	_notify_taps()
-
-func _notify_taps() -> void:
-	taps_changed.emit(taps_available(), tuning.max_taps)
 
 ## Ejecuta el unico segundo tap bufferizado cuando toca la cadencia. Si no alcanza a salir dentro
 ## de `tap_buffer_duration`, se descarta; el stun tambien lo descarta.
@@ -617,9 +583,6 @@ func _try_tap() -> void:
 		return  # el mismo L1 no vuelve a enganchar el tramo mientras ya lo estas recorriendo
 	var target := _resolve_target()
 	if target != null:
-		var reserved := 1 if _pending_tap else 0
-		if _taps_used + reserved >= tuning.max_taps:
-			return  # reserva agotada (o comprometida por la cola): el apreton se pierde
 		if not _pending_tap and World.real_now() >= _next_tap_ready_at \
 				and not _player.arm_grab.is_reaching_enemy():
 			_fire_tap(target)
@@ -641,7 +604,7 @@ func _try_tap() -> void:
 		ledge = _nearest_ledge()
 	if ledge != null:
 		_grab_ledge(ledge)
-	# sin enemigo, objeto ni cornisa marcados: apreton gratis, no gasta carga
+	# sin enemigo, objeto ni cornisa marcados
 	# Al filo o a nada: si se suelta rapido es el tap de empujon (ver _tap_push).
 	_tap_push_eligible = tuning.tap_push_enabled
 
@@ -650,21 +613,11 @@ func _fire_tap(target: EnemyBase) -> void:
 	_tap_enemy(target)
 
 func _tap_enemy(target: EnemyBase) -> void:
-	if _taps_used >= tuning.max_taps:
-		return  # sin margen: la recuperacion la hace _refresh_regen, no este camino
 	var sequence := tuning.tap_sequence
 	if sequence == null or sequence.steps.is_empty():
-		return  # sin secuencia no hay golpe: no se gasta carga por algo que no sale
-	var step: AttackStep = sequence.steps[_taps_used % sequence.steps.size()]
-
-	# Se gasta el tap ACA (antes del await): si no, taps mas rapidos que el paso se
-	# colarian todos antes de que el primero llegue a incrementar el contador.
-	_taps_used += 1
-	if _taps_used >= tuning.max_taps:
-		# Se acaba de gastar la ULTIMA carga: recien ahi arranca el reloj de regeneracion (ver
-		# _refresh_regen). Gastar la 1ra o la 2da no lo arma.
-		_regen_at = World.real_now() + tuning.cooldown_duration
-	_notify_taps()
+		return  # sin secuencia no hay golpe
+	var step: AttackStep = sequence.steps[_taps_fired % sequence.steps.size()]
+	_taps_fired += 1
 
 	# El golpe no aparece encima del enemigo: sale la cuerda y el paso corre cuando el puño llega.
 	_queued_step = step

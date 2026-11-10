@@ -25,8 +25,6 @@ fall_scale = 0.1
 [resource]
 script = ExtResource("1_tuning")
 stun = ExtResource("2_stun")
-max_taps = 3
-cooldown_duration = 1.5
 tap_cadence = 0.2
 tap_buffer_duration = 0.2
 tap_sequence = ExtResource("7_sequence")

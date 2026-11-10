@@ -6,21 +6,14 @@ class_name ArmTuning extends Resource
 @export var damage := 2.0
 ## Poise que come el golpe. Bajo a propósito: casi nunca quiebra por sí solo.
 @export var stun: StunSettings
-## Golpes de brazo acumulables (cargas). Es el techo de la reserva Y el largo de `tap_sequence`:
-## cada golpe consume una carga y dispara el paso de esa posicion (0, 1, 2...).
-@export var max_taps := 5
-## Segundos que tarda en volver la reserva ENTERA. Es un bloqueo por agotamiento a proposito: el
-## reloj no arranca hasta gastar la ultima carga (los 3 golpes), y al cumplirse vuelve toda la
-## reserva de una, no de a uno (ver PlayerArm._refresh_regen).
-@export var cooldown_duration := 3.0
 ## Segundos minimos entre dos golpes consecutivos (cadencia).
 @export var tap_cadence := 0.15
 ## Un segundo tap durante la cadencia puede esperar como maximo este tiempo. Solo hay un tap
-## bufferizado: mas inputs no forman una rafaga ni consumen cargas por adelantado.
+## bufferizado: mas inputs no forman una rafaga.
 @export var tap_buffer_duration := 0.5
 ## Secuencia mecanica del tap remoto: un AttackStep por golpe, sin repeat (cada press dispara UN
 ## paso, no una vuelta). Sin clip: el Brazo no tiene animacion todavia, solo abre/cierra el hitbox
-## durante `AttackSequence.step_time`. steps.size() deberia calzar con `max_taps`.
+## durante `AttackSequence.step_time`. Los pasos se recorren en ronda (pum, pum, pum, y vuelve).
 @export var tap_sequence: AttackSequence
 ## Radio de la esfera de golpe que se posiciona sobre el target.
 @export var hitbox_radius := 0.35

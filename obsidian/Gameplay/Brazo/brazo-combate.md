@@ -35,15 +35,17 @@ vista de [[Lock On]]). Daño y poise bajos
 
 **Secuencia del tap normal** (`arm_tap_sequence.tres`, `tuning.tap_sequence`): un `AttackSequence`
 de **3 `AttackStep` sin repeat, sin clip** (el Brazo todavia no tiene animacion; cuando el puño
-llega abre/cierra `ArmHitbox` sobre el enemigo durante `AttackSequence.step_time`). Cada golpe consume UN slot y dispara UN paso —
-`pum, pum, pum` en tres presses, nunca una rafaga de los tres pasos en un solo press. La carga
-solo se gasta si el golpe realmente sale (un tap descartado por cadencia no cuesta nada).
+llega abre/cierra `ArmHitbox` sobre el enemigo durante `AttackSequence.step_time`). Cada press
+dispara UN paso, en ronda: `pum, pum, pum` y vuelve al primero, nunca una rafaga de los tres pasos
+en un solo press.
 
-**Reserva de cargas** (`max_taps = 3`, `tap_cadence`): a diferencia de otros contadores del juego,
-la regeneracion es **todo o nada**. El reloj (`cooldown_duration`) NO arranca al gastar la primera
-carga: arranca recien al gastar la ULTIMA (la 3ra), y al cumplirse vuelve la reserva ENTERA de una
-sola vez, no de a una. Gastar 1 o 2 cargas y parar deja la reserva parcial indefinidamente, sin
-recuperar nada, hasta que se vacia del todo.
+**Sin limite de golpes** *(2026-11-10, pendiente de aprobar jugando)*: ya no hay reserva de 3
+cargas ni recarga (se borraron `max_taps`, `cooldown_duration` y los iconos "Brazo:" del HUD). Lo
+unico que frena es la cadencia (`tap_cadence`), con UN tap de mas en cola
+(`tap_buffer_duration`).
+
+**Sin stopframe**: el golpe al enemigo no pausa el juego al terminar la carga
+(`hitstop_arm_enemy_frames` = 0 en `player_tuning.tres`). Las otras cuerdas conservan la suya.
 
 **El golpe viaja por la cuerda** *(2026-10-07, pendiente de aprobar jugando)*: el tap ya no
 aparece encima del enemigo. Sale la cuerda fucsia con el antebrazo en la punta — la MISMA cuerda en
