@@ -844,6 +844,7 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		air_state = AirState.AIRBORNE
 	elif enemy_bounce.try_bounce(locomotion.camera_relative(locomotion.read_move_input())):
 		_cancel_jump_impulse()
+		_cancel_attack_for_bounce()
 		mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
 		floater.cancel_float()  # el rebote impone su propia vertical: el hang la re-pisaria a 0
 		air_state = AirState.AIRBORNE
@@ -1427,6 +1428,17 @@ func attack_step(duration: float) -> void:
 func hold_airborne_for_attack() -> void:
 	if not is_on_floor():
 		air_state = AirState.AIRBORNE
+
+## Un rebote en enemigo corta cualquier golpe en curso, como el dodge temprano: rutinas de las armas
+## (hoja, combo, cargados, stab), el lunge, un dodge encolado, el pusher y la pose del golpe.
+func _cancel_attack_for_bounce() -> void:
+	_dodge_queued = false
+	combat.cancel_attack_routines()
+	locomotion.cancel_lunge()
+	pusher.release()
+	var ac := get_node_or_null("AnimationController") as PlayerAnimationController
+	if ac != null:
+		ac.cancel_attack_pose()
 
 ## Hooks del Mover con `maintain_animation` (ver combat/mover.gd). El recorrido abre la ventana al
 ## arrancar y la cierra al terminar; adentro, el AnimationController congela el esqueleto en el

@@ -564,6 +564,12 @@ func _hold_wall_slide_orientation(delta: float) -> void:
 	else:
 		_face_wall_normal(_player.wall_slide.contact_normal, delta)
 
+## Suelta el clip del golpe y la pose congelada en el acto. La pide el Player cuando un rebote en
+## enemigo cancela el ataque en curso.
+func cancel_attack_pose() -> void:
+	end_maintain_animation()
+	_release_override()
+
 func _release_override() -> void:
 	if not _override_active:
 		return
