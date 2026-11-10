@@ -37,6 +37,10 @@ class_name ArmTuning extends Resource
 ## Floater del ENEMIGO golpeado si esta en el aire (EnemyBase.request_float: solo si el golpe lo dejo
 ## aceptando control vertical). Flotan los dos; cada uno con su gravedad.
 @export var air_hit_enemy_floater: FloaterSettings
+## Anti-spam del hold del enemigo: el golpe de Brazo numero n SEGUIDO sobre el mismo enemigo lo
+## sostiene `duracion / base^n` (sin otro golpe en medio). Con 1.1: /1.1, /1.21, /1.331...
+## Cualquier otro golpe del jugador (Espada, Mazo...) lo resetea. 1 = sin decaimiento.
+@export_range(1.0, 3.0, 0.01) var air_hit_enemy_float_decay_base := 1.1
 ## Alcance de la cuerda contra un enemigo, en metros, medido torso a torso al lanzar. Un enemigo mas
 ## lejos se sigue marcando y el tap igual sale, pero la cuerda vuela solo hasta este largo en su
 ## direccion, no engancha nada y vuelve como latigo (sin golpe).

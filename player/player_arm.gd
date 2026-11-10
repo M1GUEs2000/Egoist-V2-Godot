@@ -84,6 +84,12 @@ const RAY_MISS_DIM := 0.25
 ## connect_enemy). Se elige al lanzar: el golpe ya salio, aunque todavia vuele.
 var _queued_step: AttackStep
 
+## Anti-spam del hold: golpes de Brazo seguidos que ya sostuvieron a cada enemigo (instance_id -> n).
+## Lo resetea cualquier otro golpe del jugador sobre ese enemigo (ver _on_watched_hurtbox_hit).
+var _arm_float_streak := {}
+## El hurtbox que el Brazo esta golpeando AHORA (entre about_to_hit y landed): ese `hit` es nuestro.
+var _arm_hitting: Hurtbox
+
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
 var _shoulder: BoneAttachment3D
@@ -214,6 +220,7 @@ func setup(player: Player) -> void:
 	_hitbox.source = player
 	_hitbox.damage = tuning.damage
 	_hitbox.stun = tuning.stun
+	_hitbox.about_to_hit.connect(func(hurtbox: Hurtbox) -> void: _arm_hitting = hurtbox)
 	_hitbox.landed.connect(_on_hit)
 	_setup_ledge_marker()
 	_setup_lock_box()
@@ -971,6 +978,7 @@ func _resolve_target() -> EnemyBase:
 	return _player.lock_on.nearest_in_cone(_player.forward())
 
 func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
+	_arm_hitting = null
 	_apply_hit_float(hurtbox)  # como la Espada: tambien en el golpe que mata (el hold del remate)
 	if _player.meter != null:
 		_player.meter.gain_bars(tuning.meter_gain_on_hit)
@@ -985,6 +993,8 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 ##   ignora el piso y el dash.
 ## - Enemigo: `air_hit_enemy_floater` SIN mirar donde esta el jugador: pegarle cayendo desde el piso es
 ##   el juggle comun. EnemyBase.request_float ya exige que el enemigo este en el aire y quebrado.
+##   Con fall_scale 0 lo deja quieto (vertical en 0). Para que mashear no lo deje colgado para
+##   siempre, cada golpe de Brazo seguido lo sostiene `duracion / base^n`; otro golpe lo resetea.
 func _apply_hit_float(hurtbox: Hurtbox) -> void:
 	if hurtbox == null:
 		return
@@ -996,9 +1006,32 @@ func _apply_hit_float(hurtbox: Hurtbox) -> void:
 		return
 	var target: Node = hurtbox.owner_node
 	if target is EnemyBase:
-		(target as EnemyBase).request_float(ef.duration, ef.fall_scale)
+		var id := target.get_instance_id()
+		_watch_streak_reset(hurtbox, id)
+		var streak: int = _arm_float_streak.get(id, 0)
+		# Golpe 1 = duracion / 1.1, golpe 2 = / 1.1^2, golpe 3 = / 1.1^3...
+		var duration := ef.duration / pow(maxf(1.0, tuning.air_hit_enemy_float_decay_base), streak + 1)
+		if (target as EnemyBase).request_float(duration, ef.fall_scale):
+			_arm_float_streak[id] = streak + 1
 	elif target != null and target.has_method("request_float"):
 		target.call("request_float", ef.duration, ef.fall_scale)
+
+## Escucha los golpes que recibe este enemigo para cortar la racha del Brazo (una sola vez por enemigo).
+func _watch_streak_reset(hurtbox: Hurtbox, id: int) -> void:
+	var on_hit := _on_watched_hurtbox_hit.bind(hurtbox, id)
+	if hurtbox.hit.is_connected(on_hit):
+		return
+	hurtbox.hit.connect(on_hit)
+	# El enemigo liberado no deja su racha colgada en el diccionario.
+	hurtbox.tree_exiting.connect(_forget_streak.bind(id))
+
+func _forget_streak(id: int) -> void:
+	_arm_float_streak.erase(id)
+
+## Cualquier golpe del jugador que NO sea el del Brazo (Espada, Mazo...) resetea la racha del hold.
+func _on_watched_hurtbox_hit(from: Node, _damage: float, hurtbox: Hurtbox, id: int) -> void:
+	if from == _player and hurtbox != _arm_hitting:
+		_arm_float_streak.erase(id)
 
 ## One-shot clavado en el punto de impacto. Con `hit_vfx_scene` es el zarpazo propio del Brazo, que
 ## cuelga del ENEMIGO (lo acompana si el golpe lo mueve) y se ubica contra la caja de sus meshes

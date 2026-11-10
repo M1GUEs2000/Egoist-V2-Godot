@@ -78,9 +78,16 @@ cada cuerpo flota si ESE cuerpo esta en el aire, sin depender del otro.
 | Knob (`ArmTuning`) | Valor | A quien |
 |---|---|---|
 | `air_hit_player_floater` | 0.15 s, 0.3 de gravedad | Jugador, si esta en el aire y el hurtbox dispara el air-hit-stall (`Player.request_float`: en piso o en dash no hace nada) |
-| `air_hit_enemy_floater` | 0.15 s, 0.1 de gravedad | Enemigo golpeado, si esta en el aire y quebrado (`EnemyBase.request_float`), estes vos en el piso o en el aire |
+| `air_hit_enemy_floater` | 0.15 s, gravedad 0 (lo deja quieto, vertical en 0) | Enemigo golpeado, si esta en el aire y quebrado (`EnemyBase.request_float`), estes vos en el piso o en el aire |
+| `air_hit_enemy_float_decay_base` | 1.1 | Anti-spam del hold del enemigo (ver abajo) |
 
 Un cuerpo en el piso no flota. Ver [[Mover y Floater]].
+
+**El hold decae si spameas el Brazo** *(2026-11-10, pendiente de aprobar jugando)*: cada golpe de
+Brazo seguido sobre el mismo enemigo lo sostiene `duracion / 1.1^n`, con n = el numero de golpe
+de Brazo seguido (1, 2, 3...): 0.136 s, 0.124 s, 0.113 s... Cualquier otro golpe tuyo sobre ese
+enemigo ([[Espada]], [[Mazo]]...) resetea la racha y el siguiente Brazo vuelve a sostener entero.
+La racha es por enemigo (`PlayerArm._arm_float_streak`).
 
 **Carga mas corta contra enemigos**: la carga en el muñon del golpe al enemigo dura la mitad
 (`enemy_reach_charge_scale` 0.5 en `ArmTuning`), asi que conecta antes. Filos, interactuables y
