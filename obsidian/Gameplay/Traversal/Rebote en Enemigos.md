@@ -25,6 +25,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 - **Enganche asistido**, el mismo del [[Wall Slide y Wall Jump|wall slide y el Wall Bounce]]: sin contacto por la esfera, si la `WallSlideBox` del player toca la **capsula** del enemigo, el salto te acerca a el (`move_and_collide` hasta tocarlo, la camara ignora el tramo) y rebota con la normal de la capsula. Se detecta antes y se acerca recien cuando el rebote paso todas sus reglas (cooldown): un salto que no rebota no te deja movido. Si lo primero que tocas no es ese enemigo, no hay rebote.
 - La velocidad de contacto (`enemy_bounce_momentum_keep`) se mide con `approach_velocity`, la de **antes** del move: ni el recorte contra la capsula ni el tp asistido la tocan.
 - Enemigos inactivos por mundo y enemigos muertos desactivan su caja, igual que su colision corporal.
+- El wireframe de la esfera (`bounce_hitbox_debug` en la escena del enemigo) se oculta y se muestra en juego con la casilla **Esfera de rebote** del menu F2 (`EnemyBounceHitbox.debug_show`). Solo cambia el dibujo; la esfera funciona igual.
 
 ## Reglas
 

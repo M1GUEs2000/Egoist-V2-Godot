@@ -3,6 +3,7 @@ class_name HitboxDebugMenu extends CanvasLayer
 ##   - Hurtbox Player / Hurtbox enemigos: wireframe verde de la zona donde entran los golpes.
 ##   - Ataques Player / Ataques enemigos: el gizmo rojo de cada Hitbox mientras pega
 ##     (Hitbox.debug_show_player_attacks / debug_show_enemy_attacks).
+##   - Esfera de rebote: el wireframe de la EnemyBounceHitbox de cada enemigo (EnemyBounceHitbox.debug_show).
 ## Los wireframes son los livianos de Hitbox.wireframe_mesh (aristas / tres circulos), no el debug
 ## mesh denso del motor. No toca Hurtbox ni las escenas: los gizmos son hijos que se agregan y se
 ## borran aca. Las casillas siguen valiendo con el menu cerrado. Lo agrega GameManager.
@@ -64,6 +65,8 @@ func _build_panel() -> void:
 			func(on: bool) -> void: Hitbox.debug_show_player_attacks = on))
 	list.add_child(_make_check("Ataques enemigos", Hitbox.debug_show_enemy_attacks,
 			func(on: bool) -> void: Hitbox.debug_show_enemy_attacks = on))
+	list.add_child(_make_check("Esfera de rebote", EnemyBounceHitbox.debug_show,
+			_on_bounce_sphere_toggled))
 
 func _make_check(text: String, on: bool, on_toggled: Callable) -> CheckBox:
 	var check := CheckBox.new()
@@ -80,6 +83,11 @@ func _on_player_hurtbox_toggled(on: bool) -> void:
 func _on_enemy_hurtbox_toggled(on: bool) -> void:
 	_show_enemy_hurtbox = on
 	_refresh_hurtboxes()
+
+func _on_bounce_sphere_toggled(on: bool) -> void:
+	EnemyBounceHitbox.debug_show = on
+	for node in get_tree().get_nodes_in_group(EnemyBounceHitbox.GROUP):
+		(node as EnemyBounceHitbox).refresh_debug_view()
 
 func _refresh_hurtboxes() -> void:
 	for node in get_tree().get_nodes_in_group(&"hurtbox"):

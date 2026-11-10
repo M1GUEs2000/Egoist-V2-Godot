@@ -7,7 +7,16 @@ class_name EnemyBounceHitbox extends Area3D
 ## jugador TOQUE la esfera (solape de shapes del Area3D), no hace falta tener el cuerpo adentro. La
 ## reaccion (impulso del jugador, stun y push del enemigo) la decide PlayerEnemyBounce.
 
+## Menu F2 (ui/hitbox_debug_menu.gd): muestra u oculta el wireframe de todas las esferas. Solo
+## dibujo: la esfera sigue funcionando igual. Tras cambiarlo, `refresh_debug_view` en cada una
+## (grupo GROUP).
+static var debug_show := true
+
+const GROUP := &"enemy_bounce_hitbox"
+
 var _enemy: EnemyBase
+## La esfera esta prendida (set_active). El wireframe se ve si esta prendida y `debug_show`.
+var _active := true
 var _shape: CollisionShape3D
 var _radius := 1.0
 ## Cuerpos del jugador dentro de la esfera ahora mismo. El contacto se refresca cada frame mientras
@@ -24,6 +33,7 @@ func setup(enemy: EnemyBase, radius: float, debug_draw := false) -> void:
 	_enemy = enemy
 	_radius = maxf(0.01, radius)
 	name = "BounceHitbox"
+	add_to_group(GROUP)
 	collision_layer = 0
 	collision_mask = World.LAYER_PLAYER
 	monitorable = false
@@ -53,6 +63,7 @@ func _build_debug_view() -> void:
 	_debug_mesh.mesh = ImmediateMesh.new()
 	_debug_mesh.material_override = _debug_material
 	_debug_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_debug_mesh.visible = debug_show
 	add_child(_debug_mesh)
 	var mesh := _debug_mesh.mesh as ImmediateMesh
 	mesh.clear_surfaces()
@@ -86,8 +97,13 @@ func set_active(active: bool) -> void:
 		set_physics_process(false)
 	# El wireframe sigue el estado REAL de la esfera: si desaparece es porque el enemigo dejo de ser
 	# plataforma (muerto o fuera del mundo activo), no porque el dibujo se haya perdido.
+	_active = active
+	refresh_debug_view()
+
+## Aplica `debug_show` y el estado de la esfera al wireframe (si la escena del enemigo lo pidio).
+func refresh_debug_view() -> void:
 	if _debug_mesh != null:
-		_debug_mesh.visible = active
+		_debug_mesh.visible = _active and debug_show
 		_paint_debug()
 
 func _on_body_entered(body: Node3D) -> void:
