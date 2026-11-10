@@ -502,6 +502,8 @@ func _begin_charge() -> void:
 	var travel_time := _reach_travel_time(_reach_distance, _reach_speed,
 			maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost)
 	_charge_duration = maxf(0.0, travel_time - shot_time)
+	if _reach_enemy != null:
+		_charge_duration *= maxf(0.0, tuning.enemy_reach_charge_scale)  # el golpe carga menos
 	_charge_until = World.real_now() + _charge_duration
 	_charge_shot = false
 	_charge_pause_ends_usec = -1

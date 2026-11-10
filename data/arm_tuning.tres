@@ -14,13 +14,13 @@
 
 [sub_resource type="Resource" id="Resource_hit_float_player"]
 script = ExtResource("11_floater")
-duration = 0.1
+duration = 0.15
 fall_scale = 0.3
 
 [sub_resource type="Resource" id="Resource_hit_float_enemy"]
 script = ExtResource("11_floater")
-duration = 0.1
-fall_scale = 0.3
+duration = 0.15
+fall_scale = 0.1
 
 [resource]
 script = ExtResource("1_tuning")
@@ -36,6 +36,7 @@ enemy_reach_air_float_duration = 0.1
 enemy_reach_air_float_fall_scale = 0.4
 air_hit_player_floater = SubResource("Resource_hit_float_player")
 air_hit_enemy_floater = SubResource("Resource_hit_float_enemy")
+enemy_reach_charge_scale = 0.5
 ledge_lock_box_width = 12.0
 ledge_lock_box_length = 12.0
 ledge_lock_box_height = 10.0

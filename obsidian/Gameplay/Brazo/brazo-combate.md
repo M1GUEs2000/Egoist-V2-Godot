@@ -75,10 +75,14 @@ un instante (`PlayerArm._apply_hit_float`):
 
 | Knob (`ArmTuning`) | Valor | A quien |
 |---|---|---|
-| `air_hit_player_floater` | 0.1 s, 0.3 de gravedad | Jugador (`Player.request_float`: en piso o en dash no hace nada) |
-| `air_hit_enemy_floater` | 0.1 s, 0.3 de gravedad | Enemigo golpeado, si esta en el aire y el golpe lo dejo aceptando control vertical (`EnemyBase.request_float`) |
+| `air_hit_player_floater` | 0.15 s, 0.3 de gravedad | Jugador (`Player.request_float`: en piso o en dash no hace nada) |
+| `air_hit_enemy_floater` | 0.15 s, 0.1 de gravedad | Enemigo golpeado, si esta en el aire y el golpe lo dejo aceptando control vertical (`EnemyBase.request_float`) |
 
 En piso no hay floater para ninguno. Ver [[Mover y Floater]].
+
+**Carga mas corta contra enemigos**: la carga en el muñon del golpe al enemigo dura la mitad
+(`enemy_reach_charge_scale` 0.5 en `ArmTuning`), asi que conecta antes. Filos, interactuables y
+el tap de empujon cargan lo de siempre.
 
 **VFX**: `ArmTuning` trae un aura permanente colgada del hombro izquierdo (`vfx_scene`, hueso
 `clavicle_l`) y un zarpazo propio al conectar (`hit_vfx_scene`, el mismo tajo de la Espada pero en

@@ -42,12 +42,16 @@ class_name ArmTuning extends Resource
 ## nada). duration 0 = sin hang; fall_scale 0 = hold total, 1 = caida normal. Ver combat/floater.gd.
 @export var air_hit_player_floater: FloaterSettings
 ## Floater del ENEMIGO golpeado si esta en el aire (EnemyBase.request_float: solo si el golpe lo dejo
-## aceptando control vertical). Mismos valores que el del jugador por default: flotan los dos.
+## aceptando control vertical). Flotan los dos; cada uno con su gravedad.
 @export var air_hit_enemy_floater: FloaterSettings
 ## Alcance de la cuerda contra un enemigo, en metros, medido torso a torso al lanzar. Un enemigo mas
 ## lejos se sigue marcando y el tap igual sale, pero la cuerda vuela solo hasta este largo en su
 ## direccion, no engancha nada y vuelve como latigo (sin golpe).
 @export_range(1.0, 40.0, 0.5, "suffix:m") var enemy_reach_range := 11.0
+## Multiplica la CARGA en el muñon (ver grupo "Carga de la cuerda") solo del golpe al enemigo. 1 = lo
+## que hubiera tardado la cuerda normal; 0.5 = la mitad, el golpe sale y conecta antes. Filos,
+## interactuables y el tap de empujon no se tocan.
+@export_range(0.0, 2.0, 0.05) var enemy_reach_charge_scale := 0.5
 
 @export_group("Ledges: lock-on")
 ## El volumen del lock-on fuera de la pared es una CAJA plantada delante del jugador, girada con su
