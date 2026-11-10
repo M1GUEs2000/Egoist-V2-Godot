@@ -14,7 +14,7 @@ radius = 0.7192383
 height = 2.908966
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_heavy"]
-radius = 0.5
+radius = 0.9
 height = 3.7816558
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vertical"]

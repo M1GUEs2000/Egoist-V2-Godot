@@ -142,7 +142,8 @@ La Espada se parte por boton: **X es light** (hoja mas corta, menos dano, mas ra
 direccionales, cargados, X + salto y las salidas con X del Stab. *(2026-10-28)*
 
 - **Tamaño = shape en `sword.tscn`.** `BladeHitbox` tiene dos `CollisionShape3D`: `CollisionShape3D`
-  (light) y `HeavyCollisionShape3D` (heavy, arranco 1.5x de radio y 1.3x de largo). Solo una esta
+  (light, radio 0.72) y `HeavyCollisionShape3D` (heavy, 1.3x de largo; el radio fue 1.08, despues
+  0.5, y desde 2026-11-10 es 0.9: mas gorda que la de X, falta probarlo jugando). Solo una esta
   prendida a la vez; `Hitbox` usa siempre la prendida (chequeo de solapamiento y wireframe de debug).
 - **Dano y velocidad = `SwordTuning`, categoria "Hojas"**: `light_damage_scale` / `heavy_damage_scale`
   (multiplican el dano del paso) y `light_speed_bonus` / `heavy_speed_bonus` (% sobre la velocidad de
