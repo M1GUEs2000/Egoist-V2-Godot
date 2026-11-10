@@ -365,7 +365,6 @@ initial_speed = 18.0
 
 [resource]
 script = ExtResource("1_tuning")
-debug_show_hitboxes = false
 ground_combo = ExtResource("7_mx82r")
 heavy_ground_combo = ExtResource("8_heavy_ground")
 air_combo = ExtResource("3_y3e10")

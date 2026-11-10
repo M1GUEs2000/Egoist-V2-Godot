@@ -24,11 +24,8 @@ class_name SwordTuning extends WeaponTuning
 ## en el inspector — era lo unico que faltaba para que la coreografia de una cadena dejara de ser
 ## codigo. Ver data/attack_sequence.gd.
 
-@export_group("Debug")
-## Dibuja un wireframe rojo de cada hitbox de la espada (BladeHitbox, VerticalHitbox y dash X)
-## solo mientras esta activo (begin_swing/end_swing). Solo en builds de debug; en release no
-## hace nada. Ver combat/hitbox.gd.
-@export var debug_show_hitboxes := true
+# Los gizmos de los golpes se prenden y apagan en juego con el menu F2 (ui/hitbox_debug_menu.gd);
+# el viejo `debug_show_hitboxes` de este tuning se saco para que no hubiera dos llaves.
 
 # ============================================================================
 @export_category("Hojas: light (X) y heavy (Y)")
