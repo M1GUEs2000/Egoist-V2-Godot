@@ -942,13 +942,9 @@ func _tick_grabbed(delta: float) -> void:
 
 ## Pide un hang sobre un enemigo ya quebrado y en el aire. Un Float no puede romper poise ni crear
 ## vuelo por si mismo: el ataque debe haber aplicado stun/quiebre o iniciado un Mover aceptado.
-## Corta la CAIDA que traia, como Player.request_float: el Floater solo escala la gravedad, asi que
-## con un `fall_scale` mayor a 0 un enemigo que ya venia cayendo seguiria cayendo igual de rapido.
-## La subida no se toca (un launch en curso sigue subiendo).
 func request_float(duration: float, fall_scale: float) -> bool:
 	if duration <= 0.0 or not is_airborne() or not can_accept_vertical_control():
 		return false
-	velocity.y = maxf(velocity.y, 0.0)
 	floater.start_float(duration, fall_scale)
 	return true
 
