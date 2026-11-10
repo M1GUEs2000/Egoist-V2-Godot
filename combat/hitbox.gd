@@ -80,7 +80,9 @@ func has_landed() -> bool:
 func begin_swing() -> void:
 	_already_hit.clear()
 	monitoring = true
-	if OS.is_debug_build() and _find_collision_shape() != _debug_gizmo_shape:
+	# Se rearma en cada swing: el dueño puede cambiar la shape activa, su tamaño (la hoja enemiga
+	# escala el radio por paso) o moverla entre golpes, y un gizmo viejo quedaba desfasado.
+	if OS.is_debug_build():
 		_build_debug_gizmo()
 	if _debug_gizmo != null and _debug_enabled and _debug_side_shown():
 		_debug_gizmo.visible = true
@@ -209,9 +211,10 @@ func _build_debug_gizmo() -> void:
 	mat.no_depth_test = true
 	_debug_gizmo = MeshInstance3D.new()
 	_debug_gizmo.mesh = mesh
-	_debug_gizmo.transform = col.transform
+	_debug_gizmo.material_override = mat
 	_debug_gizmo.visible = false
-	add_child(_debug_gizmo)
+	# Hijo de la shape y no del hitbox: la sigue si el dueño la mueve a mitad del golpe.
+	col.add_child(_debug_gizmo)
 
 ## La primera CollisionShape3D prendida: un hitbox con varias shapes usa la que este activa.
 func _find_collision_shape() -> CollisionShape3D:
@@ -267,12 +270,23 @@ static func _append_sphere_wireframe(radius: float, verts: PackedVector3Array) -
 	_append_circle(radius, 2, verts)
 
 static func _append_capsule_wireframe(shape: CapsuleShape3D, verts: PackedVector3Array) -> void:
-	var half_seg := shape.height * 0.5 - shape.radius
-	_append_circle(shape.radius, 0, verts)
-	for v in verts.size():
-		verts[v] += Vector3(0.0, half_seg, 0.0)
-	var top_count := verts.size()
-	_append_circle(shape.radius, 0, verts)
-	for v in range(top_count, verts.size()):
-		verts[v] += Vector3(0.0, -half_seg, 0.0)
-	_append_circle(shape.radius, 2, verts)
+	# Contorno de la capsula (eje Y): un anillo arriba y otro abajo del tramo recto, y dos perfiles
+	# (planos XY y YZ) hechos de dos semicirculos unidos por rectas.
+	var half_seg := maxf(shape.height * 0.5 - shape.radius, 0.0)
+	var r := shape.radius
+	for y in [half_seg, -half_seg]:
+		var ring_start := verts.size()
+		_append_circle(r, 1, verts)
+		for v in range(ring_start, verts.size()):
+			verts[v] += Vector3(0.0, y, 0.0)
+	for side: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+		var segments := 12
+		for i in segments:
+			for cap in [1.0, -1.0]:
+				var a0 := PI * i / segments
+				var a1 := PI * (i + 1) / segments
+				verts.append(side * cos(a0) * r + Vector3.UP * (sin(a0) * r * cap + half_seg * cap))
+				verts.append(side * cos(a1) * r + Vector3.UP * (sin(a1) * r * cap + half_seg * cap))
+		for x in [r, -r]:
+			verts.append(side * x + Vector3.UP * half_seg)
+			verts.append(side * x + Vector3.UP * -half_seg)
