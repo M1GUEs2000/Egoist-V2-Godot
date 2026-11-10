@@ -78,8 +78,8 @@ en que sale.
 | --- | --- | --- |
 | X X X | Vertical arriba -> abajo; diagonal derecha abajo -> izquierda arriba; horizontal derecha -> izquierda | Ultimo golpe: **-30°** abajo, v25, al 35 % (un rebote) |
 | X Y Y | X = vertical arriba -> abajo; Y = diagonal derecha arriba -> izquierda abajo; Y = vertical abajo -> arriba | Ultima Y: **65°** arriba, v18, al 40 % (el del tap atras + Y aereo) |
-| X X espera X X | Carta circulo, horizontal izquierda -> derecha; vertical arriba -> abajo | Ultimo golpe: **-90°** abajo, v15, al 50 % (un rebote) |
-| X X espera X Y | X = carta circulo, horizontal izquierda -> derecha; Y = carta recta (estocada) | Y: **25°** arriba, v15, al 50 % |
+| X X espera X X | Vertical abajo -> arriba (2026-11-10, antes carta circulo horizontal); vertical arriba -> abajo | Ultimo golpe: **-90°** abajo, v15, al 50 % (un rebote) |
+| X X espera X Y | X = vertical abajo -> arriba (2026-11-10, antes carta circulo horizontal); Y = carta recta (estocada) | Y: **25°** arriba, v15, al 50 % |
 | Y Y Y | Diagonal derecha abajo -> izquierda arriba; horizontal izquierda -> derecha; carta circulo, horizontal derecha -> izquierda | Ultimo golpe: **-25°** abajo, v20, al 50 % (un rebote) |
 | Y Y espera X Y | X = dos diagonales cruzadas con un tap (derecha arriba -> izquierda abajo, izquierda arriba -> derecha abajo); Y = vertical arriba -> abajo | Ultima Y: **-90°** abajo, v15, al 50 % (un rebote) |
 | Y Y espera Y | Y = horizontal izquierda -> derecha | **-45°** abajo, v15, al 50 % (un rebote) |

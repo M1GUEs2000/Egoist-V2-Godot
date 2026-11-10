@@ -7,6 +7,12 @@ class_name ComboListOverlay extends CanvasLayer
 const SWORD_TUNING_PATH := "res://data/weapons/sword/sword_tuning.tres"
 const TOGGLE_KEY := KEY_F1
 const WAIT_TOKEN := "espera"
+## Combos tocados en la tanda de cambios en curso: salen con "* " adelante para que Tutupa sepa cuales
+## probar. Se vacia cuando los aprueba jugando. Clave = "tierra"/"aire" + el texto del combo.
+const CHANGED := {
+	"aire": ["X X espera X X", "X X espera X Y"],
+	"tierra": [],
+}
 
 var _panel: PanelContainer
 
@@ -50,6 +56,7 @@ func _fill_lists() -> void:
 	root.add_theme_constant_override("separation", 8)
 	_panel.add_child(root)
 	root.add_child(_make_label("Combos de la Espada  (F1 cierra)", 18, Color(1.0, 0.85, 0.4)))
+	root.add_child(_make_label("* = cambiado, falta probarlo", 13, Color(1.0, 0.6, 0.3)))
 
 	var tuning := load(SWORD_TUNING_PATH) as SwordTuning
 	if tuning == null:
@@ -62,17 +69,20 @@ func _fill_lists() -> void:
 	ground.append_array(_combos_of(tuning.heavy_ground_combo, "Y"))
 	var air := _combos_of(tuning.air_combo, "X")
 	air.append_array(_combos_of(tuning.heavy_air_combo, "Y"))
-	columns.add_child(_make_column("Terrestres", ground))
-	columns.add_child(_make_column("Aereos", air))
+	columns.add_child(_make_column("Terrestres", ground, CHANGED["tierra"]))
+	columns.add_child(_make_column("Aereos", air, CHANGED["aire"]))
 
-func _make_column(title: String, combos: Array[String]) -> VBoxContainer:
+func _make_column(title: String, combos: Array[String], changed: Array) -> VBoxContainer:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
 	column.add_child(_make_label(title, 16, Color(0.6, 0.85, 1.0)))
 	if combos.is_empty():
 		column.add_child(_make_label("(ninguno)", 14, Color(0.7, 0.7, 0.7)))
 	for combo in combos:
-		column.add_child(_make_label(combo, 14, Color.WHITE))
+		if changed.has(combo):
+			column.add_child(_make_label("* " + combo, 14, Color(1.0, 0.6, 0.3)))
+		else:
+			column.add_child(_make_label(combo, 14, Color.WHITE))
 	return column
 
 func _make_label(text: String, size: int, color: Color) -> Label:
