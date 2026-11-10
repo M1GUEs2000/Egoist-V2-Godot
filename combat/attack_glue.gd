@@ -330,6 +330,13 @@ func begin_damage_window(duration: float, runs_profile_hooks := true,
 		clip: AttackClip = null) -> void:
 	_window_id += 1
 	var id := _window_id
+	# Una ventana que sigue abierta (el paso siguiente arranco antes de que cerrara) se cierra aca:
+	# la corrutina vieja ve el id nuevo y se va sin cerrar, y con `open_delay` la hoja quedaba
+	# prendida en el hueco pegando fuera de su golpe; y como begin_swing limpia el dedup, el mismo
+	# enemigo cobraba dos veces.
+	if _blade_hitbox != null and _blade_hitbox.monitoring:
+		_blade_hitbox.end_swing()
+		_on_damage_window_closed()
 	# La ventana normal empieza limpia. La generacion vive en el paso porque los launchers
 	# verticales no pasan por esta ventana.
 	_armed_push = null

@@ -26,6 +26,8 @@ static var debug_show_enemy_attacks := true
 var source: Node
 
 var _already_hit: Array[Hurtbox] = []
+## Cuenta los begin_swing: el remate diferido de uno viejo no pisa a uno nuevo.
+var _swing_serial := 0
 
 ## Gizmo de debug: dibuja el shape de la CollisionShape3D hija solo mientras el hitbox esta
 ## activo (begin_swing/end_swing), en vez de depender del "Visible Collision Shapes" del motor
@@ -80,6 +82,16 @@ func has_landed() -> bool:
 func begin_swing() -> void:
 	_already_hit.clear()
 	monitoring = true
+	_swing_serial += 1
+	# Diferido: el dueño puede haber cambiado la shape activa con `set_deferred(disabled)` en este
+	# mismo frame (la Espada cambia de hoja light/heavy al arrancar el paso). Corriendo ya, el gizmo
+	# y el chequeo de lo solapado usaban la hoja ANTERIOR. Lo diferido corre en orden, despues del
+	# cambio de shape.
+	_finish_begin_swing.call_deferred(_swing_serial)
+
+func _finish_begin_swing(serial: int) -> void:
+	if serial != _swing_serial or not monitoring:
+		return  # se cerro (o se reabrio) antes de llegar
 	# Se rearma en cada swing: el dueño puede cambiar la shape activa, su tamaño (la hoja enemiga
 	# escala el radio por paso) o moverla entre golpes, y un gizmo viejo quedaba desfasado.
 	if OS.is_debug_build():
@@ -90,6 +102,7 @@ func begin_swing() -> void:
 
 func end_swing() -> void:
 	monitoring = false
+	_swing_serial += 1
 	if _debug_gizmo != null:
 		_debug_gizmo.visible = false
 
