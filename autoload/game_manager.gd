@@ -19,6 +19,8 @@ const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 const PUNCH_PULSE_FILTER := preload("res://visual/punch_pulse_filter.gd")
 ## F1: lista de combos de la Espada arriba a la derecha (ver ui/combo_list_overlay.gd).
 const COMBO_LIST_OVERLAY := preload("res://ui/combo_list_overlay.gd")
+## F2: wireframe de la hurtbox de los enemigos (ver ui/hurtbox_debug_overlay.gd).
+const HURTBOX_DEBUG_OVERLAY := preload("res://ui/hurtbox_debug_overlay.gd")
 ## Arena de prueba de ataques enemigos: F9 entra desde cualquier escena y vuelve a la main scene.
 const COMBO_ARENA_SCENE := "res://world/levels/arena_combos/arena_combos.tscn"
 ## Escena de prueba de la IA de enemigos: F10, igual que F9.
@@ -63,6 +65,7 @@ func _ready() -> void:
 	add_child(SlowMotionFilter.new())
 	add_child(PUNCH_PULSE_FILTER.new())
 	add_child(COMBO_LIST_OVERLAY.new())
+	add_child(HURTBOX_DEBUG_OVERLAY.new())
 	state_changed.emit(state)
 
 ## F9 / F10: alternan entre su escena de prueba (DEBUG_SCENE_KEYS) y la main scene.

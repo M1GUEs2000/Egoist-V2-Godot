@@ -30,7 +30,7 @@ Godot V2 es la version activa y la unica fuente de verdad tecnica.
 ## Estructura real
 
 ```text
-autoload/   WorldManager, GameManager (incluye F9 / F10: ida y vuelta a la Escena Prueba Enemigos / Escena Prueba IA; F1: lista de combos de la Espada, `ui/combo_list_overlay.gd`), ComboTracker, AttackDirector (tokens de ataque de los enemigos, ver IA)
+autoload/   WorldManager, GameManager (incluye F9 / F10: ida y vuelta a la Escena Prueba Enemigos / Escena Prueba IA; F1: lista de combos de la Espada, `ui/combo_list_overlay.gd`; F2: wireframe de la hurtbox de los enemigos, `ui/hurtbox_debug_overlay.gd`), ComboTracker, AttackDirector (tokens de ataque de los enemigos, ver IA)
 core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifier, RiftSpawner
             WorldBurnPaint (helper estatico: viste las meshes de una pieza simple con world_burn)
 combat/     Health, Hurtbox, Hitbox, InputBuffer, Poise, AttackGlue (base compartida player/enemigo), weapons/ (AttackSequenceRunner, AttackMovement)
