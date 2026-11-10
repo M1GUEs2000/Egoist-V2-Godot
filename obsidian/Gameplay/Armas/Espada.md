@@ -53,6 +53,9 @@ Estado al 2026-10-28 (aprobados por Tutupa jugando). Viven en
 cada golpe pide su boton (`AttackStep.button`) y el equivocado corta la cadena con recovery. "Espera" =
 dejar pasar `wait_threshold` (0.2 s) antes del siguiente tap. Todos los golpes cuelgan al Player 0.3 s.
 
+En el juego, **F1** muestra esta lista (tierra / aire) arriba a la derecha. Se arma sola recorriendo los
+`AttackSequence` de `SwordTuning`, asi que siempre refleja los `.tres` (`ui/combo_list_overlay.gd`).
+
 **Push:** el angulo es respecto del piso, alejando al enemigo del jugador. Positivo = hacia arriba,
 negativo = hacia abajo (-90 = clavado al piso). `v` = velocidad inicial (m/s); "al" = fraccion del golpe
 en que sale.

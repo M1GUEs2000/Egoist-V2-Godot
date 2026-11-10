@@ -17,6 +17,8 @@ const WORLD_FREEZE_EXEMPT_GROUPS: Array[StringName] = [
 ## preload y no class_name: el analizador del editor no ve clases nuevas desde un autoload hasta
 ## recargar el proyecto.
 const PUNCH_PULSE_FILTER := preload("res://visual/punch_pulse_filter.gd")
+## F1: lista de combos de la Espada arriba a la derecha (ver ui/combo_list_overlay.gd).
+const COMBO_LIST_OVERLAY := preload("res://ui/combo_list_overlay.gd")
 ## Arena de prueba de ataques enemigos: F9 entra desde cualquier escena y vuelve a la main scene.
 const COMBO_ARENA_SCENE := "res://world/levels/arena_combos/arena_combos.tscn"
 ## Escena de prueba de la IA de enemigos: F10, igual que F9.
@@ -60,6 +62,7 @@ func _ready() -> void:
 	set_process(false)
 	add_child(SlowMotionFilter.new())
 	add_child(PUNCH_PULSE_FILTER.new())
+	add_child(COMBO_LIST_OVERLAY.new())
 	state_changed.emit(state)
 
 ## F9 / F10: alternan entre su escena de prueba (DEBUG_SCENE_KEYS) y la main scene.
