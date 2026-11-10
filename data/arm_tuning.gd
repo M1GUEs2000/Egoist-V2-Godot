@@ -30,30 +30,24 @@ class_name ArmTuning extends Resource
 @export_group("Combate: cuerda al enemigo")
 ## El golpe al enemigo ya no aparece encima suyo: sale la cuerda con el antebrazo en la punta (la
 ## misma rapidez y aceleracion que hacia un filo, `ledge_reach_*`) y el golpe conecta recien cuando
-## el puño llega. Al conectar, la cuerda te tira a VOS hacia el enemigo, siempre
-## (`movement.player_travel.pusher`), y el enemigo queda GRABBED hasta que llegas (ver
-## PlayerArm._apply_step_movement).
+## el puño llega. Al conectar solo le pega: no te lleva al enemigo ni lo trae hacia vos (ver
+## PlayerArm._apply_hit_float).
 ##
 ## Segundos que la caida queda suspendida al LANZAR la cuerda a un enemigo estando en el aire. A
-## diferencia del filo, no se corta al conectar: es el tiempo de quedarte arriba mientras traes al
-## enemigo. 0 = sin flote.
-@export_range(0.0, 2.0, 0.01, "suffix:s") var enemy_reach_air_float_duration := 0.2
+## diferencia del filo, no se corta al conectar. 0 = sin flote.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var enemy_reach_air_float_duration := 0.1
 ## Cuanta gravedad conservas durante ese flote. 0 = suspension total; 1 = caida normal.
-@export_range(0.0, 1.0, 0.01) var enemy_reach_air_float_fall_scale := 0.2
+@export_range(0.0, 1.0, 0.01) var enemy_reach_air_float_fall_scale := 0.4
+## Floater del JUGADOR cuando el puño impacta a un enemigo estando en el aire (en piso no hace
+## nada). duration 0 = sin hang; fall_scale 0 = hold total, 1 = caida normal. Ver combat/floater.gd.
+@export var air_hit_player_floater: FloaterSettings
+## Floater del ENEMIGO golpeado si esta en el aire (EnemyBase.request_float: solo si el golpe lo dejo
+## aceptando control vertical). Mismos valores que el del jugador por default: flotan los dos.
+@export var air_hit_enemy_floater: FloaterSettings
 ## Alcance de la cuerda contra un enemigo, en metros, medido torso a torso al lanzar. Un enemigo mas
 ## lejos se sigue marcando y el tap igual sale, pero la cuerda vuela solo hasta este largo en su
-## direccion, no engancha nada y vuelve como latigo (sin golpe, sin tiron).
+## direccion, no engancha nada y vuelve como latigo (sin golpe).
 @export_range(1.0, 40.0, 0.5, "suffix:m") var enemy_reach_range := 11.0
-## A cuantos metros delante del enemigo llegas con el tiron: el arco apunta a SU altura en ese punto
-## y corta en seco ahi, quedas enfrente. Sube si esta arriba, baja si esta abajo. Mas cerca que esto
-## no hay tiron. 0 = llegas hasta sus pies.
-@export_range(0.0, 5.0, 0.05, "suffix:m") var pull_stop_distance := 1.5
-## Gravedad que conserva el enemigo GRABBED mientras llegas: queda flotando con esta fraccion de su
-## caida, quieto en planta y sin IA. 0 = clavado en el aire; 1 = cae normal.
-@export_range(0.0, 1.0, 0.01) var grab_enemy_fall_scale := 0.2
-## Tope de seguridad del GRABBED, en segundos: si el tiron no termina antes por llegar, saltar o
-## dashear, el enemigo se suelta igual a este tiempo.
-@export_range(0.1, 5.0, 0.05, "suffix:s") var grab_max_duration := 1.5
 
 @export_group("Ledges: lock-on")
 ## El volumen del lock-on fuera de la pared es una CAJA plantada delante del jugador, girada con su

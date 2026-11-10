@@ -62,26 +62,23 @@ filos). La cuerda queda tendida durante la ventana del golpe y despues se recoge
   direccion, no engancha nada y vuelve como latigo: sin golpe ni tiron.
 
 - **Flote al lanzar**: si estas en el aire, lanzar la cuerda a un enemigo te suspende
-  `enemy_reach_air_float_duration` (0.2 s) con `enemy_reach_air_float_fall_scale` (0.2 de
-  gravedad), en `ArmTuning` grupo "Combate: cuerda al enemigo". A diferencia del filo, NO se corta
-  al conectar: es lo que te deja arriba mientras traes al enemigo.
+  `enemy_reach_air_float_duration` (0.1 s) con `enemy_reach_air_float_fall_scale` (0.4 de
+  gravedad), en `ArmTuning` grupo "Combate: cuerda al enemigo".
 
-**El tiron te lleva a VOS al enemigo, siempre** *(2026-10-15, pendiente de aprobar jugando)*: al
-conectar viaja el jugador, nunca el enemigo hacia el jugador, sin importar el poise, si el enemigo
-esta en el aire o en ragdoll. Viaja con el Pusher del Player (`movement.player_travel.pusher`,
-nunca un Mover). Ver `PlayerArm._apply_step_movement`.
+**Solo pega, no hay tiron** *(2026-11-10, pendiente de aprobar jugando)*: el puño llega y le pega
+al enemigo; ya no te lleva hacia el ni lo trae hacia vos. La secuencia `arm_tap_sequence.tres` ya
+no trae `movement` (se borraron el tiron con el Pusher, el GRABBED del enemigo y los knobs
+`pull_stop_distance`, `grab_enemy_fall_scale`, `grab_max_duration`).
 
-**Llegas y quedas enfrente**: el arco apunta a la altura del enemigo
-(`PushSettings.aimed_vertical_speed`) y **corta en seco** a `pull_stop_distance` (1.5 m,
-`ArmTuning`) delante de el, sin velocidad que siga (`PlayerPusher.start_pusher(..., stop_at_aim)`).
-Si ya estas a menos de esa distancia, no hay tiron. Si una pared o el piso cortan el arco antes,
-termina ahi como cualquier push. El punto de llegada se fija al conectar: si el enemigo se mueve
-durante el viaje, no lo persigue.
+**Floater al impactar en el aire**: si el golpe conecta con el jugador en el aire, flotan los dos
+un instante (`PlayerArm._apply_hit_float`):
 
-`pusher_at` se lee sobre la ventana del golpe (`step_time`); hoy en 0 = en el acto. La rapidez
-horizontal sale del `PushSettings` de cada paso (defaults, falta tunear). `enemy_push`,
-`enemy_travel` y el hang por golpe ya no se usan en el Brazo (el viejo `only_floater` 0.1 s quedo
-reemplazado por el flote al lanzar). Ver [[Mover y Floater]] y [[Plan Autoridad Vertical]].
+| Knob (`ArmTuning`) | Valor | A quien |
+|---|---|---|
+| `air_hit_player_floater` | 0.1 s, 0.3 de gravedad | Jugador (`Player.request_float`: en piso o en dash no hace nada) |
+| `air_hit_enemy_floater` | 0.1 s, 0.3 de gravedad | Enemigo golpeado, si esta en el aire y el golpe lo dejo aceptando control vertical (`EnemyBase.request_float`) |
+
+En piso no hay floater para ninguno. Ver [[Mover y Floater]].
 
 **VFX**: `ArmTuning` trae un aura permanente colgada del hombro izquierdo (`vfx_scene`, hueso
 `clavicle_l`) y un zarpazo propio al conectar (`hit_vfx_scene`, el mismo tajo de la Espada pero en

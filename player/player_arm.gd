@@ -6,8 +6,8 @@ class_name PlayerArm extends Node
 ## - Combate: golpea al target del lock-on pasivo (lockeado si hay uno, si no el más cercano en
 ##   el cono de mira — mismo target que usa PlayerLocomotion para el snap del golpe normal). El
 ##   golpe viaja: sale la cuerda con el antebrazo y conecta cuando el puño llega (ver
-##   PlayerArmGrab.start_enemy_reach). Al conectar, la cuerda trae al enemigo hacia vos, o te lleva a
-##   vos hacia el si su poise lo resiste (ver _apply_step_movement). Daño
+##   PlayerArmGrab.start_enemy_reach). Al conectar solo le pega: no hay tiron. En el aire, el
+##   impacto deja flotando un instante a los dos cuerpos (ver _apply_hit_float). Daño
 ##   y poise bajos; genera meter propio y bajo al conectar. Gasta una carga de una reserva de
 ##   `max_taps`: cada golpe dispara el paso de `tuning.tap_sequence` en esa posicion (pum, pum, pum).
 ##   La reserva se regenera ENTERA de una sola vez, `cooldown_duration` segundos despues de gastar
@@ -87,15 +87,9 @@ const TAP_PUSH_CROSS_SIZE := 0.35
 ## Cuanto se apaga un rayo que no golpeo nada respecto de su color pleno (ver _draw_scan_rays).
 const RAY_MISS_DIM := 0.25
 
-## Movimiento del paso que esta corriendo AHORA MISMO (AttackStep.movement de _run_tap_step). Lo
-## lee _on_hit para pedir Mover a los dos cuerpos: el Brazo no tiene ventana de dano ni rutina como
-## WeaponBase, asi que no hay donde mas guardar "que paso conecto" entre begin_swing y el landed.
-var _current_movement: AttackMovementProfile
 ## El paso que ya se pago y espera a que la cuerda llegue al enemigo (ver _tap_enemy y
 ## connect_enemy). La carga se gasta al lanzar: el golpe ya salio, aunque todavia vuele.
 var _queued_step: AttackStep
-## Enemigo GRABBED por el tiron en curso: se suelta cuando el tiron termina (ver _apply_step_movement).
-var _grabbed_enemy: EnemyBase
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -701,7 +695,6 @@ func _run_tap_step(target: EnemyBase, step: AttackStep, id: int) -> void:
 	var base_damage := tuning.damage if profile == null or profile.damage < 0.0 else profile.damage
 	_hitbox.damage = base_damage * step.damage_scale
 	_hitbox.stun = profile
-	_current_movement = step.movement
 	_hitbox.global_position = target.global_position
 	_hitbox.begin_swing()
 	var duration := hit_window()
@@ -1026,7 +1019,7 @@ func _resolve_target() -> EnemyBase:
 
 func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 	if not died:
-		_apply_step_movement(hurtbox)
+		_apply_hit_float(hurtbox)
 	if _player.meter != null:
 		_player.meter.gain_bars(tuning.meter_gain_on_hit)
 	# El Brazo es UN gesto para la variedad: no se desglosa por golpe como los kinds de un arma.
@@ -1034,65 +1027,24 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
 
-## El Brazo es una cuerda que TIRA DE VOS: al conectar viajas SIEMPRE hacia el enemigo, nunca al
-## reves, con el Pusher del Player (`movement.player_travel.pusher`). El arco apunta a la altura del
-## enemigo y corta en seco `pull_stop_distance` delante de el: quedas enfrente, no seguis de largo.
-## Mientras viajas el enemigo queda GRABBED (EnemyBase.grab) y el tiron no lo corta nada salvo el
-## salto o el dash (PlayerPusher.release).
-## `player_travel.pusher_at` se lee sobre la ventana del golpe (`hit_window`), igual que en un arma
-## sobre su swing. Mientras tanto el flote de la cuerda (ver PlayerArmGrab.start_enemy_reach) te
-## sostiene si estas en el aire.
-func _apply_step_movement(hurtbox: Hurtbox) -> void:
-	var movement := _current_movement
-	if movement == null or hurtbox == null:
+## El Brazo ya no te lleva al enemigo ni lo trae: el puño llega y solo le pega. Si el impacto te
+## agarra en el aire, flotan los dos un instante: el jugador con `air_hit_player_floater`
+## (Player.request_float ya ignora el piso y el dash) y el enemigo con `air_hit_enemy_floater` si
+## esta en el aire y el golpe lo dejo aceptando control vertical (EnemyBase.request_float).
+func _apply_hit_float(hurtbox: Hurtbox) -> void:
+	if _player.is_on_floor():
 		return
-	var enemy := hurtbox.owner_node as EnemyBase
-	if enemy == null:
+	var pf := tuning.air_hit_player_floater
+	if pf != null and pf.duration > 0.0:
+		_player.request_float(pf.duration, pf.fall_scale)
+	var ef := tuning.air_hit_enemy_floater
+	if ef == null or ef.duration <= 0.0 or hurtbox == null:
 		return
-	var travel := movement.player_travel
-	if travel == null or travel.pusher == null:
-		return
-	await _wait_hit_fraction(travel.pusher_at)
-	if not is_instance_valid(enemy):
-		return
-	var to_enemy := enemy.global_position - _player.global_position
-	to_enemy.y = 0.0
-	if to_enemy.length() <= tuning.pull_stop_distance + 0.05:
-		return  # ya estas enfrente: tirar te mandaria para atras
-	if _player.pusher.is_grab_pull():
-		return  # ya hay un tiron en curso: ese manda hasta llegar
-	_player.request_pusher(travel.pusher, to_enemy,
-			_stop_short_of(enemy.global_position, _player.global_position), true)
-	if not _player.pusher.is_grab_pull():
-		return  # el pusher no arranco (sin direccion)
-	# GRABBED: el enemigo flota quieto hasta que llegas. Se suelta cuando termina el tiron (llegaste,
-	# saltaste o dasheaste); `grab_max_duration` es solo el tope de seguridad.
-	_release_grabbed_enemy()
-	if enemy.grab(tuning.grab_enemy_fall_scale, tuning.grab_max_duration):
-		_grabbed_enemy = enemy
-		if not _player.pusher.pusher_ended.is_connected(_release_grabbed_enemy):
-			_player.pusher.pusher_ended.connect(_release_grabbed_enemy)
-
-func _release_grabbed_enemy() -> void:
-	if is_instance_valid(_grabbed_enemy):
-		_grabbed_enemy.release_grab()
-	_grabbed_enemy = null
-
-## Adonde llega el jugador: a la ALTURA de `destination`, `pull_stop_distance` antes de llegar a el
-## en planta (del lado de `traveler`). Asi el tiron sube si el enemigo esta arriba y baja si esta
-## abajo, en vez de salir siempre con el angulo fijo del push.
-func _stop_short_of(destination: Vector3, traveler: Vector3) -> Vector3:
-	var back_toward_traveler := traveler - destination
-	back_toward_traveler.y = 0.0
-	if back_toward_traveler.length_squared() < 0.0001:
-		return destination
-	return destination + back_toward_traveler.normalized() * tuning.pull_stop_distance
-
-## Espera `fraction` de la ventana del golpe. 0 = en el acto, sin pasar por un timer.
-func _wait_hit_fraction(fraction: float) -> void:
-	var delay := hit_window() * maxf(0.0, fraction)
-	if delay > 0.0:
-		await World.wait_player_seconds(get_tree(), delay)
+	var target: Node = hurtbox.owner_node
+	if target is EnemyBase:
+		(target as EnemyBase).request_float(ef.duration, ef.fall_scale)
+	elif target != null and target.has_method("request_float"):
+		target.call("request_float", ef.duration, ef.fall_scale)
 
 ## One-shot clavado en el punto de impacto. Con `hit_vfx_scene` es el zarpazo propio del Brazo, que
 ## cuelga del ENEMIGO (lo acompana si el golpe lo mueve) y se ubica contra la caja de sus meshes

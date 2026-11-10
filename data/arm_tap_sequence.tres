@@ -2,26 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="1_step"]
 [ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="2_sequence"]
-[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="3_axn7w"]
-[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="4_im3af"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="5_im3af"]
-[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="6_push"]
-
-[sub_resource type="Resource" id="Resource_player_pull_1"]
-script = ExtResource("6_push")
-initial_speed = 30.0
-metadata/_custom_type_script = "uid://cprdodv3kypq1"
-
-[sub_resource type="Resource" id="Resource_rope_player_1"]
-script = ExtResource("3_axn7w")
-pusher = SubResource("Resource_player_pull_1")
-pusher_at = 0.0
-metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
-
-[sub_resource type="Resource" id="Resource_rope_move_1"]
-script = ExtResource("4_im3af")
-player_travel = SubResource("Resource_rope_player_1")
-metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
 [sub_resource type="Resource" id="Resource_qsi3x"]
 script = ExtResource("5_im3af")
@@ -33,23 +14,6 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_tap_1"]
 script = ExtResource("1_step")
 stun = SubResource("Resource_qsi3x")
-movement = SubResource("Resource_rope_move_1")
-
-[sub_resource type="Resource" id="Resource_player_pull_2"]
-script = ExtResource("6_push")
-initial_speed = 30.0
-metadata/_custom_type_script = "uid://cprdodv3kypq1"
-
-[sub_resource type="Resource" id="Resource_rope_player_2"]
-script = ExtResource("3_axn7w")
-pusher = SubResource("Resource_player_pull_2")
-pusher_at = 0.0
-metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
-
-[sub_resource type="Resource" id="Resource_rope_move_2"]
-script = ExtResource("4_im3af")
-player_travel = SubResource("Resource_rope_player_2")
-metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
 [sub_resource type="Resource" id="Resource_cyevq"]
 script = ExtResource("5_im3af")
@@ -61,24 +25,7 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_tap_2"]
 script = ExtResource("1_step")
 stun = SubResource("Resource_cyevq")
-movement = SubResource("Resource_rope_move_2")
 advances = false
-
-[sub_resource type="Resource" id="Resource_player_pull_3"]
-script = ExtResource("6_push")
-initial_speed = 30.0
-metadata/_custom_type_script = "uid://cprdodv3kypq1"
-
-[sub_resource type="Resource" id="Resource_rope_player_3"]
-script = ExtResource("3_axn7w")
-pusher = SubResource("Resource_player_pull_3")
-pusher_at = 0.0
-metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
-
-[sub_resource type="Resource" id="Resource_rope_move_3"]
-script = ExtResource("4_im3af")
-player_travel = SubResource("Resource_rope_player_3")
-metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
 [sub_resource type="Resource" id="Resource_gae2c"]
 script = ExtResource("5_im3af")
@@ -90,7 +37,6 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_tap_3"]
 script = ExtResource("1_step")
 stun = SubResource("Resource_gae2c")
-movement = SubResource("Resource_rope_move_3")
 
 [resource]
 script = ExtResource("2_sequence")
