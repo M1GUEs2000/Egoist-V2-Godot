@@ -346,7 +346,11 @@ El quiebre cae en la **esquina real**: si el frame anterior la cuerda iba libre,
 tramo entre las dos posiciones del cuerpo (`ROPE_CORNER_STEPS`) hasta dar con el borde, y el quiebre se
 despega de las dos caras de la esquina. Antes caia donde la recta de ese frame entraba al bloque —a
 veces el medio de una cara— y el cuerpo pegaba un tiron. Los rayos salen del torso, no de los pies:
-parado, el rayo a los pies se quebraba contra el piso.
+parado, el rayo a los pies se quebraba contra el piso. Y del lado del filo salen de la **arista
+misma** (apenas por encima y afuera), no del pivote del cuelgue: ese va corrido
+`ledge_hang_wall_clearance` hacia afuera a la altura del filo, y agarrado al filo de la plataforma
+donde estabas parado el rayo pegaba en la pared del propio filo, gastaba los quiebres ahi y la cuerda
+atravesaba el borde por el que te tiraste.
 
 Se desenrolla cuando la cuerda se **endereza** en la esquina (el doblez cambia de lado: la superaste
 trepando, saltando o volviendo). Por linea de vision se soltaba apenas el doblez era chico y se

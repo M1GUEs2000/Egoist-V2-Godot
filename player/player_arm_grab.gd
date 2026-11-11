@@ -1370,7 +1370,7 @@ const ROPE_WRAP_MIN_SPAN := 0.1
 ## ya no hace falta, despues se agrega el que haga falta ahora. Al reves, un quiebre recien puesto
 ## se soltaria en el mismo frame.
 func _wrap_rope() -> void:
-	var anchor := _rope_anchor()
+	var anchor := _rope_ray_origin()
 	if not anchor.is_finite():
 		return
 	var space := _player.get_world_3d().direct_space_state
@@ -1398,7 +1398,7 @@ func _wrap_rope() -> void:
 	var last_body := _wrap_last_body
 	_wrap_last_body = body
 	while _rope_wraps.size() < ROPE_MAX_WRAPS:
-		var pivot := _rope_pivot()
+		var pivot := _rope_wraps[_rope_wraps.size() - 1] if _rope_wraps.size() > 0 else anchor
 		var corner := _rope_corner(space, pivot, last_body, body)
 		if not corner.is_finite():
 			return
@@ -1416,6 +1416,8 @@ func _rope_corner(space: PhysicsDirectSpaceState3D, pivot: Vector3, last_body: V
 	var hit := _rope_hit(space, pivot, body)
 	if hit.is_empty():
 		return Vector3.INF
+	var normal: Vector3 = hit.normal
+	var point: Vector3 = hit.position
 	if last_body.is_finite() and _rope_hit(space, pivot, last_body).is_empty():
 		var clear := last_body
 		var blocked := body
@@ -1427,9 +1429,18 @@ func _rope_corner(space: PhysicsDirectSpaceState3D, pivot: Vector3, last_body: V
 			else:
 				blocked = middle
 				hit = probe
-	# El quiebre cuelga del filo de la cara, no de la cara: separarlo por su normal lo deja justo
-	# afuera y deja de re-golpear lo mismo.
-	var point: Vector3 = (hit.position as Vector3) + (hit.normal as Vector3) * ROPE_WRAP_SKIN
+		normal = hit.normal
+		# La esquina queda entre la ultima recta LIBRE y donde pego la tapada: el quiebre va sobre la
+		# libre, justo frente al golpe. Despegarlo solo por la normal de la cara lo dejaba del lado
+		# equivocado del borde (debajo de el, contra la cara) y la cuerda se seguia quebrando ahi.
+		var on_clear := Geometry3D.get_closest_point_to_segment(hit.position as Vector3, pivot, clear)
+		var away := on_clear - (hit.position as Vector3)
+		if away.length_squared() > 0.000001:
+			normal = (normal + away.normalized()).normalized()
+		point = on_clear
+	# El quiebre cuelga del filo de la cara, no de la cara: separarlo lo deja justo afuera y deja de
+	# re-golpear lo mismo.
+	point += normal * ROPE_WRAP_SKIN
 	var other := _rope_hit(space, point, body)
 	if not other.is_empty() and (other.position as Vector3).distance_to(point) < ROPE_CORNER_REACH:
 		point += (other.normal as Vector3) * ROPE_WRAP_SKIN
@@ -1471,6 +1482,17 @@ func _rope_anchor() -> Vector3:
 	if _leash_ledge != null:
 		return _leash_pivot(_leash_ledge)
 	return Vector3.INF
+
+## De donde salen los rayos del enrollado: el FILO MISMO, apenas por encima y afuera de su arista.
+## No sale del pivote del cuelgue (`_rope_anchor`): ese va corrido `ledge_hang_wall_clearance` hacia
+## afuera A LA ALTURA del filo, y apenas el cuerpo bajaba de esa altura el rayo pegaba en la pared del
+## propio filo. La cuerda gastaba sus quiebres bajando por esa pared y nunca llegaba al borde por el
+## que te tiraste: lo atravesaba. La cuerda real sale de la arista y se apoya sobre la plataforma.
+func _rope_ray_origin() -> Vector3:
+	var ledge := _ledge if _ledge != null else _leash_ledge
+	if ledge == null:
+		return Vector3.INF
+	return ledge.anchor + (ledge.outward + Vector3.UP) * ROPE_WRAP_SKIN
 
 ## El pivote que manda AHORA: el ultimo quiebre, o el ancla si la cuerda va derecha.
 func _rope_pivot() -> Vector3:
