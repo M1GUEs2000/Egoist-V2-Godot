@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -152,7 +152,7 @@ El slide de push del enemigo es independiente del `bump_velocity` del jugador. E
 
 ## Verificacion
 
-E2 (2026-11-10): el arco y el piso estaban aprobados jugando (2026-08-27); baja por el rebote de pared y el slide que cae sin piso, hasta que Tutupa los pruebe.
+E3 (2026-11-10): arco, piso, rebote de pared y slide que cae sin piso aprobados jugando por Tutupa.
 
 ## Relacionado
 
