@@ -64,13 +64,18 @@ El rebote del jugador (`PlayerEnemyBounce`) NO trae `poise_damage` propio: llama
 ## Camara lenta en la cuspide
 
 *(2026-11-10, falta probarlo jugando)* Un push que **sube** puede frenar en su cuspide: con
-`apex_slowmo_seconds` > 0, cuando la vertical del arco deja de subir el enemigo pasa a moverse a
-`apex_slowmo_time_scale` de su velocidad real durante ese tiempo. En ese tramo la horizontal se apaga
-hasta 0 y la caida crece en tiempo lento, asi el arco se dobla de horizontal a vertical. Al vencer, el
-push se corta (`_end_push`) y el enemigo **cae normal**, recto, con su `airborne_gravity`, y aterriza
-acostado como cualquier caida (`EnemyBase._tick_push_apex_slowmo`). Solo el enemigo va lento: el
-jugador sigue a velocidad normal y puede alcanzarlo. Una sola vez por push; un golpe nuevo con
-`Stop On Hit` lo corta como a cualquier arco. Es solo del enemigo: `PlayerPusher` no lo usa.
+`apex_slowmo_seconds` > 0, cuando la vertical del arco deja de subir el **mismo arco sigue en tiempo
+lento**: el enemigo se mueve a `apex_slowmo_time_scale` de su velocidad real y la aceleracion del push
+corre a esa escala, asi recorre un poco y curva en vez de clavarse. Al vencer, el push se corta
+(`_end_push`): el avance se apaga y el enemigo cae a velocidad normal con su `airborne_gravity`,
+acelerando, y aterriza acostado como cualquier caida (`EnemyBase._tick_push_apex_slowmo`). Solo el
+enemigo va lento: el jugador sigue a velocidad normal y puede alcanzarlo. Una sola vez por push; un
+golpe nuevo con `Stop On Hit` lo corta como a cualquier arco. Es solo del enemigo: `PlayerPusher` no
+lo usa.
+
+> [!note] Primera version (descartada el mismo dia)
+> La cuspide apagaba el avance hasta 0 y escalaba la caida por el time scale: el enemigo recorria
+> ~1 m y se leia **quieto en el aire**, no en camara lenta. Tutupa: "debe recorrer un poco".
 
 Primer uso: el 1er golpe (sin meter) del Y adelante aereo de tipo Dash de la [[Espada]]
 (`sword_tap_forward_y_dash_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25.
