@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -336,9 +336,25 @@ Dos cosas cambian a la vez, y las dos importan:
 - **Cuanto te queda.** El tramo enrollado ya no es cuerda libre: se descuenta del largo total. Por
   eso enrollarse **acorta** el arco en vez de solo torcerlo, y cada quiebre lo acorta mas.
 
-Se desenrolla solo: cuando desde el quiebre anterior se vuelve a ver al jugador, esa esquina dejo de
-sostener y se suelta. En un mismo tick primero se suelta lo que sobra y despues se agrega lo que
-falta — al reves, un quiebre recien puesto se soltaria en el mismo frame en que nacio.
+Vale para la cuerda **tensa y la floja** (la correa): es la misma cuerda, y los quiebres sobreviven al
+pasar de una a otra. Tirarte de una plataforma atado a un filo de abajo apoya la cuerda en el borde y
+**colgas de ese borde** hasta superarlo. Colgar, aflojar (pasar por encima) y el techo del cuerpo se
+miden contra el **pivote actual** —el filo o la esquina—, no contra el filo.
+*(2026-11-10, pendiente de probar jugando)*
+
+El quiebre cae en la **esquina real**: si el frame anterior la cuerda iba libre, se parte a la mitad el
+tramo entre las dos posiciones del cuerpo (`ROPE_CORNER_STEPS`) hasta dar con el borde, y el quiebre se
+despega de las dos caras de la esquina. Antes caia donde la recta de ese frame entraba al bloque —a
+veces el medio de una cara— y el cuerpo pegaba un tiron. Los rayos salen del torso, no de los pies:
+parado, el rayo a los pies se quebraba contra el piso.
+
+Se desenrolla cuando la cuerda se **endereza** en la esquina (el doblez cambia de lado: la superaste
+trepando, saltando o volviendo). Por linea de vision se soltaba apenas el doblez era chico y se
+volvia a quebrar al frame siguiente. En un mismo tick primero se suelta lo que sobra y despues se
+agrega lo que falta — al reves, un quiebre recien puesto se soltaria en el mismo frame en que nacio.
+
+Trepando colgado de una esquina se sube hasta `ledge_hang_drop` por debajo de ella; para superarla
+se salta (con muro, wall jump sujeto).
 
 Tope de **4 quiebres** (`ROPE_MAX_WRAPS`). La cuerda es corta y el mundo es convexo casi siempre;
 mas que eso es geometria rara y no paga los rayos. Cada quiebre se separa de la cara que lo produjo
@@ -346,7 +362,8 @@ por `ROPE_WRAP_SKIN`, o el rayo del frame siguiente vuelve a golpear el mismo pu
 quiebra infinitas veces sobre si misma.
 
 Nada de esto es tuneable: son rayos contra `LAYER_WORLD` y la geometria decide. Agarrado **al filo**
-no corre —ahi no colgas de ninguna cuerda— y los quiebres se tiran al capturar.
+no corre —ahi no colgas de ninguna cuerda— y los quiebres se tiran al capturar, al soltar L1 y al
+lanzar una cuerda nueva.
 
 ## Al filo que esta ABAJO: la correa
 
