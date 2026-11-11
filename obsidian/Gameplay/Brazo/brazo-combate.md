@@ -17,6 +17,10 @@ hito: H2
 
 Uso del [[Brazo]] dentro del combate. Su funcion no es hacer de arma nueva, sino aumentar el kit que ya existe: mas control, mas opciones de aire y un boton para recuperar lectura cuando la pelea esta rapida o caotica.
 
+## Ventana fucsia del push Dash
+
+Excepcion al tap sin tiron: si el Brazo impacta dentro de los 0.15 s del slow motion del Y adelante aereo de tipo Dash sin RT, acerca al Player las capsulas veloz/intermedia; contra la fuerte, acerca al Player hacia ella. La estrella fucsia y la aberracion cromatica anuncian la ventana. Un press a tiempo con impacto tardio no cuenta; cada ventana se cobra una vez. Ver [[Push]].
+
 ## Implementado en Godot
 
 `player/player_arm.gd` (`PlayerArm`) + `data/arm_tuning.gd` (`ArmTuning`, instancia

@@ -46,6 +46,7 @@ radius = 0.875
 
 [node name="CapsulaVeloz" type="CharacterBody3D" unique_id=1238426760]
 script = ExtResource("1_enemy")
+apex_arm_response = 1
 attack_pause_min = 0.25
 attack_pause_max = 0.6
 combo_turn_speed = 240.0

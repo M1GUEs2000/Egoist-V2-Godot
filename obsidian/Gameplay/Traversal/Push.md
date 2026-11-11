@@ -79,9 +79,11 @@ lo usa.
 > ~1 m y se leia **quieto en el aire**, no en camara lenta. Tutupa: "debe recorrer un poco".
 
 Primer uso: el 1er golpe (sin meter) del Y adelante aereo de tipo Dash de la [[Espada]]
-(`sword_tap_forward_y_dash_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25, cae con el 35 % del avance.
+(`sword_tap_forward_y_dash_air.tres`): 25 grados, 20 m/s, 0.15 s a 0.25, cae con el 35 % del avance.
 
 **Aviso de entrada:** el push del Y adelante aereo de tipo Dash, sin RT, dispara una estrella fucsia (`VfxBrazoAgarre`, el contacto del Brazo) al comenzar realmente el tramo lento. Sale una en el brazo del Player y otra en el del enemigo. Usa `clavicle_l` si hay esqueleto; cuerpos sin ese hueso usan el offset configurado (por defecto 1 m sobre el origen). No sale al terminar ni si el push se corta antes de la cuspide. Los campos `PushSettings.apex_vfx_*` se configuran solo en ese push. La fuente se enlaza por referencia debil en una copia por aplicacion; el recurso compartido no retiene al atacante.
+
+**Ventana del Brazo (0.15 s):** el tramo lento y las estrellas duran 0.15 s. Al entrar activa aberracion cromatica (`apex_aberration_amount`, sin cambio de FOV). La estrella del enemigo tiene multiplicador 2 (3.2); la del Player conserva 1.6. Si el Brazo IMPACTA durante la ventana, las capsulas veloz/intermedia vienen al Player y la fuerte atrae al Player. Lo decide `EnemyBase.apex_arm_response` en cada escena, no el estado de armadura. La ventana se consume una vez, solo por el Player que genero el push; un golpe fuera de tiempo conserva su reaccion normal. Se reserva antes del dano y el Mover se pide despues del dano/floats. Perfil y separacion final en `PushSettings.apex_arm_mover` / `apex_arm_stop_distance`; usa colisiones, no teletransporte.
 
 ## Rebote contra pared
 

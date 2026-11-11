@@ -27,13 +27,15 @@ static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale :=
 ## El spawn normal conserva su firma y su multiplicación de color para no alterar armas existentes.
 ## `aim` orienta los efectos que no son billboard (el estallido de traversal), igual que en spawn_impact.
 static func spawn_impact_recolored(scene: PackedScene, parent: Node, at: Vector3, scale: float,
-		primary: Color, secondary: Color, emission: float, aim := Vector3.ZERO) -> void:
+		primary: Color, secondary: Color, emission: float, aim := Vector3.ZERO,
+		duration_override := 0.0) -> void:
 	_spawn_impact_internal(scene, parent, at, scale, true, primary, secondary, emission,
-			aim, 1.0, 1.0, true)
+			aim, 1.0, 1.0, true, duration_override)
 
 static func _spawn_impact_internal(scene: PackedScene, parent: Node, at: Vector3, scale: float,
 		tint: bool, primary: Color, secondary: Color, emission: float, aim: Vector3,
-		duration_scale: float, length_scale: float, replace_colors: bool) -> void:
+		duration_scale: float, length_scale: float, replace_colors: bool,
+		duration_override := 0.0) -> void:
 	if scene == null or parent == null:
 		return
 	var vfx := scene.instantiate()
@@ -49,6 +51,8 @@ static func _spawn_impact_internal(scene: PackedScene, parent: Node, at: Vector3
 	apply_look(vfx, tint, primary, secondary, emission)
 	if replace_colors and "core_tint" in vfx:
 		vfx.set("core_tint", secondary)
+	if duration_override > 0.0 and "duration" in vfx:
+		vfx.set("duration", duration_override)
 	if duration_scale != 1.0 and "duration" in vfx:
 		vfx.set("duration", float(vfx.get("duration")) * duration_scale)
 	# `slash_width` es el eje del LARGO del tajo, no su grosor: en el shader la Y del nodo escala

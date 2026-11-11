@@ -64,12 +64,24 @@ const STOP_ON_HIT := 8
 @export var apex_vfx_color := Color(1.0, 0.0, 0.65, 1.0)
 ## Escala uniforme de cada estrella.
 @export_range(0.05, 4.0, 0.01) var apex_vfx_scale := 1.6
+## Multiplicador de tamano SOLO en el enemigo; 2 = un 100% mas grande que en el jugador.
+@export_range(0.1, 5.0, 0.1) var apex_vfx_target_scale_multiplier := 1.0
+## Duracion exacta de las estrellas, en segundos. 0 = la duracion de la escena.
+@export_range(0.0, 2.0, 0.01) var apex_vfx_duration := 0.0
+## Aberracion cromatica al abrir la ventana. 0 = sin pulso de pantalla.
+@export_range(0.0, 0.3, 0.001) var apex_aberration_amount := 0.0
 ## Intensidad HDR del aviso.
 @export_range(0.0, 10.0, 0.1) var apex_vfx_brightness := 3.0
 ## Hueso del brazo desde el que nace la estrella, si el cuerpo tiene esqueleto.
 @export var apex_vfx_bone: StringName = &"clavicle_l"
 ## Offset desde el cuerpo si el modelo no tiene ese hueso (capsulas y otros prototipos).
 @export var apex_vfx_fallback_offset := Vector3(0.0, 1.0, 0.0)
+
+@export_group("Brazo durante la cuspide")
+## Recorrido al acertar el Brazo durante la camara lenta. Vacio = no abre ventana de atraccion.
+@export var apex_arm_mover: MoverSettings
+## Separacion final entre los cuerpos al atraer enemigo o jugador, en metros.
+@export_range(0.1, 5.0, 0.1) var apex_arm_stop_distance := 1.2
 
 ## Fuente de ESTA aplicacion del push. Solo runtime, debil para no retener cuerpos eliminados.
 ## AttackGlue duplica el perfil antes de enlazarla: el recurso compartido nunca guarda al atacante.

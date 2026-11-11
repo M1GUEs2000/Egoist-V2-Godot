@@ -47,6 +47,7 @@ escape_fill = 1.0
 
 [node name="CapsulaIntermedia" type="CharacterBody3D"]
 script = ExtResource("1_enemy")
+apex_arm_response = 1
 alert_radius = 20.0
 attack_pause_min = 0.25
 attack_pause_max = 0.6

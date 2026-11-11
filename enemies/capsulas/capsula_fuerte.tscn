@@ -70,6 +70,7 @@ initial_speed = 12.0
 
 [node name="CapsulaFuerte" type="CharacterBody3D"]
 script = ExtResource("1_enemy")
+apex_arm_response = 2
 alert_radius = 20.0
 attack_pause_min = 0.25
 attack_pause_max = 0.6

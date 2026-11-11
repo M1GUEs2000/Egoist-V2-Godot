@@ -5,6 +5,7 @@ class_name EnemyBase extends CharacterBody3D
 enum Hostility { PASSIVE, REACTIVE, AGGRESSIVE, ULTRA_AGGRESSIVE }
 enum CombatState { NORMAL, STUNNED, ARMORED }
 enum AirState { GROUNDED, AIRBORNE }
+enum ApexArmResponse { NONE, PULL_ENEMY, PULL_PLAYER }
 
 signal stun_started(is_airborne: bool)
 signal push_started
@@ -35,6 +36,9 @@ static func can_damage_enemy(attacker: EnemyBase, target: EnemyBase) -> bool:
 	return false
 
 @export_category("Identidad y defensa")
+
+## Respuesta al Brazo acertado en la ventana fucsia del push: atraer enemigo o atraer jugador.
+@export var apex_arm_response := ApexArmResponse.NONE
 
 @export_group("Alianza")
 ## Con quien pelea y quien puede danarlo (ver `can_damage_enemy`). Es identidad, no humor: un
@@ -334,6 +338,7 @@ var _push_wall_bounces := 0       # rebotes de pared ya consumidos en este push
 ## Camara lenta de la cuspide (`PushSettings.apex_slowmo_seconds`): ya se uso en este push, hasta
 ## cuando dura, y la velocidad REAL del cuerpo (la que se mueve escalada por el time scale).
 var _push_apex_done := true
+var _apex_arm_consumed := false
 var _push_apex_until := -999.0
 var _push_apex_horizontal := Vector3.ZERO
 var _push_apex_fall := 0.0
@@ -1098,6 +1103,7 @@ func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> 
 	# La cuspide solo existe si el arco sube: un push plano o hacia abajo nunca la tiene.
 	_push_apex_done = settings.apex_slowmo_seconds <= 0.0 or velocity.y <= 0.0
 	_push_apex_until = -999.0
+	_apex_arm_consumed = false
 	if aim_at.is_finite():
 		var aimed := settings.aimed_vertical_speed(global_position, aim_at, velocity)
 		if not is_nan(aimed):
@@ -1528,6 +1534,9 @@ func _tick_push_apex_slowmo(delta: float) -> bool:
 		_push_apex_horizontal = Vector3(velocity.x, 0.0, velocity.z)
 		_push_apex_fall = maxf(velocity.y, 0.0)
 		_spawn_push_apex_vfx(settings)
+		if settings.apex_aberration_amount > 0.0:
+			GameManager.punch_pulse(settings.apex_slowmo_seconds, 0.0, 1.0, 0.0, 1.0,
+					2.0, 0.0, settings.apex_aberration_amount)
 	var slow := settings.apex_slowmo_time_scale
 	if now >= _push_apex_until:
 		# Fin de la camara lenta: se corta el push y cae a velocidad normal (sin escalar), con el
@@ -1548,13 +1557,13 @@ func _tick_push_apex_slowmo(delta: float) -> bool:
 func _spawn_push_apex_vfx(settings: PushSettings) -> void:
 	if settings.apex_vfx_scene == null:
 		return
-	_spawn_push_apex_star(self, settings)
+	_spawn_push_apex_star(self, settings, settings.apex_vfx_target_scale_multiplier)
 	if settings.apex_vfx_source != null:
 		var source := settings.apex_vfx_source.get_ref() as Node3D
 		if is_instance_valid(source) and source != self:
 			_spawn_push_apex_star(source, settings)
 
-func _spawn_push_apex_star(body: Node3D, settings: PushSettings) -> void:
+func _spawn_push_apex_star(body: Node3D, settings: PushSettings, size_multiplier := 1.0) -> void:
 	var at := body.global_position + settings.apex_vfx_fallback_offset
 	for node: Node in body.find_children("*", "Skeleton3D", true, false):
 		var skeleton := node as Skeleton3D
@@ -1563,8 +1572,20 @@ func _spawn_push_apex_star(body: Node3D, settings: PushSettings) -> void:
 			at = (skeleton.global_transform * skeleton.get_bone_global_pose(bone)).origin
 			break
 	VfxInjector.spawn_impact_recolored(settings.apex_vfx_scene, body, at,
-			settings.apex_vfx_scale, settings.apex_vfx_color, settings.apex_vfx_color,
-			settings.apex_vfx_brightness)
+			settings.apex_vfx_scale * size_multiplier, settings.apex_vfx_color, settings.apex_vfx_color,
+			settings.apex_vfx_brightness, Vector3.ZERO, settings.apex_vfx_duration)
+
+## Se consulta ANTES del dano del Brazo: el impacto normal puede cortar el push.
+## Solo el atacante que genero esta ventana puede consumirla, una vez y antes de que venza.
+func consume_apex_arm_window(source: Node3D) -> PushSettings:
+	if apex_arm_response == ApexArmResponse.NONE or _apex_arm_consumed or not _push_active \
+			or _push_settings == null or _push_settings.apex_arm_mover == null \
+			or _push_apex_until < 0.0 or World.now() >= _push_apex_until:
+		return null
+	if _push_settings.apex_vfx_source == null or _push_settings.apex_vfx_source.get_ref() != source:
+		return null
+	_apex_arm_consumed = true
+	return _push_settings
 
 ## Reemplaza el corrector del frame previo antes de aplicar el actual. Sumarlos cada frame
 ## convertía una separación de 6 m/s en aceleración ilimitada cuando dos cuerpos se apilaban.

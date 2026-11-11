@@ -93,6 +93,8 @@ var _queued_step: AttackStep
 var _arm_float_streak := {}
 ## El hurtbox que el Brazo esta golpeando AHORA (entre about_to_hit y landed): ese `hit` es nuestro.
 var _arm_hitting: Hurtbox
+## Premio reservado en about_to_hit, antes de que el dano cancele el push que abrio la ventana.
+var _apex_arm_settings: PushSettings
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -230,7 +232,7 @@ func setup(player: Player) -> void:
 	_hitbox.source = player
 	_hitbox.damage = tuning.damage
 	_hitbox.stun = tuning.stun
-	_hitbox.about_to_hit.connect(func(hurtbox: Hurtbox) -> void: _arm_hitting = hurtbox)
+	_hitbox.about_to_hit.connect(_on_about_to_hit)
 	_hitbox.landed.connect(_on_hit)
 	_setup_ledge_marker()
 	_setup_lock_box()
@@ -987,7 +989,16 @@ func _resolve_target() -> EnemyBase:
 		return _player.lock_on.current_target
 	return _player.lock_on.nearest_in_cone(_player.forward())
 
+func _on_about_to_hit(hurtbox: Hurtbox) -> void:
+	_arm_hitting = hurtbox
+	_apex_arm_settings = null
+	var target := hurtbox.owner_node as EnemyBase
+	if target != null:
+		_apex_arm_settings = target.consume_apex_arm_window(_player)
+
 func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
+	var apex_settings := _apex_arm_settings
+	_apex_arm_settings = null
 	_arm_hitting = null
 	_apply_hit_float(hurtbox)  # como la Espada: tambien en el golpe que mata (el hold del remate)
 	if _player.meter != null:
@@ -996,6 +1007,27 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 	if _player.meter_boost != null:
 		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
+	if not died and apex_settings != null:
+		_apply_apex_arm_pull(hurtbox.owner_node as EnemyBase, apex_settings)
+
+## El Mover existente resuelve el recorrido con colisiones. El premio se aplica DESPUES del
+## dano y los floats normales para que esas reacciones no cancelen la atraccion recien pedida.
+func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
+	if not is_instance_valid(target):
+		return
+	var pull_player := target.apex_arm_response == EnemyBase.ApexArmResponse.PULL_PLAYER
+	var moving: Node3D = _player if pull_player else target
+	var destination: Node3D = target if pull_player else _player
+	var to := destination.global_position - moving.global_position
+	var travel := settings.apex_arm_mover.duplicate() as MoverSettings
+	travel.distance = maxf(0.0, to.length() - settings.apex_arm_stop_distance)
+	if travel.distance <= 0.0:
+		return
+	travel.aimed_direction = to.normalized()
+	if pull_player:
+		_player.request_mover(travel)
+	else:
+		target.request_mover(travel, null, true)
 
 ## El Brazo ya no te lleva al enemigo ni lo trae: el puño llega y solo le pega. Los floaters del
 ## impacto se aplican como en la Espada (WeaponBase.register_weapon_hit y Sword._on_aerial_normal_hit):
