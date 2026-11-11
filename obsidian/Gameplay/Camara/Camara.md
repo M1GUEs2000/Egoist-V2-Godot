@@ -242,7 +242,7 @@ Acciones nuevas en `project.godot`:
 | `sprint_fov_release_seconds` | Duracion del regreso a FOV normal al soltar. Default 0.22 |
 | `sprint_fov_retrigger_reset_seconds` | Cierre rapido a FOV base al encadenar otro bloque antes de reabrir. Default 0.07 |
 | `lock_focus_weight` | Con lock activo, cuanto se corre el punto de mira del jugador hacia el target (0=jugador, 1=target). Default 0.5 |
-| `lock_zoom_min_distance` / `lock_zoom_max_distance` | Con lock activo, rango de distancia de la camara (zoom in/out) segun separacion jugador-target (ver [[Lock On]]). Default 10 / 20 |
+| `lock_zoom_min_distance` / `lock_zoom_max_distance` | Con lock activo, rango de distancia de la camara (zoom in/out) segun separacion jugador-target (ver [[Lock On]]). Default 10 / 20; en `camera_tuning.tres` 9 / 18 (2026-11-10: el maximo era 31 y con el enemigo lejos la camara se iba demasiado atras; falta probarlo jugando) |
 | `lock_zoom_near_separation` / `lock_zoom_far_separation` | Separacion (metros) que mapea a `lock_zoom_min_distance`/`lock_zoom_max_distance`. Default 3 / 15 |
 | `vertical_follow_limit` | Tope en metros del seguimiento vertical (<=0 = sin tope). Default 10 |
 | `vertical_recover_speed` | Velocidad (m/s) con que el encuadre vuelve a alcanzar al jugador pasado el tope. 0 = tope sin retorno. Default 8 |
