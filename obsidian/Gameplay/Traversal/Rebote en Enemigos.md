@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -67,7 +67,7 @@ Rebote manual desde enemigos: el jugador no rebota por contacto, sino al pedir s
 
 ## Estado
 
-E2. El rebote sale, cancela el plunge y empuja al enemigo stuneado. La pausa (jugador quieto y enemigo pegado a el hasta que salen los dos impulsos) fue aprobada jugando con `enemy_bounce_pause = 0.15`. Baja de E3 a E2 por el cambio a **direccion por stick** (2026-11-09): Tutupa probo jugando la salida direccional y quedo bien; falta que pruebe el stick neutro = recto arriba para volver a E3. Sigue en tuning de feel (gracia, cooldown, arco del `push`). 2026-11-10: se saco el gate de stick (basta saltar en la esfera); queda en E2 hasta que Tutupa lo pruebe jugando.
+E3 (2026-11-10): Tutupa aprobo jugando el rebote sin gate de stick, el stick neutro = recto arriba con la potencia del doble salto y que el rebote cancele el ataque en curso. Historia: el rebote sale, cancela el plunge y empuja al enemigo stuneado. La pausa (jugador quieto y enemigo pegado a el hasta que salen los dos impulsos) fue aprobada jugando con `enemy_bounce_pause = 0.15`. Baja de E3 a E2 por el cambio a **direccion por stick** (2026-11-09): Tutupa probo jugando la salida direccional y quedo bien. Sigue en tuning de feel (gracia, cooldown, arco del `push`). 2026-11-10: se saco el gate de stick (basta saltar en la esfera); aprobado jugando.
 
 ## Relacionado
 
