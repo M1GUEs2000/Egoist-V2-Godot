@@ -79,7 +79,6 @@ clip = SubResource("Resource_clip_b")
 button = "Y"
 stun = SubResource("Resource_1fdig")
 movement = SubResource("Resource_py82g")
-advances = false
 cut = "diagonal_derecha_arriba_a_izquierda_abajo"
 
 [sub_resource type="Resource" id="Resource_iurid"]
@@ -129,7 +128,6 @@ clip = SubResource("Resource_clip_a")
 button = "X"
 stun = SubResource("Resource_0v3tu")
 movement = SubResource("Resource_sg1sa")
-advances = false
 choreography = &"air_diagonal_l"
 cut = "vertical_arriba_a_abajo"
 wait_threshold = 0.17

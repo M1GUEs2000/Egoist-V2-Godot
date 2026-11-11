@@ -678,10 +678,15 @@ func _sync_player_air_pass() -> void:
 ## Retroceso por golpe con lunge (`AttackStep.advances`, ver `AttackGlue._recoil_target`): recorre
 ## `distance` metros en `direction` durante `duration` segundos. No pasa por el gate de poise: es el
 ## espacio que el golpe abre para que el atacante no termine encima, no un desplazamiento de
-## combate. Corre aparte de `velocity` (la guarda y la devuelve), asi se suma al knockback del stun en
-## vez de pisarlo. Tambien en el aire (el golpe aereo que avanza lo aleja igual), solo en el plano: la
-## altura sigue siendo de su Floater o su gravedad. Caido o empujado manda lo que ya lo este moviendo.
+## combate. Corre aparte de `velocity` (la guarda y la devuelve). Tambien en el aire (el golpe aereo
+## que avanza lo aleja igual), solo en el plano: la altura sigue siendo de su Floater o su gravedad.
+## Caido o empujado manda lo que ya lo este moviendo.
+## Anula el knockback horizontal del stun de este mismo golpe (2026-11-10): sumado al recoil, el
+## enemigo retrocedia mas de lo que el atacante avanzaba y en el combo aereo la hoja dejaba de
+## llegarle. Asi el retroceso es exactamente `distance` (la fraccion del avance del lunge).
 func hit_recoil(direction: Vector3, distance: float, duration: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
 	_hit_recoil_id += 1
 	var id := _hit_recoil_id
 	var speed := distance / maxf(0.01, duration)

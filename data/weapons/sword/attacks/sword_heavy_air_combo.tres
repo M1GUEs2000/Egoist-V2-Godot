@@ -45,7 +45,6 @@ clip = SubResource("Resource_clip_1")
 button = "Y"
 stun = SubResource("Resource_stun_1")
 movement = SubResource("Resource_mov_1")
-advances = false
 choreography = &"air_diagonal_l"
 cut = "diagonal_derecha_abajo_a_izquierda_arriba"
 
@@ -87,7 +86,6 @@ auto_advance = true
 button = "X"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
-advances = false
 cut = "diagonal_derecha_arriba_a_izquierda_abajo"
 
 [sub_resource type="Resource" id="Resource_wx_b"]
@@ -96,7 +94,6 @@ clip = SubResource("Resource_clip_2")
 button = "X"
 stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
-advances = false
 cut = "diagonal_izquierda_arriba_a_derecha_abajo"
 
 [sub_resource type="Resource" id="Resource_clip_3"]

@@ -40,6 +40,7 @@ point_count = 2
 [resource]
 script = ExtResource("1_tuning")
 move_speed = 11.0
+attack_step_hit_recoil_ratio = 0.8
 armor_hit_points_x = 0.75
 armor_hit_points_y = 1.25
 ground_step_height = 0.5
