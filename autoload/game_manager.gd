@@ -23,6 +23,8 @@ const COMBO_LIST_OVERLAY := preload("res://ui/combo_list_overlay.gd")
 const HITBOX_DEBUG_MENU := preload("res://ui/hitbox_debug_menu.gd")
 ## F3: menu de debug del Player: dashes en tierra/aire, doble salto y Brazo (ui/player_debug_menu.gd).
 const PLAYER_DEBUG_MENU := preload("res://ui/player_debug_menu.gd")
+## F4: tipo del dummy para practicar Brazo-link.
+const DUMMY_DEBUG_MENU := preload("res://ui/dummy_debug_menu.gd")
 ## Arena de prueba de ataques enemigos: F9 entra desde cualquier escena y vuelve a la main scene.
 const COMBO_ARENA_SCENE := "res://world/levels/arena_combos/arena_combos.tscn"
 ## Escena de prueba de la IA de enemigos: F10, igual que F9.
@@ -69,6 +71,7 @@ func _ready() -> void:
 	add_child(COMBO_LIST_OVERLAY.new())
 	add_child(HITBOX_DEBUG_MENU.new())
 	add_child(PLAYER_DEBUG_MENU.new())
+	add_child(DUMMY_DEBUG_MENU.new())
 	state_changed.emit(state)
 
 ## F9 / F10: alternan entre su escena de prueba (DEBUG_SCENE_KEYS) y la main scene.

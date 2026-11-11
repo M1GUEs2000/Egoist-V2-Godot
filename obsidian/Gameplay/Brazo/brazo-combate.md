@@ -19,7 +19,7 @@ Uso del [[Brazo]] dentro del combate. Su funcion no es hacer de arma nueva, sino
 
 ## Brazo-link
 
-Durante la estrella fucsia de 0.25 s del Y adelante aereo Dash sin RT, pulsar el boton del Brazo activa inmediatamente el Brazo-link: las capsulas veloz/intermedia vienen al Player y la fuerte atrae al Player hacia ella. No depende de que el puno llegue ni impacte. La estrella y la aberracion cromatica anuncian la ventana, que solo puede consumir una vez el Player que genero ese push. El input prioriza Brazo-link frente al golpe normal y su cadencia; fuera de la ventana el Brazo conserva su comportamiento normal. Ver [[Push]].
+Durante la estrella fucsia de 0.25 s del Y adelante aereo Dash sin RT, pulsar el boton del Brazo activa inmediatamente el Brazo-link: las capsulas veloz/intermedia vienen al Player y la fuerte atrae al Player hacia ella. No depende de que el puno llegue ni impacte. La estrella y la aberracion cromatica anuncian la ventana, que solo puede consumir una vez el Player que genero ese push. La ventana sigue los 0.25 s de la estrella aunque el push termine antes. Al terminar la atraccion ambos cuerpos flotan 0.2 s con gravedad 0. El input prioriza Brazo-link frente al golpe normal y su cadencia; fuera de la ventana el Brazo conserva su comportamiento normal. Ver [[Push]].
 
 ## Implementado en Godot
 

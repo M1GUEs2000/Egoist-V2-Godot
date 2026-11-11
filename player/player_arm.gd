@@ -93,6 +93,11 @@ var _queued_step: AttackStep
 var _arm_float_streak := {}
 ## El hurtbox que el Brazo esta golpeando AHORA (entre about_to_hit y landed): ese `hit` es nuestro.
 var _arm_hitting: Hurtbox
+## Recorrido de Brazo-link cuyo cierre debe colgar a AMBOS cuerpos, no solo al que viaja.
+var _brazo_link_mover: Mover
+var _brazo_link_target: EnemyBase
+var _brazo_link_float_duration := 0.0
+var _brazo_link_float_fall_scale := 0.0
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -1031,6 +1036,7 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
 	if not is_instance_valid(target):
 		return
+	_clear_brazo_link_finish()
 	var pull_player := target.apex_arm_response == EnemyBase.ApexArmResponse.PULL_PLAYER
 	var moving: Node3D = _player if pull_player else target
 	var destination: Node3D = target if pull_player else _player
@@ -1038,12 +1044,52 @@ func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
 	var travel := settings.apex_arm_mover.duplicate() as MoverSettings
 	travel.distance = maxf(0.0, to.length() - settings.apex_arm_stop_distance)
 	if travel.distance <= 0.0:
+		_float_brazo_link_pair(target, travel.float_duration, travel.float_fall_scale)
 		return
 	travel.aimed_direction = to.normalized()
+	# Sostener al cuerpo que espera evita que caiga fuera del punto al que viaja el otro.
+	var hold_time := travel.distance / maxf(travel.speed, 0.1) + travel.float_duration
 	if pull_player:
+		target.request_float(hold_time, travel.float_fall_scale)
 		_player.request_mover(travel)
+		_brazo_link_mover = _player.mover
 	else:
-		target.request_mover(travel, null, true)
+		_player.request_float(hold_time, travel.float_fall_scale)
+		if not target.request_mover(travel, null, true):
+			return
+		_brazo_link_mover = target.mover
+	if not _brazo_link_mover.is_moving():
+		_brazo_link_mover = null
+		return
+	_brazo_link_target = target
+	_brazo_link_float_duration = travel.float_duration
+	_brazo_link_float_fall_scale = travel.float_fall_scale
+	_brazo_link_mover.mover_finished.connect(_on_brazo_link_finished, CONNECT_ONE_SHOT)
+	_brazo_link_mover.mover_cancelled.connect(_on_brazo_link_cancelled, CONNECT_ONE_SHOT)
+
+func _on_brazo_link_finished(_reason: int) -> void:
+	_float_brazo_link_pair(_brazo_link_target, _brazo_link_float_duration, _brazo_link_float_fall_scale)
+	_clear_brazo_link_finish()
+
+func _on_brazo_link_cancelled(_reason: int) -> void:
+	_clear_brazo_link_finish()
+
+func _float_brazo_link_pair(target: EnemyBase, duration: float, fall_scale: float) -> void:
+	if is_instance_valid(_player):
+		_player.floater.cancel_float()
+		_player.request_float(duration, fall_scale)
+	if is_instance_valid(target):
+		target.floater.cancel_float()
+		target.request_float(duration, fall_scale)
+
+func _clear_brazo_link_finish() -> void:
+	if is_instance_valid(_brazo_link_mover):
+		if _brazo_link_mover.mover_finished.is_connected(_on_brazo_link_finished):
+			_brazo_link_mover.mover_finished.disconnect(_on_brazo_link_finished)
+		if _brazo_link_mover.mover_cancelled.is_connected(_on_brazo_link_cancelled):
+			_brazo_link_mover.mover_cancelled.disconnect(_on_brazo_link_cancelled)
+	_brazo_link_mover = null
+	_brazo_link_target = null
 
 ## El Brazo ya no te lleva al enemigo ni lo trae: el puño llega y solo le pega. Los floaters del
 ## impacto se aplican como en la Espada (WeaponBase.register_weapon_hit y Sword._on_aerial_normal_hit):

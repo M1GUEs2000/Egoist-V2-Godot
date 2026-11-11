@@ -3,6 +3,14 @@ class_name TrainingDummy extends GroundedEnemy
 ## levantarse) sin IA ni ataques, que nunca muere y que despues del ultimo golpe vuelve caminando a
 ## donde lo pusieron en el nivel y queda encarando al Player.
 
+enum DummyType { VELOZ, INTERMEDIO, PESADO }
+
+## Tipo para practicar Brazo-link: veloz/intermedio vienen al Player; pesado atrae al Player.
+@export var dummy_type := DummyType.VELOZ:
+	set(value):
+		dummy_type = value
+		_sync_dummy_type()
+
 ## Segundos sin recibir golpes antes de volver a su lugar. Cuenta desde el ultimo golpe y solo
 ## arranca con el dummy en el piso, fuera de stun y ya levantado.
 @export var return_delay := 1.0
@@ -13,8 +21,14 @@ var _last_hit_at := -INF
 var _returning := false
 
 func _ready() -> void:
+	_sync_dummy_type()
 	super._ready()
+	add_to_group("training_dummy")
 	health.damaged.connect(_on_dummy_damaged)
+
+func _sync_dummy_type() -> void:
+	set("apex_arm_response", EnemyBase.ApexArmResponse.PULL_PLAYER if dummy_type == DummyType.PESADO
+			else EnemyBase.ApexArmResponse.PULL_ENEMY)
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)

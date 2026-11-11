@@ -23,7 +23,7 @@ speed_bonus = 50.0
 script = ExtResource("5_mover")
 direction = 2
 speed = 30.0
-stop_on = 7
+stop_on = 5
 float_duration = 0.2
 float_fall_scale = 0.0
 

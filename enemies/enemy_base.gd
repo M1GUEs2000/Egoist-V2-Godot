@@ -339,6 +339,9 @@ var _push_wall_bounces := 0       # rebotes de pared ya consumidos en este push
 ## cuando dura, y la velocidad REAL del cuerpo (la que se mueve escalada por el time scale).
 var _push_apex_done := true
 var _apex_arm_consumed := false
+## La estrella conserva su ventana aunque el arco termine antes por contacto o por otro golpe.
+var _brazo_link_until := -999.0
+var _brazo_link_settings: PushSettings
 var _push_apex_until := -999.0
 var _push_apex_horizontal := Vector3.ZERO
 var _push_apex_fall := 0.0
@@ -1104,6 +1107,8 @@ func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> 
 	_push_apex_done = settings.apex_slowmo_seconds <= 0.0 or velocity.y <= 0.0
 	_push_apex_until = -999.0
 	_apex_arm_consumed = false
+	_brazo_link_until = -999.0
+	_brazo_link_settings = null
 	if aim_at.is_finite():
 		var aimed := settings.aimed_vertical_speed(global_position, aim_at, velocity)
 		if not is_nan(aimed):
@@ -1531,6 +1536,8 @@ func _tick_push_apex_slowmo(delta: float) -> bool:
 		if velocity.y + _air_gravity * delta > 0.0:
 			return false  # todavia sube: el arco normal sigue
 		_push_apex_until = now + settings.apex_slowmo_seconds
+		_brazo_link_until = _push_apex_until
+		_brazo_link_settings = settings
 		_push_apex_horizontal = Vector3(velocity.x, 0.0, velocity.z)
 		_push_apex_fall = maxf(velocity.y, 0.0)
 		_spawn_push_apex_vfx(settings)
@@ -1579,15 +1586,18 @@ func _spawn_push_apex_star(body: Node3D, settings: PushSettings, size_multiplier
 ## Solo el atacante que genero esta ventana puede consumirla, una vez y antes de que venza.
 func consume_brazo_link(source: Node3D) -> PushSettings:
 	if not can_receive_hit() or apex_arm_response == ApexArmResponse.NONE \
-			or _apex_arm_consumed or not _push_active \
-			or _push_settings == null or _push_settings.apex_arm_mover == null \
-			or _push_apex_until < 0.0 or World.now() >= _push_apex_until:
+			or _apex_arm_consumed or _brazo_link_settings == null \
+			or _brazo_link_settings.apex_arm_mover == null or World.now() >= _brazo_link_until:
 		return null
-	if _push_settings.apex_vfx_source == null or _push_settings.apex_vfx_source.get_ref() != source:
+	if _brazo_link_settings.apex_vfx_source == null \
+			or _brazo_link_settings.apex_vfx_source.get_ref() != source:
 		return null
 	_apex_arm_consumed = true
-	var settings := _push_settings
+	var settings := _brazo_link_settings
+	_brazo_link_settings = null
 	_end_push()
+	# La estrella ya autoriza el enlace aunque el arco haya aterrizado hace un instante.
+	_begin_airborne()
 	velocity = Vector3.ZERO
 	request_float(settings.apex_arm_mover.float_duration, settings.apex_arm_mover.float_fall_scale)
 	return settings
