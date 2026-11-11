@@ -449,7 +449,13 @@ func _update_stuck_timer(blackboard: EnemyAIBlackboard, delta: float) -> void:
 	else:
 		blackboard.navigation_stuck_timer = 0.0
 	if blackboard.navigation_stuck_timer >= stuck_time_threshold:
-		_begin_sidestep(blackboard)
+		# Orbitando, el rodeo es perpendicular a su frente: o empuja para el mismo lado del muro o
+		# anula la orbita y lo deja parado. Trabado en el strafe, da vuelta la orbita.
+		if blackboard.navigation_intent_kind == EnemyAIBlackboard.IntentKind.STRAFE:
+			blackboard.navigation_stuck_timer = 0.0
+			_strafe_sign = -_strafe_sign
+		else:
+			_begin_sidestep(blackboard)
 
 ## Rodeo: elige un costado y lo mantiene `stuck_sidestep_time`. El costado se sortea una vez y se
 ## sostiene — reelegirlo cada frame lo dejaria vibrando contra el muro en vez de bordearlo.

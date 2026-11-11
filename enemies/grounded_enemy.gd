@@ -426,6 +426,7 @@ func _ready() -> void:
 	# El token se suelta tambien por las salidas que NO pasan por la cadencia: stun (a veces sigue en
 	# ragdoll, donde tick_base corta antes), muerte y salir del arbol.
 	stun_started.connect(_release_attack_token.unbind(1))
+	stun_started.connect(_cancel_reaction_on_stun.unbind(1))
 	if health != null:
 		health.died.connect(_release_attack_token)
 	tree_exiting.connect(_release_attack_token)
@@ -922,6 +923,10 @@ func _start_attack_node(attack: Node, target: Node3D) -> bool:
 		_reactive_opening_attack_pending = false
 	if started:
 		_punish_commit_until = -999.0
+		# Un ataque sin lunge deja el cuerpo quieto pero nadie le toca `velocity`: quedaba la de la
+		# corrida anterior, y con ella el polvo de correr y el adelanto de quien le apunta.
+		velocity.x = 0.0
+		velocity.z = 0.0
 	return started
 
 func _attack_matches_state(attack: Node, state: int) -> bool:
@@ -1545,6 +1550,21 @@ func _set_evade_iframes(from: float) -> void:
 func is_invulnerable() -> bool:
 	var now := World.now()
 	return now >= _evade_iframe_starts_at and now < _evade_iframe_ends_at
+
+## Lo stunearon con un esquive o una guardia agendados (el golpe entro en el retraso humano, antes
+## de que arrancaran): se pierden los dos. Sin esto los i-frames corrian igual sobre el cuerpo ya
+## stuneado y el golpe siguiente del combo lo atravesaba. El esquive saltando se corta solo
+## (`_evade_leap_alive`); aca solo se le sacan los i-frames.
+func _cancel_reaction_on_stun() -> void:
+	var now := World.now()
+	_evade_iframe_starts_at = INF
+	_evade_iframe_ends_at = -999.0
+	_defend_starts_at = INF
+	_defend_ends_at = -999.0
+	if _evade_starts_at != INF:
+		_evade_starts_at = INF
+		_evade_ends_at = now
+	blackboard.combat_incoming_attack_until = minf(blackboard.combat_incoming_attack_until, now)
 
 ## Velocidad del salto para recorrer `evade_distance` en `evade_duration`. El knob es la
 ## distancia: la velocidad es consecuencia, no algo que haya que recalcular a mano.
