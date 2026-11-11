@@ -72,9 +72,8 @@ acostado como cualquier caida (`EnemyBase._tick_push_apex_slowmo`). Solo el enem
 jugador sigue a velocidad normal y puede alcanzarlo. Una sola vez por push; un golpe nuevo con
 `Stop On Hit` lo corta como a cualquier arco. Es solo del enemigo: `PlayerPusher` no lo usa.
 
-Primer uso: el 1er golpe (sin meter) del Y adelante aereo de la [[Espada]]
-(`sword_tap_forward_y_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25. Reemplaza el Mover del enemigo que
-llevaba ese golpe.
+Primer uso: el 1er golpe (sin meter) del Y adelante aereo de tipo Dash de la [[Espada]]
+(`sword_tap_forward_y_dash_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25.
 
 ## Rebote contra pared
 

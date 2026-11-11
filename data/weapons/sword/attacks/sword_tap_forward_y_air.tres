@@ -17,6 +17,15 @@ speed_bonus = 50.0
 hitbox_open = 0.1
 metadata/_custom_type_script = "uid://b0xd72invappo"
 
+[sub_resource type="Resource" id="Resource_t8oek"]
+script = ExtResource("5_mover")
+direction = 1
+distance = 100.0
+speed = 20.0
+acceleration = 30.0
+stop_on = 7
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
 [sub_resource type="Resource" id="Resource_eab72"]
 script = ExtResource("5_mover")
 direction = 1
@@ -27,18 +36,10 @@ stop_on = 7
 maintain_animation = true
 metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 
-[sub_resource type="Resource" id="Resource_push_cuspide"]
-script = ExtResource("6_push")
-angle_degrees = 25.0
-initial_speed = 20.0
-apex_slowmo_seconds = 0.5
-apex_slowmo_time_scale = 0.25
-
 [sub_resource type="Resource" id="Resource_7471q"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_eab72")
-enemy_push = SubResource("Resource_push_cuspide")
-enemy_push_at = 0.0
+enemy_travel = SubResource("Resource_t8oek")
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
 [sub_resource type="Resource" id="Resource_bp68n"]
