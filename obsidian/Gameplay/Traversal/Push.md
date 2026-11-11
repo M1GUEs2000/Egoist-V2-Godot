@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -29,6 +29,8 @@ Empuje en arco balistico para enemigos. Es el unico desplazamiento que usa su pr
 | `wall_bounce_times` | 1 | Cuantas veces rebota contra una pared, como contra el piso. 0 = sin rebote (antes del 2026-11-10 no existia). Agotados, decide `Stop On Wall`. |
 | `wall_bounce_decay_percent` | 25.0 | Porcentaje que pierde cada rebote de pared, ya desde el primero (mismo modelo que el del piso). |
 | `floor_slide_deceleration` | 30.0 | Cuanto pierde velocidad horizontal el slide por segundo (m/s²). Cuando llega a 0, termina. 0 = desactiva slide. |
+| `apex_slowmo_seconds` | 0.0 | Segundos de camara lenta en la cuspide del arco, solo para el enemigo. 0 = apagado. Ver [[#Camara lenta en la cuspide]]. |
+| `apex_slowmo_time_scale` | 0.25 | Que tan lento va el enemigo durante ese tramo (1 = normal, 0 = clavado). |
 
 Los valores se resuelven en `initial_velocity() → Vector2(horizontal, vertical)` desde angulo + magnitud. Cada bote escala el impulso inicial: `floor_bounce_scale(index) = pow(retained, index + 1)` donde `retained = 1.0 - decay_percent * 0.01`.
 
@@ -58,6 +60,21 @@ El rebote del jugador (`PlayerEnemyBounce`) NO trae `poise_damage` propio: llama
 - Pinta al enemigo **acostado** (`_set_lying(true)`) — misma pose que stun aereo.
 - Enciende humo (`_start_push_smoke()`) que tambien cubre el slide posterior.
 - Desactiva colision con enemy_bounce_hitbox del enemigo itself (evita loop infinito de contacto) mediante `apply_spike_hit` path — el push es auto-contenido.
+
+## Camara lenta en la cuspide
+
+*(2026-11-10, falta probarlo jugando)* Un push que **sube** puede frenar en su cuspide: con
+`apex_slowmo_seconds` > 0, cuando la vertical del arco deja de subir el enemigo pasa a moverse a
+`apex_slowmo_time_scale` de su velocidad real durante ese tiempo. En ese tramo la horizontal se apaga
+hasta 0 y la caida crece en tiempo lento, asi el arco se dobla de horizontal a vertical. Al vencer, el
+push se corta (`_end_push`) y el enemigo **cae normal**, recto, con su `airborne_gravity`, y aterriza
+acostado como cualquier caida (`EnemyBase._tick_push_apex_slowmo`). Solo el enemigo va lento: el
+jugador sigue a velocidad normal y puede alcanzarlo. Una sola vez por push; un golpe nuevo con
+`Stop On Hit` lo corta como a cualquier arco. Es solo del enemigo: `PlayerPusher` no lo usa.
+
+Primer uso: el 1er golpe (sin meter) del Y adelante aereo de la [[Espada]]
+(`sword_tap_forward_y_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25. Reemplaza el Mover del enemigo que
+llevaba ese golpe.
 
 ## Rebote contra pared
 

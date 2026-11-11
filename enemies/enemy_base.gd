@@ -331,6 +331,13 @@ var _push_settings: PushSettings
 var _push_active := false     # hay un arco de push vivo (aun le queda presupuesto de caida)
 var _push_floor_bounces := 0      # botes de piso ya consumidos en este push
 var _push_wall_bounces := 0       # rebotes de pared ya consumidos en este push
+## Camara lenta de la cuspide (`PushSettings.apex_slowmo_seconds`): ya se uso en este push, hasta
+## cuando dura, y la velocidad REAL del cuerpo (la que se mueve escalada por el time scale).
+var _push_apex_done := true
+var _push_apex_until := -999.0
+var _push_apex_started := 0.0
+var _push_apex_horizontal := Vector3.ZERO
+var _push_apex_fall := 0.0
 ## Velocidad de caida (m/s) del ragdoll a partir de la cual el slide del push da por perdido el piso.
 const PUSH_SLIDE_FALL_SPEED := 2.0
 var _push_floor_slide_active := false
@@ -1072,6 +1079,9 @@ func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> 
 	_push_wall_bounces = 0
 	_push_floor_slide_active = false
 	_start_push_arc(direction.normalized())
+	# La cuspide solo existe si el arco sube: un push plano o hacia abajo nunca la tiene.
+	_push_apex_done = settings.apex_slowmo_seconds <= 0.0 or velocity.y <= 0.0
+	_push_apex_until = -999.0
 	if aim_at.is_finite():
 		var aimed := settings.aimed_vertical_speed(global_position, aim_at, velocity)
 		if not is_nan(aimed):
@@ -1444,7 +1454,9 @@ func _update_airborne(delta: float) -> void:
 		# _launch_routine). Corre antes que todo: sin gravedad, sin hold, sin deteccion de aterrizaje.
 		mover.tick(delta)
 		return
-	if floater != null and floater.is_floating():
+	if _tick_push_apex_slowmo(delta):
+		pass  # la camara lenta de la cuspide ya puso la velocidad de este frame
+	elif floater != null and floater.is_floating():
 		# Floater: politica de caida pedida por el ataque. Prioridad sobre el timer legacy
 		# `_airborne_until`; mientras esta activo sostiene la vertical y el resto de
 		# _update_airborne (aterrizaje, push arc) sigue corriendo.
@@ -1480,6 +1492,38 @@ func _update_airborne(delta: float) -> void:
 			_start_ragdoll()
 		else:
 			_land()
+
+## Camara lenta en la cuspide del push (`PushSettings.apex_slowmo_seconds`). Arranca cuando la vertical
+## del arco deja de subir; mientras dura, el cuerpo se mueve a `apex_slowmo_time_scale` de su
+## velocidad real, la horizontal se apaga hasta 0 y la caida crece con `airborne_gravity` en tiempo
+## lento: el arco se dobla de horizontal a vertical. Al vencer, el push se corta y cae normal.
+## Devuelve true si este frame la velocidad es suya.
+func _tick_push_apex_slowmo(delta: float) -> bool:
+	if _push_apex_done or not _push_active or _push_settings == null:
+		return false
+	var settings := _push_settings
+	var now := World.now()
+	if _push_apex_until < 0.0:
+		if velocity.y + _air_gravity * delta > 0.0:
+			return false  # todavia sube: el arco normal sigue
+		_push_apex_started = now
+		_push_apex_until = now + settings.apex_slowmo_seconds
+		_push_apex_horizontal = Vector3(velocity.x, 0.0, velocity.z)
+		_push_apex_fall = 0.0
+	var slow := settings.apex_slowmo_time_scale
+	if now >= _push_apex_until:
+		# Fin de la camara lenta: se corta el push y cae normal, recto, con su gravedad.
+		_push_apex_done = true
+		_end_push()
+		_air_gravity = airborne_gravity
+		velocity = Vector3(0.0, _push_apex_fall * slow, 0.0)
+		return false
+	var t := clampf((now - _push_apex_started) / maxf(0.001, settings.apex_slowmo_seconds), 0.0, 1.0)
+	_push_apex_fall += airborne_gravity * delta * slow  # la caida tambien corre en tiempo lento
+	var real := _push_apex_horizontal * (1.0 - t)
+	real.y = _push_apex_fall
+	velocity = real * slow
+	return true
 
 ## Reemplaza el corrector del frame previo antes de aplicar el actual. Sumarlos cada frame
 ## convertía una separación de 6 m/s en aceleración ilimitada cuando dos cuerpos se apilaban.
