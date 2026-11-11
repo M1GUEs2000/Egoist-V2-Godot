@@ -52,6 +52,13 @@ stun = SubResource("Resource_stun_1")
 movement = SubResource("Resource_mov_1")
 choreography = &"ground_thrust"
 cut = "diagonal_izquierda_arriba_a_derecha_abajo"
+y_steps = Array[ExtResource("2_step")]([])
+wait_y_steps = Array[ExtResource("2_step")]([])
+wait_steps = Array[ExtResource("2_step")]([])
+wait_threshold = 0.0
+slash = null
+auto_advance = false
+uses_vertical_hitbox = false
 
 [sub_resource type="Resource" id="Resource_clip_2"]
 script = ExtResource("1_clip")
@@ -105,6 +112,13 @@ advances = false
 choreography = &"ground_spin"
 button = "Y"
 cut = "vertical_abajo_a_arriba"
+y_steps = Array[ExtResource("2_step")]([])
+wait_y_steps = Array[ExtResource("2_step")]([])
+wait_steps = Array[ExtResource("2_step")]([])
+wait_threshold = 0.0
+slash = null
+auto_advance = false
+uses_vertical_hitbox = false
 
 [sub_resource type="Resource" id="Resource_stun_4"]
 script = ExtResource("4_whdhe")
@@ -124,6 +138,13 @@ slam_floor_time = 0.7
 choreography = &"ground_spin"
 button = "Y"
 cut = "vertical_arriba_a_abajo"
+y_steps = Array[ExtResource("2_step")]([])
+wait_y_steps = Array[ExtResource("2_step")]([])
+wait_steps = Array[ExtResource("2_step")]([])
+wait_threshold = 0.0
+slash = null
+auto_advance = false
+uses_vertical_hitbox = false
 
 [sub_resource type="Resource" id="Resource_step_2"]
 script = ExtResource("2_step")
@@ -135,6 +156,11 @@ choreography = &"ground_swing_l"
 cut = "diagonal_derecha_arriba_a_izquierda_abajo"
 wait_threshold = 0.13
 wait_steps = Array[ExtResource("2_step")]([SubResource("Resource_wait_step_1"), SubResource("Resource_wait_step_2")])
+y_steps = Array[ExtResource("2_step")]([])
+wait_y_steps = Array[ExtResource("2_step")]([])
+slash = null
+auto_advance = false
+uses_vertical_hitbox = false
 
 [sub_resource type="Resource" id="Resource_clip_3"]
 script = ExtResource("1_clip")
@@ -183,6 +209,13 @@ slam_floor_time = 0.7
 choreography = &"ground_spin"
 button = "Y"
 cut = "horizontal_izquierda_a_derecha"
+y_steps = Array[ExtResource("2_step")]([])
+wait_y_steps = Array[ExtResource("2_step")]([])
+wait_steps = Array[ExtResource("2_step")]([])
+wait_threshold = 0.0
+slash = null
+auto_advance = false
+uses_vertical_hitbox = false
 
 [sub_resource type="Resource" id="Resource_step_3"]
 script = ExtResource("2_step")
@@ -194,6 +227,11 @@ choreography = &"ground_swing_r"
 cut = "diagonal_izquierda_arriba_a_derecha_abajo"
 wait_threshold = 0.13
 wait_steps = Array[ExtResource("2_step")]([SubResource("Resource_wait_finish")])
+y_steps = Array[ExtResource("2_step")]([])
+wait_y_steps = Array[ExtResource("2_step")]([])
+slash = null
+auto_advance = false
+uses_vertical_hitbox = false
 
 [sub_resource type="Resource" id="Resource_mover_p4"]
 script = ExtResource("4_rj16u")
@@ -232,6 +270,13 @@ stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_4")
 choreography = &"ground_spin"
 cut = "diagonal_derecha_arriba_a_izquierda_abajo"
+y_steps = Array[ExtResource("2_step")]([])
+wait_y_steps = Array[ExtResource("2_step")]([])
+wait_steps = Array[ExtResource("2_step")]([])
+wait_threshold = 0.0
+slash = null
+auto_advance = false
+uses_vertical_hitbox = false
 
 [resource]
 script = ExtResource("3_sequence")
