@@ -81,6 +81,8 @@ lo usa.
 Primer uso: el 1er golpe (sin meter) del Y adelante aereo de tipo Dash de la [[Espada]]
 (`sword_tap_forward_y_dash_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25, cae con el 35 % del avance.
 
+**Aviso de entrada:** el push del Y adelante aereo de tipo Dash, sin RT, dispara una estrella fucsia (`VfxBrazoAgarre`, el contacto del Brazo) al comenzar realmente el tramo lento. Sale una en el brazo del Player y otra en el del enemigo. Usa `clavicle_l` si hay esqueleto; cuerpos sin ese hueso usan el offset configurado (por defecto 1 m sobre el origen). No sale al terminar ni si el push se corta antes de la cuspide. Los campos `PushSettings.apex_vfx_*` se configuran solo en ese push. La fuente se enlaza por referencia debil en una copia por aplicacion; el recurso compartido no retiene al atacante.
+
 ## Rebote contra pared
 
 *(2026-11-10, falta probarlo jugando)* El push **rebota contra la pared igual que contra el piso**, en el enemigo (`EnemyBase._tick_push_wall_bounce`) y en el Player (`PlayerPusher._try_wall_bounce`). Cada frame se revisan las colisiones laterales (`absf(normal.y) <= 0.7`):

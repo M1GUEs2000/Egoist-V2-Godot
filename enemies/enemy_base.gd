@@ -1527,6 +1527,7 @@ func _tick_push_apex_slowmo(delta: float) -> bool:
 		_push_apex_until = now + settings.apex_slowmo_seconds
 		_push_apex_horizontal = Vector3(velocity.x, 0.0, velocity.z)
 		_push_apex_fall = maxf(velocity.y, 0.0)
+		_spawn_push_apex_vfx(settings)
 	var slow := settings.apex_slowmo_time_scale
 	if now >= _push_apex_until:
 		# Fin de la camara lenta: se corta el push y cae a velocidad normal (sin escalar), con el
@@ -1542,6 +1543,28 @@ func _tick_push_apex_slowmo(delta: float) -> bool:
 	real.y = _push_apex_fall
 	velocity = real * slow
 	return true
+
+## El aviso pertenece al push: solo sale al entrar realmente en el tramo lento, una vez.
+func _spawn_push_apex_vfx(settings: PushSettings) -> void:
+	if settings.apex_vfx_scene == null:
+		return
+	_spawn_push_apex_star(self, settings)
+	if settings.apex_vfx_source != null:
+		var source := settings.apex_vfx_source.get_ref() as Node3D
+		if is_instance_valid(source) and source != self:
+			_spawn_push_apex_star(source, settings)
+
+func _spawn_push_apex_star(body: Node3D, settings: PushSettings) -> void:
+	var at := body.global_position + settings.apex_vfx_fallback_offset
+	for node: Node in body.find_children("*", "Skeleton3D", true, false):
+		var skeleton := node as Skeleton3D
+		var bone := skeleton.find_bone(settings.apex_vfx_bone)
+		if bone >= 0:
+			at = (skeleton.global_transform * skeleton.get_bone_global_pose(bone)).origin
+			break
+	VfxInjector.spawn_impact_recolored(settings.apex_vfx_scene, body, at,
+			settings.apex_vfx_scale, settings.apex_vfx_color, settings.apex_vfx_color,
+			settings.apex_vfx_brightness)
 
 ## Reemplaza el corrector del frame previo antes de aplicar el actual. Sumarlos cada frame
 ## convertía una separación de 6 m/s en aceleración ilimitada cuando dos cuerpos se apilaban.

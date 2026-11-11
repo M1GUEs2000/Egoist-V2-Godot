@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="8_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_slash_recto.tscn" id="10_recto"]
 
+[ext_resource type="PackedScene" path="res://visual/vfx_brazo_agarre.tscn" id="11_apex_star"]
+
 [sub_resource type="Resource" id="Resource_clip_dash"]
 script = ExtResource("1_clip")
 clip = &"Sword_Dash"
@@ -25,6 +27,12 @@ acceleration = -25.0
 apex_slowmo_seconds = 0.5
 apex_slowmo_time_scale = 0.25
 apex_fall_forward_percent = 35.0
+apex_vfx_scene = ExtResource("11_apex_star")
+apex_vfx_color = Color(1, 0, 0.65, 1)
+apex_vfx_scale = 1.6
+apex_vfx_brightness = 3.0
+apex_vfx_bone = &"clavicle_l"
+apex_vfx_fallback_offset = Vector3(0, 1, 0)
 
 [sub_resource type="Resource" id="Resource_player_dash"]
 script = ExtResource("5_mover")

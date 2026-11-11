@@ -57,6 +57,24 @@ const STOP_ON_HIT := 8
 ## recto a plomo; 100 = sigue con todo el avance (parabola larga). La gravedad curva el resto.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var apex_fall_forward_percent := 0.0
 
+@export_group("VFX de entrada a camara lenta")
+## One-shot al empezar la camara lenta, sobre el receptor y la fuente del push. Vacio = sin aviso.
+@export var apex_vfx_scene: PackedScene
+## Color del nucleo y borde de la estrella.
+@export var apex_vfx_color := Color(1.0, 0.0, 0.65, 1.0)
+## Escala uniforme de cada estrella.
+@export_range(0.05, 4.0, 0.01) var apex_vfx_scale := 1.6
+## Intensidad HDR del aviso.
+@export_range(0.0, 10.0, 0.1) var apex_vfx_brightness := 3.0
+## Hueso del brazo desde el que nace la estrella, si el cuerpo tiene esqueleto.
+@export var apex_vfx_bone: StringName = &"clavicle_l"
+## Offset desde el cuerpo si el modelo no tiene ese hueso (capsulas y otros prototipos).
+@export var apex_vfx_fallback_offset := Vector3(0.0, 1.0, 0.0)
+
+## Fuente de ESTA aplicacion del push. Solo runtime, debil para no retener cuerpos eliminados.
+## AttackGlue duplica el perfil antes de enlazarla: el recurso compartido nunca guarda al atacante.
+var apex_vfx_source: WeakRef
+
 ## Devuelve (velocidad horizontal, velocidad vertical inicial) en m/s.
 func initial_velocity() -> Vector2:
 	var angle := deg_to_rad(clampf(angle_degrees, -90.0, 90.0))
