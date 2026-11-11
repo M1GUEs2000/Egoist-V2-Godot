@@ -6,7 +6,7 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -129,6 +129,31 @@ Arma (WeaponBase)
 > Un arma sin `Hand/Pivot` no carga: `WeaponBase` resuelve esas rutas con `@onready`. Y el hitbox de la hoja tiene que llevar el grupo del payload — si se lo olvida, vuelve el problema de las dos espadas: una que se ve y otra que golpea.
 
 La **mano orbital** (un nodo `Hand` que rota alrededor del cuerpo llevando una hoja rigida, con angulos como `combo_swing_angle` y `hand_radius`) sigue viva pero solo en los **enemigos**, en `enemies/attacks/melee_attack.gd`. Ahi la card todavia es solo dibujo: su hoja no la sigue.
+
+### Barrido entre frames (anti-tunneling)
+
+*(2026-11-11, pedido de Tutupa: golpes rapidos que pasaban por encima de un enemigo sin registrarlo.)*
+
+`area_entered` solo ve dónde está la hoja en cada tick de física. Si la hoja salta de un lado al
+otro de una Hurtbox entre dos ticks, no la ve. Por eso **toda** `Hitbox` con la ventana abierta
+(armas del Player, golpes enemigos y proyectiles) prueba también el recorrido:
+
+- Cada tick (`Hitbox._physics_process`, `process_physics_priority = 100`) corre después de lo que
+  mueve la hoja (CardBlade, la mano orbital, el cuerpo). Toma la pose del tick anterior y la
+  actual, y prueba la shape en poses intermedias con `intersect_shape`.
+- Las poses intermedias siguen el **arco** del giro: el movimiento se descompone en una rotación
+  alrededor de un centro fijo más un avance. Una hoja que gira alrededor del Pivot recorre la
+  curva, no la cuerda. Un golpe que solo traslada (estocada, proyectil) queda en línea recta.
+- Cantidad de poses = recorrido de la punta / (grosor de la shape × `hitbox_sweep_step`), con
+  tope en `hitbox_sweep_max_substeps`. Si la hoja se movió menos que eso, no se prueba nada extra.
+- Todo lo que encuentra pasa por el mismo `_on_area_entered`. El dedup del swing (`_already_hit`)
+  evita cobrar dos veces y se respetan el parry, el choque de hojas y `can_receive_hit`.
+- Si el dueño cambia de shape a mitad de ventana (hoja light/heavy), ese tick no barre: arranca
+  de la shape nueva.
+
+Knobs en `data/game_tuning.tres`, grupo "Barrido de golpes": `hitbox_sweep_enabled`,
+`hitbox_sweep_step` (0.5) y `hitbox_sweep_max_substeps` (8). El `ChargedXDashSweep` del X cargado
+de la Espada tiene su propio barrido hacia atrás y sigue igual. Los dos comparten el dedup.
 
 ## Loadout X/Y
 

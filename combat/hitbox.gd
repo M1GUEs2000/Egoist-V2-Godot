@@ -22,6 +22,9 @@ signal parried(hurtbox: Hurtbox)
 static var debug_show_player_attacks := true
 static var debug_show_enemy_attacks := true
 
+## Barrido entre frames (knobs en data/game_tuning.tres, grupo "Barrido de golpes").
+static var _tuning: GameTuning = preload("res://data/game_tuning.tres")
+
 ## Quien ataca: su propia hurtbox se ignora (se setea al crear el arma/ataque).
 var source: Node
 
@@ -40,7 +43,17 @@ var _debug_gizmo_shape: CollisionShape3D
 ## tocar el resto de hitboxes. true por default: se ve mientras haya build de debug.
 var _debug_enabled := true
 
+## Barrido: la shape activa y su transform global en el tick de fisica anterior. Una hoja rapida
+## (la Espada recorriendo su slash card, un golpe enemigo con attack_speed alto) puede saltar de un
+## lado al otro de una Hurtbox entre dos ticks sin solaparla en ninguno, y area_entered no la ve.
+var _sweep_shape: CollisionShape3D
+var _sweep_prev := Transform3D.IDENTITY
+
 func _ready() -> void:
+	# Despues de todo lo que mueve la hoja en el tick (CardBlade, Pivot, el cuerpo): el barrido ve
+	# la pose final del tick, no la del anterior.
+	process_physics_priority = 100
+	set_physics_process(false)
 	monitoring = false
 	monitorable = false
 	collision_layer = 0
@@ -99,10 +112,14 @@ func _finish_begin_swing(serial: int) -> void:
 	if _debug_gizmo != null and _debug_enabled and _debug_side_shown():
 		_debug_gizmo.visible = true
 	_check_already_overlapping()
+	_sweep_shape = null
+	set_physics_process(_tuning.hitbox_sweep_enabled)
 
 func end_swing() -> void:
 	monitoring = false
 	_swing_serial += 1
+	set_physics_process(false)
+	_sweep_shape = null
 	if _debug_gizmo != null:
 		_debug_gizmo.visible = false
 
@@ -124,6 +141,98 @@ func _check_already_overlapping() -> void:
 		var area := result.get("collider") as Area3D
 		if area != null:
 			_on_area_entered(area)
+
+## Anti-tunneling: con la ventana abierta, cada tick prueba la shape en poses intermedias entre la
+## del tick anterior y la actual. Las poses salen de la rotacion alrededor de un punto fijo (tornillo)
+## y no de un lerp de posiciones: la hoja que gira alrededor del Pivot recorre el arco, no la cuerda,
+## y un golpe que solo traslada (proyectil, estocada) queda en linea recta. Todo lo que encuentra pasa
+## por _on_area_entered: el dedup del swing evita cobrar dos veces lo que area_entered tambien ve.
+func _physics_process(_delta: float) -> void:
+	if not monitoring:
+		set_physics_process(false)
+		return
+	var col := _find_collision_shape()
+	if col == null or col.shape == null:
+		_sweep_shape = null
+		return
+	var current := col.global_transform
+	if col != _sweep_shape:
+		# Primer tick del swing o el dueño cambio de shape (hoja light/heavy): no hay recorrido
+		# valido desde la anterior, se arranca de aca.
+		_sweep_shape = col
+		_sweep_prev = current
+		return
+	var prev := _sweep_prev
+	_sweep_prev = current
+	_sweep_between(col.shape, prev, current)
+
+func _sweep_between(shape: Shape3D, from: Transform3D, to: Transform3D) -> void:
+	# Movimiento del tick como rotacion `angle` sobre `axis` por un centro `center`, mas un avance
+	# `along` sobre el eje (la parte que no es giro).
+	var rot := to.basis.orthonormalized() * from.basis.orthonormalized().inverse()
+	var q := rot.get_rotation_quaternion()
+	var angle := q.get_angle()
+	var translation := to.origin - rot * from.origin
+	var axis := Vector3.UP
+	var center := Vector3.ZERO
+	var along := translation
+	var rotates := angle > 0.001
+	if rotates:
+		axis = q.get_axis().normalized()
+		along = axis * translation.dot(axis)
+		var planar := translation - along
+		center = 0.5 * (planar + axis.cross(planar) / tan(angle * 0.5))
+	# Cuantas poses: lo que recorre la punta de la shape contra su grosor.
+	var thickness := _shape_thickness(shape)
+	if thickness <= 0.0:
+		return
+	var reach := _shape_reach(shape)
+	var travel := from.origin.distance_to(to.origin) + angle * reach
+	var step := thickness * _tuning.hitbox_sweep_step
+	if step <= 0.0 or travel <= step:
+		return  # se movio menos que su grosor: area_entered ya cubre el tick
+	var substeps := mini(ceili(travel / step), _tuning.hitbox_sweep_max_substeps)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var space := get_world_3d().direct_space_state
+	for i in range(1, substeps + 1):
+		if not monitoring:
+			return  # un golpe cobrado en este mismo barrido cerro la ventana
+		var s := float(i) / substeps
+		if rotates:
+			var rot_s := Basis(axis, angle * s)
+			query.transform = Transform3D(rot_s * from.basis,
+					rot_s * from.origin + center - rot_s * center + along * s)
+		else:
+			query.transform = Transform3D(from.basis, from.origin + translation * s)
+		for result in space.intersect_shape(query):
+			var area := result.get("collider") as Area3D
+			if area != null:
+				_on_area_entered(area)
+
+## La medida mas fina de la shape: lo que una pose puede avanzar sin dejar huecos.
+static func _shape_thickness(shape: Shape3D) -> float:
+	if shape is BoxShape3D:
+		var size := (shape as BoxShape3D).size
+		return minf(size.x, minf(size.y, size.z))
+	if shape is SphereShape3D:
+		return (shape as SphereShape3D).radius * 2.0
+	if shape is CapsuleShape3D:
+		return (shape as CapsuleShape3D).radius * 2.0
+	return 0.0
+
+## Distancia del centro de la shape a su punto mas lejano: cuanto suma el giro en la punta.
+static func _shape_reach(shape: Shape3D) -> float:
+	if shape is BoxShape3D:
+		return (shape as BoxShape3D).size.length() * 0.5
+	if shape is SphereShape3D:
+		return (shape as SphereShape3D).radius
+	if shape is CapsuleShape3D:
+		return maxf((shape as CapsuleShape3D).height * 0.5, (shape as CapsuleShape3D).radius)
+	return 0.0
 
 func _on_area_entered(area: Area3D) -> void:
 	var blade := area as Hitbox

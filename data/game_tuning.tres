@@ -6,3 +6,6 @@
 script = ExtResource("1_tuning")
 slow_motion_on_parry = false
 slow_motion_on_deflect = false
+hitbox_sweep_enabled = true
+hitbox_sweep_step = 0.5
+hitbox_sweep_max_substeps = 8
