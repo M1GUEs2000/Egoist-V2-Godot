@@ -175,6 +175,9 @@ static func _default_movement() -> AttackMovementProfile:
 ## Velocidad (m/s) con la que el slam baja al enemigo que estaba en el aire. Constante, sin gravedad.
 @export_range(0.0, 100.0, 1.0) var slam_down_speed := 30.0
 
+## Segundos que el slam lo deja tirado en el piso (stuneado) antes de que empiece a levantarse.
+@export_range(0.0, 3.0, 0.05) var slam_floor_time := 0.3
+
 ## FAMILIA del golpe: la etiqueta con la que el arma reconoce mecanicas suyas que no tienen sentido
 ## como campo generico. No dibuja nada — el dibujo es `clip`. Hoy la Espada la usa para dos cosas:
 ## los pasos terrestres sostienen al Player en el aire mientras dura el combo, y el finisher aereo

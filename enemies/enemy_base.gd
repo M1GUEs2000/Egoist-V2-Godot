@@ -356,6 +356,8 @@ var _air_gravity := 0.0  # gravedad del vuelo actual; el push la override con su
 var _stun_tween: Tween
 var _squash_tween: Tween
 var _lying := false          # cae acostado (push o stun aereo); la pose horizontal esta activa
+var _floor_lie_time := 0.0   # segundos tirado en el piso antes de levantarse (slam); 0 = se para ya
+var _floor_lie_id := 0       # invalida la espera en el piso si aterriza acostado de nuevo
 var _ragdolling := false     # el RigidBody tomo la posta en el piso; el CharacterBody espera
 var _left_ground_once := false  # dejo el rango de GroundSense una vez: recien ahi vale re-tocar
 var _ragdoll_until := -999.0
@@ -1010,10 +1012,12 @@ func slam(down_speed: float) -> void:
 ## Slam de un paso (AttackStep.slam): lo deja ACOSTADO y tiene que levantarse, el mismo final que
 ## caer stuneado desde el aire. En el aire (o flotando por el Mover ON_HIT del golpe) baja con `slam`
 ## y al tocar el piso aterriza acostado; en el piso se acuesta en el lugar. Solo si el golpe lo
-## stuneo: la armadura y el poise lo frenan igual que al resto del golpe.
-func knock_down(down_speed: float) -> void:
+## stuneo: la armadura y el poise lo frenan igual que al resto del golpe. `floor_time` son los
+## segundos que queda tirado en el piso antes de levantarse.
+func knock_down(down_speed: float, floor_time := 0.0) -> void:
 	if _dead or not can_receive_hit() or not is_stunned() or _ragdolling:
 		return
+	_floor_lie_time = maxf(0.0, floor_time)
 	_set_lying(true)
 	if is_airborne():
 		slam(down_speed)
@@ -1763,8 +1767,29 @@ func _finish_push_floor_slide_character_body() -> void:
 ## Aterrizaje acostado sin ragdoll: se apoya en el piso y se levanta con la animacion, igual que
 ## al salir del ragdoll (ragdoll_recovered). El Visual vuelve neutro de golpe porque el clip de
 ## levantarse ya arranca tirado en el piso: sumarle la inclinacion procedural lo doblaria.
+##
+## Un slam con `floor_time` (`knock_down`) lo deja antes ese tiempo tirado y stuneado, con la pose
+## acostada procedural; recien despues se endereza y arranca el clip de levantarse.
 func _land_lying() -> void:
 	_land()
+	_floor_lie_id += 1
+	var wait := _floor_lie_time
+	_floor_lie_time = 0.0
+	if wait > 0.0:
+		_lie_on_floor(wait, _floor_lie_id)
+		return
+	_stand_up_from_lying()
+
+## Espera tirado en el piso. Si en el medio lo relanzan o aterriza acostado otra vez, el id cambia
+## (o ya no esta en el piso) y esta espera no lo levanta: lo resuelve el aterrizaje nuevo.
+func _lie_on_floor(seconds: float, id: int) -> void:
+	hold_stun_for_getup(seconds)
+	await get_tree().create_timer(seconds, false, true).timeout
+	if id != _floor_lie_id or _dead or _ragdolling or is_airborne():
+		return
+	_stand_up_from_lying()
+
+func _stand_up_from_lying() -> void:
 	_lying = false
 	if _stun_tween != null:
 		_stun_tween.kill()

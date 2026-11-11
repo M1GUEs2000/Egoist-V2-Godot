@@ -63,6 +63,8 @@ var _attacker: Node
 var _step_advance_duration := 0.0
 ## Velocidad de bajada del slam del paso en curso (AttackStep.slam); negativo = el paso no slamea.
 var _step_slam_speed := -1.0
+## Segundos tirado en el piso del slam del paso en curso (AttackStep.slam_floor_time).
+var _step_slam_floor_time := 0.0
 
 @onready var _blade_hitbox: Hitbox = $Hand/Pivot/BladeHitbox
 
@@ -209,7 +211,7 @@ func register_step_hit(hurtbox: Hurtbox) -> void:
 func _slam_target(hurtbox: Hurtbox) -> void:
 	var target: Node = hurtbox.owner_node
 	if is_instance_valid(target) and target.has_method("knock_down"):
-		target.call("knock_down", _step_slam_speed)
+		target.call("knock_down", _step_slam_speed, _step_slam_floor_time)
 
 ## Un paso con `advances` hace retroceder al golpeado una fraccion del avance del atacante, a la
 ## misma velocidad que el lunge: asi el golpe no lo deja pegado encima. `hit_recoil` es duck typing
@@ -248,6 +250,7 @@ func note_step_advance(duration: float) -> void:
 func apply_step_hit_profile(step: AttackStep) -> void:
 	_step_advance_duration = 0.0
 	_step_slam_speed = step.slam_down_speed if step.slam else -1.0
+	_step_slam_floor_time = step.slam_floor_time
 	_begin_push_scope()
 	reset_hit_profile()
 	_apply_step_damage(step)
