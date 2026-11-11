@@ -10,8 +10,10 @@ const WAIT_TOKEN := "espera"
 ## Combos tocados en la tanda de cambios en curso: salen con "* " adelante para que Tutupa sepa cuales
 ## probar. Se vacia cuando los aprueba jugando. Clave = "tierra"/"aire" + el texto del combo.
 const CHANGED := {
-	"aire": ["X X espera X X", "X X espera X Y"],
-	"tierra": [],
+	"aire": ["X X X", "X X espera X X", "X X espera X espera X",
+		"Y Y Y", "Y Y espera Y Y", "Y Y espera Y espera Y"],
+	"tierra": ["X X X X", "X X espera X X", "X X X espera X",
+		"Y Y Y Y", "Y Y espera Y Y", "Y Y Y espera Y"],
 }
 
 var _panel: PanelContainer
@@ -57,6 +59,7 @@ func _fill_lists() -> void:
 	_panel.add_child(root)
 	root.add_child(_make_label("Combos de la Espada  (F1 cierra)", 18, Color(1.0, 0.85, 0.4)))
 	root.add_child(_make_label("* = cambiado, falta probarlo", 13, Color(1.0, 0.6, 0.3)))
+	root.add_child(_make_label("X/Y se pueden alternar: conservan el golpe y la rama.", 13, Color.WHITE))
 
 	var tuning := load(SWORD_TUNING_PATH) as SwordTuning
 	if tuning == null:

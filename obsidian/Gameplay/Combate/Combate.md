@@ -6,7 +6,7 @@ tags:
   - sistema
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -56,7 +56,7 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 - El golpe aereo flota solo si conecta; si falla, cae mas fuerte. Un golpe aereo normal conectado tambien suspende al enemigo golpeado con un Floater propio, simetrico al hang del jugador (ver [[Espada]] `air_hit_enemy_floater`).
 - Un move puede pedir un **hang propio** con `Player.request_float(duration, fall_scale)` (componente Floater, ver [[Plan Autoridad Vertical]]): frena la caida en seco (o la escala) y sostiene al jugador un tiempo exacto, sin gastarle el doble salto. **Salto y Floater se cancelan mutuamente** (gana el ultimo pedido): saltar —piso, doble salto, wall jump o rebote en enemigo— corta cualquier hang activo, y a la inversa un golpe que pide Floater cancela el salto en curso, suba o caiga, y toma la vertical. `request_float` no actua en piso ni mientras el dash es dueño de la vertical (el dash cargado la conserva hasta terminar).
 - El arco balistico de un golpe sale de `push`: una mecanica aislada con solver propio, que no depende de Mover/Floater. Un ataque lo pide por `AttackMovementProfile.enemy_push` para el enemigo y por `MoverSettings.pusher` para el Player. Los verbos `slam`, `slam_bounce` y `slam_arc` siguen declarados en `EnemyBase` pero ya no los llama nadie; ver [[Plan Autoridad Vertical]] F5.
-- El combo aereo `X espera X X`: la primera vuelta eleva un poco al jugador (hop, `air_wait_spin_hop`). *(2026-07-06)*
+- Los combos normales de Espada comparten posicion entre X/Y: cambiar de boton conserva el golpe y la rama de espera. Ver [[Espada]] > Combos.
 - El push es un verbo generico que cualquier ataque puede armar con `WeaponBase.arm_push`: a `push_at` del swing empuja lo ya golpeado, y lo que conecte despues se empuja al instante. Usa `WeaponTuning.push` y sirve en tierra o aire. *(2026-07-09)*
 - Un enemigo empujado (`push`) o stuneado en el aire cae **acostado** y, al tocar el piso, pasa a un ragdoll fisico (RigidBody capsula) que rueda y se para en ~0.5s. Solo cambia la pose y la reaccion de aterrizaje; el hang del stun y el arco del push no se tocan (ver [[Stun]]). *(2026-07-10)*
 - Los enemigos tambien son superficies de traversal: el player puede rebotar desde su colision con `PlayerEnemyBounce`; si `enemy_bounce_push` existe, el enemigo recibe `push()` como reaccion opcional.
@@ -78,7 +78,7 @@ Mover/Floater anterior, salvo el perfil preparado por ese mismo golpe antes del 
 
 Espada usa Mover/Floater para sus rutas verticales, incluido hop, finisher y plunge. Todos los floats
 verticales del jugador (impacto aereo, sweet spot, dash, carga aerea, Brazo) son `FloaterSettings` por
-ataque, igual que los Movers; el whiff aereo le suma `WeaponTuning.air_whiff_fall_scale_bonus` (0.5) al float en curso y le deja `air_whiff_float_time_scale` (0.5) de lo que le faltaba: si la ventana cierra sin conectar, cae mas y flota menos. Todos los golpes de los cuatro combos de la Espada (X/Y, tierra/aire) cuelgan al Player 0.3 s (`float_duration` de su `player_travel`) *(2026-10-28, aprobado por Tutupa jugando)*. Cada golpe de combo declara su boton (`AttackStep.button`: X, Y o "cualquiera"); si el tap que lo encadena es el otro boton, la cadena se corta y se cobra el recovery del combo. Vale para los cuatro combos de la Espada y sus ramas *(2026-10-28, aprobado por Tutupa jugando)*. El hitstop del push de un golpe de Y dura `SwordTuning.heavy_push_hitstop_scale` (2) veces el de X (`PlayerTuning.hitstop_push_before/after_frames`), y el debilitamiento del push repetido (`PushSettings.repeat_push_decay_percent`) queda apagado en 0 por ahora *(2026-10-28, aprobado por Tutupa jugando)*. Mazo corre sobre el mismo contrato:
+ataque, igual que los Movers; el whiff aereo le suma `WeaponTuning.air_whiff_fall_scale_bonus` (0.5) al float en curso y le deja `air_whiff_float_time_scale` (0.5) de lo que le faltaba: si la ventana cierra sin conectar, cae mas y flota menos. Todos los golpes de los cuatro combos de la Espada (X/Y, tierra/aire) cuelgan al Player 0.3 s (`float_duration` de su `player_travel`) *(2026-10-28, aprobado por Tutupa jugando)*. Cada golpe de combo declara su boton (`AttackStep.button`). La Espada empareja las secuencias X/Y: el tap elige el perfil del boton en el mismo indice y rama, sin reiniciar. Los demas consumidores del runner conservan la validacion de boton. El hitstop del push de un golpe de Y dura `SwordTuning.heavy_push_hitstop_scale` (2) veces el de X (`PlayerTuning.hitstop_push_before/after_frames`), y el debilitamiento del push repetido (`PushSettings.repeat_push_decay_percent`) queda apagado en 0 por ahora *(2026-10-28, aprobado por Tutupa jugando)*. Mazo corre sobre el mismo contrato:
 sus dos launchers de Y piden un `MoverSettings` propio para el enemigo, y el arco de su Y cargado
 aereo sale del solver balistico de `PushSettings` (`MoverSettings.pusher` para el Player,
 `enemy_push` para el enemigo), no de un Mover lineal. El ground pound de su X cargado aereo escribe

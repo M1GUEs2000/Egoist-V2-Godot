@@ -47,54 +47,38 @@ Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del comba
 
 ## Combos
 
-Estado al 2026-10-28 (aprobados por Tutupa jugando). Viven en
-`data/weapons/sword/attacks/`: `sword_ground_combo` (X tierra), `sword_heavy_ground_combo` (Y tierra),
-`sword_air_combo` (X aire) y `sword_heavy_air_combo` (Y aire). El primer boton elige el combo; despues
-cada golpe pide su boton (`AttackStep.button`) y el equivocado corta la cadena con recovery. "Espera" =
-dejar pasar `wait_threshold` (0.2 s) antes del siguiente tap. Todos los golpes cuelgan al Player 0.3 s.
+Estado actual: **E2, pendiente de probar jugando**. Las cuatro cadenas viven en
+`data/weapons/sword/attacks/`: `sword_ground_combo` / `sword_heavy_ground_combo` y
+`sword_air_combo` / `sword_heavy_air_combo`.
 
-En el juego, **F1** muestra esta lista (tierra / aire) arriba a la derecha. Se arma sola recorriendo los
-`AttackSequence` de `SwordTuning`, asi que siempre refleja los `.tres` (`ui/combo_list_overlay.gd`).
+**X/Y comparten el avance:** cada tap elige el perfil de ese boton en la posicion actual,
+sin reiniciar la cadena. `X X Y` ejecuta el tercer golpe de Y; `Y Y espera X` entra al
+primer golpe de la rama de espera de X. Dentro de una rama tambien se puede cambiar:
+`Y Y espera X Y` termina con el segundo golpe de la rama de Y. No hay golpes automaticos.
 
-**Push:** el angulo es respecto del piso, alejando al enemigo del jugador. Positivo = hacia arriba,
-negativo = hacia abajo (-90 = clavado al piso). `v` = velocidad inicial (m/s); "al" = fraccion del golpe
-en que sale.
+"Espera" = dejar pasar `wait_threshold` (0.2 s) despues de terminar el golpe, dentro de
+`chain_window` (0.45 s). Cada golpe sostiene al Player 0.3 s. F1 muestra las plantillas
+con un solo boton y recuerda que se pueden alternar X/Y.
 
-### Tierra
+| Contexto | Plantillas X | Plantillas Y |
+|---|---|---|
+| Tierra | X X X X ? X X espera X X ? X X X espera X | Y Y Y Y ? Y Y espera Y Y ? Y Y Y espera Y |
+| Aire | X X X ? X X espera X X ? X X espera X espera X | Y Y Y ? Y Y espera Y Y ? Y Y espera Y espera Y |
 
-| Input | Golpes | Push |
-| --- | --- | --- |
-| X X X X | Diagonal derecha arriba -> izquierda abajo; horizontal izquierda -> derecha; diagonal derecha abajo -> izquierda arriba; diagonal derecha arriba -> izquierda abajo | Ultimo golpe: **15°** arriba, v15, al 65 % |
-| X X X Y | Los tres primeros de X X X X; Y = carta circulo, horizontal derecha -> izquierda | Y: **15°** arriba, v22, al 65 % |
-| X X espera X X X | Diagonal derecha abajo -> izquierda arriba; vertical arriba -> abajo; vertical abajo -> arriba | Ultimo golpe: **35°** arriba, v15, al 65 % |
-| X X espera Y X Y | Y = carta recta (estocada); X = dos diagonales cruzadas con un tap (izquierda abajo -> derecha arriba, izquierda arriba -> derecha abajo); Y = vertical abajo -> arriba | Ultima Y: **45°** arriba, v15, al 65 % |
-| Y Y Y Y | Carta recta (estocada); horizontal derecha -> izquierda; horizontal izquierda -> derecha; carta circulo, horizontal derecha -> izquierda | Ultimo golpe: **15°** arriba, v22, al 65 % |
-| Y Y espera X Y X X | X = carta recta; Y = vertical abajo -> arriba; X = vertical arriba -> abajo; X = carta recta | Sin push |
-| Y Y espera Y Y | Carta circulo, horizontal izquierda -> derecha; vertical arriba -> abajo | Sin push. Ultima Y: **slam** (lo deja acostado y se levanta) *(2026-11-11, E2)* |
+**Cortes:** antes de la primera espera alternan izquierda arriba ? derecha abajo y derecha
+arriba ? izquierda abajo, empezando por izquierda. Todos los golpes posteriores a la espera
+son verticales. No usan cartas rectas ni circulares. Cada boton mantiene su dano, velocidad,
+color y perfil de remate. Las ramas X terrestres terminan subiendo (push 35?, v15); las Y
+terrestres terminan bajando con slam (0.7 s en el piso). Las ramas aereas terminan bajando
+con push -90?, v15 y un rebote, con una o dos esperas.
 
-**Slam** (`AttackStep.slam`, pedido de Tutupa *2026-11-11*): propiedad de cualquier paso. Si el golpe
-stunea, el enemigo queda **acostado y se levanta** (el mismo final que caer stuneado desde el aire).
-En el piso se acuesta en el lugar; en el aire lo baja de una a `slam_down_speed` (30 m/s) y aterriza
-acostado. Queda tirado `slam_floor_time` (0.7 s en Y Y espera Y Y) antes de levantarse. Mecanica en [[Stun]] > Acostado y ragdoll de aterrizaje.
+**Avance aereo:** los dos primeros golpes y el primer vertical de la rama avanzan hacia
+el objetivo; el remate conserva su propio push. El enemigo retrocede el 80% del avance,
+sin sumarle el knockback del stun (ver [[Combate]]).
 
-### Aire
-
-| Input | Golpes | Push |
-| --- | --- | --- |
-| X X X | Vertical arriba -> abajo; diagonal derecha abajo -> izquierda arriba; horizontal derecha -> izquierda | Ultimo golpe: **-30°** abajo, v25, al 35 % (un rebote) |
-| X Y Y | X = vertical arriba -> abajo; Y = diagonal derecha arriba -> izquierda abajo; Y = vertical abajo -> arriba | Ultima Y: **65°** arriba, v18, al 40 % (el del tap atras + Y aereo) |
-| X X espera X X | Vertical abajo -> arriba (2026-11-10, antes carta circulo horizontal); vertical arriba -> abajo | Ultimo golpe: **-90°** abajo, v15, al 50 % (un rebote) |
-| X X espera X Y | X = vertical abajo -> arriba (2026-11-10, antes carta circulo horizontal); Y = carta recta (estocada) | Y: **25°** arriba, v15, al 50 % |
-| Y Y Y | Diagonal derecha abajo -> izquierda arriba; horizontal izquierda -> derecha; carta circulo, horizontal derecha -> izquierda | Ultimo golpe: **-25°** abajo, v20, al 50 % (un rebote) |
-| Y Y espera X Y | X = dos diagonales cruzadas con un tap (derecha arriba -> izquierda abajo, izquierda arriba -> derecha abajo); Y = vertical arriba -> abajo | Ultima Y: **-90°** abajo, v15, al 50 % (un rebote) |
-| Y Y espera Y | Y = horizontal izquierda -> derecha | **-45°** abajo, v15, al 50 % (un rebote) |
-
-**Avance en el aire** *(2026-11-10, aprobado jugando)*: todo golpe aereo que no tiene recorrido
-propio (los que no empujan, no spikean ni plungean) avanza como el terrestre (`AttackStep.advances`,
-lunge de `attack_step_distance`) y el enemigo retrocede el 80% de eso, sin el knockback del stun
-(ver [[Combate]]). Antes el Player no avanzaba y el enemigo se alejaba ~0.4 m por golpe: en los
-combos de X la hoja dejaba de llegarle. Avanzan: X (1er golpe), X X (2do), la Y de X Y Y, Y (1ro),
-Y Y (2do) y las dos X de Y Y espera X Y.
+**Slam** (`AttackStep.slam`): si el golpe stunea, el enemigo queda acostado y se levanta.
+En piso se acuesta en el lugar; en aire baja a `slam_down_speed` (30 m/s) y aterriza acostado.
+Se conserva en el remate vertical terrestre de Y. Ver [[Stun]].
 
 El push de Y congela el doble de hitstop que el de X (`heavy_push_hitstop_scale`) y el push repetido no
 pierde fuerza (`PushSettings.repeat_push_decay_percent` = 0). Ver [[Combate]].
@@ -164,8 +148,7 @@ direccionales, cargados, X + salto y las salidas con X del Stab. *(2026-10-28)*
   el paso siguiente (`apply_step_hit_profile`). Un Y apretado a mitad de un golpe de X no le cambia
   la hitbox al golpe que ya sale; el golpe encolado sale heavy. Asi un combo mezclado (X X Y) ya pega
   cada golpe con la hoja de su boton, aunque la cadena todavia sea la misma para los dos.
-- El tap Y sigue corriendo el mismo combo que el tap X; los combos propios de Y y los mixtos se
-  definen aparte.
+- El tap Y elige su perfil en la misma posicion del combo que X; las mezclas conservan tambien la rama de espera.
 - Pendiente: el `VerticalHitbox` (Y cargado de suelo, tap atras + Y suelo) no escala su dano por hoja.
   La malla de la hoja tampoco cambia de tamaño todavia.
 
@@ -293,16 +276,16 @@ Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots
 
 ### Ataques normales (tap)
 
-Las dos cadenas son **datos**: `ground_combo` y `air_combo` apuntan a `data/weapons/sword/attacks/sword_ground_combo.tres` y `data/weapons/sword/attacks/sword_air_combo.tres`, un `AttackSequence` cada uno. Ahi viven los pasos, sus clips, su dano, sus ramas y los Movers de cada beat. Ver [[Armas]] > Los combos tambien son datos. *(2026-07-30)*
+Las cuatro cadenas son **datos**: `ground_combo` / `heavy_ground_combo` para tierra y `air_combo` / `heavy_air_combo` para aire. Cada pareja comparte topologia (indices, umbrales y ramas `wait_steps`) y mantiene perfiles propios. `Sword` pasa ambas al runner mediante `alternate_sequence`; al cambiar de boton intercambia las colas conservando el indice. `tests/test_sword_combo_routes.gd` vigila la alineacion y las doce plantillas. Ver [[Armas]] > Los combos tambien son datos.
 
 | Knob / perfil | Que mueve |
 |---|---|
-| `ground_combo` | Cadena terrestre: 4 pasos (A, B, A, B), ventana de encadene `0.8`, rama tras el golpe 2 con umbral `0.2` que reemplaza los golpes 3-4 por dos vueltas, la ultima con `pushes`. |
+| `ground_combo` / `heavy_ground_combo` | 4 golpes, ventana 0.45 s; espera de 0.2 s tras el golpe 2 (dos verticales) o el 3 (un vertical). X/Y conservan posicion y rama al alternarse. |
 | `air_combo` | Cadena aerea: 3 pasos (A, B, tramo de Heavy), paso de `0.2` s, ventana `0.45`, y DOS ramas — tras el golpe 1 a vueltas (la primera con el hop del Player), tras el golpe 2 al plunge. |
 | `air_finisher_hitbox_v_scale` | Alarga la capsula de la hoja a lo largo de su eje mientras dura el hachazo, extendiendo el alcance del corte. Antes estiraba tambien un disco aereo; ese disco se elimino el 2026-08-03 y en aire golpea la hoja real (el [[Mazo]] conserva el suyo). Aplica al finisher, al plunge y al tap atras + Y aereo, que comparten coreografia. |
 | `air_hit_enemy_floater` | Hold del Enemy al conectarle un golpe aereo normal (`request_float`). Se renueva por golpe (`max`), asi queda pegado durante el combo y cae al dejar de golpearlo. Gate: enemigo aereo y quebrado. No se aplica al golpe que ya esta sacando al enemigo (perfil con `enemy_travel` en `ON_HIT`), porque el Floater le pelearia al Mover; un recorrido en `WINDOW_END` si lo recibe, y de hecho lo necesita. |
 
-Los tres Movers del aereo que antes estaban sueltos aca —el hop de la primera vuelta, el spike del finisher y el plunge de los dos cuerpos— ahora viven dentro del `AttackMovementProfile` del paso que los emite, en `sword_air_combo.tres`. El spike y el plunge salen en `WINDOW_END`: arrancarlos durante el swing saca al objetivo del alcance del propio golpe.
+Los perfiles aereos viven en el `AttackMovementProfile` de cada paso; el primer vertical de la rama usa solo Floater y avance, y el ultimo aplica su push.
 
 > [!warning] Un paso = un golpe
 > Cada paso abre su propia ventana de dano. Antes la cadena entera compartia una, asi que el combo de 4 cobraba **una vez**. Ahora cobra cuatro: el dano total de los dos combos se multiplico sin que se toque un solo numero. Se ajusta con `damage_scale` por paso. Pendiente de tunear jugando. *(2026-07-30)*

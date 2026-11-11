@@ -440,9 +440,14 @@ func _tap_combo(slot := World.Slot.X) -> void:
 		sequence = _t().heavy_air_combo if use_heavy_air else _t().air_combo
 	else:
 		sequence = _t().heavy_ground_combo if use_heavy_ground else _t().ground_combo
+	var alternate_sequence: AttackSequence
+	if airborne:
+		alternate_sequence = _t().air_combo if use_heavy_air else _t().heavy_air_combo
+	else:
+		alternate_sequence = _t().ground_combo if use_heavy_ground else _t().heavy_ground_combo
 	# El tope solo existe pegado a la pared (0 en todo lo demás): ver wall_slide_chain_cap.
 	run_attack_sequence(kind, sequence, false, false,
-			wall_slide_chain_cap())
+			wall_slide_chain_cap(), true, alternate_sequence)
 
 ## Lo único que un paso NO puede declarar como dato: mecánicas propias de la Espada. El dibujo del
 ## golpe salió entero de acá — lo pone el AttackClip del paso.

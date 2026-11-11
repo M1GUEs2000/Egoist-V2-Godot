@@ -225,7 +225,7 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 ## la pared (ver PlayerTuning.wall_slide_attack_max_steps). Por eso no vive en el Resource.
 func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		with_meter := false, paid_meter := false, max_chain_steps := 0,
-		begin_new_routine := true) -> void:
+		begin_new_routine := true, alternate_sequence: AttackSequence = null) -> void:
 	if sequence == null or sequence.steps.is_empty() or _attacker == null:
 		return
 	# Recovery post-cadena: completarla deja esta ventana muerta. Cortarla a mitad no la cobra.
@@ -248,6 +248,11 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 	chain_wait_before_step = 0.0
 
 	var steps := sequence.steps
+	# Combos X/Y emparejados: mismo indice y mismas ramas, perfiles propios por boton.
+	# Los gestos y enemigos no pasan alternativa y conservan sus ramas habituales.
+	var alternate_steps: Array[AttackStep] = []
+	if alternate_sequence != null:
+		alternate_steps = alternate_sequence.steps
 	var index := 0
 	# Numero de golpe dentro de la CADENA, no dentro del array: tras ramificar el indice vuelve a
 	# cero pero la numeracion sigue. Es lo que ve la coreografia del arma (on_sequence_step), no
@@ -338,6 +343,19 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		var pressed_y := _combo_queued_slot == World.Slot.Y
 		var tapped_slot := _combo_queued_slot
 		_weapon.on_combo_tap_consumed(_combo_queued_slot)
+		var tapped := "Y" if pressed_y else ("X" if tapped_slot == World.Slot.X else "")
+		if not alternate_steps.is_empty() and tapped != "" and tapped != step.button:
+			var previous_steps := steps
+			steps = alternate_steps
+			alternate_steps = previous_steps
+			var previous_sequence := sequence
+			sequence = alternate_sequence
+			alternate_sequence = previous_sequence
+			step = steps[index]
+		# Al entrar en una rama se conservan ambas colas alineadas. Cambiar de boton
+		# despues de una espera sigue en esa rama, sin volver a la cadena principal.
+		if not alternate_steps.is_empty() and waited and not step.wait_steps.is_empty():
+			alternate_steps = alternate_steps[index].wait_steps
 		# Ramificar es LOCAL al paso que acaba de salir: por espera + boton Y (`wait_y_steps`),
 		# por espera (`wait_steps`) o por boton Y sin espera (`y_steps`).
 		if waited and pressed_y and not step.wait_y_steps.is_empty():
@@ -353,7 +371,6 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			break
 		# Boton equivocado (AttackStep.button): el combo no sigue y se cobra el recovery, como al
 		# completarlo. Un tap sin boton (slot -1) no se juzga.
-		var tapped := "Y" if pressed_y else ("X" if tapped_slot == World.Slot.X else "")
 		var next_step: AttackStep = steps[index + 1] if index + 1 < steps.size() else null
 		if next_step != null and tapped != "" and next_step.button != "cualquiera" \
 				and next_step.button != "" and next_step.button != tapped:

@@ -178,9 +178,9 @@ func run_combo_chain(kind: StringName, steps: int, step_time: float, chain_windo
 
 func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		with_meter := false, paid_meter := false, max_chain_steps := 0,
-		begin_new_routine := true) -> void:
+		begin_new_routine := true, alternate_sequence: AttackSequence = null) -> void:
 	await _sequence_runner.run_attack_sequence(kind, sequence, with_meter, paid_meter,
-			max_chain_steps, begin_new_routine)
+			max_chain_steps, begin_new_routine, alternate_sequence)
 
 func automatic_sequence_duration(sequence: AttackSequence, with_meter: bool) -> float:
 	return _sequence_runner.automatic_sequence_duration(sequence, with_meter)
