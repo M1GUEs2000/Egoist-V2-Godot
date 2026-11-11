@@ -171,6 +171,7 @@ clip = SubResource("Resource_clip_4")
 button = "Y"
 stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_2")
+slam = true
 choreography = &"ground_spin"
 cut = "vertical_arriba_a_abajo"
 

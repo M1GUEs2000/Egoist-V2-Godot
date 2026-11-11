@@ -166,6 +166,15 @@ static func _default_movement() -> AttackMovementProfile:
 ## movido y se lee como un objeto escupido, no como el corte que viaja.
 @export_range(0.0, 1.0, 0.05) var projectile_at := 0.0
 
+## Slam: el golpe deja al enemigo ACOSTADO y tiene que levantarse, igual que cuando cae stuneado
+## desde el aire. En el piso se acuesta en el lugar; en el aire lo baja de una a `slam_down_speed` y
+## queda acostado al tocar el piso. Solo si el golpe lo stunea (poise y armadura mandan). Lo ejecuta
+## el verbo `knock_down` del golpeado (ver Hurtbox).
+@export var slam := false
+
+## Velocidad (m/s) con la que el slam baja al enemigo que estaba en el aire. Constante, sin gravedad.
+@export_range(0.0, 100.0, 1.0) var slam_down_speed := 30.0
+
 ## FAMILIA del golpe: la etiqueta con la que el arma reconoce mecanicas suyas que no tienen sentido
 ## como campo generico. No dibuja nada — el dibujo es `clip`. Hoy la Espada la usa para dos cosas:
 ## los pasos terrestres sostienen al Player en el aire mientras dura el combo, y el finisher aereo

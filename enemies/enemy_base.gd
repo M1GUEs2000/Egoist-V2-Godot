@@ -1007,6 +1007,19 @@ func slam(down_speed: float) -> void:
 	s.float_duration = 0.0
 	mover.start_mover(s)
 
+## Slam de un paso (AttackStep.slam): lo deja ACOSTADO y tiene que levantarse, el mismo final que
+## caer stuneado desde el aire. En el aire (o flotando por el Mover ON_HIT del golpe) baja con `slam`
+## y al tocar el piso aterriza acostado; en el piso se acuesta en el lugar. Solo si el golpe lo
+## stuneo: la armadura y el poise lo frenan igual que al resto del golpe.
+func knock_down(down_speed: float) -> void:
+	if _dead or not can_receive_hit() or not is_stunned() or _ragdolling:
+		return
+	_set_lying(true)
+	if is_airborne():
+		slam(down_speed)
+	else:
+		_start_ragdoll()
+
 ## Rebote VERTICAL: baja y, al tocar el piso, sube a una altura objetivo con hang. Lo usa el Y
 ## cargado aereo de la Espada (spike + rebote hasta tu altura).
 func slam_bounce(down_speed: float, target_world_y: Callable, hang_time: float) -> void:

@@ -6,7 +6,7 @@ tags:
   - arma
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -70,7 +70,12 @@ en que sale.
 | X X espera Y X Y | Y = carta recta (estocada); X = dos diagonales cruzadas con un tap (izquierda abajo -> derecha arriba, izquierda arriba -> derecha abajo); Y = vertical abajo -> arriba | Ultima Y: **45°** arriba, v15, al 65 % |
 | Y Y Y Y | Carta recta (estocada); horizontal derecha -> izquierda; horizontal izquierda -> derecha; carta circulo, horizontal derecha -> izquierda | Ultimo golpe: **15°** arriba, v22, al 65 % |
 | Y Y espera X Y X X | X = carta recta; Y = vertical abajo -> arriba; X = vertical arriba -> abajo; X = carta recta | Sin push |
-| Y Y espera Y Y | Carta circulo, horizontal izquierda -> derecha; vertical arriba -> abajo | Sin push |
+| Y Y espera Y Y | Carta circulo, horizontal izquierda -> derecha; vertical arriba -> abajo | Sin push. Ultima Y: **slam** (lo deja acostado y se levanta) *(2026-11-11, E2)* |
+
+**Slam** (`AttackStep.slam`, pedido de Tutupa *2026-11-11*): propiedad de cualquier paso. Si el golpe
+stunea, el enemigo queda **acostado y se levanta** (el mismo final que caer stuneado desde el aire).
+En el piso se acuesta en el lugar; en el aire lo baja de una a `slam_down_speed` (30 m/s) y aterriza
+acostado. Mecanica en [[Stun]] > Acostado y ragdoll de aterrizaje.
 
 ### Aire
 

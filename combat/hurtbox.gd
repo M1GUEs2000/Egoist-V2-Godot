@@ -9,7 +9,8 @@ class_name Hurtbox extends Area3D
 ## Capacidades opcionales del dueño por has_method(): launch/slam/push/slam_bounce
 ## (ex ILaunchable) · try_parry (ex IParryable) · hold_in_place/release_hold (lo sujeta la pausa
 ## del rebote del jugador, ver PlayerEnemyBounce) · hit_recoil(direction, distance, duration)
-## (retrocede con el lunge de un paso `advances`, ver AttackGlue._recoil_target). Una pared nunca
+## (retrocede con el lunge de un paso `advances`, ver AttackGlue._recoil_target) · knock_down(down_speed)
+## (lo acuesta y se levanta: paso con `slam`, ver AttackGlue._slam_target). Una pared nunca
 ## sale volando.
 ## Verbos que un enemigo le hace al Player: push · launch_up(velocity) ·
 ## pull_toward(point, speed, locked) · seize(duration) (stun sin poise del agarre que no se suelta).
