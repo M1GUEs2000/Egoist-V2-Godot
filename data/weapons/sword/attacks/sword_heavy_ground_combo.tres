@@ -172,7 +172,7 @@ button = "Y"
 stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_2")
 slam = true
-slam_floor_time = 0.3
+slam_floor_time = 0.7
 choreography = &"ground_spin"
 cut = "vertical_arriba_a_abajo"
 

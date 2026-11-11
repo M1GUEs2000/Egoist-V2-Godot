@@ -75,7 +75,7 @@ en que sale.
 **Slam** (`AttackStep.slam`, pedido de Tutupa *2026-11-11*): propiedad de cualquier paso. Si el golpe
 stunea, el enemigo queda **acostado y se levanta** (el mismo final que caer stuneado desde el aire).
 En el piso se acuesta en el lugar; en el aire lo baja de una a `slam_down_speed` (30 m/s) y aterriza
-acostado. Queda tirado `slam_floor_time` (0.3 s) antes de levantarse. Mecanica en [[Stun]] > Acostado y ragdoll de aterrizaje.
+acostado. Queda tirado `slam_floor_time` (0.7 s en Y Y espera Y Y) antes de levantarse. Mecanica en [[Stun]] > Acostado y ragdoll de aterrizaje.
 
 ### Aire
 
