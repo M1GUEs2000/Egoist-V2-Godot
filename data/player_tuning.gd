@@ -555,8 +555,11 @@ class_name PlayerTuning extends Resource
 ## Duración del dash, en segundos (velocidad = distancia / duración).
 @export var dash_duration := 0.12
 ## Cuántos dodges seguidos se pueden encadenar EN EL SUELO antes de quedarse sin cargas.
-## No aplica al aire: ahí sigue mandando el airdash único por salto (PlayerDash.can_airdash).
+## No aplica al aire: ahí manda `air_dash_max_charges`.
 @export_range(1, 10, 1) var dash_max_charges := 3
+## Cuántos dodges AÉREOS (empujones) entran en un mismo salto. Se reponen todos juntos al tocar piso
+## y con los mismos restauradores de siempre (PlayerDash.restore_airdash).
+@export_range(0, 10, 1) var air_dash_max_charges := 1
 ## Segundos sin dashear que hacen falta para recuperar TODAS las cargas de suelo de una vez.
 ## No hay cooldown entre dashes: el reloj se reinicia con cada dodge y recarga el pool entero.
 @export var dash_charge_refill_delay := 0.5

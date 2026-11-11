@@ -34,6 +34,9 @@ var poise := Poise.new()
 ## con DPad arriba (ver _debug_undo_spawn). No sobrevive a cerrar el juego, igual que lo spawneado.
 var _debug_spawned: Array[Node3D] = []
 
+## Interruptor de debug (menu F3, PlayerDebugMenu): apagado, el salto en el aire no sale. Se mira en
+## el salto y no en los restauradores (aterrizaje, pickups, bloques), que siguen funcionando igual.
+var double_jump_enabled := true
 var _can_double_jump := true
 var _dodge_queued := false  # dodge pedido tarde en un golpe: sale al terminarlo
 var _jump_control := JumpControl.NONE
@@ -856,7 +859,7 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		# de piso, con su alcance mínimo y todo. _start_jump_impulse cierra la ventana al despegar.
 		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, true)
 		air_state = AirState.AIRBORNE
-	elif _can_double_jump and not mover.blocks_jump():
+	elif _can_double_jump and double_jump_enabled and not mover.blocks_jump():
 		_set_double_jump_available(false)
 		_start_jump_impulse(_jump_direction_from_input(), hold_ratio, false)
 		air_state = AirState.AIRBORNE
@@ -1142,7 +1145,7 @@ func restore_double_jump() -> void:
 	_set_double_jump_available(true)
 
 func has_double_jump() -> bool:
-	return _can_double_jump
+	return _can_double_jump and double_jump_enabled
 
 ## Corta el arco del salto (normal o doble) desde afuera. Lo pide el dodge: el dash elige rumbo
 ## propio, y si la parabola le sobrevive el jugador vuelve a la direccion con la que despego —

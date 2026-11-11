@@ -16,7 +16,8 @@ var is_dashing := false
 var _body: Player
 var _loco: PlayerLocomotion
 var _cancel_controlled_movement: Callable
-var _can_airdash := true
+## Dodges aéreos gastados en este salto (tope: `tuning.air_dash_max_charges`).
+var _airdashes_used := 0
 var _dash_dir := Vector3.ZERO
 var _timer := 0.0
 var _active_distance := 0.01
@@ -28,7 +29,7 @@ var _exit_bop_vertical_speed := 0.0
 ## Empujón aéreo esperando su `airdash_push_delay`. Rumbo congelado al apretar.
 var _push_pending := false
 var _push_aim := Vector3.ZERO
-## Cargas de suelo gastadas. El aire NO las toca: allá manda `_can_airdash` (uno por salto).
+## Cargas de suelo gastadas. El aire NO las toca: allá manda `_airdashes_used`.
 var _charges_used := 0
 ## Instante en que vuelve el pool ENTERO. Cada dodge de suelo lo re-arma, así que no es un
 ## cooldown por carga: es una ventana de inactividad (ver _refresh_charges).
@@ -74,10 +75,15 @@ func _tint_particles_from_world() -> void:
 		mat.emission = World.COLOR_TRAVERSAL_DASH_EMISSION
 
 func restore_airdash() -> void:
-	_set_airdash_available(true)
+	_set_airdashes_used(0)
 
 func can_airdash() -> bool:
-	return _can_airdash
+	return _airdashes_used < max_air_charges()
+
+func max_air_charges() -> int:
+	if _body == null or _body.tuning == null:
+		return 1
+	return _body.tuning.air_dash_max_charges
 
 ## Dodges de suelo que quedan en la reserva.
 func charges_available() -> int:
@@ -118,18 +124,18 @@ func cancel() -> void:
 ## `forced_dir` (horizontal, en coordenadas de mundo) pisa la lectura del stick: lo pide el dodge que
 ## CORTA un recorrido en curso (hoy, el viaje al ledge), donde la direccion ya la eligio el recorrido.
 func dodge(forced_dir := Vector3.ZERO) -> void:
-	# En el aire: un solo airdash por salto. En el piso: pool de `dash_max_charges` seguidos,
+	# En el aire: `air_dash_max_charges` por salto. En el piso: pool de `dash_max_charges` seguidos,
 	# sin cooldown entre ellos, que se recarga entero tras `dash_charge_refill_delay` sin dodgear.
 	# Los dos gates van ANTES del world switch: un dodge que no sale no dispara el modificador.
 	var grounded := _body.is_on_floor()
 	if grounded:
 		if charges_available() <= 0:
 			return
-	elif not _can_airdash:
+	elif not can_airdash():
 		return
 	_body.fire_action_world_switch()
 	if not grounded:
-		_set_airdash_available(false)
+		_set_airdashes_used(_airdashes_used + 1)
 		_air_push(forced_dir)
 		return
 	_spend_charge()
@@ -408,8 +414,16 @@ func _on_dash_hit(hurtbox: Hurtbox, _died: bool) -> void:
 	if f != null:
 		_body.request_float(f.duration, f.fall_scale)
 
-func _set_airdash_available(available: bool) -> void:
-	if _can_airdash == available:
+## La señal sigue siendo "queda o no queda dodge aéreo" (la lee el HUD); se emite en cada cambio
+## del contador para que el icono se refresque también al cambiar el tope desde el menu F3.
+func _set_airdashes_used(used: int) -> void:
+	if _airdashes_used == used:
 		return
-	_can_airdash = available
-	airdash_changed.emit(_can_airdash)
+	_airdashes_used = used
+	airdash_changed.emit(can_airdash())
+
+## Re-emite las dos señales del HUD tras cambiar los topes en caliente (menu F3).
+func refresh_charges() -> void:
+	_charges_used = mini(_charges_used, max_charges())
+	charges_changed.emit(charges_available(), max_charges())
+	airdash_changed.emit(can_airdash())

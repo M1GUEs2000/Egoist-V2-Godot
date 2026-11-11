@@ -26,6 +26,10 @@ const LEDGE_MARKER_SHADER := preload("res://visual/ledge_lock_marker.gdshader")
 ## Salio el jalon del tap de empujon (la cuerda llego al punto). Lo escucha la animacion.
 signal tap_push_fired
 
+## Interruptor de debug (menu F3, PlayerDebugMenu): apagado, L1 no hace nada y no se dibujan los
+## marcadores. Soltar lo que ya estaba agarrado sigue andando, para no dejar al jugador colgado.
+var enabled := true
+
 ## Golpes al enemigo lanzados: elige el paso de `tap_sequence` en ronda. No hay limite ni recarga.
 var _taps_fired := 0
 var _player: Player
@@ -122,6 +126,10 @@ func _process(_delta: float) -> void:
 	_flush_tap_buffer()
 	_marker.visible = false
 	_ledge_marker.visible = false
+	if not enabled:
+		_pending_tap = false
+		_set_ready_motes(null)
+		return
 	# El circulo vuelve a su tamaño de filo cada frame; la rama del interactuable es la unica que lo
 	# agranda, asi que no hace falta devolverlo en todas las demas salidas.
 	_ledge_marker.scale = Vector3.ONE
@@ -198,6 +206,8 @@ func _flush_tap_buffer() -> void:
 		_fire_tap(target)  # si el target ya no existe, el tap en cola se pierde (no hay a quien pegarle)
 
 func _input(event: InputEvent) -> void:
+	if not enabled:
+		return
 	if _player != null and _player.is_stunned():
 		return
 	if event is InputEventKey and (event as InputEventKey).is_echo():
