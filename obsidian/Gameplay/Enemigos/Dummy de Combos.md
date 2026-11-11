@@ -21,6 +21,9 @@ recibe stun, launch, juggle, knockback y **se levanta con el mismo clip que los 
   `MeleeAttack` heredado queda oculta.
 - **Vida infinita**: cada golpe se descuenta y `Health.refill()` la rellena en la misma senal
   `damaged`, antes de que Health mire si llego a 0. Nunca emite `died` y el stun del golpe entra igual.
+- **Brazo-link**: habilitado como veloz/intermedia (`apex_arm_response = PULL_ENEMY`). Pulsar el
+  Brazo durante la estrella fucsia de 0.25 s del push Dash aereo lo atrae al Player, sin exigir impacto.
+  En el Inspector se puede elegir `PULL_PLAYER` para practicar la respuesta de la capsula fuerte.
 - **Vuelve a su lugar**: `return_delay` segundos despues del ultimo golpe, ya en el piso, fuera de
   stun y levantado, camina a donde lo pusieron en el nivel (`GroundLocomotion.home_position()`), se
   planta en seco a `home_tolerance` m y encara al Player.

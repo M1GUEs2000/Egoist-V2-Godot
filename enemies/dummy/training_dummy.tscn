@@ -5,6 +5,7 @@
 
 [node name="TrainingDummy" instance=ExtResource("1_base")]
 script = ExtResource("2_dummy")
+apex_arm_response = 1
 hostility = 0
 passive_remembers_attackers = false
 armored = false
