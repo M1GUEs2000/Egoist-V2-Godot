@@ -28,6 +28,20 @@ class_name SwordTuning extends WeaponTuning
 # el viejo `debug_show_hitboxes` de este tuning se saco para que no hubiera dos llaves.
 
 # ============================================================================
+@export_category("Combo: aviso de rama de espera")
+## Estallido one-shot al entrar en una rama de espera, incluidas las esperas anidadas.
+@export var wait_branch_vfx_scene: PackedScene
+## Posicion del aviso respecto de los pies del Player, en metros y ejes de mundo.
+@export var wait_branch_vfx_offset := Vector3(0.0, 1.0, 0.0)
+## Escala uniforme del aviso; 2 replica el estallido del checkpoint.
+@export_range(0.1, 5.0, 0.05) var wait_branch_vfx_scale := 2.0
+## Intensidad HDR del aviso; controla el brillo y el bloom.
+@export_range(0.0, 10.0, 0.1) var wait_branch_vfx_emission := 6.0
+## Color del aviso si el tap que abre la rama es X.
+@export var wait_branch_vfx_x_color := Color.WHITE
+## Color del aviso si el tap que abre la rama es Y.
+@export var wait_branch_vfx_y_color := Color.RED
+
 @export_category("Hojas: light (X) y heavy (Y)")
 # ============================================================================
 ## Todo lo que sale de X (combo, taps direccionales, cargado, X + salto) pega con la hoja LIGHT; todo

@@ -144,6 +144,10 @@ func try_queue_combo(kind: StringName, slot: int = -1) -> bool:
 func on_combo_tap_consumed(_slot: int) -> void:
 	pass
 
+## Confirmacion de una rama de espera aceptada. El atacante decide su feedback.
+func on_combo_wait_branch_started(_slot: int) -> void:
+	pass
+
 func is_attack_input_locked() -> bool:
 	return _sequence_runner.is_gesture_locked()
 

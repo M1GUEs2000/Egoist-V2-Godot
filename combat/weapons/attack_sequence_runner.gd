@@ -358,12 +358,15 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			alternate_steps = alternate_steps[index].wait_steps
 		# Ramificar es LOCAL al paso que acaba de salir: por espera + boton Y (`wait_y_steps`),
 		# por espera (`wait_steps`) o por boton Y sin espera (`y_steps`).
+		var entered_wait_branch := false
 		if waited and pressed_y and not step.wait_y_steps.is_empty():
 			steps = step.wait_y_steps
 			index = -1
+			entered_wait_branch = true
 		elif waited and not step.wait_steps.is_empty():
 			steps = step.wait_steps
 			index = -1
+			entered_wait_branch = true
 		elif pressed_y and not step.y_steps.is_empty():
 			steps = step.y_steps
 			index = -1
@@ -377,6 +380,8 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			_combo_recovery_until = World.now_for(_attacker) \
 					+ _tempo(sequence.recovery_seconds(_weapon.combo_recovery()))
 			break
+		if entered_wait_branch:
+			_weapon.on_combo_wait_branch_started(tapped_slot)
 		index += 1
 		chain_step += 1
 

@@ -65,6 +65,8 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 | Tierra | X X X X ? X X espera X X ? X X X espera X | Y Y Y Y ? Y Y espera Y Y ? Y Y Y espera Y |
 | Aire | X X X ? X X espera X X ? X X espera X espera X | Y Y Y ? Y Y espera Y Y ? Y Y espera Y espera Y |
 
+**Aviso de espera:** cada entrada efectiva en una rama, incluida la segunda espera aerea, dispara el mismo estallido del checkpoint (`VfxSweetSpotActivate`) a 1 m sobre los pies del Player: blanco para X y rojo para Y. Lo decide el boton que abre esa rama, tambien al mezclar X/Y. No aparece por solo dejar pasar tiempo ni en los golpes siguientes sin otra espera. Escena, offset, escala, brillo y colores en `SwordTuning.wait_branch_vfx_*`.
+
 **Cortes:** antes de la primera espera alternan izquierda arriba ? derecha abajo y derecha
 arriba ? izquierda abajo, empezando por izquierda. Todos los golpes posteriores a la espera
 son verticales. No usan cartas rectas ni circulares. Cada boton mantiene su dano, velocidad,

@@ -422,6 +422,18 @@ func on_combo_tap_consumed(slot: int) -> void:
 	if slot >= 0:
 		_use_blade(slot as World.Slot)
 
+func on_combo_wait_branch_started(slot: int) -> void:
+	var t := _t()
+	if t.wait_branch_vfx_scene == null or _player == null:
+		return
+	var host := get_tree().current_scene
+	if host == null:
+		return
+	var color := t.wait_branch_vfx_y_color if slot == World.Slot.Y else t.wait_branch_vfx_x_color
+	VfxInjector.spawn_impact_recolored(t.wait_branch_vfx_scene, host,
+			_player.global_position + t.wait_branch_vfx_offset, t.wait_branch_vfx_scale,
+			color, color, t.wait_branch_vfx_emission)
+
 func _tap_combo(slot := World.Slot.X) -> void:
 	# Entrada de ataque: devuelve el hitbox a su daño base. Sin esto, el bono de daño de un tap
 	# direccional RT previo (ver _apply_tap_x_meter_damage) seguiría vivo en el combo siguiente.
