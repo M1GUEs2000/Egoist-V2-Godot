@@ -182,7 +182,7 @@ slam = true
 slam_floor_time = 0.7
 choreography = &"ground_spin"
 button = "Y"
-cut = "vertical_arriba_a_abajo"
+cut = "horizontal_izquierda_a_derecha"
 
 [sub_resource type="Resource" id="Resource_step_3"]
 script = ExtResource("2_step")

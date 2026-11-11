@@ -46,7 +46,8 @@ func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertica
 			assert_true(step.y_steps.is_empty() and step.wait_y_steps.is_empty(), "sin ramas mixtas antiguas")
 			assert_true(step.slash == null and step.resolved_slash() != null, "carta basica orientada por corte: %s / %s / %s" % [step.resource_path, step.cut, step.slash])
 			if vertical:
-				assert_true(step.cut.begins_with("vertical_"), "despues de esperar todo es vertical")
+				var family := "horizontal_" if x_steps.size() == 1 else "vertical_"
+				assert_true(step.cut.begins_with(family), "la espera final es horizontal; la rama de dos golpes es vertical")
 			else:
 				var expected := "diagonal_izquierda_arriba_a_derecha_abajo" if index % 2 == 0 \
 						else "diagonal_derecha_arriba_a_izquierda_abajo"

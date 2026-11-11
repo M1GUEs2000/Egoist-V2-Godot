@@ -214,7 +214,7 @@ movement = SubResource("Resource_mov_wait_up")
 advances = false
 choreography = &"ground_spin"
 button = "X"
-cut = "vertical_abajo_a_arriba"
+cut = "horizontal_izquierda_a_derecha"
 
 [sub_resource type="Resource" id="Resource_kbavi"]
 script = ExtResource("2_step")

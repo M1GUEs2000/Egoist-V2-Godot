@@ -134,7 +134,7 @@ stun = SubResource("Resource_stun_3")
 movement = SubResource("Resource_mov_spike")
 advances = false
 button = "Y"
-cut = "vertical_arriba_a_abajo"
+cut = "horizontal_izquierda_a_derecha"
 
 [sub_resource type="Resource" id="Resource_wy_45"]
 script = ExtResource("4_step")

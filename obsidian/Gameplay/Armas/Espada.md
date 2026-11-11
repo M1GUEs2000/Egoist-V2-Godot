@@ -67,12 +67,11 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 
 **Aviso de espera:** cada entrada efectiva en una rama, incluida la segunda espera aerea, dispara el mismo estallido del checkpoint (`VfxSweetSpotActivate`) a 1 m sobre los pies del Player: blanco para X y rojo para Y. Lo decide el boton que abre esa rama, tambien al mezclar X/Y. No aparece por solo dejar pasar tiempo ni en los golpes siguientes sin otra espera. Escena, offset, escala, brillo y colores en `SwordTuning.wait_branch_vfx_*`.
 
-**Cortes:** antes de la primera espera alternan izquierda arriba ? derecha abajo y derecha
-arriba ? izquierda abajo, empezando por izquierda. Todos los golpes posteriores a la espera
-son verticales. No usan cartas rectas ni circulares. Cada boton mantiene su dano, velocidad,
-color y perfil de remate. Las ramas X terrestres terminan subiendo (push 35?, v15); las Y
+**Cortes:** antes de la primera espera alternan izquierda arriba -> derecha abajo y derecha
+arriba -> izquierda abajo, empezando por izquierda. La rama tras el segundo golpe usa verticales. La segunda espera aerea y la espera tras el tercer golpe terrestre rematan con un horizontal de izquierda a derecha. No usan cartas rectas ni circulares. Cada boton mantiene su dano, velocidad,
+color y perfil de remate. Las ramas X terrestres terminan subiendo (push 35 grados, v15); las Y
 terrestres terminan bajando con slam (0.7 s en el piso). Las ramas aereas terminan bajando
-con push -90?, v15 y un rebote, con una o dos esperas.
+con push -90 grados, v15 y un rebote, con una o dos esperas.
 
 **Avance aereo:** los dos primeros golpes y el primer vertical de la rama avanzan hacia
 el objetivo; el remate conserva su propio push. El enemigo retrocede el 80% del avance,
@@ -80,7 +79,7 @@ sin sumarle el knockback del stun (ver [[Combate]]).
 
 **Slam** (`AttackStep.slam`): si el golpe stunea, el enemigo queda acostado y se levanta.
 En piso se acuesta en el lugar; en aire baja a `slam_down_speed` (30 m/s) y aterriza acostado.
-Se conserva en el remate vertical terrestre de Y. Ver [[Stun]].
+Se conserva en los remates de las ramas de espera terrestres de Y, vertical u horizontal. Ver [[Stun]].
 
 El push de Y congela el doble de hitstop que el de X (`heavy_push_hitstop_scale`) y el push repetido no
 pierde fuerza (`PushSettings.repeat_push_decay_percent` = 0). Ver [[Combate]].
@@ -282,8 +281,8 @@ Las cuatro cadenas son **datos**: `ground_combo` / `heavy_ground_combo` para tie
 
 | Knob / perfil | Que mueve |
 |---|---|
-| `ground_combo` / `heavy_ground_combo` | 4 golpes, ventana 0.45 s; espera de 0.2 s tras el golpe 2 (dos verticales) o el 3 (un vertical). X/Y conservan posicion y rama al alternarse. |
-| `air_combo` | Cadena aerea: 3 pasos (A, B, tramo de Heavy), paso de `0.2` s, ventana `0.45`, y DOS ramas — tras el golpe 1 a vueltas (la primera con el hop del Player), tras el golpe 2 al plunge. |
+| `ground_combo` / `heavy_ground_combo` | 4 golpes, ventana 0.45 s; espera de 0.2 s tras el golpe 2 (dos verticales) o el 3 (un horizontal). X/Y conservan posicion y rama al alternarse. |
+| `air_combo` / `heavy_air_combo` | 3 golpes, ventana 0.45 s; espera de 0.2 s tras el segundo abre dos verticales. Una segunda espera entre ellos cambia el ultimo corte a horizontal. |
 | `air_finisher_hitbox_v_scale` | Alarga la capsula de la hoja a lo largo de su eje mientras dura el hachazo, extendiendo el alcance del corte. Antes estiraba tambien un disco aereo; ese disco se elimino el 2026-08-03 y en aire golpea la hoja real (el [[Mazo]] conserva el suyo). Aplica al finisher, al plunge y al tap atras + Y aereo, que comparten coreografia. |
 | `air_hit_enemy_floater` | Hold del Enemy al conectarle un golpe aereo normal (`request_float`). Se renueva por golpe (`max`), asi queda pegado durante el combo y cae al dejar de golpearlo. Gate: enemigo aereo y quebrado. No se aplica al golpe que ya esta sacando al enemigo (perfil con `enemy_travel` en `ON_HIT`), porque el Floater le pelearia al Mover; un recorrido en `WINDOW_END` si lo recibe, y de hecho lo necesita. |
 
