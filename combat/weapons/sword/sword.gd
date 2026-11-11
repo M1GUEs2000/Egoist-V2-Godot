@@ -108,6 +108,15 @@ var _heavy_blade := false
 ## Vive en el arma y no en el tuning: el .tres es compartido y no se muta en runtime. Persiste entre
 ## corridas en LOADOUT_SAVE_PATH (ver `_load_loadout`).
 var _loadout_choice := {}
+## Ventana de un paso `dash_impact`, guardada hasta el contacto: la hoja no pega durante el recorrido
+## (ver `_run_dash_impact`). `_dash_impact_step` en null = no hay ventana esperando.
+var _dash_impact_step: AttackStep = null
+var _dash_impact_clip: AttackClip = null
+var _dash_impact_duration := 0.0
+var _dash_impact_hooks := true
+var _dash_impact_requested_at := 0.0
+## El dash ya detecto al enemigo antes de que el paso pidiera su ventana (Mover AFTER_MOVER).
+var _dash_impact_contact := false
 
 @onready var _vertical_hitbox: Hitbox = $VerticalHitbox
 @onready var _charged_x_dash_hitbox: Hitbox = $ChargedXDashHitbox
@@ -480,8 +489,35 @@ func begin_sequence_step_damage_window(step: AttackStep, duration: float,
 		&"ground_charged_x", &"ground_charged_x_dash":
 			note_step_slash(step, duration, clip)
 			_begin_ground_charged_x_window(step)
+		&"dash_impact":
+			_defer_dash_impact_window(step, duration, runs_profile_hooks, clip)
 		_:
 			super.begin_sequence_step_damage_window(step, duration, runs_profile_hooks, clip)
+
+## La ventana de un `dash_impact` no se abre al arrancar el paso: queda guardada y la abre el contacto
+## (`_open_dash_impact_window`). Sin contacto no se abre nunca: el dash se pierde sin golpe. Una hoja
+## que siguiera abierta del paso anterior se cierra aca para que no pegue durante el recorrido.
+func _defer_dash_impact_window(step: AttackStep, duration: float, runs_profile_hooks: bool,
+		clip: AttackClip) -> void:
+	end_damage_window()
+	_dash_impact_step = step
+	_dash_impact_clip = clip
+	_dash_impact_duration = duration
+	_dash_impact_hooks = runs_profile_hooks
+	_dash_impact_requested_at = World.now_for(_player)
+	if _dash_impact_contact:
+		_open_dash_impact_window()
+
+## Abre la ventana guardada por lo que le queda al paso (nunca menos de dos ticks, para que el chequeo
+## diferido de solapes de `Hitbox.begin_swing` alcance a ver al enemigo).
+func _open_dash_impact_window() -> void:
+	if _dash_impact_step == null:
+		return
+	var step := _dash_impact_step
+	_dash_impact_step = null
+	var elapsed := World.now_for(_player) - _dash_impact_requested_at
+	var remaining := maxf(_dash_impact_duration - elapsed, 2.0 / Engine.physics_ticks_per_second)
+	super.begin_sequence_step_damage_window(step, remaining, _dash_impact_hooks, _dash_impact_clip)
 
 ## X cargado de suelo: la ventana dura lo que dura el RECORRIDO, no el clip. El Mover del paso ya
 ## arranco (AnimationTiming DURING corre antes que la ventana) y sostiene la pose de Sword_Dash
@@ -1515,11 +1551,14 @@ func _whirlwind_direction(current: Vector3, airborne: bool, sweet: bool, target:
 
 ## Dash que frena al impactar (taps del tipo "Dash", choreography `dash_impact`). A la velocidad del
 ## recorrido el Player cruza al enemigo entre dos ticks de fisica y la hoja no llega a tocarlo. Cada
-## tick se mira el tramo que viene: si ahi hay un enemigo, el Player queda pegado delante de el y el
-## Mover se corta como Stop On Hit; el golpe lo cobra la hoja, que sigue abierta, con todos los hooks
-## del paso (push, hang, `requires_previous_hit`).
+## tick se mira el tramo que viene: si ahi hay un enemigo, el Player queda pegado delante de el, el
+## Mover se corta como Stop On Hit y RECIEN AHI se abre la hoja (la ventana del paso estaba guardada,
+## ver `_defer_dash_impact_window`); el golpe la cobra con todos los hooks del paso (push, hang,
+## `requires_previous_hit`). Sin contacto la hoja no se abre: el dash se pierde.
 func _run_dash_impact() -> void:
 	var id := _routine_id
+	_dash_impact_step = null
+	_dash_impact_contact = false
 	await get_tree().physics_frame
 	var radius := _player_radius()
 	while is_routine_current(id) and _player.mover.is_moving():
@@ -1535,9 +1574,14 @@ func _run_dash_impact() -> void:
 				_player.global_position = from + direction * travelled
 				_face_flat(hurtboxes[0].global_position - _player.global_position)
 				_player.mover.notify_owner_landed_hit()
+				_dash_impact_contact = true
+				_open_dash_impact_window()
 				return
 			travelled = next
 		await get_tree().physics_frame
+	# El dash termino sin contacto (o el ataque se corto): la ventana guardada no se abre.
+	if is_routine_current(id):
+		_dash_impact_step = null
 
 ## Radio de la capsula del Player: el dash se frena con el cuerpo justo tocando al enemigo.
 func _player_radius() -> float:

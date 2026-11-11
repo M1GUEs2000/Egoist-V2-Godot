@@ -247,8 +247,13 @@ suelo (`Sword._run_dash_plunge`). RT cobra lo mismo que en los taps "Actual".
 (adelante X suelo/aire, adelante Y suelo/aire —el de suelo desde *2026-11-11*— y el lunge del atrás X + RT) llevan choreography
 `dash_impact`. Cada tick de física, `Sword._run_dash_impact` mira el tramo que viene (dos ticks de
 recorrido, a la altura del torso). Si ahí hay un enemigo, deja al Player pegado delante de él (a su
-radio de cápsula) y corta el Mover como Stop On Hit. Así, a 30 m/s, ya no se pasa de largo: el golpe lo
-sigue cobrando la hoja, con el push y el hang del paso.
+radio de cápsula) y corta el Mover como Stop On Hit. Así, a 30 m/s, ya no se pasa de largo.
+
+**La hoja no pega hasta el contacto** (pedido de Tutupa, *2026-11-11*): la ventana de daño de un paso
+`dash_impact` no se abre al arrancar el dash; queda guardada (`Sword._defer_dash_impact_window`) y
+la abre la detección, por lo que le queda al paso. Recién ahí cobra la hoja, con el push y el hang
+del paso. Si el dash termina sin detectar a nadie, la hoja nunca se abre: el dash se pierde sin golpe
+y los pasos con `requires_previous_hit` no salen.
 
 ### Taps de Y "Dash" *(2026-10-28, E2)*
 
