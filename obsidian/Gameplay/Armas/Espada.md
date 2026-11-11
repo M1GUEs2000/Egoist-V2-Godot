@@ -6,7 +6,7 @@ tags:
   - arma
   - combate
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -249,7 +249,7 @@ suelo (`Sword._run_dash_plunge`). RT cobra lo mismo que en los taps "Actual".
 recorrido, a la altura del torso). Si ahí hay un enemigo, deja al Player pegado delante de él (a su
 radio de cápsula) y corta el Mover como Stop On Hit. Así, a 30 m/s, ya no se pasa de largo.
 
-**La hoja no pega hasta el contacto** (pedido de Tutupa, *2026-11-11*): la ventana de daño de un paso
+**La hoja no pega hasta el contacto** (pedido de Tutupa, *2026-11-11, E3*): la ventana de daño de un paso
 `dash_impact` no se abre al arrancar el dash; queda guardada (`Sword._defer_dash_impact_window`) y
 la abre la detección, por lo que le queda al paso. Recién ahí cobra la hoja, con el push y el hang
 del paso. Si el dash termina sin detectar a nadie, la hoja nunca se abre: el dash se pierde sin golpe
