@@ -353,7 +353,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("dodge"):
 		_on_dodge()
 	elif event.is_action_pressed("wall_slide"):
-		wall_slide.request_slide()
+		# Colgado de la cuerda L2 TREPA (ver PlayerArmGrab._rope_climb_input): no es un pedido de slide.
+		# Si lo fuera, el pedido quedaria vivo y te pegaria a un muro apenas te soltaras.
+		if not arm_grab.is_hanging_from_arm():
+			wall_slide.request_slide()
 	elif event.is_action_pressed("lock_on"):
 		lock_on.toggle_lock()
 	elif event.is_action_pressed("debug_spawn_floor"):

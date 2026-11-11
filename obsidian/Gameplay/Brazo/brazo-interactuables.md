@@ -319,9 +319,9 @@ pendulo (`PlayerArmGrab.hang_where_grabbed`, con los `swing_*` del grab point). 
 que ademas te rezagas. A diferencia del grab point, **se sostiene con L1**, como el tubo y el prisma:
 es un recorrido, no un lugar donde pararse.
 
-**La cuerda es la del filo**: stick arriba trepa y abajo da cuerda (`ledge_rope_climb_speed` /
-`ledge_rope_descend_speed` del `ArmTuning`, entre los topes de la pieza), y el stick a los costados te
-mece (`ledge_rope_sway_acceleration`). Dar cuerda se corta si abajo hay mundo: el cuelgue mueve el
+**La cuerda es la del filo**: L2 trepa y R2 da cuerda (`ledge_rope_climb_speed` /
+`ledge_rope_descend_speed` del `ArmTuning`, entre los topes de la pieza), y el stick te mece hacia
+cualquier lado (`ledge_rope_sway_acceleration`). *(2026-11-10, antes el stick arriba/abajo trepaba)* Dar cuerda se corta si abajo hay mundo: el cuelgue mueve el
 cuerpo sin colisionar.
 
 **La camara va detras tuyo, mirando hacia donde vas, abierta hacia afuera de la curva.** Durante el

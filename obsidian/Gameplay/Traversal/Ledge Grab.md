@@ -234,10 +234,10 @@ de `PlayerWallSlide`, con su velocidad y giro. El arco entrega el cuerpo al agar
   donde llega. Si queda corto, la cuerda sostiene al jugador a la distancia alcanzada.
 - **Mantener L1:** sostiene la cuerda durante el impulso, cuelgue y salto sujeto. Una vez
   agarrado al filo, se puede soltar L1: el agarre, shimmy y subida final se mantienen.
-- **En cuerda, el stick hacia la pared** (relativo a la camara) recoge cuerda y sube; hacia afuera
-  da cuerda y baja sin soltarse. A **0,5 m de la pose de agarre** se agarra al filo.
-- **En cuerda, el stick a los lados te mece.** Sin boton y sin pedir muro: es acomodarse colgado,
-  no la tecnica. Ver abajo.
+- **En cuerda, L2 trepa y R2 da cuerda** (baja sin soltarse). A **0,5 m de la pose de agarre** se
+  agarra al filo, salvo que estes apretando R2. *(2026-11-10, pendiente de probar jugando)*
+- **En cuerda, el stick solo te mece, hacia cualquier lado** (relativo a la camara). Sin boton y sin
+  pedir muro: es acomodarse colgado, no la tecnica. Ver abajo.
 - **B + lateral con contacto de muro:** bombea un pendulo alrededor del ancla fija. No hace dash
   ni consume airdash.
 - **Agarrado al filo el stick solo recorre el borde** (shimmy). Subir y bajar son **botones**:
@@ -260,14 +260,17 @@ El salto de pared usa `ledge_wall_jump_power_percent`, independiente del impulso
 `ledge_pull_impulse`. El agarre conserva los recursos aereos; no recarga por sostener L1.
 En cuerda el ancla es fija; agarrado al filo el shimmy la desplaza siguiendo la geometria.
 
-### Colgado, los dos ejes del stick hacen cosas distintas
+### Colgado, los gatillos mueven la cuerda y el stick te mece
 
-Los dos ejes estan repartidos y no se pisan, porque salen de la geometria del propio filo:
-
-| Eje del stick | En cuerda |
+| Gesto | En cuerda (del filo o de un punto del Brazo) |
 |---|---|
-| Hacia la pared / hacia afuera (`inward`) | Recoge y da cuerda: subis y bajas. |
-| A los lados (`tangent`) | **Te mece.** `ledge_rope_sway_acceleration`. |
+| L2 (`wall_slide`) | Trepa: recoge cuerda (`ledge_rope_climb_speed`). |
+| R2 (`meter_button`) | Da cuerda: bajas (`ledge_rope_descend_speed`). Los dos gatillos juntos se anulan. |
+| Stick, cualquier direccion | **Te mece** hacia donde apunte. `ledge_rope_sway_acceleration`. |
+
+Antes el stick hacia la pared recogia y hacia afuera daba cuerda, y por eso el balanceo solo valia a
+los lados. Con trepar y bajar en los gatillos el stick quedo entero para balancearse. Colgado, L2 no
+pide wall slide (si no, el pedido quedaba vivo y te pegaba a un muro al soltarte). *(2026-11-10)*
 
 Colgado, el cuerpo **encara hacia donde se balancea**, no hacia la pared. Es lo que deja que el
 columpio entregue un wall slide decente: al llegar al muro ya venis mirando hacia donde viajas, que
@@ -288,8 +291,8 @@ Las dos formas comparten el mismo techo: el cuerpo **no supera la altura del anc
 
 ### Agarrado al filo el stick NO sube ni baja
 
-Colgado de la **cuerda** el stick manda todo: hacia la pared recoge, hacia afuera larga. Agarrado al
-**filo** esa lectura desaparece — el stick queda entero para el shimmy y no hay componente vertical
+Colgado de la **cuerda** el stick te mece y los gatillos trepan o bajan. Agarrado al
+**filo** el balanceo desaparece — el stick queda entero para el shimmy y no hay componente vertical
 que valga nada.
 
 | Gesto | Agarrado al filo |

@@ -1141,21 +1141,31 @@ func _advance_swing(delta: float) -> void:
 	var swung := _swing_dir + _swing_velocity * delta
 	_swing_dir = swung.normalized() if swung.length_squared() > 0.0001 else rest_dir
 
-## La cuerda del cuelgue con los mismos gestos que la del filo: stick arriba TREPA y abajo DA CUERDA
-## (`ledge_rope_climb_speed` / `ledge_rope_descend_speed`, pasado `ledge_climb_input_threshold`), y
-## el stick a los costados te mece (`ledge_rope_sway_acceleration`). Los dos ejes van separados para
-## que trepar no te empuje hacia adelante.
+## Colgado de la cuerda los GATILLOS la mueven: L2 (`wall_slide`) TREPA y R2 (`meter_button`) DA
+## CUERDA. +1 trepa, -1 baja; los dos juntos o ninguno, 0. El stick queda entero para balancearse.
+## Vale para los dos cuelgues: el del filo y el de un punto del Brazo.
+func _rope_climb_input() -> float:
+	var climb := 0.0
+	if Input.is_action_pressed("wall_slide"):
+		climb += 1.0
+	if Input.is_action_pressed("meter_button"):
+		climb -= 1.0
+	return climb
+
+## La cuerda del cuelgue con los mismos gestos que la del filo: L2 TREPA y R2 DA CUERDA
+## (`ledge_rope_climb_speed` / `ledge_rope_descend_speed`, ver `_rope_climb_input`), y el stick te
+## mece hacia cualquier lado (`ledge_rope_sway_acceleration`).
 func _steer_rope(delta: float) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
-	var input := _player.locomotion.read_move_input()
-	if absf(input.y) >= tuning.ledge_climb_input_threshold:
-		var speed := tuning.ledge_rope_climb_speed if input.y > 0.0 else tuning.ledge_rope_descend_speed
-		var length := clampf(_rope_length() - input.y * speed * delta, _rope_min, _rope_max)
+	var climb := _rope_climb_input()
+	if climb != 0.0:
+		var speed := tuning.ledge_rope_climb_speed if climb > 0.0 else tuning.ledge_rope_descend_speed
+		var length := clampf(_rope_length() - climb * speed * delta, _rope_min, _rope_max)
 		# El cuelgue mueve el cuerpo sin colisionar: dar cuerda contra el piso lo meteria adentro.
 		var grow := length - _rope_length()
 		if grow <= 0.0 or not _player.test_move(_player.global_transform, _swing_dir * grow):
 			_rest_offset = Vector3.DOWN * length
-	var sway := _player.locomotion.camera_relative(Vector2(input.x, 0.0))
+	var sway := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
 	_swing_velocity += sway * tuning.ledge_rope_sway_acceleration / _rope_length() * delta
 
 ## Largo de la cuerda: el del `hang_offset` del punto. Nunca cero, o la direccion no diria nada.
@@ -1170,7 +1180,8 @@ func _tick_ledge(delta: float) -> void:
 		return
 	var tuning: ArmTuning = _player.arm.tuning
 	var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
-	var climb := aim.dot(_ledge.inward())
+	# Trepar y dar cuerda son de los gatillos; el stick solo mece (y bombea con B).
+	var climb := _rope_climb_input()
 	var wall := _ledge_contact_normal()
 	var swinging := Input.is_action_pressed("dodge") and wall != Vector3.ZERO
 	# La cuerda se quiebra contra el mundo ANTES de resolver el giro: el pivote y el largo libre de
@@ -1182,7 +1193,7 @@ func _tick_ledge(delta: float) -> void:
 	# El largo es TOTAL (filo -> quiebres -> cuerpo); lo enrollado ya esta gastado. Trepando colgado de
 	# una esquina se llega hasta `ledge_hang_drop` por debajo de ELLA, igual que bajo el filo.
 	var spent := _rope_spent()
-	if not swinging and absf(climb) >= tuning.ledge_climb_input_threshold:
+	if not swinging and climb != 0.0:
 		var speed := tuning.ledge_rope_climb_speed if climb > 0.0 else tuning.ledge_rope_descend_speed
 		_ledge_rope_length = clampf(_ledge_rope_length - climb * speed * delta,
 				spent + tuning.ledge_hang_drop, maxf(tuning.ledge_rope_max_length, spent + distance))
@@ -1199,14 +1210,13 @@ func _tick_ledge(delta: float) -> void:
 			boost += tuning.ledge_pendulum_speed_gain * _ledge_velocity.length()
 		_ledge_velocity += tangent * push * tuning.ledge_pendulum_acceleration * boost * delta
 	elif _mode == Mode.LEDGE_ROPE:
-		# Colgado, el stick A LOS LADOS te mece. Sin boton y sin pedir muro: es acomodarse, no la
-		# tecnica. Va sobre la tangente del filo justo porque el otro eje (hacia la pared) ya esta
-		# ocupado recogiendo y dando cuerda — asi los dos gestos del stick no se pisan.
+		# Colgado, el stick te mece HACIA DONDE APUNTE. Sin boton y sin pedir muro: es acomodarse, no
+		# la tecnica. Antes solo valia la tangente del filo porque el otro eje recogia y daba cuerda;
+		# eso paso a los gatillos y el stick quedo entero para balancearse.
 		#
 		# La fuerza es la de `ledge_rope_sway_acceleration`, bien por debajo del bombeo con B, y el
 		# amortiguado de la cuerda se la come rapido: mece un poco y no te cruza medio nivel.
-		var sway := _ledge.tangent * aim.dot(_ledge.tangent)
-		_ledge_velocity += sway * tuning.ledge_rope_sway_acceleration * delta
+		_ledge_velocity += aim * tuning.ledge_rope_sway_acceleration * delta
 	_ledge_velocity.y += _player.tuning.gravity * delta
 	_ledge_velocity *= exp(-(tuning.ledge_pendulum_damping if swinging else tuning.ledge_rope_damping) * delta)
 	var target := _player.global_position + _ledge_velocity * delta
