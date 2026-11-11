@@ -159,6 +159,7 @@ hijo seleccionado tambien). Las mallas `Forma_*` son compartidas: no editarlas e
 |---|---|---|
 | Playa con escombros | `world/levels/playa_escombros/` | Greybox de prueba con todas las piezas y los cuatro mundos. |
 | Prueba nivel 5 | `world/levels/prueba_nivel_5/` | Greybox con el catalogo de piezas (coleccion `Traversal`, un ejemplar de cada una con su forma real, incluida la `zona_verde`) para duplicar al armar, y dos muros curvos de impulso (`muro_impulso_01/02`). La geometria (pisos, paredes, muros, salas) lleva `M_StoneTileWall`: textura y normal pixelados (128 px en un lienzo de 1k) en `textures/`, UVs en mundo a 3 m por repeticion. Importa solo lo renderizable y las luces. Coleccion `Sala_Materiales`: cuatro cuartos (con/sin ventanas, con/sin luces) con muestras de materiales en `world_burn` y con su material de Blender, para comparar. |
+| Nivel 6 | `world/nivel_6.tscn` (datos del terreno en `world/nivel_6_terrain/`) | **Excepcion al metodo de Blender**: el suelo es un nodo `Terrain3D` que se esculpe y pinta en Godot. Ambientacion copiada del nivel 5 (cielo, niebla, sol, CameraRig, pixel art, sombras de nubes, WorldVisual) + Player en (0, 2, 0). Sin `.blend` de nivel. Nodos agrupados: `Ambiente` (Controls, CloudShadows, WorldScan), `Terreno` (Terrain3D), `Jugador` (Player, CameraRig), `Render` (pixel art); `WorldEnvironment`, `Sun` y `WorldVisual` quedan en la raiz porque `WorldVisual` los busca como hermanos y `WorldVisual.find_in` lo busca entre los hijos de la raiz. *(2026-11-11)* |
 
 ## Relacionado
 
