@@ -84,7 +84,7 @@ en que sale.
 | Y Y espera X Y | X = dos diagonales cruzadas con un tap (derecha arriba -> izquierda abajo, izquierda arriba -> derecha abajo); Y = vertical arriba -> abajo | Ultima Y: **-90°** abajo, v15, al 50 % (un rebote) |
 | Y Y espera Y | Y = horizontal izquierda -> derecha | **-45°** abajo, v15, al 50 % (un rebote) |
 
-**Avance en el aire** *(2026-11-10, falta probarlo jugando)*: todo golpe aereo que no tiene recorrido
+**Avance en el aire** *(2026-11-10, aprobado jugando)*: todo golpe aereo que no tiene recorrido
 propio (los que no empujan, no spikean ni plungean) avanza como el terrestre (`AttackStep.advances`,
 lunge de `attack_step_distance`) y el enemigo retrocede el 80% de eso, sin el knockback del stun
 (ver [[Combate]]). Antes el Player no avanzaba y el enemigo se alejaba ~0.4 m por golpe: en los
