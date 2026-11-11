@@ -28,6 +28,12 @@ const STOP_ON_HIT := 8
 ## Porcentaje que pierde cada rebote de piso, YA DESDE EL PRIMERO. Escala el impulso inicial:
 ## 25 significa 75%, 56.25%, 42.2%...; 0 conserva todos los botes iguales al empujon original.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var floor_bounce_decay_percent := 25.0
+## Cuantas veces rebota contra una pared, igual que contra el piso: el arco reinicia espejado contra
+## la pared, escalado por `wall_bounce_decay_percent`. Agotados los rebotes, decide `Stop On Wall`.
+## 0 = sin rebote de pared (como era antes del 2026-11-10).
+@export_range(0, 8, 1) var wall_bounce_times := 1
+## Porcentaje que pierde cada rebote de pared, YA DESDE EL PRIMERO (mismo modelo que el del piso).
+@export_range(0.0, 100.0, 1.0, "suffix:%") var wall_bounce_decay_percent := 25.0
 ## Cuanto pierde de velocidad horizontal el slide por segundo, en m/s². Cuando llega a 0, termina
 ## el slide. 0 lo desactiva; 30 es el feel base.
 @export var floor_slide_deceleration := 30.0
@@ -52,6 +58,24 @@ func initial_velocity() -> Vector2:
 func floor_bounce_scale(index: int) -> float:
 	var retained := clampf(1.0 - floor_bounce_decay_percent * 0.01, 0.0, 1.0)
 	return pow(retained, max(0, index) + 1)
+
+## Escala del rebote de pared `index` (0 = primero), con el mismo `index + 1` que el del piso.
+func wall_bounce_scale(index: int) -> float:
+	var retained := clampf(1.0 - wall_bounce_decay_percent * 0.01, 0.0, 1.0)
+	return pow(retained, max(0, index) + 1)
+
+## Rumbo espejado contra una pared de normal `wall_normal`, a partir de la velocidad con la que el
+## cuerpo llego (la de ANTES del move_and_slide: despues el motor ya le saco el tramo contra la
+## pared). ZERO si no venia hacia la pared o no hay normal lateral.
+static func wall_bounce_direction(arrival_velocity: Vector3, wall_normal: Vector3) -> Vector3:
+	var planar := Vector3(arrival_velocity.x, 0.0, arrival_velocity.z)
+	var normal := Vector3(wall_normal.x, 0.0, wall_normal.z)
+	if planar.length_squared() < 0.0001 or normal.length_squared() < 0.0001:
+		return Vector3.ZERO
+	normal = normal.normalized()
+	if planar.dot(normal) >= 0.0:
+		return Vector3.ZERO
+	return planar.bounce(normal).normalized()
 
 ## Vertical inicial para que un arco que sale de `from` con `planar_velocity` (la horizontal que ya
 ## le dio `initial_velocity`) pase por la altura de `target` al llegar a el en planta. Con rapidez

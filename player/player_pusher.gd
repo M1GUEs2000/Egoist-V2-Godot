@@ -9,6 +9,7 @@ var _body: CharacterBody3D
 var _settings: PushSettings
 var _active := false
 var _floor_bounces := 0
+var _wall_bounces := 0
 ## Punto donde el arco corta en seco (INF = no corta, sigue hasta piso o pared). Es el tiron del
 ## Brazo: llegas delante del enemigo y te quedas ahi, no seguis de largo.
 var _stop_at := Vector3.INF
@@ -54,7 +55,8 @@ func start_pusher(settings: PushSettings, direction: Vector3, aim_at := Vector3.
 		return
 	_settings = settings
 	_floor_bounces = 0
-	_grab = grab and aim_at.is_finite()
+	_wall_bounces = 0
+	_grab =grab and aim_at.is_finite()
 	_stop_at = aim_at if _grab else Vector3.INF
 	_stop_dir = direction.normalized()
 	# Al iniciar pegado en el aire, el collider del enemigo bloqueaba el primer frame del arco.
@@ -75,9 +77,10 @@ func tick(delta: float) -> void:
 	_body.velocity.y += _settings.acceleration * maxf(0.0, delta)
 	if _stop_at.is_finite() and _tick_toward_stop(delta):
 		return
+	var arrival_velocity := _body.velocity
 	World.move_and_slide(_body)
 	if _body.is_on_wall():
-		_try_wall_bounce()
+		_try_wall_bounce(arrival_velocity)
 	if not _active:
 		return
 	if _body.is_on_floor():
@@ -107,18 +110,34 @@ func _start_arc(direction: Vector3, speed_scale := 1.0) -> void:
 	_body.velocity.y = speeds.y
 	_active = true
 
-func _try_wall_bounce() -> void:
-	if not _active or not _settings.stops_on(PushSettings.STOP_ON_WALL):
+## Pared: rebota como contra el piso mientras queden `wall_bounce_times` (arco espejado); agotados,
+## `Stop On Wall` decide si termina. El tiron del Brazo no rebota: va a un punto fijo.
+## `arrival_velocity` es la de antes del move, que ya le recorto el tramo contra la pared.
+func _try_wall_bounce(arrival_velocity: Vector3) -> void:
+	if not _active:
 		return
 	for i in _body.get_slide_collision_count():
 		var normal := _body.get_slide_collision(i).get_normal()
 		if absf(normal.y) > 0.7:
 			continue
-		var player := _body as Player
-		if player != null:
-			player.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
+		if not _grab and _wall_bounces < _settings.wall_bounce_times:
+			var bounce_dir := PushSettings.wall_bounce_direction(arrival_velocity, normal)
+			if bounce_dir != Vector3.ZERO:
+				var scale := _settings.wall_bounce_scale(_wall_bounces)
+				_wall_bounces += 1
+				_spawn_wall_vfx(normal)
+				_start_arc(bounce_dir, scale)
+				return
+		if not _settings.stops_on(PushSettings.STOP_ON_WALL):
+			return
+		_spawn_wall_vfx(normal)
 		_finish()
 		return
+
+func _spawn_wall_vfx(normal: Vector3) -> void:
+	var player := _body as Player
+	if player != null:
+		player.spawn_traversal_bounce_vfx(_body.global_position - normal * 0.35, normal)
 
 func _try_floor_bounce() -> bool:
 	if _floor_bounces >= _settings.floor_bounce_times:

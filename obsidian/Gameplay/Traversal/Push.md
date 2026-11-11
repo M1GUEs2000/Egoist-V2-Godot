@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -26,6 +26,8 @@ Empuje en arco balistico para enemigos. Es el unico desplazamiento que usa su pr
 | `stop_on` | Floor + Wall + Hit | Condiciones de fin combinables (flags). Por defecto cortan en piso, pared o golpe nuevo. |
 | `floor_bounce_times` | 0 | Cuantas veces rebota contra el piso. 0 = desactiva botes. Si > 0, el arco debe aterrizar y consumir todos los botes antes de slide. |
 | `floor_bounce_decay_percent` | 25.0 | Porcentaje que pierde cada bote, ya desde el primero. 25 = 75%, 56.25%, 42.2%…; 0 conserva todos iguales. |
+| `wall_bounce_times` | 1 | Cuantas veces rebota contra una pared, como contra el piso. 0 = sin rebote (antes del 2026-11-10 no existia). Agotados, decide `Stop On Wall`. |
+| `wall_bounce_decay_percent` | 25.0 | Porcentaje que pierde cada rebote de pared, ya desde el primero (mismo modelo que el del piso). |
 | `floor_slide_deceleration` | 30.0 | Cuanto pierde velocidad horizontal el slide por segundo (m/s²). Cuando llega a 0, termina. 0 = desactiva slide. |
 
 Los valores se resuelven en `initial_velocity() → Vector2(horizontal, vertical)` desde angulo + magnitud. Cada bote escala el impulso inicial: `floor_bounce_scale(index) = pow(retained, index + 1)` donde `retained = 1.0 - decay_percent * 0.01`.
@@ -59,9 +61,12 @@ El rebote del jugador (`PlayerEnemyBounce`) NO trae `poise_damage` propio: llama
 
 ## Rebote contra pared
 
-`\_tick_push_wall_bounce()` revisa cada frame las colisiones laterales (`absf(normal.y) <= 0.7`). Si `stop_on` incluye `STOP_ON_WALL`, el arco termina: `_end_push()` corta `_push_active`, apaga senal y humo (si no hay slide), y pone X/Z a cero.
+*(2026-11-10, falta probarlo jugando)* El push **rebota contra la pared igual que contra el piso**, en el enemigo (`EnemyBase._tick_push_wall_bounce`) y en el Player (`PlayerPusher._try_wall_bounce`). Cada frame se revisan las colisiones laterales (`absf(normal.y) <= 0.7`):
 
-No hay rebotar contra pared: solo termina o sigue segun los flags.
+1. Si quedan rebotes (`wall_bounce_times`, default 1), el arco **reinicia espejado contra la pared** (`PushSettings.wall_bounce_direction`: la horizontal de llegada reflejada sobre la normal) con el impulso inicial escalado por `wall_bounce_scale(index)` — mismo modelo que el piso: todo contacto cuesta `wall_bounce_decay_percent`, ya desde el primero. La direccion sale de la velocidad de **antes** del `move_and_slide`, porque despues el motor ya le saco el tramo contra la pared.
+2. Agotados los rebotes, decide `Stop On Wall`: si esta, el arco termina (`_end_push()`, X/Z a cero); si no, sigue deslizando por la pared.
+
+Los contadores de piso y pared son independientes. El tiron del Brazo (pusher `grab`) no rebota: va a un punto fijo. Cuenta como pared cualquier contacto lateral, tambien la capsula de otro enemigo (el Player la atraviesa durante su pusher).
 
 ## Rebote contra piso
 
@@ -106,6 +111,8 @@ Al aterrizar, el enemigo cae **acostado** (como todo push). Tiene dos rutas segu
 - El knock puede chocar contra paredes reales (a diferencia del ragdoll, donde el slide es pura fuerza aplicada).
 - Cuando llega a 0: endereza con `_set_lying(false)`, aplica `_land()`.
 
+**Sin piso el slide termina y el cuerpo cae** *(2026-11-10, falta probarlo jugando)*: antes el slide del CharacterBody iba con vertical 0 y seguia derecho sobre el vacio. Ahora va pegado al piso (`velocity.y = -1`) y, si tras el move no hay `World.on_solid_floor`, `_drop_off_push_floor_slide` corta el slide y el cuerpo cae acostado con `airborne_gravity`, conservando la horizontal; al tocar piso aterriza como cualquier caida acostada. En el ragdoll el slide se corta cuando el `RigidBody` cae a mas de `PUSH_SLIDE_FALL_SPEED` (2 m/s): deja de imponerle la horizontal y cae solo.
+
 Ambas usan exactamente la misma formula de frenado — diferencia solo en el tipo de cuerpo. A 60 Hz con default 30 m/s², demora ~0.23 s en detenerse desde una velocidad plana de 7 m/s.
 
 
@@ -119,7 +126,7 @@ Las armas arman push de tres formas:
 
 3. **Desde un proyectil:** `AttackMovementProfile.rt_projectile_enemy_pusher` viaja hasta el `Projectile`, que lo aplica al cuerpo que impacta con **su propia trayectoria** como direccion. Es **alternativa** a `rt_projectile_enemy_mover`, no acumulativo: si estan los dos, el arco balistico cancela el Mover al entrar. Ver [[Mover y Floater]].
 
-El pusher del Player (`PlayerPusher`) funciona igual que el del enemigo: usa `PushSettings`, tiene wall-bounce (termina), floor-bounce (reinicia arco), y slide al aterrizar. La diferencia clave: activa `collision_mask &= ~LAYER_ENEMY` al iniciar para atravesar cuerpos enemigos, y restaura la colision al terminar.
+El pusher del Player (`PlayerPusher`) funciona igual que el del enemigo: usa `PushSettings`, tiene wall-bounce y floor-bounce (los dos reinician el arco) y termina al aterrizar. La diferencia clave: activa `collision_mask &= ~LAYER_ENEMY` al iniciar para atravesar cuerpos enemigos, y restaura la colision al terminar.
 
 ## Hitstop del push
 
@@ -145,7 +152,7 @@ El slide de push del enemigo es independiente del `bump_velocity` del jugador. E
 
 ## Verificacion
 
-Estado **E4**: feel aprobado por Tutupa jugando (2026-08-27).
+E2 (2026-11-10): el arco y el piso estaban aprobados jugando (2026-08-27); baja por el rebote de pared y el slide que cae sin piso, hasta que Tutupa los pruebe.
 
 ## Relacionado
 

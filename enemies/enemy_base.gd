@@ -330,6 +330,9 @@ var _launch_id := 0
 var _push_settings: PushSettings
 var _push_active := false     # hay un arco de push vivo (aun le queda presupuesto de caida)
 var _push_floor_bounces := 0      # botes de piso ya consumidos en este push
+var _push_wall_bounces := 0       # rebotes de pared ya consumidos en este push
+## Velocidad de caida (m/s) del ragdoll a partir de la cual el slide del push da por perdido el piso.
+const PUSH_SLIDE_FALL_SPEED := 2.0
 var _push_floor_slide_active := false
 var _push_floor_slide_direction := Vector3.ZERO
 ## Sujecion de la pausa del rebote del jugador (ver `hold_in_place`).
@@ -1066,6 +1069,7 @@ func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> 
 	_cancel_air_hold()
 	_push_settings = settings
 	_push_floor_bounces = 0
+	_push_wall_bounces = 0
 	_push_floor_slide_active = false
 	_start_push_arc(direction.normalized())
 	if aim_at.is_finite():
@@ -1097,14 +1101,25 @@ func _start_push_arc(direction: Vector3, speed_scale := 1.0) -> void:
 	velocity.y = speeds.y
 	_push_active = true
 
-## Choque contra pared: sin rebote de pared, `Stop On Wall` decide si el arco termina.
-func _tick_push_wall_bounce() -> void:
-	if not _push_active or _push_settings == null or not _push_settings.stops_on(PushSettings.STOP_ON_WALL):
+## Choque contra pared: rebota como contra el piso mientras queden `wall_bounce_times` (el arco
+## reinicia espejado contra la pared); agotados, `Stop On Wall` decide si el arco termina.
+## `arrival_velocity` es la de antes del move_and_slide, que ya le recorto el tramo contra la pared.
+func _tick_push_wall_bounce(arrival_velocity: Vector3) -> void:
+	if not _push_active or _push_settings == null:
 		return
 	for i in get_slide_collision_count():
 		var normal := get_slide_collision(i).get_normal()
 		if absf(normal.y) > 0.7:
 			continue  # piso/techo: no es pared, lo resuelve el aterrizaje
+		if _push_wall_bounces < _push_settings.wall_bounce_times:
+			var bounce_dir := PushSettings.wall_bounce_direction(arrival_velocity, normal)
+			if bounce_dir != Vector3.ZERO:
+				var bounce_scale := _push_settings.wall_bounce_scale(_push_wall_bounces)
+				_push_wall_bounces += 1
+				_start_push_arc(bounce_dir, bounce_scale)
+				return
+		if not _push_settings.stops_on(PushSettings.STOP_ON_WALL):
+			return
 		_end_push()
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -1439,8 +1454,9 @@ func _update_airborne(delta: float) -> void:
 	else:
 		velocity.y += _air_gravity * delta
 	_apply_character_unstack()
+	var arrival_velocity := velocity
 	move_and_slide()
-	_tick_push_wall_bounce()
+	_tick_push_wall_bounce(arrival_velocity)
 	# La esfera GroundSense siente el piso un pelo antes que los pies: el ragdoll de un cuerpo
 	# acostado arranca justo antes del contacto real y se ve mas natural (anticipacion). Solo
 	# cuenta despues de haber salido del rango una vez (si no, un push desde el piso dispararia
@@ -1521,6 +1537,7 @@ func _land() -> void:
 	_bouncing = false
 	_end_push()
 	_push_floor_bounces = 0
+	_push_wall_bounces = 0
 	_push_floor_slide_active = false
 	_stop_push_smoke()
 	_air_gravity = airborne_gravity  # limpia el override del push para el proximo vuelo
@@ -1634,6 +1651,12 @@ func _update_ragdoll(delta: float) -> void:
 func _tick_push_floor_slide(delta: float) -> void:
 	if not _push_floor_slide_active or ragdoll_body == null:
 		return
+	# Se acabo el piso: el ragdoll ya cae con su gravedad. El slide termina y deja de imponerle la
+	# horizontal, asi no sigue deslizando derecho sobre el vacio.
+	if ragdoll_body.linear_velocity.y < -PUSH_SLIDE_FALL_SPEED:
+		_push_floor_slide_active = false
+		_stop_push_smoke()
+		return
 	_push_floor_slide_speed = move_toward(_push_floor_slide_speed, 0.0,
 			_push_floor_slide_deceleration * delta)
 	if _push_floor_slide_speed <= 0.0:
@@ -1659,7 +1682,20 @@ func _tick_push_floor_slide_character_body(delta: float) -> void:
 		_finish_push_floor_slide_character_body()
 		return
 	velocity = _push_floor_slide_direction * _push_floor_slide_speed
+	velocity.y = -1.0  # pegado al piso: con vertical 0 el slide seguia derecho sobre el vacio
 	move_and_slide()
+	if not World.on_solid_floor(self):
+		_drop_off_push_floor_slide()
+
+## Se acabo el piso a mitad del slide: el slide termina y el cuerpo cae acostado con su gravedad
+## normal, conservando la horizontal que traia. Al tocar piso aterriza como cualquier caida acostada.
+func _drop_off_push_floor_slide() -> void:
+	_push_floor_slide_active = false
+	_stop_push_smoke()
+	_begin_airborne()
+	_air_gravity = airborne_gravity
+	_airborne_until = World.now()
+	velocity.y = 0.0
 
 func _finish_push_floor_slide_character_body() -> void:
 	_push_floor_slide_active = false
