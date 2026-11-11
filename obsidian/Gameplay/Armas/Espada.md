@@ -6,7 +6,7 @@ tags:
   - arma
   - combate
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -244,7 +244,7 @@ suelo (`Sword._run_dash_plunge`). RT cobra lo mismo que en los taps "Actual".
 | Adelante, aire | Dash recto de 7 m sin tracking; al impactar, los dos quedan quietos 0.3 s (Floater). | Dash de 10 m (`rt_travel_distance_bonus` 43 %) y, si impactó, 5 swings rectos más, flotando los dos. |
 
 **Detección del impacto** (pedido de Tutupa, *2026-10-28, E2*): los dashes que frenan al impactar
-(adelante X suelo/aire, adelante Y aire y el lunge del atrás X + RT) llevan choreography
+(adelante X suelo/aire, adelante Y suelo/aire —el de suelo desde *2026-11-11*— y el lunge del atrás X + RT) llevan choreography
 `dash_impact`. Cada tick de física, `Sword._run_dash_impact` mira el tramo que viene (dos ticks de
 recorrido, a la altura del torso). Si ahí hay un enemigo, deja al Player pegado delante de él (a su
 radio de cápsula) y corta el Mover como Stop On Hit. Así, a 30 m/s, ya no se pasa de largo: el golpe lo
