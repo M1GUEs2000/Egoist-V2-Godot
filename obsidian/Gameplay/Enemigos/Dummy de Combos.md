@@ -22,7 +22,7 @@ recibe stun, launch, juggle, knockback y **se levanta con el mismo clip que los 
 - **Vida infinita**: cada golpe se descuenta y `Health.refill()` la rellena en la misma senal
   `damaged`, antes de que Health mire si llego a 0. Nunca emite `died` y el stun del golpe entra igual.
 - **Brazo-link**: habilitado por tipo (`dummy_type`, por defecto Veloz). Veloz/Intermedio usan `PULL_ENEMY`; Pesado usa `PULL_PLAYER`. Pulsar el
-  Brazo durante la estrella fucsia de 0.25 s del push Dash aereo lo atrae al Player, sin exigir impacto.
+  Brazo durante la estrella fucsia de 1.0 s del push Dash aereo lo atrae al Player, sin exigir impacto.
   **F4** abre un selector Veloz / Intermedio / Pesado y aplica la respuesta a los dummies de la escena. El tipo cambia la respuesta de Brazo-link; conserva vida infinita y ausencia de IA. Al terminar el recorrido, ambos cuerpos flotan 0.2 s con gravedad 0.
 - **Vuelve a su lugar**: `return_delay` segundos despues del ultimo golpe, ya en el piso, fuera de
   stun y levantado, camina a donde lo pusieron en el nivel (`GroundLocomotion.home_position()`), se
