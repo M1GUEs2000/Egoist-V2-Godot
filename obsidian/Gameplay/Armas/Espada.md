@@ -56,7 +56,7 @@ sin reiniciar la cadena. `X X Y` ejecuta el tercer golpe de Y; `Y Y espera X` en
 primer golpe de la rama de espera de X. Dentro de una rama tambien se puede cambiar:
 `Y Y espera X Y` termina con el segundo golpe de la rama de Y. No hay golpes automaticos.
 
-"Espera" = dejar pasar `wait_threshold` (0.15 s) despues de terminar el golpe, dentro de
+"Espera" = dejar pasar `wait_threshold` (X: 0.20 s; Y: 0.13 s, segun el boton que pide entrar en la rama) despues de terminar el golpe, dentro de
 `chain_window` (0.35 s). Cada golpe sostiene al Player 0.3 s. F1 muestra las plantillas
 con un solo boton y recuerda que se pueden alternar X/Y.
 
@@ -277,12 +277,12 @@ Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots
 
 ### Ataques normales (tap)
 
-Las cuatro cadenas son **datos**: `ground_combo` / `heavy_ground_combo` para tierra y `air_combo` / `heavy_air_combo` para aire. Cada pareja comparte topologia (indices, umbrales y ramas `wait_steps`) y mantiene perfiles propios. `Sword` pasa ambas al runner mediante `alternate_sequence`; al cambiar de boton intercambia las colas conservando el indice. `tests/test_sword_combo_routes.gd` vigila la alineacion y las doce plantillas. Ver [[Armas]] > Los combos tambien son datos.
+Las cuatro cadenas son **datos**: `ground_combo` / `heavy_ground_combo` para tierra y `air_combo` / `heavy_air_combo` para aire. Cada pareja comparte topologia (indices y ramas `wait_steps`) y mantiene perfiles propios. `Sword` pasa ambas al runner mediante `alternate_sequence`; al cambiar de boton intercambia las colas conservando el indice. `tests/test_sword_combo_routes.gd` vigila la alineacion y las doce plantillas. Ver [[Armas]] > Los combos tambien son datos.
 
 | Knob / perfil | Que mueve |
 |---|---|
-| `ground_combo` / `heavy_ground_combo` | 4 golpes, ventana 0.35 s; espera de 0.15 s tras el golpe 2 (dos verticales) o el 3 (un horizontal). X/Y conservan posicion y rama al alternarse. |
-| `air_combo` / `heavy_air_combo` | 3 golpes, ventana 0.35 s; espera de 0.15 s tras el segundo abre dos verticales. Una segunda espera entre ellos cambia el ultimo corte a horizontal. |
+| `ground_combo` / `heavy_ground_combo` | 4 golpes, ventana 0.35 s; espera de 0.20 s con X / 0.13 s con Y tras el golpe 2 (dos verticales) o el 3 (un horizontal). X/Y conservan posicion y rama al alternarse. |
+| `air_combo` / `heavy_air_combo` | 3 golpes, ventana 0.35 s; espera de 0.20 s con X / 0.13 s con Y tras el segundo abre dos verticales. Una segunda espera entre ellos cambia el ultimo corte a horizontal. |
 | `air_finisher_hitbox_v_scale` | Alarga la capsula de la hoja a lo largo de su eje mientras dura el hachazo, extendiendo el alcance del corte. Antes estiraba tambien un disco aereo; ese disco se elimino el 2026-08-03 y en aire golpea la hoja real (el [[Mazo]] conserva el suyo). Aplica al finisher, al plunge y al tap atras + Y aereo, que comparten coreografia. |
 | `air_hit_enemy_floater` | Hold del Enemy al conectarle un golpe aereo normal (`request_float`). Se renueva por golpe (`max`), asi queda pegado durante el combo y cae al dejar de golpearlo. Gate: enemigo aereo y quebrado. No se aplica al golpe que ya esta sacando al enemigo (perfil con `enemy_travel` en `ON_HIT`), porque el Floater le pelearia al Mover; un recorrido en `WINDOW_END` si lo recibe, y de hecho lo necesita. |
 

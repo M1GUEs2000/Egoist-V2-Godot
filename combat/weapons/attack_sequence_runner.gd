@@ -339,7 +339,6 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			break
 
 		chain_wait_before_step = maxf(0.0, _combo_queued_time - step_end)
-		var waited := step.wait_threshold > 0.0 and chain_wait_before_step >= step.wait_threshold
 		var pressed_y := _combo_queued_slot == World.Slot.Y
 		var tapped_slot := _combo_queued_slot
 		_weapon.on_combo_tap_consumed(_combo_queued_slot)
@@ -352,6 +351,8 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 			sequence = alternate_sequence
 			alternate_sequence = previous_sequence
 			step = steps[index]
+		# El boton que pide el siguiente golpe elige tambien su umbral de espera.
+		var waited := step.wait_threshold > 0.0 and chain_wait_before_step >= step.wait_threshold
 		# Al entrar en una rama se conservan ambas colas alineadas. Cambiar de boton
 		# despues de una espera sigue en esa rama, sin volver a la cadena principal.
 		if not alternate_steps.is_empty() and waited and not step.wait_steps.is_empty():

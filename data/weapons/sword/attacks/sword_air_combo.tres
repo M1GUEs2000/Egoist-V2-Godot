@@ -163,7 +163,7 @@ button = "X"
 cut = "vertical_abajo_a_arriba"
 movement = SubResource("Resource_py82g")
 advances = true
-wait_threshold = 0.15
+wait_threshold = 0.2
 wait_steps = Array[ExtResource("4_step")]([SubResource("Resource_wait_finish")])
 
 [sub_resource type="Resource" id="Resource_wef2f"]
@@ -183,7 +183,7 @@ stun = SubResource("Resource_kqdjm")
 movement = SubResource("Resource_py82g")
 choreography = &"air_diagonal_r"
 cut = "diagonal_derecha_arriba_a_izquierda_abajo"
-wait_threshold = 0.15
+wait_threshold = 0.2
 wait_steps = Array[ExtResource("4_step")]([SubResource("Resource_v2dmb"), SubResource("Resource_wef2f")])
 
 [sub_resource type="Resource" id="Resource_4mqvc"]

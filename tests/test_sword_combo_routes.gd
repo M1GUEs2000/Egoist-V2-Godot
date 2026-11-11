@@ -40,7 +40,10 @@ func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertica
 		var x := x_steps[index]
 		var y := y_steps[index]
 		assert_true(x.button == "X" and y.button == "Y", "cada perfil conserva su boton")
-		assert_true(is_equal_approx(x.wait_threshold, y.wait_threshold), "misma ventana de espera")
+		assert_true((x.wait_threshold > 0.0) == (y.wait_threshold > 0.0), "mismos puntos de ramificacion")
+		if not x.wait_steps.is_empty():
+			assert_true(is_equal_approx(x.wait_threshold, 0.2), "espera X de 0.20 s")
+			assert_true(is_equal_approx(y.wait_threshold, 0.13), "espera Y de 0.13 s")
 		for step: AttackStep in [x, y]:
 			assert_true(not step.auto_advance and step.repeat == 1, "un tap por golpe")
 			assert_true(step.y_steps.is_empty() and step.wait_y_steps.is_empty(), "sin ramas mixtas antiguas")
