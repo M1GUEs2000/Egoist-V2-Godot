@@ -49,6 +49,8 @@
 [ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_back_y_dash_ground.tres" id="56_tby_dash_ground"]
 [ext_resource type="Resource" path="res://data/weapons/sword/attacks/sword_tap_back_y_dash_air.tres" id="57_tby_dash_air"]
 
+[ext_resource type="PackedScene" path="res://visual/vfx_sweetspot_activate.tscn" id="wait_branch_vfx"]
+
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
 duration = 0.2
@@ -365,6 +367,12 @@ initial_speed = 18.0
 
 [resource]
 script = ExtResource("1_tuning")
+wait_branch_vfx_scene = ExtResource("wait_branch_vfx")
+wait_branch_vfx_offset = Vector3(0, 1, 0)
+wait_branch_vfx_scale = 2.0
+wait_branch_vfx_emission = 6.0
+wait_branch_vfx_x_color = Color(1, 1, 1, 1)
+wait_branch_vfx_y_color = Color(1, 0, 0, 1)
 ground_combo = ExtResource("7_mx82r")
 heavy_ground_combo = ExtResource("8_heavy_ground")
 air_combo = ExtResource("3_y3e10")
