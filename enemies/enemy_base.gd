@@ -1575,17 +1575,22 @@ func _spawn_push_apex_star(body: Node3D, settings: PushSettings, size_multiplier
 			settings.apex_vfx_scale * size_multiplier, settings.apex_vfx_color, settings.apex_vfx_color,
 			settings.apex_vfx_brightness, Vector3.ZERO, settings.apex_vfx_duration)
 
-## Se consulta ANTES del dano del Brazo: el impacto normal puede cortar el push.
+## Brazo-link: se consulta al PULSAR el Brazo durante la estrella, sin exigir impacto.
 ## Solo el atacante que genero esta ventana puede consumirla, una vez y antes de que venza.
-func consume_apex_arm_window(source: Node3D) -> PushSettings:
-	if apex_arm_response == ApexArmResponse.NONE or _apex_arm_consumed or not _push_active \
+func consume_brazo_link(source: Node3D) -> PushSettings:
+	if not can_receive_hit() or apex_arm_response == ApexArmResponse.NONE \
+			or _apex_arm_consumed or not _push_active \
 			or _push_settings == null or _push_settings.apex_arm_mover == null \
 			or _push_apex_until < 0.0 or World.now() >= _push_apex_until:
 		return null
 	if _push_settings.apex_vfx_source == null or _push_settings.apex_vfx_source.get_ref() != source:
 		return null
 	_apex_arm_consumed = true
-	return _push_settings
+	var settings := _push_settings
+	_end_push()
+	velocity = Vector3.ZERO
+	request_float(settings.apex_arm_mover.float_duration, settings.apex_arm_mover.float_fall_scale)
+	return settings
 
 ## Reemplaza el corrector del frame previo antes de aplicar el actual. Sumarlos cada frame
 ## convertía una separación de 6 m/s en aceleración ilimitada cuando dos cuerpos se apilaban.

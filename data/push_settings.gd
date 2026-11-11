@@ -77,8 +77,8 @@ const STOP_ON_HIT := 8
 ## Offset desde el cuerpo si el modelo no tiene ese hueso (capsulas y otros prototipos).
 @export var apex_vfx_fallback_offset := Vector3(0.0, 1.0, 0.0)
 
-@export_group("Brazo durante la cuspide")
-## Recorrido al acertar el Brazo durante la camara lenta. Vacio = no abre ventana de atraccion.
+@export_group("Brazo-link")
+## Recorrido al pulsar el Brazo durante la estrella. Vacio = no abre ventana de Brazo-link.
 @export var apex_arm_mover: MoverSettings
 ## Separacion final entre los cuerpos al atraer enemigo o jugador, en metros.
 @export_range(0.1, 5.0, 0.1) var apex_arm_stop_distance := 1.2

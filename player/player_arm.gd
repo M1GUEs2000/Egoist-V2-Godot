@@ -93,8 +93,6 @@ var _queued_step: AttackStep
 var _arm_float_streak := {}
 ## El hurtbox que el Brazo esta golpeando AHORA (entre about_to_hit y landed): ese `hit` es nuestro.
 var _arm_hitting: Hurtbox
-## Premio reservado en about_to_hit, antes de que el dano cancele el push que abrio la ventana.
-var _apex_arm_settings: PushSettings
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -217,6 +215,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("arm_attack"):
 		if _player != null and _player.combat.is_stabbing():
 			return  # clavado en el enemigo el Brazo no sale
+		if _try_brazo_link():
+			get_viewport().set_input_as_handled()
+			return
 		if _player != null and _player.arm_grab.is_arm_returning():
 			return  # el antebrazo todavia vuelve: el Brazo no se usa hasta que encaje (sin buffer)
 		_press_at = World.real_now()
@@ -232,7 +233,7 @@ func setup(player: Player) -> void:
 	_hitbox.source = player
 	_hitbox.damage = tuning.damage
 	_hitbox.stun = tuning.stun
-	_hitbox.about_to_hit.connect(_on_about_to_hit)
+	_hitbox.about_to_hit.connect(func(hurtbox: Hurtbox) -> void: _arm_hitting = hurtbox)
 	_hitbox.landed.connect(_on_hit)
 	_setup_ledge_marker()
 	_setup_lock_box()
@@ -989,16 +990,34 @@ func _resolve_target() -> EnemyBase:
 		return _player.lock_on.current_target
 	return _player.lock_on.nearest_in_cone(_player.forward())
 
-func _on_about_to_hit(hurtbox: Hurtbox) -> void:
-	_arm_hitting = hurtbox
-	_apex_arm_settings = null
-	var target := hurtbox.owner_node as EnemyBase
-	if target != null:
-		_apex_arm_settings = target.consume_apex_arm_window(_player)
+## Brazo-link: un press mientras esta la estrella consume la ventana de inmediato.
+## Prioriza el target habitual; si quedo fuera del cono, encuentra al enemigo enlazado por este
+## Player. No depende del alcance, la cadencia ni el viaje del golpe normal del Brazo.
+func _try_brazo_link() -> bool:
+	var candidates: Array[Node] = get_tree().get_nodes_in_group("enemy")
+	var preferred := _resolve_target()
+	if preferred != null:
+		candidates.erase(preferred)
+		candidates.push_front(preferred)
+	for node: Node in candidates:
+		var target := node as EnemyBase
+		if target == null:
+			continue
+		var settings := target.consume_brazo_link(_player)
+		if settings == null:
+			continue
+		_pending_tap = false
+		_tap_push_eligible = false
+		_queued_step = null
+		_swing_id += 1
+		_hitbox.end_swing()
+		if _player.arm_grab.is_reaching_enemy():
+			_player.arm_grab.release()
+		_apply_apex_arm_pull(target, settings)
+		return true
+	return false
 
 func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
-	var apex_settings := _apex_arm_settings
-	_apex_arm_settings = null
 	_arm_hitting = null
 	_apply_hit_float(hurtbox)  # como la Espada: tambien en el golpe que mata (el hold del remate)
 	if _player.meter != null:
@@ -1007,11 +1026,8 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 	if _player.meter_boost != null:
 		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
-	if not died and apex_settings != null:
-		_apply_apex_arm_pull(hurtbox.owner_node as EnemyBase, apex_settings)
 
-## El Mover existente resuelve el recorrido con colisiones. El premio se aplica DESPUES del
-## dano y los floats normales para que esas reacciones no cancelen la atraccion recien pedida.
+## El Mover existente resuelve con colisiones la atraccion del Brazo-link.
 func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
 	if not is_instance_valid(target):
 		return

@@ -17,9 +17,9 @@ hito: H2
 
 Uso del [[Brazo]] dentro del combate. Su funcion no es hacer de arma nueva, sino aumentar el kit que ya existe: mas control, mas opciones de aire y un boton para recuperar lectura cuando la pelea esta rapida o caotica.
 
-## Ventana fucsia del push Dash
+## Brazo-link
 
-Excepcion al tap sin tiron: si el Brazo impacta dentro de los 0.25 s del slow motion del Y adelante aereo de tipo Dash sin RT, acerca al Player las capsulas veloz/intermedia; contra la fuerte, acerca al Player hacia ella. La estrella fucsia y la aberracion cromatica anuncian la ventana. Un press a tiempo con impacto tardio no cuenta; cada ventana se cobra una vez. Ver [[Push]].
+Durante la estrella fucsia de 0.25 s del Y adelante aereo Dash sin RT, pulsar el boton del Brazo activa inmediatamente el Brazo-link: las capsulas veloz/intermedia vienen al Player y la fuerte atrae al Player hacia ella. No depende de que el puno llegue ni impacte. La estrella y la aberracion cromatica anuncian la ventana, que solo puede consumir una vez el Player que genero ese push. El input prioriza Brazo-link frente al golpe normal y su cadencia; fuera de la ventana el Brazo conserva su comportamiento normal. Ver [[Push]].
 
 ## Implementado en Godot
 
