@@ -1607,6 +1607,13 @@ func consume_brazo_link(source: Node3D) -> PushSettings:
 	var settings := _brazo_link_settings
 	_brazo_link_settings = null
 	_end_push()
+	# El slide se procesa antes que el Mover en tick_base. Si queda activo, el enlace acepta el
+	# recorrido pero el cuerpo sigue obedeciendo al slide y no viaja hacia el Player.
+	_push_floor_slide_active = false
+	_push_floor_slide_speed = 0.0
+	_stop_push_smoke()
+	if _ragdolling:
+		_interrupt_ragdoll()
 	# La estrella ya autoriza el enlace aunque el arco haya aterrizado hace un instante.
 	_begin_airborne()
 	velocity = Vector3.ZERO

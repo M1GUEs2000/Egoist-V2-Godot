@@ -98,6 +98,8 @@ var _brazo_link_mover: Mover
 var _brazo_link_target: EnemyBase
 var _brazo_link_float_duration := 0.0
 var _brazo_link_float_fall_scale := 0.0
+## Un mismo press puede llegar por evento y por el tick de fisica; solo activa un enlace.
+var _brazo_link_press_consumed := false
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -210,19 +212,31 @@ func _flush_tap_buffer() -> void:
 	if target != null:
 		_fire_tap(target)  # si el target ya no existe, el tap en cola se pierde (no hay a quien pegarle)
 
+## Segunda lectura del flanco: cubre el press recibido justo antes de abrir la estrella en fisica.
+func _physics_process(_delta: float) -> void:
+	if not Input.is_action_pressed("arm_attack"):
+		_brazo_link_press_consumed = false
+	elif enabled and _player != null and not _brazo_link_press_consumed \
+			and Input.is_action_just_pressed("arm_attack"):
+		_brazo_link_press_consumed = _try_brazo_link()
+
 func _input(event: InputEvent) -> void:
 	if not enabled:
 		return
-	if _player != null and _player.is_stunned():
-		return
 	if event is InputEventKey and (event as InputEventKey).is_echo():
 		return  # mantener la tecla no genera taps adicionales
+	if event.is_action_released("arm_attack"):
+		_brazo_link_press_consumed = false
+	if event.is_action_pressed("arm_attack") and _player != null \
+			and not _brazo_link_press_consumed and _try_brazo_link():
+		_brazo_link_press_consumed = true
+		get_viewport().set_input_as_handled()
+		return
+	if _player != null and _player.is_stunned():
+		return
 	if event.is_action_pressed("arm_attack"):
 		if _player != null and _player.combat.is_stabbing():
 			return  # clavado en el enemigo el Brazo no sale
-		if _try_brazo_link():
-			get_viewport().set_input_as_handled()
-			return
 		if _player != null and _player.arm_grab.is_arm_returning():
 			return  # el antebrazo todavia vuelve: el Brazo no se usa hasta que encaje (sin buffer)
 		_press_at = World.real_now()
@@ -1016,8 +1030,9 @@ func _try_brazo_link() -> bool:
 		_queued_step = null
 		_swing_id += 1
 		_hitbox.end_swing()
-		if _player.arm_grab.is_reaching_enemy():
-			_player.arm_grab.release()
+		# El enlace toma el control tambien si el brazo estaba volando, colgado o volviendo.
+		_player.arm_grab.release()
+		_player.pusher.cancel()
 		_apply_apex_arm_pull(target, settings)
 		return true
 	return false
@@ -1051,6 +1066,7 @@ func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
 	var hold_time := travel.distance / maxf(travel.speed, 0.1) + travel.float_duration
 	if pull_player:
 		target.request_float(hold_time, travel.float_fall_scale)
+		_player.pusher.cancel()  # request_mover descarta pedidos mientras un grab-pull siga activo
 		_player.request_mover(travel)
 		_brazo_link_mover = _player.mover
 	else:
