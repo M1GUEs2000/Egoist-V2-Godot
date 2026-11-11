@@ -30,7 +30,7 @@ class_name SwordTuning extends WeaponTuning
 # ============================================================================
 @export_category("Combo: aviso de rama de espera")
 ## Estallido one-shot al entrar en una rama de espera, incluidas las esperas anidadas.
-@export var wait_branch_vfx_scene: PackedScene
+@export var wait_branch_vfx_scene: PackedScene = preload("res://visual/vfx_sweetspot_activate.tscn")
 ## Posicion del aviso respecto de los pies del Player, en metros y ejes de mundo.
 @export var wait_branch_vfx_offset := Vector3(0.0, 1.0, 0.0)
 ## Escala uniforme del aviso; 2 replica el estallido del checkpoint.
