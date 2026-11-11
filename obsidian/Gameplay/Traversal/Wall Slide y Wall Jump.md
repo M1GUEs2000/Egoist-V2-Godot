@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -339,6 +339,15 @@ Al llegar a **0,5 m de la pose colgada**, el arco entrega el cuerpo a `PlayerArm
 Ahi se queda agarrado y puede recorrer el filo con el stick (shimmy). No aplica otro impulso ni
 monta solo la plataforma: para subir encima hay que **saltar**, y el **dash** devuelve a la cuerda.
 Ver [[Ledge Grab]].
+
+### Para que lado gira
+
+El arco sale **hacia donde apunta la camara** a lo largo de la pared (en wall slide la camara mira
+hacia donde vas, ver [[Camara]]). El sentido se decide una sola vez al enganchar
+(`PlayerWallSlide._aim_swing_toward_camera`) y despues solo se sigue girando para el mismo lado.
+Antes se elegia por parecido con el rumbo del slide, que no lleva la caida: enganchando por encima
+del punto, o despues de bajar deslizando, el arco salia para el lado contrario. Falta que Tutupa lo
+pruebe jugando. *(2026-11-10)*
 
 ### Si se termina la pared, quedas colgado de la cuerda
 

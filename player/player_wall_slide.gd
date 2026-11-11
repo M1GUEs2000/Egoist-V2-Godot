@@ -1157,10 +1157,45 @@ func start_ledge_swing(ledge: LedgeProbe) -> void:
 	_swing_center = ledge.anchor
 	_swing_axis = wall_normal  # el arco arranca EN el plano de la pared; el salto lo inclina
 	_swing_inverted = ledge.anchor.y < _body.global_position.y
+	_aim_swing_toward_camera()
 	_change_state(State.SWING)
 	_refresh_swing_side()
 	_swing_speed = lerpf(t.ledge_swing_speed_min, t.ledge_swing_speed_max, frac)
 	_slide_speed = _swing_speed
+
+## El SENTIDO del giro se decide una sola vez, al enganchar: el arco sale hacia el lado de la pared al
+## que apunta la cámara (en wall slide la cámara mira a lo largo del muro, hacia donde vas). Después
+## `_tick_ledge_swing` solo sigue girando para el mismo lado.
+##
+## Antes se elegía comparando la tangente con `_slide_direction`, que lleva la inclinación de arranque
+## del slide pero NO la caída (va aparte, en `_fall_velocity`): enganchando por encima del punto, o
+## después de bajar deslizando, la tangente "parecida" era la que volvía para atrás y el arco salía
+## para el lado contrario.
+##
+## El sentido se mide en el extremo donde la cuerda sostiene (el fondo; la cima en el espejo): ahí la
+## tangente es horizontal, así que vale igual estés donde estés del círculo al engancharte.
+func _aim_swing_toward_camera() -> void:
+	var along := Vector3.UP.cross(wall_normal)
+	along.y = 0.0
+	if along.length_squared() < 0.0001:
+		return
+	along = along.normalized()
+	var heading := Vector3(_slide_direction.x, 0.0, _slide_direction.z)
+	var camera_rig := _body.get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if camera_rig != null:
+		var camera_forward := camera_rig.control_forward()
+		if absf(camera_forward.dot(along)) > 0.05:
+			heading = camera_forward
+	var wanted := along * signf(heading.dot(along))
+	if wanted.length_squared() < 0.0001:
+		return  # sin lado claro: queda el rumbo que traías
+	var hold := Vector3.UP if _swing_inverted else Vector3.DOWN
+	var sense := 1.0 if _swing_axis.cross(hold).dot(wanted) >= 0.0 else -1.0
+	var radial := _body.global_position - _swing_center
+	radial -= _swing_axis * radial.dot(_swing_axis)
+	if radial.length_squared() < 0.0001:
+		return
+	_slide_direction = _swing_axis.cross(radial.normalized()) * sense
 
 ## El columpio: el rumbo del slide es la tangente al filo desde donde estás parado AHORA. La rapidez
 ## la sigue mandando la rampa, así que el arco se apaga solo cuando el slide se drena.
