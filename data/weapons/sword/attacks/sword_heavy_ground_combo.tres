@@ -237,4 +237,4 @@ cut = "diagonal_derecha_arriba_a_izquierda_abajo"
 script = ExtResource("3_sequence")
 steps = Array[ExtResource("2_step")]([SubResource("Resource_step_1"), SubResource("Resource_step_2"), SubResource("Resource_step_3"), SubResource("Resource_step_4")])
 step_time = 0.25
-chain_window = 0.45
+chain_window = 0.35
