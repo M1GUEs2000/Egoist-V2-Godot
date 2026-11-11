@@ -133,7 +133,7 @@ stun = SubResource("Resource_stun_2")
 movement = SubResource("Resource_mov_2")
 choreography = &"ground_swing_l"
 cut = "diagonal_derecha_arriba_a_izquierda_abajo"
-wait_threshold = 0.17
+wait_threshold = 0.15
 wait_steps = Array[ExtResource("2_step")]([SubResource("Resource_wait_step_1"), SubResource("Resource_wait_step_2")])
 
 [sub_resource type="Resource" id="Resource_clip_3"]
@@ -192,7 +192,7 @@ stun = SubResource("Resource_stun_3")
 movement = SubResource("Resource_mov_3")
 choreography = &"ground_swing_r"
 cut = "diagonal_izquierda_arriba_a_derecha_abajo"
-wait_threshold = 0.17
+wait_threshold = 0.15
 wait_steps = Array[ExtResource("2_step")]([SubResource("Resource_wait_finish")])
 
 [sub_resource type="Resource" id="Resource_mover_p4"]
