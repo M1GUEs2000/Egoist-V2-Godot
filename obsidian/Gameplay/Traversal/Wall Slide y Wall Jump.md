@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -346,8 +346,8 @@ El arco sale **hacia donde apunta la camara** a lo largo de la pared (en wall sl
 hacia donde vas, ver [[Camara]]). El sentido se decide una sola vez al enganchar
 (`PlayerWallSlide._aim_swing_toward_camera`) y despues solo se sigue girando para el mismo lado.
 Antes se elegia por parecido con el rumbo del slide, que no lleva la caida: enganchando por encima
-del punto, o despues de bajar deslizando, el arco salia para el lado contrario. Falta que Tutupa lo
-pruebe jugando. *(2026-11-10)*
+del punto, o despues de bajar deslizando, el arco salia para el lado contrario. Aprobado por Tutupa
+jugando. *(2026-11-10)*
 
 ### Si se termina la pared, quedas colgado de la cuerda
 
