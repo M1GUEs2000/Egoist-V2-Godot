@@ -773,6 +773,15 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 @export_node_path("Node") var cloud_shadows_path: NodePath = ^"../CloudShadows"
 
 @export_group("Niebla de distancia")
+## Solo editor: apaga las dos nieblas (la de distancia y la volumetrica de los godrays) en el
+## viewport del editor para ver el nivel limpio mientras se arma. El juego la ignora: al arrancar,
+## _ready vuelve a aplicar la niebla desde los knobs de abajo. Default false: si una escena abierta
+## guarda este export como null (exports nuevos en un @tool), queda como antes, con niebla.
+@export var editor_hide_fog: bool = false:
+	set(value):
+		editor_hide_fog = value
+		_apply_distance_fog()
+		_apply_godrays()
 ## Niebla de PROFUNDIDAD: lo lejano se va tapando con el color del aire. NO es la niebla volumetrica
 ## de los godrays y no la toca -- en Godot son dos sistemas separados. Esta no tiene grilla 3D ni
 ## cartas: es una mezcla por pixel dentro del mismo pase que ya se dibuja, asi que sale casi gratis.
@@ -1257,7 +1266,7 @@ func _apply_distance_fog() -> void:
 	if _environment == null or _environment.environment == null:
 		return
 	var environment: Environment = _environment.environment
-	environment.fog_enabled = distance_fog_enabled
+	environment.fog_enabled = distance_fog_enabled and not _editor_fog_hidden()
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_depth_begin = fog_near
 	environment.fog_depth_end = maxf(fog_far, fog_near + 0.1)
@@ -1267,13 +1276,17 @@ func _apply_distance_fog() -> void:
 	environment.fog_sky_affect = fog_sky_affect
 	environment.fog_aerial_perspective = fog_aerial_perspective
 
+## `editor_hide_fog` vale solo dentro del editor: en el juego siempre manda la niebla de los knobs.
+func _editor_fog_hidden() -> bool:
+	return editor_hide_fog and Engine.is_editor_hint()
+
 ## Niebla volumetrica del Environment mas el techo de energia del sol. Los godrays no son un efecto
 ## aparte: son esa niebla atravesada por la luz, recortada por la sombra de las nubes.
 func _apply_godrays() -> void:
 	if _environment == null or _environment.environment == null:
 		return
 	var environment: Environment = _environment.environment
-	environment.volumetric_fog_enabled = godrays_enabled
+	environment.volumetric_fog_enabled = godrays_enabled and not _editor_fog_hidden()
 	environment.volumetric_fog_density = godray_fog_density
 	environment.volumetric_fog_anisotropy = godray_anisotropy
 	environment.volumetric_fog_length = godray_length
