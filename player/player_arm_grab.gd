@@ -1411,19 +1411,22 @@ func _wrap_rope() -> void:
 ## Si el frame anterior (`last_body`) se veia libre, la esquina esta entre las dos posiciones: se
 ## parte el tramo a la mitad hasta dar con el borde. Sin eso el rayo pega donde la recta de ESTE
 ## frame entra al bloque, que puede ser el medio de una cara, y el cuerpo pegaba un tiron hacia ahi.
+##
+## El rayo se tira DESDE EL CUERPO hacia el pivote (ver `_rope_blocked_from`): lo que se busca es la
+## arista de la que la cuerda SALE hacia vos, no donde entra al bloque mirando desde el pivote.
 func _rope_corner(space: PhysicsDirectSpaceState3D, pivot: Vector3, last_body: Vector3,
 		body: Vector3) -> Vector3:
-	var hit := _rope_hit(space, pivot, body)
+	var hit := _rope_blocked_from(space, body, pivot)
 	if hit.is_empty():
 		return Vector3.INF
 	var normal: Vector3 = hit.normal
 	var point: Vector3 = hit.position
-	if last_body.is_finite() and _rope_hit(space, pivot, last_body).is_empty():
+	if last_body.is_finite() and _rope_blocked_from(space, last_body, pivot).is_empty():
 		var clear := last_body
 		var blocked := body
 		for _step in ROPE_CORNER_STEPS:
 			var middle := clear.lerp(blocked, 0.5)
-			var probe := _rope_hit(space, pivot, middle)
+			var probe := _rope_blocked_from(space, middle, pivot)
 			if probe.is_empty():
 				clear = middle
 			else:
@@ -1445,6 +1448,17 @@ func _rope_corner(space: PhysicsDirectSpaceState3D, pivot: Vector3, last_body: V
 	if not other.is_empty() and (other.position as Vector3).distance_to(point) < ROPE_CORNER_REACH:
 		point += (other.normal as Vector3) * ROPE_WRAP_SKIN
 	return point
+
+## El primer golpe de la recta cuerpo -> pivote, MIRANDO DESDE EL CUERPO. Colgado de un quiebre la
+## cuerda baja pegada a la cara del bloque: el rayo desde el pivote entraba a esa cara a centimetros
+## del quiebre, se descartaba como la misma esquina y el segundo quiebre no nacia nunca. Desde el
+## cuerpo el primer golpe es la arista de la que la cuerda sale hacia vos, que es donde va el quiebre.
+## Si el cuerpo arranca dentro de algo (el rayo no ve caras desde adentro) cae al rayo desde el pivote.
+func _rope_blocked_from(space: PhysicsDirectSpaceState3D, body: Vector3, pivot: Vector3) -> Dictionary:
+	var hit := _rope_hit(space, body, pivot)
+	if hit.is_empty():
+		hit = _rope_hit(space, pivot, body)
+	return hit
 
 ## El rayo de la cuerda contra el mundo solido. Vacio = libre.
 func _rope_hit(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:

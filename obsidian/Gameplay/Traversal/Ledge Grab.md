@@ -350,7 +350,10 @@ parado, el rayo a los pies se quebraba contra el piso. Y del lado del filo salen
 misma** (apenas por encima y afuera), no del pivote del cuelgue: ese va corrido
 `ledge_hang_wall_clearance` hacia afuera a la altura del filo, y agarrado al filo de la plataforma
 donde estabas parado el rayo pegaba en la pared del propio filo, gastaba los quiebres ahi y la cuerda
-atravesaba el borde por el que te tiraste.
+atravesaba el borde por el que te tiraste. El rayo de cada quiebre se tira **desde el cuerpo hacia
+el pivote**: colgado de un quiebre la cuerda baja pegada a la cara del bloque, y mirando desde el
+pivote el rayo entraba a esa cara a centimetros de el y el segundo quiebre no nacia. Desde el cuerpo
+el primer golpe es la arista de la que la cuerda sale hacia vos.
 
 Se desenrolla cuando la cuerda se **endereza** en la esquina (el doblez cambia de lado: la superaste
 trepando, saltando o volviendo). Por linea de vision se soltaba apenas el doblez era chico y se
