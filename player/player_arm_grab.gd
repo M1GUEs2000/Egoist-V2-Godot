@@ -1395,12 +1395,17 @@ func _wrap_rope() -> void:
 		var previous := _rope_wraps[last - 1] if last > 0 else anchor
 		var wrap_point := _rope_wraps[last]
 		var bend := _rope_wrap_bends[last]
-		var straightened := false
-		if bend.length_squared() > 0.000001:
-			straightened = (wrap_point - previous).cross(body - wrap_point).dot(bend) <= 0.0
-		else:
-			straightened = _rope_hit(space, previous, body).is_empty()
-		if not straightened:
+		var current := (wrap_point - previous).cross(body - wrap_point)
+		# Con algo TAPANDO la recta del quiebre anterior al cuerpo el quiebre no se suelta nunca. El
+		# plano del doblez gira cuando rodeas la esquina, y pasado un cuarto de vuelta el signo decia
+		# "se enderezo" con el obstaculo todavia en medio: la cuerda salia recta del filo a vos
+		# atravesandolo, y al frame siguiente se volvia a quebrar en otro lado (se veian dos cuerdas).
+		if not _rope_hit(space, previous, body).is_empty():
+			if current.dot(bend) > 0.0:
+				_rope_wrap_bends[last] = current  # el doblez sigue al cuerpo mientras gira
+			break
+		# Libre y todavia doblado para el mismo lado: el quiebre sigue hasta que la cuerda se enderece.
+		if bend.length_squared() > 0.000001 and current.dot(bend) > 0.0:
 			break
 		_rope_wraps.remove_at(last)
 		_rope_wrap_bends.remove_at(last)
