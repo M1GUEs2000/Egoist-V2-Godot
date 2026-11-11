@@ -19,7 +19,7 @@ Uso del [[Brazo]] dentro del combate. Su funcion no es hacer de arma nueva, sino
 
 ## Ventana fucsia del push Dash
 
-Excepcion al tap sin tiron: si el Brazo impacta dentro de los 0.15 s del slow motion del Y adelante aereo de tipo Dash sin RT, acerca al Player las capsulas veloz/intermedia; contra la fuerte, acerca al Player hacia ella. La estrella fucsia y la aberracion cromatica anuncian la ventana. Un press a tiempo con impacto tardio no cuenta; cada ventana se cobra una vez. Ver [[Push]].
+Excepcion al tap sin tiron: si el Brazo impacta dentro de los 0.25 s del slow motion del Y adelante aereo de tipo Dash sin RT, acerca al Player las capsulas veloz/intermedia; contra la fuerte, acerca al Player hacia ella. La estrella fucsia y la aberracion cromatica anuncian la ventana. Un press a tiempo con impacto tardio no cuenta; cada ventana se cobra una vez. Ver [[Push]].
 
 ## Implementado en Godot
 
