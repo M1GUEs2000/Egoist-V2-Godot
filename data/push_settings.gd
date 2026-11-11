@@ -47,11 +47,15 @@ const STOP_ON_HIT := 8
 ## Segundos de CAMARA LENTA cuando el arco llega a la cuspide (la vertical pasa de subir a bajar).
 ## Solo el enemigo empujado va lento; el jugador sigue a velocidad normal y puede alcanzarlo. El
 ## mismo arco sigue corriendo en tiempo lento (avanza un poco y curva). Al terminar, el push se corta:
-## el avance se apaga y cae a velocidad normal con su `airborne_gravity`, acelerando. Solo aplica
+## cae a velocidad normal con su `airborne_gravity`, acelerando, conservando
+## `apex_fall_forward_percent` del avance (la caida sale curva, no a plomo). Solo aplica
 ## una vez por push y solo si el arco sube (`angle_degrees` > 0). 0 = sin camara lenta.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var apex_slowmo_seconds := 0.0
 ## Que tan lento va el enemigo durante la camara lenta: 1 = normal, 0.25 = a un cuarto, 0 = clavado.
 @export_range(0.0, 1.0, 0.05) var apex_slowmo_time_scale := 0.25
+## Cuanto del avance que traia en la cuspide conserva al salir de la camara lenta, en %. 0 = cae
+## recto a plomo; 100 = sigue con todo el avance (parabola larga). La gravedad curva el resto.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var apex_fall_forward_percent := 0.0
 
 ## Devuelve (velocidad horizontal, velocidad vertical inicial) en m/s.
 func initial_velocity() -> Vector2:

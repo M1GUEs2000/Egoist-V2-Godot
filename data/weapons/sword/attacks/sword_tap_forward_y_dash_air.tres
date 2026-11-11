@@ -24,6 +24,7 @@ initial_speed = 20.0
 acceleration = -25.0
 apex_slowmo_seconds = 0.5
 apex_slowmo_time_scale = 0.25
+apex_fall_forward_percent = 35.0
 
 [sub_resource type="Resource" id="Resource_player_dash"]
 script = ExtResource("5_mover")

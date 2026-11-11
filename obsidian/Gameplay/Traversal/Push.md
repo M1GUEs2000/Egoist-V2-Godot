@@ -31,6 +31,7 @@ Empuje en arco balistico para enemigos. Es el unico desplazamiento que usa su pr
 | `floor_slide_deceleration` | 30.0 | Cuanto pierde velocidad horizontal el slide por segundo (m/s²). Cuando llega a 0, termina. 0 = desactiva slide. |
 | `apex_slowmo_seconds` | 0.0 | Segundos de camara lenta en la cuspide del arco, solo para el enemigo. 0 = apagado. Ver [[#Camara lenta en la cuspide]]. |
 | `apex_slowmo_time_scale` | 0.25 | Que tan lento va el enemigo durante ese tramo (1 = normal, 0 = clavado). |
+| `apex_fall_forward_percent` | 0 | Cuanto del avance de la cuspide conserva al caer, en %. 0 = cae a plomo; mas = caida curva. |
 
 Los valores se resuelven en `initial_velocity() → Vector2(horizontal, vertical)` desde angulo + magnitud. Cada bote escala el impulso inicial: `floor_bounce_scale(index) = pow(retained, index + 1)` donde `retained = 1.0 - decay_percent * 0.01`.
 
@@ -67,8 +68,8 @@ El rebote del jugador (`PlayerEnemyBounce`) NO trae `poise_damage` propio: llama
 `apex_slowmo_seconds` > 0, cuando la vertical del arco deja de subir el **mismo arco sigue en tiempo
 lento**: el enemigo se mueve a `apex_slowmo_time_scale` de su velocidad real y la aceleracion del push
 corre a esa escala, asi recorre un poco y curva en vez de clavarse. Al vencer, el push se corta
-(`_end_push`): el avance se apaga y el enemigo cae a velocidad normal con su `airborne_gravity`,
-acelerando, y aterriza acostado como cualquier caida (`EnemyBase._tick_push_apex_slowmo`). Solo el
+(`_end_push`) y el enemigo cae a velocidad normal con su `airborne_gravity`, acelerando, conservando
+`apex_fall_forward_percent` del avance que traia: la gravedad curva la caida (0 % = a plomo), y aterriza acostado como cualquier caida (`EnemyBase._tick_push_apex_slowmo`). Solo el
 enemigo va lento: el jugador sigue a velocidad normal y puede alcanzarlo. Una sola vez por push; un
 golpe nuevo con `Stop On Hit` lo corta como a cualquier arco. Es solo del enemigo: `PlayerPusher` no
 lo usa.
@@ -78,7 +79,7 @@ lo usa.
 > ~1 m y se leia **quieto en el aire**, no en camara lenta. Tutupa: "debe recorrer un poco".
 
 Primer uso: el 1er golpe (sin meter) del Y adelante aereo de tipo Dash de la [[Espada]]
-(`sword_tap_forward_y_dash_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25.
+(`sword_tap_forward_y_dash_air.tres`): 25 grados, 20 m/s, 0,5 s a 0,25, cae con el 35 % del avance.
 
 ## Rebote contra pared
 
