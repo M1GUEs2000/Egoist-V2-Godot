@@ -10,7 +10,7 @@
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="8_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_slash_recto.tscn" id="10_recto"]
 
-[ext_resource type="PackedScene" path="res://visual/vfx_brazo_agarre.tscn" id="11_apex_star"]
+[ext_resource type="PackedScene" path="res://visual/vfx_brazo_link.tscn" id="11_apex_star"]
 
 [sub_resource type="Resource" id="Resource_clip_dash"]
 script = ExtResource("1_clip")

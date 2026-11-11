@@ -29,6 +29,10 @@ const SPARK_TAG := "Chispa"
 @export var one_shot := true
 ## Segundos de vida. 0 = la duracion autorada en Blender. Otro valor estira o encoge la animacion.
 @export var duration := 0.0
+## Mantiene una pose visible desde el primer frame hasta agotar duration (aviso de Brazo-link).
+@export var hold_pose := false
+## Segundo del clip autorado que se sostiene. La estrella alcanza su maximo en el frame 2 a 30 fps.
+@export var hold_pose_time := 0.066667
 
 @export_group("Color")
 ## Nucleo caliente (contrato apply_look: primary).
@@ -91,6 +95,7 @@ var _tongue_delays: Array[float] = []
 var _sparks: Array[MeshInstance3D] = []
 var _flashes: Array[MeshInstance3D] = []
 var _playing := false
+var _hold_until := 0.0
 
 func _ready() -> void:
 	_grab_nodes()
@@ -101,6 +106,12 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if not _playing or _anim == null:
+		return
+	if hold_pose:
+		if World.now() >= _hold_until:
+			_on_animation_finished(_anim_name)
+		else:
+			_face_camera()
 		return
 	_apply_fade(_anim.current_animation_position)
 	_face_camera()
@@ -116,8 +127,14 @@ func play() -> void:
 	_anim.speed_scale = length / duration if duration > 0.0 else 1.0
 	_anim.stop()
 	_anim.play(_anim_name)
-	_anim.seek(0.0, true)
-	_apply_fade(0.0)
+	if hold_pose:
+		_anim.seek(minf(hold_pose_time, length), true)
+		_anim.pause()
+		_hold_until = World.now() + (duration if duration > 0.0 else length)
+		_apply_fade(hold_pose_time)
+	else:
+		_anim.seek(0.0, true)
+		_apply_fade(0.0)
 	_playing = true
 	_face_camera()
 	_set_visible(true)

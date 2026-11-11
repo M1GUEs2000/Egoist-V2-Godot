@@ -28,16 +28,16 @@ static func spawn_impact(scene: PackedScene, parent: Node, at: Vector3, scale :=
 ## `aim` orienta los efectos que no son billboard (el estallido de traversal), igual que en spawn_impact.
 static func spawn_impact_recolored(scene: PackedScene, parent: Node, at: Vector3, scale: float,
 		primary: Color, secondary: Color, emission: float, aim := Vector3.ZERO,
-		duration_override := 0.0) -> void:
-	_spawn_impact_internal(scene, parent, at, scale, true, primary, secondary, emission,
+		duration_override := 0.0) -> Node:
+	return _spawn_impact_internal(scene, parent, at, scale, true, primary, secondary, emission,
 			aim, 1.0, 1.0, true, duration_override)
 
 static func _spawn_impact_internal(scene: PackedScene, parent: Node, at: Vector3, scale: float,
 		tint: bool, primary: Color, secondary: Color, emission: float, aim: Vector3,
 		duration_scale: float, length_scale: float, replace_colors: bool,
-		duration_override := 0.0) -> void:
+		duration_override := 0.0) -> Node:
 	if scene == null or parent == null:
-		return
+		return null
 	var vfx := scene.instantiate()
 	parent.add_child(vfx)
 	if vfx is Node3D:
@@ -66,6 +66,7 @@ static func _spawn_impact_internal(scene: PackedScene, parent: Node, at: Vector3
 		vfx.connect("finished", vfx.queue_free, CONNECT_ONE_SHOT)
 	else:
 		parent.get_tree().create_timer(2.0).timeout.connect(vfx.queue_free)
+	return vfx
 
 ## Encara el efecto en `aim` sin dejar que un up paralelo a la direccion mande un look_at invalido
 ## (pasa con un golpe vertical: la tangente es casi Y). En ese caso se usa otro up: el efecto gira

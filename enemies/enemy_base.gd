@@ -342,6 +342,7 @@ var _apex_arm_consumed := false
 ## La estrella conserva su ventana aunque el arco termine antes por contacto o por otro golpe.
 var _brazo_link_until := -999.0
 var _brazo_link_settings: PushSettings
+var _brazo_link_stars: Array[Node] = []
 var _push_apex_until := -999.0
 var _push_apex_horizontal := Vector3.ZERO
 var _push_apex_fall := 0.0
@@ -1107,6 +1108,7 @@ func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> 
 	_push_apex_done = settings.apex_slowmo_seconds <= 0.0 or velocity.y <= 0.0
 	_push_apex_until = -999.0
 	_apex_arm_consumed = false
+	_clear_brazo_link_stars()
 	_brazo_link_until = -999.0
 	_brazo_link_settings = null
 	if aim_at.is_finite():
@@ -1578,9 +1580,17 @@ func _spawn_push_apex_star(body: Node3D, settings: PushSettings, size_multiplier
 		if bone >= 0:
 			at = (skeleton.global_transform * skeleton.get_bone_global_pose(bone)).origin
 			break
-	VfxInjector.spawn_impact_recolored(settings.apex_vfx_scene, body, at,
+	var star := VfxInjector.spawn_impact_recolored(settings.apex_vfx_scene, body, at,
 			settings.apex_vfx_scale * size_multiplier, settings.apex_vfx_color, settings.apex_vfx_color,
-			settings.apex_vfx_brightness, Vector3.ZERO, settings.apex_vfx_duration)
+			settings.apex_vfx_brightness, Vector3.ZERO, settings.apex_slowmo_seconds)
+	if star != null:
+		_brazo_link_stars.append(star)
+
+func _clear_brazo_link_stars() -> void:
+	for star: Node in _brazo_link_stars:
+		if is_instance_valid(star):
+			star.queue_free()
+	_brazo_link_stars.clear()
 
 ## Brazo-link: se consulta al PULSAR el Brazo durante la estrella, sin exigir impacto.
 ## Solo el atacante que genero esta ventana puede consumirla, una vez y antes de que venza.
@@ -1593,6 +1603,7 @@ func consume_brazo_link(source: Node3D) -> PushSettings:
 			or _brazo_link_settings.apex_vfx_source.get_ref() != source:
 		return null
 	_apex_arm_consumed = true
+	_clear_brazo_link_stars()
 	var settings := _brazo_link_settings
 	_brazo_link_settings = null
 	_end_push()
