@@ -9,6 +9,8 @@
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="5_push"]
 [ext_resource type="Resource" path="res://data/weapons/sword/push_especial.tres" id="6_push_especial"]
 [ext_resource type="Resource" path="res://data/weapons/sword/push_especial_adelante.tres" id="7_push_especial_adelante"]
+[ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="8_slash"]
+[ext_resource type="PackedScene" path="res://visual/vfx_slash_recto.tscn" id="9_recto"]
 
 [sub_resource type="Resource" id="Resource_clip_1"]
 script = ExtResource("1_clip")
@@ -98,24 +100,11 @@ start_time = 0.2
 end_time = 0.8
 speed_bonus = 10.0
 
-[sub_resource type="Resource" id="Resource_mover_e_thrust"]
-script = ExtResource("4_rj16u")
-direction = 2
-pitch_degrees = 45.0
-speed = 20.0
-stop_on = 5
-
-[sub_resource type="Resource" id="Resource_mover_p_rise45"]
-script = ExtResource("4_rj16u")
-direction = 2
-pitch_degrees = 45.0
-speed = 20.0
-stop_on = 5
-
 [sub_resource type="Resource" id="Resource_mov_thrust_1"]
 script = ExtResource("4_movement")
-player_travel = SubResource("Resource_mover_p_rise45")
-enemy_travel = SubResource("Resource_mover_e_thrust")
+player_travel = SubResource("Resource_mover_p2")
+enemy_push = ExtResource("7_push_especial_adelante")
+enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_wait_step_1"]
 script = ExtResource("2_step")
@@ -136,7 +125,7 @@ animation_timing = 2
 [sub_resource type="Resource" id="Resource_mov_thrust_2"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_mover_p_thrust")
-enemy_push = ExtResource("7_push_especial_adelante")
+enemy_push = ExtResource("6_push_especial")
 enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_stun_4"]
@@ -252,21 +241,32 @@ acceleration = 10.0
 stop_on = 15
 float_duration = 0.3
 
+[sub_resource type="Resource" id="Resource_push_straight"]
+script = ExtResource("5_push")
+angle_degrees = 0.0
+initial_speed = 22.0
+
+[sub_resource type="Resource" id="Resource_slash_thrust"]
+script = ExtResource("8_slash")
+scene = ExtResource("9_recto")
+offset = Vector3(0, 1, -1.8)
+scale = 1.5
+
 [sub_resource type="Resource" id="Resource_mov_4"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_mover_p4")
 enemy_travel = SubResource("Resource_mover_e4")
-enemy_push = ExtResource("6_push_especial")
+enemy_push = SubResource("Resource_push_straight")
 enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_step_4"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_4")
+clip = SubResource("Resource_clip_thrust")
 button = "Y"
 stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_4")
-choreography = &"ground_spin"
-cut = "vertical_abajo_a_arriba"
+choreography = &"ground_thrust"
+slash = SubResource("Resource_slash_thrust")
 
 [resource]
 script = ExtResource("3_sequence")

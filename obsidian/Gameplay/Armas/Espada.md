@@ -122,18 +122,16 @@ las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
 
 | Combo | Golpes |
 |---|---|
-| Y Y Y Y | horizontal izq -> der · diagonal arriba-abajo der -> izq · otra diagonal der -> izq · vertical abajo -> arriba con el **push especial** diagonal hacia arriba (`push_especial.tres`, 55 grados, camara lenta en la cuspide) *(2026-11-12)* |
-| Y Y espera Y Y | los dos primeros iguales · **estocada** con Mover diagonal hacia arriba (45 grados, 4 m, v20) para Player y enemigo *(2026-11-12)* · **estocada** en la que primero avanza el Player (Mover FORWARD 4 m, v20) y recien al terminar sale el golpe, con el **push especial adelante** (`push_especial_adelante.tres`, 25 grados) *(2026-11-12)* |
+| Y Y Y Y | horizontal izq -> der · diagonal arriba-abajo der -> izq · otra diagonal der -> izq · **estocada** (`Sword_Dash`, carta recta `vfx_slash_recto`) que empuja al enemigo recto (push 0 grados, v22) *(2026-11-12)* |
+| Y Y espera Y Y | los dos primeros iguales · **estocada** con el **push especial adelante** (`push_especial_adelante.tres`, 25 grados) *(2026-11-12)* · **estocada** en la que primero avanza el Player (Mover FORWARD 4 m, v20, `AFTER_MOVER`) y recien al terminar sale el golpe, con el **push especial** diagonal hacia arriba (`push_especial.tres`, 55 grados) *(2026-11-12)* |
 | Y Y Y espera Y | los tres primeros iguales · **slam** vertical arriba -> abajo (0.7 s en el piso) que suelta la **onda circular** del Y cargado Proyectil como AOE (`choreography = &"ring_wave"`, `fires_projectile`, a mitad del golpe; alcance/dano en `ring_wave_*` del tuning) *(2026-11-12)* |
 
 - Los Movers del Player que van a buscar al enemigo (los dos de 5 m terrestres y la estocada de 4 m
   aerea) tienen `tracking`: lo persiguen en 3D y frenan a 1.5 m para pegar ahi. El de `X X X espera X X`
   conserva `pitch_degrees = 45` solo para cuando no hay objetivo. *(2026-11-12)*
-- Las estocadas usan el clip `Sword_Dash` y `cut = "tabla"`: no hay corte recto, la carta es la del clip.
+- Las estocadas de la rama de espera usan el clip `Sword_Dash` y `cut = "tabla"` (la carta es la del clip); la de `Y Y Y Y` lleva la carta recta como las de X.
 - La segunda estocada usa `animation_timing = AFTER_MOVER` en su `player_travel`: el Mover arranca
   primero y el clip y la ventana de daño salen al cerrarse. Es el primer `.tres` que lo usa.
-- El Mover de la primera estocada necesita que el golpe quiebre la poise del enemigo
-  (`can_accept_vertical_control`); si aguanta, no lo mueve.
 - Los clips de los golpes no cambiaron (solo los cortes): el arco de la hoja lo sigue dibujando la
   animacion de siempre. `test_sword_combo_routes` ya no le exige a X ni a Y terrestres el patron de
   diagonales: solo cortes validos y la misma estructura por press.
