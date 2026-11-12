@@ -71,7 +71,7 @@ speed_bonus = 17.0
 
 [sub_resource type="Resource" id="Resource_push_esp_1"]
 script = ExtResource("5_push")
-angle_degrees = 0.0
+angle_degrees = 20.0
 initial_speed = 17.0
 acceleration = -25.0
 especial = ExtResource("9_especial")
@@ -154,7 +154,7 @@ damage = 5.0
 
 [sub_resource type="Resource" id="Resource_push_esp_2"]
 script = ExtResource("5_push")
-angle_degrees = 0.0
+angle_degrees = 20.0
 initial_speed = 17.0
 acceleration = -25.0
 especial = ExtResource("9_especial")

@@ -127,6 +127,10 @@ golpes seguidos (el primero con `auto_advance`), cada uno con su ventana de dano
   uno solo, *2026-11-12*). A 0 grados o hacia abajo el arco no sube y la cuspide no arranca.
 - **Todo push de una rama de espera de X es especial** en su direccion (Tutupa, *2026-11-12*). Los
   de la cadena principal siguen normales.
+- La camara lenta del especial solo sale si el push **sube**: la cuspide es el punto donde deja de
+  subir, y un push plano o hacia abajo nunca la tiene (`EnemyBase.push`). Por eso las estocadas
+  "rectas" de las ramas salen a **20 grados**, no a 0. Los de -40 (tierra) y -90 (aire) bajan: hoy
+  no sacan camara lenta ni estrella. *(2026-11-12)*
 - Los Movers del Player que van a buscar al enemigo (los dos de 5 m terrestres y la estocada de 4 m
   aerea) tienen `tracking`: lo persiguen en 3D y frenan a 1.5 m para pegar ahi. El de `X X X espera X X`
   conserva `pitch_degrees = 45` solo para cuando no hay objetivo. *(2026-11-12)*
