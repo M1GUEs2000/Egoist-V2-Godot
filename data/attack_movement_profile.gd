@@ -58,6 +58,12 @@ enum EnemyTravelAt {
 ## de rango y el hitbox no llega al enemigo. Las ventanas verticales (launcher) no miran este flag:
 ## arrancan su recorrido ellas mismas, tras su propio delay.
 @export var player_travel_at_window_end := false
+## Recorrido corto del Player que sale SOLO si este golpe conecta, en el momento del impacto. Es el
+## empujoncito de los golpes aereos (sube un poco al Player en cada golpe que pega); un swing al
+## aire no lo cobra. Su `float_duration` / `float_fall_scale` es el hang que queda al terminarlo, asi
+## que conviene que repita el de `player_travel`. null = el golpe no empuja al Player al conectar.
+## No mezclar con un `player_travel` con recorrido real: los dos pelearian por el mismo cuerpo.
+@export var player_hit_travel: MoverSettings
 
 @export_group("Enemy")
 ## Recorrido que este golpe le aplica al Enemy, y tambien su hang: sale de

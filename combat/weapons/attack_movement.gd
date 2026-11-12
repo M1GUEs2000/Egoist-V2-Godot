@@ -80,10 +80,15 @@ func run(profile: AttackMovementProfile, routine_id: int, with_meter_input := fa
 	_profile_routine_id = routine_id
 	_profile_with_meter = with_meter_input
 	_profile_travel_done = false
+	# El empujoncito de impacto es de ESTE paso: se limpia siempre y se rearma solo si lo declara.
+	_weapon.arm_player_hit_travel(null)
 	if profile == null:
 		return false
 	if not is_payable(profile, with_meter_input):
 		return false
+	if profile.player_hit_travel != null:
+		_weapon.arm_player_hit_travel(_resolve_mover(profile.player_hit_travel, with_meter_input,
+				0.0, 0.0, 0.0, profile.rt_player_hang_bonus))
 	# El empujon se arma aunque `start_player_now` sea false: eso solo difiere el recorrido del
 	# PLAYER (lo usa la ventana vertical, que lo arranca ella misma tras su delay), y el push es del
 	# enemigo. Sin duracion la base es el swing del arma, que es lo que usaban los gestos sueltos.

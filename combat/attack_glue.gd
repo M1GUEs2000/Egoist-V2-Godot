@@ -535,6 +535,11 @@ func wait_seconds(seconds: float) -> void:
 func arm_player_pusher(_mover_settings: MoverSettings, _delay: float) -> void:
 	pass
 
+## Arma el empujoncito de impacto del atacante (`AttackMovementProfile.player_hit_travel`, ya
+## resuelto contra el facing). null lo limpia. Default no-op: hoy solo lo usa el Player.
+func arm_player_hit_travel(_settings: MoverSettings) -> void:
+	pass
+
 # ---- Rutina activa ----
 
 ## Arranca una rutina cancelable: invalida cualquier otra en curso y devuelve el id con el que hay

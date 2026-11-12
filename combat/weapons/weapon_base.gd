@@ -53,6 +53,9 @@ var _player: Player
 var _armed_player_pusher: PushSettings
 var _armed_player_pusher_direction := Vector3.ZERO
 var _armed_player_pusher_window_id := -1
+## Empujoncito de impacto del paso actual (`AttackMovementProfile.player_hit_travel`): sale con el
+## primer golpe que conecta y se consume.
+var _armed_player_hit_travel: MoverSettings
 var _shared_dedup: Array[Hurtbox] = []
 var _vertical_window_id := 0
 ## Ventana de daño que ya pidio su hit-slow: un swing que toca a tres enemigos frena una sola vez.
@@ -501,6 +504,18 @@ func _try_trigger_player_pusher() -> void:
 		_player.request_pusher(settings, direction)
 		return
 
+func arm_player_hit_travel(settings: MoverSettings) -> void:
+	_armed_player_hit_travel = settings
+
+## Cobra el empujoncito de impacto una sola vez por paso, solo en el aire: es un golpe aereo que
+## sube un poco al Player, no un salto desde el piso.
+func _try_trigger_player_hit_travel() -> void:
+	if _armed_player_hit_travel == null or _player == null or _player.is_on_floor():
+		return
+	var settings := _armed_player_hit_travel
+	_armed_player_hit_travel = null
+	_player.request_mover(settings)
+
 ## Reacción común a cualquier golpe conectado del arma (hoja, disco, vertical, dash
 ## cargado): air-hit-stall + meter + progresión de kills.
 func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true,
@@ -583,6 +598,8 @@ func _on_hit(hurtbox: Hurtbox, died: bool, source_hitbox: Hitbox) -> void:
 	_register_meter_boost(_meter_boost_action())
 	_try_trigger_player_pusher()
 	register_weapon_hit(hurtbox, died, not is_charged_move_active(), true, source_hitbox.stun)
+	# Despues del air-hit-stall: el Mover del empujoncito cancela ese float y deja el suyo al terminar.
+	_try_trigger_player_hit_travel()
 	_spawn_hit_vfx(hurtbox)
 	_request_hit_slow()
 	_request_hitstop(hurtbox, _player.tuning.hitstop_hit_frames if _player != null else 0)
@@ -1031,6 +1048,7 @@ func _on_routine_begin() -> void:
 	_armed_player_pusher = null
 	_armed_player_pusher_direction = Vector3.ZERO
 	_armed_player_pusher_window_id = -1
+	_armed_player_hit_travel = null
 	_swing_paid_meter = false
 
 ## El soft orienta al iniciar el ataque, nunca al cancelar una rutina por dodge/stun.

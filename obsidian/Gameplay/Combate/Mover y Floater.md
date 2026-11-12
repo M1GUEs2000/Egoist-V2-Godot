@@ -147,6 +147,15 @@ El mismo slot `enemy_travel` alimenta tres momentos, y **solo el perfil puede di
 
 `enemy_travel` **no tiene bonos de RT**: hoy ningun gesto que mueva al Enemy tiene variante RT (los taps de Y son gratis, los cargados cobran barra entera y sin rama), asi que serian sliders muertos. Se agregan cuando exista el primer caso real.
 
+### Empujoncito al conectar (`player_hit_travel`)
+
+`player_hit_travel` es un segundo Mover del Player que sale **solo si el golpe conecta**, en el
+impacto, y solo en el aire (`WeaponBase._try_trigger_player_hit_travel`, despues del air-hit-stall).
+Se consume una vez por paso. No contradice la regla de un slot por cuerpo: se cobra cuando
+`player_travel` ya colgó (`only_floater`), y su `request_mover` cancela ese Floater y deja el suyo al
+terminar, así que su `float_duration` repite el del golpe. No se mezcla con un `player_travel` con
+recorrido real. Lo usa el combo aereo de Y de la [[Espada]]. *(2026-11-11, E2)*
+
 ### El hang lo pide siempre el Mover
 
 El hang de un golpe sale de `float_duration` del propio Mover (`player_travel` / `enemy_travel`), que lo detona en `_finish`: al cerrar el recorrido, y solo si NO se cancelo. **Colgar sin viajar es `distance = 0`** — el Mover corre un frame, termina y detona su Floater.

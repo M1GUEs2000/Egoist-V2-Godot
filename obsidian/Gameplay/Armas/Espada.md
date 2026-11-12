@@ -79,10 +79,20 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 
 **Aviso de espera:** cada entrada efectiva en una rama, incluida la segunda espera aerea, dispara el mismo estallido del checkpoint (`VfxSweetSpotActivate`) a 1 m sobre los pies del Player: blanco para X y rojo para Y. Lo decide el boton que abre esa rama, tambien al mezclar X/Y. No aparece por solo dejar pasar tiempo ni en los golpes siguientes sin otra espera. Escena, offset, escala, brillo y colores en `SwordTuning.wait_branch_vfx_*`.
 
-**Cortes aereos de Y:** antes de la primera espera alternan izquierda arriba -> derecha abajo y derecha
-arriba -> izquierda abajo, empezando por izquierda. La rama tras el segundo golpe usa verticales. La
-segunda espera remata con un horizontal de izquierda a derecha. Las ramas terminan bajando con push
--90 grados, v15 y un rebote, con una o dos esperas.
+**Y aereo, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). Floater del Player en cada golpe
+(tiempo / gravedad). **Empujoncito al conectar:** todo golpe sin Mover propio que PEGA sube un poco al
+Player: Mover FORWARD a 45 grados, v3, 0.45 m (~0.15 s), y al terminar el Floater de ese golpe. Un
+swing al aire no lo cobra. Vive en `AttackMovementProfile.player_hit_travel` (ver [[Mover y Floater]]).
+
+| Combo | Golpes |
+|---|---|
+| Y Y Y | diagonal arriba -> abajo izq -> der (0.2 s / 0.1) · diagonal abajo -> arriba der -> izq (0.25 s / 0) · diagonal arriba -> abajo izq -> der (0.25 s / 0.1) que empuja al enemigo en diagonal hacia abajo (push -25 grados, v20, un rebote, el de siempre) |
+| Y Y espera Y Y | los dos primeros iguales · Mover UP de 4 m para Player y enemigo (v20; Floater 0.2 s / 0.1 para los dos), sin empujoncito · push al enemigo en diagonal hacia arriba (45 grados, v18; Floater del Player 0.25 s / 0.1) |
+| Y Y espera Y espera Y | los tres primeros iguales · **doble corte** de un press: diagonal abajo -> arriba der -> izq + horizontal izq -> der que empuja al enemigo hacia adelante (push 0 grados, v20); los dos con 0.25 s / 0.1 |
+
+- Elegidos por mi, sin pedido: v18 del push hacia arriba, v20 del push adelante, el Floater de los
+  dos golpes del doble corte y los clips (los de siempre: `Regular_A/B/C`).
+- El golpe del push hacia arriba conserva el corte vertical arriba -> abajo que tenia.
 
 **X aereo, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). Cada golpe declara su Floater
 (tiempo / gravedad, `float_duration` / `float_fall_scale`) para Player y enemigo; en los golpes que
@@ -120,6 +130,16 @@ golpes seguidos (el primero con `auto_advance`), cada uno con su ventana de dano
 - Los Movers del Player que van a buscar al enemigo (los dos de 5 m terrestres y la estocada de 4 m
   aerea) tienen `tracking`: lo persiguen en 3D y frenan a 1.5 m para pegar ahi. El de `X X X espera X X`
   conserva `pitch_degrees = 45` solo para cuando no hay objetivo. *(2026-11-12)*
+
+**Y terrestre, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). Las ramas son las mismas que
+las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
+
+| Combo | Golpes |
+|---|---|
+| Y Y Y Y | horizontal izq -> der · diagonal arriba-abajo der -> izq · otra diagonal der -> izq · **estocada** (`Sword_Dash`, carta recta `vfx_slash_recto`) que empuja al enemigo recto (push 0 grados, v22) *(2026-11-12)* |
+| Y Y espera Y Y | los dos primeros iguales · **estocada** con el **push especial adelante** (25 grados, v15) *(2026-11-12)* · **estocada** en la que primero avanza el Player (Mover FORWARD 4 m, v20, `AFTER_MOVER`) y recien al terminar sale el golpe, con el **push especial** diagonal hacia arriba (70 grados, v17) *(2026-11-12)* |
+| Y Y Y espera Y | los tres primeros iguales · **slam** vertical arriba -> abajo (0.7 s en el piso) que suelta la **onda circular** del Y cargado Proyectil como AOE (`choreography = &"ring_wave"`, `fires_projectile`, a mitad del golpe; alcance/dano en `ring_wave_*` del tuning) *(2026-11-12)* |
+
 - Las estocadas de la rama de espera usan el clip `Sword_Dash` y `cut = "tabla"` (la carta es la del clip); la de `Y Y Y Y` lleva la carta recta como las de X.
 - La segunda estocada usa `animation_timing = AFTER_MOVER` en su `player_travel`: el Mover arranca
   primero y el clip y la ventana de daño salen al cerrarse. Es el primer `.tres` que lo usa.
