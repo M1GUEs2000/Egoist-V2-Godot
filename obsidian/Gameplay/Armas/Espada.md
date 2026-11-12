@@ -101,8 +101,8 @@ empujan, el Floater es solo del Player y el enemigo sale con el push:
 | Combo | Golpes |
 |---|---|
 | X X X | vertical arriba -> abajo (0.15 s / 0.1) · diagonal abajo -> arriba der -> izq (0.2 s / 0) · **doble corte**: dos diagonales arriba -> abajo der -> izq (0.2 s / 0.1); el segundo conserva el remate de siempre (push -30 grados, v25, un rebote) |
-| X X espera X X | los dos primeros iguales · **doble corte** de horizontales der -> izq, cada uno con un Mover UP de 1 m para Player y enemigo en modo PARTIAL (0.15 s / 0.1) · vertical arriba -> abajo (0.2 s / 0.1) con el push especial hacia abajo (-90 grados, v17, un rebote) |
-| X X espera X espera X X | los tres primeros iguales (la segunda espera se mide tras el doble horizontal) · **dos presses** (*2026-11-12*, golpes pendientes de Tutupa; por ahora): estocada que mueve a Player y enemigo 4 m hacia adelante con un Mover (0.2 s / 0.1) · estocada con el **push especial** hacia adelante (0 grados, v17, igual que en tierra; 0.2 s / 0.1) *(2026-11-12)* |
+| X X espera X X | los dos primeros iguales · **doble corte** de horizontales der -> izq, cada uno con un Mover UP de 1 m para Player y enemigo en modo PARTIAL (0.15 s / 0.1) · vertical arriba -> abajo (0.2 s / 0.1) con push normal hacia abajo (-90 grados, v15, un rebote) |
+| X X espera X espera X X | los tres primeros iguales (la segunda espera se mide tras el doble horizontal) · **dos presses** (*2026-11-12*, golpes pendientes de Tutupa; por ahora): estocada que mueve a Player y enemigo 4 m hacia adelante con un Mover (0.2 s / 0.1) · estocada con el **push especial** hacia adelante (20 grados, v17, igual que en tierra; 0.2 s / 0.1) *(2026-11-12)* |
 
 - Los remates que no pediste cambiar (push del X X X y del X X espera X X) se quedaron como estaban.
 - Estocadas: clip `Sword_Dash` y carta recta, como en tierra.
@@ -114,8 +114,8 @@ golpes seguidos (el primero con `auto_advance`), cada uno con su ventana de dano
 | Combo | Golpes |
 |---|---|
 | X X X X | diagonal abajo -> arriba der -> izq · horizontal izq -> der · **doble corte**: diagonal abajo -> arriba der -> izq + diagonal arriba -> abajo der -> izq · **estocada** que empuja al enemigo hacia adelante (push 0 grados, v15) |
-| X X espera X X X | los dos primeros iguales · **estocada** con el push especial horizontal (0 grados, v17) · **doble corte** de dos diagonales iguales arriba -> abajo izq -> der: primero avanza el Player (Mover FORWARD 5 m, v25, `AFTER_MOVER`) y al terminar salen los dos golpes · **estocada** con el push especial horizontal (0 grados, v17). *(2026-11-12; reemplaza la estocada con Mover y el slam)* |
-| X X X espera X X | los tres primeros iguales (la espera se mide tras el doble corte) · diagonal arriba -> abajo der -> izq con el **push especial** diagonal hacia arriba (70 grados, v17) · vertical abajo -> arriba en la que primero el Player sube en diagonal tras el enemigo (Mover FORWARD 5 m a 45 grados, `pitch_degrees`, `AFTER_MOVER`) y al terminar sale el golpe, que empuja en diagonal hacia abajo con el push especial (-40 grados, v17). *(2026-11-12)* |
+| X X espera X X X | los dos primeros iguales · **estocada** con el push especial horizontal (20 grados, v17) · **doble corte** de dos diagonales iguales arriba -> abajo izq -> der: primero avanza el Player (Mover FORWARD 5 m, v25, `AFTER_MOVER`) y al terminar salen los dos golpes · **estocada** con el push especial horizontal (20 grados, v17). *(2026-11-12; reemplaza la estocada con Mover y el slam)* |
+| X X X espera X X | los tres primeros iguales (la espera se mide tras el doble corte) · diagonal arriba -> abajo der -> izq con el **push especial** diagonal hacia arriba (70 grados, v17) · vertical abajo -> arriba en la que primero el Player sube en diagonal tras el enemigo (Mover FORWARD 5 m a 45 grados, `pitch_degrees`, `AFTER_MOVER`) y al terminar sale el golpe, que empuja en diagonal hacia abajo con push normal (-40 grados, v15). *(2026-11-12)* |
 
 - Las estocadas de X usan el clip `Sword_Dash` y la carta recta (`vfx_slash_recto` en `slash`,
   `cut = "tabla"`, offset (0, 1, -1.8)).
@@ -125,12 +125,14 @@ golpes seguidos (el primero con `auto_advance`), cada uno con su ventana de dano
 - Los pushes "especiales" sacan la camara lenta en la cuspide, la estrella y el Brazo-link del
   [[Push]] especial: cada golpe declara su arco y apunta a `push_especial.tres` en `especial` (hay
   uno solo, *2026-11-12*). A 0 grados o hacia abajo el arco no sube y la cuspide no arranca.
-- **Todo push de una rama de espera de X es especial** en su direccion (Tutupa, *2026-11-12*). Los
-  de la cadena principal siguen normales.
+- **Los pushes rectos o hacia arriba de las ramas de espera de X son especiales**; los que bajan
+  (diagonal abajo o abajo) son normales (Tutupa, *2026-11-12*). Los de la cadena principal siguen
+  normales.
 - La camara lenta del especial solo sale si el push **sube**: la cuspide es el punto donde deja de
   subir, y un push plano o hacia abajo nunca la tiene (`EnemyBase.push`). Por eso las estocadas
-  "rectas" de las ramas salen a **20 grados**, no a 0. Los de -40 (tierra) y -90 (aire) bajan: hoy
-  no sacan camara lenta ni estrella. *(2026-11-12)*
+  "rectas" de las ramas salen a **20 grados**, no a 0. *(2026-11-12)*
+- El avance de 5 m de `X X espera X X X` persigue solo en horizontal (`tracking_vertical = false`):
+  el Player no deja el piso aunque el enemigo ya este en el aire, y el combo sigue en tierra.
 - Los Movers del Player que van a buscar al enemigo (los dos de 5 m terrestres y la estocada de 4 m
   aerea) tienen `tracking`: lo persiguen en 3D y frenan a 1.5 m para pegar ahi. El de `X X X espera X X`
   conserva `pitch_degrees = 45` solo para cuando no hay objetivo. *(2026-11-12)*
@@ -142,7 +144,7 @@ las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
 |---|---|
 | Y Y Y Y | horizontal izq -> der · diagonal arriba-abajo der -> izq · otra diagonal der -> izq · **estocada** (`Sword_Dash`, carta recta `vfx_slash_recto`) que empuja al enemigo recto (push 0 grados, v22) *(2026-11-12)* |
 | Y Y espera Y Y | los dos primeros iguales · **estocada** con el **push especial adelante** (25 grados, v15) *(2026-11-12)* · **estocada** en la que primero avanza el Player (Mover FORWARD 4 m, v20, `AFTER_MOVER`) y recien al terminar sale el golpe, con el **push especial** diagonal hacia arriba (70 grados, v17) *(2026-11-12)* |
-| Y Y Y espera Y | los tres primeros iguales · **dos golpes de un press** *(2026-11-12)*: (1) vertical abajo -> arriba (`Sword_Launcher`, `auto_advance`) con push especial a **90 grados** (v17) y Mover UP de 5 m del Player (v20, Floater 0.2 s) · (2) **slam** vertical arriba -> abajo: Mover DOWN (8 m, v30, frena en el piso) para Player y enemigo y `slam` (baja al enemigo a 30 m/s, 0.7 s en el piso), asi baja pegado a la hoja; suelta la **onda circular** a la mitad del radio (`ring_wave_slam_radius` 3.5 m vs 7 del Proyectil) **al tocar el piso**: el Mover DOWN del Player frena con FLOOR y recien ahi nace el anillo (`Sword._on_player_mover_finished`); si el recorrido se corta de otra forma, no sale |
+| Y Y Y espera Y | los tres primeros iguales · **slam** vertical arriba -> abajo (0.7 s en el piso) que suelta la **onda circular** del Y cargado Proyectil como AOE (`choreography = &"ring_wave"`, `fires_projectile`, a mitad del golpe; alcance/dano en `ring_wave_*` del tuning) *(2026-11-12)* |
 
 - Las estocadas de la rama de espera usan el clip `Sword_Dash` y `cut = "tabla"` (la carta es la del clip); la de `Y Y Y Y` lleva la carta recta como las de X.
 - La segunda estocada usa `animation_timing = AFTER_MOVER` en su `player_travel`: el Mover arranca

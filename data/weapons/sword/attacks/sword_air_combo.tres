@@ -185,10 +185,8 @@ wait_steps = Array[ExtResource("4_step")]([SubResource("Resource_thrust_move"), 
 [sub_resource type="Resource" id="Resource_push_esp_2"]
 script = ExtResource("6_push")
 angle_degrees = -90.0
-initial_speed = 17.0
-acceleration = -25.0
+initial_speed = 15.0
 floor_bounce_times = 1
-especial = ExtResource("20_push_especial")
 
 [sub_resource type="Resource" id="Resource_mov_down_push"]
 script = ExtResource("2_movement")

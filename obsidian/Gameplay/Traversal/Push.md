@@ -103,7 +103,7 @@ Usos (todos con aceleracion -25):
 | Segunda estocada de `Y Y espera Y Y` | 70 grados, v17 |
 
 > [!warning] La cuspide solo arranca si el arco sube
-> `EnemyBase.push` la descarta si la vertical inicial es <= 0, asi que los usos a 0, -40 y -90 grados no tienen camara lenta, estrella ni Brazo-link: solo el arco.
+> `EnemyBase.push` la descarta si la vertical inicial es <= 0: un push a 0 grados o hacia abajo no tiene camara lenta, estrella ni Brazo-link. Por eso los especiales "rectos" salen a 20 grados, y los que bajan se dejan como push normal (Tutupa, *2026-11-12*).
 
 ## Rebote contra pared
 

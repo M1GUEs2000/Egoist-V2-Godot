@@ -68,6 +68,9 @@ enum Direction {
 ## Con `tracking`: el recorrido termina al quedar a esta distancia del objetivo, para pegar ahi y no
 ## chocar contra su capsula. Con AFTER_MOVER el golpe sale en ese momento.
 @export var tracking_stop_distance := 1.5
+## Con `tracking`: false persigue solo en horizontal (el Player no deja el piso aunque el objetivo
+## este en el aire, y el combo sigue en tierra); true persigue tambien en altura.
+@export var tracking_vertical := true
 
 ## Vector ya resuelto contra el facing, escrito en runtime por quien dispara el ataque
 ## (WeaponBase clona el perfil antes de escribirlo, nunca toca el .tres). NO es @export: no es

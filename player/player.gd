@@ -146,6 +146,7 @@ var _chip_tween: Tween
 ## Objetivo que persigue el Mover en curso (MoverSettings.tracking) y a que distancia termina.
 var _mover_track_target: Node3D
 var _mover_track_stop := 1.5
+var _mover_track_vertical := true
 var _combat_flash_meshes: Array[MeshInstance3D] = []
 var _combat_flash_material: StandardMaterial3D
 var _combat_flash_tween: Tween
@@ -1346,6 +1347,7 @@ func request_mover(settings: MoverSettings) -> void:
 	# Tracking (MoverSettings.tracking): fija el objetivo al arrancar y lo persigue cada tick.
 	_mover_track_target = null
 	_mover_track_stop = settings.tracking_stop_distance
+	_mover_track_vertical = settings.tracking_vertical
 	if settings.tracking and not settings.only_floater and not juggle:
 		_mover_track_target = lock_on.attack_target()
 		_steer_mover_tracking()
@@ -1361,6 +1363,8 @@ func _steer_mover_tracking() -> void:
 		_mover_track_target = null
 		return
 	var to_target := lock_on.aim_point(_mover_track_target) - global_position
+	if not _mover_track_vertical:
+		to_target.y = 0.0
 	if to_target.length() <= _mover_track_stop:
 		_mover_track_target = null
 		mover.arrive()

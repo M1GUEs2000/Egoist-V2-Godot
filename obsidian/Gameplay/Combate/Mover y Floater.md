@@ -77,7 +77,7 @@ if target is EnemyBase:
 | `stop_on` | Flags de distancia, piso, pared o enemigo. La deteccion de `ENEMY` aun no esta implementada. |
 | `mode` | `TOTAL` toma el cuerpo completo; `PARTIAL` controla solo Y del Player. |
 | `float_duration`, `float_fall_scale` | Floater solicitado al finalizar correctamente. |
-| `tracking`, `tracking_stop_distance` | Solo Player: persigue en 3D al objetivo de ataque (lock duro, si no el soft) mientras viaja y termina al quedar a `tracking_stop_distance` (default 1.5 m) de el. Sin objetivo va recto. Lo usan los Movers del Player de los combos de X de la [[Espada]]. *(2026-11-12, E2)* |
+| `tracking`, `tracking_stop_distance`, `tracking_vertical` | Solo Player: persigue en 3D (o solo en horizontal con `tracking_vertical = false`, para no dejar el piso) al objetivo de ataque (lock duro, si no el soft) mientras viaja y termina al quedar a `tracking_stop_distance` (default 1.5 m) de el. Sin objetivo va recto. Lo usan los Movers del Player de los combos de X de la [[Espada]]. *(2026-11-12, E2)* |
 
 ### TOTAL y PARTIAL
 
