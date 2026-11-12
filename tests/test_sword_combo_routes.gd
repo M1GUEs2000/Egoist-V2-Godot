@@ -13,7 +13,8 @@ func test_templates_match_the_simplified_combos() -> void:
 		var air := tuning.air_combo if button == "X" else tuning.heavy_air_combo
 		# X alarga sus ramas con un press mas (2026-11-12); Y las conserva. Una Y en la rama de X
 		# que ya no tiene par en Y saca el ultimo golpe de la rama de Y (runner).
-		var ground_expected: Array[String] = ["B B B B", "B B espera B B",
+		var ground_expected: Array[String] = ["B B B B",
+				"B B espera B B B" if button == "X" else "B B espera B B",
 				"B B B espera B B" if button == "X" else "B B B espera B"]
 		var air_expected: Array[String] = ["B B B", "B B espera B B",
 				"B B espera B espera B B" if button == "X" else "B B espera B espera B"]

@@ -60,11 +60,12 @@ eso X e Y se alinean **por press**, no por indice de paso (`AttackSequenceRunner
 `X X X Y` saca el cuarto golpe de Y y `Y Y Y X` la estocada final de X. *(2026-11-11)*
 
 **Y en la rama extendida de X saca el finisher de Y** (pedido de Tutupa, *2026-11-12, E2*). Las
-ramas de X que terminan con dos presses (`X X X espera X X`, `X X espera X espera X X`) tienen uno
+ramas largas de X (`X X espera X X X`, `X X X espera X X`, `X X espera X espera X X`) tienen un press
 mas que su par de Y. Si apretas Y en un press de la rama de X que ya no tiene siguiente en Y, sale
 el **ultimo golpe** de la rama de Y que cuelga de la misma espera y el combo termina:
 `X X X espera Y` y `X X X espera X Y` sacan los dos el slam de `Y Y Y espera Y`. Donde las ramas
-coinciden (`X X espera X Y` -> segundo golpe de `Y Y espera Y Y`) se sigue alineando por press.
+coinciden (`X X espera X Y` -> segundo golpe de `Y Y espera Y Y`) se sigue alineando por press;
+`X X espera X X Y` vuelve a sacar ese segundo golpe, el finisher de esa rama de Y.
 Solo va de X a Y: X en la rama de Y alinea por press como siempre.
 
 "Espera" = dejar pasar `wait_threshold` (X: 0.20 s; Y: 0.13 s, segun el boton que pide entrar en la rama) despues de terminar el golpe, dentro de
@@ -73,7 +74,7 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 
 | Contexto | Plantillas X | Plantillas Y |
 |---|---|---|
-| Tierra | X X X X ? X X espera X X ? X X X espera X X | Y Y Y Y ? Y Y espera Y Y ? Y Y Y espera Y |
+| Tierra | X X X X ? X X espera X X X ? X X X espera X X | Y Y Y Y ? Y Y espera Y Y ? Y Y Y espera Y |
 | Aire | X X X ? X X espera X X ? X X espera X espera X X | Y Y Y ? Y Y espera Y Y ? Y Y espera Y espera Y |
 
 **Aviso de espera:** cada entrada efectiva en una rama, incluida la segunda espera aerea, dispara el mismo estallido del checkpoint (`VfxSweetSpotActivate`) a 1 m sobre los pies del Player: blanco para X y rojo para Y. Lo decide el boton que abre esa rama, tambien al mezclar X/Y. No aparece por solo dejar pasar tiempo ni en los golpes siguientes sin otra espera. Escena, offset, escala, brillo y colores en `SwordTuning.wait_branch_vfx_*`.
@@ -103,15 +104,18 @@ golpes seguidos (el primero con `auto_advance`), cada uno con su ventana de dano
 | Combo | Golpes |
 |---|---|
 | X X X X | diagonal abajo -> arriba der -> izq · horizontal izq -> der · **doble corte**: diagonal abajo -> arriba der -> izq + diagonal arriba -> abajo der -> izq · **estocada** que empuja al enemigo hacia adelante (push 0 grados, v15) |
-| X X espera X X | los dos primeros iguales · **estocada** que empuja al enemigo 4 m con un Mover (`enemy_travel` FORWARD, 4 m, v20) · **doble corte** con Mover del Player para alcanzarlo (FORWARD hasta 5 m, v25, frena al conectar): diagonal arriba -> abajo izq -> der + **slam** vertical arriba -> abajo (0.7 s en el piso) |
-| X X X espera X X | los tres primeros iguales (la espera se mide tras el doble corte) · **dos presses** (*2026-11-12*, golpes pendientes de Tutupa; por ahora): diagonal arriba -> abajo der -> izq con Mover del Player (FORWARD hasta 3 m, v25, frena al conectar) · vertical abajo -> arriba que empuja en diagonal hacia arriba (push 45 grados, v15) |
+| X X espera X X X | los dos primeros iguales · **estocada** con el push especial horizontal (`push_especial_recto.tres`: el especial a 0 grados) · diagonal arriba -> abajo izq -> der en la que primero avanza el Player (Mover FORWARD 5 m, v25, `AFTER_MOVER`) y al terminar sale el golpe · **estocada** con el push recto del X X X X (0 grados, v15). *(2026-11-12; reemplaza la estocada con Mover y el slam)* |
+| X X X espera X X | los tres primeros iguales (la espera se mide tras el doble corte) · diagonal arriba -> abajo der -> izq con el **push especial** diagonal hacia arriba (`push_especial.tres`, 55 grados) · vertical abajo -> arriba en la que primero avanza el Player (Mover FORWARD 5 m, `AFTER_MOVER`) y al terminar sale el golpe, que empuja en diagonal hacia abajo (push -40 grados, v15, normal). *(2026-11-12)* |
 
 - Las estocadas de X usan el clip `Sword_Dash` y la carta recta (`vfx_slash_recto` en `slash`,
   `cut = "tabla"`, offset (0, 1, -1.8)).
 - Las diagonales abajo -> arriba y el vertical abajo -> arriba del final usan los clips de siempre
   (`Regular_A/B/C`, `Sword_Launcher`): la carta sale orientada por `cut`, pero la hoja la dibuja esa
   animacion, que no barre en esa direccion. Pendiente de clips propios.
-- Como en Y, el Mover de la estocada de la rama necesita quebrar la poise del enemigo.
+- Los tres pushes "especiales" sacan la camara lenta en la cuspide, la estrella y el Brazo-link del
+  [[Push]] especial. `push_especial_recto.tres` es una copia a 0 grados: el original es compartido.
+- El push especial horizontal (0 grados) es el primer uso sin subida: no esta probado que su cuspide
+  se vea bien.
 
 **Y terrestre, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). Las ramas son las mismas que
 las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
