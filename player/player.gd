@@ -1354,6 +1354,10 @@ func request_mover(settings: MoverSettings) -> void:
 	if juggle:
 		_extend_juggle_stun(settings)
 
+## Hay objetivo para un Mover con tracking (ver MoverSettings.tracking_requires_target).
+func has_tracking_target() -> bool:
+	return lock_on.attack_target() != null
+
 ## Reorienta el Mover en curso hacia el objetivo del tracking y lo termina al llegar. Sin objetivo
 ## valido (o con el Mover ya parado) se apaga y el recorrido sigue recto.
 func _steer_mover_tracking() -> void:

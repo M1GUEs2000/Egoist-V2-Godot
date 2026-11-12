@@ -101,8 +101,8 @@ empujan, el Floater es solo del Player y el enemigo sale con el push:
 | Combo | Golpes |
 |---|---|
 | X X X | vertical arriba -> abajo (0.15 s / 0.1) · diagonal abajo -> arriba der -> izq (0.2 s / 0) · **doble corte**: dos diagonales arriba -> abajo der -> izq (0.2 s / 0.1); el segundo conserva el remate de siempre (push -30 grados, v25, un rebote) |
-| X X espera X X | los dos primeros iguales · **doble corte** de horizontales der -> izq, cada uno con un Mover UP de 1 m para Player y enemigo en modo PARTIAL (0.15 s / 0.1) · vertical arriba -> abajo (0.2 s / 0.1) con push normal hacia abajo (-90 grados, v15, un rebote) |
-| X X espera X espera X X | los tres primeros iguales (la segunda espera se mide tras el doble horizontal) · **dos presses** (*2026-11-12*, golpes pendientes de Tutupa; por ahora): estocada que mueve a Player y enemigo 4 m hacia adelante con un Mover (0.2 s / 0.1) · estocada con el **push especial** hacia adelante (20 grados, v17, igual que en tierra; 0.2 s / 0.1) *(2026-11-12)* |
+| X X espera X X | los dos primeros iguales · **doble corte** de horizontales der -> izq, cada uno con un Mover UP de 1 m para Player y enemigo en modo PARTIAL (0.15 s / 0.1) · vertical arriba -> abajo (0.2 s / 0.1) con el **push especial** recto (20 grados, v17, un rebote que pierde 50%) *(2026-11-12)* |
+| X X espera X espera X X | los tres primeros iguales (la segunda espera se mide tras el doble horizontal) · **dos presses**: estocada con el **push especial** recto (20 grados, v17; Player en Floater 0.2 s / 0.1) · estocada que sale al llegar: Mover FORWARD 5 m con **tracking 3D** que persigue al enemigo (`AFTER_MOVER`, `tracking_requires_target`: sin enemigo no hay Mover y pega en el lugar) y push normal vertical hacia abajo (-90 grados, v15, un rebote que pierde 50%) *(2026-11-12)* |
 
 - Los remates que no pediste cambiar (push del X X X y del X X espera X X) se quedaron como estaban.
 - Estocadas: clip `Sword_Dash` y carta recta, como en tierra.

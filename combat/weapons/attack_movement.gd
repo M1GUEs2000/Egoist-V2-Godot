@@ -148,6 +148,12 @@ func _start_player_travel(profile: AttackMovementProfile, with_meter_input: bool
 		if profile.player_travel.pusher != null:
 			return true
 		var travel := resolve_player_travel(profile, with_meter_input)
+		# `tracking_requires_target`: un Mover que va a buscar al enemigo no sale si no hay a quien
+		# buscar; el golpe cae a DURING y pega en el lugar. *(2026-11-12)*
+		if travel != null and travel.tracking and travel.tracking_requires_target \
+				and not (_attacker.has_method("has_tracking_target")
+						and _attacker.call("has_tracking_target")):
+			travel = null
 		if travel != null:
 			_request_attacker_mover(travel)
 			started = true

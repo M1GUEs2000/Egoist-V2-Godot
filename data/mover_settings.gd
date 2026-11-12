@@ -71,6 +71,8 @@ enum Direction {
 ## Con `tracking`: false persigue solo en horizontal (el Player no deja el piso aunque el objetivo
 ## este en el aire, y el combo sigue en tierra); true persigue tambien en altura.
 @export var tracking_vertical := true
+## Con `tracking`: true = sin objetivo el Mover NO sale (el golpe pega en el lugar); false = va recto.
+@export var tracking_requires_target := false
 
 ## Vector ya resuelto contra el facing, escrito en runtime por quien dispara el ataque
 ## (WeaponBase clona el perfil antes de escribirlo, nunca toca el .tres). NO es @export: no es
