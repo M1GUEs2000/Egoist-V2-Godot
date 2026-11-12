@@ -19,7 +19,7 @@ func test_templates_match_the_simplified_combos() -> void:
 
 func test_paired_routes_have_matching_indices_and_cuts() -> void:
 	var tuning := _load_tuning()
-	_check_pair(tuning.ground_combo.steps, tuning.heavy_ground_combo.steps, false)
+	_check_pair(tuning.ground_combo.steps, tuning.heavy_ground_combo.steps, false, true)
 	_check_pair(tuning.air_combo.steps, tuning.heavy_air_combo.steps, false)
 
 func _load_tuning() -> SwordTuning:
@@ -32,7 +32,8 @@ func _check_templates(actual: Array[String], templates: Array[String], button: S
 		var expected := template.replace("B", button)
 		assert_true(actual.has(expected), "existe " + expected)
 
-func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertical: bool) -> void:
+func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertical: bool,
+		free_y_cuts := false) -> void:
 	assert_true(x_steps.size() == y_steps.size(), "X/Y conservan el mismo numero de pasos")
 	if x_steps.size() != y_steps.size():
 		return
@@ -47,7 +48,14 @@ func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertica
 		for step: AttackStep in [x, y]:
 			assert_true(not step.auto_advance and step.repeat == 1, "un tap por golpe")
 			assert_true(step.y_steps.is_empty() and step.wait_y_steps.is_empty(), "sin ramas mixtas antiguas")
-			assert_true(step.slash == null and step.resolved_slash() != null, "carta basica orientada por corte: %s / %s / %s" % [step.resource_path, step.cut, step.slash])
+			assert_true(step.slash == null, "carta basica, sin slash propio: %s" % step.resource_path)
+			# Los cortes de Y terrestre los eligio Tutupa golpe por golpe (2026-11-11): horizontal,
+			# diagonales, vertical, estocadas ("tabla" = la carta del clip) y slam. Solo se exige
+			# que sean validos; el patron de abajo queda para X y para el aire.
+			if step.button == "Y" and free_y_cuts:
+				assert_true(step.cut == "tabla" or AttackStep.CUTS.has(step.cut), "corte valido: %s" % step.cut)
+				continue
+			assert_true(step.resolved_slash() != null, "carta orientada por corte: %s" % step.cut)
 			if vertical:
 				var family := "horizontal_" if x_steps.size() == 1 else "vertical_"
 				assert_true(step.cut.begins_with(family), "la espera final es horizontal; la rama de dos golpes es vertical")
@@ -55,4 +63,4 @@ func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertica
 				var expected := "diagonal_izquierda_arriba_a_derecha_abajo" if index % 2 == 0 \
 						else "diagonal_derecha_arriba_a_izquierda_abajo"
 				assert_true(step.cut == expected, "diagonales descendentes alternadas desde izquierda")
-		_check_pair(x.wait_steps, y.wait_steps, true)
+		_check_pair(x.wait_steps, y.wait_steps, true, free_y_cuts)

@@ -69,9 +69,25 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 
 **Cortes:** antes de la primera espera alternan izquierda arriba -> derecha abajo y derecha
 arriba -> izquierda abajo, empezando por izquierda. La rama tras el segundo golpe usa verticales. La segunda espera aerea y la espera tras el tercer golpe terrestre rematan con un horizontal de izquierda a derecha. No usan cartas rectas ni circulares. Cada boton mantiene su dano, velocidad,
-color y perfil de remate. Las ramas X terrestres terminan subiendo (push 35 grados, v15); las Y
-terrestres terminan bajando con slam (0.7 s en el piso). Las ramas aereas terminan bajando
+color y perfil de remate. Las ramas X terrestres terminan subiendo (push 35 grados, v15). Las ramas aereas terminan bajando
 con push -90 grados, v15 y un rebote, con una o dos esperas.
+
+**Y terrestre, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). Las ramas son las mismas que
+las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
+
+| Combo | Golpes |
+|---|---|
+| Y Y Y Y | horizontal izq -> der · diagonal arriba-abajo der -> izq · otra diagonal der -> izq · vertical abajo -> arriba que empuja en diagonal hacia arriba (push 45 grados, v22) |
+| Y Y espera Y Y | los dos primeros iguales · **estocada** que empuja al enemigo 4 m con un Mover (`enemy_travel` FORWARD, 4 m, v20) · **estocada** en la que primero avanza el Player (Mover FORWARD 4 m, v20) y recien al terminar sale el golpe, que empuja al enemigo recto (push 0 grados, v22) |
+| Y Y Y espera Y | los tres primeros iguales · **slam** vertical arriba -> abajo (0.7 s en el piso) |
+
+- Las estocadas usan el clip `Sword_Dash` y `cut = "tabla"`: no hay corte recto, la carta es la del clip.
+- La segunda estocada usa `animation_timing = AFTER_MOVER` en su `player_travel`: el Mover arranca
+  primero y el clip y la ventana de daño salen al cerrarse. Es el primer `.tres` que lo usa.
+- El Mover de la primera estocada necesita que el golpe quiebre la poise del enemigo
+  (`can_accept_vertical_control`); si aguanta, no lo mueve.
+- Los clips de los golpes no cambiaron (solo los cortes): el arco de la hoja lo sigue dibujando la
+  animacion de siempre. `test_sword_combo_routes` ya no le exige a Y terrestre el patron de diagonales.
 
 **Avance aereo:** los dos primeros golpes y el primer vertical de la rama avanzan hacia
 el objetivo; el remate conserva su propio push. El enemigo retrocede el 80% del avance,
@@ -79,7 +95,7 @@ sin sumarle el knockback del stun (ver [[Combate]]).
 
 **Slam** (`AttackStep.slam`): si el golpe stunea, el enemigo queda acostado y se levanta.
 En piso se acuesta en el lugar; en aire baja a `slam_down_speed` (30 m/s) y aterriza acostado.
-Se conserva en los remates de las ramas de espera terrestres de Y, vertical u horizontal. Ver [[Stun]].
+Lo usa el remate de `Y Y Y espera Y`. Ver [[Stun]].
 
 El push de Y congela el doble de hitstop que el de X (`heavy_push_hitstop_scale`) y el push repetido no
 pierde fuerza (`PushSettings.repeat_push_decay_percent` = 0). Ver [[Combate]].

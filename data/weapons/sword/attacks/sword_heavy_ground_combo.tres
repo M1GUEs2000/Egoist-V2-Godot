@@ -51,7 +51,7 @@ button = "Y"
 stun = SubResource("Resource_stun_1")
 movement = SubResource("Resource_mov_1")
 choreography = &"ground_thrust"
-cut = "diagonal_izquierda_arriba_a_derecha_abajo"
+cut = "horizontal_izquierda_a_derecha"
 y_steps = Array[ExtResource("2_step")]([])
 wait_y_steps = Array[ExtResource("2_step")]([])
 wait_steps = Array[ExtResource("2_step")]([])
@@ -103,15 +103,34 @@ start_time = 0.12
 end_time = 0.97
 speed_bonus = 17.0
 
+[sub_resource type="Resource" id="Resource_clip_thrust"]
+script = ExtResource("1_clip")
+clip = &"Sword_Dash"
+start_time = 0.2
+end_time = 0.8
+speed_bonus = 10.0
+
+[sub_resource type="Resource" id="Resource_mover_e_thrust"]
+script = ExtResource("4_rj16u")
+direction = 2
+distance = 4.0
+speed = 20.0
+stop_on = 5
+
+[sub_resource type="Resource" id="Resource_mov_thrust_1"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_p2")
+enemy_travel = SubResource("Resource_mover_e_thrust")
+
 [sub_resource type="Resource" id="Resource_wait_step_1"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_4")
+clip = SubResource("Resource_clip_thrust")
 stun = SubResource("Resource_stun_2")
-movement = SubResource("Resource_mov_2")
+movement = SubResource("Resource_mov_thrust_1")
 advances = false
-choreography = &"ground_spin"
+choreography = &"ground_thrust"
 button = "Y"
-cut = "vertical_abajo_a_arriba"
+cut = "tabla"
 y_steps = Array[ExtResource("2_step")]([])
 wait_y_steps = Array[ExtResource("2_step")]([])
 wait_steps = Array[ExtResource("2_step")]([])
@@ -128,16 +147,34 @@ airborne = 0.5
 meter_gain_on_hit = 0.07
 damage = 5.0
 
+[sub_resource type="Resource" id="Resource_mover_p_thrust"]
+script = ExtResource("4_rj16u")
+direction = 2
+distance = 4.0
+speed = 20.0
+stop_on = 5
+animation_timing = 2
+
+[sub_resource type="Resource" id="Resource_push_straight"]
+script = ExtResource("5_push")
+angle_degrees = 0.0
+initial_speed = 22.0
+
+[sub_resource type="Resource" id="Resource_mov_thrust_2"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_mover_p_thrust")
+enemy_push = SubResource("Resource_push_straight")
+enemy_push_at = 0.65
+
 [sub_resource type="Resource" id="Resource_wait_step_2"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_4")
+clip = SubResource("Resource_clip_thrust")
 stun = SubResource("Resource_stun_4")
-movement = SubResource("Resource_mov_2")
-slam = true
-slam_floor_time = 0.7
-choreography = &"ground_spin"
+movement = SubResource("Resource_mov_thrust_2")
+advances = false
+choreography = &"ground_thrust"
 button = "Y"
-cut = "vertical_arriba_a_abajo"
+cut = "tabla"
 y_steps = Array[ExtResource("2_step")]([])
 wait_y_steps = Array[ExtResource("2_step")]([])
 wait_steps = Array[ExtResource("2_step")]([])
@@ -208,7 +245,7 @@ slam = true
 slam_floor_time = 0.7
 choreography = &"ground_spin"
 button = "Y"
-cut = "horizontal_izquierda_a_derecha"
+cut = "vertical_arriba_a_abajo"
 y_steps = Array[ExtResource("2_step")]([])
 wait_y_steps = Array[ExtResource("2_step")]([])
 wait_steps = Array[ExtResource("2_step")]([])
@@ -224,7 +261,7 @@ button = "Y"
 stun = SubResource("Resource_stun_3")
 movement = SubResource("Resource_mov_3")
 choreography = &"ground_swing_r"
-cut = "diagonal_izquierda_arriba_a_derecha_abajo"
+cut = "diagonal_derecha_arriba_a_izquierda_abajo"
 wait_threshold = 0.13
 wait_steps = Array[ExtResource("2_step")]([SubResource("Resource_wait_finish")])
 y_steps = Array[ExtResource("2_step")]([])
@@ -252,7 +289,7 @@ stop_on = 15
 
 [sub_resource type="Resource" id="Resource_heavy_push"]
 script = ExtResource("5_push")
-angle_degrees = 15.0
+angle_degrees = 45.0
 initial_speed = 22.0
 
 [sub_resource type="Resource" id="Resource_mov_4"]
@@ -269,7 +306,7 @@ button = "Y"
 stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_4")
 choreography = &"ground_spin"
-cut = "diagonal_derecha_arriba_a_izquierda_abajo"
+cut = "vertical_abajo_a_arriba"
 y_steps = Array[ExtResource("2_step")]([])
 wait_y_steps = Array[ExtResource("2_step")]([])
 wait_steps = Array[ExtResource("2_step")]([])
