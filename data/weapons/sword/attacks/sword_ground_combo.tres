@@ -135,24 +135,6 @@ advances = false
 choreography = &"ground_swing_l"
 cut = "diagonal_izquierda_arriba_a_derecha_abajo"
 
-[sub_resource type="Resource" id="Resource_push_forward"]
-script = ExtResource("5_push")
-initial_speed = 15.0
-
-[sub_resource type="Resource" id="Resource_mov_thrust_push"]
-script = ExtResource("4_movement")
-player_travel = SubResource("Resource_float_player")
-enemy_push = SubResource("Resource_push_forward")
-enemy_push_at = 0.65
-
-[sub_resource type="Resource" id="Resource_stun_finish"]
-script = ExtResource("4_whdhe")
-poise_damage = 5.0
-grounded = 0.7
-airborne = 0.5
-meter_gain_on_hit = 0.07
-damage = 5.0
-
 [sub_resource type="Resource" id="Resource_push_esp_2"]
 script = ExtResource("5_push")
 angle_degrees = 20.0
@@ -165,6 +147,14 @@ script = ExtResource("4_movement")
 player_travel = SubResource("Resource_float_player")
 enemy_push = SubResource("Resource_push_esp_2")
 enemy_push_at = 0.65
+
+[sub_resource type="Resource" id="Resource_stun_finish"]
+script = ExtResource("4_whdhe")
+poise_damage = 5.0
+grounded = 0.7
+airborne = 0.5
+meter_gain_on_hit = 0.07
+damage = 5.0
 
 [sub_resource type="Resource" id="Resource_wait_final"]
 script = ExtResource("2_step")
@@ -243,6 +233,13 @@ speed_bonus = 30.0
 hitbox_open = 0.2
 hitbox_close = 0.8
 
+[sub_resource type="Resource" id="Resource_push_esp_4"]
+script = ExtResource("5_push")
+angle_degrees = 20.0
+initial_speed = 17.0
+acceleration = -25.0
+especial = ExtResource("9_especial")
+
 [sub_resource type="Resource" id="Resource_reach_player_up"]
 script = ExtResource("4_rj16u")
 direction = 2
@@ -253,11 +250,6 @@ speed = 25.0
 acceleration = 20.0
 stop_on = 13
 animation_timing = 2
-
-[sub_resource type="Resource" id="Resource_push_esp_4"]
-script = ExtResource("5_push")
-angle_degrees = -40.0
-initial_speed = 15.0
 
 [sub_resource type="Resource" id="Resource_mov_reach_down"]
 script = ExtResource("4_movement")
@@ -285,6 +277,16 @@ choreography = &"ground_swing_r"
 cut = "diagonal_derecha_arriba_a_izquierda_abajo"
 wait_threshold = 0.2
 wait_steps = Array[ExtResource("2_step")]([SubResource("Resource_late_reach"), SubResource("Resource_late_launch")])
+
+[sub_resource type="Resource" id="Resource_push_forward"]
+script = ExtResource("5_push")
+initial_speed = 15.0
+
+[sub_resource type="Resource" id="Resource_mov_thrust_push"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_float_player")
+enemy_push = SubResource("Resource_push_forward")
+enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_step_4"]
 script = ExtResource("2_step")
