@@ -87,7 +87,23 @@ Primer uso: el 1er golpe (sin meter) del Y adelante aereo de tipo Dash de la [[E
 
 ### Push especial
 
-*(2026-11-12, falta probarlo jugando)* Es el push con camara lenta en la cuspide, guardado como recurso propio para reusarlo en cualquier golpe: `data/weapons/sword/push_especial.tres`. Copia el push del Y adelante aereo de tipo Dash (20 m/s, aceleracion -25, 1.0 s de camara lenta a 0.25, cae con el 35 % del avance, estrella fucsia, aberracion 0.03 y Brazo-link), pero sale **diagonal hacia arriba a 55 grados** en vez de 25. Un golpe lo usa poniendolo en `AttackMovementProfile.enemy_push`. Es un recurso compartido: tocarlo cambia todos los golpes que lo usen. Lo usa el primer golpe de la rama `X X X espera X X` de la [[Espada]]; la estocada de `X X espera X X X` usa `push_especial_recto.tres`, una copia a 0 grados. En Y terrestre, la primera estocada de la rama `Y Y espera Y Y` usa `push_especial_adelante.tres`, una copia a 25 grados (el angulo del push original), y la segunda usa `push_especial.tres`. **Ojo:** la camara lenta solo arranca si el arco sube (`EnemyBase`, `velocity.y <= 0` la apaga al empezar el push), asi que una copia a 0 grados no tiene camara lenta, estrella ni Brazo-link.
+*(2026-11-12, falta probarlo jugando)* Hay **un solo** push especial en el juego: `data/weapons/sword/push_especial.tres` (pedido de Tutupa: "que solo exista 1 y se use ese en todos lados"). Solo guarda la parte especial: camara lenta en la cuspide (**0.25 s** a **0.4**, cae con el **100 %** del avance), estrella fucsia (1.0 s), aberracion 0.03 y Brazo-link. No tiene arco propio.
+
+Un golpe lo usa con un `PushSettings` comun (su angulo, velocidad, aceleracion y rebotes) que lo apunta en `especial`. Al aplicarse, `PushSettings.with_especial()` (lo llama `AttackGlue._push_target`) copia el grupo Cuspide entero del especial sobre una copia del push del golpe. Los `apex_*` propios del push se ignoran mientras `especial` este puesto. Tocar `push_especial.tres` cambia la cuspide de todos los golpes especiales a la vez.
+
+Usos (todos con aceleracion -25):
+
+| Golpe | Arco |
+|---|---|
+| Estocadas de `X X espera X X X` (tierra) y estocada de `X X espera X X` (aire) | 0 grados, v17 |
+| Diagonal de `X X X espera X X` | 70 grados, v17 |
+| Remate de `X X X espera X X` | -40 grados, v17 |
+| Remate de `X X espera X espera X` (aire) | -90 grados, v17, 1 rebote |
+| Primera estocada de `Y Y espera Y Y` | 25 grados, v15 |
+| Segunda estocada de `Y Y espera Y Y` | 70 grados, v17 |
+
+> [!warning] La cuspide solo arranca si el arco sube
+> `EnemyBase.push` la descarta si la vertical inicial es <= 0, asi que los usos a 0, -40 y -90 grados no tienen camara lenta, estrella ni Brazo-link: solo el arco.
 
 ## Rebote contra pared
 

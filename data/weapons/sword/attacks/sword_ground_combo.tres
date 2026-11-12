@@ -10,8 +10,6 @@
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="7_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_slash_recto.tscn" id="8_recto"]
 [ext_resource type="Resource" uid="uid://xug6ulug370e" path="res://data/weapons/sword/push_especial.tres" id="9_especial"]
-[ext_resource type="Resource" uid="uid://pswtpeyypo1b" path="res://data/weapons/sword/push_especial_recto.tres" id="10_especial_recto"]
-[ext_resource type="Resource" path="res://data/weapons/sword/push_especial_abajo_40.tres" id="11_especial_abajo_40"]
 
 [sub_resource type="Resource" id="Resource_clip_a"]
 script = ExtResource("1_clip")
@@ -71,10 +69,17 @@ clip = &"Sword_Dash"
 end_time = 1.0
 speed_bonus = 17.0
 
+[sub_resource type="Resource" id="Resource_push_esp_1"]
+script = ExtResource("5_push")
+angle_degrees = 0.0
+initial_speed = 17.0
+acceleration = -25.0
+especial = ExtResource("9_especial")
+
 [sub_resource type="Resource" id="Resource_mov_thrust_mover"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_float_player")
-enemy_push = ExtResource("10_especial_recto")
+enemy_push = SubResource("Resource_push_esp_1")
 enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_slash_thrust"]
@@ -147,10 +152,17 @@ airborne = 0.5
 meter_gain_on_hit = 0.07
 damage = 5.0
 
+[sub_resource type="Resource" id="Resource_push_esp_2"]
+script = ExtResource("5_push")
+angle_degrees = 0.0
+initial_speed = 17.0
+acceleration = -25.0
+especial = ExtResource("9_especial")
+
 [sub_resource type="Resource" id="Resource_mov_final_especial"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_float_player")
-enemy_push = ExtResource("10_especial_recto")
+enemy_push = SubResource("Resource_push_esp_2")
 enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_wait_final"]
@@ -198,10 +210,17 @@ start_time = 0.2
 end_time = 0.6
 speed_bonus = 30.0
 
+[sub_resource type="Resource" id="Resource_push_esp_3"]
+script = ExtResource("5_push")
+angle_degrees = 70.0
+initial_speed = 17.0
+acceleration = -25.0
+especial = ExtResource("9_especial")
+
 [sub_resource type="Resource" id="Resource_mov_launch_especial"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_float_player")
-enemy_push = ExtResource("9_especial")
+enemy_push = SubResource("Resource_push_esp_3")
 enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_late_reach"]
@@ -234,10 +253,17 @@ acceleration = 20.0
 stop_on = 13
 animation_timing = 2
 
+[sub_resource type="Resource" id="Resource_push_esp_4"]
+script = ExtResource("5_push")
+angle_degrees = -40.0
+initial_speed = 17.0
+acceleration = -25.0
+especial = ExtResource("9_especial")
+
 [sub_resource type="Resource" id="Resource_mov_reach_down"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_reach_player_up")
-enemy_push = ExtResource("11_especial_abajo_40")
+enemy_push = SubResource("Resource_push_esp_4")
 enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_late_launch"]

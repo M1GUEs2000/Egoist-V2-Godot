@@ -13,11 +13,8 @@ float_duration = 0.2
 
 [resource]
 script = ExtResource("2_push")
-angle_degrees = 70.0
-initial_speed = 17.0
-acceleration = -25.0
 apex_slowmo_seconds = 0.25
-apex_slowmo_time_scale = 0.5
+apex_slowmo_time_scale = 0.4
 apex_fall_forward_percent = 100.0
 apex_vfx_scene = ExtResource("3_apex_star")
 apex_vfx_target_scale_multiplier = 2.0

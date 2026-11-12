@@ -43,6 +43,14 @@ const STOP_ON_HIT := 8
 ## de otro tipo. 0 desactiva el debilitamiento (apagado por pedido de Tutupa, 2026-10-28).
 @export_range(0.0, 100.0, 1.0, "suffix:%") var repeat_push_decay_percent := 0.0
 
+@export_group("Push especial")
+## EL push especial (`data/weapons/sword/push_especial.tres`). Si esta puesto, este push conserva su
+## arco (angulo, velocidad, aceleracion, rebotes) y toma de ahi TODO el grupo Cuspide: camara lenta,
+## estrella, aberracion y Brazo-link. Asi hay un solo push especial en el juego y cada golpe solo dice
+## hacia donde y que tan fuerte. Lo resuelve `with_especial()` al aplicarse; los `apex_*` propios de
+## este push se ignoran mientras este puesto. La cuspide solo arranca si el arco sube.
+@export var especial: PushSettings
+
 @export_group("Cuspide")
 ## Segundos de CAMARA LENTA cuando el arco llega a la cuspide (la vertical pasa de subir a bajar).
 ## Solo el enemigo empujado va lento; el jugador sigue a velocidad normal y puede alcanzarlo. El
@@ -137,6 +145,25 @@ func aimed_vertical_speed(from: Vector3, target: Vector3, planar_velocity: Vecto
 		return NAN
 	var time := planar_distance / planar_speed
 	return (target.y - from.y) / time - acceleration * time * 0.5
+
+## Campos que el push especial le presta a cualquier push que lo apunte (grupo Cuspide entero).
+const ESPECIAL_FIELDS: Array[StringName] = [
+	&"apex_slowmo_seconds", &"apex_slowmo_time_scale", &"apex_fall_forward_percent",
+	&"apex_vfx_scene", &"apex_vfx_color", &"apex_vfx_scale", &"apex_vfx_target_scale_multiplier",
+	&"apex_vfx_duration", &"apex_aberration_amount", &"apex_vfx_brightness", &"apex_vfx_bone",
+	&"apex_vfx_fallback_offset", &"apex_arm_mover", &"apex_arm_stop_distance",
+]
+
+## Este push con la cuspide de `especial` encima. Sin `especial` devuelve el mismo recurso; con el,
+## una copia (el .tres compartido nunca se escribe).
+func with_especial() -> PushSettings:
+	if especial == null:
+		return self
+	var merged := duplicate() as PushSettings
+	merged.especial = null
+	for field in ESPECIAL_FIELDS:
+		merged.set(field, especial.get(field))
+	return merged
 
 func stops_on(condition: int) -> bool:
 	return (stop_on & condition) != 0

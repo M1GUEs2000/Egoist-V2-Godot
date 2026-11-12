@@ -461,6 +461,8 @@ func _push_target(hurtbox: Hurtbox, settings: PushSettings) -> void:
 		# Una sola vez: _scaled_push_settings cuenta la racha de repeticion, y el VFX tiene que
 		# encarar el arco QUE SE APLICO, no uno recalculado con otra fuerza.
 		var applied := _scaled_push_settings(settings)
+		if applied != null:
+			applied = applied.with_especial()
 		if applied != null and applied.apex_vfx_scene != null:
 			applied = applied.duplicate() as PushSettings
 			applied.apex_vfx_source = weakref(_attacker)
