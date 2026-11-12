@@ -403,6 +403,7 @@ charged_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_
 charged_y_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cy_dash"), SubResource("Resource_move_cy_projectile")])
 whirl_push = SubResource("Resource_whirl_push")
 ring_wave_scene = ExtResource("47_ring_wave")
+ring_wave_slam_radius = 3.5
 tap_forward_x_ground_sequence = ExtResource("20_gg8lr")
 tap_forward_x_air_sequence = ExtResource("19_0xx8f")
 tap_forward_x_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tfx_dash_ground")])

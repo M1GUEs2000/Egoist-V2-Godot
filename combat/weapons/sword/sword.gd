@@ -54,6 +54,11 @@ var _charged_variant_active := false
 ## El paso en curso dispara la onda circular y no el tajo (`choreography = &"ring_wave"`). Se anota en
 ## on_sequence_step porque el disparo llega diferido (`projectile_at`) y sin el paso.
 var _ring_wave_step := false
+## La onda del paso en curso sale de un slam: usa `ring_wave_slam_radius` en vez de `ring_wave_radius`.
+var _ring_wave_slam := false
+## La onda del slam quedo armada en el aire: sale cuando el Mover del Player frena contra el piso
+## (`_on_player_mover_finished` con FLOOR), no a un tiempo fijo del clip.
+var _ring_wave_on_landing := false
 var _charged_x_dash_id := 0
 var _charged_x_dash_connected := false
 var _charged_x_dash_direction := Vector3.FORWARD
@@ -470,6 +475,8 @@ func _tap_combo(slot := World.Slot.X) -> void:
 func on_sequence_step(step: AttackStep, _chain_step: int, _finisher: bool,
 		_duration: float) -> void:
 	_ring_wave_step = step.choreography == &"ring_wave"
+	_ring_wave_slam = _ring_wave_step and step.slam
+	_ring_wave_on_landing = false
 	match step.choreography:
 		&"ground_swing_l", &"ground_swing_r", &"ground_thrust", &"ground_spin":
 			_player.hold_airborne_for_attack()
@@ -1262,8 +1269,25 @@ func _play_tap_x_meter_flash(sequence: AttackSequence) -> void:
 func _on_attack_movement_ended() -> void:
 	_complete_directional_x_mover(_routine_id)
 
+## La onda del slam espera al impacto con el piso: el Mover DOWN del paso frena con FLOOR y recien
+## ahi nace el anillo. Si el recorrido se corta de otra forma (stun, pared, otro Mover) no sale.
+func _on_player_mover_finished(reason: int) -> void:
+	super(reason)
+	if not _ring_wave_on_landing:
+		return
+	_ring_wave_on_landing = false
+	if reason == Mover.FinishReason.FLOOR:
+		_fire_ring_wave()
+
+func _on_player_mover_cancelled(reason: int) -> void:
+	_ring_wave_on_landing = false
+	super(reason)
+
 func _fire_attack_projectile(enemy_mover: MoverSettings, enemy_pusher: PushSettings = null) -> void:
 	if _ring_wave_step:
+		if _ring_wave_slam and not _player.is_on_floor():
+			_ring_wave_on_landing = true
+			return
 		_fire_ring_wave()
 		return
 	_fire_tap_x_meter_projectile(enemy_mover, enemy_pusher)
@@ -1286,7 +1310,8 @@ func _fire_ring_wave() -> void:
 		return
 	parent.add_child(wave)
 	wave.launch(_player.global_position + Vector3.UP * _t().ring_wave_height, _player,
-			_t().ring_wave_radius, _t().ring_wave_duration, _t().ring_wave_damage, tuning.stun)
+			_t().ring_wave_slam_radius if _ring_wave_slam else _t().ring_wave_radius,
+			_t().ring_wave_duration, _t().ring_wave_damage, tuning.stun)
 
 func _finish_directional_x(routine_id: int) -> void:
 	if _directional_x_routine_id != routine_id or not is_routine_current(routine_id):

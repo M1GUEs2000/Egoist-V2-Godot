@@ -298,6 +298,9 @@ class_name SwordTuning extends WeaponTuning
 @export var ring_wave_scene: PackedScene
 ## Radio final del anillo, en metros.
 @export_range(0.5, 30.0, 0.5, "suffix:m") var ring_wave_radius := 7.0
+## Radio del anillo cuando lo suelta un paso con `slam` (el remate de `Y Y Y espera Y`), en metros.
+## Pedido de Tutupa: la mitad del Proyectil.
+@export_range(0.5, 30.0, 0.5, "suffix:m") var ring_wave_slam_radius := 3.5
 ## Segundos que tarda en llegar a ese radio.
 @export_range(0.05, 3.0, 0.05, "suffix:s") var ring_wave_duration := 0.45
 ## Daño a cada enemigo que alcanza. El stun reutiliza el `stun` de la Espada.
