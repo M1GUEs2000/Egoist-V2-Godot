@@ -584,6 +584,9 @@ func run_attack_movement(profile: AttackMovementProfile, routine_id: int,
 		with_meter := false, start_player_now := true, duration := 0.0) -> bool:
 	return _movement.run(profile, routine_id, with_meter, start_player_now, duration)
 
+func arm_deferred_attack_push() -> void:
+	_movement.arm_deferred_push()
+
 func attack_movement_is_current() -> bool:
 	return _movement.is_current()
 

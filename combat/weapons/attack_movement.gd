@@ -39,6 +39,8 @@ var _profile_travel_done := false
 ## ventana de dano sin tocar al Player; al cerrar la ventana, `run_window_end_travel` arranca el
 ## mover con este perfil. Se limpia al cobrarlo o al cancelar.
 var _deferred_player_travel: MoverSettings
+## Duracion base del empujon diferido por AFTER_MOVER (ver `arm_deferred_push`). -1 = nada diferido.
+var _deferred_push_duration := -1.0
 
 func setup(weapon: AttackGlue, attacker: Node) -> void:
 	_weapon = weapon
@@ -49,6 +51,7 @@ func setup(weapon: AttackGlue, attacker: Node) -> void:
 ## tener que acordarse de limpiarlo en cada salida.
 func reset_for_new_routine() -> void:
 	_deferred_player_travel = null
+	_deferred_push_duration = -1.0
 
 func is_current() -> bool:
 	return _profile != null and _weapon.is_routine_current(_profile_routine_id)
@@ -92,7 +95,15 @@ func run(profile: AttackMovementProfile, routine_id: int, with_meter_input := fa
 	# El empujon se arma aunque `start_player_now` sea false: eso solo difiere el recorrido del
 	# PLAYER (lo usa la ventana vertical, que lo arranca ella misma tras su delay), y el push es del
 	# enemigo. Sin duracion la base es el swing del arma, que es lo que usaban los gestos sueltos.
-	if profile.enemy_push != null:
+	#
+	# AFTER_MOVER: el golpe (clip + ventana) recien sale al cerrar el Mover, asi que el empujon se
+	# arma ahi (`arm_deferred_push`). Armado ahora, su espera corria durante el recorrido: si el
+	# Mover tardaba mas que `enemy_push_at`, el push quedaba armado antes de abrir la ventana y
+	# `begin_damage_window` lo borraba — el golpe pegaba sin push. *(2026-11-12)*
+	_deferred_push_duration = -1.0
+	var defers_push := profile.player_travel != null and start_player_now \
+			and profile.player_travel.animation_timing == MoverSettings.AnimationTiming.AFTER_MOVER
+	if profile.enemy_push != null and not defers_push:
 		var base := duration if duration > 0.0 else _weapon.swing_time()
 		_weapon.arm_push(profile.enemy_push, base * profile.enemy_push_at)
 	# El Pusher del Player vive dentro de SU MoverSettings: asi comparte el perfil de movimiento
@@ -103,9 +114,26 @@ func run(profile: AttackMovementProfile, routine_id: int, with_meter_input := fa
 				player_push_base * profile.player_travel.pusher_at)
 	if not start_player_now:
 		return false
-	if profile.player_travel_at_window_end:
-		return false  # lo arranca run_window_end_travel al cerrar la ventana de dano
-	return _start_player_travel(profile, with_meter_input)
+	var started := false
+	if not profile.player_travel_at_window_end:  # si no, lo arranca run_window_end_travel
+		started = _start_player_travel(profile, with_meter_input)
+	if defers_push and profile.enemy_push != null:
+		var push_base := duration if duration > 0.0 else _weapon.swing_time()
+		if started:
+			_deferred_push_duration = push_base
+		else:
+			# El runner cae a DURING si el Mover no salio: el push se arma ya, como siempre.
+			_weapon.arm_push(profile.enemy_push, push_base * profile.enemy_push_at)
+	return started
+
+## Arma el empujon que `run` difirio por AFTER_MOVER, con el clip que sale ahora. Lo llama el runner
+## despues de abrir la ventana diferida (abrirla borra el push armado, por eso va despues).
+func arm_deferred_push() -> void:
+	if _deferred_push_duration < 0.0 or not is_current() or _profile.enemy_push == null:
+		return
+	var base := _deferred_push_duration
+	_deferred_push_duration = -1.0
+	_weapon.arm_push(_profile.enemy_push, base * _profile.enemy_push_at)
 
 ## `rt_only`: el movimiento se escribe en la base pero solo se cobra con RT. Un perfil que no se paga
 ## no mueve a nadie, ni al Player ni al Enemy.

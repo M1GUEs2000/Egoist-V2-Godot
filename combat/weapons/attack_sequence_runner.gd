@@ -649,6 +649,8 @@ func run_deferred_step() -> bool:
 	clear_deferred_step()
 	_weapon.play_attack_clip(clip, clip_duration)
 	_weapon.begin_damage_window(clip_duration, true, clip)
+	# Despues de abrir la ventana: abrirla limpia el push armado.
+	_weapon.arm_deferred_attack_push()
 	return true
 
 ## Quema el diferido sin cobrarlo (recorrido abortado por stun, muerte o Mover nuevo).
