@@ -136,6 +136,12 @@ func steer(direction: Vector3) -> void:
 	if _active and direction.length_squared() > 0.0001:
 		_dir = direction.normalized()
 
+## Termina el recorrido en curso como si hubiera cumplido su distancia (Floater final incluido). Lo
+## usa el tracking de los combos al llegar al objetivo.
+func arrive() -> void:
+	if _active:
+		_finish(FinishReason.DISTANCE)
+
 ## True mientras este recorrido sostenga la pose del golpe (ver la seccion maintain_animation). Lo
 ## consulta el arma para saber que el golpe sigue vivo VISUALMENTE aunque su ventana de dano haya
 ## cerrado, y no apagarle la estela a mitad del viaje.

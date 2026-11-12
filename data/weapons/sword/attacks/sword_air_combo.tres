@@ -107,6 +107,8 @@ speed_bonus = 50.0
 
 [sub_resource type="Resource" id="Resource_forward_4"]
 script = ExtResource("1_mover")
+tracking = true
+tracking_stop_distance = 1.5
 direction = 2
 speed = 20.0
 acceleration = 10.0

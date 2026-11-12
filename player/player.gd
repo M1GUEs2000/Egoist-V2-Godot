@@ -143,6 +143,9 @@ var _stun_material: StandardMaterial3D
 var _stun_feedback_color := Color.WHITE
 var _chip_material: StandardMaterial3D
 var _chip_tween: Tween
+## Objetivo que persigue el Mover en curso (MoverSettings.tracking) y a que distancia termina.
+var _mover_track_target: Node3D
+var _mover_track_stop := 1.5
 var _combat_flash_meshes: Array[MeshInstance3D] = []
 var _combat_flash_material: StandardMaterial3D
 var _combat_flash_tween: Tween
@@ -557,6 +560,7 @@ func _physics_process(delta: float) -> void:
 		floor_slide.cancel()
 		landing_roll.cancel()
 		enemy_bounce.cancel()
+		_steer_mover_tracking()
 		mover.tick(delta)
 		return
 
@@ -1339,8 +1343,32 @@ func request_mover(settings: MoverSettings) -> void:
 	else:
 		vertical_velocity = 0.0
 	mover.start_mover(settings)
+	# Tracking (MoverSettings.tracking): fija el objetivo al arrancar y lo persigue cada tick.
+	_mover_track_target = null
+	_mover_track_stop = settings.tracking_stop_distance
+	if settings.tracking and not settings.only_floater and not juggle:
+		_mover_track_target = lock_on.attack_target()
+		_steer_mover_tracking()
 	if juggle:
 		_extend_juggle_stun(settings)
+
+## Reorienta el Mover en curso hacia el objetivo del tracking y lo termina al llegar. Sin objetivo
+## valido (o con el Mover ya parado) se apaga y el recorrido sigue recto.
+func _steer_mover_tracking() -> void:
+	if _mover_track_target == null:
+		return
+	if not is_instance_valid(_mover_track_target) or not mover.is_moving():
+		_mover_track_target = null
+		return
+	var to_target := lock_on.aim_point(_mover_track_target) - global_position
+	if to_target.length() <= _mover_track_stop:
+		_mover_track_target = null
+		mover.arrive()
+		return
+	mover.steer(to_target)
+	var flat := Vector3(to_target.x, 0.0, to_target.z)
+	if flat.length_squared() > 0.0001:
+		locomotion.set_facing(flat.normalized())
 
 ## Empujon en arco de un ataque enemigo (AttackMovementProfile.enemy_push). Contrato duck-typed
 ## identico a EnemyBase.push(direction, settings), que es lo que AttackGlue._push_target espera de

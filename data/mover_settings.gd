@@ -61,6 +61,13 @@ enum Direction {
 ## era `(0, -0.5, 0.866)`, que hay que resolver con trigonometria para saber que son 30 grados hacia
 ## abajo. Aca es `-30`.
 @export_range(-89.0, 89.0, 1.0) var pitch_degrees := 0.0
+## Solo en el recorrido del Player: persigue en 3D al objetivo de ataque (lock duro, si no el soft)
+## mientras viaja, en vez de ir recto por `direction`. Sin objetivo va recto. Es el tracking de los
+## Movers de los combos de la Espada (Tutupa, 2026-11-12); el X cargado aereo tiene el suyo propio.
+@export var tracking := false
+## Con `tracking`: el recorrido termina al quedar a esta distancia del objetivo, para pegar ahi y no
+## chocar contra su capsula. Con AFTER_MOVER el golpe sale en ese momento.
+@export var tracking_stop_distance := 1.5
 
 ## Vector ya resuelto contra el facing, escrito en runtime por quien dispara el ataque
 ## (WeaponBase clona el perfil antes de escribirlo, nunca toca el .tres). NO es @export: no es

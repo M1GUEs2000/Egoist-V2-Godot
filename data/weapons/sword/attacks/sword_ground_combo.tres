@@ -94,6 +94,8 @@ slash = SubResource("Resource_slash_thrust")
 
 [sub_resource type="Resource" id="Resource_reach_player"]
 script = ExtResource("4_rj16u")
+tracking = true
+tracking_stop_distance = 1.5
 direction = 2
 distance = 5.0
 speed = 25.0
@@ -222,6 +224,8 @@ initial_speed = 15.0
 
 [sub_resource type="Resource" id="Resource_reach_player_up"]
 script = ExtResource("4_rj16u")
+tracking = true
+tracking_stop_distance = 1.5
 direction = 2
 pitch_degrees = 45.0
 distance = 5.0
