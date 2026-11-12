@@ -70,11 +70,24 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 
 **Aviso de espera:** cada entrada efectiva en una rama, incluida la segunda espera aerea, dispara el mismo estallido del checkpoint (`VfxSweetSpotActivate`) a 1 m sobre los pies del Player: blanco para X y rojo para Y. Lo decide el boton que abre esa rama, tambien al mezclar X/Y. No aparece por solo dejar pasar tiempo ni en los golpes siguientes sin otra espera. Escena, offset, escala, brillo y colores en `SwordTuning.wait_branch_vfx_*`.
 
-**Cortes aereos:** antes de la primera espera alternan izquierda arriba -> derecha abajo y derecha
+**Cortes aereos de Y:** antes de la primera espera alternan izquierda arriba -> derecha abajo y derecha
 arriba -> izquierda abajo, empezando por izquierda. La rama tras el segundo golpe usa verticales. La
-segunda espera remata con un horizontal de izquierda a derecha. No usan cartas rectas ni circulares.
-Cada boton mantiene su dano, velocidad, color y perfil de remate. Las ramas aereas terminan bajando
-con push -90 grados, v15 y un rebote, con una o dos esperas.
+segunda espera remata con un horizontal de izquierda a derecha. Las ramas terminan bajando con push
+-90 grados, v15 y un rebote, con una o dos esperas.
+
+**X aereo, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). Cada golpe declara su Floater
+(tiempo / gravedad, `float_duration` / `float_fall_scale`) para Player y enemigo; en los golpes que
+empujan, el Floater es solo del Player y el enemigo sale con el push:
+
+| Combo | Golpes |
+|---|---|
+| X X X | vertical arriba -> abajo (0.15 s / 0.1) · diagonal abajo -> arriba der -> izq (0.2 s / 0) · **doble corte**: dos diagonales arriba -> abajo der -> izq (0.2 s / 0.1); el segundo conserva el remate de siempre (push -30 grados, v25, un rebote) |
+| X X espera X X | los dos primeros iguales · **doble corte** de horizontales der -> izq, cada uno con un Mover UP de 1 m para Player y enemigo en modo PARTIAL (0.15 s / 0.1) · vertical arriba -> abajo (0.2 s / 0.1) con el remate de siempre (push -90 grados, v15, un rebote) |
+| X X espera X espera X | los tres primeros iguales (la segunda espera se mide tras el doble horizontal) · **dos estocadas** de un press: la primera mueve a Player y enemigo 4 m hacia adelante con un Mover (0.2 s / 0.1) y la segunda sale sola al terminar y empuja recto (push 0 grados, v15; 0.2 s / 0.1) |
+
+- Los remates que no pediste cambiar (push del X X X y del X X espera X X) se quedaron como estaban.
+- Estocadas: clip `Sword_Dash` y carta recta, como en tierra.
+- Los Movers del enemigo (UP 1 m, adelante 4 m) necesitan que el golpe quiebre la poise.
 
 **X terrestre, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). "Doble corte" = un press, dos
 golpes seguidos (el primero con `auto_advance`), cada uno con su ventana de dano:
@@ -110,8 +123,9 @@ las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
   animacion de siempre. `test_sword_combo_routes` ya no le exige a X ni a Y terrestres el patron de
   diagonales: solo cortes validos y la misma estructura por press.
 
-**Avance aereo:** los dos primeros golpes y el primer vertical de la rama avanzan hacia
-el objetivo; el remate conserva su propio push. El enemigo retrocede el 80% del avance,
+**Avance aereo:** en Y, los dos primeros golpes y el primer vertical de la rama avanzan hacia
+el objetivo; en X avanzan todos salvo el ultimo del doble corte de X X X y las estocadas, que
+traen su propio Mover o push. El remate conserva su propio push. El enemigo retrocede el 80% del avance,
 sin sumarle el knockback del stun (ver [[Combate]]).
 
 **Slam** (`AttackStep.slam`): si el golpe stunea, el enemigo queda acostado y se levanta.
@@ -314,12 +328,12 @@ Pedido por Tutupa. Igual en suelo y en aire (la misma secuencia en los dos slots
 
 ### Ataques normales (tap)
 
-Las cuatro cadenas son **datos**: `ground_combo` / `heavy_ground_combo` para tierra y `air_combo` / `heavy_air_combo` para aire. Cada pareja comparte topologia (indices y ramas `wait_steps`) y mantiene perfiles propios. `Sword` pasa ambas al runner mediante `alternate_sequence`; al cambiar de boton intercambia las colas conservando el indice. `tests/test_sword_combo_routes.gd` vigila la alineacion y las doce plantillas. Ver [[Armas]] > Los combos tambien son datos.
+Las cuatro cadenas son **datos**: `ground_combo` / `heavy_ground_combo` para tierra y `air_combo` / `heavy_air_combo` para aire. Cada pareja comparte topologia (indices y ramas `wait_steps`) y mantiene perfiles propios. `Sword` pasa ambas al runner mediante `alternate_sequence`; al cambiar de boton intercambia las colas conservando el press (un doble corte con `auto_advance` cuenta como uno). `tests/test_sword_combo_routes.gd` vigila la alineacion y las doce plantillas. Ver [[Armas]] > Los combos tambien son datos.
 
 | Knob / perfil | Que mueve |
 |---|---|
 | `ground_combo` / `heavy_ground_combo` | 4 golpes, ventana 0.35 s; espera de 0.20 s con X / 0.13 s con Y tras el golpe 2 (dos verticales) o el 3 (un horizontal). X/Y conservan posicion y rama al alternarse. |
-| `air_combo` / `heavy_air_combo` | 3 golpes, ventana 0.35 s; espera de 0.20 s con X / 0.13 s con Y tras el segundo abre dos verticales. Una segunda espera entre ellos cambia el ultimo corte a horizontal. |
+| `air_combo` / `heavy_air_combo` | 3 presses, ventana 0.35 s; espera de 0.20 s con X / 0.13 s con Y tras el segundo abre la rama de dos presses, y una segunda espera tras el primero de ellos cambia el remate. Los cortes de X estan en [[#Combos]]. |
 | `air_finisher_hitbox_v_scale` | Alarga la capsula de la hoja a lo largo de su eje mientras dura el hachazo, extendiendo el alcance del corte. Antes estiraba tambien un disco aereo; ese disco se elimino el 2026-08-03 y en aire golpea la hoja real (el [[Mazo]] conserva el suyo). Aplica al finisher, al plunge y al tap atras + Y aereo, que comparten coreografia. |
 | `air_hit_enemy_floater` | Hold del Enemy al conectarle un golpe aereo normal (`request_float`). Se renueva por golpe (`max`), asi queda pegado durante el combo y cae al dejar de golpearlo. Gate: enemigo aereo y quebrado. No se aplica al golpe que ya esta sacando al enemigo (perfil con `enemy_travel` en `ON_HIT`), porque el Floater le pelearia al Mover; un recorrido en `WINDOW_END` si lo recibe, y de hecho lo necesita. |
 

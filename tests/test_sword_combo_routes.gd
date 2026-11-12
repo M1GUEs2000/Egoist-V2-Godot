@@ -20,7 +20,8 @@ func test_templates_match_the_simplified_combos() -> void:
 func test_paired_routes_have_matching_indices_and_cuts() -> void:
 	var tuning := _load_tuning()
 	_check_pair(tuning.ground_combo.steps, tuning.heavy_ground_combo.steps, false, true)
-	_check_pair(tuning.air_combo.steps, tuning.heavy_air_combo.steps, false)
+	# El aereo de X tambien tiene cortes elegidos golpe por golpe, dobles cortes y estocadas (2026-11-11).
+	_check_pair(tuning.air_combo.steps, tuning.heavy_air_combo.steps, false, true)
 
 func _load_tuning() -> SwordTuning:
 	return ResourceLoader.load("res://data/weapons/sword/sword_tuning.tres", "",
@@ -43,8 +44,8 @@ func _presses(steps: Array[AttackStep]) -> Array[AttackStep]:
 
 func _check_pair(x_all: Array[AttackStep], y_all: Array[AttackStep], vertical: bool,
 		free_ground_cuts := false) -> void:
-	# En tierra X/Y se alinean por press (los cortes los eligio Tutupa golpe por golpe, con dobles
-	# cortes de un press); en el aire, paso a paso como siempre.
+	# Con cortes libres (los eligio Tutupa golpe por golpe, con dobles cortes de un press) X/Y se
+	# alinean por press; sin ellos, paso a paso. Hoy tierra y aire van libres.
 	var x_steps := _presses(x_all) if free_ground_cuts else x_all
 	var y_steps := _presses(y_all) if free_ground_cuts else y_all
 	assert_true(x_steps.size() == y_steps.size(), "X/Y conservan el mismo numero de presses")
