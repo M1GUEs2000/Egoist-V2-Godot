@@ -32,9 +32,22 @@ func _check_templates(actual: Array[String], templates: Array[String], button: S
 		var expected := template.replace("B", button)
 		assert_true(actual.has(expected), "existe " + expected)
 
-func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertical: bool,
-		free_y_cuts := false) -> void:
-	assert_true(x_steps.size() == y_steps.size(), "X/Y conservan el mismo numero de pasos")
+## Los pasos que piden un press: un doble corte (`auto_advance`) es un solo press y cuenta como su
+## ULTIMO paso, que es el que lleva la espera y la rama.
+func _presses(steps: Array[AttackStep]) -> Array[AttackStep]:
+	var presses: Array[AttackStep] = []
+	for step: AttackStep in steps:
+		if not step.auto_advance:
+			presses.append(step)
+	return presses
+
+func _check_pair(x_all: Array[AttackStep], y_all: Array[AttackStep], vertical: bool,
+		free_ground_cuts := false) -> void:
+	# En tierra X/Y se alinean por press (los cortes los eligio Tutupa golpe por golpe, con dobles
+	# cortes de un press); en el aire, paso a paso como siempre.
+	var x_steps := _presses(x_all) if free_ground_cuts else x_all
+	var y_steps := _presses(y_all) if free_ground_cuts else y_all
+	assert_true(x_steps.size() == y_steps.size(), "X/Y conservan el mismo numero de presses")
 	if x_steps.size() != y_steps.size():
 		return
 	for index: int in x_steps.size():
@@ -46,15 +59,16 @@ func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertica
 			assert_true(is_equal_approx(x.wait_threshold, 0.2), "espera X de 0.20 s")
 			assert_true(is_equal_approx(y.wait_threshold, 0.13), "espera Y de 0.13 s")
 		for step: AttackStep in [x, y]:
-			assert_true(not step.auto_advance and step.repeat == 1, "un tap por golpe")
+			assert_true(step.repeat == 1, "un golpe por paso")
 			assert_true(step.y_steps.is_empty() and step.wait_y_steps.is_empty(), "sin ramas mixtas antiguas")
-			assert_true(step.slash == null, "carta basica, sin slash propio: %s" % step.resource_path)
-			# Los cortes de Y terrestre los eligio Tutupa golpe por golpe (2026-11-11): horizontal,
-			# diagonales, vertical, estocadas ("tabla" = la carta del clip) y slam. Solo se exige
-			# que sean validos; el patron de abajo queda para X y para el aire.
-			if step.button == "Y" and free_y_cuts:
+			# Los cortes terrestres los eligio Tutupa golpe por golpe (2026-11-11, X e Y): horizontal,
+			# diagonales, vertical, estocadas ("tabla" = la carta del clip o la recta de `slash`),
+			# dobles cortes y slam. Solo se exige que sean validos; el patron de abajo queda para el aire.
+			if free_ground_cuts:
 				assert_true(step.cut == "tabla" or AttackStep.CUTS.has(step.cut), "corte valido: %s" % step.cut)
 				continue
+			assert_true(not step.auto_advance, "un tap por golpe")
+			assert_true(step.slash == null, "carta basica, sin slash propio: %s" % step.resource_path)
 			assert_true(step.resolved_slash() != null, "carta orientada por corte: %s" % step.cut)
 			if vertical:
 				var family := "horizontal_" if x_steps.size() == 1 else "vertical_"
@@ -63,4 +77,4 @@ func _check_pair(x_steps: Array[AttackStep], y_steps: Array[AttackStep], vertica
 				var expected := "diagonal_izquierda_arriba_a_derecha_abajo" if index % 2 == 0 \
 						else "diagonal_derecha_arriba_a_izquierda_abajo"
 				assert_true(step.cut == expected, "diagonales descendentes alternadas desde izquierda")
-		_check_pair(x.wait_steps, y.wait_steps, true, free_y_cuts)
+		_check_pair(x.wait_steps, y.wait_steps, true, free_ground_cuts)

@@ -343,20 +343,29 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		var tapped_slot := _combo_queued_slot
 		_weapon.on_combo_tap_consumed(_combo_queued_slot)
 		var tapped := "Y" if pressed_y else ("X" if tapped_slot == World.Slot.X else "")
+		# Las colas se alinean por PRESS, no por indice: un doble corte (`auto_advance`) son dos
+		# pasos de un solo press, y uno de los botones puede tenerlo donde el otro no.
 		if not alternate_steps.is_empty() and tapped != "" and tapped != step.button:
-			var previous_steps := steps
-			steps = alternate_steps
-			alternate_steps = previous_steps
-			var previous_sequence := sequence
-			sequence = alternate_sequence
-			alternate_sequence = previous_sequence
-			step = steps[index]
+			var twin := _same_press_index(steps, alternate_steps, index)
+			if twin >= 0:
+				var previous_steps := steps
+				steps = alternate_steps
+				alternate_steps = previous_steps
+				var previous_sequence := sequence
+				sequence = alternate_sequence
+				alternate_sequence = previous_sequence
+				index = twin
+				step = steps[index]
 		# El boton que pide el siguiente golpe elige tambien su umbral de espera.
 		var waited := step.wait_threshold > 0.0 and chain_wait_before_step >= step.wait_threshold
 		# Al entrar en una rama se conservan ambas colas alineadas. Cambiar de boton
 		# despues de una espera sigue en esa rama, sin volver a la cadena principal.
 		if not alternate_steps.is_empty() and waited and not step.wait_steps.is_empty():
-			alternate_steps = alternate_steps[index].wait_steps
+			var twin_step := _same_press_index(steps, alternate_steps, index)
+			if twin_step >= 0:
+				alternate_steps = alternate_steps[twin_step].wait_steps
+			else:
+				alternate_steps = []
 		# Ramificar es LOCAL al paso que acaba de salir: por espera + boton Y (`wait_y_steps`),
 		# por espera (`wait_steps`) o por boton Y sin espera (`y_steps`).
 		var entered_wait_branch := false
@@ -418,6 +427,24 @@ func _has_next_sequence_step(steps: Array[AttackStep], index: int, with_meter: b
 ## antes de decidir. El runner vive en process pero `Hitbox.area_entered` llega en physics: sin este
 ## cierre, un contacto que cae exactamente en el ultimo frame del paso podia registrar despues de
 ## que el runner ya habia saltado al siguiente, haciendo intermitente 0 -> 1 -> 2.
+## Indice en `to` del paso que ocupa el mismo PRESS que `from[index]`. Un paso con `auto_advance` no
+## es un press propio: sale pegado al siguiente, que es el que cierra el press (y lleva la espera).
+## -1 = la otra cola no llega a ese press.
+func _same_press_index(from: Array[AttackStep], to: Array[AttackStep], index: int) -> int:
+	var press := -1
+	for i: int in mini(index + 1, from.size()):
+		if not from[i].auto_advance:
+			press += 1
+	if press < 0:
+		return -1
+	var seen := -1
+	for i: int in to.size():
+		if not to[i].auto_advance:
+			seen += 1
+			if seen == press:
+				return i
+	return -1
+
 func _wait_sequence_step(duration: float, routine_id: int, advance_on_hit: bool) -> void:
 	var until := World.now_for(_attacker) + maxf(0.0, duration)
 	while World.now_for(_attacker) < until:

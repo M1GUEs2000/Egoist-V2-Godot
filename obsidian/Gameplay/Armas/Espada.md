@@ -54,7 +54,10 @@ Estado actual: **E2, pendiente de probar jugando**. Las cuatro cadenas viven en
 **X/Y comparten el avance:** cada tap elige el perfil de ese boton en la posicion actual,
 sin reiniciar la cadena. `X X Y` ejecuta el tercer golpe de Y; `Y Y espera X` entra al
 primer golpe de la rama de espera de X. Dentro de una rama tambien se puede cambiar:
-`Y Y espera X Y` termina con el segundo golpe de la rama de Y. No hay golpes automaticos.
+`Y Y espera X Y` termina con el segundo golpe de la rama de Y. Los unicos golpes automaticos son
+los **dobles cortes** de X terrestre (ver abajo): dos pasos con un solo press (`auto_advance`). Por
+eso X e Y se alinean **por press**, no por indice de paso (`AttackSequenceRunner._same_press_index`):
+`X X X Y` saca el cuarto golpe de Y y `Y Y Y X` la estocada final de X. *(2026-11-11)*
 
 "Espera" = dejar pasar `wait_threshold` (X: 0.20 s; Y: 0.13 s, segun el boton que pide entrar en la rama) despues de terminar el golpe, dentro de
 `chain_window` (0.35 s). Cada golpe sostiene al Player 0.3 s. F1 muestra las plantillas
@@ -67,10 +70,27 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 
 **Aviso de espera:** cada entrada efectiva en una rama, incluida la segunda espera aerea, dispara el mismo estallido del checkpoint (`VfxSweetSpotActivate`) a 1 m sobre los pies del Player: blanco para X y rojo para Y. Lo decide el boton que abre esa rama, tambien al mezclar X/Y. No aparece por solo dejar pasar tiempo ni en los golpes siguientes sin otra espera. Escena, offset, escala, brillo y colores en `SwordTuning.wait_branch_vfx_*`.
 
-**Cortes:** antes de la primera espera alternan izquierda arriba -> derecha abajo y derecha
-arriba -> izquierda abajo, empezando por izquierda. La rama tras el segundo golpe usa verticales. La segunda espera aerea y la espera tras el tercer golpe terrestre rematan con un horizontal de izquierda a derecha. No usan cartas rectas ni circulares. Cada boton mantiene su dano, velocidad,
-color y perfil de remate. Las ramas X terrestres terminan subiendo (push 35 grados, v15). Las ramas aereas terminan bajando
+**Cortes aereos:** antes de la primera espera alternan izquierda arriba -> derecha abajo y derecha
+arriba -> izquierda abajo, empezando por izquierda. La rama tras el segundo golpe usa verticales. La
+segunda espera remata con un horizontal de izquierda a derecha. No usan cartas rectas ni circulares.
+Cada boton mantiene su dano, velocidad, color y perfil de remate. Las ramas aereas terminan bajando
 con push -90 grados, v15 y un rebote, con una o dos esperas.
+
+**X terrestre, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). "Doble corte" = un press, dos
+golpes seguidos (el primero con `auto_advance`), cada uno con su ventana de dano:
+
+| Combo | Golpes |
+|---|---|
+| X X X X | diagonal abajo -> arriba der -> izq · horizontal izq -> der · **doble corte**: diagonal abajo -> arriba der -> izq + diagonal arriba -> abajo der -> izq · **estocada** que empuja al enemigo hacia adelante (push 0 grados, v15) |
+| X X espera X X | los dos primeros iguales · **estocada** que empuja al enemigo 4 m con un Mover (`enemy_travel` FORWARD, 4 m, v20) · **doble corte** con Mover del Player para alcanzarlo (FORWARD hasta 5 m, v25, frena al conectar): diagonal arriba -> abajo izq -> der + **slam** vertical arriba -> abajo (0.7 s en el piso) |
+| X X X espera X | los tres primeros iguales (la espera se mide tras el doble corte) · **doble corte** con Mover del Player (FORWARD hasta 3 m, v25, frena al conectar): diagonal arriba -> abajo der -> izq + vertical abajo -> arriba que empuja en diagonal hacia arriba (push 45 grados, v15) |
+
+- Las estocadas de X usan el clip `Sword_Dash` y la carta recta (`vfx_slash_recto` en `slash`,
+  `cut = "tabla"`, offset (0, 1, -1.8)).
+- Las diagonales abajo -> arriba y el vertical abajo -> arriba del final usan los clips de siempre
+  (`Regular_A/B/C`, `Sword_Launcher`): la carta sale orientada por `cut`, pero la hoja la dibuja esa
+  animacion, que no barre en esa direccion. Pendiente de clips propios.
+- Como en Y, el Mover de la estocada de la rama necesita quebrar la poise del enemigo.
 
 **Y terrestre, golpe por golpe** (pedido de Tutupa, *2026-11-11, E2*). Las ramas son las mismas que
 las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
@@ -87,7 +107,8 @@ las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
 - El Mover de la primera estocada necesita que el golpe quiebre la poise del enemigo
   (`can_accept_vertical_control`); si aguanta, no lo mueve.
 - Los clips de los golpes no cambiaron (solo los cortes): el arco de la hoja lo sigue dibujando la
-  animacion de siempre. `test_sword_combo_routes` ya no le exige a Y terrestre el patron de diagonales.
+  animacion de siempre. `test_sword_combo_routes` ya no le exige a X ni a Y terrestres el patron de
+  diagonales: solo cortes validos y la misma estructura por press.
 
 **Avance aereo:** los dos primeros golpes y el primer vertical de la rama avanzan hacia
 el objetivo; el remate conserva su propio push. El enemigo retrocede el 80% del avance,
@@ -95,7 +116,7 @@ sin sumarle el knockback del stun (ver [[Combate]]).
 
 **Slam** (`AttackStep.slam`): si el golpe stunea, el enemigo queda acostado y se levanta.
 En piso se acuesta en el lugar; en aire baja a `slam_down_speed` (30 m/s) y aterriza acostado.
-Lo usa el remate de `Y Y Y espera Y`. Ver [[Stun]].
+Lo usan el remate de `Y Y Y espera Y` y el de `X X espera X X`. Ver [[Stun]].
 
 El push de Y congela el doble de hitstop que el de X (`heavy_push_hitstop_scale`) y el push repetido no
 pierde fuerza (`PushSettings.repeat_push_decay_percent` = 0). Ver [[Combate]].
