@@ -11,8 +11,12 @@ func test_templates_match_the_simplified_combos() -> void:
 	for button: String in ["X", "Y"]:
 		var ground := tuning.ground_combo if button == "X" else tuning.heavy_ground_combo
 		var air := tuning.air_combo if button == "X" else tuning.heavy_air_combo
-		var ground_expected: Array[String] = ["B B B B", "B B espera B B", "B B B espera B"]
-		var air_expected: Array[String] = ["B B B", "B B espera B B", "B B espera B espera B"]
+		# X alarga sus ramas con un press mas (2026-11-12); Y las conserva. Una Y en la rama de X
+		# que ya no tiene par en Y saca el ultimo golpe de la rama de Y (runner).
+		var ground_expected: Array[String] = ["B B B B", "B B espera B B",
+				"B B B espera B B" if button == "X" else "B B B espera B"]
+		var air_expected: Array[String] = ["B B B", "B B espera B B",
+				"B B espera B espera B B" if button == "X" else "B B espera B espera B"]
 		_check_templates(overlay._combos_of(ground, button), ground_expected, button)
 		_check_templates(overlay._combos_of(air, button), air_expected, button)
 	overlay.free()
@@ -43,15 +47,19 @@ func _presses(steps: Array[AttackStep]) -> Array[AttackStep]:
 	return presses
 
 func _check_pair(x_all: Array[AttackStep], y_all: Array[AttackStep], vertical: bool,
-		free_ground_cuts := false) -> void:
+		free_ground_cuts := false, in_branch := false) -> void:
 	# Con cortes libres (los eligio Tutupa golpe por golpe, con dobles cortes de un press) X/Y se
 	# alinean por press; sin ellos, paso a paso. Hoy tierra y aire van libres.
 	var x_steps := _presses(x_all) if free_ground_cuts else x_all
 	var y_steps := _presses(y_all) if free_ground_cuts else y_all
-	assert_true(x_steps.size() == y_steps.size(), "X/Y conservan el mismo numero de presses")
-	if x_steps.size() != y_steps.size():
+	# En una rama X puede tener mas presses que Y: los que sobran caen en el finisher de Y.
+	if in_branch:
+		assert_true(x_steps.size() >= y_steps.size(), "la rama de X no es mas corta que la de Y")
+	else:
+		assert_true(x_steps.size() == y_steps.size(), "X/Y conservan el mismo numero de presses")
+	if x_steps.size() < y_steps.size() or (not in_branch and x_steps.size() != y_steps.size()):
 		return
-	for index: int in x_steps.size():
+	for index: int in y_steps.size():
 		var x := x_steps[index]
 		var y := y_steps[index]
 		assert_true(x.button == "X" and y.button == "Y", "cada perfil conserva su boton")
@@ -78,4 +86,4 @@ func _check_pair(x_all: Array[AttackStep], y_all: Array[AttackStep], vertical: b
 				var expected := "diagonal_izquierda_arriba_a_derecha_abajo" if index % 2 == 0 \
 						else "diagonal_derecha_arriba_a_izquierda_abajo"
 				assert_true(step.cut == expected, "diagonales descendentes alternadas desde izquierda")
-		_check_pair(x.wait_steps, y.wait_steps, true, free_ground_cuts)
+		_check_pair(x.wait_steps, y.wait_steps, true, free_ground_cuts, true)

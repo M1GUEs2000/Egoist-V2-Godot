@@ -259,6 +259,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 	# lo que decide las ramas — esas cuelgan del paso.
 	var chain_step := 1
 	var from_auto_advance := false
+	var in_wait_branch := false
 
 	while index < steps.size():
 		var step := steps[index]
@@ -347,6 +348,18 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 		# pasos de un solo press, y uno de los botones puede tenerlo donde el otro no.
 		if not alternate_steps.is_empty() and tapped != "" and tapped != step.button:
 			var twin := _same_press_index(steps, alternate_steps, index)
+			# Rama extendida de X + Y: si la rama de Y no tiene un press siguiente (X X X espera X Y
+			# contra Y Y Y espera Y), sale el ultimo golpe de esa rama de Y y el combo termina ahi.
+			# Solo X -> Y; X en la rama de Y sigue alineando por press (Tutupa, 2026-11-12).
+			if in_wait_branch and tapped == "Y" \
+					and (twin < 0 or not _has_next_sequence_step(alternate_steps, twin, with_meter)):
+				steps = alternate_steps
+				sequence = alternate_sequence
+				alternate_steps = []
+				alternate_sequence = null
+				index = _last_press_start(steps)
+				chain_step += 1
+				continue
 			if twin >= 0:
 				var previous_steps := steps
 				steps = alternate_steps
@@ -391,6 +404,7 @@ func run_attack_sequence(kind: StringName, sequence: AttackSequence,
 					+ _tempo(sequence.recovery_seconds(_weapon.combo_recovery()))
 			break
 		if entered_wait_branch:
+			in_wait_branch = true
 			_weapon.on_combo_wait_branch_started(tapped_slot)
 		index += 1
 		chain_step += 1
@@ -444,6 +458,14 @@ func _same_press_index(from: Array[AttackStep], to: Array[AttackStep], index: in
 			if seen == press:
 				return i
 	return -1
+
+## Primer paso del ULTIMO press de la cola: con un doble corte (`auto_advance`) arranca en su primer
+## tramo, para que salga entero.
+func _last_press_start(steps: Array[AttackStep]) -> int:
+	var start := steps.size() - 1
+	while start > 0 and steps[start - 1].auto_advance:
+		start -= 1
+	return maxi(start, 0)
 
 func _wait_sequence_step(duration: float, routine_id: int, advance_on_hit: bool) -> void:
 	var until := World.now_for(_attacker) + maxf(0.0, duration)
