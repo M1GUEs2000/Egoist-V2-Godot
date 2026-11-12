@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PushSettings" format=3]
+[gd_resource type="Resource" script_class="PushSettings" format=3 uid="uid://pswtpeyypo1b"]
 
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="1_mover"]
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="2_push"]
@@ -14,10 +14,11 @@ float_duration = 0.2
 [resource]
 script = ExtResource("2_push")
 angle_degrees = 0.0
-initial_speed = 20.0
+initial_speed = 17.0
 acceleration = -25.0
-apex_slowmo_seconds = 1.0
-apex_fall_forward_percent = 35.0
+apex_slowmo_seconds = 0.65
+apex_slowmo_time_scale = 0.35
+apex_fall_forward_percent = 75.0
 apex_vfx_scene = ExtResource("3_apex_star")
 apex_vfx_target_scale_multiplier = 2.0
 apex_vfx_duration = 1.0

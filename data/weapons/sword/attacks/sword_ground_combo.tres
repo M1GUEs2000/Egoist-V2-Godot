@@ -9,8 +9,9 @@
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="5_push"]
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="7_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_slash_recto.tscn" id="8_recto"]
-[ext_resource type="Resource" path="res://data/weapons/sword/push_especial.tres" id="9_especial"]
-[ext_resource type="Resource" path="res://data/weapons/sword/push_especial_recto.tres" id="10_especial_recto"]
+[ext_resource type="Resource" uid="uid://xug6ulug370e" path="res://data/weapons/sword/push_especial.tres" id="9_especial"]
+[ext_resource type="Resource" uid="uid://pswtpeyypo1b" path="res://data/weapons/sword/push_especial_recto.tres" id="10_especial_recto"]
+[ext_resource type="Resource" path="res://data/weapons/sword/push_especial_abajo_40.tres" id="11_especial_abajo_40"]
 
 [sub_resource type="Resource" id="Resource_clip_a"]
 script = ExtResource("1_clip")
@@ -94,9 +95,8 @@ slash = SubResource("Resource_slash_thrust")
 
 [sub_resource type="Resource" id="Resource_reach_player"]
 script = ExtResource("4_rj16u")
-tracking = true
-tracking_stop_distance = 1.5
 direction = 2
+tracking = true
 distance = 5.0
 speed = 25.0
 acceleration = 20.0
@@ -129,14 +129,6 @@ advances = false
 choreography = &"ground_swing_l"
 cut = "diagonal_izquierda_arriba_a_derecha_abajo"
 
-[sub_resource type="Resource" id="Resource_stun_finish"]
-script = ExtResource("4_whdhe")
-poise_damage = 5.0
-grounded = 0.7
-airborne = 0.5
-meter_gain_on_hit = 0.07
-damage = 5.0
-
 [sub_resource type="Resource" id="Resource_push_forward"]
 script = ExtResource("5_push")
 initial_speed = 15.0
@@ -147,12 +139,26 @@ player_travel = SubResource("Resource_float_player")
 enemy_push = SubResource("Resource_push_forward")
 enemy_push_at = 0.65
 
+[sub_resource type="Resource" id="Resource_stun_finish"]
+script = ExtResource("4_whdhe")
+poise_damage = 5.0
+grounded = 0.7
+airborne = 0.5
+meter_gain_on_hit = 0.07
+damage = 5.0
+
+[sub_resource type="Resource" id="Resource_mov_final_especial"]
+script = ExtResource("4_movement")
+player_travel = SubResource("Resource_float_player")
+enemy_push = ExtResource("10_especial_recto")
+enemy_push_at = 0.65
+
 [sub_resource type="Resource" id="Resource_wait_final"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_clip_thrust")
 button = "X"
 stun = SubResource("Resource_stun_finish")
-movement = SubResource("Resource_mov_thrust_push")
+movement = SubResource("Resource_mov_final_especial")
 advances = false
 choreography = &"ground_thrust"
 slash = SubResource("Resource_slash_thrust")
@@ -217,17 +223,11 @@ speed_bonus = 30.0
 hitbox_open = 0.2
 hitbox_close = 0.8
 
-[sub_resource type="Resource" id="Resource_push_down_40"]
-script = ExtResource("5_push")
-angle_degrees = -40.0
-initial_speed = 15.0
-
 [sub_resource type="Resource" id="Resource_reach_player_up"]
 script = ExtResource("4_rj16u")
-tracking = true
-tracking_stop_distance = 1.5
 direction = 2
 pitch_degrees = 45.0
+tracking = true
 distance = 5.0
 speed = 25.0
 acceleration = 20.0
@@ -237,7 +237,7 @@ animation_timing = 2
 [sub_resource type="Resource" id="Resource_mov_reach_down"]
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_reach_player_up")
-enemy_push = SubResource("Resource_push_down_40")
+enemy_push = ExtResource("11_especial_abajo_40")
 enemy_push_at = 0.65
 
 [sub_resource type="Resource" id="Resource_late_launch"]
@@ -273,5 +273,5 @@ slash = SubResource("Resource_slash_thrust")
 [resource]
 script = ExtResource("3_sequence")
 steps = Array[ExtResource("2_step")]([SubResource("Resource_step_1"), SubResource("Resource_step_2"), SubResource("Resource_step_3a"), SubResource("Resource_step_3b"), SubResource("Resource_step_4")])
-step_time = 0.25
-chain_window = 0.35
+step_time = 0.2
+chain_window = 0.5
