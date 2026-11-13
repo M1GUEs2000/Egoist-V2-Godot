@@ -90,6 +90,7 @@ var _hurtbox: Hurtbox
 ## hurtbox), nunca la hurtbox: un mismo enemigo entra por las dos puertas —`body_entered` por su
 ## CharacterBody y `area_entered` por su Hurtbox— y sin esto cobraria dos veces por atravesarlo una.
 var _pierced: Array[int] = []
+var _consumed := false
 
 func _ready() -> void:
 	add_to_group("projectile")
@@ -200,9 +201,12 @@ func _claim_hit(target: Node) -> bool:
 ## Cierra el impacto. El que atraviesa sigue viaje; el normal muere donde pego, como siempre.
 func _consume_on_hit() -> void:
 	if not pierce:
+		_consumed = true
 		queue_free()
 
 func _on_body_entered(body: Node3D) -> void:
+	if _consumed:
+		return
 	# El tirador puede haber muerto (o sido liberado) con el proyectil en vuelo: castear o pasar
 	# una referencia liberada frena el juego. Sin tirador, el golpe sigue siendo de nadie.
 	if not is_instance_valid(_shooter):
@@ -210,6 +214,10 @@ func _on_body_entered(body: Node3D) -> void:
 	if _is_shooter(body):
 		return
 	if not _claim_hit(body):
+		return
+	if body.has_method("try_defensive_parry") \
+			and body.call("try_defensive_parry", _shooter, _velocity.normalized()):
+		_consume_on_hit()
 		return
 	if body.has_method("take_damage"):
 		_declare_hit_direction(body)
@@ -257,6 +265,8 @@ func _enemy_damage() -> float:
 	return _damage if _shooter is EnemyBase else _enemy_hits
 
 func _on_area_entered(area: Area3D) -> void:
+	if _consumed:
+		return
 	# El tirador puede haber muerto (o sido liberado) con el proyectil en vuelo: castear o pasar
 	# una referencia liberada frena el juego. Sin tirador, el golpe sigue siendo de nadie.
 	if not is_instance_valid(_shooter):
@@ -269,6 +279,10 @@ func _on_area_entered(area: Area3D) -> void:
 	if hurtbox.owner_node == self:
 		return  # mi propia superficie parryable: el proyectil no se dispara a si mismo
 	if not _claim_hit(hurtbox.owner_node):
+		return
+	if hurtbox.owner_node != null and hurtbox.owner_node.has_method("try_defensive_parry") \
+			and hurtbox.owner_node.call("try_defensive_parry", _shooter, _velocity.normalized()):
+		_consume_on_hit()
 		return
 	var enemy_shooter := _shooter as EnemyBase
 	var enemy_target := hurtbox.owner_node as EnemyBase

@@ -40,8 +40,9 @@ meter mas lento. Si tienen que empatar, se sube el hit del Mazo.
 | Gasto | Knob | Monto |
 |---|---|---|
 | Dash / dodge | `meter_dash_cost` | fraccion de barra |
+| Ventana de parry defensivo (RT) | `meter_parry_cost` / `meter_parry_gain` | cuesta `0.3` barras al abrir (`0.2 s`); si parrea un golpe enemigo se reembolsa el `0.3` y suma `+0.1` barras |
 | Ataque cargado | `meter_charged_cost` | 1 barra (× nivel en el Mazo, × descuento del sweet spot) |
-| Sprint activo | `sprint_meter_drain_per_second` | fraccion del meter COMPLETO por segundo (ver [[Sprint]]) |
+| Sprint activo | `sprint_meter_drain_per_second` | fraccion del meter COMPLETO por segundo (input manual apagado con `sprint_input_enabled = false`, ver [[Sprint]]) |
 | Variante RT de un tap direccional | `SwordTuning.tap_x_meter_cost` | media barra, por arma (ver [[Taps Direccionales]]) |
 
 Un stun nuevo da `0` por defecto. RT, cargados y sweet spots tampoco acreditan meter aunque su

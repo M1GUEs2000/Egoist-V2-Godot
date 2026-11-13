@@ -1205,6 +1205,11 @@ func _arm_push_floor_slide() -> void:
 func try_parry(_player: Player, _hit_direction: Vector3 = Vector3.ZERO) -> bool:
 	return false
 
+## El jugador parrio defensivamente un ataque de este enemigo durante su ventana RT: aplica la
+## misma perdida de poise y estado vulnerable que un parry ofensivo.
+func on_defensive_parried(player_ref: Node, hit_direction := Vector3.ZERO) -> void:
+	resolve_parry(player_ref, hit_direction)
+
 ## Resultado de un parry en ventana (lo llama GroundedEnemy tras confirmar la ventana). El golpe del
 ## player NO hace HP: mete SOLO poise, cuyo monto sale del arma+ataque del player (current_parry_poise).
 ## - Si ese poise quiebra la reserva (o ya estaba stuneado) → estado VULNERABLE cian + stun 1.5s.

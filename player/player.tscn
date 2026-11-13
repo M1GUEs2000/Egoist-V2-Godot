@@ -37,6 +37,7 @@
 [ext_resource type="Resource" path="res://data/mesh_afterimages_double_jump_tuning.tres" id="34_afterimages_djump"]
 [ext_resource type="Resource" uid="uid://dnxkup2na5obs" path="res://data/mesh_afterimages_sprint_tuning.tres" id="35_afterimages_sprint"]
 [ext_resource type="Resource" uid="uid://c8gig1sgt3mvp" path="res://data/mesh_afterimages_wall_slide_tuning.tres" id="36_afterimages_wall"]
+[ext_resource type="Resource" path="res://data/mesh_afterimages_parry_tuning.tres" id="37_afterimages_parry"]
 [ext_resource type="Material" path="res://visual/smoke_dither_character_material.tres" id="44_dither_mat"]
 [ext_resource type="Script" uid="uid://bs84hdjh8mjrl" path="res://player/player_arm_forearm.gd" id="44_forearmscript"]
 [ext_resource type="QuadMesh" path="res://visual/smoke_dither_card.tres" id="45_dither_card"]
@@ -18097,6 +18098,7 @@ dash_tuning = ExtResource("33_afterimages_dash")
 double_jump_tuning = ExtResource("34_afterimages_djump")
 sprint_tuning = ExtResource("35_afterimages_sprint")
 wall_slide_tuning = ExtResource("36_afterimages_wall")
+parry_tuning = ExtResource("37_afterimages_parry")
 
 [node name="DashSmoke" parent="." unique_id=4647449 instance=ExtResource("56_dash_smoke")]
 

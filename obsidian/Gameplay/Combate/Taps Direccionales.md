@@ -17,8 +17,8 @@ Los taps direccionales son gestos de combate relativos al objetivo de lock-on. U
 
 ## Contrato de input
 
-- Requieren lock-on activo. Sin objetivo bloqueado, X e Y siguen su ruta normal.
-- La direccion se mide en el plano horizontal contra el vector Player -> objetivo: adelante se acerca al objetivo y atras se aleja.
+- Requieren lock-on activo (`is_locked`), ya sea sobre un enemigo o manteniendo R1 en estado `locked-on-targetless` (ver [[Lock On]]). Sin lock-on, X e Y siguen su ruta normal.
+- La direccion se mide en el plano horizontal contra el vector Player -> objetivo (o contra `locked_direction` en `locked-on-targetless`): adelante se acerca a esa direccion y atras se aleja.
 - El gesto debe empezar desde input de movimiento neutral. Solo se registra la primera direccion al salir de neutral; mantener o girar el stick no abre otra ventana.
 - La ventana se mantiene por slot y direccion: adelante/atras para X y adelante/atras para Y son independientes.
 - Pulsar X o Y dentro de la ventana la consume una vez. El especial entra como ataque normal y no espera el release. Por defecto no gasta meter; cada arma puede documentar una variante opcional de ese gesto que cobre meter, como la Espada con `meter_button` (RT) + X. Ese boton es el mismo que carga el sprint: significa "gasto meter", no "corro" (ver [[Meter]] > El meter button).

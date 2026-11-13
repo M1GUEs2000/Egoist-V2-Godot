@@ -14,10 +14,10 @@ hito: H1
 
 Modulo componible `PlayerSprint` (nodo hijo `Sprint` del player). Tuning en `PlayerTuning` grupo `Sprint`.
 
-> [!warning] Input manual desactivado temporalmente
-> `PlayerTuning.sprint_input_enabled = false` desvincula el sprint de `meter_button` sin borrar el
-> modulo, sus canales ni sus `.tres`. El boton conserva sus funciones de combate. Para devolver el
-> sprint manual basta prender ese knob.
+> [!warning] Input manual desactivado (`sprint_input_enabled = false`) — RT pasa a ventana de parry defensivo
+> `PlayerTuning.sprint_input_enabled = false` desvincula el sprint manual de `meter_button` (RT / R2) sin borrar el
+> modulo, sus canales ni el boost de los bloques `sprint_boost`. Ahora presionar RT activa la **ventana de parry defensivo** (`0.2 s`, ver [[Stun]] > Parry) además de reforzar los taps direccionales. Para devolver el
+> sprint manual basta prender `sprint_input_enabled`. *(2026-11-13)*
 >
 > Cuando vuelva, sigue siendo una funcion del meter button, no un boton propio: se activa con
 > `meter_button` (RT), el mismo boton que refuerza los taps direccionales de arma.

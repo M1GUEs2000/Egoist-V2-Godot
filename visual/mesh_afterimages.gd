@@ -31,6 +31,7 @@ enum Source {
 	DOUBLE_JUMP, ## El impulso del doble salto (Player._burst_double_jump).
 	SPRINT,      ## Mientras la carrera pasa el umbral de la cinta.
 	WALL_SLIDE,  ## Mientras se desliza por una pared.
+	PARRY,       ## Ventana de parry defensivo (RT): rojo y celeste con offset lateral a los lados.
 }
 
 @export_group("Perfiles por fuente")
@@ -46,6 +47,8 @@ enum Source {
 ## Wall slide. Continuo igual que el sprint, y todavia mas espaciado: el cuerpo casi no cambia de
 ## pose contra la pared, asi que siluetas muy juntas se apilan encima de si mismas.
 @export var wall_slide_tuning: MeshAfterimagesTuning
+## Parry defensivo (RT): siluetas corridas a los costados con el gradiente rojo y celeste de los cargados.
+@export var parry_tuning: MeshAfterimagesTuning
 
 var _player: Node3D
 ## Meshes que se pueden hornear: los que tienen skin Y esqueleto. Se resuelven una vez en setup().
@@ -138,27 +141,52 @@ func _process(_delta: float) -> void:
 # ---- Snapshot ----
 
 func _snapshot() -> void:
-	var tint := _ghost_tint()
+	var lateral := _lateral_axis() if _profile.lateral_offset > 0.0 else Vector3.ZERO
+	var both_sides := _profile.lateral_offset > 0.0 and _profile.lateral_both_sides
+	var tint_primary := _ghost_tint_at(_snapshot_index)
+	var tint_secondary := _ghost_tint_at(_snapshot_index + maxi(1, _profile.gradient_span))
+	var side_sign := -1.0 if (_snapshot_index % 2 == 0) else 1.0
 	for source in _skinned:
 		if not is_instance_valid(source) or not source.is_visible_in_tree():
 			continue
 		var baked := source.bake_mesh_from_current_skeleton_pose()
 		if baked == null:
 			continue
-		_spawn_ghost(baked, source.global_transform, tint)
+		if both_sides:
+			var left_xform := source.global_transform
+			left_xform.origin -= lateral * _profile.lateral_offset
+			_spawn_ghost(baked, left_xform, tint_primary, -lateral)
+			var right_xform := source.global_transform
+			right_xform.origin += lateral * _profile.lateral_offset
+			_spawn_ghost(baked, right_xform, tint_secondary, lateral)
+		elif _profile.lateral_offset > 0.0:
+			var shifted_xform := source.global_transform
+			shifted_xform.origin += lateral * (_profile.lateral_offset * side_sign)
+			_spawn_ghost(baked, shifted_xform, tint_primary, lateral * side_sign)
+		else:
+			_spawn_ghost(baked, source.global_transform, tint_primary)
 	# Una pose = un paso del gradiente, aunque el personaje llegue partido en varios meshes: los
 	# pedazos de la misma silueta tienen que salir del mismo color.
 	_snapshot_index += 1
 
+func _lateral_axis() -> Vector3:
+	var basis_x := _player.global_transform.basis.x if _player != null else global_transform.basis.x
+	basis_x.y = 0.0
+	return basis_x.normalized() if basis_x.length_squared() > 0.0001 else Vector3.RIGHT
+
 ## El color de esta silueta segun su lugar en la tanda. `pingpong` da la ida Y la vuelta: con
 ## `gradient_span` 3 son tres siluetas hasta `gradient_tint` y otras tres de regreso a `tint`.
 func _ghost_tint() -> Color:
+	return _ghost_tint_at(_snapshot_index)
+
+func _ghost_tint_at(index: int) -> Color:
 	if not _profile.gradient_enabled:
 		return _profile.tint
 	var span := float(maxi(1, _profile.gradient_span))
-	return _profile.tint.lerp(_profile.gradient_tint, pingpong(float(_snapshot_index) / span, 1.0))
+	return _profile.tint.lerp(_profile.gradient_tint, pingpong(float(index) / span, 1.0))
 
-func _spawn_ghost(baked: ArrayMesh, source_transform: Transform3D, tint: Color) -> void:
+func _spawn_ghost(baked: ArrayMesh, source_transform: Transform3D, tint: Color,
+		lateral_dir := Vector3.ZERO) -> void:
 	var ghost := MeshInstance3D.new()
 	ghost.name = "Afterimage"
 	ghost.mesh = baked
@@ -173,7 +201,7 @@ func _spawn_ghost(baked: ArrayMesh, source_transform: Transform3D, tint: Color) 
 	# y escala (el UAL mira +Z y va con 180 en Y), y copiar solo la posicion perderia todo eso.
 	ghost.global_transform = source_transform
 	_register_ghost(ghost)
-	_fade_out(ghost)
+	_fade_out(ghost, lateral_dir)
 
 func _make_material(tint: Color) -> ShaderMaterial:
 	# Uno por ghost: comparten shader pero no `alpha` ni `tint`, porque cada silueta arranca su fade
@@ -195,13 +223,18 @@ func _make_material(tint: Color) -> ShaderMaterial:
 ## El color queda fijado al nacer para conservar las bandas del recorrido. El alpha siempre cae;
 ## los perfiles de traversal además pueden drenar brightness para nacer con bloom y perder energía
 ## sin cambiar de tono.
-func _fade_out(ghost: MeshInstance3D) -> void:
+func _fade_out(ghost: MeshInstance3D, lateral_dir := Vector3.ZERO) -> void:
 	var material := ghost.material_override as ShaderMaterial
 	var start_brightness := float(material.get_shader_parameter(&"brightness"))
 	var fade_brightness := _profile.brightness_fade_enabled
 	var end_brightness := start_brightness * _profile.brightness_end_scale
 	var fade_time := maxf(0.01, _profile.fade_time)
+	var drift_speed := _profile.lateral_drift_speed
 	var tween := ghost.create_tween()
+	if drift_speed > 0.0 and lateral_dir != Vector3.ZERO:
+		tween.set_parallel(true)
+		tween.tween_property(ghost, "global_position",
+				ghost.global_position + lateral_dir * (drift_speed * fade_time), fade_time)
 	tween.tween_method(func(value: float) -> void:
 		material.set_shader_parameter(&"alpha", value)
 		if fade_brightness:
@@ -239,12 +272,15 @@ func _tuning_for(source: Source) -> MeshAfterimagesTuning:
 			return sprint_tuning
 		Source.WALL_SLIDE:
 			return wall_slide_tuning
+		Source.PARRY:
+			return parry_tuning if parry_tuning != null else combat_tuning
 	return combat_tuning
 
-## El combate le gana a cualquier traversal. Todo lo demas empata, asi que entre fuentes de traversal
-## manda la ultima que pide — que es lo correcto: dashear a mitad de un sprint es un evento nuevo.
+## El combate y el parry defensivo le ganan a cualquier traversal. Todo lo demas empata, asi que
+## entre fuentes de traversal manda la ultima que pide — que es lo correcto: dashear a mitad de un
+## sprint es un evento nuevo.
 func _priority(source: Source) -> int:
-	return 1 if source == Source.COMBAT else 0
+	return 1 if (source == Source.COMBAT or source == Source.PARRY) else 0
 
 ## Escalas del sweet spot. Son multiplicadores y no un segundo juego de valores, asi que un retuneo
 ## del look base se arrastra solo al escalon en vez de desincronizarse.

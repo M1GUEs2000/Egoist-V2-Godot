@@ -1377,6 +1377,9 @@ func _begin_launcher() -> void:
 ## El launcher no hereda el facing del tap atras: con lock-on siempre barre hacia el objetivo.
 ## Se proyecta al suelo porque look_at no debe inclinar al Player aunque el enemigo este arriba.
 func _face_locked_target() -> void:
+	if _player.lock_on.is_targetless_locked:
+		_player.locomotion.set_facing(_player.lock_on.locked_direction)
+		return
 	if not _player.lock_on.has_visible_target():
 		return
 	var target := _player.lock_on.current_target

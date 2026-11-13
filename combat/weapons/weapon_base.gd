@@ -703,6 +703,9 @@ func _register_meter_boost(tier: PlayerMeterBoost.Action) -> void:
 ## Los dos llegan por la MISMA señal (`Hitbox.parried`) porque comparten el gancho `try_parry`, así
 ## que se separan por lo que hay del otro lado: un proyectil es un deflect, cualquier otra cosa es
 ## un enemigo al que se le contragolpeó en su ventana. Ver [[Stun]] > Parry en la bóveda.
+func on_defensive_parry(hurtbox: Hurtbox) -> void:
+	_on_parried(hurtbox)
+
 func _on_parried(hurtbox: Hurtbox) -> void:
 	var is_deflect := hurtbox != null and hurtbox.owner_node is Projectile
 	_register_meter_boost(PlayerMeterBoost.Action.DEFLECT if is_deflect \
@@ -737,6 +740,8 @@ func _spawn_parry_vfx(hurtbox: Hurtbox) -> void:
 ## MeleeAttack ANTES de resetear su mano). A diferencia de _hit_vfx_point -que clampea el efecto
 ## DENTRO del cuerpo golpeado- esto nace en el choque real, afuera del enemigo.
 func _parry_vfx_point(hurtbox: Hurtbox) -> Vector3:
+	if hurtbox == null:
+		return _player.global_position + Vector3.UP if _player != null else global_position
 	var enemy := hurtbox.owner_node
 	if enemy != null and enemy.has_method("parry_weapon_point"):
 		return (_blade_hitbox.global_position + (enemy.call("parry_weapon_point") as Vector3)) * 0.5

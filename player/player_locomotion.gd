@@ -45,26 +45,26 @@ func has_move_input(input: Vector2) -> bool:
 	var dz := _body.tuning.move_input_deadzone
 	return input.length_squared() >= dz * dz
 
-## Con lock-on, decide si el input apunta claramente al lado opuesto del objetivo. Usa el
-## plano horizontal para que el mismo gesto sea valido en suelo y aire.
+## Con lock-on, decide si el input apunta claramente al lado opuesto del objetivo (o de la
+## direccion fija en `locked-on-targetless`). Usa el plano horizontal para que el mismo gesto sea
+## valido en suelo y aire.
 func input_is_away_from_locked_target(input: Vector2) -> bool:
-	var target := _lock_target()
-	if target == null or not has_move_input(input):
+	var to_target := _lock_reference_direction()
+	if to_target == Vector3.ZERO or not has_move_input(input):
 		return false
 	var input_dir := camera_relative(input)
-	var to_target := _direction_to(target.global_position)
-	if input_dir.length_squared() < 0.0001 or to_target == Vector3.ZERO:
+	if input_dir.length_squared() < 0.0001:
 		return false
 	return input_dir.normalized().dot(to_target) <= -0.7
 
-## Equivalente hacia el objetivo: se usa para los gestos ofensivos relativos al lock-on.
+## Equivalente hacia el objetivo (o hacia la direccion fija en `locked-on-targetless`): se usa
+## para los gestos ofensivos relativos al lock-on.
 func input_is_toward_locked_target(input: Vector2) -> bool:
-	var target := _lock_target()
-	if target == null or not has_move_input(input):
+	var to_target := _lock_reference_direction()
+	if to_target == Vector3.ZERO or not has_move_input(input):
 		return false
 	var input_dir := camera_relative(input)
-	var to_target := _direction_to(target.global_position)
-	if input_dir.length_squared() < 0.0001 or to_target == Vector3.ZERO:
+	if input_dir.length_squared() < 0.0001:
 		return false
 	return input_dir.normalized().dot(to_target) >= 0.7
 
@@ -88,10 +88,7 @@ func camera_relative(input: Vector2) -> Vector3:
 func movement_direction(input: Vector2, camera_dir: Vector3) -> Vector3:
 	if not has_move_input(input):
 		return Vector3.ZERO
-	var target := _lock_target()
-	if target == null:
-		return camera_dir
-	var to_target := _direction_to(target.global_position)
+	var to_target := _lock_reference_direction()
 	if to_target == Vector3.ZERO:
 		return camera_dir
 	if rad_to_deg(camera_dir.angle_to(to_target)) <= _body.tuning.lock_move_snap_angle:
@@ -168,6 +165,8 @@ func attack_step(duration: float) -> void:
 ## Hard primero; sin hard, el soft usa el cono del stick de movimiento.
 ## Sin candidato conserva el frente actual y fija la direccion solo al iniciar el golpe.
 func _attack_direction() -> Vector3:
+	if _body.lock_on.is_targetless_locked:
+		return _body.lock_on.locked_direction
 	var target: Node3D = _body.lock_on.attack_target()
 	if target != null:
 		var to_target := _direction_to(_body.lock_on.aim_point(target))
@@ -213,6 +212,16 @@ func _lock_target() -> EnemyBase:
 	if not _body.lock_on.has_visible_target():
 		return null
 	return _body.lock_on.current_target
+
+## Eje de referencia del lock-on: hacia el enemigo marcado o, en `locked-on-targetless`, la
+## direccion horizontal fijada al mantener R1.
+func _lock_reference_direction() -> Vector3:
+	var target := _lock_target()
+	if target != null and is_instance_valid(target):
+		return _direction_to(target.global_position)
+	if _body != null and _body.lock_on != null and _body.lock_on.is_targetless_locked:
+		return _body.lock_on.locked_direction
+	return Vector3.ZERO
 
 func _direction_to(world_position: Vector3) -> Vector3:
 	var dir := world_position - _body.global_position

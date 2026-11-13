@@ -250,6 +250,18 @@ func try_parry() -> bool:
 	_reset_hand()
 	return true
 
+## Corta el golpe cuando el Player lo parrea defensivamente en su ventana RT (incluso si la ventana
+## ofensiva del swing ya habia cerrado al momento del contacto).
+func on_defensive_parried() -> bool:
+	if not is_attacking and not is_chain_playing() and not _blade_hitbox.monitoring:
+		return false
+	_parried_this_swing = true
+	_last_parry_point = _blade_hitbox.global_position
+	_set_parry_window_open(false)
+	end_damage_window()
+	_reset_hand()
+	return true
+
 ## La ventana de parry del swing en curso esta abierta y nadie la consumio todavia.
 func is_parry_window_open() -> bool:
 	return _parry_window_open and not _parried_this_swing

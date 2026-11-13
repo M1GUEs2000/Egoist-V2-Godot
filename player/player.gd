@@ -283,6 +283,11 @@ func on_hurtbox_hit(_from: Node, _damage: float, hit_direction: Vector3, stun_se
 func wins_parry_clash(attacker: Node) -> bool:
 	return combat != null and combat.wins_parry_clash(attacker)
 
+## Duck typing que consultan Hitbox, Hurtbox y Projectile: si la ventana de parry defensivo (RT)
+## esta abierta, anula el golpe enemigo, le aplica el poise de parry al atacante y reembolsa/gana meter.
+func try_defensive_parry(attacker: Node, hit_direction := Vector3.ZERO) -> bool:
+	return combat != null and combat.try_defensive_parry(attacker, hit_direction)
+
 func forward() -> Vector3:
 	return -global_basis.z
 
@@ -302,10 +307,12 @@ func aim_forward() -> Vector3:
 ## Hay un estado a cargo del encare y el stick no debe girarte. Lo consulta PlayerLocomotion para no
 ## pisar lo que el estado dicta; quien lo aplica es `_apply_state_facing`.
 func facing_is_locked() -> bool:
-	return wall_slide.controls_facing() or landing_roll.is_rolling
+	return wall_slide.controls_facing() or landing_roll.is_rolling \
+			or (lock_on != null and lock_on.is_targetless_locked)
 
 ## Encara hacia donde el estado activo dice que te dirigís. Hoy lo dictan el wall slide (el rumbo
-## real sobre la pared), el lock del rebote (hacia dónde saltaste) y el rol al aterrizar (su rumbo).
+## real sobre la pared), el lock del rebote (hacia dónde saltaste), el rol al aterrizar (su rumbo) y
+## el `locked-on-targetless` (la dirección en la que iniciaste el lock-on manteniendo R1).
 ##
 ## El encare sale HORIZONTAL aunque el rumbo venga inclinado: la cápsula de colisión y el Hurtbox
 ## cuelgan del cuerpo, así que un pitch acá los acostaría. Cuando el rumbo se va a plomo contra el
@@ -317,7 +324,13 @@ func facing_is_locked() -> bool:
 func _apply_state_facing() -> void:
 	if not facing_is_locked():
 		return
-	var aim := landing_roll.direction() if landing_roll.is_rolling else wall_slide.facing_direction()
+	var aim := Vector3.ZERO
+	if landing_roll.is_rolling:
+		aim = landing_roll.direction()
+	elif wall_slide.controls_facing():
+		aim = wall_slide.facing_direction()
+	elif lock_on != null and lock_on.is_targetless_locked:
+		aim = lock_on.locked_direction
 	if aim == Vector3.ZERO:
 		return  # el estado manda pero no tiene rumbo nuevo: se conserva el que ya tenías
 	locomotion.set_facing(aim)
@@ -366,6 +379,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			wall_slide.request_slide()
 	elif event.is_action_pressed("lock_on"):
 		lock_on.toggle_lock()
+	elif event.is_action_released("lock_on"):
+		lock_on.on_lock_released()
 	elif event.is_action_pressed("debug_spawn_floor"):
 		_debug_spawn_floor()
 	elif event.is_action_pressed("debug_spawn_block"):

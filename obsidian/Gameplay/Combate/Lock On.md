@@ -44,12 +44,23 @@ sin cambiar la camara y sin corregir la locomocion libre. El hard conserva su co
 - Camara, ciclado, adquisicion por boton, gestos adelante/atras y
   seleccion propia del Brazo conservan sus contratos.
 
-## Hard lock-on
+## Hard lock-on y `locked-on-targetless`
 
-Lock por boton dedicado tipo Dark Souls.
-`lock_on` (tecla `C`) ancla un target persistente que ya no se recalcula solo cada frame; se
-suelta con el mismo boton o si el target muere/sale de rango. Con lock activo, `camera_left`/
-`camera_right` (Q/E) dejan de rotar la camara libre y ciclan entre targets en rango en su lugar.
+Lock por boton dedicado (`lock_on`, R1 / RB / tecla `Q` / clic central).
+- **Con enemigo en cono de camara:** `toggle_lock()` ancla un target persistente que ya no se
+  recalcula solo cada frame; se suelta con el mismo boton o si el target muere/sale de rango. Con
+  lock activo, `camera_left`/`camera_right` dejan de rotar la camara libre y ciclan entre targets en
+  rango en su lugar.
+- **`locked-on-targetless` (mantener R1 sin enemigo):** si al presionar y **mantener aplastado R1**
+  (`lock_on`) no hay ningun enemigo valido en el cono de camara (o si el enemigo marcado muere
+  mientras seguis sosteniendo R1), el jugador entra en `is_targetless_locked = true` (`is_locked = true`)
+  y guarda en `locked_direction` la direccion horizontal exacta hacia la que estaba mirando al iniciar
+  el lock-on. Mientras mantengas R1 aplastado:
+  - El encare del jugador queda fijo en `locked_direction` (`Player.facing_is_locked()` /
+    `_apply_state_facing()`), por lo que podes desplazarte en cualquier direccion con el stick sin girar.
+  - Todos los [[Taps Direccionales]] (`adelante + X/Y`, `atras + X/Y`) quedan habilitados y miden
+    adelante/atras contra `locked_direction` (`PlayerLocomotion._lock_reference_direction()`).
+  - Al soltar R1 (`on_lock_released()`), el estado `locked-on-targetless` se suelta de inmediato. *(2026-11-13)*
 
 ## Godot
 

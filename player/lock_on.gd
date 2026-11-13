@@ -22,6 +22,10 @@ const SIGHT_TO_HEIGHT := 0.8
 
 var current_target: EnemyBase = null
 var is_locked := false
+## Estado `locked-on-targetless`: activo mientras se mantiene R1 (`lock_on`) sin enemigo marcado.
+## Fija el encare en `locked_direction` y habilita los inputs direccionales respecto a ese frente.
+var is_targetless_locked := false
+var locked_direction := Vector3.FORWARD
 ## Enemigo o bloque de traversal (ver SOFT_TARGET_GROUP).
 var soft_target: Node3D = null
 
@@ -183,8 +187,14 @@ func _process(delta: float) -> void:
 	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	if _body == null:
 		return
-	if is_locked and not _target_still_valid(current_target):
-		_release()
+	if is_targetless_locked:
+		if not Input.is_action_pressed("lock_on") or _body.is_stunned():
+			_release()
+	elif is_locked and not _target_still_valid(current_target):
+		if Input.is_action_pressed("lock_on") and not _body.is_stunned():
+			_enter_targetless_lock()
+		else:
+			_release()
 	elif is_locked:
 		# Perderlo de vista suelta el lock, con una gracia corta para que rozar una esquina no lo corte.
 		if can_see(current_target):
@@ -241,18 +251,35 @@ func _target_health_ratio(target: Node3D) -> float:
 func _is_weapons_out() -> bool:
 	return not _body.tuning.lock_require_weapons_out or _body.combat.weapons_out()
 
+## Suelta el estado `locked-on-targetless` al soltar el boton R1 (`lock_on`).
+func on_lock_released() -> void:
+	if is_targetless_locked:
+		_release()
+
 func _acquire() -> void:
 	var best := _best_camera_target()
 	if best == null:
+		if _body != null and Input.is_action_pressed("lock_on") and not _body.is_stunned():
+			_enter_targetless_lock()
 		return
 	current_target = best
 	is_locked = true
+	is_targetless_locked = false
 	_target_seen_at = World.real_now()
 	_cycle_input_armed = absf(Input.get_axis("camera_left", "camera_right")) \
 			<= _body.tuning.lock_cycle_release_threshold
 
+func _enter_targetless_lock() -> void:
+	current_target = null
+	is_locked = true
+	is_targetless_locked = true
+	var fwd := _body.forward()
+	fwd.y = 0.0
+	locked_direction = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+
 func _release() -> void:
 	is_locked = false
+	is_targetless_locked = false
 	current_target = null
 	_cycle_cooldown = 0.0
 

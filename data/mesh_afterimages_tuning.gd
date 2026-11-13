@@ -69,3 +69,14 @@ class_name MeshAfterimagesTuning extends Resource
 ## Achica el intervalo entre poses: siluetas mas juntas. OJO, es el multiplicador del COSTO — a 0.5
 ## se hornea el doble de veces.
 @export_range(0.25, 1.0, 0.05) var sweet_spot_interval_scale := 1.0
+
+@export_group("Offset lateral")
+## Desplazamiento lateral (en metros, sobre el eje X horizontal del Player) con el que nacen las
+## siluetas respecto a la malla original. 0 = nacen en el lugar del cuerpo; > 0 = salen corridas a
+## los costados (izquierda y derecha).
+@export_range(0.0, 3.0, 0.01, "suffix:m") var lateral_offset := 0.0
+## Si es true y `lateral_offset > 0`, cada snapshot genera el par a ambos lados (izquierda y derecha)
+## a la vez, con fases opuestas del gradiente para que se lean ambos colores desde el primer frame.
+@export var lateral_both_sides := true
+## Velocidad lateral (m/s) a la que las siluetas se abren hacia los costados mientras se apagan.
+@export_range(0.0, 10.0, 0.1, "suffix:m/s") var lateral_drift_speed := 0.0

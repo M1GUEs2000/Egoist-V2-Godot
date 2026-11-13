@@ -53,6 +53,14 @@ var _ignored_attack_x_press := false
 var _ignored_attack_y_press := false
 ## Ultimo press de X: abre la ventana del gesto X + Salto (el salto lo consulta en `try_x_jump`).
 var _last_x_press_at := -999.0
+## Fin de la ventana de parry defensivo abierta con RT (`meter_button`).
+var _defensive_parry_until := -999.0
+## Si la ventana de parry defensivo actual todavia no devolvio su costo (evita reembolsar dos veces
+## si dos ataques enemigos entran en los mismos 0.2 s).
+var _defensive_parry_refund_pending := false
+## Mientras se resuelve un parry defensivo, `current_parry_poise()` usa siempre el poise normal del
+## arma activa, igual que un parry ofensivo de ataque normal.
+var _resolving_defensive_parry := false
 
 @onready var buffer: InputBuffer = $InputBuffer
 
@@ -410,6 +418,8 @@ func current_parry_poise() -> float:
 	var weapon := _active_weapon
 	if weapon == null or weapon.tuning == null:
 		return 0.0
+	if _resolving_defensive_parry:
+		return weapon.tuning.parry_poise_normal
 	match _attack_kind:
 		AttackKind.CHARGED_X:
 			return weapon.tuning.parry_poise_charged_x
@@ -418,11 +428,54 @@ func current_parry_poise() -> float:
 		_:
 			return weapon.tuning.parry_poise_normal
 
+## La ventana de parry defensivo (RT) esta abierta.
+func is_defensive_parry_open() -> bool:
+	return World.real_now() < _defensive_parry_until
+
+## Abre la ventana de parry defensivo de `parry_window_duration` (0.2 s): gasta `meter_parry_cost`
+## (0.3) y prende los afterimages con offset lateral y colores de cargado.
+func try_start_defensive_parry() -> bool:
+	if _body == null or _body.is_stunned() or is_defensive_parry_open():
+		return false
+	if _body.meter == null or not _body.meter.spend_bars(_body.tuning.meter_parry_cost):
+		return false
+	_defensive_parry_until = World.real_now() + _body.tuning.parry_window_duration
+	_defensive_parry_refund_pending = true
+	if _body.afterimages != null:
+		_body.afterimages.activate(MeshAfterimages.Source.PARRY)
+	return true
+
+## Resuelve un golpe enemigo recibido durante la ventana de parry defensivo: el jugador no recibe
+## daño ni stun, el enemigo pierde el mismo poise que con un parry de ataque normal, y si la ventana
+## aun no habia devuelto su costo se reembolsa el 0.3 gastado y se suma 0.1 de meter.
+func try_defensive_parry(attacker: Node, hit_direction := Vector3.ZERO) -> bool:
+	if not is_defensive_parry_open():
+		return false
+	if _defensive_parry_refund_pending:
+		_defensive_parry_refund_pending = false
+		if _body != null and _body.meter != null:
+			_body.meter.refund_bars(_body.tuning.meter_parry_cost)
+			_body.meter.gain_bars(_body.tuning.meter_parry_gain)
+	var enemy := attacker as EnemyBase
+	_resolving_defensive_parry = true
+	if enemy != null:
+		enemy.on_defensive_parried(_body, -hit_direction)
+	elif attacker != null and attacker.has_method("resolve_parry"):
+		attacker.call("resolve_parry", _body, -hit_direction)
+	_resolving_defensive_parry = false
+	var weapon := _active_weapon if _active_weapon != null else slot_x
+	if weapon != null:
+		var target_hurtbox: Hurtbox = enemy.hurtbox if enemy != null else null
+		weapon.on_defensive_parry(target_hurtbox)
+	return true
+
 ## Armas guardadas: rotan a la pose inactiva (hoja hacia abajo) al pasar el rato.
 func _process(delta: float) -> void:
 	delta = World.unscaled_delta(delta)  # corre al ritmo del Player: la camara lenta no lo frena
 	if _body == null:
 		return
+	if not _body.is_stunned() and Input.is_action_just_pressed("meter_button"):
+		try_start_defensive_parry()
 	_track_lock_direction_tap()
 	# Reloj del sweet spot: usa el tiempo crudo del press, igual que la regla de gameplay.
 	if _charging_weapon != null:

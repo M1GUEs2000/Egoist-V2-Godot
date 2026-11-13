@@ -152,12 +152,12 @@ La regla de arriba resuelve el problema del **melee**, donde la hoja orbita. Un 
 
 ## Parry
 
-> [!important] El parry hace daño de poise, no de HP
-> Un parry correcto (el player contragolpea a un enemigo a mitad de su swing, dentro de la ventana
-> de `MeleeAttack`) ya no aplica un stun plano: **mete poise** al enemigo, cuyo monto sale del arma
-> y del tipo de ataque con que el player parrió. Si ese poise **quiebra la reserva**, el enemigo
-> entra al estado **vulnerable cian**; si no alcanza (armado / reserva alta), tira el fogonazo
-> blanco y sigue peleando. *(2026-07-14, reemplaza el `apply_parry_stun(1.2)` fijo)*
+> [!important] El parry hace daño de poise, no de HP — Ofensivo y Defensivo
+> Existen **dos parrys**:
+> 1. **Parry ofensivo (de ataque):** el player contragolpea a un enemigo a mitad de su swing (dentro de la ventana de `MeleeAttack`). Mete el poise del arma y tipo de ataque (`parry_poise_normal`, `parry_poise_charged_x`, `parry_poise_charged_y`).
+> 2. **Parry defensivo (ventana con RT / R2, `meter_button`):** presionar RT fuera de un tap direccional abre una ventana de `parry_window_duration = 0.2 s` (`PlayerCombat._try_start_defensive_parry`). Cuesta `meter_parry_cost = 0.3` barras al activarse y emite afterimages del jugador desplazadas a ambos lados con el gradiente rojo y celeste de los movimientos cargados (`MeshAfterimages.Source.PARRY`, `data/mesh_afterimages_parry_tuning.tres`). Si un ataque enemigo te golpea durante esa ventana (`Player.try_defensive_parry`), el golpe no hace daño ni stun, aborta el swing enemigo, **reembolsa las `0.3` barras y otorga `+0.1` barras** (`meter_parry_gain = 0.1`), y aplica al atacante el mismo poise que un parry de ataque normal (`parry_poise_normal`), con su VFX, hitstop, cámara lenta y Meter Boost (`WeaponBase.trigger_defensive_parry_feedback`). *(2026-11-13)*
+>
+> En ambos casos, si ese poise **quiebra la reserva**, el enemigo entra al estado **vulnerable cian**; si no alcanza (armado / reserva alta), tira el fogonazo blanco y sigue peleando. *(2026-07-14, reemplaza el `apply_parry_stun(1.2)` fijo)*
 
 **Poise que inflige (por arma, en `WeaponTuning`):** tres valores, aéreo y suelo comparten cada uno.
 

@@ -116,12 +116,16 @@ func _finish_begin_swing(serial: int) -> void:
 	set_physics_process(_tuning.hitbox_sweep_enabled)
 
 func end_swing() -> void:
-	monitoring = false
 	_swing_serial += 1
+	_apply_monitoring_off.call_deferred(_swing_serial)
 	set_physics_process(false)
 	_sweep_shape = null
 	if _debug_gizmo != null:
 		_debug_gizmo.visible = false
+
+func _apply_monitoring_off(serial: int) -> void:
+	if serial == _swing_serial:
+		monitoring = false
 
 ## area_entered solo dispara en la transicion "no solapado -> solapado". Pegado al enemigo la hoja
 ## puede arrancar el swing ya adentro de la Hurtbox (mas grande que la colision fisica) y esa
@@ -268,11 +272,16 @@ func _on_area_entered(area: Area3D) -> void:
 	if target != null and target.has_method("wins_parry_clash") 			and target.call("wins_parry_clash", source):
 		return
 	_already_hit.append(hurtbox)
-	# Parry: si el dueño puede parriar ESTE golpe ahora mismo (melee mid-swing en su ventana),
+	# Parry ofensivo: si el dueño puede parriar ESTE golpe ahora mismo (melee mid-swing en su ventana),
 	# se auto-stunea y el golpe NO hace daño (ex WeaponTraceHitbox: TryParry antes de TakeHit).
 	if can_be_parried and target != null and target.has_method("try_parry") \
 			and target.call("try_parry", source, direction):
 		parried.emit(hurtbox)
+		return
+	# Parry defensivo: el objetivo (Player con ventana RT abierta) parrea el golpe entrante sin
+	# recibir daño ni stun, y el atacante pierde el mismo poise que en un parry ofensivo.
+	if target != null and target.has_method("try_defensive_parry") \
+			and target.call("try_defensive_parry", source, direction):
 		return
 	about_to_hit.emit(hurtbox)  # reacciones pre-daño (ej: el launcher lanza primero)
 	var died := hurtbox.receive_hit(source, damage, direction, stun)

@@ -635,6 +635,16 @@ class_name PlayerTuning extends Resource
 ## Ventana tras el cargado para que un kill cuente como kill especial, en segundos.
 @export var meter_charged_kill_window := 0.6
 
+@export_group("Parry defensivo")
+## Duracion de la ventana de parry defensivo al apretar RT (`meter_button`), en segundos.
+@export_range(0.01, 2.0, 0.01, "suffix:s") var parry_window_duration := 0.2
+## Costo de meter al abrir la ventana de parry defensivo (en barras). Si el parry es efectivo, se
+## devuelve entero (no gasta nada).
+@export var meter_parry_cost := 0.3
+## Ganancia de meter cuando el parry defensivo resulta efectivo (en barras, ademas de devolver el
+## costo de apertura).
+@export var meter_parry_gain := 0.1
+
 @export_group("Meter Boost")
 # Medidor 0-100 que premia la VARIEDAD (ver obsidian Gameplay/Combate/Meter Boost.md). Sube al
 # CONECTAR, una vez por gesto, y escala por la "frescura" de ese gesto: repetir el mismo ataque

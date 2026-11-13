@@ -40,10 +40,19 @@ func gain_bars(amount: float) -> void:
 ## Gasto puntual de una mecanica que no es dash ni cargado. Acepta fracciones de barra para que
 ## cada arma pueda cobrar su propio gesto sin abrir la ventana de kill de los cargados.
 func spend_bars(amount: float) -> bool:
-	if amount <= 0.0 or _meter < amount:
+	if amount < 0.0 or _meter + 0.0001 < amount:
 		return false
-	_add(-amount)
+	if amount > 0.0:
+		_add(-amount)
 	return true
+
+## Devuelve barras ya gastadas (ej: el costo de abrir la ventana de parry defensivo cuando resulta
+## efectivo) sin pasar por el multiplicador de Meter Boost.
+func refund_bars(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	_meter = clampf(_meter + amount, 0.0, float(bars()))
+	bars_changed.emit(_meter, bars())
 
 ## Al matar: si venimos de un cargado (ventana abierta), recuperás 1 barra completa
 ## (habilidad especial de la Espada) y la ganancia por arma no aplica. Si no, la que

@@ -856,6 +856,19 @@ func try_parry(player_ref: Player, hit_direction: Vector3 = Vector3.ZERO) -> boo
 			return true
 	return false
 
+func on_defensive_parried(player_ref: Node, hit_direction := Vector3.ZERO) -> void:
+	_has_parry_weapon_point = false
+	for attack in _attacks:
+		if attack.has_method("on_defensive_parried") and attack.call("on_defensive_parried"):
+			if attack.has_method("parry_contact_point"):
+				_last_parry_weapon_point = attack.call("parry_contact_point")
+				_has_parry_weapon_point = true
+			break
+	if not _has_parry_weapon_point and player_ref is Node3D:
+		_last_parry_weapon_point = (player_ref as Node3D).global_position + Vector3.UP
+		_has_parry_weapon_point = true
+	super.on_defensive_parried(player_ref, hit_direction)
+
 func _on_passive_attacked(from: Node) -> void:
 	super._on_passive_attacked(from)
 	react_to_enemy_attack(from)

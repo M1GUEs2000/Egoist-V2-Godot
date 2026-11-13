@@ -51,6 +51,9 @@ func receive_hit(from: Node, damage: float, _hit_direction: Vector3, _stun: Stun
 	var target := owner_node as EnemyBase
 	if attacker != null and target != null and not EnemyBase.can_damage_enemy(attacker, target):
 		return false
+	if owner_node != null and owner_node.has_method("try_defensive_parry") \
+			and owner_node.call("try_defensive_parry", from, _hit_direction):
+		return false
 	if owner_node.has_method("on_hurtbox_hit"):
 		owner_node.call("on_hurtbox_hit", from, damage, _hit_direction, _stun)
 	hit.emit(from, damage)
