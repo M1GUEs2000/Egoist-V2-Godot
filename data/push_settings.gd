@@ -90,6 +90,9 @@ const STOP_ON_HIT := 8
 @export var apex_arm_mover: MoverSettings
 ## Separacion final entre los cuerpos al atraer enemigo o jugador, en metros.
 @export_range(0.1, 5.0, 0.1) var apex_arm_stop_distance := 1.2
+## Rapidez con la que el antebrazo vuela al enemigo antes del tiron. El recorrido del Mover recien
+## arranca cuando el puño llega: el Brazo se ve salir, agarrarlo y traerlo.
+@export_range(5.0, 300.0, 1.0, "suffix:m/s") var apex_arm_reach_speed := 60.0
 
 ## Fuente de ESTA aplicacion del push. Solo runtime, debil para no retener cuerpos eliminados.
 ## AttackGlue duplica el perfil antes de enlazarla: el recurso compartido nunca guarda al atacante.
@@ -151,7 +154,7 @@ const ESPECIAL_FIELDS: Array[StringName] = [
 	&"apex_slowmo_seconds", &"apex_slowmo_time_scale", &"apex_fall_forward_percent",
 	&"apex_vfx_scene", &"apex_vfx_color", &"apex_vfx_scale", &"apex_vfx_target_scale_multiplier",
 	&"apex_vfx_duration", &"apex_aberration_amount", &"apex_vfx_brightness", &"apex_vfx_bone",
-	&"apex_vfx_fallback_offset", &"apex_arm_mover", &"apex_arm_stop_distance",
+	&"apex_vfx_fallback_offset", &"apex_arm_mover", &"apex_arm_stop_distance", &"apex_arm_reach_speed",
 ]
 
 ## Este push con la cuspide de `especial` encima. Sin `especial` devuelve el mismo recurso; con el,

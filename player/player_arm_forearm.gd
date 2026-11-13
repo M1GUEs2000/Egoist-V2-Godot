@@ -78,8 +78,11 @@ func fly_to(tip: Vector3, direction: Vector3) -> Vector3:
 	# Los nudillos van EN la punta y el corte queda un antebrazo atras, sobre el ultimo tramo. No se
 	# proyecta desde el muñon: con la cuerda ondulada (la correa) el ultimo tramo no apunta al muñon y
 	# la proyeccion dejaba el puño pasado del filo.
+	# "Mas cerca que el antebrazo" es por DISTANCIA real al muñon, no proyectada sobre el ultimo tramo.
+	# Con la cuerda enrollada (un pilar que rodeaste) ese tramo apunta lejos de vos, la proyeccion daba
+	# negativa y el corte caia en el muñon: la cinta salia RECTA del brazo al ancla y se veian dos cuerdas.
 	var cut := origin
-	if (tip - origin).dot(axis) > fist_reach:
+	if tip.distance_to(origin) > fist_reach:
 		cut = tip - axis * fist_reach
 	_place(cut, axis)
 	return cut

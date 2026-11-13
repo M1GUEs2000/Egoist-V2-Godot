@@ -95,6 +95,11 @@ var _arm_float_streak := {}
 var _arm_hitting: Hurtbox
 ## Recorrido de Brazo-link cuyo cierre debe colgar a AMBOS cuerpos, no solo al que viaja.
 var _brazo_link_mover: Mover
+## Brazo-link con el puño todavia volando al enemigo: el tiron arranca en `_brazo_link_pull_at`
+## (reloj del Player). Sin enemigo pendiente no hay vuelo.
+var _brazo_link_pending: EnemyBase
+var _brazo_link_pending_settings: PushSettings
+var _brazo_link_pull_at := INF
 var _brazo_link_target: EnemyBase
 var _brazo_link_float_duration := 0.0
 var _brazo_link_float_fall_scale := 0.0
@@ -129,6 +134,7 @@ func _process(_delta: float) -> void:
 		# salida que declare la pieza. El filo conserva su velocidad al soltar.
 		_player.arm_grab.release_on_input_release()
 	_update_lock_debug()
+	_tick_brazo_link_reach()
 	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
 	_flush_tap_buffer()
 	_marker.visible = false
@@ -1033,9 +1039,44 @@ func _try_brazo_link() -> bool:
 		# El enlace toma el control tambien si el brazo estaba volando, colgado o volviendo.
 		_player.arm_grab.release()
 		_player.pusher.cancel()
-		_apply_apex_arm_pull(target, settings)
+		_start_brazo_link_reach(target, settings)
 		return true
 	return false
+
+## El puño sale primero: el tiron recien arranca cuando llega. Mientras vuela, los dos quedan
+## sostenidos en el aire (Floater sin caida) para que ninguno se vaya del punto.
+func _start_brazo_link_reach(target: EnemyBase, settings: PushSettings) -> void:
+	_clear_brazo_link_finish()
+	var reach := _player.arm_grab.start_link_reach(target, settings.apex_arm_reach_speed)
+	if reach <= 0.0:
+		_apply_apex_arm_pull(target, settings)
+		return
+	var hold := reach + settings.apex_arm_mover.float_duration
+	target.floater.cancel_float()
+	target.request_float(hold, 0.0)
+	_player.floater.cancel_float()
+	_player.request_float(hold, 0.0)
+	_brazo_link_pending = target
+	_brazo_link_pending_settings = settings
+	_brazo_link_pull_at = World.real_now() + reach
+
+func _tick_brazo_link_reach() -> void:
+	if _brazo_link_pending_settings == null or World.real_now() < _brazo_link_pull_at:
+		return
+	var target := _brazo_link_pending
+	var settings := _brazo_link_pending_settings
+	_clear_brazo_link_pending()
+	if not is_instance_valid(target) or not target.can_receive_hit():
+		_player.arm_grab.end_link_reach()
+		return
+	_apply_apex_arm_pull(target, settings)
+	if _brazo_link_mover == null:
+		_player.arm_grab.end_link_reach()  # no hubo recorrido: el puño vuelve ya
+
+func _clear_brazo_link_pending() -> void:
+	_brazo_link_pending = null
+	_brazo_link_pending_settings = null
+	_brazo_link_pull_at = INF
 
 func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 	_arm_hitting = null
@@ -1086,9 +1127,11 @@ func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
 func _on_brazo_link_finished(_reason: int) -> void:
 	_float_brazo_link_pair(_brazo_link_target, _brazo_link_float_duration, _brazo_link_float_fall_scale)
 	_clear_brazo_link_finish()
+	_player.arm_grab.end_link_reach()  # el otro llego: el puño se recoge
 
 func _on_brazo_link_cancelled(_reason: int) -> void:
 	_clear_brazo_link_finish()
+	_player.arm_grab.end_link_reach()
 
 func _float_brazo_link_pair(target: EnemyBase, duration: float, fall_scale: float) -> void:
 	if is_instance_valid(_player):
@@ -1099,6 +1142,7 @@ func _float_brazo_link_pair(target: EnemyBase, duration: float, fall_scale: floa
 		target.request_float(duration, fall_scale)
 
 func _clear_brazo_link_finish() -> void:
+	_clear_brazo_link_pending()
 	if is_instance_valid(_brazo_link_mover):
 		if _brazo_link_mover.mover_finished.is_connected(_on_brazo_link_finished):
 			_brazo_link_mover.mover_finished.disconnect(_on_brazo_link_finished)

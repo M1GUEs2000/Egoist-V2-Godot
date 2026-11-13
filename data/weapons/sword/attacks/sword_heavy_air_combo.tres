@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="5_sequence"]
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="6_push"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="7_stun"]
+[ext_resource type="Resource" uid="uid://xug6ulug370e" path="res://data/weapons/sword/push_especial.tres" id="8_especial"]
 
 [sub_resource type="Resource" id="Resource_clip_1"]
 script = ExtResource("3_clip")
@@ -102,24 +103,30 @@ speed_bonus = 100.0
 hitbox_open = 0.1
 hitbox_close = 0.9
 
-[sub_resource type="Resource" id="Resource_rise_e"]
-script = ExtResource("1_mover")
-speed = 20.0
-stop_on = 5
-float_duration = 0.2
-float_fall_scale = 0.1
+[sub_resource type="Resource" id="Resource_push_rise"]
+script = ExtResource("6_push")
+angle_degrees = 60.0
+initial_speed = 13.0
+acceleration = -18.0
+especial = ExtResource("8_especial")
 
 [sub_resource type="Resource" id="Resource_rise_p"]
 script = ExtResource("1_mover")
-speed = 20.0
-stop_on = 5
+direction = 2
+pitch_degrees = 50.0
+tracking_stop_distance = 2.0
+tracking_vertical = false
+speed = 5.0
+acceleration = 100.0
+stop_on = 15
 float_duration = 0.2
 float_fall_scale = 0.1
 
 [sub_resource type="Resource" id="Resource_mov_rise"]
 script = ExtResource("2_movement")
 player_travel = SubResource("Resource_rise_p")
-enemy_travel = SubResource("Resource_rise_e")
+enemy_push = SubResource("Resource_push_rise")
+enemy_push_at = 0.5
 
 [sub_resource type="Resource" id="Resource_stun_3"]
 script = ExtResource("7_stun")
@@ -141,8 +148,9 @@ cut = "diagonal_derecha_abajo_a_izquierda_arriba"
 
 [sub_resource type="Resource" id="Resource_push_forward"]
 script = ExtResource("6_push")
-angle_degrees = 0.0
-initial_speed = 20.0
+angle_degrees = -65.0
+initial_speed = 28.0
+floor_bounce_times = 2
 
 [sub_resource type="Resource" id="Resource_mover_e3"]
 script = ExtResource("1_mover")
@@ -198,6 +206,7 @@ wait_steps = Array[ExtResource("4_step")]([SubResource("Resource_double_rise"), 
 script = ExtResource("6_push")
 angle_degrees = 45.0
 initial_speed = 18.0
+especial = ExtResource("8_especial")
 
 [sub_resource type="Resource" id="Resource_mov_up"]
 script = ExtResource("2_movement")

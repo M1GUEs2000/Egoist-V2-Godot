@@ -87,10 +87,10 @@ swing al aire no lo cobra. Vive en `AttackMovementProfile.player_hit_travel` (ve
 | Combo | Golpes |
 |---|---|
 | Y Y Y | diagonal arriba -> abajo izq -> der (0.2 s / 0.1) · diagonal abajo -> arriba der -> izq (0.25 s / 0) · diagonal arriba -> abajo izq -> der (0.25 s / 0.1) que empuja al enemigo en diagonal hacia abajo (push -25 grados, v20, un rebote, el de siempre) |
-| Y Y espera Y Y | los dos primeros iguales · Mover UP de 4 m para Player y enemigo (v20; Floater 0.2 s / 0.1 para los dos), sin empujoncito · push al enemigo en diagonal hacia arriba (45 grados, v18; Floater del Player 0.25 s / 0.1) |
-| Y Y espera Y espera Y | los tres primeros iguales · **doble corte** de un press: diagonal abajo -> arriba der -> izq + horizontal izq -> der que empuja al enemigo hacia adelante (push 0 grados, v20); los dos con 0.25 s / 0.1 |
+| Y Y espera Y Y | los dos primeros iguales · el Player sube con un Mover **PARTIAL** de 1.5 m en diagonal hacia arriba (FORWARD a 45 grados, v20; Floater 0.2 s / 0.1) y el enemigo sale con un **push especial** suave en diagonal hacia arriba (55 grados, v10), sin empujoncito · **push especial** en diagonal hacia arriba (45 grados, v18; Floater del Player 0.25 s / 0.1) *(2026-11-12)* |
+| Y Y espera Y espera Y | los tres primeros iguales · **doble corte** de un press: diagonal abajo -> arriba der -> izq + horizontal izq -> der que empuja al enemigo en diagonal hacia abajo (push normal -45 grados, v20, **un rebote al 50 %**: `floor_bounce_decay_percent = 50`); los dos con 0.25 s / 0.1 *(2026-11-12)* |
 
-- Elegidos por mi, sin pedido: v18 del push hacia arriba, v20 del push adelante, el Floater de los
+- Elegidos por mi, sin pedido: v18 del push hacia arriba, v20 del push del remate del doble corte, el Floater de los
   dos golpes del doble corte y los clips (los de siempre: `Regular_A/B/C`).
 - El golpe del push hacia arriba conserva el corte vertical arriba -> abajo que tenia.
 
@@ -144,7 +144,7 @@ las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
 |---|---|
 | Y Y Y Y | horizontal izq -> der · diagonal arriba-abajo der -> izq · otra diagonal der -> izq · **estocada** (`Sword_Dash`, carta recta `vfx_slash_recto`) que empuja al enemigo recto (push 0 grados, v22) *(2026-11-12)* |
 | Y Y espera Y Y | los dos primeros iguales · **estocada** con el **push especial adelante** (25 grados, v15) *(2026-11-12)* · **estocada** en la que primero avanza el Player (Mover FORWARD 4 m, v20, `AFTER_MOVER`) y recien al terminar sale el golpe, con el **push especial** diagonal hacia arriba (70 grados, v17) *(2026-11-12)* |
-| Y Y Y espera Y | los tres primeros iguales · **slam** vertical arriba -> abajo (0.7 s en el piso) que suelta la **onda circular** del Y cargado Proyectil como AOE (`choreography = &"ring_wave"`, `fires_projectile`, a mitad del golpe; alcance/dano en `ring_wave_*` del tuning) *(2026-11-12)* |
+| Y Y Y espera Y | los tres primeros iguales · **dos golpes de un press** *(2026-11-12)*: (1) vertical abajo -> arriba (`Sword_Launcher`, `auto_advance`) con push especial a **90 grados** (v17) y Mover UP de 5 m del Player (v20, Floater 0.2 s) · (2) **slam** vertical arriba -> abajo: Mover DOWN (8 m, v30, frena en el piso) para Player y enemigo y `slam` (baja al enemigo a 30 m/s, 0.7 s en el piso), asi baja pegado a la hoja; suelta la **onda circular** a la mitad del radio (`ring_wave_slam_radius` 3.5 m vs 7 del Proyectil) **al tocar el piso**: el Mover DOWN del Player frena con FLOOR y recien ahi nace el anillo (`Sword._on_player_mover_finished`); si el recorrido se corta de otra forma, no sale |
 
 - Las estocadas de la rama de espera usan el clip `Sword_Dash` y `cut = "tabla"` (la carta es la del clip); la de `Y Y Y Y` lleva la carta recta como las de X.
 - La segunda estocada usa `animation_timing = AFTER_MOVER` en su `player_travel`: el Mover arranca

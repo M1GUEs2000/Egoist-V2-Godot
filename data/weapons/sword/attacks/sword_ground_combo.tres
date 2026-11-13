@@ -235,8 +235,8 @@ hitbox_close = 0.8
 
 [sub_resource type="Resource" id="Resource_push_esp_4"]
 script = ExtResource("5_push")
-angle_degrees = 0.0
-initial_speed = 17.0
+angle_degrees = 33.402
+initial_speed = 61.43
 acceleration = -25.0
 especial = ExtResource("9_especial")
 

@@ -9,7 +9,6 @@
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="7_stun"]
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="8_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_slash_recto.tscn" id="10_recto"]
-
 [ext_resource type="PackedScene" path="res://visual/vfx_brazo_link.tscn" id="11_apex_star"]
 
 [sub_resource type="Resource" id="Resource_clip_dash"]
@@ -25,27 +24,18 @@ direction = 2
 speed = 30.0
 stop_on = 5
 float_duration = 0.2
-float_fall_scale = 0.0
 
 [sub_resource type="Resource" id="Resource_push_straight"]
 script = ExtResource("6_push")
-angle_degrees = 25.0
 initial_speed = 20.0
 acceleration = -25.0
 apex_slowmo_seconds = 1.0
-apex_slowmo_time_scale = 0.25
 apex_fall_forward_percent = 35.0
 apex_vfx_scene = ExtResource("11_apex_star")
-apex_vfx_color = Color(1, 0, 0.65, 1)
-apex_vfx_scale = 1.6
 apex_vfx_target_scale_multiplier = 2.0
 apex_vfx_duration = 1.0
 apex_aberration_amount = 0.03
 apex_arm_mover = SubResource("Resource_apex_arm_pull")
-apex_arm_stop_distance = 1.2
-apex_vfx_brightness = 3.0
-apex_vfx_bone = &"clavicle_l"
-apex_vfx_fallback_offset = Vector3(0, 1, 0)
 
 [sub_resource type="Resource" id="Resource_player_dash"]
 script = ExtResource("5_mover")

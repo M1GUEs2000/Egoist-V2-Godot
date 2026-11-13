@@ -7,16 +7,24 @@
 [ext_resource type="Texture2D" uid="uid://bsqib7nxh0lch" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Cielo Vivo.png" id="3_e5q8i"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
-[ext_resource type="Script" uid="uid://csoo25a6nbrli" path="res://world/stylized/stylized_controls.gd" id="4_controls"]
+[ext_resource type="Script" uid="uid://cqppgegnkjjoo" path="res://visual/terrain_grass/controls_v2.gd" id="4_controls"]
 [ext_resource type="Material" uid="uid://c7euyh1yd7xud" path="res://world/stylized_2/baseline/stylized_toon_ground.tres" id="5_ground"]
 [ext_resource type="Material" uid="uid://bw7jvsucgdiwf" path="res://world/stylized_2/baseline/stylized_toon_props.tres" id="6_props"]
 [ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="7_8pf5j"]
-[ext_resource type="Material" uid="uid://cawt44f1di6gb" path="res://world/stylized_2/baseline/stylized_grass_material.tres" id="7_h5vdf"]
-[ext_resource type="Script" uid="uid://brv8rbt3fwed4" path="res://data/world_visual_tuning.gd" id="8_3nq48"]
+[ext_resource type="Material" uid="uid://yu4qlqi7xldg" path="res://visual/terrain_grass/terrain_grass_material.tres" id="9_ixvux"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
+[ext_resource type="PackedScene" uid="uid://dgvicykmxtmnw" path="res://world/levels/nivel_6_ruinas/nivel_6_ruinas.blend" id="34_vfdt5"]
+[ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="35_k4by8"]
+[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="35_s2ssn"]
+[ext_resource type="Texture2D" uid="uid://dt5fa6p7rlauf" path="res://visual/grass_new/textures/albedo3_noise.tres" id="36_21bri"]
+[ext_resource type="PackedScene" path="res://enemies/dummy/training_dummy.tscn" id="36_523e7"]
+[ext_resource type="Script" uid="uid://bu5813mpnfw7b" path="res://visual/terrain_grass/terrain_grass.gd" id="36_sxhty"]
+[ext_resource type="Resource" uid="uid://cvwdmhrty8ug" path="res://data/terrain_grass_tuning.tres" id="37_2rqvy"]
 [ext_resource type="Shader" uid="uid://wyhbqhhbti2g" path="res://visual/pixel_art/shaders/pixel_outline_post.gdshader" id="37_fja8j"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="37_hox3r"]
+[ext_resource type="Shader" uid="uid://b8xp7bbfxg38g" path="res://visual/terrain_grass/terrain_ground.gdshader" id="38_87xh5"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -58,7 +66,6 @@ sky = SubResource("Sky_sky")
 sky_rotation = Vector3(0, 4.764749, 0)
 ambient_light_source = 2
 ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
-fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
 fog_density = 0.97
@@ -67,14 +74,83 @@ fog_sky_affect = 0.0
 fog_depth_curve = 1.3
 fog_depth_begin = 100.0
 fog_depth_end = 250.0
-volumetric_fog_enabled = true
 volumetric_fog_density = 0.02
 volumetric_fog_anisotropy = 0.62
 volumetric_fog_length = 32.0
 
-[sub_resource type="Resource" id="Resource_54h7g"]
-script = ExtResource("8_3nq48")
-metadata/_custom_type_script = "uid://brv8rbt3fwed4"
+[sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_523e7"]
+_shader_parameters = {
+&"ControlsLighting": null,
+&"MundoMuerto": null,
+&"Oscuros": null,
+&"Puntas": null,
+&"Zonas": null,
+&"albedo1": Color(0.58558065, 0.8002763, 0.7515352, 1),
+&"albedo1_dark": Color(0.16831376, 0.4367059, 0.29568633, 1),
+&"albedo1_tip": Color(0.88, 0.95, 0.8, 1),
+&"albedo2": Color(0.5176471, 0.7882353, 0.827451, 1),
+&"albedo2_dark": Color(0.12054906, 0.43443137, 0.47992158, 1),
+&"albedo2_noise": ExtResource("35_k4by8"),
+&"albedo2_patch_size": 194.73684210526318,
+&"albedo2_threshold": 0.42,
+&"albedo2_tip": Color(0.7866587, 1.1481158, 1.1707069, 1),
+&"albedo3": Color(0.500007, 0.7635567, 0.7955359, 1),
+&"albedo3_dark": Color(0.10690196, 0.4344314, 0.4389804, 1),
+&"albedo3_noise": ExtResource("36_21bri"),
+&"albedo3_patch_size": 65.0,
+&"albedo3_threshold": 0.6,
+&"albedo3_tip": Color(0.8, 0.94, 0.95, 1),
+&"burn_edge": 0.8,
+&"burn_erosion": 1.2,
+&"burn_erosion_scale": 0.14,
+&"burn_heat": 4.0,
+&"cloud_shadow_strength": 0.0,
+&"dead_albedo1": Color(0.35283554, 0.12768745, 0.48356688, 1),
+&"dead_albedo1_dark": Color(0.24765474, 0.1402317, 0.33084738, 1),
+&"dead_albedo1_tip": Color(0.7865936, 0.58532155, 0.77963096, 1),
+&"dead_albedo2": Color(0.2503515, 0.20330477, 0.39280978, 1),
+&"dead_albedo2_dark": Color(0.15303835, 0.0957933, 0.17337719, 1),
+&"dead_albedo2_tip": Color(0.52058876, 0.34026936, 0.5495477, 1),
+&"dead_albedo3": Color(0.5828534, 0.26162347, 0.41830742, 1),
+&"dead_albedo3_dark": Color(0.2394143, 0.12393283, 0.111485414, 1),
+&"dead_albedo3_tip": Color(0.7306274, 0.508178, 0.5380443, 1),
+&"flat_terrain_normals": null,
+&"light_color_amount": 1.0,
+&"light_dither_width": 0.8,
+&"light_model": 1,
+&"light_steps": 4.0,
+&"light_wrap": 0.0,
+&"point_light_dither": false,
+&"shade_amount": 1.0,
+&"shade_floor": 0.63999998569472,
+&"shade_noise": ExtResource("37_hox3r"),
+&"shade_scale": 0.002000000095,
+&"shade_steps": 8.0,
+&"toon_dither_width": 0.0
+}
+shader_override_enabled = true
+shader_override = ExtResource("38_87xh5")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2o7df"]
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+backlight_enabled = true
+backlight = Color(0.5, 0.5, 0.5, 1)
+distance_fade_mode = 1
+distance_fade_min_distance = 128.0
+distance_fade_max_distance = 96.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_e0hcc"]
+generated_type = 1
+height_offset = 0.5
+material_override = SubResource("StandardMaterial3D_2o7df")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 128.0
+
+[sub_resource type="Terrain3DAssets" id="Terrain3DAssets_ixvux"]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_e0hcc")])
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
 render_priority = -128
@@ -85,7 +161,7 @@ shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
 shader_parameter/fade_begin = 100.0
-shader_parameter/fade_end = 260.0
+shader_parameter/fade_end = 0.0
 shader_parameter/fade_curve = 1.3
 
 [sub_resource type="QuadMesh" id="QuadMesh_outline"]
@@ -103,7 +179,6 @@ environment = SubResource("Environment_env")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1208755238]
 transform = Transform3D(0.8991225, 0.29238534, 0.325714, -0.11573346, -0.5588558, 0.82114923, 0.42211914, -0.77600974, -0.468641, 0, 14.726322, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
-light_energy = 0.5
 light_cull_mask = 1
 shadow_enabled = true
 shadow_opacity = 0.6
@@ -113,12 +188,13 @@ directional_shadow_max_distance = 120.0
 [node name="WorldVisual" type="Node" parent="." unique_id=573571359]
 script = ExtResource("51_lhopp")
 tuning = ExtResource("52_0246r")
-grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
+grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground"), ExtResource("9_ixvux")])
 
 [node name="Ambiente" type="Node3D" parent="." unique_id=1876032411]
 
-[node name="Controls" type="Node" parent="Ambiente" unique_id=1315624477 node_paths=PackedStringArray("sun")]
+[node name="ControlsV2" type="Node" parent="Ambiente" unique_id=1315624477 node_paths=PackedStringArray("sun")]
 script = ExtResource("4_controls")
+grass_gpu_settings = ExtResource("37_2rqvy")
 materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
 tree_materials = Array[ShaderMaterial]([ExtResource("leaves_0"), ExtResource("leaves_1"), ExtResource("leaves_2")])
 retro_tree_materials = Array[ShaderMaterial]([ExtResource("retro_0"), ExtResource("retro_1"), ExtResource("retro_2"), ExtResource("retro_3"), ExtResource("retro_4"), ExtResource("retro_5"), ExtResource("retro_6"), ExtResource("retro_7"), ExtResource("retro_8"), ExtResource("retro_9"), ExtResource("retro_10"), ExtResource("retro_11"), ExtResource("retro_12"), ExtResource("retro_13")])
@@ -132,35 +208,38 @@ light_dither_pattern = 0
 ground_material = ExtResource("5_ground")
 props_material = ExtResource("6_props")
 ground_color = Color(0.52156866, 0.7529412, 0.6313726, 1)
-grass_tuning = SubResource("Resource_54h7g")
-grass_patch2_threshold = 0.53
-grass_patch3_threshold = 0.59
-grass_patch2_size = 66.3
-grass_patch3_size = 64.7
-grass_material = ExtResource("7_h5vdf")
-grass_count = 23500
-grass_area = 30.0
-grass_blade_size = Vector2(1.01, 1)
+grass_tuning = ExtResource("52_0246r")
+grass_patch2_threshold = 0.42
+grass_patch3_threshold = 0.6
+grass_patch2_size = 74.0
+grass_patch3_size = 24.7
+grass_color_patch_size = 150.0
+grass_material = ExtResource("9_ixvux")
+grass_count = 281005
+grass_area = 184.0
+grass_blade_size = Vector2(0.9, 0.9)
 grass_size_variation = 0.35
-grass_wind = Vector2(1.28, 0.805)
+grass_wind = Vector2(0, 1)
+grass_wind_quantised = false
 grass_wind_framerate = 12.0
-grass_flower_threshold = 0.74
+grass_flower_threshold = 1.0
 grass_flower_patch_size = 4.0
 grass_flower_color = Color(1.4185809, 1.4185809, 1.4185809, 1)
 grass_flower_color_dead = Color(0.6033312, 0.18995687, 0.31390914, 1)
-grass_mask_threshold = 0.25
+grass_billboard = false
+grass_mask_threshold = 0.35
 grass_mask_dither = 0.0
-grass_tip_glow = 0.25
+grass_tip_glow = 0.59
 grass_tip_glow_start = 0.64
-grass_tip_glow_threshold = 0.18
-grass_tip_brightness = 0.3
-grass_wind_strength = 0.4
-grass_light_wrap = 0.5
-grass_random_variation = 0.31
-grass_player_strength = 1.05
-grass_player_radius = 3.0
-grass_player_falloff = 4.0
-grass_path = NodePath("")
+grass_tip_glow_threshold = 0.75
+grass_tip_brightness = 0.4
+grass_wind_strength = 0.87
+grass_light_wrap = 0.0
+grass_random_variation = 0.0
+grass_player_strength = 1.2
+grass_player_radius = 1.5
+grass_player_falloff = 3.0
+grass_path = NodePath("../../Terreno/CespedGPU")
 tree_alpha_threshold = 0.48
 tree_fresnel_strength = 0.21
 tree_fresnel_power = 1.55
@@ -181,6 +260,7 @@ cloud_shadow_min = 0.148
 godray_fog_density = 0.02
 godray_anisotropy = 0.62
 godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
+editor_hide_fog = true
 distance_fog_enabled = true
 fog_near = 100.0
 fog_far = 250.0
@@ -189,12 +269,12 @@ fog_curve = 1.3
 fog_sky_affect = 0.0
 fog_aerial_perspective = 1.0
 pixel_scale = 2.0
+pixel_art_path = NodePath("../../Render/PixelArtViewport")
 sun_energy = 1.0
 sun_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 sun = NodePath("../../Sun")
 sky_preset = 3
 sky_rotation = 273.0
-pixel_art_path = NodePath("../../Render/PixelArtViewport")
 environment_path = NodePath("../../WorldEnvironment")
 
 [node name="CloudShadows" type="Node" parent="Ambiente" unique_id=888788939 node_paths=PackedStringArray("sun")]
@@ -209,6 +289,37 @@ script = ExtResource("16_i8tcy")
 
 [node name="Terrain3D" type="Terrain3D" parent="Terreno" unique_id=1435546975]
 data_directory = "res://world/nivel_6_terrain"
+material = SubResource("Terrain3DMaterial_523e7")
+assets = SubResource("Terrain3DAssets_ixvux")
+top_level = true
+metadata/_edit_lock_ = true
+
+[node name="nivel_6_ruinas" parent="Terreno" unique_id=1283008350 instance=ExtResource("34_vfdt5")]
+
+[node name="CespedGPU" type="Node3D" parent="Terreno" unique_id=1781423955]
+script = ExtResource("36_sxhty")
+procedural_tuning = ExtResource("37_2rqvy")
+blade_material = ExtResource("9_ixvux")
+count = 281005
+area = 184.0
+blade_size = Vector2(0.9, 0.9)
+view_distance = 88.0
+clump_threshold = 0.0
+clump_softness = 0.0
+follow_player = true
+avoid_collisions = true
+
+[node name="Enemigos" type="Node3D" parent="." unique_id=599933842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9338875, -3.3920825, -37.72405)
+
+[node name="CapsulaIntermedia" parent="Enemigos" unique_id=1732959294 instance=ExtResource("35_s2ssn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.6181028, 0)
+
+[node name="TrainingDummy" parent="Enemigos" unique_id=1422964572 instance=ExtResource("36_523e7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.17588, 15.555048, 5.480793)
+dummy_type = 0
+return_delay = 1.0
+home_tolerance = 0.3
 
 [node name="Jugador" type="Node3D" parent="." unique_id=1876032413]
 

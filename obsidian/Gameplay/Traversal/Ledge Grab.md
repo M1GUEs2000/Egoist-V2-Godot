@@ -366,8 +366,23 @@ agrega lo que falta — al reves, un quiebre recien puesto se soltaria en el mis
 Trepando colgado de una esquina se sube hasta `ledge_hang_drop` por debajo de ella; para superarla
 se salta (con muro, wall jump sujeto).
 
-Tope de **4 quiebres** (`ROPE_MAX_WRAPS`). La cuerda es corta y el mundo es convexo casi siempre;
-mas que eso es geometria rara y no paga los rayos. Cada quiebre se separa de la cara que lo produjo
+**El quiebre se desliza por la arista.** Si el tramo anterior al ultimo quiebre ve libre la esquina
+nueva, el contacto solo se corrio por la misma arista (inclinada, o una roca redonda): el ultimo
+quiebre se **mueve** ahi en vez de sumar otro, y vale tambien con el tope lleno. Antes cada frame del
+balanceo apilaba un quiebre nuevo en zigzag sobre la misma arista, llegaba al tope en un solo
+balanceo y desde ahi la cuerda atravesaba la roca (la probe `[ROPE]` lo mostro en las ruinas del
+nivel 6). *(2026-11-11, pendiente de probar jugando)*
+
+**La cuerda se tensa.** Un quiebre del medio sobra si su vecino de atras ve libre al de adelante, y
+se quita: la cuerda tirante busca el camino mas corto y sobre una roca convexa se resbala hacia arriba
+en vez de quedar enrollada. Antes solo se soltaba el ultimo quiebre, y rodear la roca de la que
+colgabas enrollaba la cuerda en espiral una vuelta entera: el ultimo tramo pasaba bajo el ancla y se
+veian dos cuerdas. El ultimo quiebre lo sigue soltando el doblez. *(2026-11-11, pendiente de probar
+jugando)*
+
+Tope de **20 quiebres** (`ROPE_MAX_WRAPS`, pedido de Tutupa; antes 4: las rocas facetadas de las
+ruinas lo llenaban en un balanceo). **Con el tope lleno la cuerda no se extiende mas**: si necesita
+otro quiebre, se suelta (agarre o correa) y el antebrazo vuelve como al soltar L1. Cada quiebre se separa de la cara que lo produjo
 por `ROPE_WRAP_SKIN`, o el rayo del frame siguiente vuelve a golpear el mismo punto y la cuerda se
 quiebra infinitas veces sobre si misma.
 

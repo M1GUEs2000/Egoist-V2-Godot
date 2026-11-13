@@ -109,6 +109,12 @@ size = Vector2(2, 2)
 [sub_resource type="ViewportTexture" id="ViewportTexture_4cbno"]
 viewport_path = NodePath("PixelArtViewport")
 
+[sub_resource type="BoxMesh" id="BoxMesh_m478f"]
+size = Vector3(1, 10.197998, 58.24791)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_e5q8i"]
+data = PackedVector3Array(-0.5, 5.099, 29.123999, 0.5, 5.099, 29.123999, -0.5, -5.099, 29.123999, 0.5, 5.099, 29.123999, 0.5, -5.099, 29.123999, -0.5, -5.099, 29.123999, 0.5, 5.099, -29.123999, -0.5, 5.099, -29.123999, 0.5, -5.099, -29.123999, -0.5, 5.099, -29.123999, -0.5, -5.099, -29.123999, 0.5, -5.099, -29.123999, 0.5, 5.099, 29.123999, 0.5, 5.099, -29.123999, 0.5, -5.099, 29.123999, 0.5, 5.099, -29.123999, 0.5, -5.099, -29.123999, 0.5, -5.099, 29.123999, -0.5, 5.099, -29.123999, -0.5, 5.099, 29.123999, -0.5, -5.099, -29.123999, -0.5, 5.099, 29.123999, -0.5, -5.099, 29.123999, -0.5, -5.099, -29.123999, 0.5, 5.099, 29.123999, -0.5, 5.099, 29.123999, 0.5, 5.099, -29.123999, -0.5, 5.099, 29.123999, -0.5, 5.099, -29.123999, 0.5, 5.099, -29.123999, -0.5, -5.099, 29.123999, 0.5, -5.099, 29.123999, -0.5, -5.099, -29.123999, 0.5, -5.099, 29.123999, 0.5, -5.099, -29.123999, -0.5, -5.099, -29.123999)
+
 [node name="PruebaNivel5" type="Node3D" unique_id=363601779]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=252618071]
@@ -343,16 +349,48 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 234.23555, 15.141195, -5.3322
 enable_world_switch = true
 world_switch_max_radius = 250.0
 
-[node name="CapsulaVeloz" parent="." unique_id=88543065 instance=ExtResource("51_47b2y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.58322, 2.5974693, -98.2841)
+[node name="Node3D" type="Node3D" parent="." unique_id=1273402068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.409427, 0, -126.10774)
+metadata/_edit_group_ = true
 
-[node name="CapsulaIntermedia" parent="." unique_id=1286420187 instance=ExtResource("52_e5q8i")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28480148, 2.5974693, -98.2841)
+[node name="CapsulaVeloz" parent="Node3D" unique_id=88543065 instance=ExtResource("51_47b2y")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62.972527, 2.5974655, -37.492767)
+visible = false
 
-[node name="CapsulaFuerte" parent="." unique_id=1221270295 instance=ExtResource("53_38w0l")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.222664, 2.5974693, -98.2841)
+[node name="CapsulaIntermedia" parent="Node3D" unique_id=1286420187 instance=ExtResource("52_e5q8i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.104504, 2.5974655, -37.492767)
+visible = false
+
+[node name="CapsulaFuerte" parent="Node3D" unique_id=1221270295 instance=ExtResource("53_38w0l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.833359, 2.5974655, -37.492767)
+visible = false
 
 [node name="TrainingDummy" parent="." unique_id=1798837434 instance=ExtResource("54_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.926422, 0.66588306, -33.751266)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.606352, 0.66588306, -34.29243)
+dummy_type = 0
 return_delay = 1.0
 home_tolerance = 0.3
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1579598404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 4.598999, -99.176865)
+mesh = SubResource("BoxMesh_m478f")
+metadata/_edit_group_ = true
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D" unique_id=541403204]
+visible = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D/StaticBody3D" unique_id=1766382022]
+visible = false
+shape = SubResource("ConcavePolygonShape3D_e5q8i")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=305483282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.546427, 4.598999, -99.176865)
+mesh = SubResource("BoxMesh_m478f")
+metadata/_edit_group_ = true
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D2" unique_id=1317790314]
+visible = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D2/StaticBody3D" unique_id=446814384]
+visible = false
+shape = SubResource("ConcavePolygonShape3D_e5q8i")

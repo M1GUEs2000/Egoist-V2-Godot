@@ -63,8 +63,9 @@
 [ext_resource type="Script" uid="uid://sghwpclfy12m" path="res://world/stylized_3/controls_area.gd" id="campo_area"]
 [ext_resource type="Script" uid="uid://lr85m4bdrg14" path="res://world/stylized_3/controls_campo.gd" id="campo_controls"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
-[ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="campo_medium"]
-[ext_resource type="Script" uid="uid://7viwhexpn0tg" path="res://world/stylized/stylized_grass.gd" id="campo_sembrador"]
+[ext_resource type="Material" path="res://world/stylized_3/procedural_grass_material.tres" id="campo_medium"]
+[ext_resource type="Script" path="res://world/stylized_3/procedural_grass.gd" id="campo_sembrador"]
+[ext_resource type="Resource" path="res://data/procedural_grass_tuning.tres" id="grass_gpu_tuning"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_grass_tall.tres" id="campo_tall"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/broadleaf_leaves.tres" id="leaves_0"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/spire_leaves.tres" id="leaves_1"]
@@ -279,6 +280,7 @@ sun = NodePath("../Sun")
 
 [node name="Cesped" type="Node3D" parent="Campo" unique_id=868528569]
 script = ExtResource("campo_sembrador")
+procedural_tuning = ExtResource("grass_gpu_tuning")
 blade_material = ExtResource("campo_medium")
 count = 120000
 area = 120.0
@@ -299,7 +301,9 @@ avoid_collisions = true
 [node name="Area" type="Node" parent="Campo" unique_id=43551690]
 script = ExtResource("campo_area")
 field_size = Vector2(500, 500)
+density = 8.3
 near_visibility = 1.0
+far_visibility = 1.0
 
 [node name="Fireflies2" type="Node3D" parent="Campo/Area" unique_id=524036679]
 script = ExtResource("35_4w4o7")

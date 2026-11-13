@@ -34,15 +34,13 @@ grounded = 0.35
 airborne = 0.5
 
 [sub_resource type="Curve" id="Curve_hitstop"]
-_data = [Vector2(0, 0.24513626), 0.0, 0.080470234, 0, 0, Vector2(1, 1), 2.8670769, 2.8670769, 0, 0]
-point_count = 2
+_data = [Vector2(0, 0.08433735), 0.0, 0.080470234, 0, 0, Vector2(0.7716702, 0.34136552), 1.1759417, 1.1759417, 0, 0, Vector2(1, 1), 4.798977, 2.8670769, 0, 0]
+point_count = 3
 
 [resource]
 script = ExtResource("1_tuning")
 move_speed = 11.0
 attack_step_hit_recoil_ratio = 0.8
-armor_hit_points_x = 0.75
-armor_hit_points_y = 1.25
 ground_step_height = 0.5
 sprint_input_enabled = true
 sprint_block_boost_duration = 1.3

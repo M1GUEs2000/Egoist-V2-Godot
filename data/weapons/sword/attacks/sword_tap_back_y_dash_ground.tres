@@ -17,17 +17,18 @@ speed_bonus = 50.0
 hitbox_open = 0.125
 hitbox_close = 0.66
 
-[sub_resource type="Resource" id="Resource_hwskc"]
-script = ExtResource("4_pcf23")
-angle_degrees = 90.0
-initial_speed = 18.0
-acceleration = -25.0
-metadata/_custom_type_script = "uid://cprdodv3kypq1"
+[sub_resource type="Resource" id="Resource_hnceu"]
+script = ExtResource("4_mover")
+distance = 5.0
+speed = 15.0
+acceleration = 15.0
+stop_on = 15
+float_duration = 0.2
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 
 [sub_resource type="Resource" id="Resource_launcher_movement"]
 script = ExtResource("5_movement")
-enemy_travel_at = 0
-enemy_push = SubResource("Resource_hwskc")
+enemy_travel = SubResource("Resource_hnceu")
 enemy_push_at = 0.35
 
 [sub_resource type="Resource" id="Resource_iopqw"]
@@ -55,30 +56,39 @@ end_time = 0.8
 speed_bonus = 50.0
 metadata/_custom_type_script = "uid://b0xd72invappo"
 
-[sub_resource type="Resource" id="Resource_m161f"]
+[sub_resource type="Resource" id="Resource_u3mb1"]
+script = ExtResource("4_pcf23")
+angle_degrees = 90.0
+metadata/_custom_type_script = "uid://cprdodv3kypq1"
+
+[sub_resource type="Resource" id="Resource_agluq"]
+script = ExtResource("4_pcf23")
+angle_degrees = 90.0
+initial_speed = 22.197
+metadata/_custom_type_script = "uid://cprdodv3kypq1"
+
+[sub_resource type="Resource" id="Resource_cul42"]
 script = ExtResource("4_mover")
-distance = 5.0
-speed = 20.0
-acceleration = 10.0
-stop_on = 5
-float_duration = 0.1
-float_fall_scale = 0.2
+distance = 0.0
+stop_on = 15
+pusher = SubResource("Resource_agluq")
+pusher_at = 0.5
 metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 
-[sub_resource type="Resource" id="Resource_eclda"]
+[sub_resource type="Resource" id="Resource_u4abd"]
 script = ExtResource("4_mover")
-distance = 5.0
-speed = 20.0
-acceleration = 10.0
-stop_on = 5
-float_duration = 0.1
-float_fall_scale = 0.2
+distance = 10.0
+acceleration = 40.0
+stop_on = 15
+float_duration = 0.2
 metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 
 [sub_resource type="Resource" id="Resource_4ovcj"]
 script = ExtResource("5_movement")
-player_travel = SubResource("Resource_eclda")
-enemy_travel = SubResource("Resource_m161f")
+player_travel = SubResource("Resource_u4abd")
+enemy_travel = SubResource("Resource_cul42")
+enemy_push = SubResource("Resource_u3mb1")
+enemy_push_at = 0.5
 metadata/_custom_type_script = "uid://df6a6rp7vamdn"
 
 [sub_resource type="Resource" id="Resource_sm6dj"]
@@ -91,7 +101,7 @@ damage = 5.0
 [sub_resource type="Resource" id="Resource_pcf23"]
 script = ExtResource("2_step")
 clip = SubResource("Resource_ttdlo")
-requires_previous_hit = true
+uses_vertical_hitbox = true
 stun = SubResource("Resource_sm6dj")
 movement = SubResource("Resource_4ovcj")
 repeat = 0

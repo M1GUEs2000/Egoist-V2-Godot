@@ -120,19 +120,19 @@ movement = SubResource("Resource_mov_thrust_1")
 advances = false
 choreography = &"ground_thrust"
 
-[sub_resource type="Resource" id="Resource_mover_p_thrust"]
-script = ExtResource("4_rj16u")
-direction = 2
-speed = 20.0
-stop_on = 5
-animation_timing = 2
-
 [sub_resource type="Resource" id="Resource_push_esp_2"]
 script = ExtResource("5_push")
 angle_degrees = 70.0
 initial_speed = 17.0
 acceleration = -25.0
 especial = ExtResource("6_push_especial")
+
+[sub_resource type="Resource" id="Resource_mover_p_thrust"]
+script = ExtResource("4_rj16u")
+direction = 2
+speed = 20.0
+stop_on = 5
+animation_timing = 2
 
 [sub_resource type="Resource" id="Resource_mov_thrust_2"]
 script = ExtResource("4_movement")
@@ -205,13 +205,6 @@ airborne = 0.5
 meter_gain_on_hit = 0.05
 damage = 5.0
 
-[sub_resource type="Resource" id="Resource_clip_4"]
-script = ExtResource("1_clip")
-clip = &"Sword_Regular_C"
-start_time = 0.12
-end_time = 0.97
-speed_bonus = 17.0
-
 [sub_resource type="Resource" id="Resource_clip_slam_rise"]
 script = ExtResource("1_clip")
 clip = &"Sword_Launcher"
@@ -221,19 +214,19 @@ speed_bonus = 30.0
 hitbox_open = 0.2
 hitbox_close = 0.8
 
-[sub_resource type="Resource" id="Resource_mover_p_slam_rise"]
-script = ExtResource("4_rj16u")
-distance = 5.0
-speed = 20.0
-stop_on = 5
-float_duration = 0.2
-
 [sub_resource type="Resource" id="Resource_push_slam_rise"]
 script = ExtResource("5_push")
 angle_degrees = 90.0
 initial_speed = 17.0
 acceleration = -25.0
 especial = ExtResource("6_push_especial")
+
+[sub_resource type="Resource" id="Resource_mover_p_slam_rise"]
+script = ExtResource("4_rj16u")
+distance = 5.0
+speed = 20.0
+stop_on = 5
+float_duration = 0.2
 
 [sub_resource type="Resource" id="Resource_mov_slam_rise"]
 script = ExtResource("4_movement")
@@ -251,14 +244,21 @@ movement = SubResource("Resource_mov_slam_rise")
 advances = false
 cut = "vertical_abajo_a_arriba"
 
-[sub_resource type="Resource" id="Resource_mover_p_slam_down"]
+[sub_resource type="Resource" id="Resource_clip_4"]
+script = ExtResource("1_clip")
+clip = &"Sword_Regular_C"
+start_time = 0.12
+end_time = 0.97
+speed_bonus = 17.0
+
+[sub_resource type="Resource" id="Resource_mover_e_slam_down"]
 script = ExtResource("4_rj16u")
 direction = 1
 distance = 8.0
 speed = 30.0
 stop_on = 3
 
-[sub_resource type="Resource" id="Resource_mover_e_slam_down"]
+[sub_resource type="Resource" id="Resource_mover_p_slam_down"]
 script = ExtResource("4_rj16u")
 direction = 1
 distance = 8.0
@@ -278,7 +278,6 @@ stun = SubResource("Resource_stun_4")
 movement = SubResource("Resource_mov_slam_down")
 advances = false
 fires_projectile = true
-projectile_at = 0.0
 slam = true
 slam_floor_time = 0.7
 choreography = &"ring_wave"

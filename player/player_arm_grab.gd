@@ -167,6 +167,10 @@ var _reach_push_point := Vector3.INF
 ## del golpe, ver `_hook_holds`). Despues se recoge como siempre.
 var _hooked_enemy: EnemyBase
 var _hook_until := 0.0
+## Brazo-link (ver start_link_reach): el puño SALE hacia el enemigo enganchado. Reloj del Player al
+## lanzarlo (-INF = no hay enlace) y lo que tarda en llegar.
+var _link_reach_from := -INF
+var _link_reach_seconds := 0.0
 ## Rapidez de la punta de la cuerda. Arranca en `ledge_reach_speed` y crece con
 ## `ledge_reach_acceleration`, igual que el viaje del cuerpo.
 var _reach_speed := 0.0
@@ -748,7 +752,9 @@ func constrain_leash() -> void:
 	# La correa tampoco atraviesa el mundo: se quiebra igual que la cuerda tensa, y desde el ultimo
 	# quiebre se mide cuanto queda y por debajo de que se cuelga. Sin esto la cuerda floja cruzaba el
 	# bloque en recta y, al tensarse, el quiebre aparecia de golpe en medio de una cara.
-	_wrap_rope()
+	if not _wrap_rope():
+		end_leash()  # tope de quiebres: la correa no se extiende mas, el antebrazo vuelve
+		return
 	var pivot := _rope_pivot()
 	var free := _rope_free_length(_leash_length)
 	var offset := _player.global_position - pivot
@@ -923,7 +929,7 @@ func _update_tether() -> void:
 			_draw_leash_tether()
 			return
 		if _hook_holds():
-			_draw_tether(PackedVector3Array([_enemy_anchor(_hooked_enemy)]))
+			_draw_hook_tether()
 			return
 		# Llevado por una Helping Hand hold: no es un agarre, pero el que sostiene la bola es el Brazo,
 		# y se tiene que ver la cuerda de la bola hasta el muñon (ver HelpingHandHold).
@@ -949,11 +955,46 @@ func _update_tether() -> void:
 ## tiron SE VE en esa recogida.
 func _hook_holds() -> bool:
 	if _hooked_enemy == null:
+		_link_reach_from = -INF
 		return false
 	if is_instance_valid(_hooked_enemy) and World.now() < _hook_until:
 		return true
 	_hooked_enemy = null
+	_link_reach_from = -INF
 	return false
+
+## La cuerda al enemigo enganchado. En el Brazo-link el puño todavia puede estar volando: se dibuja
+## solo el tramo recorrido, como la cuerda en vuelo.
+func _draw_hook_tether() -> void:
+	var anchor := _enemy_anchor(_hooked_enemy)
+	if _link_reach_from > -INF and _link_reach_seconds > 0.0:
+		var progress := clampf((World.real_now() - _link_reach_from) / _link_reach_seconds, 0.0, 1.0)
+		if progress < 1.0:
+			_draw_tether(PackedVector3Array([_tether_visual_origin().lerp(anchor, progress)]))
+			return
+	_draw_tether(PackedVector3Array([anchor]))
+
+## Brazo-link (ver PlayerArm._try_brazo_link): el antebrazo vuela al enemigo a `speed` y queda
+## enganchado hasta `end_link_reach`, que lo recoge como latigo mientras el otro llega. Devuelve los
+## segundos (reloj del Player) que tarda el puño en llegar: el tiron espera ese tiempo.
+func start_link_reach(enemy: EnemyBase, speed: float) -> float:
+	if _player == null or not is_instance_valid(enemy):
+		return 0.0
+	_clear_reach()
+	if _forearm != null:
+		_forearm.dock()  # corta una vuelta en curso: el puño sale de nuevo desde el muñon
+	_hooked_enemy = enemy
+	_hook_until = INF
+	_link_reach_seconds = _tether_visual_origin().distance_to(_enemy_anchor(enemy)) / maxf(1.0, speed)
+	_link_reach_from = World.real_now()
+	return _link_reach_seconds
+
+## Termina el Brazo-link: el enganche se suelta y la cuerda se recoge sola en el proximo dibujo.
+func end_link_reach() -> void:
+	if _link_reach_from == -INF:
+		return
+	_link_reach_from = -INF
+	_hook_until = 0.0
 
 ## La cuerda EN VUELO: solo se dibuja el tramo que su punta ya recorrio. El vinculo con el filo
 ## recien existe cuando llega — antes seria mentir sobre un agarre que no hay. El progreso sale del
@@ -991,12 +1032,14 @@ func _draw_charge() -> void:
 ## Dibuja la cinta desde la PUNTA (`far[0]`, lo que te sostiene) pasando por los quiebres hasta el
 ## muñon. Si hay antebrazo, el puño va en la punta y la cinta termina en su corte.
 func _draw_tether(far: PackedVector3Array) -> void:
+	_probe_rope("draw", far)
 	if _forearm != null:
 		# El muñon mira al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre.
 		_forearm.aim_at(far[far.size() - 1])
 	var near := _tether_visual_origin()
 	var path := far.duplicate()
 	path.append(near)
+	_probe_double(path)
 	if _forearm != null:
 		path[0] = _forearm.fly_to(path[0], path[0] - path[1])
 	_tether.update_tether_path(path, 1.0)
@@ -1004,6 +1047,7 @@ func _draw_tether(far: PackedVector3Array) -> void:
 ## Apaga la cuerda. Con el antebrazo afuera no se apaga de golpe: arranca la vuelta y desde ahi la
 ## cinta la dibuja el antebrazo hasta que encaja (ver PlayerArmForearm.retract).
 func _clear_tether() -> void:
+	_probe_rope("clear", PackedVector3Array())
 	if _forearm != null and _player != null and _forearm.retract(_tether, _player.arm.tuning):
 		return
 	if _tether != null:
@@ -1186,7 +1230,9 @@ func _tick_ledge(delta: float) -> void:
 	var swinging := Input.is_action_pressed("dodge") and wall != Vector3.ZERO
 	# La cuerda se quiebra contra el mundo ANTES de resolver el giro: el pivote y el largo libre de
 	# este frame salen de ahi, no del ancla.
-	_wrap_rope()
+	if not _wrap_rope():
+		release()  # tope de quiebres: la cuerda no se extiende mas, el antebrazo vuelve
+		return
 	var pivot := _rope_pivot()
 	var offset := _player.global_position - pivot
 	var distance := offset.length()
@@ -1360,7 +1406,7 @@ func _leash_pivot(ledge: LedgeProbe) -> Vector3:
 const ROPE_WRAP_SKIN := 0.06
 ## Techo de quiebres. La cuerda es corta y el mundo es convexo casi siempre: mas que esto es
 ## geometria rara y no vale el costo en rayos.
-const ROPE_MAX_WRAPS := 4
+const ROPE_MAX_WRAPS := 20
 
 ## Pasos de la busqueda de la esquina entre el frame anterior y el actual: cada uno parte el tramo a la
 ## mitad, asi que 6 dejan el quiebre a 1/64 de lo que se movio el cuerpo en un frame.
@@ -1379,10 +1425,12 @@ const ROPE_WRAP_MIN_SPAN := 0.1
 ## Enrolla y desenrolla en el mismo tick, y en ese orden importa: primero se suelta un quiebre que
 ## ya no hace falta, despues se agrega el que haga falta ahora. Al reves, un quiebre recien puesto
 ## se soltaria en el mismo frame.
-func _wrap_rope() -> void:
+##
+## Devuelve false si la cuerda necesita un quiebre mas y ya tiene ROPE_MAX_WRAPS: el llamador la suelta.
+func _wrap_rope() -> bool:
 	var anchor := _rope_ray_origin()
 	if not anchor.is_finite():
-		return
+		return true
 	var space := _player.get_world_3d().direct_space_state
 	# Del TORSO, no de los pies: parado, el rayo a los pies termina en el piso y la cuerda se quebraba
 	# contra el suelo que pisas.
@@ -1407,20 +1455,61 @@ func _wrap_rope() -> void:
 		# Libre y todavia doblado para el mismo lado: el quiebre sigue hasta que la cuerda se enderece.
 		if bend.length_squared() > 0.000001 and current.dot(bend) > 0.0:
 			break
+		_probe_wrap("-", _rope_wraps[last])
 		_rope_wraps.remove_at(last)
 		_rope_wrap_bends.remove_at(last)
+	_tighten_rope(space, anchor, body)
 	# ENROLLAR: donde la cuerda entra al mundo es el quiebre nuevo, buscado en la esquina real.
 	var last_body := _wrap_last_body
 	_wrap_last_body = body
-	while _rope_wraps.size() < ROPE_MAX_WRAPS:
-		var pivot := _rope_wraps[_rope_wraps.size() - 1] if _rope_wraps.size() > 0 else anchor
+	for _attempt in ROPE_MAX_WRAPS + 1:
+		var count := _rope_wraps.size()
+		var pivot := _rope_wraps[count - 1] if count > 0 else anchor
 		var corner := _rope_corner(space, pivot, last_body, body)
 		if not corner.is_finite():
-			return
-		if _rope_wraps.size() > 0 and corner.distance_to(pivot) < ROPE_WRAP_MIN_SPAN:
-			return
+			return true
+		if count > 0 and corner.distance_to(pivot) < ROPE_WRAP_MIN_SPAN:
+			return true
+		# DESLIZAR: si el tramo anterior al ultimo quiebre ve libre la esquina nueva, el contacto solo
+		# se corrio por la MISMA arista (una arista inclinada o una roca redonda): el quiebre se mueve
+		# ahi en vez de sumar otro. Sin esto la cuerda apilaba quiebres en zigzag sobre una sola arista,
+		# llegaba al tope en un balanceo y desde ahi atravesaba el mundo.
+		if count > 0:
+			var before := _rope_wraps[count - 2] if count > 1 else anchor
+			if _rope_hit(space, before, corner).is_empty():
+				_probe_wrap("~", corner)
+				_rope_wraps[count - 1] = corner
+				_rope_wrap_bends[count - 1] = (corner - before).cross(body - corner)
+				continue
+		if count >= ROPE_MAX_WRAPS:
+			# TOPE: la cuerda necesita otro quiebre y no le quedan. No se extiende mas: se suelta.
+			if DEBUG_ROPE_PROBE:
+				print("[ROPE f%d] TOPE de %d quiebres: se suelta" % [Engine.get_physics_frames(), ROPE_MAX_WRAPS])
+			return false
+		_probe_wrap("+", corner)
 		_rope_wraps.append(corner)
 		_rope_wrap_bends.append((corner - pivot).cross(body - corner))
+	return true
+
+## TENSAR: un quiebre del MEDIO sobra si su vecino de atras ve libre a su vecino de adelante. La cuerda
+## tirante busca el camino mas corto: sobre una roca convexa se resbala hacia arriba en vez de quedar
+## enrollada. Sin esto solo se soltaba el ULTIMO quiebre, y rodear la roca de la que colgas la
+## enrollaba en espiral una vuelta entera: el ultimo tramo pasaba debajo del ancla y se veian dos
+## cuerdas. El ultimo quiebre no se toca aca: lo suelta el doblez (ver _wrap_rope), que no parpadea.
+func _tighten_rope(space: PhysicsDirectSpaceState3D, anchor: Vector3, body: Vector3) -> void:
+	var index := 0
+	while index < _rope_wraps.size() - 1:
+		var before := _rope_wraps[index - 1] if index > 0 else anchor
+		var after := _rope_wraps[index + 1]
+		if not _rope_hit(space, before, after).is_empty() or not _rope_hit(space, after, before).is_empty():
+			index += 1
+			continue
+		_probe_wrap("x", _rope_wraps[index])
+		_rope_wraps.remove_at(index)
+		_rope_wrap_bends.remove_at(index)
+		# El que quedo en su lugar ahora dobla respecto de otro vecino: su doblez se recalcula.
+		_rope_wrap_bends[index] = (after - before).cross(body - after)
+		index = maxi(index - 1, 0)
 
 ## La esquina donde la recta `pivot`→`body` entra al mundo, ya despegada de sus caras. INF = libre.
 ## Si el frame anterior (`last_body`) se veia libre, la esquina esta entre las dos posiciones: se
@@ -1482,7 +1571,77 @@ func _rope_hit(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> 
 	var exclude: Array[RID] = [_player.get_rid()]
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD, exclude))
 
+## PROBE TEMPORAL de la "cuerda doble" (pedido de Tutupa, 2026-11-10): deja en el log cada cambio de
+## lo que dibuja la cuerda y cada quiebre que nace o se suelta. Se borra al cerrar el bug.
+const DEBUG_ROPE_PROBE := true
+var _probe_last := ""
+
+func _probe_rope(tag: String, far: PackedVector3Array) -> void:
+	if not DEBUG_ROPE_PROBE or _player == null:
+		return
+	var key := "%s mode=%s leash=%s wraps=%d pts=%d swing=%s retract=%s" % [tag, Mode.keys()[_mode],
+			is_leashed(), _rope_wraps.size(), far.size(), _player.wall_slide.is_ledge_swinging,
+			_forearm != null and _forearm.is_retracting()]
+	if key == _probe_last:
+		return
+	_probe_last = key
+	var points := PackedStringArray()
+	for point in far:
+		points.append(_probe_vec(point))
+	print("[ROPE f%d] %s far=[%s] body=%s" % [Engine.get_physics_frames(), key, ", ".join(points),
+			_probe_vec(_player.global_position)])
+
+func _probe_wrap(sign_tag: String, point: Vector3) -> void:
+	if not DEBUG_ROPE_PROBE or _player == null:
+		return
+	print("[ROPE f%d] %squiebre %s (quedan %d) body=%s" % [Engine.get_physics_frames(), sign_tag,
+			_probe_vec(point), _rope_wraps.size(), _probe_vec(_player.global_position)])
+
+## Alarma de "cuerda doble": dos tramos NO vecinos de lo que se dibuja pasan a menos de
+## PROBE_DOUBLE_GAP uno del otro (la cinta se ve dos veces en el mismo lugar). Avisa al empezar y al
+## terminar, no cada frame.
+const PROBE_DOUBLE_GAP := 0.3
+var _probe_double_on := false
+
+func _probe_double(path: PackedVector3Array) -> void:
+	if not DEBUG_ROPE_PROBE or _player == null:
+		return
+	var worst := INF
+	var worst_at := Vector2i(-1, -1)
+	# Distancia A LO LARGO de la cuerda: dos tramos pegados en el espacio pero tambien en el recorrido
+	# (la panza de la correa, un quiebre cerrado) no son una cuerda doble.
+	var along := PackedFloat32Array([0.0])
+	for i in range(path.size() - 1):
+		along.append(along[i] + path[i].distance_to(path[i + 1]))
+	for i in range(path.size() - 1):
+		for j in range(i + 2, path.size() - 1):
+			if along[j] - along[i + 1] < 1.0:
+				continue
+			var pair := Geometry3D.get_closest_points_between_segments(path[i], path[i + 1], path[j], path[j + 1])
+			var gap := pair[0].distance_to(pair[1])
+			if gap < worst:
+				worst = gap
+				worst_at = Vector2i(i, j)
+	var doubled := worst < PROBE_DOUBLE_GAP
+	if doubled == _probe_double_on:
+		return
+	_probe_double_on = doubled
+	if not doubled:
+		print("[ROPE f%d] DOBLE termino" % Engine.get_physics_frames())
+		return
+	var points := PackedStringArray()
+	for point in path:
+		points.append(_probe_vec(point))
+	print("[ROPE f%d] DOBLE: tramos %d y %d a %.2f m | mode=%s leash=%s wraps=%d path=[%s]" % [
+			Engine.get_physics_frames(), worst_at.x, worst_at.y, worst, Mode.keys()[_mode], is_leashed(),
+			_rope_wraps.size(), ", ".join(points)])
+
+static func _probe_vec(v: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [v.x, v.y, v.z]
+
 func _clear_rope_wraps() -> void:
+	if DEBUG_ROPE_PROBE and _rope_wraps.size() > 0 and _player != null:
+		print("[ROPE f%d] quiebres borrados (%d)" % [Engine.get_physics_frames(), _rope_wraps.size()])
 	_rope_wraps = PackedVector3Array()
 	_rope_wrap_bends = PackedVector3Array()
 	_wrap_last_body = Vector3.INF

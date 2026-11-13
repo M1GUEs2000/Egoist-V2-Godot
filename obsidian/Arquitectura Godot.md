@@ -47,10 +47,13 @@ enemies/    EnemyBase, GroundedEnemy, FlyingEnemy, LiftOrbEnemy (orbe de impulso
             capsulas/ capsula_veloz / _intermedia / _fuerte (escenas sobre GroundedEnemy, sin clips)
 ui/         HUD, ActionLoadoutMenu, PauseMenu (accion pause: pausa por GameManager y elige variantes de la Espada)
 visual/     CameraRig, CameraOcclusionFade, WorldVisual, LandingIndicator, WorldScan (driver de world_burn.gdshader)
-            grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (el que cubre el terreno,
-            plantado por el Instancer de Terrain3D): ver Cesped
+            grass.gdshader + GrassPatch (cesped viejo) y grass_new/ (variante plantada por
+            el Instancer de Terrain3D): ver Cesped
+            terrain_grass/ (TerrainGrass, ControlsV2, shaders de suelo y lectura de alturas GPU): ver Cesped Terrain3D
             VfxInjector + la familia vfx_* (impactos, estallidos, onda de corte, trail): ver VFX
 world/      test_scene, wall_slide_probe, movement_surface, checkpoint, respawn_zone, GreenJumpZone (zona verde de impulso / impulse_area), Helping Hand (zarcillos reactivos de asistencia / green_jump_zone_tether_tip), GridMapWorldBurn (afiliacion de mundo por tile), blocks, rifts, pickups, levels (niveles armados en Blender + level_import.gd, ver [[Niveles]]; levels/arena_combos es la [[Escena Prueba Enemigos]]; levels/arena_ia es la [[Escena Prueba IA]])
+            stylized_3/ (ProceduralGrass y shader GPU compartido): ver Cesped procedural
+            nivel_6_terrain/ (regiones de Terrain3D usadas por nivel_6.tscn): ver Cesped Terrain3D
             LedgeProbe (ledge_probe.gd): detecta bordes agarrables en la geometria, sin nodos (ver Ledge Grab)
             Platform (plataforma componible: viaje, giro y caida por exports) y sus presets
             MovingPlatform / FallingPlatform, que son la misma pieza con un toggle prendido
@@ -62,6 +65,7 @@ tools/      checks headless enfocados: uno por contrato que NO falla en voz alta
             check_slash_projectile, check_sword_trail, check_weapon_split...). generate_clip_names
             add_world_variants (crea las variantes _living/_dead de un item de MeshLibrary)
             check_world_tiles (cuantas celdas de cada GridMap cambian de mundo y cuantas son neutras)
+            check_procedural_grass / check_ground_palette_sync (LOD, reciclaje y sincronizacion de suelo/cesped)
             fix_proto_variant_names (alinea el nombre del MeshInstance3D con el item a exportar)
 obsidian/   esta boveda
 ```
@@ -127,6 +131,12 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | [[Exploracion]] | `Gameplay/Exploracion/` | Runas, consumibles, secretos y rutas opcionales. |
 | [[Animacion]] | `Gameplay/Animacion/` | Pipeline UAL y piloto animado de enemigos H1; retarget/personaje final H3. Subnotas: [[Player]] (locomocion, ninja jump, slide), [[Animacion Espada]], [[Animacion Mazo]]. |
 | [[VFX]] | `Gameplay/VFX/` | Capa de efectos visuales: contrato `VfxInjector`, reproductores y bundles. Subnotas: [[Trail]] (estela de la hoja), [[Afterimages]] (siluetas al gastar barra). |
+
+## Indice de cesped
+
+[[Cesped]] documenta las variantes y enlaza [[Cesped procedural]] (sandbox de escena 3)
+y [[Cesped Terrain3D]] (nivel_6, ControlsV2 y suelo sincronizado). Sus recursos de distribucion
+son `data/procedural_grass_tuning.gd` / `.tres` y `data/terrain_grass_tuning.gd` / `.tres`.
 
 ## Registro del roster de armas
 

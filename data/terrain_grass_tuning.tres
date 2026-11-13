@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="TerrainGrassTuning" format=3 uid="uid://cvwdmhrty8ug"]
+
+[ext_resource type="Script" uid="uid://dg4h6h7a2ab78" path="res://data/terrain_grass_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+density = 8.3000059073724
+mask_resolution = 8

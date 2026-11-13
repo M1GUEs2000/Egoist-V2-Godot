@@ -284,26 +284,22 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 @export_range(0, 120000, 500) var grass_count: int = 100000:
 	set(value):
 		grass_count = value
-		if _grass != null:
-			_grass.count = value
+		_apply_grass_geometry()
 ## Lado del cuadrado sembrado, en metros.
 @export_range(1.0, 120.0, 1.0) var grass_area: float = 90.0:
 	set(value):
 		grass_area = value
-		if _grass != null:
-			_grass.area = value
+		_apply_grass_geometry()
 ## Tamaño de cada hoja.
 @export var grass_blade_size: Vector2 = Vector2(1, 1):
 	set(value):
 		grass_blade_size = value
-		if _grass != null:
-			_grass.blade_size = value
+		_apply_grass_geometry()
 ## Cuanto varia el tamaño hoja a hoja. 0 = todas iguales.
 @export_range(0.0, 1.0, 0.05) var grass_size_variation: float = 0.8:
 	set(value):
 		grass_size_variation = value
-		if _grass != null:
-			_grass.size_variation = value
+		_apply_grass_geometry()
 ## Direccion y fuerza del viento. En 0,0 el cesped queda quieto.
 @export var grass_wind: Vector2 = Vector2(0.965, 0.665):
 	set(value):
@@ -331,14 +327,12 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 @export_range(0.0, 1.0, 0.01) var grass_flower_threshold: float = 0.72:
 	set(value):
 		grass_flower_threshold = value
-		if _grass != null:
-			_grass.flower_threshold = value
+		_apply_grass_flowers()
 ## Ancho del manchon de flores, en metros. Chico = flores sueltas; grande = ramos.
 @export_range(0.5, 60.0, 0.5) var grass_flower_patch_size: float = 6.0:
 	set(value):
 		grass_flower_patch_size = value
-		if _grass != null:
-			_grass.flower_patch_size = value
+		_apply_grass_flowers()
 ## Color de los petalos. El TALLO no usa esto: se tine con albedo2, el color del parche 2, para que
 ## la flor se funda con el cesped que la rodea.
 @export var grass_flower_color: Color = Color(0.95, 0.95, 0.92):
@@ -1041,12 +1035,8 @@ func _ready() -> void:
 	if _grass != null:
 		_grass.blades_cast_shadows = grass_cast_shadows
 		_grass.blade_material = grass_material
-		_grass.count = grass_count
-		_grass.area = grass_area
-		_grass.blade_size = grass_blade_size
-		_grass.size_variation = grass_size_variation
-		_grass.flower_threshold = grass_flower_threshold
-		_grass.flower_patch_size = grass_flower_patch_size
+		_apply_grass_geometry()
+		_apply_grass_flowers()
 	_apply_grass_uniforms()
 	_apply_tree_uniforms()
 	_apply_fireflies()
@@ -1146,10 +1136,23 @@ func _push_grass(param: StringName, value: Variant) -> void:
 			if tree_material != null:
 				tree_material.set_shader_parameter(param, value)
 
+## Hook de distribucion para ControlsV2 y el Resource de TerrainGrass.
+func _apply_grass_geometry() -> void:
+	if _grass != null:
+		_grass.count = grass_count
+		_grass.area = grass_area
+		_grass.blade_size = grass_blade_size
+		_grass.size_variation = grass_size_variation
+
 func _apply_grass_material() -> void:
 	if _grass != null:
 		_grass.blade_material = grass_material
 	_apply_grass_uniforms()
+
+func _apply_grass_flowers() -> void:
+	if _grass != null:
+		_grass.flower_threshold = grass_flower_threshold
+		_grass.flower_patch_size = grass_flower_patch_size
 
 ## Rearma la paleta del cesped como GradientTexture2D. Los offsets son los del palette_01.tres del
 ## pack; lo unico que cambia son los tres colores.

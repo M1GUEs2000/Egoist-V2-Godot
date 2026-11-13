@@ -11,6 +11,11 @@ hito: H1
 
 # Cesped
 
+> [!note] Campo procedural del sandbox
+> `stylized_scene_3` usa [[Cesped procedural]]: mechones originales colocados por ID en GPU, LOD de cantidad/geometria,
+> rafagas y ensanchamiento de canto. Es una variante independiente, en E2 pendiente de playtest.
+> `nivel_6` usa [[Cesped Terrain3D]]: la misma silueta adaptada a heightmaps, con suelo de la misma paleta.
+
 > [!abstract] Que es esta nota
 > El sistema tecnico del cesped: que archivos lo arman, como resuelve forma/viento/billboard/color,
 > y como interactua con el modelo de luz compartido del greybox. Los VALORES de color (los hex)

@@ -56,7 +56,7 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[Viraje de Mundo]] | Como cambia el arte al switchear: `world_blend`, quien pinta cielo/mar/cesped/luz y con que tiempos. |
 | [[Paleta Mundo Vivo]] | Todos los colores del mundo vivo: cielo, mar, cesped, luz. |
 | [[Paleta Mundo Muerto]] | Todos los colores del mundo muerto: cielo, mar, cesped, luz. |
-| [[Cesped]] | Sistema tecnico del cesped: forma, viento, billboard, color por parche e interaccion con la luz del toon shader. |
+| [[Cesped]] | Sistema tecnico del cesped: forma, viento, billboard, color por parche e interaccion con la luz del toon shader. Variantes: [[Cesped procedural]] y [[Cesped Terrain3D]]. |
 | [[Superficies Splat]] | Mallas pintadas por splatmap desde Blender: material por color, versión por orientación (piso/pared/techo). Hoy, el puente. |
 | [[Arboles estilizados]] | Tres variantes de Blender para stylized_scene, follaje con viento y paleta/barrido compartidos con el cesped. |
 | [[tareas]] | Hub del kanban: subtareas por estado (pendientes, en progreso, completadas). |

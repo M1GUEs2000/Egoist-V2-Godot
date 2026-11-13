@@ -106,12 +106,6 @@ clip = &"Sword_Dash"
 end_time = 1.0
 speed_bonus = 50.0
 
-[sub_resource type="Resource" id="Resource_slash_thrust"]
-script = ExtResource("8_slash")
-scene = ExtResource("9_recto")
-offset = Vector3(0, 1, -1.8)
-scale = 1.5
-
 [sub_resource type="Resource" id="Resource_push_esp_1"]
 script = ExtResource("6_push")
 angle_degrees = 20.0
@@ -131,13 +125,11 @@ player_travel = SubResource("Resource_float_02_01")
 enemy_push = SubResource("Resource_push_esp_1")
 enemy_push_at = 0.5
 
-[sub_resource type="Resource" id="Resource_stun_finish"]
-script = ExtResource("7_v2dmb")
-poise_damage = 5.0
-grounded = 0.5
-airborne = 0.5
-meter_gain_on_hit = 0.07
-damage = 5.0
+[sub_resource type="Resource" id="Resource_slash_thrust"]
+script = ExtResource("8_slash")
+scene = ExtResource("9_recto")
+offset = Vector3(0, 1, -1.8)
+scale = 1.5
 
 [sub_resource type="Resource" id="Resource_thrust_move"]
 script = ExtResource("4_step")
@@ -147,6 +139,13 @@ stun = SubResource("Resource_stun")
 movement = SubResource("Resource_mov_forward_push")
 advances = false
 slash = SubResource("Resource_slash_thrust")
+
+[sub_resource type="Resource" id="Resource_push_down"]
+script = ExtResource("6_push")
+angle_degrees = -90.0
+initial_speed = 15.0
+floor_bounce_times = 1
+floor_bounce_decay_percent = 50.0
 
 [sub_resource type="Resource" id="Resource_track_air"]
 script = ExtResource("1_mover")
@@ -161,18 +160,19 @@ float_duration = 0.2
 float_fall_scale = 0.1
 animation_timing = 2
 
-[sub_resource type="Resource" id="Resource_push_down"]
-script = ExtResource("6_push")
-angle_degrees = -90.0
-initial_speed = 15.0
-floor_bounce_times = 1
-floor_bounce_decay_percent = 50.0
-
 [sub_resource type="Resource" id="Resource_mov_track_down"]
 script = ExtResource("2_movement")
 player_travel = SubResource("Resource_track_air")
 enemy_push = SubResource("Resource_push_down")
 enemy_push_at = 0.5
+
+[sub_resource type="Resource" id="Resource_stun_finish"]
+script = ExtResource("7_v2dmb")
+poise_damage = 5.0
+grounded = 0.5
+airborne = 0.5
+meter_gain_on_hit = 0.07
+damage = 5.0
 
 [sub_resource type="Resource" id="Resource_thrust_push"]
 script = ExtResource("4_step")

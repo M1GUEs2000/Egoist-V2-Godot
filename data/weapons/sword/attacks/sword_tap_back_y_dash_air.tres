@@ -52,11 +52,10 @@ cut = "diagonal_derecha_arriba_a_izquierda_abajo"
 
 [sub_resource type="Resource" id="Resource_push_spike_rt"]
 script = ExtResource("6_push")
-angle_degrees = -45.0
-initial_speed = 20.0
+angle_degrees = -75.0
+initial_speed = 30.0
 acceleration = -25.0
 floor_bounce_times = 1
-floor_bounce_decay_percent = 50.0
 
 [sub_resource type="Resource" id="Resource_player_hang_rt"]
 script = ExtResource("5_mover")
@@ -68,7 +67,7 @@ float_fall_scale = 0.3
 script = ExtResource("4_movement")
 player_travel = SubResource("Resource_player_hang_rt")
 enemy_push = SubResource("Resource_push_spike_rt")
-enemy_push_at = 0.4
+enemy_push_at = 0.6
 overrides_air_hit = true
 
 [sub_resource type="Resource" id="Resource_step_spike_rt"]
