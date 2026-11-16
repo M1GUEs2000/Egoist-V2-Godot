@@ -16,7 +16,8 @@ uniform float pixel_block_size : hint_range(1.0, 8.0, 1.0) = 2.0;
 uniform float depth_threshold : hint_range(0.0001, 0.1, 0.0001) = 0.004;
 uniform float normal_threshold : hint_range(0.01, 1.0, 0.01) = 0.22;
 uniform float outline_strength : hint_range(0.0, 1.0, 0.01) = 0.85;
-uniform float outline_darkening : hint_range(0.0, 1.0, 0.01) = 0.38;
+// Multiplicador del color local: < 1 oscurece, 1 conserva, > 1 aclara el contorno.
+uniform float outline_darkening : hint_range(0.0, 3.0, 0.01) = 0.38;
 // Desvanecido por distancia, para que el contorno se apague junto con la niebla y no quede una
 // linea oscura flotando sobre lo que ya se fundio con el aire. Misma forma que la niebla de
 // profundidad de Godot: arranca en `fade_begin`, llega a 0 en `fade_end` y `fade_curve` es su
@@ -83,8 +84,7 @@ void fragment() {
 		edge *= 1.0 - pow(fade, fade_curve);
 	}
 
-	// El borde conserva el matiz local (hierba verde, muro violeta, etc.) en
-	// lugar de aplicar un negro plano a toda la escena.
+	// El borde conserva el matiz local; el multiplicador permite oscurecerlo o aclararlo.
 	ALBEDO = mix(scene_color, scene_color * outline_darkening, edge);
 	ALPHA = 1.0;
 }
