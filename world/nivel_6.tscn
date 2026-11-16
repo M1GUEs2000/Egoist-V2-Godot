@@ -78,6 +78,18 @@ volumetric_fog_density = 0.02
 volumetric_fog_anisotropy = 0.62
 volumetric_fog_length = 32.0
 
+[sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
+render_priority = -128
+shader = ExtResource("37_fja8j")
+shader_parameter/pixel_block_size = 1.0
+shader_parameter/depth_threshold = 0.004
+shader_parameter/normal_threshold = 0.22
+shader_parameter/outline_strength = 0.85
+shader_parameter/outline_darkening = 1.3
+shader_parameter/fade_begin = 100.0
+shader_parameter/fade_end = 0.0
+shader_parameter/fade_curve = 1.3
+
 [sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_523e7"]
 _shader_parameters = {
 &"ControlsLighting": null,
@@ -152,18 +164,6 @@ lod0_range = 128.0
 [sub_resource type="Terrain3DAssets" id="Terrain3DAssets_ixvux"]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_e0hcc")])
 
-[sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
-render_priority = -128
-shader = ExtResource("37_fja8j")
-shader_parameter/pixel_block_size = 1.0
-shader_parameter/depth_threshold = 0.004
-shader_parameter/normal_threshold = 0.22
-shader_parameter/outline_strength = 0.85
-shader_parameter/outline_darkening = 1.3
-shader_parameter/fade_begin = 100.0
-shader_parameter/fade_end = 0.0
-shader_parameter/fade_curve = 1.3
-
 [sub_resource type="QuadMesh" id="QuadMesh_outline"]
 material = SubResource("Mat_pixel_outline")
 size = Vector2(2, 2)
@@ -194,6 +194,7 @@ grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtRes
 
 [node name="ControlsV2" type="Node" parent="Ambiente" unique_id=1315624477 node_paths=PackedStringArray("sun")]
 script = ExtResource("4_controls")
+outline_material = SubResource("Mat_pixel_outline")
 grass_gpu_settings = ExtResource("37_2rqvy")
 materials = Array[ShaderMaterial]([ExtResource("5_ground"), ExtResource("6_props")])
 tree_materials = Array[ShaderMaterial]([ExtResource("leaves_0"), ExtResource("leaves_1"), ExtResource("leaves_2")])

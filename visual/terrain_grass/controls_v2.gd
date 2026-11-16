@@ -3,6 +3,25 @@ class_name ControlsV2 extends StylizedControls
 ## Todos los paneles anteriores, con el cesped conectado a TerrainGrass y su suelo.
 ## Heredar conserva las opciones de cielo, arboles, luces, niebla, pixelado y world_burn.
 
+@export_group("Contornos")
+## Material del postproceso PixelArtOutlinePost de esta escena.
+@export var outline_material: ShaderMaterial:
+	set(value):
+		outline_material = value
+		_apply_outline()
+
+## Multiplica el color del borde: menos de 1 oscurece, 1 conserva, mas de 1 aclara.
+@export_range(0.0, 3.0, 0.01) var outline_brightness: float = 1.3:
+	set(value):
+		outline_brightness = value
+		_apply_outline()
+
+## Intensidad del contorno: 0 lo apaga, 1 aplica todo el brillo elegido.
+@export_range(0.0, 1.0, 0.01) var outline_strength: float = 0.85:
+	set(value):
+		outline_strength = value
+		_apply_outline()
+
 @export_group("Cesped GPU - Cobertura y LOD")
 ## Aplica al cesped y suelo las sombras de nubes del panel. Apagado conserva el look actual.
 @export var grass_clouds_enabled: bool = false:
@@ -29,6 +48,7 @@ var _ground_sync_pending: bool = false
 func _ready() -> void:
 	_panel_ready = true
 	super()
+	_apply_outline()
 	if _grass is TerrainGrass and grass_gpu_settings != null:
 		(_grass as TerrainGrass).procedural_tuning = grass_gpu_settings
 	_schedule_ground_sync()
@@ -44,6 +64,12 @@ func _validate_property(property: Dictionary) -> void:
 		property.hint_string = "40,328,16"
 	elif property.name == "grass_path":
 		property.hint_string = "Node3D"
+
+func _apply_outline() -> void:
+	if outline_material == null:
+		return
+	outline_material.set_shader_parameter(&"outline_darkening", outline_brightness)
+	outline_material.set_shader_parameter(&"outline_strength", outline_strength)
 
 func _apply_grass_geometry() -> void:
 	if not _panel_ready or _geometry_guard or _grass == null or grass_gpu_settings == null:

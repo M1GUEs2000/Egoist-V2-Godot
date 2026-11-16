@@ -39,6 +39,10 @@ cielo, luces, niebla, nubes, arboles, pixelado y world_burn. El material GPU con
 UV y proporciones originales del cesped del usuario.
 
 - `Grass Path` apunta a `../../Terreno/CespedGPU`, `Grass Material` al material nuevo.
+- `Contornos` expone `Outline Brightness` (0-3: menos de 1 oscurece, 1 conserva, mas de 1
+  aclara el color local) y `Outline Strength` (0-1). Actualizan en vivo el material de
+  `Render/PixelArtViewport/Camera3D/PixelArtOutlinePost`, enlazado por `Outline Material`.
+  En `nivel_6` empiezan en 1.3 y 0.85; el panel es la fuente de estos dos valores.
 - `Grass Count`, `Grass Area` y `Grass Blade Size` escriben el Resource de distribucion;
   `Grass GPU Settings` expone densidad, alcance, pendiente, LOD y anti-canto. Ambos caminos
   se reflejan mutuamente, con guardas para no crear ciclos de senales.
