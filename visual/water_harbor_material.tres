@@ -40,6 +40,7 @@ shader_parameter/crest_strength = 0.1150000054625
 shader_parameter/foam_color = Color(0.7, 0.86, 0.8, 1)
 shader_parameter/foam_edge_color = Color(0, 0, 0.05, 1)
 shader_parameter/foam_glow = 0.8570000407075
+shader_parameter/foam_albedo = 1.0
 shader_parameter/foam_depth = 0.8
 shader_parameter/foam_noise_scale = 2.0
 shader_parameter/foam_noise_speed = 1.0

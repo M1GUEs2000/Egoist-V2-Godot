@@ -83,6 +83,9 @@ uniform vec4 foam_color : source_color = vec4(0.7, 0.86, 0.8, 1.0);
 // Borde oscuro que sale corrido debajo de la espuma (foam_edge_offset).
 uniform vec4 foam_edge_color : source_color = vec4(0.0, 0.0, 0.05, 1.0);
 uniform float foam_glow : hint_range(0.0, 6.0) = 1.0;
+// Escala del albedo de la espuma (foam_color * esto). Solo la parte iluminada; el brillo
+// propio va por foam_glow.
+uniform float foam_albedo : hint_range(0.0, 4.0) = 1.0;
 // Metros de agua (diferencia de profundidad) hasta donde llega la espuma de contacto.
 uniform float foam_depth : hint_range(0.0, 5.0) = 0.8;
 // Celdas de voronoi por metro: mas alto = espuma mas picada.
@@ -222,7 +225,7 @@ void fragment() {
 	foam *= 1.0 - clamp((1.0 - vor) * voronoi_strength, 0.0, 1.0);
 
 	col = mix(col, foam_edge_color.rgb, foam_edge);
-	ALBEDO = mix(col, foam_color.rgb, foam);
+	ALBEDO = mix(col, foam_color.rgb * foam_albedo, foam);
 	EMISSION = mix(col * body_glow, foam_color.rgb * foam_glow, foam);
 	ALPHA = mix(mix(alpha_shore, alpha_deep, k), 1.0, max(foam, foam_edge));
 }

@@ -36,7 +36,7 @@ destellos salen de la luz, no de reflejar la escena. Espuma solo en la orilla, n
 | Olas chicas | Normal map (NoiseTexture2D seamless, generada al cargar) leido dos veces a escala y rumbo distintos. | `ripple_tile`, `ripple_speed`, `ripple_strength` |
 | Chispas | En `light()`: corte **duro** sobre la normal de las olas chicas contra el half-vector. Cada luz (sol, Omni, Spot) deja su camino de chispas. | `glint_cutoff`, `glint_strength`, `diffuse_amount` |
 | Crestas | La parte alta de cada ola se pinta mas clara en bandas planas, como la toon. Es lo que hace **ver** el oleaje: sin esto el plano sube y baja pero se ve quieto. | `crest_*` |
-| Espuma | La del tutorial de gameidea.org ("Creating a stylized 3D water shader"): donde el agua es poco profunda (`foam_depth`, diferencia de profundidad) o en la cresta de la ola, un voronoi fbm de 3 octavas animado y deformado por ruido, cortado por umbral, con un borde oscuro corrido y burbujas. Brilla sola (emision). | `foam_*`, `voronoi_*` |
+| Espuma | La del tutorial de gameidea.org ("Creating a stylized 3D water shader"): donde el agua es poco profunda (`foam_depth`, diferencia de profundidad) o en la cresta de la ola, un voronoi fbm de 3 octavas animado y deformado por ruido, cortado por umbral, con un borde oscuro corrido y burbujas. Brilla sola (emision). Albedo escalable aparte con `foam_albedo`. | `foam_*`, `voronoi_*` |
 
 > [!warning] Intentos descartados (2026-11-17)
 > - Anillos de chispas por diferencia de profundidad: "se ven raros".
