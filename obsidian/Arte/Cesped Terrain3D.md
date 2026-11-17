@@ -28,8 +28,33 @@ No guarda transforms por hoja ni modifica los datos esculpidos de Terrain3D o la
   recortada de las tarjetas. `ControlsV2 > Grass Mask Threshold` regula el umbral de recorte.
 - `terrain_ground.gdshader`: geometria/geomorph/holes del shader minimo de Terrain3D instalado,
   con los colores de `zonas.gdshaderinc`. Preserva el relieve y sustituye el checker/material gris.
+  Pinta roca en las pendientes (ver Roca en las paredes).
 - `data/terrain_grass_tuning.gd` / `.tres`: radio, densidad, tamaño, pendiente y hundimiento de raiz;
   hereda los LOD, rafagas, oscilacion individual y anti-canto de `ProceduralGrassTuning`.
+
+## Roca en las paredes
+
+`terrain_ground.gdshader` pinta roca donde el terreno se empina. La pendiente sale del heightmap
+real (diferencias centrales en el vertice, 4 lecturas), no de la malla plana de Terrain3D; esa
+normal solo decide la roca y su luz, el piso sigue iluminado con +Y como el cesped.
+
+- **Mascara**: misma idea que [[Superficies Splat]], en `normal.y`: por debajo de `rock_slope_start`
+  (0.55, ~57 grados) es roca entera, por encima de `rock_slope_end` (0.75, ~41 grados) es piso.
+  `rock_edge_hardness` comprime esa franja hacia un corte seco (mas pixel art).
+- **Proyeccion desde el mundo** (triplanar): en X y Z la V es la altura, asi la roca no se estira en
+  lo vertical. `rock_tile_meters` es el tamaño de una repeticion; `rock_triplanar_sharpness` endurece
+  la costura entre proyecciones. Textura con filtro nearest.
+- **Textura**: `rock_texture`, hoy `assets/textures/Stone_07-64x64.png` (provisoria). Sin asignar
+  se ve blanca con el tinte.
+- **Mundos**: `rock_tint` (vivo) y `rock_dead_tint` (muerto) entran con el mismo barrido de
+  `zone_world_blend` que las zonas: la pared vira junto con el piso.
+- **Luz**: `rock_real_normal` (0-1) cuanto usa la roca su normal real; 1 = la pared se sombrea,
+  0 = luz plana como el resto del suelo.
+
+Los knobs viven en el `Terrain3DMaterial` de `nivel_6.tscn` (inspector de `Terreno/Terrain3D` >
+Material > Shader Parameters > Roca). El cesped deja de crecer pasados 65 grados
+(`maximum_slope` de `terrain_grass_tuning.tres`): entre ~41 y 65 grados puede haber pasto sobre roca;
+si molesta, bajar `maximum_slope` o subir la franja de roca.
 
 ## Panel ControlsV2
 

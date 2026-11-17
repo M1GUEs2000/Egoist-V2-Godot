@@ -44,10 +44,35 @@ uniform highp sampler2DArray _control_maps : repeat_disable;
 // Public Uniforms
 uniform bool flat_terrain_normals = false;
 
+// Roca en paredes: donde la pendiente real del heightmap pasa de cierto angulo, el suelo deja el
+// color de zonas y muestra la textura de roca proyectada desde el mundo (sin estirarse en lo vertical).
+// La franja se mide en normal.y como en Superficies Splat: 1 = piso plano, 0 = pared vertical.
+group_uniforms Roca;
+/** Textura de roca. Sin asignar = blanco (solo se ve el tinte). */
+uniform sampler2D rock_texture : source_color, filter_nearest_mipmap, repeat_enable, hint_default_white;
+/** Metros que ocupa una repeticion de la textura. */
+uniform float rock_tile_meters : hint_range(0.25, 32.0, 0.05) = 4.0;
+/** normal.y por debajo de la cual ya es roca entera (0.55 ~ 57 grados). */
+uniform float rock_slope_start : hint_range(0.0, 1.0, 0.01) = 0.55;
+/** normal.y por encima de la cual ya es piso entero (0.75 ~ 41 grados). Entre ambos se mezcla. */
+uniform float rock_slope_end : hint_range(0.0, 1.0, 0.01) = 0.75;
+/** 0 = borde suave entre piso y roca; 1 = corte seco (mas pixel art). */
+uniform float rock_edge_hardness : hint_range(0.0, 1.0, 0.01) = 0.6;
+/** Dureza de la mezcla entre las tres proyecciones (mas alto = menos costura borrosa). */
+uniform float rock_triplanar_sharpness : hint_range(1.0, 16.0, 0.5) = 6.0;
+/** Tinte de la roca en el mundo vivo. */
+uniform vec4 rock_tint : source_color = vec4(1.0);
+/** Tinte de la roca en el mundo muerto (entra con el mismo barrido que las zonas). */
+uniform vec4 rock_dead_tint : source_color = vec4(0.75, 0.65, 0.85, 1.0);
+/** Cuanto usa la roca su normal real para la luz (0 = luz plana +Y como el cesped, 1 = la pared se sombrea). */
+uniform float rock_real_normal : hint_range(0.0, 1.0, 0.01) = 1.0;
+group_uniforms;
+
 // Varyings & Types
 // Some are required for editor functions
 varying float v_vertex_xz_dist;
 varying vec3 v_vertex;
+varying vec3 v_world_normal;
 
 ////////////////////////
 // Vertex
@@ -120,6 +145,22 @@ void vertex() {
 		v_vertex.y = h;
 	}
 
+	// Normal real desde el heightmap (diferencias centrales). Solo decide la roca y su luz.
+	v_world_normal = vec3(0.0, 1.0, 0.0);
+	ivec3 n_c = get_index_coord(start_pos, VERTEX_PASS);
+	if (n_c.z >= 0) {
+		float h_c = texelFetch(_height_maps, n_c, 0).r;
+		ivec3 n_l = get_index_coord(start_pos - vec2(1.0, 0.0), VERTEX_PASS);
+		ivec3 n_r = get_index_coord(start_pos + vec2(1.0, 0.0), VERTEX_PASS);
+		ivec3 n_d = get_index_coord(start_pos - vec2(0.0, 1.0), VERTEX_PASS);
+		ivec3 n_u = get_index_coord(start_pos + vec2(0.0, 1.0), VERTEX_PASS);
+		float h_l = n_l.z >= 0 ? texelFetch(_height_maps, n_l, 0).r : h_c;
+		float h_r = n_r.z >= 0 ? texelFetch(_height_maps, n_r, 0).r : h_c;
+		float h_d = n_d.z >= 0 ? texelFetch(_height_maps, n_d, 0).r : h_c;
+		float h_u = n_u.z >= 0 ? texelFetch(_height_maps, n_u, 0).r : h_c;
+		v_world_normal = normalize(vec3(h_l - h_r, 2.0 * _vertex_spacing, h_d - h_u));
+	}
+
 	// Convert model space to view space w/ skip_vertex_transform render mode
 	VERTEX = (VIEW_MATRIX * vec4(v_vertex, 1.0)).xyz;
 	NORMAL = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -131,11 +172,32 @@ void vertex() {
 // Fragment
 ////////////////////////
 
+vec3 rock_albedo(vec3 world_pos, vec3 n) {
+    vec3 w = pow(abs(n), vec3(rock_triplanar_sharpness));
+    w /= max(w.x + w.y + w.z, 0.0001);
+    vec3 p = world_pos / max(rock_tile_meters, 0.001);
+    // X y Z: U a lo largo de la pared, V = altura, para que la roca quede derecha.
+    vec3 c = texture(rock_texture, vec2(p.z, -p.y)).rgb * w.x
+        + texture(rock_texture, p.xz).rgb * w.y
+        + texture(rock_texture, vec2(p.x, -p.y)).rgb * w.z;
+    vec4 tint = mix(rock_tint, rock_dead_tint, zone_world_blend(world_pos.xz));
+    return c * tint.rgb;
+}
+
 void fragment() {
-    vec2 uv = UV;
-    ALBEDO = zone_albedo(v_vertex.xz);
+    vec3 n = normalize(v_world_normal);
+    float rock = 1.0 - smoothstep(rock_slope_start, max(rock_slope_end, rock_slope_start + 0.001), n.y);
+    // Dureza: comprime la franja de mezcla hacia un corte en 0.5.
+    float half_band = mix(0.5, 0.001, rock_edge_hardness);
+    rock = smoothstep(0.5 - half_band, 0.5 + half_band, rock);
+
+    vec3 ground = zone_albedo(v_vertex.xz);
+    // Sin rama: texture() dentro de un if por pixel rompe las derivadas del mip en el borde.
+    ALBEDO = mix(ground, rock_albedo(v_vertex, n), rock);
     // El cesped usa +Y para unificar el look de las tarjetas: el piso comparte esa luz.
-    NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    // La roca puede usar su normal real para que la pared se lea con volumen.
+    vec3 light_normal = normalize(mix(vec3(0.0, 1.0, 0.0), n, rock * rock_real_normal));
+    NORMAL = normalize((VIEW_MATRIX * vec4(light_normal, 0.0)).xyz);
     SPECULAR = 0.0;
     ROUGHNESS = 1.0;
 }
