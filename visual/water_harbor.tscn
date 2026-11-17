@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://visual/water_harbor_material.tres" id="1_mat"]
-[ext_resource type="Script" path="res://visual/water_contact_map.gd" id="2_contact"]
-
 [sub_resource type="PlaneMesh" id="PlaneMesh_harbor"]
 material = ExtResource("1_mat")
 size = Vector2(60, 60)
@@ -12,6 +10,3 @@ subdivide_depth = 59
 [node name="WaterHarbor" type="MeshInstance3D"]
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_harbor")
-
-[node name="WaterContactMap" type="Node" parent="."]
-script = ExtResource("2_contact")
