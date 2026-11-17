@@ -53,6 +53,12 @@ destellos salen de la luz, no de reflejar la escena. Espuma solo en la orilla, n
   cada ola chica dibujaria una linea. Transparente se dibuja despues del contorno.
 - **Las olas chicas no van a `NORMAL`**: viajan a `light()` por un varying. Solo las chispas ven el
   picado fino; ambiente y niebla ven el oleaje.
+- **Largo de ola contra densidad de vertices**: la ola tiene que medir unas 8 veces la distancia
+  entre vertices del plano ya escalado. En nivel_6 el plano mide ~2.9 x 1.6 km (un vertice cada
+  ~6.7 m), asi que `swell_scale` va en 0.1 (ola de ~63 m; el tutorial usa 0.08). Con 0.72 la ola
+  quedaba salteada: picos que suben de mas y crestas/espuma en triangulos que parecen flotar.
+- **Ojo con el editor**: si tiene abierto el shader o el material viejo, al guardar los pisa en
+  disco (paso el 2026-11-17 y borro la espuma del tutorial). Recargarlos antes de guardar.
 - **Colores en el material**, no en `WorldVisualTuning`: es provisorio mientras no este en una
   escena con WorldVisual. Si entra a una, se migran ahi como los de la toon.
 

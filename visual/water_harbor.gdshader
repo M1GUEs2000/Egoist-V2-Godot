@@ -41,7 +41,11 @@ uniform float alpha_deep : hint_range(0.0, 1.0) = 0.94;
 
 group_uniforms Oleaje;
 uniform float swell_height : hint_range(0.0, 2.0) = 0.15;
-// Ondas por metro (radianes): 0.25 = una ola cada ~25 m.
+// Ondas por metro (radianes): 0.25 = una ola cada ~25 m. La ola tiene que medir al menos
+// ~8 veces la distancia entre vertices del plano YA ESCALADO; si no, los vertices la muestrean
+// salteada y salen picos que suben de mas (y crestas/espuma en triangulos que "flotan").
+// En nivel_6 (plano 60 m x47.9, 428 subdiv) hay un vertice cada ~6.7 m: swell_scale <= ~0.11.
+// El tutorial de gameidea.org usa 0.08.
 uniform float swell_scale : hint_range(0.01, 2.0) = 0.25;
 uniform float swell_speed : hint_range(0.0, 4.0) = 0.8;
 uniform vec2 swell_dir = vec2(1.0, 0.3);
