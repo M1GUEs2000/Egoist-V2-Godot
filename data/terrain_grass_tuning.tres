@@ -6,6 +6,7 @@
 script = ExtResource("1")
 coverage_radius = 144.0
 density = 8.560080350620892
+maximum_slope = 16.0
 end_transition = 5.1
 lod_distances = Vector2(25, 50)
 lod_transition = 20.0

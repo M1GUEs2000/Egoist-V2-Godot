@@ -68,7 +68,7 @@ func _push_tuning() -> void:
 	blade_material.set_shader_parameter(&"terrain_vertex_spacing", terrain.vertex_spacing)
 	blade_material.set_shader_parameter(&"terrain_region_size", terrain.region_size)
 	blade_material.set_shader_parameter(&"terrain_region_map", terrain.data.get_region_map())
-	blade_material.set_shader_parameter(&"terrain_slope_cos", cos(deg_to_rad(settings.maximum_slope)))
+	blade_material.set_shader_parameter(&"terrain_slope_cos", _grass_slope_cos())
 	blade_material.set_shader_parameter(&"terrain_root_offset", settings.root_offset)
 	blade_material.set_shader_parameter(&"fade_end", settings.coverage_radius)
 	# Los mapas son RID de Texture2DArray administrados por Terrain3D, no copias CPU.
@@ -102,6 +102,31 @@ func _sync_ground_palette() -> void:
 		var value: Variant = blade_material.get_shader_parameter(uniform_name)
 		if value != null and terrain.material.get_shader_param(uniform_name) != value:
 			terrain.material.set_shader_param(uniform_name, value)
+	# Al reves que la paleta: la roca del suelo manda sobre donde crece el cesped.
+	var slope_cos: float = _grass_slope_cos()
+	if not is_equal_approx(float(blade_material.get_shader_parameter(&"terrain_slope_cos")), slope_cos):
+		blade_material.set_shader_parameter(&"terrain_slope_cos", slope_cos)
+
+## Coseno de la pendiente maxima del cesped. Donde hay roca no hay cesped y viceversa: el corte
+## es la mitad de la franja de roca del suelo (donde la roca pasa del 50 %). Sin roca en el
+## material, vale maximum_slope del tuning.
+func _grass_slope_cos() -> float:
+	var settings: TerrainGrassTuning = procedural_tuning as TerrainGrassTuning
+	var fallback: float = cos(deg_to_rad(settings.maximum_slope)) if settings != null else 0.0
+	if terrain == null or terrain.material == null:
+		return fallback
+	var rock_start: Variant = _ground_param(&"rock_slope_start")
+	var rock_end: Variant = _ground_param(&"rock_slope_end")
+	if rock_start == null or rock_end == null:
+		return fallback
+	return (float(rock_start) + maxf(float(rock_end), float(rock_start) + 0.001)) * 0.5
+
+## Valor del uniform en el material del suelo; si nadie lo sobreescribio, el default del shader.
+func _ground_param(param: StringName) -> Variant:
+	var value: Variant = terrain.material.get_shader_param(param)
+	if value == null:
+		value = RenderingServer.shader_get_parameter_default(GROUND_SHADER.get_rid(), param)
+	return value
 
 ## Reaplica la paleta desde ControlsV2 sin reconstruir los sectores.
 func refresh_ground_palette() -> void:

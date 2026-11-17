@@ -13,7 +13,8 @@ hito: H1
 
 `world/nivel_6.tscn` tiene `Terreno/CespedGPU` (`TerrainGrass`). Cubre las zonas transitadas
 del terreno sin pintar cada mechon: es una ventana de 184 m de lado centrada en la camara,
-con corte individual a 88 m. Sigue las alturas, evita huecos y pendientes superiores a 65 grados.
+con corte individual a 88 m. Sigue las alturas, evita huecos y las pendientes donde el suelo
+pinta roca (ver Roca en las paredes).
 No guarda transforms por hoja ni modifica los datos esculpidos de Terrain3D o las ruinas.
 
 ## Archivos
@@ -39,7 +40,9 @@ real (diferencias centrales en el vertice, 4 lecturas), no de la malla plana de 
 normal solo decide la roca y su luz, el piso sigue iluminado con +Y como el cesped.
 
 - **Mascara**: misma idea que [[Superficies Splat]], en `normal.y`: por debajo de `rock_slope_start`
-  (0.55, ~57 grados) es roca entera, por encima de `rock_slope_end` (0.75, ~41 grados) es piso.
+  (0.88, ~28 grados) es roca entera, por encima de `rock_slope_end` (0.96, ~16 grados) es piso.
+  Medido en juego (2026-11-17): el relieve de nivel_6 es suave (maximo ~59 grados, solo ~1.4 % pasa
+  de 41 grados); con la franja de 41-57 grados casi no salia roca. 16-28 grados cubre el cerro.
   `rock_edge_hardness` comprime esa franja hacia un corte seco (mas pixel art).
 - **Proyeccion desde el mundo** (triplanar): en X y Z la V es la altura, asi la roca no se estira en
   lo vertical. `rock_tile_meters` es el tamaño de una repeticion; `rock_triplanar_sharpness` endurece
@@ -52,9 +55,17 @@ normal solo decide la roca y su luz, el piso sigue iluminado con +Y como el cesp
   0 = luz plana como el resto del suelo.
 
 Los knobs viven en el `Terrain3DMaterial` de `nivel_6.tscn` (inspector de `Terreno/Terrain3D` >
-Material > Shader Parameters > Roca). El cesped deja de crecer pasados 65 grados
-(`maximum_slope` de `terrain_grass_tuning.tres`): entre ~41 y 65 grados puede haber pasto sobre roca;
-si molesta, bajar `maximum_slope` o subir la franja de roca.
+Material > Shader Parameters > Roca). Los valores de la franja viven como default del shader
+(y el `.tscn` los guarda en cuanto el editor guarda la escena). **Regla: donde hay roca no hay
+cesped, y donde no hay roca hay cesped.** `TerrainGrass` toma el corte de pendiente del cesped
+del propio material del suelo: la mitad de la franja `(rock_slope_start + rock_slope_end) / 2`,
+donde la roca pasa del 50 %. Lo revisa a 10 Hz, asi que tocar la franja de roca mueve el cesped
+en vivo. Con roca en el material, `maximum_slope` de `terrain_grass_tuning.tres` (y su slider de
+ControlsV2) **no se usa**; solo vale para un suelo sin uniforms de roca.
+
+> [!warning] El fragment debe declarar `vec2 uv = UV;`
+> El plugin de Terrain3D inyecta codigo de editor que lee `uv`. Sin esa linea el shader no compila
+> ("Shader compilation failed" en el log del **editor**, no en `current_run_errors`).
 
 ## Panel ControlsV2
 

@@ -52,10 +52,10 @@ group_uniforms Roca;
 uniform sampler2D rock_texture : source_color, filter_nearest_mipmap, repeat_enable, hint_default_white;
 /** Metros que ocupa una repeticion de la textura. */
 uniform float rock_tile_meters : hint_range(0.25, 32.0, 0.05) = 4.0;
-/** normal.y por debajo de la cual ya es roca entera (0.55 ~ 57 grados). */
-uniform float rock_slope_start : hint_range(0.0, 1.0, 0.01) = 0.55;
-/** normal.y por encima de la cual ya es piso entero (0.75 ~ 41 grados). Entre ambos se mezcla. */
-uniform float rock_slope_end : hint_range(0.0, 1.0, 0.01) = 0.75;
+/** normal.y por debajo de la cual ya es roca entera (0.88 ~ 28 grados). */
+uniform float rock_slope_start : hint_range(0.0, 1.0, 0.01) = 0.88;
+/** normal.y por encima de la cual ya es piso entero (0.96 ~ 16 grados). Entre ambos se mezcla. */
+uniform float rock_slope_end : hint_range(0.0, 1.0, 0.01) = 0.96;
 /** 0 = borde suave entre piso y roca; 1 = corte seco (mas pixel art). */
 uniform float rock_edge_hardness : hint_range(0.0, 1.0, 0.01) = 0.6;
 /** Dureza de la mezcla entre las tres proyecciones (mas alto = menos costura borrosa). */
@@ -185,6 +185,8 @@ vec3 rock_albedo(vec3 world_pos, vec3 n) {
 }
 
 void fragment() {
+    // NO BORRAR aunque parezca sin uso: el plugin de Terrain3D inyecta codigo de editor que lee `uv`.
+    vec2 uv = UV;
     vec3 n = normalize(v_world_normal);
     float rock = 1.0 - smoothstep(rock_slope_start, max(rock_slope_end, rock_slope_start + 0.001), n.y);
     // Dureza: comprime la franja de mezcla hacia un corte en 0.5.
