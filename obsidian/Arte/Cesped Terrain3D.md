@@ -22,7 +22,7 @@ No guarda transforms por hoja ni modifica los datos esculpidos de Terrain3D o la
   de obstaculos a distintas alturas. Escucha cambios/ediciones de los mapas para reconstruir.
 - `terrain_surface.gdshaderinc`: obtiene cada raiz de los heightmaps GPU de Terrain3D, con
   interpolacion bilineal, filtros de pendientes y control de regiones ausentes/holes.
-- `terrain_grass_material.tres`: textura original `grass_4.png`, escala UV 1.74, offset (0,-0.03),
+- `terrain_grass_material.tres`: mascara `grass_5.png` (hebras mas gruesas), escala UV 1.74, offset (0,-0.03),
   scissor 0.35 y proporcion original 0.9 x 0.9 m. Paleta por [[Viraje de Mundo|WorldVisual]].
   La textura queda guardada en el uniform `grass_alpha` del recurso externo; define la silueta
   recortada de las tarjetas. `ControlsV2 > Grass Mask Threshold` regula el umbral de recorte.
