@@ -24,8 +24,8 @@ nadar ni flotar.
 ## Agua de puerto
 
 Referencia de Tutupa: puerto de noche, agua verde azulada oscura, y los destellos de ventanas y
-faroles partidos por olas chicas. **Sin reflejo** (planar descartado el 2026-11-17) y **sin
-espuma**: los destellos salen de la luz, no de reflejar la escena.
+faroles partidos por olas chicas. **Sin reflejo** (planar descartado el 2026-11-17): los
+destellos salen de la luz, no de reflejar la escena. Espuma solo en la orilla, no en mar abierto.
 
 ### Capas
 
@@ -35,7 +35,8 @@ espuma**: los destellos salen de la luz, no de reflejar la escena.
 | Cuerpo | Color turbio, mas claro donde el fondo esta cerca, con brillo propio para leerse de noche. | `deep_color`, `shallow_color` (+ `_dead`), `body_glow`, `depth_fade`, `alpha_*` |
 | Olas chicas | Normal map (NoiseTexture2D seamless, generada al cargar) leido dos veces a escala y rumbo distintos. | `ripple_tile`, `ripple_speed`, `ripple_strength` |
 | Chispas | En `light()`: corte **duro** sobre la normal de las olas chicas contra el half-vector. Cada luz (sol, Omni, Spot) deja su camino de chispas. | `glint_cutoff`, `glint_strength`, `diffuse_amount` |
-| Anillos | Donde el agua toca algo (roca, muelle, Player) salen anillos hacia afuera, por metros de agua (diferencia de profundidad), **rotos en chispas** que parpadean: el estilo de las chispas, no espuma rellena. Brillan solos (emision). Enteros en el contacto, se deshacen hacia afuera. | `ring_*` |
+| Crestas | La parte alta de cada ola se pinta mas clara en bandas planas, como la toon. Es lo que hace **ver** el oleaje: sin esto el plano sube y baja pero se ve quieto. | `crest_*` |
+| Orilla | Donde el agua toca algo (roca, muelle, Player): banda de espuma **rellena** con el borde mordido por ruido, el mismo metodo que la orilla de la toon. Brilla sola (emision). Reemplazo a los anillos de chispas (2026-11-17: se veian raros). | `foam_color`, `foam_glow`, `shore_*` |
 
 > [!tip] Para que una ventana brille sobre el agua
 > Necesita una luz (OmniLight3D o SpotLight3D) cerca del agua. Lo que no es luz no se refleja.

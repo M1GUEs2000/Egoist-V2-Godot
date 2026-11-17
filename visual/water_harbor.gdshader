@@ -2,7 +2,8 @@ shader_type spatial;
 
 // Agua de puerto: oscura, turbia, casi opaca. Lo unico que brilla es la LUZ que le cae:
 // cada luz (sol, OmniLight3D, SpotLight3D) deja un camino de chispas partidas por olas chicas.
-// Sin reflejo (ni planar ni de pantalla) y sin espuma, a proposito. Ver obsidian/Arte/Agua.md.
+// Sin reflejo (ni planar ni de pantalla), a proposito; espuma solo en la orilla, no en mar
+// abierto. Ver obsidian/Arte/Agua.md.
 //
 // Capas:
 //   Oleaje  -> vertice: dos senos perpendiculares MULTIPLICADOS (va y viene, "llamada y
@@ -61,29 +62,35 @@ uniform float glint_strength : hint_range(0.0, 20.0) = 4.0;
 // Cuanto ilumina la luz al cuerpo del agua (difuso). Bajo: el agua es oscura.
 uniform float diffuse_amount : hint_range(0.0, 1.0) = 0.12;
 
-group_uniforms Anillos;
-// Anillos que salen de todo lo que toca el agua (rocas, muelles, el Player), hechos de chispas
-// sueltas como los destellos, no de espuma rellena. Brillan solos (emision): no necesitan luz.
-uniform vec4 ring_color : source_color = vec4(0.75, 0.92, 0.86, 1.0);
-uniform float ring_glow : hint_range(0.0, 6.0) = 1.5;
-// Metros de agua desde el contacto hasta donde llegan los anillos. 0 los apaga.
-uniform float ring_distance : hint_range(0.0, 6.0) = 1.5;
-// Metros entre un anillo y el siguiente.
-uniform float ring_spacing : hint_range(0.05, 2.0) = 0.35;
-// Grosor del anillo, como fraccion de ring_spacing.
-uniform float ring_width : hint_range(0.02, 0.6) = 0.2;
-// Anillos por segundo que salen hacia afuera.
-uniform float ring_speed : hint_range(0.0, 4.0) = 0.6;
-// Cuanto se rompe el anillo en chispas: 0 = anillo entero, 1 = casi nada. Afuera se rompe mas.
-uniform float ring_break : hint_range(0.0, 1.0) = 0.35;
-// Celdas de chispa por metro: el tamano del "pixel" que prende o apaga.
-uniform float ring_grain : hint_range(1.0, 32.0) = 8.0;
-// Veces por segundo que las chispas cambian de lugar (parpadeo).
-uniform float ring_flicker : hint_range(0.0, 20.0) = 4.0;
+group_uniforms Crestas;
+// Lo que hace que las olas SE VEAN: la parte alta de cada ola se pinta mas clara, en bandas
+// planas (igual que el agua toon). Sin esto el plano sube y baja pero se ve quieto.
+uniform vec4 crest_color : source_color = vec4(0.12, 0.36, 0.30, 1.0);
+uniform vec4 crest_color_dead : source_color = vec4(0.14, 0.2, 0.21, 1.0);
+// Bandas de altura. 2 = solo cresta si/no.
+uniform int crest_steps : hint_range(2, 8) = 3;
+uniform float crest_strength : hint_range(0.0, 1.0) = 0.8;
+
+group_uniforms Orilla;
+// Espuma donde el agua toca algo (rocas, muelles, el Player): una banda rellena con el borde
+// ondulado por ruido, el mismo metodo que la orilla del agua toon. Brilla sola (emision).
+uniform vec4 foam_color : source_color = vec4(0.7, 0.86, 0.8, 1.0);
+uniform float foam_glow : hint_range(0.0, 6.0) = 1.0;
+// Metros de agua desde el contacto hasta donde puede llegar la espuma. 0 la apaga.
+uniform float shore_distance : hint_range(0.0, 12.0) = 1.2;
+// Cuanto de esa distancia ocupa la banda: 0 = nada, 1 = toda.
+uniform float shore_width : hint_range(0.0, 1.0) = 0.5;
+// Cuanto muerde el ruido el borde de la banda.
+uniform float shore_noise : hint_range(0.0, 1.0) = 0.35;
+// Tamano de las mordidas: manchas de ruido por metro. Mas alto = borde mas picado.
+uniform float shore_noise_scale : hint_range(0.05, 4.0) = 0.8;
+uniform float shore_noise_speed : hint_range(0.0, 2.0) = 0.15;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 varying vec3 world_pos;
+// Altura de la ola en este punto, -1..1. La usan las crestas.
+varying float wave_h;
 // Normal de las olas chicas en view space. Se escribe en fragment() y se lee en light().
 varying vec3 ripple_n;
 
@@ -91,6 +98,27 @@ float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Igual que en water_toon: el desorden del borde de la orilla.
+float fbm2(vec2 p) {
+	return 0.85 * value_noise(p) + 0.15 * value_noise(p * 2.0 + vec2(37.1, 11.7));
+}
+
+float quantize(float v, int steps) {
+	float s = float(steps);
+	return floor(clamp(v, 0.0, 0.9999) * s) / max(s - 1.0, 1.0);
 }
 
 void vertex() {
@@ -102,6 +130,7 @@ void vertex() {
 	VERTEX.y += h * swell_height;
 	wp.y += h * swell_height;
 	world_pos = wp;
+	wave_h = h;
 }
 
 void fragment() {
@@ -124,19 +153,18 @@ void fragment() {
 	vec3 shallow = mix(shallow_color.rgb, shallow_color_dead.rgb, blend);
 	vec3 col = mix(shallow, deep, k);
 
-	// --- Anillos de contacto: bandas por metros de agua que viajan hacia afuera ---
-	// near = 1 en el contacto, 0 en ring_distance (negativo mas alla: ahi no hay anillo).
-	float near = 1.0 - water_depth / max(ring_distance, 0.001);
-	float phase = fract(water_depth / ring_spacing - TIME * ring_speed);
-	float ring = step(phase, ring_width) * step(0.0, near);
-	// Romper en chispas: una celda de ring_grain prende o apaga, y cambia ring_flicker veces
-	// por segundo. Cerca del contacto el anillo esta casi entero; hacia afuera se deshace.
-	float grain = hash21(floor(world_pos.xz * ring_grain) + floor(TIME * ring_flicker) * 7.31);
-	ring *= step(ring_break + (1.0 - near) * (1.0 - ring_break), grain);
+	// --- Crestas: la parte alta de la ola, en bandas planas ---
+	vec3 crest = mix(crest_color.rgb, crest_color_dead.rgb, blend);
+	col = mix(col, crest, quantize(wave_h * 0.5 + 0.5, crest_steps) * crest_strength);
 
-	ALBEDO = mix(col, ring_color.rgb, ring);
-	EMISSION = col * body_glow + ring_color.rgb * (ring * ring_glow);
-	ALPHA = max(mix(alpha_shore, alpha_deep, k), ring);
+	// --- Orilla: banda de espuma rellena, borde mordido por ruido (como water_toon) ---
+	float shore = 1.0 - smoothstep(0.0, max(shore_distance, 0.001), water_depth);
+	float wobble = (fbm2(world_pos.xz * shore_noise_scale - TIME * shore_noise_speed) - 0.5) * shore_noise;
+	float foam = smoothstep(-0.02, 0.02, shore + wobble - (1.0 - shore_width));
+
+	ALBEDO = mix(col, foam_color.rgb, foam);
+	EMISSION = mix(col * body_glow, foam_color.rgb * foam_glow, foam);
+	ALPHA = mix(mix(alpha_shore, alpha_deep, k), 1.0, foam);
 }
 
 void light() {
