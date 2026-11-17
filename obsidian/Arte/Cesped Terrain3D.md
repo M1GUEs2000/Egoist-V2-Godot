@@ -33,16 +33,10 @@ No guarda transforms por hoja ni modifica los datos esculpidos de Terrain3D o la
 
 ## Panel ControlsV2
 
-`Cielo - Movimiento > Sky Clouds Living` acepta una PNG de nubes con alfa: al asignarla,
-el panorama de fondo queda fijo y solo se desplaza esta capa. El cielo sin nubes se asigna
-a `Sky Background Living` en el mismo panel. Se requieren ambas PNG para activar las capas;
-el panorama original de WorldVisualTuning queda como fallback al quitar una textura. La capa
-respeta la semitransparencia y desaparece junto al mundo vivo durante el viraje al muerto.
-Sin una capa asignada se conserva el movimiento del panorama completo.
-
-`Sky Motion Multiplier` usa el mismo `TIME` y `cloud_speed` global de las sombras de nube.
-Su default es 0.7 (70 % de la velocidad UV); 0 detiene la capa, y `Cloud Speed = 0` detiene
-ambos movimientos. Conserva la altura del horizonte. Es sincronizacion visual de velocidad
+`Cielo - Movimiento > Sky Motion Multiplier` desplaza horizontalmente las PNG del cielo con
+el mismo `TIME` y `cloud_speed` global de las sombras de nube. Valor inicial 0.7 (70 % de la
+velocidad UV); 0 deja el panorama quieto, y `Cloud Speed = 0` detiene ambos. Conserva la altura
+del horizonte y mueve juntos los panoramas vivo/muerto. Es sincronizacion visual de velocidad
 UV, no correspondencia exacta entre las nubes pintadas y las sombras procedurales.
 
 `Ambiente/ControlsV2` reemplaza el nodo `Controls` de esta escena. Su script

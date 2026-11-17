@@ -4,8 +4,6 @@
 [ext_resource type="Shader" uid="uid://bavgx8ow7lheu" path="res://world/stylized_3/campo_sky.gdshader" id="1_rn603"]
 [ext_resource type="Texture2D" uid="uid://c6ajxhhdvoy6j" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/BDFM_2026_10_23_16_55.png" id="2_47b2y"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="2_camtuning"]
-[ext_resource type="Texture2D" uid="uid://cuj0wdfvhbgqd" path="res://assets/textures/Nubes Cielo Vivo.png" id="2_jicna"]
-[ext_resource type="Texture2D" uid="uid://da32kow8srb00" path="res://assets/textures/Cielo Vivo Sin Nubes.png" id="2_k4by8"]
 [ext_resource type="Texture2D" uid="uid://bsqib7nxh0lch" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Cielo Vivo.png" id="3_e5q8i"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
@@ -56,9 +54,6 @@ shader = ExtResource("1_rn603")
 shader_parameter/sky_world_blend = 0.0
 shader_parameter/panorama_living = ExtResource("3_e5q8i")
 shader_parameter/panorama_dead = ExtResource("2_47b2y")
-shader_parameter/clouds_living = ExtResource("2_jicna")
-shader_parameter/cloud_background_living = ExtResource("2_k4by8")
-shader_parameter/separate_clouds_enabled = true
 shader_parameter/energy = 1.0
 shader_parameter/sky_motion_multiplier = 0.21
 
@@ -202,8 +197,6 @@ grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtRes
 
 [node name="ControlsV2" type="Node" parent="Ambiente" unique_id=1315624477 node_paths=PackedStringArray("sun")]
 script = ExtResource("4_controls")
-sky_background_living = ExtResource("2_k4by8")
-sky_clouds_living = ExtResource("2_jicna")
 sky_motion_multiplier = 0.21
 outline_material = SubResource("Mat_pixel_outline")
 outline_brightness = 1.71
