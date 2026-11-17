@@ -26,3 +26,7 @@ class_name FloorSlideTuning extends Resource
 ## Fraccion de la velocidad del slide que se conserva como momentum al SALTAR desde el slide
 ## (0-1). 0 = el salto sale limpio sin arrastre; 1 = te llevas todo el slide al aire.
 @export_range(0.0, 1.0) var jump_momentum_keep := 0.7
+## Solo el slide POR PENDIENTE (`slope_tuning` del nodo FloorSlide) lee esto: a partir de que
+## inclinacion (grados) el suelo deja de pisarse y te desliza. 45 = justo donde hoy ya no te
+## podes parar (floor_max_angle) y caias. Las paredes casi verticales (>~78) son del wall slide.
+@export_range(0.0, 78.0) var min_slope_angle := 45.0

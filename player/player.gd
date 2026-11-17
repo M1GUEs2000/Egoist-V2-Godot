@@ -307,7 +307,7 @@ func aim_forward() -> Vector3:
 ## Hay un estado a cargo del encare y el stick no debe girarte. Lo consulta PlayerLocomotion para no
 ## pisar lo que el estado dicta; quien lo aplica es `_apply_state_facing`.
 func facing_is_locked() -> bool:
-	return wall_slide.controls_facing() or landing_roll.is_rolling \
+	return wall_slide.controls_facing() or landing_roll.is_rolling or floor_slide.is_slope_sliding \
 			or (lock_on != null and lock_on.is_targetless_locked)
 
 ## Encara hacia donde el estado activo dice que te dirigís. Hoy lo dictan el wall slide (el rumbo
@@ -329,6 +329,8 @@ func _apply_state_facing() -> void:
 		aim = landing_roll.direction()
 	elif wall_slide.controls_facing():
 		aim = wall_slide.facing_direction()
+	elif floor_slide.is_slope_sliding:
+		aim = floor_slide.slope_direction()  # mirando hacia donde te lleva la ladera
 	elif lock_on != null and lock_on.is_targetless_locked:
 		aim = lock_on.locked_direction
 	if aim == Vector3.ZERO:
@@ -845,6 +847,16 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 	_dodge_queued = false  # saltar descarta un dodge bufferizado pendiente
 	pusher.release()
 	# (swing release / begin — batch 6)
+	# Deslizando una pendiente el salto es el Wall Bounce contra la ladera. Va primero: con
+	# `min_slope_angle` bajo 45 la ladera tambien cuenta como piso y saldria el salto comun.
+	if floor_slide.is_slope_sliding and wall_slide.try_slope_bounce(floor_slide.slope_normal):
+		floor_slide.cancel()
+		landing_roll.cancel()
+		_cancel_jump_impulse()
+		enemy_bounce.cancel()
+		floater.cancel_float()  # el rebote impone su propia vertical: el hang la re-pisaria a 0
+		air_state = AirState.AIRBORNE
+		return
 	if from_ground or World.on_solid_floor(self):
 		# Saltar desde un floor slide conserva jump_momentum_keep del slide como momentum aereo.
 		if floor_slide.is_sliding:

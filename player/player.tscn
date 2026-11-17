@@ -27,6 +27,7 @@
 [ext_resource type="Script" uid="uid://c2ki5y12egimk" path="res://player/player_landing_roll.gd" id="23_landing_roll"]
 [ext_resource type="Script" uid="uid://buvv27yee6pvs" path="res://player/player_arm.gd" id="24_arm"]
 [ext_resource type="Resource" uid="uid://bwwexiev2m8bu" path="res://data/momentum_slide.tres" id="24_momentum_slide"]
+[ext_resource type="Resource" path="res://data/slope_slide.tres" id="24_slope_slide"]
 [ext_resource type="Resource" uid="uid://27h3b56dj2pl" path="res://data/arm_tuning.tres" id="25_arm_tuning"]
 [ext_resource type="Script" uid="uid://ld40uvfhry72" path="res://player/player_animation_controller.gd" id="27_anim_controller"]
 [ext_resource type="Script" uid="uid://byvqx8yq8irlk" path="res://player/player_sprint.gd" id="27_uw77l"]
@@ -18136,6 +18137,7 @@ script = ExtResource("16_wall_slide")
 [node name="FloorSlide" type="Node" parent="." unique_id=771034512]
 script = ExtResource("23_floor_slide")
 momentum_tuning = ExtResource("24_momentum_slide")
+slope_tuning = ExtResource("24_slope_slide")
 
 [node name="LandingRoll" type="Node" parent="." unique_id=839641843]
 script = ExtResource("23_landing_roll")

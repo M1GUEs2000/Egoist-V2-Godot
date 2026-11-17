@@ -13,13 +13,14 @@ hito: H1
 # Floor Slide
 
 Deslizamiento de suelo del player. Modulo inyectable hermano de [[Wall Slide y Wall Jump|wall slide]]
-(`PlayerFloorSlide`, nodo hijo `FloorSlide` del player), con **dos vias de entrada** que comparten
+(`PlayerFloorSlide`, nodo hijo `FloorSlide` del player), con **tres vias de entrada** que comparten
 toda la maquinaria y se diferencian solo en que dispara cada una:
 
 | Via | Entra cuando | Para que |
 |---|---|---|
 | **Por plataforma** | se pisa una `FloorSlideSurface` con su `.tres` | hielo y toboganes: la plataforma decide |
 | **Por exceso de velocidad** | se toca suelo por encima de `min_enter_speed` | el **regulador**: devuelve al jugador a `move_speed` sin frenarlo de golpe |
+| **Por pendiente** | se toca suelo mas empinado que `min_slope_angle` | **tobogan natural**: desliza la ladera acelerando hasta que deja de ser pendiente |
 
 La plataforma tiene prioridad: si hay superficie bajo los pies manda su tuning. *(2026-08-04)*
 
@@ -38,6 +39,34 @@ export `momentum_tuning` del nodo `FloorSlide` (null = sin regulador; el exceso 
   Para que el regulador regule, el umbral va **por encima** de `move_speed`.
 - Saltar durante el slide conserva `jump_momentum_keep` de la velocidad que se lleva **en ese
   momento**, ya frenada — no el pico de entrada.
+
+## Desliz por pendiente
+
+Antes, el suelo mas empinado que 45 grados (`floor_max_angle`) no era de nadie: no era piso para pararse ni
+pared para el wall slide (que solo toma `|normal.y| <= 0.2`, ~78 grados o mas), y el jugador solo caia. Ahora
+esa franja desliza. Tuning: `data/slope_slide.tres`, en el export `slope_tuning` del nodo `FloorSlide`
+(null = se cae como antes). *(2026-11-17)*
+
+- **Entra solo**, sin boton: tocar con el mundo una superficie entre `min_slope_angle` y pared. Arranca
+  con la velocidad de llegada proyectada sobre la ladera, **caida incluida**: caer sobre una pendiente
+  ya te pone a deslizar con lo que traias. Absorbe el `bump_velocity` (el slide es dueño del movimiento).
+  Parado en piso pisable, rozar la base de un cerro no lo arranca.
+- **Acelera cuesta abajo** por el plano de la ladera: `slope_accel` por el seno de la inclinacion (mas
+  empinado = mas rapido), techo `max_speed` = **35**. Mientras desliza manda tambien la vertical.
+- **Stick**: solo corre el slide de costado (`steer_control`/`steer_accel`); no frena ni sube.
+  El encare sigue el rumbo del slide.
+- **Fin**: cuando deja de haber pendiente (coyote de 0.12 s para los baches del terreno). Si llegas a
+  piso, **toda la rapidez** pasa al regulador (`momentum_slide.tres`), que patina hasta `move_speed`. Si
+  la ladera termina en el aire, el exceso sale como momentum y la caida se conserva.
+- **Saltar = [[Wall Slide y Wall Jump#Wall Bounce|Wall Bounce]] contra la ladera**
+  (`PlayerWallSlide.try_slope_bounce`): el mismo gesto, con la normal 3D de la pendiente como muro.
+  Recorre, pausa y despega reflejando como llegaste; la potencia sube con la velocidad del slide. No pide
+  el stick hacia la pared (ya estas apoyado). No gasta el doble salto. Durante la pausa y el lock del
+  rebote la ladera no te vuelve a enganchar.
+- Animacion: los mismos clips del floor slide (`floor_slide.is_sliding` sigue en true).
+
+`min_slope_angle` (knob de `FloorSlideTuning`, solo lo lee esta via): bajarlo de 45 hace deslizar
+tambien pendientes que hoy se caminan.
 
 ## Rol al aterrizar (por debajo del slide)
 
@@ -121,8 +150,8 @@ forward normal del player en vez de acostado contra la pared. Detalle de clips e
 ## Tuning
 
 `FloorSlideTuning` (`data/floor_slide_tuning.gd`). Instancias: `data/floor_slide_ice.tres` (hielo por
-plataforma) y `data/momentum_slide.tres` (el regulador). Knobs: `min_enter_speed`, `max_speed`,
-`slope_accel`, `friction`, `steer_control`, `steer_accel`, `jump_momentum_keep`. Todos con comentario
+plataforma), `data/momentum_slide.tres` (el regulador) y `data/slope_slide.tres` (pendientes). Knobs: `min_enter_speed`, `max_speed`,
+`slope_accel`, `friction`, `steer_control`, `steer_accel`, `jump_momentum_keep`, `min_slope_angle` (solo pendientes). Todos con comentario
 `##` de tooltip en el inspector; los valores vigentes viven en los `.tres`, no en esta nota.
 
 ## Verificacion

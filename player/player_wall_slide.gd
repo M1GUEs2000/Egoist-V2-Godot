@@ -186,6 +186,9 @@ var _pending_jump_normal := Vector3.ZERO
 ## Velocidad con la que el Wall Bounce recorre la pared durante su espera. En cero significa "clavado
 ## al muro", que es lo que hace el wall jump: un solo campo cubre los dos comportamientos.
 var _pending_travel := Vector3.ZERO
+## La pausa en curso es un Wall Bounce desde una PENDIENTE (ver try_slope_bounce). Ahí no hay pared
+## que detectar —la ladera no pasa el filtro de muro—, así que perder el contacto no la corta.
+var _is_slope_bounce := false
 ## Techo al que apunta la rampa en ESTE enganche (sale del rango final según qué tan rasante llegaste).
 var _slide_final_speed := 0.0
 var _fall_hold_until := -999.0
@@ -467,6 +470,10 @@ func update_after_move(horizontal_velocity: Vector3) -> void:
 		can_attach = state == State.SWING
 		contact_normal = wall_normal if can_attach else Vector3.ZERO
 		return
+	# El rebote desde una pendiente ya está resuelto y no tiene muro que mirar: lo único que lo
+	# corta antes de salir es el piso (en apply_slide_velocity) o un corte externo.
+	if state == State.JUMP_PAUSE and _is_slope_bounce:
+		return
 	if World.real_now() < _ignore_until or _body.is_on_floor():
 		cancel()
 		return
@@ -696,7 +703,24 @@ func try_wall_jump(input_dir: Vector3) -> bool:
 			normal = _snap_to_box_wall()
 			if normal.length_squared() < 0.0001:
 				return false
+	return _start_jump(normal, is_wall_bounce)
 
+## Wall Bounce contra una PENDIENTE (PlayerFloorSlide, via por pendiente): la ladera hace de muro.
+## `normal` es la de la ladera, 3D: el recorrido raspa el plano de la pendiente y la reflexion sale
+## de el. No pide el stick hacia la pared — sobre la ladera ya estas apoyado, la gravedad es el
+## empuje — ni pasa por el enganche asistido: el contacto lo garantiza el slide.
+func try_slope_bounce(normal: Vector3) -> bool:
+	if _body == null or state != State.NONE or normal.length_squared() < 0.0001:
+		return false
+	_start_jump(normal.normalized(), true)
+	# Solo la pausa necesita la marca: con pausa 0 el rebote ya salió y no queda nada que sostener.
+	_is_slope_bounce = state == State.JUMP_PAUSE
+	return true
+
+## Segunda mitad del salto contra el muro, ya con la normal resuelta: arma el recorrido y el
+## lanzamiento, y los suelta al toque o despues de la pausa. La comparten el wall jump, el Wall
+## Bounce y el Wall Bounce desde una pendiente.
+func _start_jump(normal: Vector3, is_wall_bounce: bool) -> bool:
 	# El Wall Bounce no sale del mismo molde que el wall jump: primero RECORRE la pared siguiendo el
 	# rumbo con el que llegaste, y recién después despega, perpendicular pero heredando la
 	# inclinación de ese recorrido. Las dos cosas se resuelven acá, al apretar.
@@ -778,6 +802,7 @@ func _clear_pending_jump() -> void:
 	_pending_jump_normal = Vector3.ZERO
 	_pending_travel = Vector3.ZERO
 	_jump_hold_until = -999.0
+	_is_slope_bounce = false
 
 ## Rebote de wall jump desde un apoyo que no es la pared misma: hoy el agarre del Brazo
 ## (ver PlayerArmGrab, potencia plena). Rapidez y subida salen de los `max` del tuning escalados por
