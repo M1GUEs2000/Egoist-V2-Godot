@@ -14,7 +14,7 @@ uniform sampler2D normal_roughness_texture : hint_normal_roughness_texture, filt
 
 uniform float pixel_block_size : hint_range(1.0, 8.0, 1.0) = 2.0;
 uniform float depth_threshold : hint_range(0.0001, 0.1, 0.0001) = 0.004;
-uniform float normal_threshold : hint_range(0.01, 1.0, 0.01) = 0.22;
+uniform float normal_threshold : hint_range(0.0001, 1.0, 0.0001) = 0.22;
 uniform float outline_strength : hint_range(0.0, 1.0, 0.01) = 0.85;
 // Multiplicador del color local: < 1 oscurece, 1 conserva, > 1 aclara el contorno.
 uniform float outline_darkening : hint_range(0.0, 3.0, 0.01) = 0.38;

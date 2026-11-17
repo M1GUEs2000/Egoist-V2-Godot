@@ -22,6 +22,20 @@ class_name ControlsV2 extends StylizedControls
 		outline_strength = value
 		_apply_outline()
 
+## Diferencia de profundidad entre pixeles que inicia un borde. Bajar detecta separaciones
+## mas pequenas y siluetas lejanas; subir elimina bordes debiles. No se mide en metros.
+@export_range(0.0001, 0.1, 0.0001) var outline_depth_threshold: float = 0.004:
+	set(value):
+		outline_depth_threshold = value
+		_apply_outline()
+
+## Cambio de orientacion entre pixeles que inicia un borde. Bajar revela curvas suaves
+## (cilindros); subir conserva aristas fuertes (cajas). Muy bajo puede marcar demasiado detalle.
+@export_range(0.0001, 1.0, 0.0001) var outline_normal_threshold: float = 0.22:
+	set(value):
+		outline_normal_threshold = value
+		_apply_outline()
+
 @export_group("Cesped GPU - Cobertura y LOD")
 ## Aplica al cesped y suelo las sombras de nubes del panel. Apagado conserva el look actual.
 @export var grass_clouds_enabled: bool = false:
@@ -70,6 +84,8 @@ func _apply_outline() -> void:
 		return
 	outline_material.set_shader_parameter(&"outline_darkening", outline_brightness)
 	outline_material.set_shader_parameter(&"outline_strength", outline_strength)
+	outline_material.set_shader_parameter(&"depth_threshold", outline_depth_threshold)
+	outline_material.set_shader_parameter(&"normal_threshold", outline_normal_threshold)
 
 func _apply_grass_geometry() -> void:
 	if not _panel_ready or _geometry_guard or _grass == null or grass_gpu_settings == null:

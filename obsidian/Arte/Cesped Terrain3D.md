@@ -43,6 +43,11 @@ UV y proporciones originales del cesped del usuario.
   aclara el color local) y `Outline Strength` (0-1). Actualizan en vivo el material de
   `Render/PixelArtViewport/Camera3D/PixelArtOutlinePost`, enlazado por `Outline Material`.
   En `nivel_6` empiezan en 1.3 y 0.85; el panel es la fuente de estos dos valores.
+- `Outline Depth Threshold` (0.004) detecta separaciones de profundidad; no esta en metros.
+  `Outline Normal Threshold` (0.22) detecta cambios de orientacion entre pixeles. Bajar los
+  umbrales detecta diferencias menores; las curvas con normales suaves pueden necesitar un
+  umbral de normales menor que las esquinas de una caja. La distancia, resolucion y niebla
+  tambien afectan la deteccion/visibilidad; no se decide por tipo de objeto.
 - `Grass Count`, `Grass Area` y `Grass Blade Size` escriben el Resource de distribucion;
   `Grass GPU Settings` expone densidad, alcance, pendiente, LOD y anti-canto. Ambos caminos
   se reflejan mutuamente, con guardas para no crear ciclos de senales.
