@@ -33,6 +33,12 @@ No guarda transforms por hoja ni modifica los datos esculpidos de Terrain3D o la
 
 ## Panel ControlsV2
 
+`Cielo - Movimiento > Sky Motion Multiplier` desplaza horizontalmente las PNG del cielo con
+el mismo `TIME` y `cloud_speed` global de las sombras de nube. Valor inicial 0.7 (70 % de la
+velocidad UV); 0 deja el panorama quieto, y `Cloud Speed = 0` detiene ambos. Conserva la altura
+del horizonte y mueve juntos los panoramas vivo/muerto. Es sincronizacion visual de velocidad
+UV, no correspondencia exacta entre las nubes pintadas y las sombras procedurales.
+
 `Ambiente/ControlsV2` reemplaza el nodo `Controls` de esta escena. Su script
 `visual/terrain_grass/controls_v2.gd` hereda todos los paneles de `StylizedControls`:
 cielo, luces, niebla, nubes, arboles, pixelado y world_burn. El material GPU conserva la textura,

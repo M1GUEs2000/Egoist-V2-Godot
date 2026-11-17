@@ -3,6 +3,14 @@ class_name ControlsV2 extends StylizedControls
 ## Todos los paneles anteriores, con el cesped conectado a TerrainGrass y su suelo.
 ## Heredar conserva las opciones de cielo, arboles, luces, niebla, pixelado y world_burn.
 
+@export_group("Cielo - Movimiento")
+## Velocidad horizontal de la PNG respecto a Cloud Speed. 0 fija, 1 misma velocidad UV,
+## 0.7 mueve al 70 %. Los panoramas vivo y muerto comparten movimiento durante el viraje.
+@export_range(0.0, 2.0, 0.01) var sky_motion_multiplier: float = 0.7:
+	set(value):
+		sky_motion_multiplier = value
+		_apply_sky()
+
 @export_group("Contornos")
 ## Material del postproceso PixelArtOutlinePost de esta escena.
 @export var outline_material: ShaderMaterial:
@@ -86,6 +94,14 @@ func _apply_outline() -> void:
 	outline_material.set_shader_parameter(&"outline_strength", outline_strength)
 	outline_material.set_shader_parameter(&"depth_threshold", outline_depth_threshold)
 	outline_material.set_shader_parameter(&"normal_threshold", outline_normal_threshold)
+
+func _apply_sky() -> void:
+	super()
+	if _environment == null or _environment.environment == null or _environment.environment.sky == null:
+		return
+	var material: ShaderMaterial = _environment.environment.sky.sky_material as ShaderMaterial
+	if material != null and material.shader == CAMPO_SKY_SHADER:
+		material.set_shader_parameter(&"sky_motion_multiplier", sky_motion_multiplier)
 
 func _apply_grass_geometry() -> void:
 	if not _panel_ready or _geometry_guard or _grass == null or grass_gpu_settings == null:
