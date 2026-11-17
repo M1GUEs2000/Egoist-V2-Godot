@@ -29,14 +29,16 @@ const SLOPE_PRESS_SPEED := 3.0
 ## Coyote del contacto con la ladera (s): el relieve del terreno te separa un pelo en cada bache y
 ## el slide no puede titilar ni volcar el momentum por eso.
 const SLOPE_RELEASE_GRACE := 0.12
+## Alcance del snap a la ladera (m, a lo largo de -normal). Con el terreno curvando hacia abajo y a
+## 35 m/s el cuerpo sale despedido del plano; esto lo devuelve si la ladera sigue ahi debajo.
+const SLOPE_SNAP_DISTANCE := 1.0
 ## Por encima de esto (|normal.y| <= 0.2) la superficie es pared: es del wall slide, no de aca.
 const WALL_NORMAL_Y := 0.2
 
 var is_sliding := false
 ## True mientras el slide activo es el de pendiente (via 3). Implica `is_sliding`.
 var is_slope_sliding := false
-## Normal de la ladera que se esta deslizando (3D). ZERO sin slide de pendiente. La lee el Wall
-## Bounce desde la pendiente.
+## Normal de la ladera que se esta deslizando (3D). ZERO sin slide de pendiente.
 var slope_normal := Vector3.ZERO
 
 var _body: Player
@@ -47,9 +49,14 @@ var _floor_normal := Vector3.UP
 ## al volver a move_speed: el de plataforma sigue mientras la plataforma este abajo.
 var _is_momentum_slide := false
 var _slope_grace_until := -999.0
+## Wall Bounce pedido sobre la ladera: cuando sale (World.real_now). < 0 = ninguno. Mientras espera
+## seguis deslizando pegado: la pausa del rebote es el slide mismo, no un despegue.
+var _bounce_at := -1.0
+var _smoke: SmokeStylizedVFX
 
 func setup(body: Player) -> void:
 	_body = body
+	_smoke = body.get_node_or_null("SlopeSlideSmoke") as SmokeStylizedVFX
 
 ## Antes de move_and_slide: mientras desliza integra pendiente + steering + friccion y devuelve
 ## la velocidad horizontal a usar este frame (reemplaza al horizontal normal). Si no desliza,
@@ -58,6 +65,8 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 	if _body == null or not is_sliding or _tuning == null:
 		return horizontal_velocity
 	if is_slope_sliding:
+		if _bounce_at >= 0.0 and World.real_now() >= _bounce_at:
+			return _fire_bounce()
 		return _tick_slope(input_dir, delta)
 
 	# Pendiente: la componente horizontal de la normal apunta cuesta arriba, asi que -ella es
@@ -146,6 +155,8 @@ func cancel() -> void:
 	is_slope_sliding = false
 	slope_normal = Vector3.ZERO
 	_slope_grace_until = -999.0
+	_bounce_at = -1.0
+	_set_smoke(false)
 	_is_momentum_slide = false
 	_slide_velocity = Vector3.ZERO
 	_tuning = null
@@ -194,6 +205,8 @@ func _update_slope() -> bool:
 			cancel()
 		return false
 	var normal := _slope_contact_normal()
+	if normal == Vector3.ZERO and is_slope_sliding:
+		normal = _snap_to_slope()
 	if normal != Vector3.ZERO:
 		if not is_slope_sliding:
 			_begin_slope(normal)
@@ -204,9 +217,16 @@ func _update_slope() -> bool:
 		_slide_velocity = along.normalized() * speed if along.length_squared() > 0.0001 else Vector3.ZERO
 		slope_normal = normal
 		_slope_grace_until = World.real_now() + SLOPE_RELEASE_GRACE
+		_set_smoke(true)
+		_place_smoke()
 		return true
 	if not is_slope_sliding:
 		return false
+	# Se acabo la ladera con el rebote pedido: sale YA (en el proximo tick), no se pierde el salto
+	# por haberlo apretado justo antes del final.
+	if _bounce_at >= 0.0:
+		_bounce_at = minf(_bounce_at, World.real_now())
+		return true
 	if not _body.is_on_floor() and World.real_now() < _slope_grace_until:
 		return true
 	_finish_slope()
@@ -263,6 +283,8 @@ func _finish_slope() -> void:
 	var vertical := _slide_velocity.y
 	is_slope_sliding = false
 	slope_normal = Vector3.ZERO
+	_bounce_at = -1.0
+	_set_smoke(false)
 	if _body.is_on_floor() and momentum_tuning != null and flat.length_squared() > 0.0001:
 		# Toda la rapidez pasa al piso, no solo la horizontal: lo que bajaste de la ladera es lo que
 		# te lleva al llegar abajo.
@@ -300,3 +322,59 @@ func _slope_contact_normal() -> Vector3:
 		if best == Vector3.ZERO or normal.y > best.y:
 			best = normal
 	return best
+
+## Salto sobre la ladera = Wall Bounce contra ella. El golpe visual sale AL APRETAR, como en el muro;
+## despues seguis deslizando pegado `wall_bounce_pause` y recien ahi despega (ver _fire_bounce).
+## True si el salto queda consumido (tambien si ya habia un rebote esperando: machacar no suma).
+func request_slope_bounce() -> bool:
+	if _body == null or not is_slope_sliding:
+		return false
+	if _bounce_at < 0.0:
+		_bounce_at = World.real_now() + maxf(0.0, _body.tuning.wall_bounce_pause)
+		_body.spawn_traversal_bounce_vfx(_body.global_position - slope_normal * 0.35, slope_normal)
+	return true
+
+## Vence la pausa: suelta la ladera y lanza el Wall Bounce con la velocidad que traias deslizando.
+## Devuelve el horizontal del despegue (el rebote lo dejo en bump_velocity).
+func _fire_bounce() -> Vector3:
+	var normal := slope_normal
+	cancel()
+	_body.wall_slide.fire_slope_bounce(normal)
+	return _body.bump_velocity
+
+## La ladera sigue debajo pero el cuerpo se separo (terreno que curva hacia abajo, velocidad alta):
+## lo baja hasta tocarla, como el floor snap del motor, que en superficies de mas de 45 no actua.
+## Devuelve la normal de la ladera alcanzada, o ZERO si no hay ladera al alcance.
+func _snap_to_slope() -> Vector3:
+	if _body.is_on_floor() or slope_normal == Vector3.ZERO:
+		return Vector3.ZERO
+	var hit := _body.move_and_collide(-slope_normal * SLOPE_SNAP_DISTANCE, true)
+	if hit == null:
+		return Vector3.ZERO
+	var collider := hit.get_collider() as CollisionObject3D
+	if collider != null and (collider.collision_layer & World.LAYER_WORLD) == 0:
+		return Vector3.ZERO
+	var normal := hit.get_normal()
+	if normal.y <= WALL_NORMAL_Y or normal.y >= cos(deg_to_rad(slope_tuning.min_slope_angle)):
+		return Vector3.ZERO
+	_body.global_position += hit.get_travel()
+	return normal
+
+## Humo en los pies, contra la ladera: el centro de la capsula menos su radio hacia la pendiente.
+func _place_smoke() -> void:
+	if _smoke == null:
+		return
+	var radius := 0.4
+	var body_shape := _body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_shape != null and body_shape.shape is CapsuleShape3D:
+		radius = (body_shape.shape as CapsuleShape3D).radius
+	_smoke.global_position = _body.global_position - slope_normal * radius
+
+func _set_smoke(active: bool) -> void:
+	if _smoke == null:
+		return
+	if active and not _smoke.emitting:
+		_smoke.restart()
+		_smoke.emitting = true
+	elif not active and _smoke.emitting:
+		_smoke.emitting = false  # corta la emision, no las nubes que ya se estan disolviendo

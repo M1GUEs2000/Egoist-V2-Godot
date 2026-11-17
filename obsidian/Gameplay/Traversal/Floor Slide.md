@@ -58,11 +58,18 @@ esa franja desliza. Tuning: `data/slope_slide.tres`, en el export `slope_tuning`
 - **Fin**: cuando deja de haber pendiente (coyote de 0.12 s para los baches del terreno). Si llegas a
   piso, **toda la rapidez** pasa al regulador (`momentum_slide.tres`), que patina hasta `move_speed`. Si
   la ladera termina en el aire, el exceso sale como momentum y la caida se conserva.
+- **Pegado a la ladera**: ademas de la presion contra el plano, si el cuerpo se separa (terreno que
+  curva hacia abajo, velocidad alta) un **snap** lo baja hasta 1 m a lo largo de la normal. El floor snap
+  del motor no actua en superficies de mas de 45 grados. *(2026-11-17)*
 - **Saltar = [[Wall Slide y Wall Jump#Wall Bounce|Wall Bounce]] contra la ladera**
-  (`PlayerWallSlide.try_slope_bounce`): el mismo gesto, con la normal 3D de la pendiente como muro.
-  Recorre, pausa y despega reflejando como llegaste; la potencia sube con la velocidad del slide. No pide
-  el stick hacia la pared (ya estas apoyado). No gasta el doble salto. Durante la pausa y el lock del
-  rebote la ladera no te vuelve a enganchar.
+  (`PlayerFloorSlide.request_slope_bounce`). El golpe visual sale **al apretar**; la pausa
+  (`wall_bounce_pause`) la cumple el propio slide, **seguis deslizando pegado** y recien al vencer despega
+  (`PlayerWallSlide.fire_slope_bounce`): reflexion de como venias, potencia del Wall Bounce (sube con la
+  velocidad), sus locks y el [[Trail de Calor]]. No pide el stick hacia la pared. No gasta el doble salto.
+  Si la ladera se acaba durante la pausa, el rebote sale en ese momento. Durante el lock del rebote la
+  ladera no te vuelve a enganchar.
+- **Humo**: nodo `SlopeSlideSmoke` del player (mismo material que `WallSlideSmoke`), en los pies contra la
+  ladera mientras dura el slide de pendiente.
 - Animacion: los mismos clips del floor slide (`floor_slide.is_sliding` sigue en true).
 
 `min_slope_angle` (knob de `FloorSlideTuning`, solo lo lee esta via): bajarlo de 45 hace deslizar

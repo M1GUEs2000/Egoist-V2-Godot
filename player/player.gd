@@ -849,8 +849,8 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 	# (swing release / begin — batch 6)
 	# Deslizando una pendiente el salto es el Wall Bounce contra la ladera. Va primero: con
 	# `min_slope_angle` bajo 45 la ladera tambien cuenta como piso y saldria el salto comun.
-	if floor_slide.is_slope_sliding and wall_slide.try_slope_bounce(floor_slide.slope_normal):
-		floor_slide.cancel()
+	# El slide sigue pegado a la ladera durante la pausa del rebote y despega solo al vencerla.
+	if floor_slide.request_slope_bounce():
 		landing_roll.cancel()
 		_cancel_jump_impulse()
 		enemy_bounce.cancel()
