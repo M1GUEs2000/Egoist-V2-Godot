@@ -71,42 +71,28 @@ uniform vec4 crest_color_dead : source_color = vec4(0.14, 0.2, 0.21, 1.0);
 uniform int crest_steps : hint_range(2, 8) = 3;
 uniform float crest_strength : hint_range(0.0, 1.0) = 0.8;
 
-group_uniforms Anillos;
-// Espuma ALREDEDOR de lo que corta el agua (rocas, muelles, pilotes, el Player): una banda
-// pegada al objeto y anillos que se alejan, todo relleno como la toon. La distancia es
-// HORIZONTAL, en metros, y sale del mapa que arma WaterContactMap (captura desde arriba) y de la
-// posicion del Player. Brilla sola (emision).
+group_uniforms Espuma;
+// Espuma del tutorial de gameidea.org ("Creating a stylized 3D water shader"): donde el agua es
+// poco profunda (toca algo) o en la cresta de la ola, un voronoi fbm animado y deformado por ruido,
+// cortado por umbral, con un borde oscuro desplazado y burbujas. Brilla sola (emision).
 uniform vec4 foam_color : source_color = vec4(0.7, 0.86, 0.8, 1.0);
+// Borde oscuro que sale corrido debajo de la espuma (foam_edge_offset).
+uniform vec4 foam_edge_color : source_color = vec4(0.0, 0.0, 0.05, 1.0);
 uniform float foam_glow : hint_range(0.0, 6.0) = 1.0;
-// Metros de la banda pegada al objeto.
-uniform float foam_band : hint_range(0.0, 2.0) = 0.25;
-// Metros, desde el borde de la banda, hasta donde llegan los anillos. foam_band + esto tiene que
-// entrar en max_distance de data/water_contact_tuning.tres o se cortan en seco.
-uniform float ring_distance : hint_range(0.0, 8.0) = 1.8;
-// Metros entre un anillo y el siguiente.
-uniform float ring_spacing : hint_range(0.05, 4.0) = 0.6;
-// Grosor del anillo como fraccion de ring_spacing. Se afina solo hacia afuera.
-uniform float ring_width : hint_range(0.02, 1.0) = 0.35;
-// Anillos por segundo que salen hacia afuera.
-uniform float ring_speed : hint_range(0.0, 4.0) = 0.4;
-// Metros que el ruido corre el borde de banda y anillos (los hace irregulares, como la toon).
-uniform float shore_noise : hint_range(0.0, 1.0) = 0.2;
-// Tamano de las mordidas: manchas de ruido por metro. Mas alto = borde mas picado.
-uniform float shore_noise_scale : hint_range(0.05, 4.0) = 0.8;
-uniform float shore_noise_speed : hint_range(0.0, 2.0) = 0.15;
-
-group_uniforms Contacto;
-// Los escribe WaterContactMap en juego; no se tunean a mano. Sin ese nodo: sin anillos.
-// R = distancia horizontal / contact_max_dist hasta lo que corta el agua (1 = nada cerca).
-uniform sampler2D contact_map : hint_default_white, filter_linear, repeat_disable;
-// Esquina de X/Z minimos del area capturada, en metros de mundo.
-uniform vec2 contact_origin = vec2(0.0);
-// Lado del area capturada en metros. 0 = todavia no hay captura.
-uniform float contact_size = 0.0;
-uniform float contact_max_dist = 2.5;
-// Posicion XZ del Player. player_radius < 0 = el Player no esta en el agua.
-uniform vec2 player_pos = vec2(0.0);
-uniform float player_radius = -1.0;
+// Metros de agua (diferencia de profundidad) hasta donde llega la espuma de contacto.
+uniform float foam_depth : hint_range(0.0, 5.0) = 0.8;
+// Celdas de voronoi por metro: mas alto = espuma mas picada.
+uniform float foam_noise_scale : hint_range(0.1, 10.0) = 2.0;
+uniform float foam_noise_speed : hint_range(0.0, 4.0) = 1.0;
+// Umbral: mas alto = menos espuma.
+uniform float foam_cutoff : hint_range(0.0, 1.0) = 0.7;
+// Altura de ola (0..1) a partir de la cual la cresta hace espuma. 1 = nunca.
+uniform float foam_crest_threshold : hint_range(0.0, 1.0) = 0.85;
+uniform float foam_crest_amount : hint_range(0.0, 4.0) = 2.0;
+uniform vec2 foam_edge_offset = vec2(0.02, 0.02);
+// Burbujas: huecos de voronoi dentro de la espuma.
+uniform float voronoi_scale : hint_range(1.0, 30.0) = 9.0;
+uniform float voronoi_strength : hint_range(0.0, 1.0) = 0.8;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
@@ -133,9 +119,39 @@ float value_noise(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// Igual que en water_toon: el desorden del borde de la orilla.
-float fbm2(vec2 p) {
-	return 0.85 * value_noise(p) + 0.15 * value_noise(p * 2.0 + vec2(37.1, 11.7));
+vec2 hash22(vec2 p) {
+	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+	return fract(sin(p) * 43758.5453);
+}
+
+// Distancia AL CUADRADO al punto de voronoi mas cercano. Los puntos se mueven en el tiempo.
+float voronoi(vec2 uv, float t) {
+	vec2 i = floor(uv);
+	vec2 f = fract(uv);
+	float md = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = 0.5 + 0.5 * sin(t + 6.2831 * hash22(i + g));
+			vec2 r = g + o - f;
+			md = min(md, dot(r, r));
+		}
+	}
+	return md;
+}
+
+// Tres octavas de (1 - voronoi)^2, rotando y escalando la uv. Es la forma de la espuma.
+float fbm_voronoi(vec2 uv, float t) {
+	const mat2 rot = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 3; i++) {
+		float c = 1.0 - voronoi(uv, t);
+		v += a * c * c;
+		uv = rot * uv * 2.0 + vec2(1.7, 9.2);
+		a *= 0.5;
+	}
+	return v;
 }
 
 float quantize(float v, int steps) {
@@ -179,28 +195,32 @@ void fragment() {
 	vec3 crest = mix(crest_color.rgb, crest_color_dead.rgb, blend);
 	col = mix(col, crest, quantize(wave_h * 0.5 + 0.5, crest_steps) * crest_strength);
 
-	// --- Anillos: distancia HORIZONTAL a lo que corta el agua ---
-	// Del mapa de WaterContactMap; fuera del area capturada cuenta como "nada cerca".
-	vec2 cuv = (world_pos.xz - contact_origin) / max(contact_size, 0.0001);
-	float inside = step(0.0, cuv.x) * step(cuv.x, 1.0) * step(0.0, cuv.y) * step(cuv.y, 1.0)
-			* step(0.001, contact_size);
-	float d = mix(contact_max_dist, texture(contact_map, cuv).r * contact_max_dist, inside);
-	// Del Player: un circulo alrededor de su posicion, solo si esta en el agua.
-	float dp = max(length(world_pos.xz - player_pos) - player_radius, 0.0);
-	d = mix(d, min(d, dp), step(0.0, player_radius));
-	// El ruido corre el borde: banda y anillos irregulares, no circulos de compas.
-	d = max(d + (fbm2(world_pos.xz * shore_noise_scale - TIME * shore_noise_speed) - 0.5) * 2.0 * shore_noise, 0.0);
+	// --- Espuma (tutorial gameidea.org) ---
+	// Donde: poco profundo (contacto) + cresta de la ola.
+	float depth_foam = 1.0 - smoothstep(0.0, max(foam_depth, 0.001), water_depth);
+	float crest_foam = smoothstep(foam_crest_threshold, 1.0, wave_h * 0.5 + 0.5) * foam_crest_amount;
+	float foam_level = clamp(depth_foam + crest_foam, 0.0, 1.0);
+	// Deformacion del dominio con ruido, para que la espuma fluya y no sea un patron fijo.
+	float fs = TIME * foam_noise_speed;
+	vec2 flow_uv = world_pos.xz * 0.5 + fs * 0.05;
+	vec2 warp = (vec2(value_noise(flow_uv), value_noise(flow_uv + vec2(5.2, 1.3))) - 0.5);
+	// Aparicion: la espuma de mar abierto entra y sale; la de contacto esta siempre.
+	float emergence = smoothstep(0.0, 1.0, value_noise(world_pos.xz * 0.5 + vec2(fs * 0.2, -fs * 0.13)));
+	emergence = mix(emergence, 1.0, foam_level);
+	// Forma: voronoi fbm, y la misma corrida foam_edge_offset para el borde oscuro.
+	vec2 fuv = world_pos.xz * foam_noise_scale + warp;
+	float shape = fbm_voronoi(fuv, fs) * emergence;
+	float shadow_shape = fbm_voronoi((world_pos.xz + foam_edge_offset) * foam_noise_scale + warp, fs) * emergence;
+	float foam = smoothstep(foam_cutoff + 0.5, foam_cutoff + 0.6, shape + foam_level);
+	float foam_edge = clamp(smoothstep(foam_cutoff + 0.5, foam_cutoff + 0.6, shadow_shape + foam_level) - foam, 0.0, 1.0);
+	// Burbujas: huecos dentro de la espuma.
+	float vor = smoothstep(0.2, 0.8, 1.0 - sqrt(voronoi(world_pos.xz * voronoi_scale + warp, fs)));
+	foam *= 1.0 - clamp((1.0 - vor) * voronoi_strength, 0.0, 1.0);
 
-	float band = 1.0 - step(foam_band, d);
-	float rd = d - foam_band;
-	float fade = 1.0 - clamp(rd / max(ring_distance, 0.001), 0.0, 1.0);
-	float phase = fract(rd / ring_spacing - TIME * ring_speed);
-	float ring = step(phase, ring_width * fade) * step(0.0, rd) * step(0.0001, fade);
-	float foam = max(band, ring);
-
+	col = mix(col, foam_edge_color.rgb, foam_edge);
 	ALBEDO = mix(col, foam_color.rgb, foam);
 	EMISSION = mix(col * body_glow, foam_color.rgb * foam_glow, foam);
-	ALPHA = mix(mix(alpha_shore, alpha_deep, k), 1.0, foam);
+	ALPHA = mix(mix(alpha_shore, alpha_deep, k), 1.0, max(foam, foam_edge));
 }
 
 void light() {
