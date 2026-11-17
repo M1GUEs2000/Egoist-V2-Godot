@@ -30,3 +30,7 @@ class_name FloorSlideTuning extends Resource
 ## inclinacion (grados) el suelo deja de pisarse y te desliza. 45 = justo donde hoy ya no te
 ## podes parar (floor_max_angle) y caias. Las paredes casi verticales (>~78) son del wall slide.
 @export_range(0.0, 78.0) var min_slope_angle := 45.0
+## Solo el slide POR PENDIENTE: friccion (m/s^2) al seguir deslizando en piso pisable despues de
+## bajar la ladera. Ahi no salis corriendo: mantenes el desliz hasta frenar a la velocidad de correr.
+## Mas alto = el desliz del llano dura menos.
+@export var flat_friction := 8.0

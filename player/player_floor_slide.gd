@@ -52,6 +52,9 @@ var _slope_grace_until := -999.0
 ## Wall Bounce pedido sobre la ladera: cuando sale (World.real_now). < 0 = ninguno. Mientras espera
 ## seguis deslizando pegado: la pausa del rebote es el slide mismo, no un despegue.
 var _bounce_at := -1.0
+## True mientras se sigue deslizando en piso pisable DESPUES de bajar una ladera: el llano no te
+## devuelve a correr, mantenes el desliz hasta frenar a move_speed con `flat_friction`.
+var _is_runout := false
 var _smoke: SmokeStylizedVFX
 
 func setup(body: Player) -> void:
@@ -68,6 +71,8 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 		if _bounce_at >= 0.0 and World.real_now() >= _bounce_at:
 			return _fire_bounce()
 		return _tick_slope(input_dir, delta)
+	if _is_runout:
+		return _tick_runout(input_dir, delta)
 
 	# Pendiente: la componente horizontal de la normal apunta cuesta arriba, asi que -ella es
 	# cuesta abajo. En plataforma plana la normal es vertical y esto se anula solo.
@@ -99,6 +104,9 @@ func update_after_move(horizontal_velocity: Vector3, _input_dir: Vector3) -> voi
 	# Via 3 primero: una ladera empinada NO es piso para el motor (is_on_floor da false), asi que
 	# tiene que resolverse antes de que el corte por "no hay piso" la mate.
 	if _update_slope():
+		return
+	if _is_runout:
+		_update_runout()
 		return
 	if not _body.is_on_floor():
 		_end_slide(true)
@@ -156,6 +164,7 @@ func cancel() -> void:
 	slope_normal = Vector3.ZERO
 	_slope_grace_until = -999.0
 	_bounce_at = -1.0
+	_is_runout = false
 	_set_smoke(false)
 	_is_momentum_slide = false
 	_slide_velocity = Vector3.ZERO
@@ -184,9 +193,13 @@ func _surface_under_floor() -> FloorSlideSurface:
 				return child
 	return null
 
+## True si el slide de pendiente (ladera o su desliz en el llano) manda el encare.
+func controls_facing() -> bool:
+	return is_slope_sliding or _is_runout
+
 ## Rumbo horizontal del slide de pendiente, para el encare. ZERO sin slide de pendiente o quieto.
 func slope_direction() -> Vector3:
-	if not is_slope_sliding:
+	if not controls_facing():
 		return Vector3.ZERO
 	var flat := Vector3(_slide_velocity.x, 0.0, _slide_velocity.z)
 	return flat.normalized() if flat.length_squared() > 0.0001 else Vector3.ZERO
@@ -244,6 +257,7 @@ func _begin_slope(normal: Vector3) -> void:
 	_body.bump_velocity = Vector3.ZERO
 	_tuning = slope_tuning
 	_is_momentum_slide = false
+	_is_runout = false  # del llano a otra ladera: vuelve a mandar la pendiente
 	is_slope_sliding = true
 	is_sliding = true
 
@@ -274,9 +288,9 @@ func _tick_slope(input_dir: Vector3, delta: float) -> Vector3:
 	_body.vertical_velocity = out.y
 	return Vector3(out.x, 0.0, out.z)
 
-## Se acabo la ladera. En piso pisable, la velocidad sigue en el REGULADOR (patina hasta volver a
-## move_speed, como cualquier llegada rapida); sin regulador o en el aire, el exceso sale como
-## momentum y la caida que traias queda en la vertical.
+## Se acabo la ladera. En piso pisable SEGUIS DESLIZANDO (`_is_runout`): toda la rapidez pasa al
+## llano y frena con `flat_friction` hasta move_speed. En el aire, el exceso sale como momentum y la
+## caida que traias queda en la vertical.
 func _finish_slope() -> void:
 	var speed := _slide_velocity.length()
 	var flat := Vector3(_slide_velocity.x, 0.0, _slide_velocity.z)
@@ -284,16 +298,15 @@ func _finish_slope() -> void:
 	is_slope_sliding = false
 	slope_normal = Vector3.ZERO
 	_bounce_at = -1.0
-	_set_smoke(false)
-	if _body.is_on_floor() and momentum_tuning != null and flat.length_squared() > 0.0001:
+	if _body.is_on_floor() and flat.length_squared() > 0.0001 \
+			and speed > _body.tuning.move_speed:
 		# Toda la rapidez pasa al piso, no solo la horizontal: lo que bajaste de la ladera es lo que
 		# te lleva al llegar abajo.
 		_slide_velocity = flat.normalized() * speed
-		_tuning = momentum_tuning
-		_is_momentum_slide = true
-		if speed <= _momentum_exit_speed():
-			_end_slide(false)
+		_floor_normal = _body.get_floor_normal()
+		_is_runout = true
 		return
+	_set_smoke(false)
 	_slide_velocity = flat
 	_end_slide(true)
 	if not _body.is_on_floor():
@@ -361,14 +374,16 @@ func _snap_to_slope() -> Vector3:
 	return normal
 
 ## Humo en los pies, contra la ladera: el centro de la capsula menos su radio hacia la pendiente.
-func _place_smoke() -> void:
+func _place_smoke(normal: Vector3 = Vector3.ZERO) -> void:
 	if _smoke == null:
 		return
 	var radius := 0.4
 	var body_shape := _body.get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if body_shape != null and body_shape.shape is CapsuleShape3D:
 		radius = (body_shape.shape as CapsuleShape3D).radius
-	_smoke.global_position = _body.global_position - slope_normal * radius
+	if normal == Vector3.ZERO:
+		normal = slope_normal
+	_smoke.global_position = _body.global_position - normal * radius
 
 func _set_smoke(active: bool) -> void:
 	if _smoke == null:
@@ -378,3 +393,34 @@ func _set_smoke(active: bool) -> void:
 		_smoke.emitting = true
 	elif not active and _smoke.emitting:
 		_smoke.emitting = false  # corta la emision, no las nubes que ya se estan disolviendo
+
+## Desliz en el llano tras la ladera, despues del move: sigue mientras haya piso y rapidez de sobra.
+## Caerse de un borde vuelca el exceso como momentum; frenar a move_speed te devuelve a correr.
+func _update_runout() -> void:
+	if not _body.is_on_floor():
+		_end_slide(true)
+		return
+	_floor_normal = _body.get_floor_normal()
+	if _slide_velocity.length() <= _body.tuning.move_speed:
+		_end_slide(false)
+		return
+	_place_smoke(_floor_normal)
+
+## Tick del desliz en el llano. Frena con `flat_friction`; en pendientes suaves (las que se caminan)
+## la gravedad sigue empujando cuesta abajo y frena cuesta arriba. El stick solo GIRA el rumbo, sin
+## cambiar la rapidez: el desliz no se acelera ni se frena con el input.
+func _tick_runout(input_dir: Vector3, delta: float) -> Vector3:
+	var downhill := Vector3(_floor_normal.x, 0.0, _floor_normal.z)
+	if downhill.length_squared() > 0.0001:
+		_slide_velocity += downhill * _tuning.slope_accel * delta
+	var speed := _slide_velocity.length()
+	var flat_input := Vector3(input_dir.x, 0.0, input_dir.z)
+	if speed > 0.001 and flat_input.length_squared() > 0.0001 and _tuning.steer_control > 0.0:
+		var heading := _slide_velocity / speed
+		var max_turn := _tuning.steer_accel * _tuning.steer_control * delta / maxf(speed, 1.0)
+		var angle := heading.signed_angle_to(flat_input.normalized(), Vector3.UP)
+		_slide_velocity = heading.rotated(Vector3.UP, clampf(angle, -max_turn, max_turn)) * speed
+	_slide_velocity = _slide_velocity.move_toward(Vector3.ZERO, _tuning.flat_friction * delta)
+	_slide_velocity = _slide_velocity.limit_length(_tuning.max_speed)
+	_slide_velocity.y = 0.0
+	return _slide_velocity

@@ -55,9 +55,12 @@ esa franja desliza. Tuning: `data/slope_slide.tres`, en el export `slope_tuning`
   empinado = mas rapido), techo `max_speed` = **35**. Mientras desliza manda tambien la vertical.
 - **Stick**: solo corre el slide de costado (`steer_control`/`steer_accel`); no frena ni sube.
   El encare sigue el rumbo del slide.
-- **Fin**: cuando deja de haber pendiente (coyote de 0.12 s para los baches del terreno). Si llegas a
-  piso, **toda la rapidez** pasa al regulador (`momentum_slide.tres`), que patina hasta `move_speed`. Si
-  la ladera termina en el aire, el exceso sale como momentum y la caida se conserva.
+- **Fin de la ladera**: cuando deja de haber pendiente (coyote de 0.12 s para los baches del terreno).
+  Si llegas a piso **no salis corriendo: mantenes el desliz** con toda la rapidez, mismo humo y animacion,
+  y frena con `flat_friction` hasta `move_speed`; recien ahi volves a correr. En pendientes suaves la
+  gravedad sigue empujando cuesta abajo. El stick solo gira el rumbo (no acelera ni frena). Caerse de un
+  borde vuelca el exceso como momentum; otra ladera lo vuelve a tomar. Si la ladera termina en el aire,
+  el exceso sale como momentum y la caida se conserva. *(2026-11-17)*
 - **Pegado a la ladera**: ademas de la presion contra el plano, si el cuerpo se separa (terreno que
   curva hacia abajo, velocidad alta) un **snap** lo baja hasta 1 m a lo largo de la normal. El floor snap
   del motor no actua en superficies de mas de 45 grados. *(2026-11-17)*
@@ -158,7 +161,7 @@ forward normal del player en vez de acostado contra la pared. Detalle de clips e
 
 `FloorSlideTuning` (`data/floor_slide_tuning.gd`). Instancias: `data/floor_slide_ice.tres` (hielo por
 plataforma), `data/momentum_slide.tres` (el regulador) y `data/slope_slide.tres` (pendientes). Knobs: `min_enter_speed`, `max_speed`,
-`slope_accel`, `friction`, `steer_control`, `steer_accel`, `jump_momentum_keep`, `min_slope_angle` (solo pendientes). Todos con comentario
+`slope_accel`, `friction`, `steer_control`, `steer_accel`, `jump_momentum_keep`, `min_slope_angle` y `flat_friction` (solo pendientes). Todos con comentario
 `##` de tooltip en el inspector; los valores vigentes viven en los `.tres`, no en esta nota.
 
 ## Verificacion

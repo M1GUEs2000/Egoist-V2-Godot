@@ -12,3 +12,4 @@ steer_control = 0.5
 steer_accel = 30.0
 jump_momentum_keep = 1.0
 min_slope_angle = 45.0
+flat_friction = 8.0

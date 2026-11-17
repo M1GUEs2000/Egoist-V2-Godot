@@ -307,7 +307,7 @@ func aim_forward() -> Vector3:
 ## Hay un estado a cargo del encare y el stick no debe girarte. Lo consulta PlayerLocomotion para no
 ## pisar lo que el estado dicta; quien lo aplica es `_apply_state_facing`.
 func facing_is_locked() -> bool:
-	return wall_slide.controls_facing() or landing_roll.is_rolling or floor_slide.is_slope_sliding \
+	return wall_slide.controls_facing() or landing_roll.is_rolling or floor_slide.controls_facing() \
 			or (lock_on != null and lock_on.is_targetless_locked)
 
 ## Encara hacia donde el estado activo dice que te dirigís. Hoy lo dictan el wall slide (el rumbo
@@ -329,7 +329,7 @@ func _apply_state_facing() -> void:
 		aim = landing_roll.direction()
 	elif wall_slide.controls_facing():
 		aim = wall_slide.facing_direction()
-	elif floor_slide.is_slope_sliding:
+	elif floor_slide.controls_facing():
 		aim = floor_slide.slope_direction()  # mirando hacia donde te lleva la ladera
 	elif lock_on != null and lock_on.is_targetless_locked:
 		aim = lock_on.locked_direction
