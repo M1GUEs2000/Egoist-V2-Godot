@@ -45,6 +45,13 @@ class_name ControlsV2 extends StylizedControls
 		_apply_outline()
 
 @export_group("Cesped GPU - Cobertura y LOD")
+## Solo editor: desmarcado, el cesped no se dibuja ni se rearma al esculpir el Terrain3D (mas
+## fluido). En el juego sale siempre. Lo reenvia a CespedGPU.editor_preview.
+@export var grass_editor_preview: bool = true:
+	set(value):
+		grass_editor_preview = value
+		_apply_grass_editor_preview()
+
 ## Aplica al cesped y suelo las sombras de nubes del panel. Apagado conserva el look actual.
 @export var grass_clouds_enabled: bool = false:
 	set(value):
@@ -73,7 +80,12 @@ func _ready() -> void:
 	_apply_outline()
 	if _grass is TerrainGrass and grass_gpu_settings != null:
 		(_grass as TerrainGrass).procedural_tuning = grass_gpu_settings
+	_apply_grass_editor_preview()
 	_schedule_ground_sync()
+
+func _apply_grass_editor_preview() -> void:
+	if _panel_ready and _grass is ProceduralGrass:
+		(_grass as ProceduralGrass).editor_preview = grass_editor_preview
 
 func _exit_tree() -> void:
 	if grass_gpu_settings != null and grass_gpu_settings.changed.is_connected(_on_gpu_settings_changed):

@@ -14,6 +14,13 @@ class_name ProceduralGrass extends StylizedGrass
 			procedural_tuning.changed.connect(_queue_rebuild)
 		_queue_rebuild()
 
+## Solo editor: apagado, el campo no se arma ni se reconstruye al esculpir el terreno (cada trazo
+## de Terrain3D lo rearmaba entero). En el juego el cesped sale siempre, marcado o no.
+@export var editor_preview: bool = true:
+	set(value):
+		editor_preview = value
+		_queue_rebuild()
+
 var _lod_meshes: Array[MultiMesh] = []
 var _atlas_image: Image
 var _atlas_texture: ImageTexture
@@ -22,13 +29,26 @@ var _next_slot: int = 0
 var _atlas_dirty: bool = false
 
 func _process(delta: float) -> void:
+	if _editor_off():
+		return
 	super(delta)
 	if _atlas_dirty:
 		_atlas_texture.update(_atlas_image)
 		_atlas_dirty = false
 	_update_lods()
 
+func _editor_off() -> bool:
+	return Engine.is_editor_hint() and not editor_preview
+
 func _rebuild() -> void:
+	if _editor_off():
+		_rebuild_pending = false
+		_lod_meshes.clear()
+		_sectors.clear()
+		for child: Node in get_children():
+			remove_child(child)
+			child.queue_free()
+		return
 	if procedural_tuning == null or blade_material == null:
 		_rebuild_pending = false
 		return
