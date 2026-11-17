@@ -4,5 +4,14 @@
 
 [resource]
 script = ExtResource("1")
-density = 8.3000059073724
+coverage_radius = 144.0
+density = 8.560080350620892
+end_transition = 5.1
+lod_distances = Vector2(25, 50)
+lod_transition = 20.0
+edge_width = 0.27
+max_width = 2.2
+distant_width = 2.0
+bob_strength = 0.07
+gust_power = 2.05
 mask_resolution = 8

@@ -176,6 +176,7 @@ void blade_colors(vec2 origin, out vec3 base, out vec3 tip) {
 }
 
 void vertex() {
+    vec3 source_vertex = VERTEX;
     uvec2 cell = uvec2(ivec2(round(sector_origin.xz / 8.0)));
     uint key = blade_hash(cell.x ^ blade_hash(cell.y) ^ uint(field_seed)) + uint(INSTANCE_ID) * 747796405u;
     vec2 offset = vec2(blade_random(key), blade_random(key + 1u));
@@ -187,7 +188,7 @@ void vertex() {
         terrain_allowed = surface.y;
     }
     vec2 coverage = textureLod(field_mask, (mask_tile.xy + offset) / max(mask_tile.z, 1.0), 0.0).rg;
-    float t = 1.0 - UV.y;
+    float t = terrain_enabled ? source_vertex.y : 1.0 - UV.y;
     blade_height = t;
     tuft_world = root;
     is_flower = 0.0;
@@ -256,12 +257,23 @@ void vertex() {
         vec3 to_camera = normalize(MAIN_CAM_INV_VIEW_MATRIX[3].xyz - root);
         float facing = abs(dot(surface_normal, to_camera));
         float widen = clamp(edge_width / max(facing, 0.001), 1.0, max_width);
+        // El mechon tridimensional ya cubre varios angulos: conservar sus proporciones.
+        if (terrain_enabled) {
+            widen = 1.0;
+        }
         float distant = smoothstep(lod_distances.x, lod_distances.y, tuft_distance);
         float width = blade_dimensions.x * variation * widen * mix(1.0, distant_width, distant) * survival;
         vec3 world = root + vec3(0.0, height * t, 0.0) + bend * t * t;
         world.y -= min(length(bend) * 0.25, height * 0.45) * t * t;
         // Ancho constante: el atlas original recorta las hojas, NO un triangulo procedural.
-        world += side * (UV.x - 0.5) * width;
+        if (terrain_enabled) {
+            // Geometria de Blender, centrada en la raiz y normalizada a un metro de alto.
+            // Girar todo el mechon mantiene las tres tarjetas y sus dobleces relativos.
+            vec3 depth = cross(side, vec3(0.0, 1.0, 0.0));
+            world += (side * source_vertex.x + depth * source_vertex.z) * width;
+        } else {
+            world += side * (UV.x - 0.5) * width;
+        }
         VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
         blade_colors(root.xz, blade_base, blade_tip);
         if (blade_random(key + 10u) < random_variation) {

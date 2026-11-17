@@ -33,3 +33,6 @@ addons/terrain_3d/bin/~*
 
 # Builds exportadas: el .exe/.pck se regenera desde el preset, no va al repo.
 /build/
+
+# Respaldos automaticos de Blender
+*.blend[0-9]

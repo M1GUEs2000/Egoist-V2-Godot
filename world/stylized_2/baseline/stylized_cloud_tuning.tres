@@ -6,10 +6,11 @@
 [resource]
 script = ExtResource("1_tuning")
 noise = ExtResource("2_noise")
-scale = 117.5
+scale = 201.0
 world_y = 300.0
-speed = 0.00399999999999997
-contrast = 3.509
-threshold = 0.2270000000000001
-diverge_angle = 27.546
-shadow_min = 0.148
+speed = 0.00699999999999997
+contrast = 2.455
+threshold = 0.16599999999999993
+diverge_angle = 38.917
+shadow_min = 0.297
+godray_shadow_strength = 0.0

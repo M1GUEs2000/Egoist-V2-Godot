@@ -6,6 +6,7 @@ class_name TerrainGrass extends ProceduralGrass
 @export_node_path("Terrain3D") var terrain_path: NodePath = ^"../Terrain3D"
 
 const GROUND_SHADER: Shader = preload("res://visual/terrain_grass/terrain_ground.gdshader")
+const TUFT_MESH: ArrayMesh = preload("res://visual/terrain_grass/grass_tuft.obj")
 ## Los uniforms de ShaderMaterial no garantizan Resource.changed. Comprobarlos a 10 Hz
 ## permite editar el material directamente sin enviar parametros iguales cada frame.
 const GROUND_SYNC_INTERVAL: float = 0.1
@@ -74,6 +75,10 @@ func _push_tuning() -> void:
 	RenderingServer.material_set_param(blade_material.get_rid(), &"terrain_height_maps", terrain.data.get_height_maps_rid())
 	RenderingServer.material_set_param(blade_material.get_rid(), &"terrain_control_maps", terrain.data.get_control_maps_rid())
 	_sync_ground_palette()
+
+func _build_ribbon(_segments: int) -> ArrayMesh:
+	# Las tres tarjetas aprobadas comparten un solo draw; los LOD reducen cantidad.
+	return TUFT_MESH
 
 func _sync_ground_palette() -> void:
 	# Desactivar el debug ANTES de cambiar shader: el addon inyecta codigo de checker
