@@ -28,13 +28,14 @@ uniform float _region_texel_size = 0.0009765625; // = 1/1024
 uniform int _region_map_size = 32;
 uniform int _region_map[1024];
 //uniform vec2 _region_locations[1024];
-//uniform float _texture_uv_scale_array[32];
+uniform float _texture_uv_scale_array[32];
 //uniform float _texture_detile_array[32];
-//uniform vec4 _texture_color_array[32];
+uniform vec4 _texture_color_array[32];
 uniform highp sampler2DArray _height_maps : repeat_disable;
 uniform highp sampler2DArray _control_maps : repeat_disable;
 //uniform highp sampler2DArray _color_maps : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-//uniform highp sampler2DArray _texture_array_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// Texturas de la lista de Terrain3D. Slot 0 = cesped (se ve el suelo de zonas); 1+ = se ven tal cual.
+uniform highp sampler2DArray _texture_array_albedo : source_color, filter_nearest_mipmap, repeat_enable;
 //uniform highp sampler2DArray _texture_array_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
 // Colores y distribucion compartidos con el cesped: misma posicion mundial y mismo barrido.
@@ -66,6 +67,17 @@ uniform vec4 rock_tint : source_color = vec4(1.0);
 uniform vec4 rock_dead_tint : source_color = vec4(0.75, 0.65, 0.85, 1.0);
 /** Cuanto usa la roca su normal real para la luz (0 = luz plana +Y como el cesped, 1 = la pared se sombrea). */
 uniform float rock_real_normal : hint_range(0.0, 1.0, 0.01) = 1.0;
+
+// Texturas pintadas con Terrain3D. El slot 0 de la lista es el cesped: ahi se ve el suelo de
+// zonas y nace cesped. Cualquier otro slot se ve en el suelo y el cesped no nace (el umbral de
+// eso es terrain_paint_threshold, en el material del cesped).
+group_uniforms Pintura;
+/** 0 = borde suave entre cesped y textura pintada; 1 = corte seco (mas pixel art). */
+uniform float paint_edge_hardness : hint_range(0.0, 1.0, 0.01) = 0.7;
+/** Peso de pintura donde cae el corte. Igualarlo a terrain_paint_threshold del cesped. */
+uniform float paint_edge_center : hint_range(0.05, 0.95, 0.01) = 0.35;
+/** Tinte de las texturas pintadas en el mundo muerto (entra con el barrido de zonas). */
+uniform vec4 paint_dead_tint : source_color = vec4(0.75, 0.65, 0.85, 1.0);
 group_uniforms;
 
 // Varyings & Types
@@ -184,6 +196,26 @@ vec3 rock_albedo(vec3 world_pos, vec3 n) {
     return c * tint.rgb;
 }
 
+vec3 paint_texture(uint id) {
+    int i = int(id);
+    vec2 tuv = v_vertex.xz * _vertex_density * _texture_uv_scale_array[i];
+    return texture(_texture_array_albedo, vec3(tuv, float(i))).rgb * _texture_color_array[i].rgb;
+}
+
+// Un texel del control map: x = peso de pintura (no-cesped), yzw = su color ya pesado.
+vec4 paint_texel(vec2 vertex) {
+    ivec3 coord = get_index_coord(vertex, FRAGMENT_PASS);
+    uint control = coord.z >= 0 ? floatBitsToUint(texelFetch(_control_maps, coord, 0).r) : 0u;
+    uint base_id = (control >> 27u) & 31u;
+    uint overlay_id = (control >> 22u) & 31u;
+    float blend = float((control >> 14u) & 255u) / 255.0;
+    float wb = base_id != 0u ? 1.0 - blend : 0.0;
+    float wo = overlay_id != 0u ? blend : 0.0;
+    // Sin rama: siempre las dos lecturas, para no romper las derivadas del mip.
+    vec3 color = paint_texture(base_id) * wb + paint_texture(overlay_id) * wo;
+    return vec4(wb + wo, color);
+}
+
 void fragment() {
     // NO BORRAR aunque parezca sin uso: el plugin de Terrain3D inyecta codigo de editor que lee `uv`.
     vec2 uv = UV;
@@ -194,6 +226,18 @@ void fragment() {
     rock = smoothstep(0.5 - half_band, 0.5 + half_band, rock);
 
     vec3 ground = zone_albedo(v_vertex.xz);
+
+    // Pintura: cuatro texels vecinos interpolados, igual que el cesped decide donde nacer.
+    vec2 vtx = v_vertex.xz * _vertex_density;
+    vec2 cell = floor(vtx);
+    vec2 f = vtx - cell;
+    vec4 paint = mix(mix(paint_texel(cell), paint_texel(cell + vec2(1.0, 0.0)), f.x),
+        mix(paint_texel(cell + vec2(0.0, 1.0)), paint_texel(cell + vec2(1.0, 1.0)), f.x), f.y);
+    vec3 painted = paint.yzw / max(paint.x, 0.0001);
+    painted *= mix(vec3(1.0), paint_dead_tint.rgb, zone_world_blend(v_vertex.xz));
+    float paint_band = mix(0.5, 0.001, paint_edge_hardness);
+    float paint_k = smoothstep(paint_edge_center - paint_band, paint_edge_center + paint_band, paint.x);
+    ground = mix(ground, painted, paint_k);
     // Sin rama: texture() dentro de un if por pixel rompe las derivadas del mip en el borde.
     ALBEDO = mix(ground, rock_albedo(v_vertex, n), rock);
     // El cesped usa +Y para unificar el look de las tarjetas: el piso comparte esa luz.
