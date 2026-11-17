@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Egoist v2"
-run/main_scene="res://world/levels/prueba_nivel_5/prueba_nivel_5.tscn"
+run/main_scene="uid://rl1w5anvr8p0"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
