@@ -4,8 +4,21 @@ class_name ControlsV2 extends StylizedControls
 ## Heredar conserva las opciones de cielo, arboles, luces, niebla, pixelado y world_burn.
 
 @export_group("Cielo - Movimiento")
-## Velocidad horizontal de la PNG respecto a Cloud Speed. 0 fija, 1 misma velocidad UV,
-## 0.7 mueve al 70 %. Los panoramas vivo y muerto comparten movimiento durante el viraje.
+## PNG del cielo vivo sin nubes. Se queda fija detras de Sky Clouds Living.
+@export var sky_background_living: Texture2D:
+	set(value):
+		sky_background_living = value
+		_apply_sky()
+
+## PNG de nubes del mundo vivo con fondo transparente. Al asignarla, el fondo del cielo
+## queda fijo y solo se mueve esta capa. El alfa conserva la semitransparencia de las nubes.
+@export var sky_clouds_living: Texture2D:
+	set(value):
+		sky_clouds_living = value
+		_apply_sky()
+
+## Velocidad de las nubes respecto a Cloud Speed. 0 fija, 1 misma velocidad UV,
+## 0.7 mueve al 70 %. Sin capa separada, mueve el panorama completo como antes.
 @export_range(0.0, 2.0, 0.01) var sky_motion_multiplier: float = 0.7:
 	set(value):
 		sky_motion_multiplier = value
@@ -102,6 +115,9 @@ func _apply_sky() -> void:
 	var material: ShaderMaterial = _environment.environment.sky.sky_material as ShaderMaterial
 	if material != null and material.shader == CAMPO_SKY_SHADER:
 		material.set_shader_parameter(&"sky_motion_multiplier", sky_motion_multiplier)
+		material.set_shader_parameter(&"clouds_living", sky_clouds_living)
+		material.set_shader_parameter(&"cloud_background_living", sky_background_living)
+		material.set_shader_parameter(&"separate_clouds_enabled", sky_clouds_living != null and sky_background_living != null)
 
 func _apply_grass_geometry() -> void:
 	if not _panel_ready or _geometry_guard or _grass == null or grass_gpu_settings == null:
