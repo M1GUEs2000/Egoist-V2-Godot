@@ -1,0 +1,46 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bw7jl6jwcbwh8"]
+
+[ext_resource type="Shader" uid="uid://dofy2g18nakwm" path="res://visual/water_harbor.gdshader" id="1_shader"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ripple"]
+frequency = 0.04
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ripple"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_ripple")
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/deep_color = Color(0.035, 0.15, 0.13, 1)
+shader_parameter/shallow_color = Color(0.07, 0.25, 0.21, 1)
+shader_parameter/deep_color_dead = Color(0.05, 0.09, 0.1, 1)
+shader_parameter/shallow_color_dead = Color(0.09, 0.14, 0.15, 1)
+shader_parameter/body_glow = 0.35
+shader_parameter/depth_fade = 3.0
+shader_parameter/alpha_shore = 0.6
+shader_parameter/alpha_deep = 0.94
+shader_parameter/swell_height = 0.15
+shader_parameter/swell_scale = 0.25
+shader_parameter/swell_speed = 0.8
+shader_parameter/swell_dir = Vector2(1, 0.3)
+shader_parameter/ripple_normal = SubResource("NoiseTexture2D_ripple")
+shader_parameter/ripple_tile = 6.0
+shader_parameter/ripple_speed = 0.25
+shader_parameter/ripple_strength = 0.8
+shader_parameter/glint_cutoff = 0.996
+shader_parameter/glint_strength = 4.0
+shader_parameter/diffuse_amount = 0.12
+shader_parameter/ring_color = Color(0.75, 0.92, 0.86, 1)
+shader_parameter/ring_glow = 1.5
+shader_parameter/ring_distance = 1.5
+shader_parameter/ring_spacing = 0.35
+shader_parameter/ring_width = 0.2
+shader_parameter/ring_speed = 0.6
+shader_parameter/ring_break = 0.35
+shader_parameter/ring_grain = 8.0
+shader_parameter/ring_flicker = 4.0

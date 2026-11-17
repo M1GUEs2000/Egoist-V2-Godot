@@ -72,7 +72,7 @@ y despues no lo vuelve a tocar. El shader se encarga solo.
 |---|---|---|
 | Cielo (domo) | `visual/sky/world_sky_material.tres` | 4 zonas del domo x2 + nubes x2 + estrellas |
 | Cielo (panorama) | el `sky_material` del Environment, si es `campo_sky.gdshader` | `living_sky_panorama` y `dead_sky_panorama` del tuning |
-| Mar | `visual/water_toon_material.tres` | 4 capas de agua x2 |
+| Mar ([[Agua]]) | `visual/water_toon_material.tres` | 4 capas de agua x2 |
 | Cesped | los que se listen en `grass_materials` | 2 extremos del degradado x2 |
 | Cesped por zonas | los que se listen en `grass_new_materials` | 3 zonas x (base + oscuro + punta) x2 |
 
