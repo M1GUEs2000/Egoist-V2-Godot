@@ -75,6 +75,11 @@ velocidad UV); 0 deja el panorama quieto, y `Cloud Speed = 0` detiene ambos. Con
 del horizonte y mueve juntos los panoramas vivo/muerto. Es sincronizacion visual de velocidad
 UV, no correspondencia exacta entre las nubes pintadas y las sombras procedurales.
 
+En el nivel 6, `Godray Cloud Cut` proyecta la máscara de sombra del suelo y el pasto
+en el volumen de niebla. Cada punto usa el mismo ruido, altura, viento y dirección
+solar del shader compartido. En 1 aplica la máscara completa y en 0 recupera la
+niebla uniforme. `editor_hide_fog` controla la previsualización en el editor.
+
 `Ambiente/ControlsV2` reemplaza el nodo `Controls` de esta escena. Su script
 `visual/terrain_grass/controls_v2.gd` hereda todos los paneles de `StylizedControls`:
 cielo, luces, niebla, nubes, arboles, pixelado y world_burn. El material GPU conserva la textura,

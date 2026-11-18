@@ -50,6 +50,10 @@ class_name CameraRig extends Node3D
 ## un offset ahí se realimentaría en el damping (desviaría la cámara en vez de sacudirla) y el
 ## `look_at` giraría con el temblor. Ver `_update_shake`.
 
+const MANUAL_PITCH_LIMIT := 85.0
+const CAMERA_FLOOR_CLEARANCE := 0.33
+const CAMERA_FLOOR_MIN_NORMAL_Y := 0.707
+
 @export var target: Node3D
 @export var tuning: CameraTuning
 
@@ -68,6 +72,7 @@ var _sprint_fov_phase_elapsed := 0.0
 var _sprint_fov_phase_from := 1.0
 var _sprint_fov_signal_connected := false
 var _yaw_offset := 0.0
+var _pitch_offset := 0.0
 ## Yaw con el que se LEE EL STICK de movimiento, en grados. Es el mismo `_yaw_offset` salvo mientras
 ## el encuadre de pared se desvía hacia un agarre: ese desvío es puramente de cámara, así que acá se
 ## queda el ángulo del carril. Ver `control_forward`.
@@ -84,6 +89,7 @@ var _event_yaw_delta := 0.0
 ## stick como siempre.
 var _behind_remaining := 0.0
 var _behind_rate := 0.0
+var _traversal_snap_pending := false
 var _yaw_step_input_held := false
 var _vertical_anchor := 0.0
 var _vertical_anchor_set := false
@@ -238,7 +244,11 @@ func _physics_process(delta: float) -> void:
 	_tick_whip(delta)
 	_connect_sprint_fov_signal(player)
 	_update_sprint_fov(delta, player)
-	_update_manual_height(delta, player)
+	if tuning.manual_orbit:
+		_update_orbit_pitch(delta)
+		_manual_height_offset = 0.0
+	else:
+		_update_manual_height(delta, player)
 	var enemy: EnemyBase = null
 	if player != null and player.lock_on.is_locked:
 		enemy = player.lock_on.current_target
@@ -250,11 +260,11 @@ func _physics_process(delta: float) -> void:
 		_update_locked(delta, enemy)
 	else:
 		_update_free(delta, player)
+	_traversal_snap_pending = false
 	# Fuera del encuadre de pared el marco de control ES el de la cámara: se vuelven a igualar acá
 	# y no en cada camino que escribe el yaw, que son varios (stick, behind, viaje colgado, lock).
 	if not _wall_yaw_active:
 		_control_yaw_offset = _yaw_offset
-	_update_shake(delta)
 
 ## El FOV es feedback visual del nivel de sprint, no una propiedad permanente del CameraTuning ni
 ## de la escena. Entrada y salida tienen tiempos propios; un bloque nuevo durante una cadena abre
@@ -344,6 +354,36 @@ func _apply_orthographic_size() -> void:
 	if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL and tuning.orthographic_size > 0.0:
 		_camera.size = tuning.orthographic_size * lerpf(1.0, _spin_zoom, _spin_focus_blend)
 
+func _update_orbit_pitch(delta: float) -> void:
+	var tilt := Input.get_axis("camera_down", "camera_up")
+	if absf(tilt) > tuning.input_deadzone:
+		_pitch_offset = clampf(tuning.pitch + _pitch_offset + tilt * tuning.pitch_speed * delta,
+				-MANUAL_PITCH_LIMIT, MANUAL_PITCH_LIMIT) - tuning.pitch
+
+func _orbit_pitch() -> float:
+	if not tuning.manual_orbit:
+		return tuning.pitch
+	return clampf(tuning.pitch + _pitch_offset, -MANUAL_PITCH_LIMIT, MANUAL_PITCH_LIMIT)
+
+## Solo se busca piso debajo de los pies y en la vertical de la camara. La oclusion
+## resuelve los objetos que se cruzan en la linea de vision.
+func _camera_floor_height(camera_position: Vector3, feet_y: float) -> float:
+	var probe_top := feet_y + 0.05
+	if camera_position.y >= probe_top + CAMERA_FLOOR_CLEARANCE:
+		return camera_position.y
+	var from := Vector3(camera_position.x, probe_top, camera_position.z)
+	var to := camera_position - Vector3.UP * CAMERA_FLOOR_CLEARANCE
+	var ray := PhysicsRayQueryParameters3D.create(from, to, World.LAYER_WORLD)
+	ray.hit_back_faces = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty():
+		return camera_position.y
+	var normal: Vector3 = hit["normal"]
+	if normal.y < CAMERA_FLOOR_MIN_NORMAL_Y:
+		return camera_position.y
+	var ground: Vector3 = hit["position"]
+	return maxf(camera_position.y, ground.y + CAMERA_FLOOR_CLEARANCE)
+
 func _update_free(delta: float, player: Player) -> void:
 	var follow_point := target.global_position
 	follow_point.y = _clamp_vertical(follow_point.y, delta)
@@ -366,8 +406,15 @@ func _update_free(delta: float, player: Player) -> void:
 	# El viaje colgado manda mientras la plataforma se mueve, pero el stick puede seguir tocando la
 	# camara (con espera antes de volver al rumbo); pausada la plataforma, el yaw vuelve del todo al
 	# stick.
-	if not _update_behind_yaw(delta) and not _update_grab_travel_yaw(delta, player) 			and not _update_wall_yaw(delta, player):
+	var behind_turn := _update_behind_yaw(delta)
+	var grab_travel := not behind_turn and _update_grab_travel_yaw(delta, player)
+	var wall_frame := not behind_turn and not grab_travel and _update_wall_yaw(delta, player)
+	if not behind_turn and not grab_travel and not wall_frame:
 		_update_yaw_offset(delta)
+	# El encuadre de movimiento recupera el pitch base con el damping normal del rig.
+	if _traversal_snap_pending or behind_turn or wall_frame or spinning \
+			or (grab_travel and _grab_travel_override_timer <= 0.0):
+		_pitch_offset = 0.0
 	# El foco de evento entra DESPUES del yaw normal y lo tuerce: la camara no se va del jugador, orbita
 	# a su alrededor hasta ponerse de espaldas al objeto que hay que mirar.
 	var yaw := _apply_event_focus_yaw(tuning.center_yaw + _yaw_offset, follow_point)
@@ -382,7 +429,7 @@ func _update_free(delta: float, player: Player) -> void:
 	distance = _apply_event_zoom(distance)
 	# Solo la DIRECCIÓN del orbital: la distancia se decide abajo, después de saber si hace falta
 	# alejarse para que entren los dos.
-	var orbit := Basis(Vector3.RIGHT, deg_to_rad(-tuning.pitch)) * Vector3.BACK
+	var orbit := Basis(Vector3.RIGHT, deg_to_rad(-_orbit_pitch())) * Vector3.BACK
 	var direction := (Basis(Vector3.UP, deg_to_rad(yaw)) * orbit).normalized()
 	# `wall_focus_distance` es un PISO, no la distancia final: si a esa distancia el jugador y el agarre
 	# no entran los dos, la cámara se aleja lo necesario. Sin esto el encuadre "muestra a los dos" solo
@@ -405,7 +452,7 @@ func _update_locked(delta: float, enemy: EnemyBase) -> void:
 			lerpf(tuning.lock_zoom_min_distance, tuning.lock_zoom_max_distance, zoom_t))
 	var yaw := tuning.center_yaw + _yaw_offset
 	var offset := Basis(Vector3.UP, deg_to_rad(yaw)) \
-			* (Basis(Vector3.RIGHT, deg_to_rad(-tuning.pitch)) * Vector3(0.0, 0.0, lock_distance))
+			* (Basis(Vector3.RIGHT, deg_to_rad(-_orbit_pitch())) * Vector3(0.0, 0.0, lock_distance))
 	var focus := target.global_position.lerp(enemy.global_position, tuning.lock_focus_weight)
 	# El ancla vertical mide SIEMPRE la altura del jugador, nunca la del punto de mira: si se
 	# anclara al lerp, un target alto la dejaría arriba y al soltar el lock el jugador quedaría
@@ -673,6 +720,20 @@ func _move_to(desired: Vector3, look_at_point: Vector3, delta: float) -> void:
 	look_at_point = GameManager.punch_pulse_look(look_at_point)
 	if global_position.distance_squared_to(look_at_point) > 0.0001:
 		look_at(look_at_point, Vector3.UP)
+	_update_shake(delta)
+	if tuning.manual_orbit:
+		_apply_floor_constraint(look_at_point)
+
+func _apply_floor_constraint(look_at_point: Vector3) -> void:
+	var camera_position := _camera.global_position
+	var floor_y := _camera_floor_height(camera_position, target.global_position.y)
+	if floor_y <= camera_position.y:
+		return
+	global_position.y += floor_y - camera_position.y
+	var to_focus := look_at_point - global_position
+	if Vector2(to_focus.x, to_focus.z).length_squared() > 0.0001:
+		look_at(look_at_point, Vector3.UP)
+	_camera.global_position.y = floor_y
 
 ## Recorre el gesto: primero la IDA, corta y seca, después el REGRESO, largo. Son dos fases con su
 ## propio reloj y no un resorte, justamente porque un resorte va y vuelve en la misma escala de tiempo
@@ -857,8 +918,8 @@ func _update_shake(delta: float) -> void:
 
 ## Lleva el yaw libre a quedar detras del jugador en el sentido opuesto a `direction`.
 ## `side_offset_degrees` abre el encuadre hacia un lateral sin cambiar la direccion que muestra;
-## 0 mantiene el detras exacto. Solo mueve `_yaw_offset`; `_move_to` interpola la posicion con el
-## damping de siempre, no es un teletransporte de camara.
+## 0 mantiene el detras exacto. En encuadre libre tambien recupera el pitch base. `_move_to`
+## interpola la posicion con el damping de siempre.
 ##
 ## `nearest_side` elige entre abrir el lateral hacia un lado o hacia el otro segun cual exija MENOS
 ## giro desde donde la camara ya esta. Los dos muestran la misma direccion, solo espejada, asi que
@@ -875,6 +936,7 @@ func snap_behind(direction: Vector3, side_offset_degrees: float = 0.0, seconds: 
 	var horizontal := Vector3(-direction.x, 0.0, -direction.z)
 	if horizontal.length_squared() < 0.0001 or tuning == null:
 		return
+	_traversal_snap_pending = true
 	var base_yaw := rad_to_deg(atan2(horizontal.x, horizontal.z))
 	var yaw := base_yaw + side_offset_degrees
 	if nearest_side:
@@ -1024,7 +1086,7 @@ func _update_grab_travel_yaw(delta: float, player: Player) -> bool:
 	# por ese frame, igual que el yaw libre de siempre.
 	var input := Input.get_axis("camera_left", "camera_right")
 	if absf(input) > tuning.input_deadzone:
-		_yaw_offset = wrapf(_yaw_offset + input * tuning.yaw_speed * delta, -180.0, 180.0)
+		_yaw_offset = wrapf(_yaw_offset - input * tuning.yaw_speed * delta, -180.0, 180.0)
 		_grab_travel_override_timer = tuning.grab_travel_override_hold
 		return true
 	if _grab_travel_override_timer > 0.0:
@@ -1141,9 +1203,9 @@ func _update_yaw_offset(delta: float) -> void:
 			_yaw_step_input_held = false
 			return
 		if not _yaw_step_input_held:
-			_yaw_offset = wrapf(_yaw_offset + signf(input) * step, -180.0, 180.0)
+			_yaw_offset = wrapf(_yaw_offset - signf(input) * step, -180.0, 180.0)
 			_yaw_step_input_held = true
 		return
 	if absf(input) > tuning.input_deadzone:
 		# wrapf solo mantiene el número acotado (-180..180); la rotación es libre, sin tope.
-		_yaw_offset = wrapf(_yaw_offset + input * tuning.yaw_speed * delta, -180.0, 180.0)
+		_yaw_offset = wrapf(_yaw_offset - input * tuning.yaw_speed * delta, -180.0, 180.0)

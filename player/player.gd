@@ -37,6 +37,7 @@ var _debug_spawned: Array[Node3D] = []
 ## Interruptor de debug (menu F3, PlayerDebugMenu): apagado, el salto en el aire no sale. Se mira en
 ## el salto y no en los restauradores (aterrizaje, pickups, bloques), que siguen funcionando igual.
 var double_jump_enabled := true
+var wall_bounce_enabled := true
 var _can_double_jump := true
 var _dodge_queued := false  # dodge pedido tarde en un golpe: sale al terminarlo
 var _jump_control := JumpControl.NONE

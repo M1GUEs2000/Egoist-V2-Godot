@@ -23,6 +23,23 @@ stick dentro de un rango acotado. No incluye el occlusion fade (vive aparte, ver
 | Follow + rotacion por stick | `CameraRig` (`visual/camera_rig.gd`) | E4 | Esta nota |
 | Tuning | `CameraTuning` (`data/camera_tuning.gd`, instancia `data/camera_tuning.tres`) | E4 | Esta nota |
 
+## Órbita manual de juego
+
+El tuning principal activa `manual_orbit` para ajustar la inclinación y mantenerla al soltar
+el stick. El eje vertical está invertido. Con teclado se usa **Q/E** y **↑/↓**. Los encuadres
+automáticos de wall slide, viaje colgado, giro en tubo y lanzamientos recuperan el pitch base de
+30° con el suavizado del seguimiento. En lock-on se conserva el ajuste vertical del jugador.
+La cámara mantiene un margen sobre el suelo debajo del jugador. Las paredes y otros
+obstáculos se recortan con la oclusión.
+
+## Cámara libre de depuración
+
+**F6** entra en vuelo libre desde el encuadre actual. El juego sigue activo y el mando
+controla al jugador, que permanece visible. **WASD** desplaza la cámara, el ratón gira la
+vista, **Espacio** sube, **Shift** baja y **Ctrl** acelera. **F6** o **Esc** recupera la
+cámara normal y los controles de teclado del jugador. **F3** libera el cursor mientras
+el menú está abierto.
+
 ## Comportamiento
 
 - **Follow**: la camara persigue al `target` (fallback al grupo `"player"` si el export

@@ -6,6 +6,8 @@ class_name PlayerTuning extends Resource
 @export_group("Locomotion")
 ## Velocidad horizontal base de movimiento, en m/s (suelo y aire).
 @export var move_speed := 6.0
+## Cadencia de Fast_Run en porcentaje del clip original, antes del bono de sprint.
+@export_range(0.0, 200.0, 1.0, "suffix:%") var run_animation_speed_percent := 100.0
 ## Velocidad horizontal en tierra mientras se carga un ataque (X o Y sostenido), en m/s.
 ## Cargar obliga a caminar: reemplaza a move_speed durante la carga, siempre por debajo del
 ## umbral de Sprint del animation controller para que la pose de caminar-cargando sea consistente.

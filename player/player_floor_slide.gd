@@ -340,7 +340,7 @@ func _slope_contact_normal() -> Vector3:
 ## despues seguis deslizando pegado `wall_bounce_pause` y recien ahi despega (ver _fire_bounce).
 ## True si el salto queda consumido (tambien si ya habia un rebote esperando: machacar no suma).
 func request_slope_bounce() -> bool:
-	if _body == null or not is_slope_sliding:
+	if _body == null or not _body.wall_bounce_enabled or not is_slope_sliding:
 		return false
 	if _bounce_at < 0.0:
 		_bounce_at = World.real_now() + maxf(0.0, _body.tuning.wall_bounce_pause)

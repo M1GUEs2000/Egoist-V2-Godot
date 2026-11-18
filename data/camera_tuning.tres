@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_tuning")
+manual_orbit = true
 center_yaw = -76.0
 distance = 11.0
 damping = 4.199999999999999

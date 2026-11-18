@@ -758,12 +758,15 @@ const DEFAULT_PATCH_NOISE3: Texture2D = preload("res://visual/grass_new/textures
 	set(value):
 		godray_fog_color = value
 		_apply_godrays()
-## Cuanto corta una nube los rayos. 0 = los rayos ignoran las nubes; 1 = siguen la misma mascara que
-## la sombra del suelo, asi que el sol se apaga cuando pasa una nube por encima del jugador.
+## Cuanto corta una nube los rayos. Con volumen, lee la mascara del suelo en cada punto de la niebla.
+## Las escenas sin volumen conservan la atenuacion global segun la posicion del jugador.
 @export_range(0.0, 1.0, 0.05) var godray_cloud_cut: float = 1.0:
 	set(value):
 		godray_cloud_cut = value
 		_apply_clouds()
+		_apply_godrays()
+## FogVolume opcional que aplica el corte de nubes en coordenadas de mundo.
+@export var godray_cloud_volume: FogVolume
 @export_node_path("Node") var cloud_shadows_path: NodePath = ^"../CloudShadows"
 
 @export_group("Niebla de distancia")
@@ -1255,7 +1258,8 @@ func _apply_clouds() -> void:
 	tuning.direction = cloud_direction
 	tuning.diverge_angle = cloud_diverge_angle
 	tuning.shadow_min = cloud_shadow_min
-	tuning.godray_shadow_strength = godray_cloud_cut
+	var has_cloud_volume := godray_cloud_volume != null and godray_cloud_volume.material is ShaderMaterial
+	tuning.godray_shadow_strength = 0.0 if has_cloud_volume else godray_cloud_cut
 	_cloud_shadows._apply_tuning()
 
 ## Niebla de profundidad del Environment. Nada que ver con la volumetrica de los godrays: esta no
@@ -1290,7 +1294,18 @@ func _apply_godrays() -> void:
 		return
 	var environment: Environment = _environment.environment
 	environment.volumetric_fog_enabled = godrays_enabled and not _editor_fog_hidden()
-	environment.volumetric_fog_density = godray_fog_density
+	var cloud_material: ShaderMaterial
+	if godray_cloud_volume != null:
+		cloud_material = godray_cloud_volume.material as ShaderMaterial
+	var use_cloud_volume := cloud_material != null and godray_cloud_cut > 0.0 \
+			and environment.volumetric_fog_enabled and godray_fog_density > 0.0
+	if godray_cloud_volume != null:
+		godray_cloud_volume.visible = use_cloud_volume
+	if use_cloud_volume:
+		cloud_material.set_shader_parameter(&"fog_density", godray_fog_density)
+		cloud_material.set_shader_parameter(&"fog_albedo", environment.volumetric_fog_albedo)
+		cloud_material.set_shader_parameter(&"cloud_cut", godray_cloud_cut)
+	environment.volumetric_fog_density = 0.0 if use_cloud_volume else godray_fog_density
 	environment.volumetric_fog_anisotropy = godray_anisotropy
 	environment.volumetric_fog_length = godray_length
 	# El COLOR de la niebla lo cede el panel cuando hay un WorldVisual: ese nodo lo reescribe cada

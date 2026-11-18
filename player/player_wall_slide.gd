@@ -675,6 +675,8 @@ func try_wall_jump(input_dir: Vector3) -> bool:
 	# no el remate de una rampa ejecutada— así que tiene su pausa y su potencia aparte.
 	var is_wall_bounce := not is_sliding
 	if is_wall_bounce:
+		if not _body.wall_bounce_enabled:
+			return false
 		# El slide puede haberse cortado justo este frame: si sigue habiendo pared
 		# real, el salto igual es rebote hacia afuera, nunca un impulso vertical puro.
 		if World.real_now() < _ignore_until or _body.is_on_floor():

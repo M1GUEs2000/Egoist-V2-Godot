@@ -37,6 +37,12 @@ func _ready() -> void:
 	if _source_camera == null:
 		push_error("PixelArtViewport: source_camera_path no resuelve una Camera3D")
 		return
+	# El viewport raiz puede quedar sin camara activa cuando dibuja el SubViewport.
+	# Terrain3D sigue la camara fuente para mantener actualizada su colision alrededor del jugador.
+	if owner != null:
+		for node: Node in owner.find_children("*", "Terrain3D", true, false):
+			var terrain := node as Terrain3D
+			terrain.set_camera(_source_camera)
 	_output = get_node_or_null(output_path) as CanvasLayer
 	get_tree().root.size_changed.connect(_resize_render_target)
 	_resize_render_target()

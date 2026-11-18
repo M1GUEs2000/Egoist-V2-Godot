@@ -48,7 +48,12 @@ Igual patrón que `EnemyAnimationController._update_locomotion_animation`: clips
 |---|---|
 | ~0 | `Idle` |
 | Caminando | `Walk` |
-| Corriendo (por encima del umbral de sprint) | `Sprint` |
+| Corriendo (por encima del umbral de sprint) | `Fast_Run` |
+
+**F3 → Velocidad animación de correr** ajusta la cadencia de `Fast_Run` de 0 a 200 %.
+100 % es la cadencia original del clip. El tuning del jugador parte de 185 % y el
+bonus de sprint se multiplica por ese valor. El menú aplica el cambio al arrastrar y lo
+guarda para la siguiente sesión al soltar el deslizador.
 
 ## Salto (Ninja Jump)
 

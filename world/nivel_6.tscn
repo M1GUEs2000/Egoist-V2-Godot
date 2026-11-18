@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
+[ext_resource type="Shader" path="res://visual/pixel_art/shaders/cloud_godrays.gdshader" id="cloud_godrays"]
 [ext_resource type="PackedScene" uid="uid://dgvicykmxtmnw" path="res://world/levels/nivel_6_ruinas/nivel_6_ruinas.blend" id="34_vfdt5"]
 [ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="35_k4by8"]
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="35_s2ssn"]
@@ -28,6 +29,7 @@
 [ext_resource type="Texture2D" uid="uid://dgj4ufqboo6fh" path="res://assets/textures/Stone_07-64x64.png" id="39_rock"]
 [ext_resource type="PackedScene" uid="uid://c3xsxjwe31lgu" path="res://visual/water_harbor.tscn" id="40_k4by8"]
 [ext_resource type="Texture2D" uid="uid://dg57gt4vbxwuk" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Dirt/Dirt_14-256x256.png" id="41_21bri"]
+[ext_resource type="PackedScene" uid="uid://ckly2nyjrqw8w" path="res://world/levels/nivel_6_ruinas/nivel_6_nivel.blend" id="44_hox3r"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -78,9 +80,13 @@ fog_sky_affect = 0.0
 fog_depth_curve = 1.3
 fog_depth_begin = 100.0
 fog_depth_end = 250.0
-volumetric_fog_density = 0.007
-volumetric_fog_anisotropy = 0.61
-volumetric_fog_length = 48.0
+volumetric_fog_density = 0.012
+volumetric_fog_anisotropy = 0.14
+volumetric_fog_length = 90.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cloud_godrays"]
+resource_local_to_scene = true
+shader = ExtResource("cloud_godrays")
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
 render_priority = -128
@@ -109,7 +115,7 @@ _shader_parameters = {
 &"albedo2": Color(0.5176471, 0.7882353, 0.827451, 1),
 &"albedo2_dark": Color(0.12054906, 0.43443137, 0.47992158, 1),
 &"albedo2_noise": ExtResource("35_k4by8"),
-&"albedo2_patch_size": 194.7368421052632,
+&"albedo2_patch_size": 194.73684210526318,
 &"albedo2_threshold": 0.42,
 &"albedo2_tip": Color(0.7866587, 1.1481158, 1.1707069, 1),
 &"albedo3": Color(0.500007, 0.7635567, 0.7955359, 1),
@@ -122,7 +128,7 @@ _shader_parameters = {
 &"burn_erosion": 1.2,
 &"burn_erosion_scale": 0.14,
 &"burn_heat": 4.0,
-&"cloud_shadow_strength": 0.0,
+&"cloud_shadow_strength": 1.0,
 &"dead_albedo1": Color(0.35283554, 0.12768745, 0.48356688, 1),
 &"dead_albedo1_dark": Color(0.24765474, 0.1402317, 0.33084738, 1),
 &"dead_albedo1_tip": Color(0.7865936, 0.58532155, 0.77963096, 1),
@@ -206,6 +212,9 @@ normal_texture = SubResource("ImageTexture_vcmvb")
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_hox3r")])
 texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_hox3r"), SubResource("Terrain3DTextureAsset_r71lm")])
 
+[sub_resource type="BoxMesh" id="BoxMesh_m478f"]
+size = Vector3(15.960022, 1, 17.117676)
+
 [sub_resource type="QuadMesh" id="QuadMesh_outline"]
 material = SubResource("Mat_pixel_outline")
 size = Vector2(2, 2)
@@ -221,11 +230,11 @@ environment = SubResource("Environment_env")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1208755238]
 transform = Transform3D(0.8991225, 0.29238534, 0.325714, -0.11573346, -0.5588558, 0.82114923, 0.42211914, -0.77600974, -0.468641, 0, 14.726322, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
-light_volumetric_fog_energy = 1.3
+light_volumetric_fog_energy = 0.5
 light_cull_mask = 1
 shadow_enabled = true
-shadow_opacity = 0.6
-shadow_blur = 0.0
+shadow_bias = 5.127
+shadow_blur = 10.0
 directional_shadow_max_distance = 120.0
 
 [node name="WorldVisual" type="Node" parent="." unique_id=573571359]
@@ -235,7 +244,7 @@ grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtRes
 
 [node name="Ambiente" type="Node3D" parent="." unique_id=1876032411]
 
-[node name="ControlsV2" type="Node" parent="Ambiente" unique_id=1315624477 node_paths=PackedStringArray("sun")]
+[node name="ControlsV2" type="Node" parent="Ambiente" unique_id=1315624477 node_paths=PackedStringArray("godray_cloud_volume", "sun")]
 script = ExtResource("4_controls")
 sky_motion_multiplier = 0.21
 outline_material = SubResource("Mat_pixel_outline")
@@ -307,12 +316,12 @@ cloud_contrast = 2.455
 cloud_threshold = 0.16599999999999993
 cloud_diverge_angle = 38.917
 cloud_shadow_min = 0.297
-godray_energy = 1.3
-godray_fog_density = 0.007
-godray_anisotropy = 0.61
-godray_length = 48.0
+godray_energy = 0.5
+godray_anisotropy = 0.14
+godray_length = 90.0
 godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
-godray_cloud_cut = 0.0
+godray_cloud_cut = 1.0
+godray_cloud_volume = NodePath("../CloudGodrays")
 editor_hide_fog = true
 distance_fog_enabled = true
 fog_near = 100.0
@@ -334,6 +343,11 @@ script = ExtResource("24_qkx62")
 tuning = ExtResource("25_l6htg")
 sun = NodePath("../../Sun")
 
+[node name="CloudGodrays" type="FogVolume" parent="Ambiente"]
+visible = false
+shape = 4
+material = SubResource("ShaderMaterial_cloud_godrays")
+
 [node name="WorldScan" type="Node3D" parent="Ambiente" unique_id=134338275]
 script = ExtResource("16_i8tcy")
 
@@ -350,7 +364,7 @@ top_level = true
 metadata/_edit_lock_ = true
 
 [node name="nivel_6_ruinas" parent="Terreno" unique_id=1283008350 instance=ExtResource("34_vfdt5")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93.46095, -9.380638, 113.07397)
+transform = Transform3D(3, 0, 0, 0, 6, 0, 0, 0, 3, 319.09576, -49.196304, 130.68448)
 
 [node name="CespedGPU" type="Node3D" parent="Terreno" unique_id=1781423955]
 script = ExtResource("36_sxhty")
@@ -368,6 +382,326 @@ clump_softness = 0.0
 follow_player = true
 avoid_collisions = true
 
+[node name="NivelBlender" parent="Terreno" unique_id=1358961757 instance=ExtResource("44_hox3r")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26852417, 22.421106, -0.06203842)
+visible = false
+
+[node name="Node3D6" type="Node3D" parent="Terreno" unique_id=552370230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.791071, 130.10928, -41.5936)
+metadata/_edit_group_ = true
+
+[node name="Node3D" type="Node3D" parent="Terreno/Node3D6" unique_id=1929704210]
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D" unique_id=600669689]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D" unique_id=1252894454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D" unique_id=460928311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D" unique_id=1289675998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D" unique_id=1255289869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D" unique_id=1911673690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D" unique_id=157890593]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D2" type="Node3D" parent="Terreno/Node3D6" unique_id=1287803922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.959999, 1, 51.3528)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D2" unique_id=1604255575]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D2" unique_id=1341232996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D2" unique_id=264553465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D2" unique_id=100504172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D2" unique_id=425605844]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D2" unique_id=1720706638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D2" unique_id=590902467]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D3" type="Node3D" parent="Terreno/Node3D6" unique_id=175963670]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79.799995, 0, 17.1176)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D3" unique_id=568683084]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D3" unique_id=1090341927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D3" unique_id=1707494169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D3" unique_id=984049451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D3" unique_id=774056909]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D3" unique_id=622633842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D3" unique_id=1387431800]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D4" type="Node3D" parent="Terreno/Node3D6" unique_id=1162257463]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95.759995, 0, 68.4704)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D4" unique_id=1049861342]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D4" unique_id=427156817]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D4" unique_id=509568332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D4" unique_id=1648289662]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D4" unique_id=262383389]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D4" unique_id=1806700052]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D4" unique_id=941854959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D5" type="Node3D" parent="Terreno/Node3D6" unique_id=1879328886]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.919996, 2, 102.7056)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D5" unique_id=153604767]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D5" unique_id=935087588]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D5" unique_id=1268163208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D5" unique_id=1354873379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D5" unique_id=1649571191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D5" unique_id=1017828447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D6/Node3D5" unique_id=2115276763]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D7" type="Node3D" parent="Terreno" unique_id=884957974]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 155.43108, 132.10928, -24.475998)
+metadata/_edit_group_ = true
+
+[node name="Node3D" type="Node3D" parent="Terreno/Node3D7" unique_id=18295247]
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D" unique_id=653233601]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D" unique_id=1317999131]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D" unique_id=634023162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D" unique_id=2100082283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D" unique_id=344134066]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D" unique_id=504605109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D" unique_id=1797542555]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D2" type="Node3D" parent="Terreno/Node3D7" unique_id=894287687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.959999, 1, 51.3528)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D2" unique_id=420227741]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D2" unique_id=1618921843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D2" unique_id=308589339]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D2" unique_id=356201012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D2" unique_id=1360962021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D2" unique_id=1969326639]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D2" unique_id=1533488112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D3" type="Node3D" parent="Terreno/Node3D7" unique_id=1433513323]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79.799995, 0, 17.1176)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D3" unique_id=448289834]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D3" unique_id=705286946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D3" unique_id=508411448]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D3" unique_id=973761477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D3" unique_id=59086308]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D3" unique_id=538293453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D3" unique_id=296933919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D4" type="Node3D" parent="Terreno/Node3D7" unique_id=610103320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95.759995, 0, 68.4704)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D4" unique_id=1667931670]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D4" unique_id=1220259078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D4" unique_id=2078925431]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D4" unique_id=967839953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D4" unique_id=1269883405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D4" unique_id=2145772511]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D4" unique_id=1555510809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="Node3D5" type="Node3D" parent="Terreno/Node3D7" unique_id=1672989605]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.919996, 2, 102.7056)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=268590294]
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=1484796486]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=1359311956]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, -34.2352)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=1893304305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.879997, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=971502662]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.960001, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=1222938140]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92, 0, 0)
+mesh = SubResource("BoxMesh_m478f")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=1076166090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
+mesh = SubResource("BoxMesh_m478f")
+
 [node name="Enemigos" type="Node3D" parent="." unique_id=599933842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9338875, -3.3920825, -37.72405)
 
@@ -383,7 +717,7 @@ home_tolerance = 0.3
 [node name="Jugador" type="Node3D" parent="." unique_id=1876032413]
 
 [node name="Player" parent="Jugador" unique_id=974004145 instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 28.148424, 0)
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false

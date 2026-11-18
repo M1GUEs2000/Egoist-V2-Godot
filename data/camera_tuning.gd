@@ -3,7 +3,9 @@ class_name CameraTuning extends Resource
 ## Instancia editable: data/camera_tuning.tres.
 
 @export_group("Encuadre")
-## Inclinacion isometrica fija.
+## Inclinación manual persistente y colisión de suelo en la cámara.
+@export var manual_orbit := false
+## Inclinación inicial de la órbita manual, o fija en el encuadre isométrico.
 @export_range(-89.0, 89.0, 0.5) var pitch := 30.0
 ## Yaw inicial de la camara (el offset del stick se suma encima; ya no hay recentrado).
 @export_range(-180.0, 180.0, 0.5) var center_yaw := 45.0
@@ -43,6 +45,8 @@ class_name CameraTuning extends Resource
 ## Velocidad de giro mientras se mantiene el stick, en grados por segundo.
 ## La rotacion es libre (360, sin tope) y no se recentra sola.
 @export_range(1.0, 360.0, 1.0) var yaw_speed := 90.0
+## Velocidad vertical de la órbita manual, en grados por segundo.
+@export_range(1.0, 360.0, 1.0) var pitch_speed := 100.0
 ## Zona muerta del eje camera_left/camera_right.
 @export_range(0.0, 1.0, 0.01) var input_deadzone := 0.2
 

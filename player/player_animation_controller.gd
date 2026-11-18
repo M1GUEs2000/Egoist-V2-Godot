@@ -1396,11 +1396,11 @@ func _air_layer_free() -> bool:
 
 func _update_locomotion_animation() -> void:
 	var speed := _horizontal_speed()
-	# La cadencia visual sigue exactamente el canal que escala la velocidad horizontal real. Asi un
-	# bonus de +50% del sprint corre el clip a 1.5x, sin afectar ataques, saltos ni wall slide.
+	# Fast_Run ajusta su cadencia base y conserva el multiplicador de sprint.
 	var playback_speed := _player.sprint_scale(PlayerSprint.MOVE_SPEED)
 	if speed >= sprint_speed_threshold:
-		_play_loop(sprint_animation, playback_speed)
+		var run_scale := _player.tuning.run_animation_speed_percent / 100.0
+		_play_loop(sprint_animation, playback_speed * run_scale)
 		return
 	var base_animation := walk_animation if speed >= moving_speed_threshold else idle_animation
 	var charging := ground_charge_blend and _player.combat != null and _player.combat.is_charging()
