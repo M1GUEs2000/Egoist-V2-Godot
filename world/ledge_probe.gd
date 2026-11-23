@@ -32,6 +32,24 @@ var collider: Node3D
 ## Una sola esfera para todos los chequeos de espacio libre: el sondeo corre varias veces por frame
 ## y no hay razon para alocar una forma nueva en cada consulta.
 static var _clearance_shape := SphereShape3D.new()
+## La caja que mide el lugar libre ENCIMA del filo (ver `_has_headroom`). Misma razon que la esfera.
+static var _headroom_shape := BoxShape3D.new()
+
+## Cuantos topes prueba el rayo del filo antes de rendirse. Lo primero que toca bajando puede no ser
+## el filo (una viga, un techo inclinado, algo apoyado arriba): en vez de descartar la pared entera,
+## el rayo sigue bajando desde ahi y prueba el siguiente tope.
+const LIP_MAX_TRIES := 4
+## Cuanto por debajo del tope rechazado retoma el rayo del filo. Arranca dentro de ese solido y,
+## como los rayos ignoran las caras traseras, lo atraviesa hasta el tope siguiente.
+const LIP_RESUME_SKIN := 0.02
+## Cuanto por encima del tope arranca la caja de lugar libre, para que un tope apenas desparejo
+## (rocas, piso con relieve) no cuente como obstaculo.
+const HEADROOM_SKIN := 0.1
+## Cuanto sale la caja de lugar libre hacia AFUERA de la pared: es donde van los brazos al colgarse.
+const HEADROOM_OUTWARD := 0.25
+## Hasta donde mira hacia arriba el chequeo de lugar libre para saber si el filo quedo DENTRO de un
+## solido trimesh (una roca apoyada encima). Tiene que superar lo mas alto que se apoye sobre un filo.
+const HEADROOM_SEARCH := 30.0
 
 ## En cuantos pasos se camina el filo al correr el agarre hacia adelante (ver `_slide_toward_reach`).
 ## Es la RESOLUCION del paseo, no su largo: hasta donde llega lo deciden el borde y el alcance del
@@ -428,33 +446,44 @@ static func _resolve_lip(space: PhysicsDirectSpaceState3D, wall_hit: Dictionary,
 	var wall_outward: Vector3 = normal.normalized()
 	var wall_point: Vector3 = wall_hit.get("position", Vector3.ZERO)
 
-	# Rayo del filo: desde encima de la banda hacia abajo, corrido adentro de la pared.
-	var top_start: Vector3 = wall_point - wall_outward * tuning.ledge_lip_depth
-	top_start.y = max_y + tuning.ledge_lip_probe_margin
-	var top_end: Vector3 = top_start
-	top_end.y = wall_point.y
-	var top_hit := cast(space, _ray(top_start, top_end, exclude))
-	if top_hit.is_empty():
-		return null
-	var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO)
-	if top_normal.y < tuning.ledge_top_min_flatness:
-		return null  # el tope es una rampa o una arista: no hay donde apoyar las manos
-	var top_y: float = (top_hit.get("position", Vector3.ZERO) as Vector3).y
-	if top_y < min_y or top_y > max_y:
+	var wall_body := wall_hit.get("collider") as Node3D
+	if not _is_anchorable(wall_body):
 		return null
 
-	var probe := LedgeProbe.new()
-	probe.anchor = Vector3(wall_point.x, top_y, wall_point.z)
-	probe.outward = wall_outward
-	probe.tangent = Vector3.UP.cross(wall_outward).normalized()
-	probe.collider = wall_hit.get("collider") as Node3D
-	if not _is_anchorable(probe.collider):
-		return null
-	if not probe._has_hanging_wall(space, tuning, exclude):
-		return null
-	if not probe._has_body_clearance(space, tuning, exclude):
-		return null
-	return probe
+	# Rayo del filo: desde encima de la banda hacia abajo, corrido adentro de la pared. Si el tope que
+	# toca no sirve, sigue bajando desde ahi: el filo puede estar debajo de lo primero que encuentra.
+	var top_start: Vector3 = wall_point - wall_outward * tuning.ledge_lip_depth
+	top_start.y = max_y + tuning.ledge_lip_probe_margin
+	for _try in LIP_MAX_TRIES:
+		var top_end: Vector3 = top_start
+		top_end.y = wall_point.y
+		if top_end.y >= top_start.y:
+			return null
+		var top_hit := cast(space, _ray(top_start, top_end, exclude))
+		if top_hit.is_empty():
+			return null
+		var top_y: float = (top_hit.get("position", Vector3.ZERO) as Vector3).y
+		if top_y < min_y:
+			return null  # de aca para abajo todo queda fuera de la banda
+		top_start.y = top_y - LIP_RESUME_SKIN
+		var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO)
+		if top_normal.y < tuning.ledge_top_min_flatness or top_y > max_y:
+			continue  # rampa, arista o tope fuera de la banda: probar el de abajo
+
+		var probe := LedgeProbe.new()
+		probe.anchor = Vector3(wall_point.x, top_y, wall_point.z)
+		probe.outward = wall_outward
+		probe.tangent = Vector3.UP.cross(wall_outward).normalized()
+		probe.collider = wall_body
+		if not probe._has_hanging_wall(space, tuning, exclude):
+			continue
+		if not probe._has_body_clearance(space, tuning, exclude):
+			continue
+		# Al final porque es el mas caro (una caja y cuatro rayos).
+		if not probe._has_headroom(space, tuning, exclude):
+			continue  # algo apoyado o flotando justo encima: eso no es un filo
+		return probe
+	return null
 
 ## Un filo sirve solo si va a SEGUIR ESTANDO AHI. El agarre congela un punto del espacio, asi que
 ## todo lo que se mueva miente: colgarte de una plataforma que viaja te deja pegado al aire que ella
@@ -507,6 +536,48 @@ func _has_hanging_wall(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
 	var hit := cast(space, _ray(origin,
 			origin - outward * (tuning.ledge_probe_back_distance * 2.0), exclude))
 	return not hit.is_empty()
+
+## Encima del filo tiene que haber lugar para las manos: una caja apoyada sobre el tope, desde un
+## poco afuera de la pared (los brazos) hasta `ledge_headroom_depth` hacia adentro, y
+## `ledge_headroom_height` de alto. Si algo de LAYER_WORLD la toca —un objeto apoyado en el borde, una
+## viga, un techo bajo— eso no es un filo. Es una caja y no un rayo para que tampoco se cuele lo fino.
+## En 0 de alto no se chequea.
+func _has_headroom(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
+		exclude: Array[RID]) -> bool:
+	var height: float = tuning.ledge_headroom_height
+	if height <= 0.0:
+		return true
+	var depth: float = tuning.ledge_headroom_depth
+	var width: float = tuning.ledge_clearance_radius * 2.0
+	_headroom_shape.size = Vector3(width, height, depth + HEADROOM_OUTWARD)
+	var center: Vector3 = anchor + Vector3.UP * (HEADROOM_SKIN + height * 0.5) \
+			+ outward * ((HEADROOM_OUTWARD - depth) * 0.5)
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = _headroom_shape
+	params.transform = Transform3D(Basis(tangent, Vector3.UP, outward), center)
+	params.collision_mask = World.LAYER_WORLD
+	params.exclude = exclude
+	if not space.intersect_shape(params, 1).is_empty():
+		return false
+	# La caja solo ve lo que CRUZA su superficie. Los niveles de Blender colisionan con trimesh
+	# (ConcavePolygonShape3D), que es una cascara sin "adentro": una roca apoyada sobre el filo que
+	# envuelva la caja entera no la toca, y los rayos no ven sus caras traseras. Se resuelve con dos
+	# rayos de caras delanteras por punto:
+	# 1. Hacia ARRIBA: el piso de lo primero que hay encima. Mas cerca que el alto pedido = no entra.
+	# 2. Hacia ABAJO, desde ese piso (o desde lejos) hasta el filo: si pega en un TECHO sin haber
+	#    cruzado ningun piso, el punto esta DENTRO de un solido apoyado sobre el filo.
+	for inward_offset: float in [tuning.ledge_lip_depth, depth]:
+		var from: Vector3 = anchor - outward * inward_offset + Vector3.UP * HEADROOM_SKIN
+		var ceiling_y: float = from.y + HEADROOM_SEARCH
+		var up_hit := cast(space, _ray(from, from + Vector3.UP * HEADROOM_SEARCH, exclude))
+		if not up_hit.is_empty():
+			ceiling_y = (up_hit.get("position", from) as Vector3).y
+			if ceiling_y - from.y < height:
+				return false
+		var down_from := Vector3(from.x, ceiling_y - LIP_RESUME_SKIN, from.z)
+		if not cast(space, _ray(down_from, from, exclude)).is_empty():
+			return false
+	return true
 
 ## La pose colgada tiene que estar libre. El agarre mueve `global_position` a mano (no colisiona),
 ## asi que si esto no se chequea aca el jugador se mete dentro de la geometria.

@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -32,6 +32,37 @@ cuerpo en la pose colgada (esfera de `ledge_clearance_radius`); el detector desc
 resuelve colisiones de capsula durante el recorrido.
 
 El tope tiene que ser plano (`ledge_top_min_flatness`): una rampa no es un borde.
+
+### Encima del filo tiene que haber lugar
+
+Un filo con algo **justo encima** —un objeto apoyado en el borde, una viga, un techo bajo— no es un
+filo. `LedgeProbe._has_headroom` apoya una caja sobre el tope: sale un poco hacia afuera de la pared
+(donde van los brazos), entra `ledge_headroom_depth` (0,3 m) hacia adentro y tiene
+`ledge_headroom_height` (0,5 m) de alto. Si algo de `LAYER_WORLD` la toca, se descarta. Es una caja y
+no un rayo para que tampoco se cuele lo fino. Es lugar **para las manos**, no para pararse: bajo un
+techo alto igual podes colgarte y recorrer, y el "no quepo" de la trepada sigue igual. En 0 de alto no
+se chequea. *(2026-11-23, aprobado jugando)*
+
+> [!warning] Los niveles de Blender colisionan con TRIMESH
+> `ConcavePolygonShape3D` es una cascara sin "adentro": una caja que queda **entera dentro** de una
+> roca no la toca, y los rayos no ven sus caras traseras (`backface_collision` viene apagado). Por
+> eso la caja sola no alcanzaba y el filo bajo una roca apoyada seguia contando. Se suman dos rayos
+> de caras delanteras por punto: uno hacia **arriba** (el piso de lo que hay encima; mas cerca que el
+> alto pedido = no entra) y otro hacia **abajo** desde ahi hasta el filo: si pega en un techo sin
+> haber cruzado un piso, el filo esta **dentro** de un solido. Ver `LedgeProbe._has_headroom`.
+
+Lo que se apoya **al ras** del borde no anula nada: su tope pasa a ser el filo (un escalon mas alto),
+igual que una losa que asoma por encima.
+
+### El rayo del filo sigue buscando
+
+Lo primero que toca el rayo del filo al bajar puede no ser el filo: un techo inclinado, una viga, algo
+que esta encima. Antes eso descartaba la pared entera. Ahora, si ese tope no sirve (rampa, fuera de
+la banda, sin lugar encima, sin pared o hueco para colgarse), el rayo **sigue bajando desde ahi** y
+prueba el tope de abajo, hasta `LedgeProbe.LIP_MAX_TRIES` (4) veces. La banda no cambia: el Brazo
+sigue buscando filos muy arriba y muy abajo. Verificacion: `tools/check_ledge_headroom.gd` por
+`game_eval` (muro liso, roca alta encima, losa baja, losa alta, rampa arriba, chequeo apagado), cada
+caso con colision convexa y trimesh, y medido directo y con el barrido real de la caja del lock-on.
 
 ### La banda va para los dos lados
 

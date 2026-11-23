@@ -193,6 +193,14 @@ func wall_boost_scale(boosted: bool) -> float:
 ## Radio de la esfera que verifica que la pose colgada este libre. El agarre mueve el cuerpo a mano
 ## y no colisiona: sin este chequeo el jugador se mete dentro de la geometria.
 @export_range(0.05, 1.0, 0.05) var ledge_clearance_radius := 0.35
+## Alto del lugar libre que tiene que haber ENCIMA del filo para que cuente como borde, en metros.
+## Si algo (un objeto apoyado en el borde, una viga, un techo bajo) se mete en ese alto, no es filo.
+## Es lugar para las manos, no para pararse: un filo bajo un techo sigue sirviendo para colgarse.
+## En 0 no se chequea.
+@export_range(0.0, 3.0, 0.05) var ledge_headroom_height := 0.5
+## Cuanto se mete hacia ADENTRO del filo ese lugar libre, en metros. Mas grande descarta tambien lo
+## que esta apoyado mas atras del borde; mas chico solo lo que lo tapa justo encima.
+@export_range(0.05, 2.0, 0.05) var ledge_headroom_depth := 0.3
 
 @export_group("Ledges: cuelgue y recorrido")
 ## Metros por debajo del filo donde queda el cuerpo al colgarse.
