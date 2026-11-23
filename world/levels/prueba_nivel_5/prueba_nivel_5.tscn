@@ -61,6 +61,7 @@ shader_parameter/sky_world_blend = 0.0
 shader_parameter/panorama_living = ExtResource("3_e5q8i")
 shader_parameter/panorama_dead = ExtResource("2_47b2y")
 shader_parameter/energy = 1.0
+shader_parameter/sky_motion_multiplier = 0.0
 
 [sub_resource type="Sky" id="Sky_sky"]
 sky_material = SubResource("ShaderMaterial_fmdk8")

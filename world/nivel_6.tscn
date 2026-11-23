@@ -15,7 +15,6 @@
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_i8tcy"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="24_qkx62"]
 [ext_resource type="Resource" uid="uid://dosjmvuj6rpdt" path="res://world/stylized_2/baseline/stylized_cloud_tuning.tres" id="25_l6htg"]
-[ext_resource type="Shader" path="res://visual/pixel_art/shaders/cloud_godrays.gdshader" id="cloud_godrays"]
 [ext_resource type="PackedScene" uid="uid://dgvicykmxtmnw" path="res://world/levels/nivel_6_ruinas/nivel_6_ruinas.blend" id="34_vfdt5"]
 [ext_resource type="Texture2D" uid="uid://b4rorhh7s0nsi" path="res://visual/grass_new/textures/albedo2_noise.tres" id="35_k4by8"]
 [ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="35_s2ssn"]
@@ -35,6 +34,7 @@
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
 [ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="campo_medium"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_grass_tall.tres" id="campo_tall"]
+[ext_resource type="Shader" uid="uid://b8xae2v2yg7xj" path="res://visual/pixel_art/shaders/cloud_godrays.gdshader" id="cloud_godrays"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/broadleaf_leaves.tres" id="leaves_0"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/spire_leaves.tres" id="leaves_1"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/windswept_leaves.tres" id="leaves_2"]
@@ -72,6 +72,7 @@ sky = SubResource("Sky_sky")
 sky_rotation = Vector3(0, 4.764749, 0)
 ambient_light_source = 2
 ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
+reflected_light_source = 2
 fog_mode = 1
 fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
 fog_density = 0.97
@@ -84,10 +85,6 @@ volumetric_fog_density = 0.012
 volumetric_fog_anisotropy = 0.14
 volumetric_fog_length = 90.0
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_cloud_godrays"]
-resource_local_to_scene = true
-shader = ExtResource("cloud_godrays")
-
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
 render_priority = -128
 shader = ExtResource("37_fja8j")
@@ -96,9 +93,17 @@ shader_parameter/depth_threshold = 0.0098
 shader_parameter/normal_threshold = 0.0001
 shader_parameter/outline_strength = 0.59
 shader_parameter/outline_darkening = 1.71
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0.06666667, 0.16470589, 0.12156863, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 shader_parameter/fade_begin = 50.0
 shader_parameter/fade_end = 0.0
 shader_parameter/fade_curve = 1.3
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cloud_godrays"]
+resource_local_to_scene = true
+shader = ExtResource("cloud_godrays")
+shader_parameter/fog_density = 0.012
+shader_parameter/fog_albedo = Color(1, 1, 1, 1)
+shader_parameter/cloud_cut = 1.0
 
 [sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_523e7"]
 _shader_parameters = {
@@ -228,13 +233,14 @@ viewport_path = NodePath("Render/PixelArtViewport")
 environment = SubResource("Environment_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1208755238]
-transform = Transform3D(0.8991225, 0.29238534, 0.325714, -0.11573346, -0.5588558, 0.82114923, 0.42211914, -0.77600974, -0.468641, 0, 14.726322, 0)
+transform = Transform3D(-0.9997015, -0.013378011, -0.020444013, -1.4630453e-07, -0.83676434, 0.5475632, -0.024432128, 0.54739976, 0.83651453, 0, 14.726322, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 light_volumetric_fog_energy = 0.5
 light_cull_mask = 1
 shadow_enabled = true
-shadow_bias = 5.127
-shadow_blur = 10.0
+shadow_bias = 10.0
+shadow_normal_bias = 1.44
+shadow_blur = 0.0
 directional_shadow_max_distance = 120.0
 
 [node name="WorldVisual" type="Node" parent="." unique_id=573571359]
@@ -320,7 +326,6 @@ godray_energy = 0.5
 godray_anisotropy = 0.14
 godray_length = 90.0
 godray_fog_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
-godray_cloud_cut = 1.0
 godray_cloud_volume = NodePath("../CloudGodrays")
 editor_hide_fog = true
 distance_fog_enabled = true
@@ -343,13 +348,46 @@ script = ExtResource("24_qkx62")
 tuning = ExtResource("25_l6htg")
 sun = NodePath("../../Sun")
 
-[node name="CloudGodrays" type="FogVolume" parent="Ambiente"]
+[node name="CloudGodrays" type="FogVolume" parent="Ambiente" unique_id=753794884]
 visible = false
 shape = 4
 material = SubResource("ShaderMaterial_cloud_godrays")
 
 [node name="WorldScan" type="Node3D" parent="Ambiente" unique_id=134338275]
 script = ExtResource("16_i8tcy")
+
+[node name="Node3D" type="Node3D" parent="Ambiente" unique_id=1905080388]
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Ambiente/Node3D" unique_id=971854331]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.052627563, 28.454086, 18.746094)
+light_energy = 2.853
+light_indirect_energy = 2.266
+light_volumetric_fog_energy = 2.205
+light_size = 0.424
+omni_range = 9.973
+omni_attenuation = 2.506
+
+[node name="OmniLight3D3" type="OmniLight3D" parent="Ambiente/Node3D" unique_id=1145669886]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82652736, 28.796213, 32.485573)
+light_color = Color(0.63539076, 0.63539076, 0.63539076, 1)
+light_energy = 2.853
+light_indirect_energy = 2.266
+light_volumetric_fog_energy = 2.205
+light_size = 0.424
+shadow_enabled = true
+omni_range = 16.943
+omni_attenuation = 1.734
+
+[node name="OmniLight3D4" type="OmniLight3D" parent="Ambiente/Node3D" unique_id=1915593207]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.641777, 32.71151, 60.492832)
+light_color = Color(0.63539076, 0.63539076, 0.63539076, 1)
+light_energy = 2.853
+light_indirect_energy = 2.266
+light_volumetric_fog_energy = 2.205
+light_size = 0.424
+shadow_enabled = true
+omni_range = 16.943
+omni_attenuation = 1.734
 
 [node name="Terreno" type="Node3D" parent="." unique_id=1876032412]
 
@@ -384,10 +422,10 @@ avoid_collisions = true
 
 [node name="NivelBlender" parent="Terreno" unique_id=1358961757 instance=ExtResource("44_hox3r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26852417, 22.421106, -0.06203842)
-visible = false
 
 [node name="Node3D6" type="Node3D" parent="Terreno" unique_id=552370230]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.791071, 130.10928, -41.5936)
+visible = false
 metadata/_edit_group_ = true
 
 [node name="Node3D" type="Node3D" parent="Terreno/Node3D6" unique_id=1929704210]
