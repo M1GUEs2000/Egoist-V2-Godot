@@ -141,6 +141,11 @@ otro de una Hurtbox entre dos ticks, no la ve. Por eso **toda** `Hitbox` con la 
 - Cada tick (`Hitbox._physics_process`, `process_physics_priority = 100`) corre después de lo que
   mueve la hoja (CardBlade, la mano orbital, el cuerpo). Toma la pose del tick anterior y la
   actual, y prueba la shape en poses intermedias con `intersect_shape`.
+- **El primer tick también se barre** *(2026-11-19, pedido de Tutupa: golpes aéreos rápidos que no
+  registraban)*: el barrido arranca desde la pose de `begin_swing` (la misma del chequeo de solape),
+  no desde el primer tick. La carta avanza con curva EXPO, y en el primer tick la hoja ya recorrió
+  cerca de la mitad del arco. Antes ese tramo, el más rápido del golpe, no se probaba nunca.
+  Pendiente de probar jugando.
 - Las poses intermedias siguen el **arco** del giro: el movimiento se descompone en una rotación
   alrededor de un centro fijo más un avance. Una hoja que gira alrededor del Pivot recorre la
   curva, no la cuerda. Un golpe que solo traslada (estocada, proyectil) queda en línea recta.

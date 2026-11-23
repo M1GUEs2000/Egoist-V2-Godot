@@ -112,7 +112,14 @@ func _finish_begin_swing(serial: int) -> void:
 	if _debug_gizmo != null and _debug_enabled and _debug_side_shown():
 		_debug_gizmo.visible = true
 	_check_already_overlapping()
-	_sweep_shape = null
+	# El barrido arranca de la pose que acaba de chequear el solape, no del primer tick: la carta
+	# avanza con curva EXPO (sale rapido y frena), asi que en el primer tick la hoja ya recorrio
+	# cerca de la mitad del arco. Arrancando del primer tick, ese tramo —el mas rapido del golpe—
+	# nunca se probaba y los golpes aereos cortos pasaban por encima del enemigo sin registrarlo.
+	var col := _find_collision_shape()
+	_sweep_shape = col
+	if col != null:
+		_sweep_prev = col.global_transform
 	set_physics_process(_tuning.hitbox_sweep_enabled)
 
 func end_swing() -> void:
@@ -161,8 +168,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	var current := col.global_transform
 	if col != _sweep_shape:
-		# Primer tick del swing o el dueño cambio de shape (hoja light/heavy): no hay recorrido
-		# valido desde la anterior, se arranca de aca.
+		# El dueño cambio de shape a mitad de ventana (hoja light/heavy): no hay recorrido valido
+		# desde la anterior, se arranca de aca. El primer tick ya trae la pose de begin_swing.
 		_sweep_shape = col
 		_sweep_prev = current
 		return
