@@ -76,6 +76,9 @@ camara no la atraviese. La trama de luz es **por objeto y opt-in**: solo la llev
 La trama vive en la superficie del objeto, no en la sombra que proyecta: para que esa sombra caiga
 limpia el sol del nivel va con `shadow_blur = 0` y `light_angular_distance = 0`. El modelo de luz de todo el `world_burn` (Toon/Motor y la trama de las luces
 puntuales) son los Shader Globals `world_burn_light_model` y `world_burn_light_dither` del proyecto.
+El color de la **linea de contorno** de una malla se elige con la Custom Property `contorno` (entero
+0..31): es el indice en la paleta del contorno (ver [[Direccion de Arte#Color de contorno por modelo]]).
+Sin la propiedad, 0.
 
 **Luces**: un nivel con `blender/nodes/punctual_lights=true` en su `.import` importa las luces de
 Blender. Llegan con sombra y 12 m de alcance (Custom Property `alcance` para otro); la energia en

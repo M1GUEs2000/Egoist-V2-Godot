@@ -18,6 +18,12 @@ uniform float normal_threshold : hint_range(0.0001, 1.0, 0.0001) = 0.22;
 uniform float outline_strength : hint_range(0.0, 1.0, 0.01) = 0.85;
 // Multiplicador del color local: < 1 oscurece, 1 conserva, > 1 aclara el contorno.
 uniform float outline_darkening : hint_range(0.0, 3.0, 0.01) = 0.38;
+// Color de la linea POR MODELO: cada modelo elige un indice (0..31) con su instance uniform
+// `outline_color` (outline_color.gdshaderinc) y aca se le da color. El ALFA de cada entrada dice
+// cuanto manda ese color sobre el multiplicador de arriba: alfa 0 = la linea de siempre
+// (color local * outline_darkening), alfa 1 = color fijo, se lee igual sobre cualquier textura.
+// La entrada 0 es la de todo lo que no se toco.
+uniform vec4 outline_palette[32] : source_color;
 // Desvanecido por distancia, para que el contorno se apague junto con la niebla y no quede una
 // linea oscura flotando sobre lo que ya se fundio con el aire. Misma forma que la niebla de
 // profundidad de Godot: arranca en `fade_begin`, llega a 0 en `fade_end` y `fade_curve` es su
@@ -46,6 +52,35 @@ float view_distance(vec2 uv, mat4 inv_projection) {
 	float depth = texture(depth_texture, uv).r;
 	vec4 view = inv_projection * vec4(uv * 2.0 - 1.0, depth, 1.0);
 	return length(view.xyz / view.w);
+}
+
+// Indice de paleta que escribio el modelo en su roughness. Invertido: roughness 1.0 = indice 0 (ver
+// outline_color.gdshaderinc). En Godot 4.7 el canal guarda la roughness TAL CUAL (8 bits): la doc
+// vieja habla de un escalado 127/255 con pliegue para objetos dinamicos, y aplicarlo aca da indices
+// espejados (el 1 se lee 29). Medido en juego, 2026-11-23.
+int palette_index(vec2 uv) {
+	float roughness = texture(normal_roughness_texture, uv).a;
+	return clamp(int(round((1.0 - roughness) * 31.0)), 0, 31);
+}
+
+// De los tres pixeles que se comparan, el mas cercano a la camara es el dueño de la linea (depth
+// invertido: mas grande = mas cerca). Asi la silueta toma el color del modelo de adelante y no el del
+// fondo.
+vec2 nearest_uv(vec2 uv, vec2 texel) {
+	vec2 best = uv;
+	float best_depth = texture(depth_texture, uv).r;
+	vec2 right = uv + vec2(texel.x, 0.0);
+	vec2 down = uv + vec2(0.0, texel.y);
+	float right_depth = texture(depth_texture, right).r;
+	float down_depth = texture(depth_texture, down).r;
+	if (right_depth > best_depth) {
+		best = right;
+		best_depth = right_depth;
+	}
+	if (down_depth > best_depth) {
+		best = down;
+	}
+	return best;
 }
 
 float normal_difference(vec3 center_normal, vec2 neighbor_uv) {
@@ -85,6 +120,11 @@ void fragment() {
 	}
 
 	// El borde conserva el matiz local; el multiplicador permite oscurecerlo o aclararlo.
-	ALBEDO = mix(scene_color, scene_color * outline_darkening, edge);
+	vec3 line_color = scene_color * outline_darkening;
+	if (edge > 0.0) {
+		vec4 palette = outline_palette[palette_index(nearest_uv(uv, texel))];
+		line_color = mix(line_color, palette.rgb, palette.a);
+	}
+	ALBEDO = mix(scene_color, line_color, edge);
 	ALPHA = 1.0;
 }

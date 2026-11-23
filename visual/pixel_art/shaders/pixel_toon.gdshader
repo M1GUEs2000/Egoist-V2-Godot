@@ -17,6 +17,7 @@ render_mode cull_back, specular_disabled;
 
 #include "res://visual/pixel_art/shaders/pixel_toon_light.gdshaderinc"
 #include "res://visual/camera_occlusion.gdshaderinc"
+#include "res://visual/pixel_art/shaders/outline_color.gdshaderinc"
 
 uniform vec4 albedo_color : source_color = vec4(0.72, 0.72, 0.72, 1.0);
 uniform sampler2D albedo_texture : source_color, filter_nearest_mipmap, repeat_enable;
@@ -98,5 +99,8 @@ void fragment() {
 
 	ALBEDO = albedo_color.rgb * texture(albedo_texture, UV).rgb;
 	EMISSION = emission_color.rgb * emission_energy + dash_cut_color.rgb * dash_edge + tip_shine_color.rgb * tip_rim;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = outline_color_roughness();
+	if (outline_color > 0) {
+		SPECULAR = 0.0;
+	}
 }

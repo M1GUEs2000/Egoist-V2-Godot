@@ -18,6 +18,8 @@ extends EditorScenePostImport
 ##   Impulse (WallImpulseSurface; `tuning` = ruta a otro WallImpulseTuning, si no el default).
 ## - `egoist_mundo`: en que mundo existe (`vivo`, `muerto`, `ambos`, `alterna`). Vale para cualquier
 ##   cosa, malla o pieza. Sin la propiedad, la cosa es solida en los dos mundos.
+## - `contorno`: indice (0..31) del color de su linea en la paleta de Mat_pixel_outline. Solo
+##   mallas de geometria con world_burn (el default).
 ## - Parametros por tipo (ver `_configure`). Ademas, cualquier propiedad con el nombre EXACTO de un
 ##   export de la pieza (`trip_duration`, `spin_speed_max`...) se aplica tal cual.
 ##
@@ -46,7 +48,7 @@ const ALIASES := {
 
 ## Propiedades que no son parametros de la pieza: el import las consume aparte.
 const RESERVED := ["egoist_tipo", "egoist_mundo", "colision", "world_burn", "dither", "alcance", "giro",
-		"espejo", "velocidad"]
+		"espejo", "velocidad", "contorno"]
 
 const WALL_IMPULSE_TUNING := "res://data/wall_impulse_default.tres"
 
@@ -176,6 +178,13 @@ func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> StaticBody3D:
 		# queda liso aunque Controls tenga el dither prendido.
 		for material in burn:
 			material.set_shader_parameter(&"dither_enabled", bool(extras.get("dither", false)))
+		# Color del contorno: indice de la paleta de Mat_pixel_outline (0..31). Es instance uniform, asi
+		# que va en la malla y no en el material compartido.
+		if extras.has("contorno"):
+			mesh.set_instance_shader_parameter(&"outline_color", clampi(int(extras["contorno"]), 0, 31))
+	elif extras.has("contorno"):
+		push_warning("Nivel: '%s' tiene `contorno` pero world_burn = false; su material no lo escribe."
+				% mesh.name)
 	var body: StaticBody3D = null
 	if bool(extras.get("colision", true)) and mesh.mesh != null:
 		body = StaticBody3D.new()

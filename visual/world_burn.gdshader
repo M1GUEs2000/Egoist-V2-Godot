@@ -40,6 +40,7 @@ uniform bool dither_enabled = true;
 #define PIXEL_TOON_DITHER_ALLOWED dither_enabled
 #include "res://visual/pixel_art/shaders/pixel_toon_light.gdshaderinc"
 #include "res://visual/camera_occlusion.gdshaderinc"
+#include "res://visual/pixel_art/shaders/outline_color.gdshaderinc"
 
 group_uniforms Shader.Albedo;
 uniform vec4 albedo_color : source_color  = vec4(1.0);
@@ -161,7 +162,10 @@ void fragment() {
 					: texture(albedo_texture, UV)) * albedo_color;
 
 	ALBEDO = albedo.rgb;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = outline_color_roughness();
+	if (outline_color > 0) {
+		SPECULAR = 0.0;
+	}
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(normal_texture, UV).rgb, normal_strength);
 
 	EMISSION += extra_emission.rgb * extra_emission_energy;

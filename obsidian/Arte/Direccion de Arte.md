@@ -75,6 +75,31 @@ en `test_scene` y en `world/lvl_1_v_0_1.tscn`.
 - El Environment de ambos pases limita glow a los niveles 1 y 2. Los niveles altos produjeron los
   cuadros enormes de luz; no reintroducirlos para intentar intensificar el bloom.
 
+### Color de contorno por modelo
+
+Propuesta de Claude, en prueba (E2), pedida por Tutupa porque con texturas la linea clara
+(`outline_darkening` > 1) se pierde en el ruido de la textura.
+
+- El material del contorno (`Mat_pixel_outline`) tiene `outline_palette`: **32 colores** (0..31). El
+  **alfa** de cada uno dice cuanto manda sobre la linea de siempre: alfa 0 = color local *
+  `outline_darkening` (lo de antes), alfa 1 = color fijo, que se lee igual sobre cualquier textura.
+  Paleta vacia = todo como antes.
+- Cada modelo elige su indice con el instance uniform `outline_color`
+  (`visual/pixel_art/shaders/outline_color.gdshaderinc`): inspector del MeshInstance3D > *Instance
+  Shader Parameters*, sin duplicar materiales. En niveles de Blender, Custom Property `contorno`.
+  El 0 es el de todo lo que no se toco.
+- Como viaja: el modelo escribe el indice en su `ROUGHNESS` (invertido: roughness 1 = indice 0) y el
+  postproceso lo lee del buffer `normal_roughness`. La linea toma el color del modelo **de adelante**.
+- Solo lo escriben `world_burn` y `pixel_toon`. Un StandardMaterial3D cae en el indice que diga su
+  roughness (1.0 → 0, 0.3 → 22); Terrain3D y los shaders de `stylized_2/3` tambien, por su roughness
+  o su `outline_mask`. El Player y la Espada hoy son StandardMaterial3D: para elegirles color hay que
+  pasarlos a `pixel_toon` o fijar su roughness.
+
+> [!warning] Godot 4.7 guarda la roughness tal cual
+> La doc vieja de `hint_normal_roughness_texture` decodifica con `* 255/127` y un pliegue en 0.5 para
+> objetos dinamicos. En 4.7 eso da indices espejados (el 1 se lee 29): se lee el canal directo.
+> Medido en juego el 2026-11-23.
+
 > [!warning] Transparencias y VFX
 > El quad de outline tiene prioridad de render baja para calcular el borde antes de las transparencias.
 > Particulas y trails deben conservar sus materiales/transparencia propios; no convertirlos a toon ni
