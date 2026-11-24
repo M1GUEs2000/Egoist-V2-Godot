@@ -276,6 +276,12 @@ var _swing_quiet_since := -INF
 ## donde se dibuja la cuerda. Vector3.INF = no cuelga.
 var _rope_tilt := Quaternion.IDENTITY
 var _rope_grip := Vector3.INF
+## Giro en un ArmSpinBar (ver `_update_spin_visual`): el eje del tubo deducido de la vuelta, la
+## posicion del frame anterior respecto del eje y cuanto entro ya el giro del maniqui (0 a 1).
+var _spin_active := false
+var _spin_axis := Vector3.ZERO
+var _spin_previous_radial := Vector3.ZERO
+var _spin_entry_weight := 0.0
 ## Donde esta el Visual en la escena; el cuelgue lo corre y al soltarse vuelve aca.
 var _visual_rest_position := Vector3.ZERO
 var _ledge_ik: LedgeHangLimbIK
@@ -396,6 +402,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_sync_attached_weapons_visibility()
 	_sync_ledge_ik()
+	# Antes de cualquier capa: si un stun te bajo del tubo, su capa corta la cadena y el maniqui
+	# quedaria girado.
+	if _spin_active and _player.arm_grab.spin_focus() == Vector3.INF:
+		_end_spin_visual()
 	# Stun o dash cancelan el golpe en curso: soltamos el override. El stun tiene capa
 	# propia (abajo); el dash no tiene clip en el plan y cae a aire/locomoción.
 	if _player.is_stun_pose() or _player.dash.is_dashing:
@@ -423,6 +433,8 @@ func _physics_process(delta: float) -> void:
 			_freeze_attack_pose()
 		return
 	if _update_ledge_hang_visual(delta):
+		return
+	if _update_spin_visual(delta):
 		return
 	if _update_arm_hang_visual(delta):
 		return
@@ -1115,6 +1127,73 @@ func _play_shimmy(clip: StringName) -> void:
 	var start := _animation_player.current_animation_position if from_shimmy else 0.0
 	_animation_player.play(clip, blend_time)
 	_animation_player.seek(start, true)
+
+# ---- Vueltas en el tubo negro (ArmSpinBar) ----
+
+## Dando vueltas en un ArmSpinBar: el clip del colgado de la cuerda (`arm_hang_animation`, el brazo
+## estirado) y el maniqui girado ALREDEDOR DEL EJE del tubo, manos hacia el eje y pies hacia afuera,
+## asi rota con la vuelta como un gimnasta. Solo gira el Visual: la capsula orbita como la mueve
+## PlayerArmGrab. Al engancharse el giro entra en `hang_rope_align_blend_time`; despues sigue la vuelta
+## sin retraso (a 700 grados por segundo cualquier suavizado lo dejaria atrasado).
+##
+## El eje sale de la vuelta misma (el centro y como se mueve el cuerpo alrededor), asi no hace falta
+## leer la pieza.
+func _update_spin_visual(delta: float) -> bool:
+	var center: Vector3 = _player.arm_grab.spin_focus()
+	if center == Vector3.INF:
+		if _spin_active:
+			_end_spin_visual()
+		return false
+	var position := _player.global_position
+	var radial := position - center
+	if not _spin_active:
+		_spin_active = true
+		_slide_active = false
+		_stop_slide_rotation()
+		_spin_axis = Vector3.ZERO
+		_spin_previous_radial = radial
+		_spin_entry_weight = 0.0
+	_play_loop(arm_hang_animation)
+	_update_spin_axis(radial)
+	_spin_previous_radial = radial
+	var target := Quaternion.IDENTITY
+	if _spin_axis != Vector3.ZERO and radial.length_squared() > 0.0001:
+		var down_in_plane := Vector3.DOWN - _spin_axis * Vector3.DOWN.dot(_spin_axis)
+		if down_in_plane.length_squared() > 0.0001:
+			var angle := down_in_plane.normalized().signed_angle_to(radial.normalized(), _spin_axis)
+			target = Quaternion(_spin_axis, angle)
+	var blend := _player.tuning.hang_rope_align_blend_time
+	_spin_entry_weight = 1.0 if blend <= 0.0 else minf(1.0, _spin_entry_weight + delta / blend)
+	var tilt := Quaternion.IDENTITY.slerp(target, _spin_entry_weight)
+	var rest := _player.global_transform * Transform3D(Basis.from_scale(_visual.scale), _visual_rest_position)
+	_visual.global_transform = Transform3D(Basis(tilt), position) \
+			* Transform3D(Basis.IDENTITY, -position) * rest
+	return true
+
+## Suelta el giro del tubo: el Visual vuelve derecho a su lugar y la capa de aire arranca de cero.
+func _end_spin_visual() -> void:
+	_spin_active = false
+	_stop_slide_rotation()
+	_visual.position = _visual_rest_position
+	_was_airborne = false
+	_air_phase = AirPhase.NONE
+
+## El eje del tubo, sin signo fijo pero estable: el plano de la vuelta lo dan dos posiciones
+## seguidas; quieto (colgando abajo) se conserva el ultimo. Antes del primer movimiento se aproxima
+## con abajo x radial, que en un tubo horizontal ya es el eje. El signo se mantiene de frame a frame
+## para que el angulo no salte 180 grados al pasar por arriba o por abajo.
+func _update_spin_axis(radial: Vector3) -> void:
+	var candidate := _spin_previous_radial.cross(radial)
+	if candidate.length_squared() < 0.000001:
+		if _spin_axis != Vector3.ZERO:
+			return
+		candidate = Vector3.DOWN.cross(radial)
+		if candidate.length_squared() < 0.0001:
+			return
+	candidate = candidate.normalized()
+	if _spin_axis != Vector3.ZERO and candidate.dot(_spin_axis) < 0.0:
+		candidate = -candidate
+	_spin_axis = candidate
 
 # ---- Colgado del Brazo (HANG y LEDGE_ROPE) ----
 

@@ -433,7 +433,14 @@ Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes dond
 
 **Saltar a tiempo sigue importando**: el momentum se escala por la intensidad que le quede al giro, asi que dejar que se apague cuesta el impulso. Ya colgado, es el salto de piso completo y sin momentum.
 
-El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`). Sin animacion todavia.
+El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`).
+
+**Animacion**: colgado del brazo estirado, el mismo clip `Hanging` del cuelgue de la cuerda
+(`arm_hang_animation`). El maniqui **rota alrededor del eje del tubo** con la vuelta: manos hacia el eje,
+pies hacia afuera, como un gimnasta. Al engancharte el cuerpo encara el plano del giro (perpendicular al
+tubo, hacia donde te balanceabas) para dar la vuelta de frente. Solo gira el Visual; el giro entra en
+`hang_rope_align_blend_time` y despues sigue la vuelta sin retraso
+(`PlayerAnimationController._update_spin_visual`). Falta que Tutupa lo pruebe jugando. *(2026-11-24)*
 
 **Al engancharte la camara se planta detras de tu balanceo**: detras del rumbo con el que te tiraste al tubo (tu velocidad horizontal, sin lo que va a lo largo del eje), en `camera_turn_seconds`. Llegues por arriba o por abajo del eje, queda del lado del que viniste mirando hacia donde te balanceas; llegando casi quieto, mira hacia el tubo desde el lado del que te agarraste. Del tubo se sale adelante o atras por ese mismo plano, asi que **al soltarte ya mira la salida y no gira de nuevo**. *(2026-10-13, pendiente de probar jugando)*
 

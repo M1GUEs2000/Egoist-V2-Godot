@@ -18,7 +18,8 @@ class_name ArmSpinBar extends ArmBar
 ## Salir es entonces de dos formas, y no rinden lo mismo: SOLTAR te da la tangente sola, SALTAR te da
 ## la tangente MAS el salto de piso completo. Las dos conservan el momentum horizontal escalado por la
 ## intensidad que le quede al giro, asi que dejar que se apague CUESTA el impulso: esa es la razon
-## para salir a tiempo o volver a bombear. Sin animacion todavia.
+## para salir a tiempo o volver a bombear. Se ve colgado del brazo estirado (el clip `Hanging`) y
+## girando con la vuelta (ver PlayerAnimationController._update_spin_visual).
 ##
 ## La tangente no sale cruda: el tubo SOLO te escupe hacia adelante o hacia atras, elevado
 ## `exit_assist_degrees`. De donde del arco te sueltes decide cual de las dos, nunca si salis a plomo:
@@ -84,7 +85,12 @@ func interact(by: Node) -> bool:
 	var speed := player.velocity.length()
 	var ratio := entry_ratio(speed)
 	var angular := deg_to_rad(lerpf(spin_speed_min, spin_speed_max, ratio)) * _spin_sign(player)
-	_snap_camera_behind_swing(player)
+	var heading := _swing_heading(player)
+	_snap_camera_behind_swing(heading)
+	# El cuerpo encara el plano del giro (perpendicular al tubo), como un gimnasta: asi el maniqui,
+	# que la animacion gira alrededor del eje, da la vuelta de frente y no de costado.
+	if heading.length_squared() > 0.0001:
+		player.locomotion.set_facing(heading)
 	player.arm_grab.spin(self, axis(), grab_center(player.global_position), orbit_radius_for(player.global_position),
 			angular, exit_speed_for(ratio), TAU * maxf(0.0, min_spins), spin_slowdown_halflife,
 			deg_to_rad(spin_speed_min), deg_to_rad(swing_gravity_degrees),
@@ -98,7 +104,14 @@ func interact(by: Node) -> bool:
 ##
 ## Del tubo se sale adelante o atras por ese mismo plano, asi que al soltarte ya esta mirando la
 ## salida. Despues del giro el stick vuelve a ser tuyo.
-func _snap_camera_behind_swing(player: Player) -> void:
+func _snap_camera_behind_swing(heading: Vector3) -> void:
+	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if camera_rig != null and heading.length_squared() > 0.0001:
+		camera_rig.snap_behind(heading, 0.0, camera_turn_seconds)
+
+## Hacia donde te balanceas al engancharte, en horizontal y sin lo que va a lo largo del tubo (ver
+## `_snap_camera_behind_swing`). Vector3.ZERO si no hay ninguno util.
+func _swing_heading(player: Player) -> Vector3:
 	var flat_axis := Vector3(axis().x, 0.0, axis().z)
 	var facing := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	if flat_axis.length_squared() > 0.0001:
@@ -109,9 +122,7 @@ func _snap_camera_behind_swing(player: Player) -> void:
 		facing.y = 0.0
 		if flat_axis.length_squared() > 0.0001:
 			facing -= flat_axis * facing.dot(flat_axis)
-	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
-	if camera_rig != null and facing.length_squared() > 0.0001:
-		camera_rig.snap_behind(facing, 0.0, camera_turn_seconds)
+	return facing if facing.length_squared() > 0.0001 else Vector3.ZERO
 
 ## Sentido del giro: el que ya traia el jugador (su velocidad proyectada sobre la tangente). Sin
 ## velocidad util cae al default del tubo, `spin_reversed`.
