@@ -4,7 +4,6 @@
 
 [resource]
 script = ExtResource("1_tuning")
-min_enter_speed = 25.0
 max_speed = 60.0
 slope_accel = 0.0
 friction = 20.0

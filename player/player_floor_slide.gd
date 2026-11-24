@@ -9,7 +9,8 @@ class_name PlayerFloorSlide extends Node
 ## Tiene DOS vias de entrada, con la misma maquinaria:
 ## 1. Por plataforma — pisar una FloorSlideSurface con su .tres (hielo / tobogan).
 ## 2. Por exceso de velocidad (`momentum_tuning`) — el REGULADOR: si el jugador toca suelo por
-##    encima de `min_enter_speed`, patina hasta volver a `move_speed` en vez de frenar de golpe.
+##    encima de `PlayerTuning.momentum_slide_enter_speed`, patina hasta volver a `move_speed` en vez
+##    de frenar de golpe (el `min_enter_speed` de momentum_tuning no se lee).
 ##    Es lo que evita salir disparado tras encadenar impulsos. Solo actua en suelo: en el aire no
 ##    interviene, y se re-engancha cada vez que se toca piso arriba del umbral.
 ## 3. Por pendiente (`slope_tuning`) — tocar suelo mas empinado que `min_slope_angle` (lo que antes
@@ -95,7 +96,7 @@ func apply_slide_velocity(horizontal_velocity: Vector3, input_dir: Vector3, delt
 ## Velocidad a partir de la cual el regulador engancha en suelo comun. INF sin regulador. Es el
 ## techo del rol al aterrizar (PlayerLandingRoll): por encima manda el slide.
 func momentum_enter_speed() -> float:
-	return momentum_tuning.min_enter_speed if momentum_tuning != null else INF
+	return _body.tuning.momentum_slide_enter_speed if momentum_tuning != null else INF
 
 ## Despues de move_and_slide: engancha/desengancha segun el suelo real bajo el jugador.
 func update_after_move(horizontal_velocity: Vector3, _input_dir: Vector3) -> void:
@@ -130,7 +131,7 @@ func update_after_move(horizontal_velocity: Vector3, _input_dir: Vector3) -> voi
 		return
 
 	var speed := Vector2(horizontal_velocity.x, horizontal_velocity.z).length()
-	if speed < _tuning.min_enter_speed:
+	if speed < _enter_speed(_tuning):
 		return
 	_slide_velocity = Vector3(horizontal_velocity.x, 0.0, horizontal_velocity.z)
 	_is_momentum_slide = surface_tuning == null
@@ -176,7 +177,14 @@ func cancel() -> void:
 ## si no, el slide engancharia y se cortaria en el frame siguiente por estar ya bajo move_speed,
 ## que se ve exactamente igual que no entrar nunca. El margen evita reenganchar el mismo frame.
 func _momentum_exit_speed() -> float:
-	return minf(_body.tuning.move_speed, _tuning.min_enter_speed * 0.98)
+	return minf(_body.tuning.move_speed, _enter_speed(_tuning) * 0.98)
+
+## Umbral de entrada de un tuning: el regulador lo lee de PlayerTuning; plataformas y pendiente,
+## del min_enter_speed de su propio FloorSlideTuning.
+func _enter_speed(tuning: FloorSlideTuning) -> float:
+	if tuning == momentum_tuning:
+		return _body.tuning.momentum_slide_enter_speed
+	return tuning.min_enter_speed
 
 func _surface_under_floor() -> FloorSlideSurface:
 	for index in range(_body.get_slide_collision_count()):

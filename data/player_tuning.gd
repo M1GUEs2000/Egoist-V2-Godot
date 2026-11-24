@@ -141,6 +141,12 @@ class_name PlayerTuning extends Resource
 ## Lado de cada mota del estallido en metros.
 @export_range(0.01, 0.5, 0.01) var double_jump_burst_size := 0.12
 
+@export_group("Floor slide")
+## Velocidad horizontal (m/s) a partir de la cual tocar suelo comun engancha el slide por exceso de
+## velocidad (el regulador de momentum_slide.tres), que patina hasta volver a move_speed. Tambien es
+## el techo del landing roll. Las plataformas con su propio FloorSlideTuning usan el suyo.
+@export var momentum_slide_enter_speed := 35.0
+
 @export_group("Landing roll")
 ## Rol al aterrizar rapido: entre correr y el slide por exceso de velocidad. Apagado = se aterriza
 ## como siempre (NinjaJump_Land) a cualquier velocidad por debajo del slide.
@@ -149,8 +155,8 @@ class_name PlayerTuning extends Resource
 ## horizontal con el que se aterriza. Sin stick, o fuera de este cono, se aterriza normal.
 @export_range(0.0, 180.0, 1.0) var landing_roll_stick_max_angle := 60.0
 ## Velocidad horizontal (m/s) a partir de la cual tocar el piso rueda. Va por encima de move_speed:
-## llegar corriendo normal no rueda. El techo es el min_enter_speed del slide por exceso
-## (momentum_slide.tres): de ahi para arriba manda el slide, no el rol.
+## llegar corriendo normal no rueda. El techo es momentum_slide_enter_speed: de ahi para arriba
+## manda el slide, no el rol.
 @export var landing_roll_min_speed := 11.0
 ## Velocidad de caida (m/s) a partir de la cual tocar el piso rueda aunque no vengas rapido en
 ## horizontal. Va por encima de la caida de un salto pleno en llano (~20 m/s): caer de un salto

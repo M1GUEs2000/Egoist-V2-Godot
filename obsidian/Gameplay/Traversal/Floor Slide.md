@@ -19,7 +19,7 @@ toda la maquinaria y se diferencian solo en que dispara cada una:
 | Via | Entra cuando | Para que |
 |---|---|---|
 | **Por plataforma** | se pisa una `FloorSlideSurface` con su `.tres` | hielo y toboganes: la plataforma decide |
-| **Por exceso de velocidad** | se toca suelo por encima de `min_enter_speed` | el **regulador**: devuelve al jugador a `move_speed` sin frenarlo de golpe |
+| **Por exceso de velocidad** | se toca suelo por encima de `momentum_slide_enter_speed` (`PlayerTuning`) | el **regulador**: devuelve al jugador a `move_speed` sin frenarlo de golpe |
 | **Por pendiente** | se toca suelo mas empinado que `min_slope_angle` | **tobogan natural**: desliza la ladera acelerando hasta que deja de ser pendiente |
 
 La plataforma tiene prioridad: si hay superficie bajo los pies manda su tuning. *(2026-08-04)*
@@ -29,6 +29,10 @@ La plataforma tiene prioridad: si hay superficie bajo los pies manda su tuning. 
 Evita salir disparado tras encadenar impulsos. Su tuning es `data/momentum_slide.tres`, asignado al
 export `momentum_tuning` del nodo `FloorSlide` (null = sin regulador; el exceso solo se drena por
 `momentum_bleed_*`).
+
+- **Umbral de entrada**: `momentum_slide_enter_speed` en `PlayerTuning` (grupo **Floor slide**),
+  velocidad horizontal en m/s. El `min_enter_speed` de `momentum_slide.tres` no se lee: el resto de
+  ese `.tres` (friccion, techo, volante) sigue mandando. *(2026-11-24)*
 
 - **Solo actua en suelo.** En el aire no interviene, y se re-engancha cada vez que se toca piso por
   encima del umbral: saltar pausa el regulador, no lo esquiva.
@@ -88,14 +92,14 @@ Escalón intermedio entre aterrizar normal y el regulador. Modulo hermano `Playe
 | Velocidad horizontal al tocar piso | Resultado |
 |---|---|
 | < `landing_roll_min_speed` (apenas sobre `move_speed`) | aterrizaje normal (`NinjaJump_Land`) |
-| entre ese umbral y el `min_enter_speed` del regulador | **rol** |
-| ≥ `min_enter_speed` del regulador | floor slide (manda el slide, el rol no entra) |
+| entre ese umbral y `momentum_slide_enter_speed` | **rol** |
+| ≥ `momentum_slide_enter_speed` | floor slide (manda el slide, el rol no entra) |
 
 - **Tambien por caida**: si la velocidad de caida al tocar piso pasa `landing_roll_min_fall_speed`, rueda
   aunque el horizontal no llegue (pasa uno u otro umbral). Intensidad = la mayor entre la del horizontal
   y la de la caida (`landing_roll_min_fall_speed` → `landing_roll_max_fall_speed`). Cayendo casi a plomo
   rueda hacia el stick; sin stick, hacia donde encaras. *(2026-10-12)*
-- **Solo en el aterrizaje** (AIRBORNE → suelo), no al correr. El techo sale del `momentum_slide.tres`
+- **Solo en el aterrizaje** (AIRBORNE → suelo), no al correr. El techo es `momentum_slide_enter_speed`
   (`PlayerFloorSlide.momentum_enter_speed()`), asi el rango queda pegado al slide si se tunea.
 - **Distancia** de `landing_roll_min_distance` a `landing_roll_max_distance` (2-4 m), lineal segun
   donde cayo la velocidad dentro del rango (o la caida, la que de mas). Dura `landing_roll_duration` en linea recta por el rumbo de
@@ -160,7 +164,7 @@ forward normal del player en vez de acostado contra la pared. Detalle de clips e
 ## Tuning
 
 `FloorSlideTuning` (`data/floor_slide_tuning.gd`). Instancias: `data/floor_slide_ice.tres` (hielo por
-plataforma), `data/momentum_slide.tres` (el regulador) y `data/slope_slide.tres` (pendientes). Knobs: `min_enter_speed`, `max_speed`,
+plataforma), `data/momentum_slide.tres` (el regulador) y `data/slope_slide.tres` (pendientes). Knobs: `min_enter_speed` (no en el regulador: ahi manda `PlayerTuning.momentum_slide_enter_speed`), `max_speed`,
 `slope_accel`, `friction`, `steer_control`, `steer_accel`, `jump_momentum_keep`, `min_slope_angle` y `flat_friction` (solo pendientes). Todos con comentario
 `##` de tooltip en el inspector; los valores vigentes viven en los `.tres`, no en esta nota.
 

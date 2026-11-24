@@ -66,6 +66,7 @@ jump_duration = 0.9
 jump_hold_time = 0.2
 jump_control_release_percent = 0.0
 jump_post_release_air_control_scale = 0.849
+momentum_slide_enter_speed = 35.0
 landing_roll_min_speed = 15.0
 landing_roll_min_fall_speed = 25.0
 landing_roll_min_distance = 6.0
