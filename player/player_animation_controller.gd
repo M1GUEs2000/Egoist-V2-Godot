@@ -91,6 +91,9 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 ## Colgado de la cuerda del Brazo: quieto y trepando (bajando corre al reves).
 @export var arm_hang_animation: StringName = &"Hanging"
 @export var arm_climb_animation: StringName = &"Rope_Climb"
+## Dando vueltas en el tubo negro (ArmSpinBar): colgado del brazo moviendo las piernas. Es el During
+## del balanceo adelante-atras de la cuerda, en loop ida y vuelta.
+@export var spin_bar_animation: StringName = &"Start_Swinging_Adelante_a_Atras_During"
 @export var slide_start_animation: StringName = &"Slide_Start"
 ## Ciclo del slide de SUELO.
 @export var slide_loop_animation: StringName = &"Sprint"
@@ -282,6 +285,7 @@ var _spin_active := false
 var _spin_axis := Vector3.ZERO
 var _spin_previous_radial := Vector3.ZERO
 var _spin_entry_weight := 0.0
+var _spin_quiet_since := -INF
 ## Donde esta el Visual en la escena; el cuelgue lo corre y al soltarse vuelve aca.
 var _visual_rest_position := Vector3.ZERO
 var _ledge_ik: LedgeHangLimbIK
@@ -1130,8 +1134,8 @@ func _play_shimmy(clip: StringName) -> void:
 
 # ---- Vueltas en el tubo negro (ArmSpinBar) ----
 
-## Dando vueltas en un ArmSpinBar: el clip del colgado de la cuerda (`arm_hang_animation`, el brazo
-## estirado) y el maniqui girado ALREDEDOR DEL EJE del tubo, manos hacia el eje y pies hacia afuera,
+## Dando vueltas en un ArmSpinBar: colgado del brazo estirado moviendo las piernas
+## (`spin_bar_animation`; quieto abajo, `arm_hang_animation`) y el maniqui girado ALREDEDOR DEL EJE del tubo, manos hacia el eje y pies hacia afuera,
 ## asi rota con la vuelta como un gimnasta. Solo gira el Visual: la capsula orbita como la mueve
 ## PlayerArmGrab. Al engancharse el giro entra en `hang_rope_align_blend_time`; despues sigue la vuelta
 ## sin retraso (a 700 grados por segundo cualquier suavizado lo dejaria atrasado).
@@ -1153,7 +1157,17 @@ func _update_spin_visual(delta: float) -> bool:
 		_spin_axis = Vector3.ZERO
 		_spin_previous_radial = radial
 		_spin_entry_weight = 0.0
-	_play_loop(arm_hang_animation)
+		_spin_quiet_since = -INF
+	# Girando, las piernas acompañan: el balanceo adelante-atras (el giro es en el plano que encaras).
+	# Recien quieto colgando abajo, pasado `hang_swing_settle_time`, vuelve al cuelgue quieto.
+	var now := World.real_now()
+	var speed := (radial - _spin_previous_radial).length() / maxf(delta, 0.0001)
+	if speed >= _player.tuning.hang_swing_min_speed or _spin_quiet_since == -INF:
+		_spin_quiet_since = now
+	if now - _spin_quiet_since < _player.tuning.hang_swing_settle_time:
+		_play_loop(spin_bar_animation)
+	else:
+		_play_loop(arm_hang_animation)
 	_update_spin_axis(radial)
 	_spin_previous_radial = radial
 	var target := Quaternion.IDENTITY

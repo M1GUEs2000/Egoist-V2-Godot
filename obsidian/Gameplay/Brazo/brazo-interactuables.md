@@ -435,8 +435,10 @@ Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes dond
 
 El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`).
 
-**Animacion**: colgado del brazo estirado, el mismo clip `Hanging` del cuelgue de la cuerda
-(`arm_hang_animation`). El maniqui **rota alrededor del eje del tubo** con la vuelta: manos hacia el eje,
+**Animacion**: colgado del brazo estirado **moviendo las piernas**: el loop del balanceo adelante-atras
+de la cuerda (`spin_bar_animation` = `Start_Swinging_Adelante_a_Atras_During`). Si el giro se apaga y
+quedas quieto abajo (por debajo de `hang_swing_min_speed` durante `hang_swing_settle_time`), pasa al
+`Hanging` quieto (`arm_hang_animation`). El maniqui **rota alrededor del eje del tubo** con la vuelta: manos hacia el eje,
 pies hacia afuera, como un gimnasta. Al engancharte el cuerpo encara el plano del giro (perpendicular al
 tubo, hacia donde te balanceabas) para dar la vuelta de frente. Solo gira el Visual; el giro entra en
 `hang_rope_align_blend_time` y despues sigue la vuelta sin retraso
