@@ -212,6 +212,10 @@ func _ready() -> void:
 	finisher.name = "Finisher"
 	add_child(finisher)
 	finisher.setup(self)
+	var footsteps := PlayerFootsteps.new()
+	footsteps.name = "Footsteps"
+	add_child(footsteps)
+	footsteps.setup(self)
 	dash.setup(self, locomotion, _cancel_controlled_movement)
 	combat.setup(self)
 	arm.setup(self)
@@ -925,6 +929,7 @@ func jump_straight_up_like_double_jump() -> void:
 ## Salto base y doble salto comparten una parabola dirigida definida por altura, distancia y
 ## duracion. La fuerza vertical y la gravedad se calculan: no son knobs de tuning.
 func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: bool, power_scale := 1.0) -> void:
+	Sfx.play(self, Sfx.Event.JUMP)
 	# Todo salto propulsado arranca con gravedad normal: si un Floater siguiera activo su fall_scale
 	# escalaria la subida (o con 0.0 la anularia pisando vertical_velocity a 0), asi que el hang muere
 	# al saltar. Vale para el salto de piso y el doble salto (ambos entran por aca).

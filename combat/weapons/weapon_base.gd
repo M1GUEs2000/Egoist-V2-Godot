@@ -918,6 +918,7 @@ func arm_sweet_spot(held_time: float, slot: World.Slot) -> float:
 		_sweet_spot_indicator.resolve(sweet_spot)
 	if not sweet_spot:
 		return 0.0
+	Sfx.play(self, Sfx.Event.SWEET_SPOT)
 	var pause := maxf(tuning.sweet_spot_freeze_duration, 0.0)
 	GameManager.punch_pulse(pause * tuning.sweet_spot_release_at + charged_duration(slot),
 			tuning.sweet_spot_fov_rise / 100.0, tuning.sweet_spot_fov_fall / 100.0,

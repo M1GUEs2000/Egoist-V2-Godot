@@ -30,6 +30,7 @@ Godot V2 es la version activa y la unica fuente de verdad tecnica.
 ## Estructura real
 
 ```text
+audio/      Sfx (helper estatico de efectos de sonido; que suena en cada evento vive en data/sfx_tuning.tres): ver [[Audio]]
 autoload/   WorldManager, GameManager (incluye F9 / F10: ida y vuelta a la Escena Prueba Enemigos / Escena Prueba IA; F1: lista de combos de la Espada, `ui/combo_list_overlay.gd`; F2: menu de debug con casillas para ver hurtbox del Player / de los enemigos y los golpes de cada lado, `ui/hitbox_debug_menu.gd`; F3: men? del Player con dashes, doble salto, Brazo, Wall Bounce y Landing Roll, persistentes en `user://player_debug.cfg` (`ui/player_debug_menu.gd`); F4: tipo del dummy Veloz / Intermedio / Pesado para Brazo-link, `ui/dummy_debug_menu.gd`; F6: camara libre (ver [[Camara]])), ComboTracker, AttackDirector (tokens de ataque de los enemigos, ver IA)
 core/       World, WorldMembership, WorldSwitchTrigger, ActionWorldSwitchModifier, RiftSpawner
             WorldBurnPaint (helper estatico: viste las meshes de una pieza simple con world_burn)

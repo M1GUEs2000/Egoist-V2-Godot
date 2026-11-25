@@ -200,6 +200,8 @@ func mark_sequence_step_hit() -> void:
 ## propio `_on_hit` (que le suma lo exclusivo del Player: meter, VFX, progresion de kills);
 ## MeleeAttack lo hace directo, sin nada mas encima.
 func register_step_hit(hurtbox: Hurtbox) -> void:
+	# Compartido Player/enemigo: todo golpe de arma que conecta suena aca, una vez por hurtbox.
+	Sfx.play(hurtbox, Sfx.Event.HIT)
 	mark_sequence_step_hit()
 	_window_hits.append(hurtbox)
 	if _armed_push != null and _armed_push_scope_id == _push_scope_id:
@@ -467,6 +469,7 @@ func _push_target(hurtbox: Hurtbox, settings: PushSettings) -> void:
 			applied = applied.duplicate() as PushSettings
 			applied.apex_vfx_source = weakref(_attacker)
 		target.call("push", direction, applied)
+		Sfx.play(hurtbox, Sfx.Event.PUSH)
 		CameraRig.request_shake(self, CameraRig.ShakeSource.PUSH_EMPOWERED \
 				if is_empowered_hit() else CameraRig.ShakeSource.PUSH)
 		var frame := Engine.get_physics_frames()

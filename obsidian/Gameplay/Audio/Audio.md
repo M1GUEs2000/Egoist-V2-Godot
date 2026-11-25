@@ -1,0 +1,67 @@
+---
+title: Audio
+tags:
+  - egoist
+  - gameplay
+  - sistema
+  - audio
+status: active
+system_status: E2
+hito: H1
+---
+
+# Audio
+
+Efectos de sonido del juego. Hoy es una primera pasada con sonidos del **400 Sounds Pack**,
+elegidos por Tutupa (2026-11-25). No hay música ni mezcla por buses todavía.
+
+## Implementado en Godot
+
+| Pieza | Módulo | Nota |
+|---|---|---|
+| Disparo de sonidos | `Sfx` (`audio/sfx.gd`) | Helper estático, no autoload: crea un `AudioStreamPlayer3D` donde ocurre el evento y lo libera al terminar. Suena aunque el mundo esté congelado (hitstop, pausa del sweet spot). |
+| Qué suena en cada evento | `SfxTuning` (`data/sfx_tuning.gd`, instancia `data/sfx_tuning.tres`) | Cambiar un sonido es arrastrar otro `.wav` al campo, sin tocar código. |
+| Pasos | `PlayerFootsteps` (`player/player_footsteps.gd`, lo crea el Player en `_ready`) | Un paso cada `footstep_stride` metros sobre piso sólido. |
+
+Los archivos viven en `assets/sound_effects/400_sounds_pack/`, por carpeta (`pasos`, `armas`,
+`golpes`, `swings`, `salto_y_aterrizaje`, `wall_run`, `feedback`).
+
+## Eventos
+
+| Evento | Sonido | Dónde se dispara |
+|---|---|---|
+| Golpe de arma que conecta (Player **y** enemigos) | `armas/sword_slice` | `AttackGlue.register_step_hit`, sobre el golpeado |
+| Push | `golpes/kick` | `AttackGlue._push_target`, sobre el empujado |
+| Sweet spot acertado | `feedback/glass_ping_big` | `WeaponBase.arm_sweet_spot` |
+| Salto (piso y doble salto) | `swings/whoosh_1` | `Player._start_jump_impulse` |
+| Dash (dodge, airdash, dashes de ataque) | `swings/swipe` | `PlayerDash._start_dash` |
+| Pasos sobre césped | `pasos/digital_footstep_grass_1..4`, al azar sin repetir el anterior | `PlayerFootsteps` |
+| Pasos sobre cualquier otra cosa | `pasos/foley_footstep_concrete_1..4`, igual | `PlayerFootsteps` |
+
+**Qué es césped**: el piso que se pisa es el Terrain3D y la pendiente no llega a ser roca
+(`grass_min_floor_normal_y`, 0.665 = el corte césped/roca del suelo de nivel_6). Ruinas,
+plataformas y cualquier otro collider suenan a concreto, aunque estén apoyados sobre el terreno.
+
+## Tuneables (`sfx_tuning.tres`)
+
+| Campo | Rol |
+|---|---|
+| `hit`, `push`, `sweet_spot`, `jump`, `dash` + `*_volume_db` | Sonido de cada evento y su volumen en dB |
+| `footsteps_grass` / `footsteps_concrete` | Listas de pasos; se sortea uno por paso |
+| `footstep_volume_db` | Volumen de los pasos. Default -6 |
+| `footstep_stride` | Metros entre pasos. Default 1.6 |
+| `footstep_min_speed` | Rapidez mínima en el piso para que suenen pasos. Default 1 |
+| `grass_min_floor_normal_y` | Normal mínima del piso para que el Terrain3D cuente como césped. Default 0.665 |
+| `pitch_variation` | Variación de pitch al azar en cada sonido. Default 0.06 |
+| `unit_size` / `max_distance` | Atenuación por distancia (`AudioStreamPlayer3D`). Default 12 / 80 |
+
+## Pendiente
+
+- Probar jugando el volumen relativo de cada sonido y la cadencia de los pasos (E2 → E3).
+- Wall run, aterrizaje y choque de espadas: los `.wav` ya están elegidos en la carpeta, sin enganchar.
+- Buses de audio (SFX / música) cuando entre la música.
+
+## Relacionado
+
+- [[Combate]]
+- [[Traversal]]

@@ -284,6 +284,7 @@ func _start_dash(dir: Vector3, distance: float, duration: float, boost_bump_mome
 		forced_dash: bool) -> void:
 	if cancel_controlled:
 		_cancel_controlled_movement.call()
+	Sfx.play(_body, Sfx.Event.DASH)
 	# El dash borra la caída acumulada: sin esto, Player.vertical_velocity sobrevive al dash
 	# y al salir seguís cayendo a la velocidad que traías antes de entrar.
 	_body.vertical_velocity = 0.0
