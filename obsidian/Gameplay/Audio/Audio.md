@@ -30,7 +30,8 @@ Los archivos viven en `assets/sound_effects/400_sounds_pack/`, por carpeta (`pas
 
 | Evento | Sonido | Dónde se dispara |
 |---|---|---|
-| Golpe de arma que conecta (Player **y** enemigos) | `armas/sword_slice` | `AttackGlue.register_step_hit`, sobre el golpeado |
+| Swing de arma, **conecte o no** (Player **y** enemigos) | `armas/sword_slice` | `AttackGlue.begin_damage_window`, al prender la hoja |
+| Impacto de un golpe | — | Todavía sin sonido: Tutupa lo elige después |
 | Push | `golpes/kick` | `AttackGlue._push_target`, sobre el empujado |
 | Sweet spot acertado | `feedback/glass_ping_big` | `WeaponBase.arm_sweet_spot` |
 | Salto (piso y doble salto) | `swings/whoosh_1` | `Player._start_jump_impulse` |
@@ -46,7 +47,7 @@ plataformas y cualquier otro collider suenan a concreto, aunque estén apoyados 
 
 | Campo | Rol |
 |---|---|
-| `hit`, `push`, `sweet_spot`, `jump`, `dash` + `*_volume_db` | Sonido de cada evento y su volumen en dB |
+| `swing`, `push`, `sweet_spot`, `jump`, `dash` + `*_volume_db` | Sonido de cada evento y su volumen en dB |
 | `footsteps_grass` / `footsteps_concrete` | Listas de pasos; se sortea uno por paso |
 | `footstep_volume_db` | Volumen de los pasos. Default -6 |
 | `footstep_stride` | Metros entre pasos. Default 1.6 |

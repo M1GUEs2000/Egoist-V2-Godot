@@ -3,10 +3,10 @@ class_name SfxTuning extends Resource
 ## Lo lee `Sfx` (audio/sfx.gd); cambiar un sonido es arrastrar otro .wav al campo, sin tocar codigo.
 
 @export_group("Combate")
-## Suena cuando conecta cualquier golpe de arma, del Player o de un enemigo.
-@export var hit: AudioStream
-## Volumen del golpe, en dB (0 = el archivo tal cual).
-@export_range(-40.0, 12.0, 0.5) var hit_volume_db := 0.0
+## Suena en cada swing de arma (al prender la hoja), conecte o no. Player y enemigos.
+@export var swing: AudioStream
+## Volumen del swing, en dB (0 = el archivo tal cual).
+@export_range(-40.0, 12.0, 0.5) var swing_volume_db := 0.0
 ## Suena cuando un golpe empuja a alguien (push).
 @export var push: AudioStream
 ## Volumen del push, en dB.

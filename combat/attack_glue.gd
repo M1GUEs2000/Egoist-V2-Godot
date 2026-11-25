@@ -200,8 +200,6 @@ func mark_sequence_step_hit() -> void:
 ## propio `_on_hit` (que le suma lo exclusivo del Player: meter, VFX, progresion de kills);
 ## MeleeAttack lo hace directo, sin nada mas encima.
 func register_step_hit(hurtbox: Hurtbox) -> void:
-	# Compartido Player/enemigo: todo golpe de arma que conecta suena aca, una vez por hurtbox.
-	Sfx.play(hurtbox, Sfx.Event.HIT)
 	mark_sequence_step_hit()
 	_window_hits.append(hurtbox)
 	if _armed_push != null and _armed_push_scope_id == _push_scope_id:
@@ -372,6 +370,9 @@ func begin_damage_window(duration: float, runs_profile_hooks := true,
 	# El gancho va ANTES de prender la hoja: en el Player ubica la hoja en la slash card (CardBlade),
 	# y `begin_swing` chequea lo que ya esta solapado — tiene que verla donde pega, no en la mano.
 	_on_damage_window_opened()
+	# El sonido del arma es del SWING, no del impacto: suena al prender la hoja, conecte o no.
+	# Compartido Player/enemigo.
+	Sfx.play(self, Sfx.Event.SWING)
 	_blade_hitbox.begin_swing()
 	await wait_seconds(open_time)
 	if id != _window_id:

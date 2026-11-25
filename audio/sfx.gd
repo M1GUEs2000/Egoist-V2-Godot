@@ -3,17 +3,17 @@ class_name Sfx extends RefCounted
 ## AudioStreamPlayer3D en la posicion del que suena y lo libera al terminar.
 ##
 ## Que sonido es cada evento vive en `data/sfx_tuning.tres` (SfxTuning), no en quien lo pide: el
-## arma no sabe que archivo suena, solo dice "conecte un golpe" (`Sfx.play(self, Sfx.Event.HIT)`).
+## arma no sabe que archivo suena, solo dice "arranque un swing" (`Sfx.play(self, Sfx.Event.SWING)`).
 
-enum Event { HIT, PUSH, SWEET_SPOT, JUMP, DASH }
+enum Event { SWING, PUSH, SWEET_SPOT, JUMP, DASH }
 
 const TUNING: SfxTuning = preload("res://data/sfx_tuning.tres")
 
 ## Suena `event` donde esta `source`. Silencio si el evento no tiene sonido asignado en el tuning.
 static func play(source: Node, event: Event) -> void:
 	match event:
-		Event.HIT:
-			play_stream(source, TUNING.hit, TUNING.hit_volume_db)
+		Event.SWING:
+			play_stream(source, TUNING.swing, TUNING.swing_volume_db)
 		Event.PUSH:
 			play_stream(source, TUNING.push, TUNING.push_volume_db)
 		Event.SWEET_SPOT:

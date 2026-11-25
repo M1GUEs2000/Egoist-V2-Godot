@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SfxTuning" format=3]
 
 [ext_resource type="Script" path="res://data/sfx_tuning.gd" id="1_tuning"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/armas/sword_slice.wav" id="2_hit"]
+[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/armas/sword_slice.wav" id="2_swing"]
 [ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/golpes/kick.wav" id="3_push"]
 [ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/feedback/glass_ping_big.wav" id="4_sweet"]
 [ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/swings/whoosh_1.wav" id="5_jump"]
@@ -17,8 +17,8 @@
 
 [resource]
 script = ExtResource("1_tuning")
-hit = ExtResource("2_hit")
-hit_volume_db = 0.0
+swing = ExtResource("2_swing")
+swing_volume_db = 0.0
 push = ExtResource("3_push")
 push_volume_db = 0.0
 sweet_spot = ExtResource("4_sweet")
