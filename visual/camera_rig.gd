@@ -189,6 +189,10 @@ var _event_focus_blend := 0.0
 ## Sacudida pendiente (0-1). Lo suman las fuentes con `add_trauma`, decae solo en `_update_shake`.
 var _trauma := 0.0
 var _shake_time := 0.0
+## Cache de los Terrain3D que limitan la altura de la camara (ver `_terrains`).
+var _terrain_nodes: Array[Terrain3D] = []
+var _terrain_scene: Node = null
+var _terrain_scan_time := -INF
 var _shake_noise: FastNoiseLite
 
 ## Separación en el campo de ruido entre los dos ejes del temblor. Sin esto ambos se muestrean
@@ -198,6 +202,9 @@ const SHAKE_NOISE_AXIS_OFFSET := 137.0
 ## Trauma por debajo del cual la sacudida se corta seca. El decaimiento exponencial nunca llega a
 ## cero solo: sin este piso la cámara queda temblando sub-milímetro para siempre.
 const SHAKE_CUTOFF := 0.002
+
+## Cada cuanto se vuelve a buscar un Terrain3D mientras la escena no tiene ninguno.
+const TERRAIN_RESCAN_SECONDS := 1.0
 
 ## Rapidez mínima (m/s) sobre la pared para que haya un "hacia dónde vas" con el que elegir agarre.
 ## Por debajo se sostiene el que ya estaba: recién enganchado no hay rumbo del que deducirlo.
@@ -383,6 +390,48 @@ func _camera_floor_height(camera_position: Vector3, feet_y: float) -> float:
 		return camera_position.y
 	var ground: Vector3 = hit["position"]
 	return maxf(camera_position.y, ground.y + CAMERA_FLOOR_CLEARANCE)
+
+## Altura minima que le impone el Terrain3D a la camara (-INF si no hay terreno debajo). Se lee del
+## MAPA DE ALTURAS y no de la fisica: la colision del terreno es dinamica (solo existe alrededor de la
+## camara que sigue el addon) y el rayo de `_camera_floor_height` solo busca por debajo de los pies
+## del jugador, asi que con el jugador en un valle y la camara detras de una loma nadie la frenaba.
+## Se mide el centro y cuatro puntos a `terrain_clearance`, para que una ladera empinada pegada a la
+## camara no entre por el near plane.
+func _terrain_floor_height(camera_position: Vector3) -> float:
+	var result := -INF
+	var radius := tuning.terrain_clearance
+	var offsets: Array[Vector3] = [Vector3.ZERO, Vector3(radius, 0.0, 0.0), Vector3(-radius, 0.0, 0.0),
+			Vector3(0.0, 0.0, radius), Vector3(0.0, 0.0, -radius)]
+	for terrain: Terrain3D in _terrains():
+		if terrain.data == null:
+			continue
+		for offset: Vector3 in offsets:
+			var height: float = terrain.data.get_height(camera_position + offset)
+			if not is_nan(height):  # NAN = hueco o fuera de las regiones del terreno
+				result = maxf(result, height + radius)
+	return result
+
+## Los Terrain3D de la escena actual. Se cachean: recorrer el arbol cada frame es caro. Se vuelven a
+## buscar al cambiar de escena, si alguno se libero, o cada segundo mientras no haya ninguno (un
+## nivel que se carga despues del rig).
+func _terrains() -> Array[Terrain3D]:
+	var scene := get_tree().current_scene
+	var stale := scene != _terrain_scene
+	# Por indice y sin tipar: asignar una instancia liberada a una variable tipada es error en runtime.
+	for i in _terrain_nodes.size():
+		if not is_instance_valid(_terrain_nodes[i]):
+			stale = true
+			break
+	if not stale and _terrain_nodes.is_empty():
+		stale = World.real_now() - _terrain_scan_time >= TERRAIN_RESCAN_SECONDS
+	if stale:
+		_terrain_scene = scene
+		_terrain_scan_time = World.real_now()
+		_terrain_nodes.clear()
+		if scene != null:
+			for node: Node in scene.find_children("*", "Terrain3D", true, false):
+				_terrain_nodes.append(node as Terrain3D)
+	return _terrain_nodes
 
 func _update_free(delta: float, player: Player) -> void:
 	var follow_point := target.global_position
@@ -721,12 +770,15 @@ func _move_to(desired: Vector3, look_at_point: Vector3, delta: float) -> void:
 	if global_position.distance_squared_to(look_at_point) > 0.0001:
 		look_at(look_at_point, Vector3.UP)
 	_update_shake(delta)
-	if tuning.manual_orbit:
-		_apply_floor_constraint(look_at_point)
+	_apply_floor_constraint(look_at_point)
 
+## Piso de la camara: el rayo bajo los pies (solo con orbita manual) y, SIEMPRE, el Terrain3D.
 func _apply_floor_constraint(look_at_point: Vector3) -> void:
 	var camera_position := _camera.global_position
-	var floor_y := _camera_floor_height(camera_position, target.global_position.y)
+	var floor_y := camera_position.y
+	if tuning.manual_orbit:
+		floor_y = _camera_floor_height(camera_position, target.global_position.y)
+	floor_y = maxf(floor_y, _terrain_floor_height(camera_position))
 	if floor_y <= camera_position.y:
 		return
 	global_position.y += floor_y - camera_position.y

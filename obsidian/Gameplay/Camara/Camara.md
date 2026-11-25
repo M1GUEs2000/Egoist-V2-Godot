@@ -6,7 +6,7 @@ tags:
   - sistema
   - camara
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -31,6 +31,14 @@ automáticos de wall slide, viaje colgado, giro en tubo y lanzamientos recuperan
 30° con el suavizado del seguimiento. En lock-on se conserva el ajuste vertical del jugador.
 La cámara mantiene un margen sobre el suelo debajo del jugador. Las paredes y otros
 obstáculos se recortan con la oclusión.
+
+**El Terrain3D nunca se atraviesa** (con o sin órbita manual): la cámara se queda siempre
+`terrain_clearance` metros por encima del terreno. La altura se lee del mapa de alturas del
+Terrain3D y no de la física, porque su colisión es dinámica y el rayo de piso solo mira por
+debajo de los pies del jugador. Con el jugador en un valle y la cámara detrás de una loma, la
+cámara antes se metía adentro. Se mide el punto de la cámara y cuatro puntos a esa misma
+distancia alrededor, para que una ladera empinada no entre por el near plane. *(2026-11-25,
+pendiente de probar jugando)*
 
 ## Cámara libre de depuración
 
@@ -246,6 +254,7 @@ Acciones nuevas en `project.godot`:
 | `center_yaw` | Yaw de reposo (centro de la rotacion libre). Default 45 |
 | `distance` | Distancia camara-target en modo libre. Default 18 |
 | `damping` | Suavizado del follow de posicion. Default 5 |
+| `terrain_clearance` | Metros que la cámara se mantiene sobre el Terrain3D. También es el radio en el que se mide la ladera. Default 0.5 |
 | `orthographic_size` | Tamano vertical del encuadre ortogonal (zoom); 0 = conserva el `size` de la `Camera3D` de la escena. Default 0 |
 | `event_zoom_blend_time` | Segundos de entrada y salida del zoom de evento que pide un gesto con `CameraRig.request_zoom(source, distancia, altura_de_mira)`: lleva la camara a esa distancia, libre o en lock-on, y sube el punto de mira desde los pies. Hoy lo pide el Stab_State de la [[Espada]] (10 m, pelvis a 1.0 m). Default 0.2 |
 | `yaw_snap_steps` | Posiciones equidistantes a las que salta el stick; 0 = giro libre, N = salto de `360/N` grados por pulsacion (ej. 4 = esquinas isometricas). Default 0 |

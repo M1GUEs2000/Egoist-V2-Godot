@@ -13,6 +13,10 @@ class_name CameraTuning extends Resource
 @export_range(1.0, 60.0, 0.5) var distance := 18.0
 ## Suavizado del follow (posicion). Mas alto = alcanza al target mas rapido.
 @export_range(0.1, 20.0, 0.1) var damping := 5.0
+## Metros que la camara se mantiene siempre por encima de un Terrain3D (con o sin orbita manual).
+## Tambien es el radio alrededor de la camara en el que se mide la ladera, para que una pendiente
+## empinada no se cuele por el near plane.
+@export_range(0.0, 5.0, 0.05) var terrain_clearance := 0.5
 
 @export_group("Sprint FOV")
 ## Apertura al cobrar sprint: más seca que la transición anterior de 0.3 s, pero no instantánea.
