@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -31,14 +31,18 @@ Ademas el candidato tiene que tener **cara donde colgarse** bajo el filo y **hue
 cuerpo en la pose colgada (esfera de `ledge_clearance_radius`); el detector descarta asi poses bloqueadas antes de ofrecer el borde. La trepada tambien
 resuelve colisiones de capsula durante el recorrido.
 
-El tope tiene que ser plano (`ledge_top_min_flatness`): una rampa no es un borde.
+El tope puede subir o bajar detrás de una cara casi vertical. `ledge_top_min_flatness` limita
+la pendiente del tope a unos 45° con el valor actual (0,7). Una rampa continua sin cara de
+cuelgue queda fuera. El anclaje y la banda de altura se calculan en la intersección de la pared
+con el plano superior, aunque el rayo haya medido el tope unos centímetros más adentro.
 
 ### Encima del filo tiene que haber lugar
 
 Un filo con algo **justo encima** —un objeto apoyado en el borde, una viga, un techo bajo— no es un
 filo. `LedgeProbe._has_headroom` apoya una caja sobre el tope: sale un poco hacia afuera de la pared
 (donde van los brazos), entra `ledge_headroom_depth` (0,3 m) hacia adentro y tiene
-`ledge_headroom_height` (0,5 m) de alto. Si algo de `LAYER_WORLD` la toca, se descarta. Es una caja y
+`ledge_headroom_height` (0,5 m) de alto. La base de la caja y el origen de los rayos acompañan
+la pendiente local. Si algo de `LAYER_WORLD` ocupa ese espacio, se descarta. Es una caja y
 no un rayo para que tampoco se cuele lo fino. Es lugar **para las manos**, no para pararse: bajo un
 techo alto igual podes colgarte y recorrer, y el "no quepo" de la trepada sigue igual. En 0 de alto no
 se chequea. *(2026-11-23, aprobado jugando)*
@@ -57,11 +61,12 @@ igual que una losa que asoma por encima.
 ### El rayo del filo sigue buscando
 
 Lo primero que toca el rayo del filo al bajar puede no ser el filo: un techo inclinado, una viga, algo
-que esta encima. Antes eso descartaba la pared entera. Ahora, si ese tope no sirve (rampa, fuera de
+que esta encima. Antes eso descartaba la pared entera. Ahora, si ese tope no sirve (demasiado inclinado, fuera de
 la banda, sin lugar encima, sin pared o hueco para colgarse), el rayo **sigue bajando desde ahi** y
 prueba el tope de abajo, hasta `LedgeProbe.LIP_MAX_TRIES` (4) veces. La banda no cambia: el Brazo
 sigue buscando filos muy arriba y muy abajo. Verificacion: `tools/check_ledge_headroom.gd` por
-`game_eval` (muro liso, roca alta encima, losa baja, losa alta, rampa arriba, chequeo apagado), cada
+`game_eval` (muro liso, roca o losa encima, rampa flotante, filo en subida y bajada, pendiente
+demasiado fuerte y techo bajo sobre una subida), cada
 caso con colision convexa y trimesh, y medido directo y con el barrido real de la caja del lock-on.
 
 ### La banda va para los dos lados
@@ -483,7 +488,8 @@ pivote vigente —el filo, o el ultimo quiebre si viene doblada—; acercarse du
 la holgura, sin un pull automatico al destino.
 
 El movimiento y las correcciones de cuerda pasan por `move_and_collide`. La trepada final primero
-levanta los pies sobre el filo y luego entra a la plataforma; un obstaculo devuelve al cuelgue.
+levanta los pies sobre el filo y luego entra a la plataforma. Si el tope sube, el destino suma
+la altura que gana la pendiente hasta el punto de entrada. Un obstaculo devuelve al cuelgue.
 El contacto para salto y bombeo se consulta con la capsula en ese instante, no con el estado viejo
 del wall run. Se prueban tambien los laterales para las esquinas y se filtra `World.LAYER_WORLD`.
 
@@ -550,10 +556,8 @@ wall slide, soltada de L1, preservacion del jalon desde arriba y que con techo s
 al filo se levante y vuelva al cuelgue. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E3** desde 2026-10-01, por regresion: entraron los filos de bloque de traversal
-(`BlockLedgeProbe`), pendientes de probar jugando. Los filos del mundo no cambiaron y venian de
-**E4**, aprobados jugando, incluidos el encare del balanceo, el intento sin lugar, el wall jump
-direccional desde el filo y la histeresis/gracia del marcado (ver [[Metodologia V2]]).
+Estado **E2** mientras se valida jugando la detección de filos con pendiente
+(ver [[Metodologia V2]]).
 
 ## Relacionado
 

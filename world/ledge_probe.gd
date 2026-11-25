@@ -3,7 +3,7 @@ class_name LedgeProbe extends RefCounted
 ## nodo colocado por el diseñador: cualquier filo del mundo (LAYER_WORLD) es candidato, asi que un
 ## nivel nuevo trae ledges sin poner un solo nodo.
 ##
-## Un borde es "una pared vertical que se termina en un tope plano dentro de una banda de altura
+## Un borde es "una pared casi vertical que se termina en un tope dentro de una banda de altura
 ## respecto de los pies del jugador". Se resuelve con dos rayos:
 ##
 ## 1. **El rayo de pared**: horizontal hacia la geometria. Da el punto de la cara y su normal
@@ -65,6 +65,9 @@ static var recorded_segments := PackedVector3Array()
 ## Uno por par de `recorded_segments`: 1 si golpeo, 0 si no.
 static var recorded_hits := PackedByteArray()
 
+## Normal de la superficie superior en el filo. Los filos sinteticos usan un plano horizontal.
+var _top_normal: Vector3 = Vector3.UP
+
 func inward() -> Vector3:
 	return -outward
 
@@ -78,7 +81,9 @@ func marker_position(tuning: ArmTuning) -> Vector3:
 
 ## Destino de la trepada: arriba del filo y hacia adentro de la plataforma.
 func climb_position(tuning: ArmTuning) -> Vector3:
-	return anchor + inward() * tuning.ledge_climb_forward + Vector3.UP * tuning.ledge_climb_up
+	var forward: Vector3 = inward() * tuning.ledge_climb_forward
+	var rise: float = maxf(0.0, _top_rise(forward))
+	return anchor + forward + Vector3.UP * (rise + tuning.ledge_climb_up)
 
 ## El stick apunta contra la pared lo suficiente como para que el salto trepe en vez de rebotar.
 func wants_climb(aim: Vector3, tuning: ArmTuning) -> bool:
@@ -434,16 +439,16 @@ static func probe_at(space: PhysicsDirectSpaceState3D, near: Vector3, outward_hi
 			near.y + tuning.ledge_shimmy_height_tolerance, tuning, exclude)
 
 ## De un impacto contra una pared al filo de arriba. Aca vive la definicion de borde valido:
-## pared vertical, tope plano dentro de la banda, cara donde colgarse y hueco para el cuerpo.
+## pared casi vertical, tope con pendiente admitida, canto dentro de la banda y espacio libre.
 static func _resolve_lip(space: PhysicsDirectSpaceState3D, wall_hit: Dictionary, min_y: float,
 		max_y: float, tuning: ArmTuning, exclude: Array[RID]) -> LedgeProbe:
-	var normal: Vector3 = wall_hit.get("normal", Vector3.ZERO)
-	if absf(normal.y) > 0.2:
+	var wall_normal: Vector3 = wall_hit.get("normal", Vector3.ZERO)
+	if absf(wall_normal.y) > 0.2:
 		return null  # piso o techo: el mismo filtro de pared que usa el wall slide
-	normal.y = 0.0
-	if normal.length_squared() < 0.0001:
+	var wall_horizontal: Vector3 = Vector3(wall_normal.x, 0.0, wall_normal.z)
+	if wall_horizontal.length_squared() < 0.0001:
 		return null
-	var wall_outward: Vector3 = normal.normalized()
+	var wall_outward: Vector3 = wall_horizontal.normalized()
 	var wall_point: Vector3 = wall_hit.get("position", Vector3.ZERO)
 
 	var wall_body := wall_hit.get("collider") as Node3D
@@ -452,29 +457,40 @@ static func _resolve_lip(space: PhysicsDirectSpaceState3D, wall_hit: Dictionary,
 
 	# Rayo del filo: desde encima de la banda hacia abajo, corrido adentro de la pared. Si el tope que
 	# toca no sirve, sigue bajando desde ahi: el filo puede estar debajo de lo primero que encuentra.
+	var min_top_y_normal: float = maxf(0.01, tuning.ledge_top_min_flatness)
+	var sample_rise: float = tuning.ledge_lip_depth * sqrt(1.0 - min_top_y_normal * min_top_y_normal) \
+			/ min_top_y_normal
+	var wall_up: Vector3 = Vector3.UP.slide(wall_normal)
 	var top_start: Vector3 = wall_point - wall_outward * tuning.ledge_lip_depth
-	top_start.y = max_y + tuning.ledge_lip_probe_margin
+	top_start.y = max_y + maxf(tuning.ledge_lip_probe_margin, sample_rise + LIP_RESUME_SKIN)
+	var top_end: Vector3 = top_start
+	top_end.y = maxf(min_y, wall_point.y) - sample_rise - LIP_RESUME_SKIN
 	for _try in LIP_MAX_TRIES:
-		var top_end: Vector3 = top_start
-		top_end.y = wall_point.y
 		if top_end.y >= top_start.y:
 			return null
 		var top_hit := cast(space, _ray(top_start, top_end, exclude))
 		if top_hit.is_empty():
 			return null
-		var top_y: float = (top_hit.get("position", Vector3.ZERO) as Vector3).y
-		if top_y < min_y:
-			return null  # de aca para abajo todo queda fuera de la banda
-		top_start.y = top_y - LIP_RESUME_SKIN
+		var top_point: Vector3 = top_hit.get("position", Vector3.ZERO)
+		top_start.y = top_point.y - LIP_RESUME_SKIN
 		var top_normal: Vector3 = top_hit.get("normal", Vector3.ZERO)
-		if top_normal.y < tuning.ledge_top_min_flatness or top_y > max_y:
-			continue  # rampa, arista o tope fuera de la banda: probar el de abajo
+		var top_dot_up_wall: float = top_normal.dot(wall_up)
+		if top_normal.y < min_top_y_normal or top_dot_up_wall <= 0.0001:
+			continue
+
+		# La muestra esta adentro de la pared. Intersectar ambos planos ubica el canto incluso
+		# cuando la tapa sube o baja desde ahi, o la pared esta un poco inclinada.
+		var edge: Vector3 = wall_point \
+				+ wall_up * (top_normal.dot(top_point - wall_point) / top_dot_up_wall)
+		if edge.y < min_y or edge.y > max_y or edge.y <= wall_point.y:
+			continue
 
 		var probe := LedgeProbe.new()
-		probe.anchor = Vector3(wall_point.x, top_y, wall_point.z)
+		probe.anchor = edge
 		probe.outward = wall_outward
 		probe.tangent = Vector3.UP.cross(wall_outward).normalized()
 		probe.collider = wall_body
+		probe._top_normal = top_normal
 		if not probe._has_hanging_wall(space, tuning, exclude):
 			continue
 		if not probe._has_body_clearance(space, tuning, exclude):
@@ -535,7 +551,12 @@ func _has_hanging_wall(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
 	var origin: Vector3 = anchor + outward * tuning.ledge_probe_back_distance + Vector3.DOWN * depth
 	var hit := cast(space, _ray(origin,
 			origin - outward * (tuning.ledge_probe_back_distance * 2.0), exclude))
-	return not hit.is_empty()
+	var normal: Vector3 = hit.get("normal", Vector3.ZERO)
+	return absf(normal.y) <= 0.2 and normal.dot(outward) > 0.0
+
+## Desnivel del plano superior para un desplazamiento horizontal desde el canto.
+func _top_rise(offset: Vector3) -> float:
+	return -_top_normal.dot(offset) / _top_normal.y
 
 ## Encima del filo tiene que haber lugar para las manos: una caja apoyada sobre el tope, desde un
 ## poco afuera de la pared (los brazos) hasta `ledge_headroom_depth` hacia adentro, y
@@ -549,12 +570,17 @@ func _has_headroom(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
 		return true
 	var depth: float = tuning.ledge_headroom_depth
 	var width: float = tuning.ledge_clearance_radius * 2.0
-	_headroom_shape.size = Vector3(width, height, depth + HEADROOM_OUTWARD)
-	var center: Vector3 = anchor + Vector3.UP * (HEADROOM_SKIN + height * 0.5) \
-			+ outward * ((HEADROOM_OUTWARD - depth) * 0.5)
+	# El fondo de la caja acompaña el tope: una subida libre no invade el espacio de las manos.
+	# La altura normal de la caja equivale al margen vertical que comprueban los rayos.
+	var normal_height: float = height * _top_normal.y
+	_headroom_shape.size = Vector3(width, normal_height, depth + HEADROOM_OUTWARD)
+	var surface_tangent: Vector3 = (tangent + Vector3.UP * _top_rise(tangent)).normalized()
+	var surface_outward: Vector3 = surface_tangent.cross(_top_normal)
+	var center: Vector3 = anchor + Vector3.UP * HEADROOM_SKIN + _top_normal * (normal_height * 0.5) \
+			+ surface_outward * ((HEADROOM_OUTWARD - depth) * 0.5)
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = _headroom_shape
-	params.transform = Transform3D(Basis(tangent, Vector3.UP, outward), center)
+	params.transform = Transform3D(Basis(surface_tangent, _top_normal, surface_outward), center)
 	params.collision_mask = World.LAYER_WORLD
 	params.exclude = exclude
 	if not space.intersect_shape(params, 1).is_empty():
@@ -567,7 +593,8 @@ func _has_headroom(space: PhysicsDirectSpaceState3D, tuning: ArmTuning,
 	# 2. Hacia ABAJO, desde ese piso (o desde lejos) hasta el filo: si pega en un TECHO sin haber
 	#    cruzado ningun piso, el punto esta DENTRO de un solido apoyado sobre el filo.
 	for inward_offset: float in [tuning.ledge_lip_depth, depth]:
-		var from: Vector3 = anchor - outward * inward_offset + Vector3.UP * HEADROOM_SKIN
+		var offset: Vector3 = inward() * inward_offset
+		var from: Vector3 = anchor + offset + Vector3.UP * (_top_rise(offset) + HEADROOM_SKIN)
 		var ceiling_y: float = from.y + HEADROOM_SEARCH
 		var up_hit := cast(space, _ray(from, from + Vector3.UP * HEADROOM_SEARCH, exclude))
 		if not up_hit.is_empty():

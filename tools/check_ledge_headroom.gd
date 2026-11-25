@@ -30,21 +30,27 @@ func run(player: Player) -> Dictionary:
 	var report := {}
 	for trimesh: bool in [false, true]:
 		var kind := "trimesh" if trimesh else "convexo"
-		# [nombre, piezas extra sobre el muro, espera filo en WALL_TOP]
+		# [nombre, piezas extra sobre el muro, espera filo en WALL_TOP, pendiente del tope]
 		var cases := [
-			["muro liso", [], true],
+			["muro liso", [], true, 0.0],
 			# Roca alta apoyada sobre todo el filo, 0,1 m atras del borde.
-			["roca alta encima", [[Vector3(WALL_WIDTH, 2.5, 0.6), Vector3(0.0, WALL_TOP + 1.25, -0.4), 0.0]], false],
+			["roca alta encima", [[Vector3(WALL_WIDTH, 2.5, 0.6), Vector3(0.0, WALL_TOP + 1.25, -0.4), 0.0]], false, 0.0],
 			# Losa flotando 0,3 m sobre el filo: no entran las manos.
-			["losa baja encima", [[Vector3(WALL_WIDTH, 0.3, 1.0), Vector3(0.0, WALL_TOP + 0.45, -0.4), 0.0]], false],
+			["losa baja encima", [[Vector3(WALL_WIDTH, 0.3, 1.0), Vector3(0.0, WALL_TOP + 0.45, -0.4), 0.0]], false, 0.0],
 			# Losa a 2 m: lugar de sobra.
-			["losa alta encima", [[Vector3(WALL_WIDTH, 0.3, 1.0), Vector3(0.0, WALL_TOP + 2.15, -0.4), 0.0]], true],
+			["losa alta encima", [[Vector3(WALL_WIDTH, 0.3, 1.0), Vector3(0.0, WALL_TOP + 2.15, -0.4), 0.0]], true, 0.0],
 			# Rampa flotando sobre el filo: el rayo del filo la toca primero y tiene que seguir bajando.
-			["rampa arriba", [[Vector3(WALL_WIDTH, 0.2, 1.0), Vector3(0.0, WALL_TOP + 2.0, -0.2), 60.0]], true],
+			["rampa arriba", [[Vector3(WALL_WIDTH, 0.2, 1.0), Vector3(0.0, WALL_TOP + 2.0, -0.2), 60.0]], true, 0.0],
+			["filo en subida", [], true, 35.0],
+			["filo en bajada", [], true, -35.0],
+			["subida demasiado empinada", [], false, 60.0],
+			["filo en subida con techo bajo",
+				[[Vector3(WALL_WIDTH, 0.2, 0.4), Vector3(0.0, WALL_TOP + 0.6, -0.2), 0.0]], false, 35.0],
 		]
 		for case: Array in cases:
+			var slope: float = case[3]
 			var bodies: Array[Node3D] = [_box(Vector3(WALL_WIDTH, WALL_TOP, 2.0),
-					Vector3(0.0, WALL_TOP * 0.5, -1.0), 0.0, trimesh)]
+					Vector3(0.0, WALL_TOP * 0.5, -1.0), 0.0, trimesh, slope)]
 			for piece: Array in case[1]:
 				bodies.append(_box(piece[0], piece[1], piece[2], trimesh))
 			await _tree.physics_frame
@@ -58,6 +64,14 @@ func run(player: Player) -> Dictionary:
 				failures.append("%s (directo): %s" % [label, _describe(direct)])
 			if _at_lip(sweep) != expected:
 				failures.append("%s (barrido): %s" % [label, _describe(sweep)])
+			if expected and not is_zero_approx(slope):
+				if not _at_lip(_resolve(WALL_TOP - 0.02, WALL_TOP + 0.02)):
+					failures.append("%s: la banda debe medirse en el canto del muro." % label)
+				if direct != null and slope > 0.0:
+					var expected_y: float = ORIGIN.y + WALL_TOP + _tuning.ledge_climb_up \
+							+ _tuning.ledge_climb_forward * tan(deg_to_rad(slope))
+					if absf(direct.climb_position(_tuning).y - expected_y) > 0.02:
+						failures.append("%s: el destino de la trepada debe subir con la pendiente." % label)
 			if case[0] == "roca alta encima":
 				var saved: float = _tuning.ledge_headroom_height
 				_tuning.ledge_headroom_height = 0.0
@@ -73,7 +87,7 @@ func run(player: Player) -> Dictionary:
 	return {"ok": failures.is_empty(), "failures": failures, "casos": report}
 
 ## El rayo de pared a 1 m de altura contra la cara, y de ahi `_resolve_lip` con una banda amplia.
-func _resolve() -> LedgeProbe:
+func _resolve(min_height: float = -1.0, max_height: float = 6.0) -> LedgeProbe:
 	var space := _player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [_player.get_rid()]
 	var from := ORIGIN + Vector3(0.0, 1.0, 1.5)
@@ -81,23 +95,38 @@ func _resolve() -> LedgeProbe:
 			from + Vector3(0.0, 0.0, -3.0), World.LAYER_WORLD, exclude))
 	if hit.is_empty():
 		return null
-	return LedgeProbe._resolve_lip(space, hit, ORIGIN.y - 1.0, ORIGIN.y + 6.0, _tuning, exclude)
+	return LedgeProbe._resolve_lip(space, hit, ORIGIN.y + min_height, ORIGIN.y + max_height, _tuning, exclude)
 
 ## El filo encontrado es el del muro (y no el tope de lo que se le puso encima).
 func _at_lip(probe: LedgeProbe) -> bool:
-	return probe != null and absf(probe.anchor.y - (ORIGIN.y + WALL_TOP)) < 0.05
+	return probe != null and absf(probe.anchor.y - (ORIGIN.y + WALL_TOP)) < 0.02 \
+			and absf(probe.anchor.z - ORIGIN.z) < 0.02
 
-func _box(size: Vector3, center: Vector3, tilt_degrees: float, trimesh: bool) -> StaticBody3D:
+func _box(size: Vector3, center: Vector3, tilt_degrees: float, trimesh: bool,
+		slope_degrees: float = 0.0) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = World.LAYER_WORLD
 	body.collision_mask = 0
 	var shape := CollisionShape3D.new()
-	if trimesh:
+	if trimesh or not is_zero_approx(slope_degrees):
 		var mesh := BoxMesh.new()
 		mesh.size = size
-		var concave := ConcavePolygonShape3D.new()
-		concave.set_faces(mesh.get_faces())
-		shape.shape = concave
+		var faces: PackedVector3Array = mesh.get_faces()
+		# Conserva la cara frontal en +Z y eleva o baja solo el tope hacia el fondo.
+		var slope: float = tan(deg_to_rad(slope_degrees))
+		for index in faces.size():
+			var point: Vector3 = faces[index]
+			if point.y > 0.0:
+				point.y += slope * (size.z * 0.5 - point.z)
+				faces[index] = point
+		if trimesh:
+			var concave := ConcavePolygonShape3D.new()
+			concave.set_faces(faces)
+			shape.shape = concave
+		else:
+			var convex := ConvexPolygonShape3D.new()
+			convex.points = faces
+			shape.shape = convex
 	else:
 		var box := BoxShape3D.new()
 		box.size = size
