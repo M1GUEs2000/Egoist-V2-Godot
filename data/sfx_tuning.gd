@@ -32,7 +32,7 @@ class_name SfxTuning extends Resource
 ## Pasos sobre cualquier otra cosa (ruinas, roca, plataformas) y en el wall run. Mismo sorteo.
 @export var footsteps_concrete: Array[AudioStream] = []
 ## Volumen de los pasos, en dB. Los .wav de pasos son ~18 dB mas bajos que los de salto o espada.
-@export_range(-40.0, 12.0, 0.5) var footstep_volume_db := 6.0
+@export_range(-40.0, 12.0, 0.5) var footstep_volume_db := 0.0
 ## Metros de avance entre un paso y el siguiente. Mas chico = pasos mas seguidos.
 @export_range(0.2, 5.0, 0.05) var footstep_stride := 1.6
 ## Rapidez minima (m/s) en el piso para que suenen pasos. Por debajo el Player esta quieto.
