@@ -229,6 +229,9 @@ var _cloth_skeleton: Skeleton3D
 ## Inclinacion hacia adelante del maniquí en el wall run, en grados: el clip trae el torso tirado
 ## hacia atras. Gira sobre el eje perpendicular a la pared, asi que los pies no se despegan de ella.
 @export_range(-45.0, 45.0, 1.0) var wall_run_lean_degrees := 15.0
+## Segundos que tarda en entrar la pose del wall run: la inclinacion y el corrimiento hacia la pared
+## crecen de 0 al valor completo en este tiempo, a la par del crossfade del clip. 0 = de golpe.
+@export_range(0.0, 0.5, 0.01) var wall_run_enter_blend_time := 0.3
 ## El wall run pasa al slide cuando la velocidad vertical llega a esta fraccion de la horizontal:
 ## 1 = cuando se igualan, 0.8 = un 20% antes.
 @export_range(0.1, 2.0, 0.05) var wall_run_vertical_ratio := 0.6
@@ -257,6 +260,8 @@ var _slide_on_wall := false
 var _wall_run_active := false
 var _wall_run_basis := Basis.IDENTITY
 var _wall_run_side := 1.0
+## 0..1: cuanto de la inclinacion y del corrimiento del wall run ya entro (ver wall_run_enter_blend_time).
+var _wall_run_weight := 0.0
 ## Radio de la capsula del player: con contacto, a esa distancia del centro esta la pared.
 var _body_radius := 0.4
 ## Altura del centro de la capsula sobre los pies: pivote del giro del dash jump.
@@ -1009,6 +1014,7 @@ func _face_wall_run(wall_normal: Vector3, delta: float) -> void:
 	normal = normal.normalized()
 	if not _wall_run_active:
 		_wall_run_active = true
+		_wall_run_weight = 0.0
 		_wall_run_basis = _visual.global_basis.orthonormalized()
 		# Sin rumbo propio todavia, el lado sale de adonde mira el player.
 		_wall_run_side = 1.0 if (-_player.global_basis.z).dot(Vector3.UP.cross(normal)) >= 0.0 else -1.0
@@ -1023,11 +1029,17 @@ func _face_wall_run(wall_normal: Vector3, delta: float) -> void:
 	if wall_slide_orientation_blend_time > 0.0:
 		blend_weight = clampf(delta / wall_slide_orientation_blend_time, 0.0, 1.0)
 	_wall_run_basis = _wall_run_basis.orthonormalized().slerp(target_basis, blend_weight)
+	# Inclinacion y corrimiento entran en rampa: sin esto la pose saltaba de golpe al enganchar.
+	if wall_run_enter_blend_time > 0.0:
+		_wall_run_weight = move_toward(_wall_run_weight, 1.0, delta / wall_run_enter_blend_time)
+	else:
+		_wall_run_weight = 1.0
 	# El giro de la inclinacion es sobre X, el mismo eje del espejo: conmutan y el orden no importa.
-	_visual.global_basis = _wall_run_basis * Basis(Vector3.RIGHT, -deg_to_rad(wall_run_lean_degrees)) \
+	_visual.global_basis = _wall_run_basis \
+			* Basis(Vector3.RIGHT, -deg_to_rad(wall_run_lean_degrees) * _wall_run_weight) \
 			* Basis.from_scale(Vector3(_wall_run_side, 1.0, 1.0))
 	_visual.global_position = _player.global_transform * _visual_rest_position \
-			+ normal * (wall_run_wall_distance - _body_radius)
+			+ normal * (wall_run_wall_distance - _body_radius) * _wall_run_weight
 
 func _stop_slide_rotation() -> void:
 	if _visual == null:

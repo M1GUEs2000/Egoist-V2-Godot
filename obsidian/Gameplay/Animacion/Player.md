@@ -6,7 +6,7 @@ tags:
   - animacion
   - sistema
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -130,6 +130,7 @@ Una sola capa del controlador cubre los dos slides con los mismos tres clips. La
 El loop es el **mismo `Sprint` del suelo**: contra la pared se lee como slide porque va acostado por `wall_slide_tilt_degrees`. Hubo un clip propio (`Wall_Run`, de Mixamo) y se descarto.
 
 - **Contra la pared** ([[Wall Slide y Wall Jump]]): el maniqui rota según la dirección de la pared, no queda fijo al forward del player. Se dispara por CONTACTO (`wall_slide.can_attach`), no por el slide: la pose avisa que engancharse esta disponible antes de apretar el boton.
+- **Wall run** (enganchado y corriendo mas de lo que cae, `wall_run_vertical_ratio`): suena `WallRun_During` (`animaciones/llucho/`, ciclo de 16 frames en loop) con el maniqui derecho, inclinado `wall_run_lean_degrees` y corrido `wall_run_wall_distance` hacia el muro. Inclinacion y corrimiento entran en rampa en `wall_run_enter_blend_time` (0.3 s); el crossfade del clip sigue en `blend_time` (0.15 s); el espejo del lado derecho sigue siendo instantaneo. *(2026-11-24, aprobado jugando a 0.15 s; 0.3 s pedido por Tutupa, pendiente de verlo)*
 - **En el suelo** ([[Floor Slide]]): se dispara con `floor_slide.is_sliding` y el maniqui queda derecho, sin tilt ni `look_at`. Como el loop es `Sprint`, el tramo del medio se lee igual que correr: lo que distingue al slide de suelo son la entrada, la salida y la velocidad.
 
 ## Colgado del filo (agregado post-plan)
