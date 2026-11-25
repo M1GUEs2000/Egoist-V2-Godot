@@ -6,30 +6,41 @@ class_name PlayerFootsteps extends Node
 ## El cesped se decide por el PISO que se esta pisando: el collider es un Terrain3D y la ladera no es
 ## tan empinada como para ser roca (`grass_min_floor_normal_y`, el mismo corte que pinta roca en el
 ## suelo de nivel_6). Las ruinas y plataformas apoyadas encima del terreno son otro collider: concreto.
+##
+## El wall slide tambien pisa: es un wall run, asi que pegado al muro (SLIDE / IMPULSE, no la pausa del
+## rebote ni el columpio) suenan pasos de concreto por la distancia recorrida sobre la pared.
 
-var _body: CharacterBody3D
+var _body: Player
 var _distance := 0.0
 var _last_index := -1
 
-func setup(body: CharacterBody3D) -> void:
+func setup(body: Player) -> void:
 	_body = body
 
 func _physics_process(delta: float) -> void:
 	if _body == null:
 		return
 	var tuning := Sfx.TUNING
-	var planar_speed := Vector2(_body.velocity.x, _body.velocity.z).length()
-	if not World.on_solid_floor(_body) or planar_speed < tuning.footstep_min_speed:
+	var on_wall := _is_wall_running()
+	var speed := _body.velocity.length() if on_wall \
+			else Vector2(_body.velocity.x, _body.velocity.z).length()
+	if (not on_wall and not World.on_solid_floor(_body)) or speed < tuning.footstep_min_speed:
 		# Al frenar o despegar el acumulador vuelve a cero: el primer paso al arrancar o aterrizar
 		# sale tras un tranco entero, no en el primer frame.
 		_distance = 0.0
 		return
-	_distance += planar_speed * World.unscaled_delta(delta)
+	_distance += speed * World.unscaled_delta(delta)
 	if _distance < tuning.footstep_stride:
 		return
 	_distance = 0.0
-	var pool := tuning.footsteps_grass if _on_grass(tuning) else tuning.footsteps_concrete
+	var grass := not on_wall and _on_grass(tuning)
+	var pool := tuning.footsteps_grass if grass else tuning.footsteps_concrete
 	Sfx.play_stream(_body, _pick(pool), tuning.footstep_volume_db)
+
+func _is_wall_running() -> bool:
+	var wall := _body.wall_slide
+	return wall != null and (wall.state == PlayerWallSlide.State.SLIDE \
+			or wall.state == PlayerWallSlide.State.IMPULSE)
 
 func _on_grass(tuning: SfxTuning) -> bool:
 	if _body.get_floor_normal().y < tuning.grass_min_floor_normal_y:

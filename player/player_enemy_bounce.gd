@@ -146,6 +146,7 @@ func _fire() -> void:
 		_body.jump_straight_up_like_double_jump()
 		_release_enemy()
 		return
+	Sfx.play(_body, Sfx.Event.JUMP)  # el neutro ya suena en jump_straight_up_like_double_jump
 	var speed := t.enemy_bounce_away_speed + _pending_contact_speed * t.enemy_bounce_momentum_keep
 	_body.set_momentum(out_dir * speed)
 	_body.vertical_velocity = t.enemy_bounce_up_speed

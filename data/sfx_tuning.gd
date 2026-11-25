@@ -17,7 +17,7 @@ class_name SfxTuning extends Resource
 @export_range(-40.0, 12.0, 0.5) var sweet_spot_volume_db := 0.0
 
 @export_group("Movimiento")
-## Suena en todo salto propulsado (salto de piso y doble salto).
+## Suena en todo salto: piso, doble salto, wall jump, Wall Bounce, rol, dash jump, stab, Brazo, rebote en enemigo.
 @export var jump: AudioStream
 ## Volumen del salto, en dB.
 @export_range(-40.0, 12.0, 0.5) var jump_volume_db := 0.0
@@ -29,10 +29,10 @@ class_name SfxTuning extends Resource
 @export_group("Pasos")
 ## Pasos sobre el cesped del Terrain3D. Cada paso elige uno al azar, sin repetir el anterior.
 @export var footsteps_grass: Array[AudioStream] = []
-## Pasos sobre cualquier otra cosa (ruinas, roca, plataformas). Mismo sorteo.
+## Pasos sobre cualquier otra cosa (ruinas, roca, plataformas) y en el wall run. Mismo sorteo.
 @export var footsteps_concrete: Array[AudioStream] = []
-## Volumen de los pasos, en dB.
-@export_range(-40.0, 12.0, 0.5) var footstep_volume_db := -6.0
+## Volumen de los pasos, en dB. Los .wav de pasos son ~18 dB mas bajos que los de salto o espada.
+@export_range(-40.0, 12.0, 0.5) var footstep_volume_db := 6.0
 ## Metros de avance entre un paso y el siguiente. Mas chico = pasos mas seguidos.
 @export_range(0.2, 5.0, 0.05) var footstep_stride := 1.6
 ## Rapidez minima (m/s) en el piso para que suenen pasos. Por debajo el Player esta quieto.

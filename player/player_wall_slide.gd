@@ -753,6 +753,8 @@ func _start_jump(normal: Vector3, is_wall_bounce: bool) -> bool:
 ## los dos caminos entregan exactamente la misma velocidad, los mismos locks y el mismo encare.
 ## `spawn_vfx` es false cuando el golpe visual ya salió al apretar (ver la pausa en try_wall_jump).
 func _fire_wall_jump(launch: Vector3, normal: Vector3, spawn_vfx: bool) -> void:
+	# Suena al DESPEGAR, no al apretar: wall jump, Wall Bounce y Wall Bounce de pendiente.
+	Sfx.play(_body, Sfx.Event.JUMP)
 	# El rebote lo genera el propio momentum del jugador, así que su techo sí sube con el sprint
 	# (a diferencia de un bloque de launch, que debe entregar siempre la misma distancia).
 	_body.set_momentum(Vector3(launch.x, 0.0, launch.z), true)
@@ -806,10 +808,13 @@ func _clear_pending_jump() -> void:
 ## y esa mezcla terminaba empujando contra la pared en vez de hacia donde apunta el jugador.
 ## `elevation_deg` >= 0 redistribuye la MISMA fuerza a ese ángulo sobre el horizonte, en vez del
 ## reparto h_max/v_max. Lo pide el empujón del dodge aéreo (ver PlayerDash.dodge).
+## `sound` es lo que suena al salir: salto en todos los casos (rol, dash jump, stab, Brazo, bloque
+## verde) menos el empujón del dodge aéreo, que es un dodge y suena a dash.
 func launch_from_support(outward: Vector3, aim := Vector3.ZERO, power_percent := 100.0,
-		elevation_deg := -1.0) -> void:
+		elevation_deg := -1.0, sound: Sfx.Event = Sfx.Event.JUMP) -> void:
 	if _body == null:
 		return
+	Sfx.play(_body, sound)
 	var normal := outward.normalized() if outward.length_squared() > 0.0001 else Vector3.ZERO
 	var direction := Vector3(aim.x, 0.0, aim.z)
 	if direction.length_squared() < 0.0001:

@@ -21,7 +21,7 @@ elegidos por Tutupa (2026-11-25). No hay música ni mezcla por buses todavía.
 |---|---|---|
 | Disparo de sonidos | `Sfx` (`audio/sfx.gd`) | Helper estático, no autoload: crea un `AudioStreamPlayer3D` donde ocurre el evento y lo libera al terminar. Suena aunque el mundo esté congelado (hitstop, pausa del sweet spot). |
 | Qué suena en cada evento | `SfxTuning` (`data/sfx_tuning.gd`, instancia `data/sfx_tuning.tres`) | Cambiar un sonido es arrastrar otro `.wav` al campo, sin tocar código. |
-| Pasos | `PlayerFootsteps` (`player/player_footsteps.gd`, lo crea el Player en `_ready`) | Un paso cada `footstep_stride` metros sobre piso sólido. |
+| Pasos | `PlayerFootsteps` (`player/player_footsteps.gd`, lo crea el Player en `_ready`) | Un paso cada `footstep_stride` metros sobre piso sólido **o pegado al muro en wall slide** (es un wall run). |
 
 Los archivos viven en `assets/sound_effects/400_sounds_pack/`, por carpeta (`pasos`, `armas`,
 `golpes`, `swings`, `salto_y_aterrizaje`, `wall_run`, `feedback`).
@@ -34,10 +34,10 @@ Los archivos viven en `assets/sound_effects/400_sounds_pack/`, por carpeta (`pas
 | Impacto de un golpe | — | Todavía sin sonido: Tutupa lo elige después |
 | Push | `golpes/kick` | `AttackGlue._push_target`, sobre el empujado |
 | Sweet spot acertado | `feedback/glass_ping_big` | `WeaponBase.arm_sweet_spot` |
-| Salto (piso y doble salto) | `swings/whoosh_1` | `Player._start_jump_impulse` |
-| Dash (dodge, airdash, dashes de ataque) | `swings/swipe` | `PlayerDash._start_dash` |
+| Salto, **todo tipo** | `swings/whoosh_1` | Piso, coyote, doble salto y apoyo del Brazo: `Player._start_jump_impulse`. Wall jump, Wall Bounce y Wall Bounce de pendiente: `PlayerWallSlide._fire_wall_jump` (al despegar, no al apretar). Rol, dash jump, stab, Brazo y bloque verde: `PlayerWallSlide.launch_from_support`. Rebote en enemigo con stick: `PlayerEnemyBounce._fire` |
+| Dash (dodge, dashes de ataque) y empujón del dodge aéreo | `swings/swipe` | `PlayerDash._start_dash`; el empujón aéreo sale por `launch_from_support` pidiendo `Sfx.Event.DASH` |
 | Pasos sobre césped | `pasos/digital_footstep_grass_1..4`, al azar sin repetir el anterior | `PlayerFootsteps` |
-| Pasos sobre cualquier otra cosa | `pasos/foley_footstep_concrete_1..4`, igual | `PlayerFootsteps` |
+| Pasos sobre cualquier otra cosa, y en el wall run | `pasos/foley_footstep_concrete_1..4`, igual | `PlayerFootsteps` |
 
 **Qué es césped**: el piso que se pisa es el Terrain3D y la pendiente no llega a ser roca
 (`grass_min_floor_normal_y`, 0.665 = el corte césped/roca del suelo de nivel_6). Ruinas,
@@ -49,9 +49,9 @@ plataformas y cualquier otro collider suenan a concreto, aunque estén apoyados 
 |---|---|
 | `swing`, `push`, `sweet_spot`, `jump`, `dash` + `*_volume_db` | Sonido de cada evento y su volumen en dB |
 | `footsteps_grass` / `footsteps_concrete` | Listas de pasos; se sortea uno por paso |
-| `footstep_volume_db` | Volumen de los pasos. Default -6 |
+| `footstep_volume_db` | Volumen de los pasos. Default +6: los `.wav` de pasos son ~18 dB más bajos que el salto o la espada |
 | `footstep_stride` | Metros entre pasos. Default 1.6 |
-| `footstep_min_speed` | Rapidez mínima en el piso para que suenen pasos. Default 1 |
+| `footstep_min_speed` | Rapidez mínima en el piso (o en el muro) para que suenen pasos. Default 1 |
 | `grass_min_floor_normal_y` | Normal mínima del piso para que el Terrain3D cuente como césped. Default 0.665 |
 | `pitch_variation` | Variación de pitch al azar en cada sonido. Default 0.06 |
 | `unit_size` / `max_distance` | Atenuación por distancia (`AudioStreamPlayer3D`). Default 12 / 80 |

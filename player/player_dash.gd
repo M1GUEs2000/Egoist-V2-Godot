@@ -204,7 +204,7 @@ func _fire_air_push() -> void:
 	is_dashing = false
 	var t := _body.tuning
 	_body.wall_slide.launch_from_support(_push_aim, _push_aim, t.airdash_push_power_percent,
-			t.airdash_push_angle)
+			t.airdash_push_angle, Sfx.Event.DASH)
 	var elevation := deg_to_rad(t.airdash_push_angle)
 	var flat := Vector3(_push_aim.x, 0.0, _push_aim.z).normalized()
 	_body.burst_air_push(flat * cos(elevation) + Vector3.UP * sin(elevation))
