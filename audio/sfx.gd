@@ -5,7 +5,7 @@ class_name Sfx extends RefCounted
 ## Que sonido es cada evento vive en `data/sfx_tuning.tres` (SfxTuning), no en quien lo pide: el
 ## arma no sabe que archivo suena, solo dice "arranque un swing" (`Sfx.play(self, Sfx.Event.SWING)`).
 
-enum Event { SWING, PUSH, SWEET_SPOT, JUMP, DASH }
+enum Event { SWING, PUSH, SWEET_SPOT, JUMP, DASH, ARM_REACH }
 
 const TUNING: SfxTuning = preload("res://data/sfx_tuning.tres")
 
@@ -22,6 +22,8 @@ static func play(source: Node, event: Event) -> void:
 			play_stream(source, TUNING.jump, TUNING.jump_volume_db)
 		Event.DASH:
 			play_stream(source, TUNING.dash, TUNING.dash_volume_db)
+		Event.ARM_REACH:
+			play_stream(source, TUNING.arm_reach, TUNING.arm_reach_volume_db)
 
 ## Suena `stream` donde esta `source` (o en el origen si no es un Node3D).
 static func play_stream(source: Node, stream: AudioStream, volume_db: float) -> void:

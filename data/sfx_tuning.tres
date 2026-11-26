@@ -1,38 +1,29 @@
-[gd_resource type="Resource" script_class="SfxTuning" format=3]
+[gd_resource type="Resource" script_class="SfxTuning" format=3 uid="uid://bhtypwdwdh0l4"]
 
-[ext_resource type="Script" path="res://data/sfx_tuning.gd" id="1_tuning"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/armas/sword_slice.wav" id="2_swing"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/golpes/kick.wav" id="3_push"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/feedback/glass_ping_big.wav" id="4_sweet"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/swings/whoosh_1.wav" id="5_jump"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/swings/swipe.wav" id="6_dash"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_1.wav" id="7_g1"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_2.wav" id="8_g2"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_3.wav" id="9_g3"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_4.wav" id="10_g4"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_1.wav" id="11_c1"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_2.wav" id="12_c2"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_3.wav" id="13_c3"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_4.wav" id="14_c4"]
+[ext_resource type="Script" uid="uid://el7xydoffy4t" path="res://data/sfx_tuning.gd" id="1_tuning"]
+[ext_resource type="AudioStream" uid="uid://cnmmvanw8gk61" path="res://assets/sound_effects/400_sounds_pack/armas/sword_slice.wav" id="2_swing"]
+[ext_resource type="AudioStream" uid="uid://bqxjf60tt8rfj" path="res://assets/sound_effects/400_sounds_pack/golpes/kick.wav" id="3_push"]
+[ext_resource type="AudioStream" path="res://assets/sound_effects/free_sfx/feedback/retro_impact_metal_05.wav" id="4_sweet"]
+[ext_resource type="AudioStream" uid="uid://blhdwue7pw5nq" path="res://assets/sound_effects/400_sounds_pack/swings/whoosh_1.wav" id="5_jump"]
+[ext_resource type="AudioStream" uid="uid://bdfukn0l08uvi" path="res://assets/sound_effects/400_sounds_pack/swings/swipe.wav" id="6_dash"]
+[ext_resource type="AudioStream" uid="uid://bmmf0jyrtui27" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_1.wav" id="7_g1"]
+[ext_resource type="AudioStream" uid="uid://bxb7j23wnxpb3" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_2.wav" id="8_g2"]
+[ext_resource type="AudioStream" uid="uid://cumphae3d5kb6" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_3.wav" id="9_g3"]
+[ext_resource type="AudioStream" uid="uid://da31bjnhxl2x1" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_4.wav" id="10_g4"]
+[ext_resource type="AudioStream" uid="uid://1rc6v4if45pj" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_1.wav" id="11_c1"]
+[ext_resource type="AudioStream" uid="uid://cyv8sxsuh0jjg" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_2.wav" id="12_c2"]
+[ext_resource type="AudioStream" uid="uid://dm84ldu4hc6ro" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_3.wav" id="13_c3"]
+[ext_resource type="AudioStream" uid="uid://b3o3lbax037j3" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_4.wav" id="14_c4"]
+[ext_resource type="AudioStream" path="res://assets/sound_effects/free_sfx/brazo/retro_swooosh_02.wav" id="15_arm"]
 
 [resource]
 script = ExtResource("1_tuning")
 swing = ExtResource("2_swing")
-swing_volume_db = 0.0
 push = ExtResource("3_push")
-push_volume_db = 0.0
 sweet_spot = ExtResource("4_sweet")
-sweet_spot_volume_db = 0.0
 jump = ExtResource("5_jump")
-jump_volume_db = 0.0
 dash = ExtResource("6_dash")
-dash_volume_db = 0.0
+arm_reach = ExtResource("15_arm")
 footsteps_grass = Array[AudioStream]([ExtResource("7_g1"), ExtResource("8_g2"), ExtResource("9_g3"), ExtResource("10_g4")])
 footsteps_concrete = Array[AudioStream]([ExtResource("11_c1"), ExtResource("12_c2"), ExtResource("13_c3"), ExtResource("14_c4")])
-footstep_volume_db = 0.0
-footstep_stride = 1.6
-footstep_min_speed = 1.0
-grass_min_floor_normal_y = 0.665
-pitch_variation = 0.06
-unit_size = 12.0
-max_distance = 80.0
+footstep_volume_db = -3.0

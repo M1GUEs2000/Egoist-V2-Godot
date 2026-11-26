@@ -26,6 +26,12 @@ class_name SfxTuning extends Resource
 ## Volumen del dash, en dB.
 @export_range(-40.0, 12.0, 0.5) var dash_volume_db := 0.0
 
+@export_group("Brazo")
+## Suena cada vez que sale el Brazo: agarre, golpe, tap de empujon, interactuable y Brazo-link.
+@export var arm_reach: AudioStream
+## Volumen del Brazo al salir, en dB.
+@export_range(-40.0, 12.0, 0.5) var arm_reach_volume_db := 0.0
+
 @export_group("Pasos")
 ## Pasos sobre el cesped del Terrain3D. Cada paso elige uno al azar, sin repetir el anterior.
 @export var footsteps_grass: Array[AudioStream] = []

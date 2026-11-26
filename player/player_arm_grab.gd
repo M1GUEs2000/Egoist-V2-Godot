@@ -983,6 +983,7 @@ func start_link_reach(enemy: EnemyBase, speed: float) -> float:
 	_clear_reach()
 	if _forearm != null:
 		_forearm.dock()  # corta una vuelta en curso: el puño sale de nuevo desde el muñon
+	Sfx.play(_player, Sfx.Event.ARM_REACH)
 	_hooked_enemy = enemy
 	_hook_until = INF
 	_link_reach_seconds = _tether_visual_origin().distance_to(_enemy_anchor(enemy)) / maxf(1.0, speed)
@@ -1073,6 +1074,7 @@ func _on_forearm_retracted(at: Vector3, aim: Vector3) -> void:
 ## La cuerda sale: las speedlines a lo largo de la cuerda o, sin escena, el estallido del Brazo en el
 ## muñon, de donde se la ve nacer. `shot_time` son los segundos que tarda el puño en llegar.
 func _spawn_reach_burst(shot_time: float) -> void:
+	Sfx.play(_player, Sfx.Event.ARM_REACH)  # toda cuerda que sale, cargada o no
 	var tuning: ArmTuning = _player.arm.tuning
 	var host := _player.get_parent()
 	if tuning.reach_speedlines_vfx_scene != null:
