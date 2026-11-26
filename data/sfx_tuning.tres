@@ -14,7 +14,7 @@
 [ext_resource type="AudioStream" uid="uid://cyv8sxsuh0jjg" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_2.wav" id="12_c2"]
 [ext_resource type="AudioStream" uid="uid://dm84ldu4hc6ro" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_3.wav" id="13_c3"]
 [ext_resource type="AudioStream" uid="uid://b3o3lbax037j3" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_4.wav" id="14_c4"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/free_sfx/brazo/retro_swooosh_02.wav" id="15_arm"]
+[ext_resource type="AudioStream" path="res://assets/sound_effects/free_sfx/brazo/retro_magic_11.wav" id="15_arm"]
 
 [resource]
 script = ExtResource("1_tuning")
