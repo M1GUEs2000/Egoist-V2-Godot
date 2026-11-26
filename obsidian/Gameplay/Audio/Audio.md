@@ -37,7 +37,7 @@ Los archivos viven en `assets/sound_effects/400_sounds_pack/`, por carpeta (`pas
 | Sweet spot acertado | `free_sfx/feedback/retro_impact_metal_05` | `WeaponBase.arm_sweet_spot` |
 | Salto, **todo tipo** | `swings/whoosh_1` | Piso, coyote, doble salto y apoyo del Brazo: `Player._start_jump_impulse`. Wall jump, Wall Bounce y Wall Bounce de pendiente: `PlayerWallSlide._fire_wall_jump` (al despegar, no al apretar). Rol, dash jump, stab, Brazo y bloque verde: `PlayerWallSlide.launch_from_support`. Rebote en enemigo con stick: `PlayerEnemyBounce._fire` |
 | Dash (dodge, dashes de ataque) y empujón del dodge aéreo | `swings/swipe` | `PlayerDash._start_dash`; el empujón aéreo sale por `launch_from_support` pidiendo `Sfx.Event.DASH` |
-| Sale el Brazo, de cualquier forma (agarre, golpe, tap de empujón, interactuable, Brazo-link) | `free_sfx/brazo/retro_magic_11` | `PlayerArmGrab._spawn_reach_burst` (al salir la cuerda, tras la carga si la hay) y `start_link_reach` |
+| Sale el Brazo, de cualquier forma (agarre, golpe, tap de empujón, interactuable, Brazo-link) | `free_sfx/brazo/retro_magic_protection_25` | `PlayerArmGrab._spawn_reach_burst` (al salir la cuerda, tras la carga si la hay) y `start_link_reach` |
 | Pasos sobre césped | `pasos/digital_footstep_grass_1..4`, al azar sin repetir el anterior | `PlayerFootsteps` |
 | Pasos sobre cualquier otra cosa, y en el wall run | `pasos/foley_footstep_concrete_1..4`, igual | `PlayerFootsteps` |
 
