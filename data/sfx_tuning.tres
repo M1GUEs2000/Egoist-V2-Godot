@@ -26,4 +26,4 @@ dash = ExtResource("6_dash")
 arm_reach = ExtResource("15_arm")
 footsteps_grass = Array[AudioStream]([ExtResource("7_g1"), ExtResource("8_g2"), ExtResource("9_g3"), ExtResource("10_g4")])
 footsteps_concrete = Array[AudioStream]([ExtResource("11_c1"), ExtResource("12_c2"), ExtResource("13_c3"), ExtResource("14_c4")])
-footstep_volume_db = -3.0
+footstep_volume_db = -11.0

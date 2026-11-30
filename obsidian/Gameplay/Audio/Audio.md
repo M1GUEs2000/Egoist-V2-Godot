@@ -51,7 +51,7 @@ plataformas y cualquier otro collider suenan a concreto, aunque estén apoyados 
 |---|---|
 | `swing`, `push`, `sweet_spot`, `jump`, `dash`, `arm_reach` + `*_volume_db` | Sonido de cada evento y su volumen en dB |
 | `footsteps_grass` / `footsteps_concrete` | Listas de pasos; se sortea uno por paso |
-| `footstep_volume_db` | Volumen de los pasos. Default 0, hoy -3 (lo bajó Tutupa): los `.wav` de pasos son ~18 dB más bajos que el salto o la espada |
+| `footstep_volume_db` | Volumen de los pasos. Default 0, hoy -11 (lo bajó Tutupa): los `.wav` de pasos son ~18 dB más bajos que el salto o la espada |
 | `footstep_stride` | Metros entre pasos. Default 1.6 |
 | `footstep_min_speed` | Rapidez mínima en el piso (o en el muro) para que suenen pasos. Default 1 |
 | `grass_min_floor_normal_y` | Normal mínima del piso para que el Terrain3D cuente como césped. Default 0.665 |
