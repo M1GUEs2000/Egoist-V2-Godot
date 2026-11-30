@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://visual/pixel_art/retro_custom_effect.tres" id="1_material"]
+
+[node name="RetroCustomEffect" type="CanvasLayer"]
+layer = 1
+visible = false
+
+[node name="WorldBuffer" type="BackBufferCopy" parent="."]
+copy_mode = 2
+
+[node name="ColorPass" type="ColorRect" parent="."]
+material = ExtResource("1_material")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

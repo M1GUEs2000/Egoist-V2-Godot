@@ -95,6 +95,11 @@ UV y proporciones originales del cesped del usuario.
   umbrales detecta diferencias menores; las curvas con normales suaves pueden necesitar un
   umbral de normales menor que las esquinas de una caja. La distancia, resolucion y niebla
   tambien afectan la deteccion/visibilidad; no se decide por tipo de objeto.
+- `Retro Custom Effect` (E2) aplica tramado Bayer 4×4 y cuantizacion por canal RGB al mundo
+  compuesto, antes del HUD. `Enabled` viene apagado, `Strength` mezcla de 0 a 1,
+  `Dither Spread` arranca en 0.1 y `Color Resolution` en 8. Menos pasos de color marcan mas
+  las bandas. Funciona tambien al apagar el pixelado. `Pixel Scale` regula por separado
+  la resolucion del render 3D.
 - `Grass Count`, `Grass Area` y `Grass Blade Size` escriben el Resource de distribucion;
   `Grass GPU Settings` expone densidad, alcance, pendiente, LOD y anti-canto. Ambos caminos
   se reflejan mutuamente, con guardas para no crear ciclos de senales.

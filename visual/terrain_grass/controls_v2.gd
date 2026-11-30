@@ -44,6 +44,31 @@ class_name ControlsV2 extends StylizedControls
 		outline_normal_threshold = value
 		_apply_outline()
 
+@export_group("Retro Custom Effect", "retro_")
+## Activa el postproceso de color a pantalla completa.
+@export var retro_enabled: bool = false:
+	set(value):
+		retro_enabled = value
+		_apply_retro_effect()
+
+## Mezcla entre la imagen original (0) y el filtro completo (1).
+@export_range(0.0, 1.0, 0.01) var retro_strength: float = 1.0:
+	set(value):
+		retro_strength = value
+		_apply_retro_effect()
+
+## Amplitud del tramado Bayer. 0 deja solo la cuantizacion de color.
+@export_range(0.0, 0.5, 0.005) var retro_dither_spread: float = 0.1:
+	set(value):
+		retro_dither_spread = value
+		_apply_retro_effect()
+
+## Resolucion por canal RGB. Menos pasos producen bandas mas marcadas.
+@export_range(2, 64, 1) var retro_color_resolution: int = 8:
+	set(value):
+		retro_color_resolution = value
+		_apply_retro_effect()
+
 @export_group("Cesped GPU - Cobertura y LOD")
 ## Solo editor: desmarcado, el cesped no se dibuja ni se rearma al esculpir el Terrain3D (mas
 ## fluido). En el juego sale siempre. Lo reenvia a CespedGPU.editor_preview.
@@ -70,14 +95,23 @@ class_name ControlsV2 extends StylizedControls
 		if _panel_ready:
 			_on_gpu_settings_changed()
 
+const RETRO_EFFECT_SCENE: PackedScene = preload("res://visual/pixel_art/retro_custom_effect.tscn")
+
 var _panel_ready: bool = false
 var _geometry_guard: bool = false
 var _ground_sync_pending: bool = false
+var _retro_effect: CanvasLayer
+var _retro_material: ShaderMaterial
 
 func _ready() -> void:
 	_panel_ready = true
 	super()
 	_apply_outline()
+	_retro_effect = RETRO_EFFECT_SCENE.instantiate() as CanvasLayer
+	var retro_pass: ColorRect = _retro_effect.get_node(^"ColorPass") as ColorRect
+	_retro_material = retro_pass.material as ShaderMaterial
+	add_child(_retro_effect)
+	_apply_retro_effect()
 	if _grass is TerrainGrass and grass_gpu_settings != null:
 		(_grass as TerrainGrass).procedural_tuning = grass_gpu_settings
 	_apply_grass_editor_preview()
@@ -106,6 +140,14 @@ func _apply_outline() -> void:
 	outline_material.set_shader_parameter(&"outline_strength", outline_strength)
 	outline_material.set_shader_parameter(&"depth_threshold", outline_depth_threshold)
 	outline_material.set_shader_parameter(&"normal_threshold", outline_normal_threshold)
+
+func _apply_retro_effect() -> void:
+	if _retro_material == null:
+		return
+	_retro_material.set_shader_parameter(&"strength", retro_strength)
+	_retro_material.set_shader_parameter(&"dither_spread", retro_dither_spread)
+	_retro_material.set_shader_parameter(&"color_resolution", retro_color_resolution)
+	_retro_effect.visible = retro_enabled and retro_strength > 0.0
 
 func _apply_sky() -> void:
 	super()
