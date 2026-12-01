@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://visual/weather/rain_vfx.gd" id="1_rain_vfx"]
+
+[node name="RainVfx" type="Node3D"]
+visible = false
+script = ExtResource("1_rain_vfx")
+
+[node name="RainParticles" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 1000
+lifetime = 2.0
+randomness = 0.35
+visibility_aabb = AABB(-28, -44, -28, 56, 56, 56)
+local_coords = false
+trail_enabled = true
+trail_lifetime = 0.1
+
+[node name="RainCollisionHeightField" type="GPUParticlesCollisionHeightField3D" parent="."]
+visible = false
+size = Vector3(48, 64, 48)

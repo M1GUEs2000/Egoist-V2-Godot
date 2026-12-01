@@ -69,6 +69,146 @@ class_name ControlsV2 extends StylizedControls
 		retro_color_resolution = value
 		_apply_retro_effect()
 
+@export_group("Lluvia", "rain_")
+## Activa la lluvia 3D con particulas GPU (tecnica Watt Interactive) alrededor de la camara.
+@export var rain_enabled: bool = false:
+	set(value):
+		rain_enabled = value
+		_apply_rain()
+
+## Cantidad de gotas activas simultaneamente en el volumen de lluvia.
+@export_range(50, 8000, 50) var rain_amount: int = 1000:
+	set(value):
+		rain_amount = maxi(value, 1)
+		_apply_rain()
+
+## Volumen (ancho, alto, profundidad en metros) donde nacen las gotas alrededor de la camara.
+@export var rain_area_size: Vector3 = Vector3(30.0, 4.0, 30.0):
+	set(value):
+		rain_area_size = value
+		_apply_rain()
+
+## Altura en metros sobre la camara desde la que caen las gotas.
+@export_range(1.0, 60.0, 0.5) var rain_height_offset: float = 16.0:
+	set(value):
+		rain_height_offset = value
+		_apply_rain()
+
+## Rapidez de caida de las gotas (m/s, velocidad terminal sin gravedad extra).
+@export_range(2.0, 60.0, 0.5) var rain_fall_speed: float = 22.0:
+	set(value):
+		rain_fall_speed = value
+		_apply_rain()
+
+## Inclinacion horizontal XZ de la lluvia por viento (0,0 = vertical pura).
+@export var rain_wind_tilt: Vector2 = Vector2.ZERO:
+	set(value):
+		rain_wind_tilt = value
+		_apply_rain()
+
+## Ancho maximo de cada gota en metros (RibbonTrailMesh con curva de gota).
+@export_range(0.005, 0.3, 0.005) var rain_drop_width: float = 0.06:
+	set(value):
+		rain_drop_width = value
+		_apply_rain()
+
+## Duracion de la estela de cada gota en segundos (define el largo visual del trazo).
+@export_range(0.01, 0.6, 0.01) var rain_trail_lifetime: float = 0.1:
+	set(value):
+		rain_trail_lifetime = value
+		_apply_rain()
+
+## Color y opacidad de las gotas de lluvia.
+@export var rain_color: Color = Color(0.82, 0.88, 0.94, 0.65):
+	set(value):
+		rain_color = value
+		_apply_rain()
+
+## Activa colision GPU por heightfield para que la lluvia choque con techos y terreno.
+@export var rain_collision_enabled: bool = true:
+	set(value):
+		rain_collision_enabled = value
+		_apply_rain()
+
+@export_group("Lineas de Viento", "wind_lines_")
+## Activa las rafagas/lineas de viento 3D estilizadas (tecnica Nolkaloid) alrededor de la camara.
+@export var wind_lines_enabled: bool = false:
+	set(value):
+		wind_lines_enabled = value
+		_apply_wind_lines()
+
+## Si esta prendido, toma la direccion horizontal del viento del cesped del panel.
+@export var wind_lines_sync_grass_wind: bool = true:
+	set(value):
+		wind_lines_sync_grass_wind = value
+		_apply_wind_lines()
+
+## Cantidad de lineas de viento activas simultaneamente en el volumen.
+@export_range(1, 200, 1) var wind_lines_amount: int = 28:
+	set(value):
+		wind_lines_amount = maxi(value, 1)
+		_apply_wind_lines()
+
+## Volumen (ancho, alto, profundidad en metros) donde nacen las rafagas alrededor de la camara.
+@export var wind_lines_area_size: Vector3 = Vector3(36.0, 10.0, 36.0):
+	set(value):
+		wind_lines_area_size = value
+		_apply_wind_lines()
+
+## Altura media en metros respecto a la camara donde fluyen las lineas de viento.
+@export_range(-5.0, 40.0, 0.5) var wind_lines_height_offset: float = 3.5:
+	set(value):
+		wind_lines_height_offset = value
+		_apply_wind_lines()
+
+## Direccion horizontal XZ manual de las rafagas (usada cuando Sync Grass Wind esta apagado).
+@export var wind_lines_direction: Vector2 = Vector2(1.0, 0.25):
+	set(value):
+		wind_lines_direction = value
+		_apply_wind_lines()
+
+## Velocidad base de avance de las lineas de viento (m/s).
+@export_range(1.0, 50.0, 0.5) var wind_lines_speed: float = 14.0:
+	set(value):
+		wind_lines_speed = value
+		_apply_wind_lines()
+
+## Amplitud de la ondulacion transversal de cada linea de viento.
+@export_range(0.0, 4.0, 0.05) var wind_lines_wave_amplitude: float = 0.65:
+	set(value):
+		wind_lines_wave_amplitude = value
+		_apply_wind_lines()
+
+## Frecuencia de la ondulacion a lo largo de la vida de cada linea.
+@export_range(0.0, 6.0, 0.05) var wind_lines_wave_frequency: float = 1.6:
+	set(value):
+		wind_lines_wave_frequency = value
+		_apply_wind_lines()
+
+## Intensidad del rizo/espiral estilizado en el tramo medio de la rafaga.
+@export_range(0.0, 2.0, 0.05) var wind_lines_curl_strength: float = 0.35:
+	set(value):
+		wind_lines_curl_strength = value
+		_apply_wind_lines()
+
+## Ancho de la cinta de viento en metros (RibbonTrailMesh).
+@export_range(0.02, 1.0, 0.01) var wind_lines_width: float = 0.14:
+	set(value):
+		wind_lines_width = value
+		_apply_wind_lines()
+
+## Duracion de la estela de cada rafaga en segundos (largo de la linea).
+@export_range(0.1, 3.0, 0.05) var wind_lines_trail_lifetime: float = 0.65:
+	set(value):
+		wind_lines_trail_lifetime = value
+		_apply_wind_lines()
+
+## Color y opacidad base de las lineas de viento.
+@export var wind_lines_color: Color = Color(0.92, 0.96, 1.0, 0.55):
+	set(value):
+		wind_lines_color = value
+		_apply_wind_lines()
+
 @export_group("Cesped GPU - Cobertura y LOD")
 ## Solo editor: desmarcado, el cesped no se dibuja ni se rearma al esculpir el Terrain3D (mas
 ## fluido). En el juego sale siempre. Lo reenvia a CespedGPU.editor_preview.
@@ -96,12 +236,17 @@ class_name ControlsV2 extends StylizedControls
 			_on_gpu_settings_changed()
 
 const RETRO_EFFECT_SCENE: PackedScene = preload("res://visual/pixel_art/retro_custom_effect.tscn")
+const RAIN_VFX_SCENE: PackedScene = preload("res://visual/weather/rain_vfx.tscn")
+const WIND_LINES_VFX_SCENE: PackedScene = preload("res://visual/weather/wind_lines_vfx.tscn")
 
 var _panel_ready: bool = false
 var _geometry_guard: bool = false
 var _ground_sync_pending: bool = false
 var _retro_effect: CanvasLayer
 var _retro_material: ShaderMaterial
+var _rain_vfx: RainVfx
+var _wind_lines_vfx: WindLinesVfx
+var _grass_wind_velocity: Vector2 = Vector2(1.0, 0.25)
 
 func _ready() -> void:
 	_panel_ready = true
@@ -112,6 +257,12 @@ func _ready() -> void:
 	_retro_material = retro_pass.material as ShaderMaterial
 	add_child(_retro_effect)
 	_apply_retro_effect()
+	_rain_vfx = RAIN_VFX_SCENE.instantiate() as RainVfx
+	add_child(_rain_vfx)
+	_apply_rain()
+	_wind_lines_vfx = WIND_LINES_VFX_SCENE.instantiate() as WindLinesVfx
+	add_child(_wind_lines_vfx)
+	_apply_wind_lines()
 	if _grass is TerrainGrass and grass_gpu_settings != null:
 		(_grass as TerrainGrass).procedural_tuning = grass_gpu_settings
 	_apply_grass_editor_preview()
@@ -148,6 +299,41 @@ func _apply_retro_effect() -> void:
 	_retro_material.set_shader_parameter(&"dither_spread", retro_dither_spread)
 	_retro_material.set_shader_parameter(&"color_resolution", retro_color_resolution)
 	_retro_effect.visible = retro_enabled and retro_strength > 0.0
+
+func _apply_rain() -> void:
+	if _rain_vfx == null:
+		return
+	_rain_vfx.apply_settings(
+		rain_enabled,
+		rain_amount,
+		rain_area_size,
+		rain_height_offset,
+		rain_fall_speed,
+		rain_wind_tilt,
+		rain_drop_width,
+		rain_trail_lifetime,
+		rain_color,
+		rain_collision_enabled
+	)
+
+func _apply_wind_lines() -> void:
+	if _wind_lines_vfx == null:
+		return
+	var dir: Vector2 = _grass_wind_velocity if wind_lines_sync_grass_wind and _grass_wind_velocity.length_squared() > 0.0001 else wind_lines_direction
+	_wind_lines_vfx.apply_settings(
+		wind_lines_enabled,
+		wind_lines_amount,
+		wind_lines_area_size,
+		wind_lines_height_offset,
+		dir,
+		wind_lines_speed,
+		wind_lines_wave_amplitude,
+		wind_lines_wave_frequency,
+		wind_lines_curl_strength,
+		wind_lines_width,
+		wind_lines_trail_lifetime,
+		wind_lines_color
+	)
 
 func _apply_sky() -> void:
 	super()
@@ -191,7 +377,10 @@ func _push_grass(param: StringName, value: Variant) -> void:
 	match param:
 		&"wind_velocity":
 			var wind: Vector2 = value
+			_grass_wind_velocity = wind
 			grass_material.set_shader_parameter(&"wind_direction", Vector3(wind.x, 0.0, wind.y))
+			if wind_lines_sync_grass_wind:
+				_apply_wind_lines()
 		&"mask_threshold":
 			grass_material.set_shader_parameter(&"alpha_threshold", value)
 		&"light_dither_pixel_size":

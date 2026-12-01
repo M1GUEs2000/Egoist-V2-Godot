@@ -1,0 +1,59 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://visual/weather/wind_lines_vfx.gd" id="1_script"]
+[ext_resource type="Shader" path="res://visual/weather/wind_lines_particles.gdshader" id="2_particles_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_particles"]
+shader = ExtResource("2_particles_shader")
+shader_parameter/box_extents = Vector3(18, 6, 18)
+shader_parameter/wind_direction = Vector3(1, 0, 0.25)
+shader_parameter/speed = 14.0
+shader_parameter/wave_amplitude = 0.65
+shader_parameter/wave_frequency = 1.6
+shader_parameter/curl_strength = 0.35
+shader_parameter/line_color = Color(0.92, 0.96, 1, 0.55)
+
+[sub_resource type="Curve" id="Curve_wind_width"]
+_data = [Vector2(0, 0), 0.0, 5.0, 0, 0, Vector2(0.22, 1), 0.0, 0.0, 0, 0, Vector2(0.68, 0.8), -0.6, -0.6, 0, 0, Vector2(1, 0), -2.5, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Gradient" id="Gradient_ribbon_fade"]
+offsets = PackedFloat32Array(0, 0.16, 0.72, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ribbon_fade"]
+gradient = SubResource("Gradient_ribbon_fade")
+width = 4
+height = 64
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ribbon"]
+transparency = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_ribbon_fade")
+use_particle_trails = true
+
+[sub_resource type="RibbonTrailMesh" id="RibbonTrailMesh_wind"]
+material = SubResource("StandardMaterial3D_ribbon")
+size = 0.08
+sections = 10
+section_length = 0.25
+section_segments = 3
+curve = SubResource("Curve_wind_width")
+
+[node name="WindLinesVfx" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WindParticles" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 40
+lifetime = 2.2
+local_coords = false
+trail_enabled = true
+trail_lifetime = 0.7
+visibility_aabb = AABB(-40, -16, -40, 80, 32, 80)
+process_material = SubResource("ShaderMaterial_particles")
+draw_pass_1 = SubResource("RibbonTrailMesh_wind")

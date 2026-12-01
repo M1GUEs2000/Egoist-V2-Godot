@@ -100,6 +100,16 @@ UV y proporciones originales del cesped del usuario.
   `Dither Spread` arranca en 0.1 y `Color Resolution` en 8. Menos pasos de color marcan mas
   las bandas. Funciona tambien al apagar el pixelado. `Pixel Scale` regula por separado
   la resolucion del render 3D.
+- `Lluvia` (E2, `visual/weather/rain_vfx.{gd,tscn}`) instancia lluvia 3D por `GPUParticles3D`
+  con `RibbonTrailMesh` en forma de gota, textura radial suave y colision opcional por
+  `GPUParticlesCollisionHeightField3D` siguiendo a la camara en espacio mundo (`local_coords = false`).
+  Empieza apagada (`rain_enabled = false`); expone cantidad, volumen, altura, velocidad,
+  inclinacion por viento, ancho de gota, largo de estela, color y colision.
+- `Lineas de Viento` (E2, `visual/weather/wind_lines_vfx.{gd,tscn}` + `wind_lines_particles.gdshader`)
+  instancia rafagas 3D estilizadas por `shader_type particles` + `RibbonTrailMesh` con ondulacion
+  transversal, rizo estilizado y fade-in/out siguiendo a la camara. Empieza apagado
+  (`wind_lines_enabled = false`); `Sync Grass Wind` hereda automaticamente la direccion del viento
+  del cesped del panel.
 - `Grass Count`, `Grass Area` y `Grass Blade Size` escriben el Resource de distribucion;
   `Grass GPU Settings` expone densidad, alcance, pendiente, LOD y anti-canto. Ambos caminos
   se reflejan mutuamente, con guardas para no crear ciclos de senales.
