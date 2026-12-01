@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3]
+
+[ext_resource type="Script" path="res://data/attack_clip.gd" id="clip"]
+[ext_resource type="Script" path="res://data/attack_step.gd" id="step"]
+[ext_resource type="Script" path="res://data/attack_sequence.gd" id="sequence"]
+[ext_resource type="Script" path="res://data/attack_movement_profile.gd" id="movement"]
+[ext_resource type="Script" path="res://data/stun_settings.gd" id="stun"]
+[ext_resource type="Script" path="res://data/mover_settings.gd" id="mover"]
+
+[sub_resource type="Resource" id="Clip"]
+script = ExtResource("clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 2.4
+end_time = 2.7
+hitbox_open = 0.2
+hitbox_close = 0.85
+
+[sub_resource type="Resource" id="Stun"]
+script = ExtResource("stun")
+poise_damage = 9.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="PlayerDrop"]
+script = ExtResource("mover")
+direction = 1
+distance = 12.0
+speed = 25.0
+acceleration = 0.0
+stop_on = 15
+
+[sub_resource type="Resource" id="EnemyDrop"]
+script = ExtResource("mover")
+direction = 1
+distance = 12.0
+speed = 25.0
+acceleration = 0.0
+stop_on = 15
+
+[sub_resource type="Resource" id="Movement"]
+script = ExtResource("movement")
+player_hit_travel = SubResource("PlayerDrop")
+enemy_travel = SubResource("EnemyDrop")
+overrides_air_hit = true
+
+[sub_resource type="Resource" id="Step1"]
+script = ExtResource("step")
+clip = SubResource("Clip")
+stun = SubResource("Stun")
+movement = SubResource("Movement")
+advances = false
+choreography = &"stationary_air_y"
+
+[resource]
+script = ExtResource("sequence")
+steps = Array[ExtResource("step")]([SubResource("Step1")])
+step_time = 0.35
+auto_chain = true
+recovery = 0.0

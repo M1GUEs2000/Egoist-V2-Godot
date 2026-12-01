@@ -95,7 +95,8 @@ class_name SwordTuning extends WeaponTuning
 
 @export_group("Combo aereo Y (Y Y Y)")
 ## La cadena aerea del boton Y (heavy). null = usa `air_combo`.
-@export var heavy_air_combo: AttackSequence
+## Golpe unico de Y neutro en el aire.
+@export var tap_neutral_y_air_sequence: AttackSequence
 
 @export_subgroup("Hitbox del finisher aereo")
 ## Estira el hitbox del hachazo aereo mientras dura ese golpe: alarga la capsula de la hoja a lo
@@ -188,8 +189,8 @@ class_name SwordTuning extends WeaponTuning
 ## los dos aereos).
 @export var charged_x_dash_hit_radius := 1.1
 
-@export_group("Y cargado suelo — launcher", "ground_charged_y_")
-## Gesto completo como AttackSequence de un paso. Declara el recorte de Sword_Launcher, su ventana
+@export_group("Launcher vertical", "ground_charged_y_")
+## Secuencia del launcher usada por la sonda de animaciones. Declara el recorte de Sword_Launcher, su ventana
 ## vertical y el perfil que eleva Player y Enemy; el Enemy sale BEFORE_DAMAGE para abrir el juggle.
 @export var ground_charged_y_sequence: AttackSequence
 
@@ -210,30 +211,6 @@ class_name SwordTuning extends WeaponTuning
 ## Barras que cuesta mantener RT al salir el gesto. Sin barra sale igual, sin los extras de RT.
 @export_range(0.0, 5.0, 0.05) var x_jump_meter_cost := 0.5
 
-@export_group("Y cargado aereo (X X X que remata en diagonal)")
-## El gesto entero como datos: TRES golpes seguidos que reusan las animaciones del combo aereo, y un
-## remate que saca al enemigo en diagonal hacia abajo. Es un AttackSequence con `auto_chain`, o sea
-## que los pasos salen solos y no se ganan con taps: el gesto ya se decidio al soltar Y en el aire.
-##
-## El Player no se mueve en ningun paso; el unico recorrido es el del Enemy en el ultimo, y va en el
-## AttackMovementProfile de ESE paso, no suelto aca. Ver data/sword_air_charged_y.tres.
-##
-## Reemplazo al perfil suelto `aerial_charged_y` (auto-launch del Player + spike descendente), que
-## era un solo golpe y dependia del "bouncer" que nunca existio. Sus valores viven en el historial de
-## git si algun dia se quiere el auto-launch de vuelta.
-@export var aerial_charged_y_sequence: AttackSequence
-
-## La misma Y cargada aerea soltada dentro de la ventana de sweet spot: los dos primeros golpes van
-## repetidos (A B A B) y despues entra el MISMO remate, o sea cinco golpes en vez de tres. El premio
-## del sweet spot es el largo del gesto, no un final distinto: el perfil del empujon es un recurso
-## compartido por las dos secuencias (sword_air_charged_y_knock.tres), asi que se tunea una vez.
-##
-## Cuesta lo mismo que la version normal. Si algun dia el sweet spot tiene que abaratar la barra, el
-## lugar es Sword._aerial_charged_y con meter_cost_scale, igual que el X cargado.
-##
-## null = el sweet spot no hace nada distinto y sale la version normal.
-@export var aerial_charged_y_sweet_sequence: AttackSequence
-
 @export_group("Cargados — variantes del menu de pausa")
 ## Lo que el menu de pausa ofrece para cada cargado, ademas de "Actual" (el de arriba). Una variante
 ## es solo su secuencia: corre por el runner con `with_meter` = sweet spot, asi que el premio se
@@ -241,8 +218,6 @@ class_name SwordTuning extends WeaponTuning
 ## Cobra la misma barra que el cargado "Actual" de su boton. Ver SwordMove.
 @export var charged_x_ground_options: Array[SwordMove] = []
 @export var charged_x_air_options: Array[SwordMove] = []
-@export var charged_y_ground_options: Array[SwordMove] = []
-@export var charged_y_air_options: Array[SwordMove] = []
 
 @export_group("Dash — X cargado del menu de pausa", "dash_")
 ## Tipo "Dash" del X cargado: el mismo recorrido que el Actual (secuencias con choreography
@@ -265,41 +240,15 @@ class_name SwordTuning extends WeaponTuning
 @export_range(0.0, 2.0, 0.05, "suffix:s") var dash_air_sweet_end_float := 0.3
 @export_range(0.0, 1.0, 0.05) var dash_air_sweet_end_fall_scale := 0.1
 
-@export_group("Dash — Y cargado: torbellino", "whirl_")
-## Tipo "Dash" del Y cargado (secuencia con choreography `whirlwind`): el Player se vuelve un
-## torbellino que avanza. El paso de la secuencia pone el stun (daño) y la carta que gira.
-## Sin sweet spot avanza recto (en el aire persigue al objetivo); con sweet spot lo manejas con el
-## stick (en el aire, hacia donde mira la camara: tambien sube y baja).
-@export_range(0.1, 6.0, 0.1, "suffix:s") var whirl_duration := 2.0
-@export_range(0.0, 4.0, 0.1, "suffix:s") var whirl_sweet_extra_duration := 1.0
-@export_range(0.0, 30.0, 0.5, "suffix:m/s") var whirl_speed := 8.0
-## Radio en que el torbellino agarra enemigos.
-@export_range(0.5, 6.0, 0.1, "suffix:m") var whirl_radius := 2.0
-@export_range(1.0, 3.0, 0.05) var whirl_sweet_radius_scale := 1.3
-## Sweet spot: metros al costado del torbellino a los que viajan los enemigos pegados (a la
-## izquierda o a la derecha de la marcha, segun el lado por el que los agarro).
-@export_range(0.5, 6.0, 0.1, "suffix:m") var whirl_sweet_side_distance := 1.8
-## Push perpendicular al recorrido, hacia el lado del enemigo. Sin sweet spot sale al tocarlo; con
-## sweet spot, al terminar el torbellino.
-@export var whirl_push: PushSettings
-## Sweet spot: los enemigos pegados reciben un golpe cada `whirl_sweet_tick` segundos, con esta
-## fraccion del daño del golpe.
-@export_range(0.05, 1.0, 0.05, "suffix:s") var whirl_sweet_tick := 0.2
-@export_range(0.0, 2.0, 0.05) var whirl_sweet_tick_damage_scale := 0.25
-## Cada cuanto sale una carta nueva (la del paso) mientras gira.
-@export_range(0.05, 1.0, 0.05, "suffix:s") var whirl_card_interval := 0.25
-## Floater del Player al terminar un torbellino en el aire.
-@export_range(0.0, 2.0, 0.05, "suffix:s") var whirl_air_end_float := 0.3
+## Y cargado de tierra y aire: comparte el tajo recto del X Proyectil, doble con sweet spot.
+@export var charged_y_projectile_sequence: AttackSequence
 
-@export_group("Proyectil heavy — onda circular", "ring_wave_")
-## Lo que dispara un paso con `choreography = &"ring_wave"` (el Proyectil del Y cargado) en vez del
-## tajo de `tap_x_meter_projectile_scene`: un anillo que nace en el Player y se expande. Su forma
-## (alto del hitbox, grosor y color del anillo) es de la escena.
+@export_group("Onda circular del combo terrestre", "ring_wave_")
+## Escena de los pasos con `choreography = &"ring_wave"`. Su hitbox y su aspecto viven en la escena.
 @export var ring_wave_scene: PackedScene
 ## Radio final del anillo, en metros.
 @export_range(0.5, 30.0, 0.5, "suffix:m") var ring_wave_radius := 7.0
 ## Radio del anillo cuando lo suelta un paso con `slam` (el remate de `Y Y Y espera Y`), en metros.
-## Pedido de Tutupa: la mitad del Proyectil.
 @export_range(0.5, 30.0, 0.5, "suffix:m") var ring_wave_slam_radius := 3.5
 ## Segundos que tarda en llegar a ese radio.
 @export_range(0.05, 3.0, 0.05, "suffix:s") var ring_wave_duration := 0.45
@@ -312,56 +261,39 @@ class_name SwordTuning extends WeaponTuning
 @export_category("Taps direccionales (lock-on)")
 # ============================================================================
 
-@export_group("Tap X adelante — vueltas estaticas", "tap_forward_x_")
-## El gesto entero como datos: un AttackSequence por tramo. El paso trae el clip de la vuelta, su
-## `movement` (en suelo no mueve a nadie, en aire cuelga a los dos cuerpos) y —lo que antes eran los
-## `spins`— su `repeat` / `repeat_with_meter`.
-##
-## Las vueltas eran un int del tuning traducido a UN clip estirado con UNA sola ventana de dano: se
-## veian tres vueltas y el enemigo cobraba una vez, con un solo register_hit. Ahora cada vuelta es
-## una repeticion del paso, o sea su propia ventana y su propio hit. *(2026-07-30)*
-@export var tap_forward_x_ground_sequence: AttackSequence
-@export var tap_forward_x_air_sequence: AttackSequence
-## Variantes que el menu de pausa ofrece ademas de la "Actual" (la secuencia de arriba). Igual en
-## los demas gestos: `<gesto>_<tramo>_options`. Ver SwordMove.
-@export var tap_forward_x_ground_options: Array[SwordMove] = []
-@export var tap_forward_x_air_options: Array[SwordMove] = []
-
-@export_subgroup("Coreografia, input y dano RT", "tap_forward_x_")
-## Segundos para pulsar X despues de un tap que se acerca al objetivo lockeado. 0 desactiva
-## el gesto. En suelo y aire solo hace vueltas; nunca dispara proyectil.
+@export_group("Extension de espada")
+## Estocada de adelante X, compartida entre tierra y aire.
+@export var tap_extension_sequence: AttackSequence
+## Largo desde la punta para X sin Meter e Y con Meter.
+@export_range(0.1, 15.0, 0.1, "suffix:m") var extension_reach := 3.0
+## Alcance para X con Meter.
+@export_range(0.1, 15.0, 0.1, "suffix:m") var extension_x_rt_reach := 5.0
+## Ancho y alto de la zona recta que golpea.
+@export_range(0.1, 3.0, 0.05, "suffix:m") var extension_hit_width := 0.7
+## Diametro visual del tubo azul.
+@export_range(0.01, 0.2, 0.005, "suffix:m") var extension_tube_diameter := 0.1
+## Segundos para pulsar X tras tocar la direccion hacia el objetivo.
 @export var tap_forward_x_window := 0.15
-## Bono % al dano del golpe al pagar RT, por tramo. 0 = RT no pega mas fuerte, solo mas veces.
-## El dano NO va en el AttackMovementProfile: ese Resource responde solo que le hace el golpe a la
-## POSICION de los cuerpos, y meter dano ahi obligaria a que adelante X en suelo —que no mueve a
-## nadie y por eso esta en null— tuviera perfil solo para llevar un numero. Ver obsidian/Armas.
-@export_range(-100.0, 300.0, 1.0) var tap_forward_x_ground_meter_damage_bonus := 0.0
-@export_range(-100.0, 300.0, 1.0) var tap_forward_x_air_meter_damage_bonus := 0.0
 
-@export_group("Tap X atras — retroceso", "tap_back_x_")
-## El gesto entero como datos: un AttackSequence por tramo. El paso trae el clip, su `movement` —el
-## retroceso del Player con `direction` en BACK, y con RT ademas el proyectil al cerrar ese
-## recorrido— y las vueltas en `repeat` / `repeat_with_meter`.
-##
-## El tramo aereo lleva el perfil en `rt_only`: sin barra son vueltas en el sitio y solo pagando
-## retrocede y dispara. Eso ya vivia en el perfil; lo que se mudo es el resto del gesto. *(2026-07-30)*
-##
-## OJO al subir `repeat_with_meter`: la repeticion es una copia literal, asi que cada vuelta vuelve a
-## pedir el retroceso entero. Una sola salida con vueltas extra encima son DOS pasos —uno con
-## `movement` y otro con el mismo clip sin el—, como dice AttackStep.repeat.
-@export var tap_back_x_ground_sequence: AttackSequence
-@export var tap_back_x_air_sequence: AttackSequence
-@export var tap_back_x_ground_options: Array[SwordMove] = []
-@export var tap_back_x_air_options: Array[SwordMove] = []
-
-@export_subgroup("Coreografia, input y dano RT", "tap_back_x_")
-## Segundos para pulsar X despues de un tap que se aleja del objetivo lockeado. 0 desactiva
-## el gesto. En suelo y aire retrocede horizontalmente al Player.
+@export_group("Estocada con estallido")
+## Secuencia de atras X. El paso sin Meter empuja en diagonal y el pagado hacia arriba.
+@export var tap_back_x_burst_sequence: AttackSequence
+## Altura del estallido respecto a los pies.
+@export_range(0.0, 3.0, 0.05, "suffix:m") var thrust_height := 1.0
+## Distancia al centro del estallido hacia adelante.
+@export_range(0.1, 5.0, 0.05, "suffix:m") var thrust_burst_offset := 1.45
+## Radio de la explosion de la estocada.
+@export_range(0.1, 3.0, 0.05, "suffix:m") var thrust_burst_radius := 1.1
+## Estallido mostrado al abrir la ventana de dano.
+@export var thrust_burst_vfx: PackedScene
+## Segundos para pulsar X tras tocar la direccion opuesta al objetivo.
 @export var tap_back_x_window := 0.15
-## Bono % al dano del golpe al pagar RT, por tramo. 0 = RT no pega mas fuerte, solo retrocede mas
-## y dispara. Mismo criterio que en adelante X: el dano no es posicion, asi que no va en el perfil.
-@export_range(-100.0, 300.0, 1.0) var tap_back_x_ground_meter_damage_bonus := 0.0
-@export_range(-100.0, 300.0, 1.0) var tap_back_x_air_meter_damage_bonus := 0.0
+
+@export_group("Taps Y aereos sin Meter")
+## Golpe hacia adelante y arriba, con el jugador en el sitio.
+@export var tap_back_y_air_stationary_sequence: AttackSequence
+## Golpe recto hacia adelante, con el jugador en el sitio.
+@export var tap_forward_y_air_stationary_sequence: AttackSequence
 
 @export_group("Tap X direccional + RT — meter y brillo", "tap_x_meter_")
 ## Barras que cuesta combinar RT con tap adelante/atras + X. 0 desactiva el coste.
@@ -404,9 +336,7 @@ class_name SwordTuning extends WeaponTuning
 ## empujon solo sale en aire, y con un perfil unico para los dos tramos un `enemy_push` habria
 ## empujado tambien en piso. Ahora el del aire lo declara su propio paso. *(2026-07-30)*
 @export var tap_forward_y_ground_sequence: AttackSequence
-@export var tap_forward_y_air_sequence: AttackSequence
 @export var tap_forward_y_ground_options: Array[SwordMove] = []
-@export var tap_forward_y_air_options: Array[SwordMove] = []
 
 @export_subgroup("Coreografia e input", "tap_forward_y_")
 ## Segundos para pulsar Y despues de un tap que se acerca al objetivo lockeado. 0 desactiva

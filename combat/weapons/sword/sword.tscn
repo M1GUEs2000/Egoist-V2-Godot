@@ -23,7 +23,18 @@ size = Vector3(1.2, 1.4, 1.2)
 [sub_resource type="SphereShape3D" id="SphereShape3D_charged_x_dash"]
 radius = 2.1228065
 
+[sub_resource type="StandardMaterial3D" id="Material_extension"]
+shading_mode = 0
+albedo_color = Color(0.05, 0.35, 1, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_extension"]
+resource_local_to_scene = true
+material = SubResource("Material_extension")
+radial_segments = 12
+rings = 0
+
 [node name="Sword" type="Node3D" unique_id=1121969572]
+process_physics_priority = 1
 script = ExtResource("1_sword")
 tuning = ExtResource("2_tuning")
 
@@ -87,6 +98,18 @@ target_position = Vector3(0, 0, -1.25)
 collision_mask = 8
 collide_with_areas = true
 collide_with_bodies = false
+
+[node name="ThrustHitbox" type="Area3D" parent="."]
+top_level = true
+script = ExtResource("3_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ThrustHitbox"]
+
+[node name="ExtensionTube" type="MeshInstance3D" parent="ThrustHitbox"]
+visible = false
+rotation = Vector3(1.5707964, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_extension")
 
 [node name="Trail" type="MeshInstance3D" parent="." unique_id=633984223]
 script = ExtResource("4_2j5np")

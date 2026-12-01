@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3]
+
+[ext_resource type="Script" path="res://data/attack_clip.gd" id="clip"]
+[ext_resource type="Script" path="res://data/attack_step.gd" id="step"]
+[ext_resource type="Script" path="res://data/attack_sequence.gd" id="sequence"]
+[ext_resource type="Script" path="res://data/attack_movement_profile.gd" id="movement"]
+[ext_resource type="Script" path="res://data/stun_settings.gd" id="stun"]
+[ext_resource type="Script" path="res://data/push_settings.gd" id="push"]
+
+[sub_resource type="Resource" id="Clip"]
+script = ExtResource("clip")
+clip = &"Sword_Launcher"
+start_time = 0.2
+end_time = 0.8
+hitbox_open = 0.2
+hitbox_close = 0.85
+
+[sub_resource type="Resource" id="Stun"]
+script = ExtResource("stun")
+poise_damage = 9.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Push1"]
+script = ExtResource("push")
+angle_degrees = 45.0
+initial_speed = 18.0
+acceleration = -25.0
+wall_bounce_times = 0
+
+[sub_resource type="Resource" id="Movement1"]
+script = ExtResource("movement")
+enemy_push = SubResource("Push1")
+enemy_push_at = 0.35
+overrides_air_hit = true
+
+[sub_resource type="Resource" id="Step1"]
+script = ExtResource("step")
+clip = SubResource("Clip")
+stun = SubResource("Stun")
+movement = SubResource("Movement1")
+advances = false
+choreography = &"stationary_air_y"
+
+[resource]
+script = ExtResource("sequence")
+steps = Array[ExtResource("step")]([SubResource("Step1")])
+step_time = 0.4
+auto_chain = true
+recovery = 0.0

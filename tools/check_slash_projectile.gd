@@ -1,5 +1,5 @@
 extends SceneTree
-## Check enfocado: la onda de corte del tap atras + X con RT.
+## Check enfocado: la onda recta del X cargado tipo Proyectil.
 ##
 ## Verifica UNA cosa concreta —que el gesto declare la onda como escena, que salga a mitad del paso
 ## y que atraviese— porque las tres son datos repartidos entre un .tres y una .tscn, y ninguna falla
@@ -12,7 +12,7 @@ extends SceneTree
 ## compilar projectile.gd y escupe "Identifier not found: WorldManager". Es del entorno, no del
 ## contrato — el veredicto es la ultima linea (OK / los FAIL), no ese error.
 
-const TUNING := "res://data/sword_tuning.tres"
+const TUNING := "res://data/weapons/sword/sword_tuning.tres"
 
 var _failures: Array[String] = []
 
@@ -24,14 +24,13 @@ func _init() -> void:
 		return
 
 	_check_scene(tuning)
-	_check_sequence(tuning.tap_back_x_ground_sequence, "suelo")
-	_check_sequence(tuning.tap_back_x_air_sequence, "aire")
-	if not is_zero_approx(tuning.tap_x_meter_projectile_turn_rate):
-		_failures.append("turn_rate deberia ser 0 (la onda va recta), es %s"
-				% tuning.tap_x_meter_projectile_turn_rate)
+	for option: SwordMove in tuning.charged_x_ground_options:
+		if option.display_name == "Proyectil":
+			_check_sequence(option.sequence, "X cargado Proyectil")
+			break
 
 	if _failures.is_empty():
-		print("OK: la onda de corte sale a mitad del paso, atraviesa y va recta.")
+		print("OK: la onda de corte sale durante el paso y atraviesa.")
 		quit(0)
 		return
 	for failure in _failures:

@@ -10,23 +10,46 @@ func test_templates_match_the_simplified_combos() -> void:
 	var overlay := ComboListOverlay.new()
 	for button: String in ["X", "Y"]:
 		var ground := tuning.ground_combo if button == "X" else tuning.heavy_ground_combo
-		var air := tuning.air_combo if button == "X" else tuning.heavy_air_combo
 		# X alarga sus ramas con un press mas (2026-11-12); Y las conserva. Una Y en la rama de X
 		# que ya no tiene par en Y saca el ultimo golpe de la rama de Y (runner).
 		var ground_expected: Array[String] = ["B B B B",
 				"B B espera B B B" if button == "X" else "B B espera B B",
 				"B B B espera B B" if button == "X" else "B B B espera B"]
-		var air_expected: Array[String] = ["B B B", "B B espera B B",
-				"B B espera B espera B B" if button == "X" else "B B espera B espera B"]
 		_check_templates(overlay._combos_of(ground, button), ground_expected, button)
-		_check_templates(overlay._combos_of(air, button), air_expected, button)
+	_check_templates(overlay._combos_of(tuning.air_combo, "X"),
+			["B B B", "B B espera B B", "B B espera B espera B B"], "X")
 	overlay.free()
 
 func test_paired_routes_have_matching_indices_and_cuts() -> void:
 	var tuning := _load_tuning()
 	_check_pair(tuning.ground_combo.steps, tuning.heavy_ground_combo.steps, false, true)
-	# El aereo de X tambien tiene cortes elegidos golpe por golpe, dobles cortes y estocadas (2026-11-11).
-	_check_pair(tuning.air_combo.steps, tuning.heavy_air_combo.steps, false, true)
+
+func test_air_y_taps_are_single_stationary_attacks() -> void:
+	var tuning := _load_tuning()
+	for sequence: AttackSequence in [tuning.tap_neutral_y_air_sequence,
+			tuning.tap_back_y_air_stationary_sequence, tuning.tap_forward_y_air_stationary_sequence]:
+		assert_true(sequence.auto_chain and sequence.steps.size() == 1, "un solo golpe por tap")
+		var step := sequence.steps[0]
+		assert_true(step.repeat == 1 and not step.advances, "sin repeticiones ni avance")
+		assert_true(step.movement.player_travel == null and step.movement.overrides_air_hit,
+				"sin recorrido de inicio ni impulso generico al acertar")
+	var neutral := tuning.tap_neutral_y_air_sequence.steps[0].movement
+	assert_true(neutral.player_hit_travel.direction == MoverSettings.Direction.DOWN
+			and neutral.enemy_travel.direction == MoverSettings.Direction.DOWN,
+			"al acertar neutro Y, ambos bajan")
+
+func test_sword_medium_and_long_reach_and_charged_y() -> void:
+	var tuning := _load_tuning()
+	assert_true(is_equal_approx(tuning.extension_reach, 3.0)
+			and is_equal_approx(tuning.extension_x_rt_reach, 5.0), "alcances 3 y 5")
+	var charged_y := tuning.charged_y_projectile_sequence
+	assert_true(charged_y.resource_path.ends_with("/sword_charged_x_projectile.tres"),
+			"Y cargado usa la secuencia del tajo recto de X")
+	assert_true(charged_y.steps.size() == 1, "un paso de disparo repetible")
+	var shot := charged_y.steps[0]
+	assert_true(shot.fires_projectile and shot.choreography == &""
+			and shot.repeat == 1 and shot.repeat_with_meter == 2,
+			"un tajo normal y dos con sweet spot")
 
 func _load_tuning() -> SwordTuning:
 	return ResourceLoader.load("res://data/weapons/sword/sword_tuning.tres", "",

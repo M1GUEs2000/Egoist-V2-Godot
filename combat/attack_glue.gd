@@ -28,6 +28,7 @@ var _movement: AttackMovement
 
 var _routine_id := 0
 var _window_id := 0
+var _window_hitbox: Hitbox
 ## Golpeados de la ventana de dano en curso.
 var _window_hits: Array[Hurtbox] = []
 ## PushSettings de la ventana en curso una vez cumplido su delay (null = sin armar).
@@ -346,15 +347,16 @@ func _on_damage_window_closed() -> void:
 ## declara: abre en `hitbox_open` y cierra en `hitbox_close`, normalizados sobre `duration`. Sin
 ## clip la ventana dura el golpe entero.
 func begin_damage_window(duration: float, runs_profile_hooks := true,
-		clip: AttackClip = null) -> void:
+		clip: AttackClip = null, hitbox_override: Hitbox = null) -> void:
 	_window_id += 1
 	var id := _window_id
 	# Una ventana que sigue abierta (el paso siguiente arranco antes de que cerrara) se cierra aca:
 	# la corrutina vieja ve el id nuevo y se va sin cerrar, y con `open_delay` la hoja quedaba
 	# prendida en el hueco pegando fuera de su golpe; y como begin_swing limpia el dedup, el mismo
 	# enemigo cobraba dos veces.
-	if _blade_hitbox != null and _blade_hitbox.monitoring:
-		_blade_hitbox.end_swing()
+	if _window_hitbox != null:
+		_window_hitbox.end_swing()
+		_window_hitbox = null
 		_on_damage_window_closed()
 	# La ventana normal empieza limpia. La generacion vive en el paso porque los launchers
 	# verticales no pasan por esta ventana.
@@ -369,15 +371,18 @@ func begin_damage_window(duration: float, runs_profile_hooks := true,
 			return
 	# El gancho va ANTES de prender la hoja: en el Player ubica la hoja en la slash card (CardBlade),
 	# y `begin_swing` chequea lo que ya esta solapado — tiene que verla donde pega, no en la mano.
+	var hitbox := hitbox_override if hitbox_override != null else _blade_hitbox
+	_window_hitbox = hitbox
 	_on_damage_window_opened()
 	# El sonido del arma es del SWING, no del impacto: suena al prender la hoja, conecte o no.
 	# Compartido Player/enemigo.
 	Sfx.play(self, Sfx.Event.SWING)
-	_blade_hitbox.begin_swing()
+	hitbox.begin_swing()
 	await wait_seconds(open_time)
 	if id != _window_id:
 		return
-	_blade_hitbox.end_swing()
+	hitbox.end_swing()
+	_window_hitbox = null
 	_on_damage_window_closed()
 	var tail := duration - open_delay - open_time
 	if tail > 0.001:
@@ -390,6 +395,9 @@ func begin_damage_window(duration: float, runs_profile_hooks := true,
 func end_damage_window() -> void:
 	_window_id += 1
 	_window_hits.clear()
+	if _window_hitbox != null and _window_hitbox != _blade_hitbox:
+		_window_hitbox.end_swing()
+	_window_hitbox = null
 	if _blade_hitbox != null:
 		_blade_hitbox.end_swing()
 	_on_damage_window_closed()

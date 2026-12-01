@@ -59,7 +59,7 @@ func _fill_lists() -> void:
 	_panel.add_child(root)
 	root.add_child(_make_label("Combos de la Espada  (F1 cierra)", 18, Color(1.0, 0.85, 0.4)))
 	root.add_child(_make_label("* = cambiado, falta probarlo", 13, Color(1.0, 0.6, 0.3)))
-	root.add_child(_make_label("X/Y se pueden alternar: conservan el golpe y la rama.", 13, Color.WHITE))
+	root.add_child(_make_label("En tierra se pueden alternar X/Y. En aire, Y es un golpe único.", 13, Color.WHITE))
 
 	var tuning := load(SWORD_TUNING_PATH) as SwordTuning
 	if tuning == null:
@@ -71,7 +71,6 @@ func _fill_lists() -> void:
 	var ground := _combos_of(tuning.ground_combo, "X")
 	ground.append_array(_combos_of(tuning.heavy_ground_combo, "Y"))
 	var air := _combos_of(tuning.air_combo, "X")
-	air.append_array(_combos_of(tuning.heavy_air_combo, "Y"))
 	columns.add_child(_make_column("Terrestres", ground, CHANGED["tierra"]))
 	columns.add_child(_make_column("Aereos", air, CHANGED["aire"]))
 

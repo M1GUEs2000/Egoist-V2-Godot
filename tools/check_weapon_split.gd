@@ -10,9 +10,7 @@ extends Node3D
 ## que la migracion a AttackSequence justamente arreglo: N golpes visibles cobrando UNA sola vez.
 ## Nada de eso falla al parsear ni al arrancar, asi que el `--quit-after 2` no lo ve.
 ##
-## Se usa `tap adelante + X` terrestre porque es un GESTO (`auto_chain`) de un solo paso con
-## `repeat = 2` / `repeat_with_meter = 4`: sale solo, sin taps, y las dos variantes prueban ademas
-## que el eje RT sigue llegando al runner a traves del limite.
+## Se usa Y cargado: un paso con dos repeticiones en sweet spot.
 ##
 ## Es una ESCENA y no un `--script` como los demas checks de tools/: necesita el Player real, y los
 ## autoloads (WorldManager, ComboTracker) no existen cuando Godot corre con un SceneTree propio.
@@ -76,13 +74,13 @@ func _check_window_per_step(sword: Sword, with_meter: bool) -> void:
 	if tuning == null:
 		_fail("la espada no tiene SwordTuning.")
 		return
-	var sequence := tuning.tap_forward_x_ground_sequence
+	var sequence := tuning.charged_y_projectile_sequence
 	if sequence == null or sequence.steps.is_empty():
-		_fail("tap_forward_x_ground_sequence esta vacia: el check no puede medir nada.")
+		_fail("charged_y_projectile_sequence esta vacia: el check no puede medir nada.")
 		return
 	var expected := _expected_windows(sequence, with_meter)
 	if expected <= 0:
-		_fail("tap_forward_x_ground_sequence no declara pasos que salgan con RT=%s." % with_meter)
+		_fail("charged_y_projectile_sequence no declara pasos que salgan con RT=%s." % with_meter)
 		return
 
 	# `_window_id` sube una vez por `begin_damage_window`, y una vez mas por el `end_damage_window`
