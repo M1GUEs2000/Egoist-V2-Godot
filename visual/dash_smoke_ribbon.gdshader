@@ -8,8 +8,9 @@ shader_type spatial;
 //
 // Va OPACA con discard + dither Bayer, no en mezcla: asi el depth ordena solo las estelas contra el
 // humo y una misma estela queda por encima del humo en un tramo y por debajo en otro. Con alpha
-// real habria que ordenar las cintas a mano y el cruce se perderia.
-render_mode unshaded, cull_disabled, shadows_disabled;
+// real habria que ordenar las cintas a mano y el cruce se perderia. Recibe sombras del sol via
+// light() (mismo patron que smoke_dither.gdshader).
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 
 group_uniforms Forma;
 // Densidad maxima. >1 llena mas el centro antes de que el ruido lo rompa.
@@ -57,6 +58,15 @@ uniform float tail_shade : hint_range(0.0, 1.5, 0.01) = 0.5;
 
 group_uniforms Trama;
 uniform float dither_pixel_size : hint_range(1.0, 6.0, 1.0) = 3.0;
+
+group_uniforms Sombra;
+// Color de la cinta EN SOMBRA, como fraccion de su color al sol. Blanco = la sombra no la afecta.
+// Es tambien el piso: sin sol en la escena queda en este tono, nunca en negro.
+uniform vec4 shadow_tint : source_color = vec4(0.45, 0.42, 0.5, 1.0);
+// Ancho de la franja tramada en el borde de la sombra. 0 = corte duro.
+uniform float shadow_dither_width : hint_range(0.0, 1.0, 0.01) = 0.5;
+// Cuanto suman las luces puntuales (antorchas) a la cinta. 0 = las ignora.
+uniform float point_light_strength : hint_range(0.0, 2.0, 0.01) = 0.0;
 
 varying vec3 v_world;
 
@@ -136,5 +146,25 @@ void fragment() {
 	vec3 col = age < mid_position
 			? mix(head_c, mid_c, age / mid_position)
 			: mix(mid_c, tail_c, (age - mid_position) / (1.0 - mid_position));
-	ALBEDO = col * brightness;
+	vec3 base = col * brightness;
+	// En sombra queda base * shadow_tint (EMISSION); light() suma el resto hasta base al sol.
+	ALBEDO = base;
+	EMISSION = base * shadow_tint.rgb;
+}
+
+// Luz propia: del sol solo se lee la SOMBRA (ATTENUATION), no el angulo ni la intensidad, para que
+// la cinta al sol quede exactamente con su color y la sombra la lleve a shadow_tint.
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		float lit = ATTENUATION;
+		if (shadow_dither_width > 0.0) {
+			float ramp = clamp((lit - (0.5 - shadow_dither_width * 0.5)) / shadow_dither_width, 0.0, 1.0);
+			lit = step(smoke_bayer(FRAGCOORD.xy), ramp);
+		} else {
+			lit = step(0.5, lit);
+		}
+		DIFFUSE_LIGHT += (vec3(1.0) - shadow_tint.rgb) * lit;
+	} else {
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * point_light_strength;
+	}
 }

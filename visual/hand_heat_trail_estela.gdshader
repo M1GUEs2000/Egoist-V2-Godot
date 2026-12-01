@@ -8,8 +8,8 @@ shader_type spatial;
 //
 // En Blender la edad salia de (Progress - UV.x) / Length sobre una malla horneada; aca la cinta se
 // arma en runtime y la edad ya viene en UV.x. Opaca con discard + dither Bayer, como el resto de los
-// VFX portados.
-render_mode unshaded, cull_disabled, shadows_disabled;
+// VFX portados. Recibe sombras del sol via light() (mismo patron que smoke_dither.gdshader).
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 
 group_uniforms Forma;
 // Densidad maxima antes del corte. >1 llena el centro.
@@ -36,6 +36,15 @@ instance uniform vec4 tint_color : source_color = vec4(1.0);
 
 group_uniforms Trama;
 uniform float dither_pixel_size : hint_range(1.0, 6.0, 1.0) = 3.0;
+
+group_uniforms Sombra;
+// Color de la estela EN SOMBRA, como fraccion de su color al sol. Blanco = la sombra no la afecta.
+// Es tambien el piso: sin sol en la escena queda en este tono, nunca en negro.
+uniform vec4 shadow_tint : source_color = vec4(0.45, 0.42, 0.5, 1.0);
+// Ancho de la franja tramada en el borde de la sombra. 0 = corte duro.
+uniform float shadow_dither_width : hint_range(0.0, 1.0, 0.01) = 0.5;
+// Cuanto suman las luces puntuales (antorchas) a la estela. 0 = las ignora.
+uniform float point_light_strength : hint_range(0.0, 2.0, 0.01) = 0.0;
 
 varying vec3 v_world;
 
@@ -89,5 +98,25 @@ void fragment() {
 	if (alpha < trail_bayer(FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = color.rgb * tint_color.rgb * brightness;
+	vec3 base = color.rgb * tint_color.rgb * brightness;
+	// En sombra queda base * shadow_tint (EMISSION); light() suma el resto hasta base al sol.
+	ALBEDO = base;
+	EMISSION = base * shadow_tint.rgb;
+}
+
+// Luz propia: del sol solo se lee la SOMBRA (ATTENUATION), no el angulo ni la intensidad, para que
+// la estela al sol quede exactamente con su color y la sombra la lleve a shadow_tint.
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		float lit = ATTENUATION;
+		if (shadow_dither_width > 0.0) {
+			float ramp = clamp((lit - (0.5 - shadow_dither_width * 0.5)) / shadow_dither_width, 0.0, 1.0);
+			lit = step(trail_bayer(FRAGCOORD.xy), ramp);
+		} else {
+			lit = step(0.5, lit);
+		}
+		DIFFUSE_LIGHT += (vec3(1.0) - shadow_tint.rgb) * lit;
+	} else {
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * point_light_strength;
+	}
 }

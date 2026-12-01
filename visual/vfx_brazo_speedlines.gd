@@ -78,6 +78,7 @@ var _axis := Vector3.RIGHT
 var _length := AUTHORED_LENGTH
 var _shot_speed := 1.0
 var _launched := false
+var _driven := false
 var _playing := false
 
 func _ready() -> void:
@@ -90,22 +91,64 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not _playing or _anim == null:
 		return
-	_anim.speed_scale = _shot_speed if _anim.current_animation_position < AUTHORED_SHOT_TO \
-			else tail_speed
-	_apply_fade()
+	if not _driven:
+		_anim.speed_scale = _shot_speed if _anim.current_animation_position < AUTHORED_SHOT_TO \
+				else tail_speed
+		_apply_fade()
 	_orient()
 
 ## Ubica el efecto sobre la cuerda que sale de `from` hacia `to` y lo arranca. `shot_time` son los
 ## segundos que tarda el puño en llegar.
 func launch(from: Vector3, to: Vector3, shot_time: float) -> void:
+	_driven = false
+	_set_span(from, to)
+	_shot_speed = (AUTHORED_SHOT_TO - AUTHORED_SHOT_FROM) / maxf(shot_time, maxf(min_shot_time, 0.001))
+	_launched = true
+	play()
+
+## Arranca el efecto manejado frame a frame por el vuelo real del puño (`sync_flight` +
+## `finish_flight` / `cancel_flight`). Asi el cono sigue aceleracion, movimiento del jugador,
+## blancos moviles y camara lenta sin adelantarse ni quedar atras.
+func launch_driven(from: Vector3, to: Vector3) -> void:
+	_driven = true
+	_set_span(from, to)
+	_launched = true
+	play()
+
+## Clava el origen, el destino y el avance (0..1) de las speedlines al vuelo real de este frame.
+func sync_flight(from: Vector3, to: Vector3, progress: float) -> void:
+	if not _playing or _anim == null:
+		return
+	_set_span(from, to)
+	var t := lerpf(AUTHORED_SHOT_FROM, AUTHORED_SHOT_TO, clampf(progress, 0.0, 1.0))
+	_anim.seek(t, true)
+	_apply_fade()
+	_orient()
+
+## El puño llego: suelta el control manual en el punto de llegada y deja apagarse la cola a `tail_speed`.
+func finish_flight() -> void:
+	if not _playing or _anim == null:
+		return
+	_driven = false
+	_anim.speed_scale = tail_speed
+	_anim.play(_anim_name)
+	_anim.seek(AUTHORED_SHOT_TO, true)
+	_apply_fade()
+	_orient()
+
+## La cuerda se corto antes de llegar: apaga las speedlines de inmediato.
+func cancel_flight() -> void:
+	_driven = false
+	if _anim != null:
+		_anim.stop()
+	_on_animation_finished(_anim_name)
+
+func _set_span(from: Vector3, to: Vector3) -> void:
 	var span := to - from
 	if span.length_squared() > 0.000001:
 		_axis = span.normalized()
 		_length = span.length()
 	_origin = from
-	_shot_speed = (AUTHORED_SHOT_TO - AUTHORED_SHOT_FROM) / maxf(shot_time, maxf(min_shot_time, 0.001))
-	_launched = true
-	play()
 
 func play() -> void:
 	_grab_nodes()
@@ -116,6 +159,7 @@ func play() -> void:
 		return
 	if not _launched:
 		# Sin launch (el boton del editor): la cuerda de Blender, a su velocidad.
+		_driven = false
 		_origin = global_position
 		_axis = global_basis.x.normalized()
 		_length = AUTHORED_LENGTH
@@ -125,7 +169,10 @@ func play() -> void:
 	_anim.stop()
 	_anim.play(_anim_name)
 	_anim.seek(AUTHORED_SHOT_FROM, true)
-	_anim.speed_scale = _shot_speed
+	if _driven:
+		_anim.pause()
+	else:
+		_anim.speed_scale = _shot_speed
 	_apply_fade()
 	_playing = true
 	_orient()

@@ -99,6 +99,7 @@ shader_parameter/depth_threshold = 0.004
 shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 shader_parameter/fade_begin = 100.0
 shader_parameter/fade_end = 260.0
 shader_parameter/fade_curve = 1.3
@@ -129,7 +130,6 @@ light_cull_mask = 1
 shadow_enabled = true
 shadow_opacity = 0.6
 shadow_blur = 0.0
-directional_shadow_max_distance = 120.0
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1553831191 node_paths=PackedStringArray("target")]
 transform = Transform3D(0.9831791, 0.120874606, -0.13602254, 0, 0.74742484, 0.6641921, 0.1819653, -0.6530991, 0.7349451, 0, 1.5, 0)
@@ -368,6 +368,30 @@ visible = false
 
 [node name="TrainingDummy" parent="." unique_id=1798837434 instance=ExtResource("54_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.606352, 0.66588306, -34.29243)
+dummy_type = 0
+return_delay = 1.0
+home_tolerance = 0.3
+
+[node name="TrainingDummy2" parent="." unique_id=1362259020 instance=ExtResource("54_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.700882, 0.66588306, -34.29243)
+dummy_type = 0
+return_delay = 1.0
+home_tolerance = 0.3
+
+[node name="TrainingDummy3" parent="." unique_id=546392778 instance=ExtResource("54_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.567307, 0.66588306, -34.29243)
+dummy_type = 0
+return_delay = 1.0
+home_tolerance = 0.3
+
+[node name="TrainingDummy4" parent="." unique_id=1062652229 instance=ExtResource("54_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.996838, 0.66588306, -34.29243)
+dummy_type = 0
+return_delay = 1.0
+home_tolerance = 0.3
+
+[node name="TrainingDummy5" parent="." unique_id=1113002444 instance=ExtResource("54_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.37132, 0.66588306, -34.29243)
 dummy_type = 0
 return_delay = 1.0
 home_tolerance = 0.3

@@ -70,8 +70,8 @@ background_mode = 2
 background_energy_multiplier = 1.04
 sky = SubResource("Sky_sky")
 sky_rotation = Vector3(0, 4.764749, 0)
-ambient_light_source = 2
 ambient_light_color = Color(0.06396765, 0.17048374, 0.12652814, 1)
+ambient_light_sky_contribution = 0.22
 reflected_light_source = 2
 fog_mode = 1
 fog_light_color = Color(0.32070833, 0.46722597, 0.49420977, 1)
@@ -233,15 +233,14 @@ viewport_path = NodePath("Render/PixelArtViewport")
 environment = SubResource("Environment_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1208755238]
-transform = Transform3D(-0.9997015, -0.013378011, -0.020444013, -1.4630453e-07, -0.83676434, 0.5475632, -0.024432128, 0.54739976, 0.83651453, 0, 14.726322, 0)
+transform = Transform3D(-0.99731445, 0.07321954, 0.0016615788, -3.966777e-09, -0.02268732, 0.9997426, 0.07323839, 0.9970578, 0.022626393, 0, 0, 0)
 light_color = Color(0.9845337, 0.8962908, 0.850622, 1)
 light_volumetric_fog_energy = 0.5
 light_cull_mask = 1
 shadow_enabled = true
-shadow_bias = 10.0
-shadow_normal_bias = 1.44
-shadow_blur = 0.0
-directional_shadow_max_distance = 120.0
+shadow_opacity = 0.87
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 500.0
 
 [node name="WorldVisual" type="Node" parent="." unique_id=573571359]
 script = ExtResource("51_lhopp")
@@ -258,6 +257,18 @@ outline_brightness = 1.71
 outline_strength = 0.59
 outline_depth_threshold = 0.0098
 outline_normal_threshold = 0.0001
+retro_enabled = true
+retro_strength = 0.6
+retro_dither_spread = 0.275
+rain_amount = 8000
+rain_area_size = Vector3(80, 4, 80)
+rain_drop_width = 0.04
+rain_trail_lifetime = 0.04
+rain_color = Color(0.962228, 0.82552415, 0.90285295, 0.6509804)
+rain_collision_enabled = false
+wind_lines_area_size = Vector3(100, 10, 100)
+wind_lines_trail_lifetime = 1.0
+wind_lines_color = Color(0.92156863, 0.9607843, 1, 0.29803923)
 grass_editor_preview = false
 grass_clouds_enabled = true
 grass_gpu_settings = ExtResource("37_2rqvy")
@@ -392,7 +403,7 @@ omni_attenuation = 1.734
 [node name="Terreno" type="Node3D" parent="." unique_id=1876032412]
 
 [node name="WaterHarbor" parent="Terreno" unique_id=1210575922 instance=ExtResource("40_k4by8")]
-transform = Transform3D(47.935, 0, 0, 0, 1, 0, 0, 0, 26.205, -0.248703, -8.762184, -0.2422638)
+transform = Transform3D(47.935, 0, 0, 0, 1, 0, 0, 0, 26.205, -0.3072052, 2.304247, -0.35850143)
 
 [node name="Terrain3D" type="Terrain3D" parent="Terreno" unique_id=1435546975]
 data_directory = "res://world/nivel_6_terrain"
@@ -421,7 +432,7 @@ follow_player = true
 avoid_collisions = true
 
 [node name="NivelBlender" parent="Terreno" unique_id=1358961757 instance=ExtResource("44_hox3r")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26852417, 22.421106, -0.06203842)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.041732788, 22.421106, 0.053531647)
 
 [node name="Node3D6" type="Node3D" parent="Terreno" unique_id=552370230]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.791071, 130.10928, -41.5936)
@@ -753,6 +764,7 @@ return_delay = 1.0
 home_tolerance = 0.3
 
 [node name="Jugador" type="Node3D" parent="." unique_id=1876032413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 19.434204, 0)
 
 [node name="Player" parent="Jugador" unique_id=974004145 instance=ExtResource("3_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 28.148424, 0)

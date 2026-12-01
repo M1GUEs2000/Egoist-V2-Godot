@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="SfxTuning" format=3 uid="uid://bhtypwdwdh0l4"]
 
 [ext_resource type="Script" uid="uid://el7xydoffy4t" path="res://data/sfx_tuning.gd" id="1_tuning"]
-[ext_resource type="AudioStream" uid="uid://c8ryyrp0qnjt8" path="res://assets/sound_effects/weapons/slash-viento.mp3" id="2_swing"]
+[ext_resource type="AudioStream" uid="uid://dqbodygyh5ayd" path="res://assets/sound_effects/weapons/slash.mp3" id="2_swing"]
 [ext_resource type="AudioStream" uid="uid://bqxjf60tt8rfj" path="res://assets/sound_effects/400_sounds_pack/golpes/kick.wav" id="3_push"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/free_sfx/feedback/retro_impact_metal_05.wav" id="4_sweet"]
+[ext_resource type="AudioStream" uid="uid://bbvc73bexchcl" path="res://assets/sound_effects/free_sfx/feedback/retro_impact_metal_05.wav" id="4_sweet"]
 [ext_resource type="AudioStream" uid="uid://blhdwue7pw5nq" path="res://assets/sound_effects/400_sounds_pack/swings/whoosh_1.wav" id="5_jump"]
 [ext_resource type="AudioStream" uid="uid://bdfukn0l08uvi" path="res://assets/sound_effects/400_sounds_pack/swings/swipe.wav" id="6_dash"]
 [ext_resource type="AudioStream" uid="uid://bmmf0jyrtui27" path="res://assets/sound_effects/400_sounds_pack/pasos/digital_footstep_grass_1.wav" id="7_g1"]
@@ -14,7 +14,7 @@
 [ext_resource type="AudioStream" uid="uid://cyv8sxsuh0jjg" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_2.wav" id="12_c2"]
 [ext_resource type="AudioStream" uid="uid://dm84ldu4hc6ro" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_3.wav" id="13_c3"]
 [ext_resource type="AudioStream" uid="uid://b3o3lbax037j3" path="res://assets/sound_effects/400_sounds_pack/pasos/foley_footstep_concrete_4.wav" id="14_c4"]
-[ext_resource type="AudioStream" path="res://assets/sound_effects/free_sfx/brazo/retro_magic_protection_25.wav" id="15_arm"]
+[ext_resource type="AudioStream" uid="uid://1nt01s6ak6k8" path="res://assets/sound_effects/free_sfx/brazo/retro_magic_protection_25.wav" id="15_arm"]
 [ext_resource type="AudioStream" uid="uid://d3k7dwgq20tn" path="res://assets/sound_effects/weapons/hit.mp3" id="16_hit"]
 [ext_resource type="AudioStream" uid="uid://x8jw5jc2tum2" path="res://assets/sound_effects/weapons/clash.mp3" id="17_parry"]
 
