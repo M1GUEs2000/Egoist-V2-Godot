@@ -7,6 +7,14 @@ class_name SfxTuning extends Resource
 @export var swing: AudioStream
 ## Volumen del swing, en dB (0 = el archivo tal cual).
 @export_range(-40.0, 12.0, 0.5) var swing_volume_db := 0.0
+## Suena cuando un golpe del arma conecta contra un Hurtbox.
+@export var hit: AudioStream
+## Volumen del impacto al conectar, en dB.
+@export_range(-40.0, 12.0, 0.5) var hit_volume_db := 0.0
+## Suena al hacer parry o deflect (choque de armas / clash).
+@export var parry: AudioStream
+## Volumen del parry / clash, en dB.
+@export_range(-40.0, 12.0, 0.5) var parry_volume_db := 0.0
 ## Suena cuando un golpe empuja a alguien (push).
 @export var push: AudioStream
 ## Volumen del push, en dB.

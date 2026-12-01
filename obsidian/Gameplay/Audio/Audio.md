@@ -24,15 +24,17 @@ elegidos por Tutupa (2026-11-25). No hay música ni mezcla por buses todavía.
 | Pasos | `PlayerFootsteps` (`player/player_footsteps.gd`, lo crea el Player en `_ready`) | Un paso cada `footstep_stride` metros sobre piso sólido **o pegado al muro en wall slide** (es un wall run). |
 
 Los archivos viven en `assets/sound_effects/400_sounds_pack/`, por carpeta (`pasos`, `armas`,
-`golpes`, `swings`, `salto_y_aterrizaje`, `wall_run`, `feedback`), y en
-`assets/sound_effects/free_sfx/` (`feedback`, `brazo`) los del pack FreeSFX.
+`golpes`, `swings`, `salto_y_aterrizaje`, `wall_run`, `feedback`), en
+`assets/sound_effects/free_sfx/` (`feedback`, `brazo`) los del pack FreeSFX, y en
+`assets/sound_effects/weapons/` los de espada (`slash-viento.mp3`, `hit.mp3`, `clash.mp3`).
 
 ## Eventos
 
 | Evento | Sonido | Dónde se dispara |
 |---|---|---|
-| Swing de arma, **conecte o no** (Player **y** enemigos) | `armas/sword_slice` | `AttackGlue.begin_damage_window`, al prender la hoja |
-| Impacto de un golpe | — | Todavía sin sonido: Tutupa lo elige después |
+| Swing de arma, **conecte o no** (Player **y** enemigos) | `weapons/slash-viento.mp3` | `AttackGlue.begin_damage_window` y `WeaponBase.run_vertical_window`, al prender la hoja |
+| Impacto de un golpe del arma (al conectar) | `weapons/hit.mp3` | `WeaponBase.register_weapon_hit`, sobre el `Hurtbox` golpeado |
+| Parry / deflect (choque de armas / clash) | `weapons/clash.mp3` | `WeaponBase._on_parried`, sobre el `Hurtbox` parriado (o el arma) |
 | Push | `golpes/kick` | `AttackGlue._push_target`, sobre el empujado |
 | Sweet spot acertado | `free_sfx/feedback/retro_impact_metal_05` | `WeaponBase.arm_sweet_spot` |
 | Salto, **todo tipo** | `swings/whoosh_1` | Piso, coyote, doble salto y apoyo del Brazo: `Player._start_jump_impulse`. Wall jump, Wall Bounce y Wall Bounce de pendiente: `PlayerWallSlide._fire_wall_jump` (al despegar, no al apretar). Rol, dash jump, stab, Brazo y bloque verde: `PlayerWallSlide.launch_from_support`. Rebote en enemigo con stick: `PlayerEnemyBounce._fire` |
@@ -49,7 +51,7 @@ plataformas y cualquier otro collider suenan a concreto, aunque estén apoyados 
 
 | Campo | Rol |
 |---|---|
-| `swing`, `push`, `sweet_spot`, `jump`, `dash`, `arm_reach` + `*_volume_db` | Sonido de cada evento y su volumen en dB |
+| `swing`, `hit`, `parry`, `push`, `sweet_spot`, `jump`, `dash`, `arm_reach` + `*_volume_db` | Sonido de cada evento y su volumen en dB |
 | `footsteps_grass` / `footsteps_concrete` | Listas de pasos; se sortea uno por paso |
 | `footstep_volume_db` | Volumen de los pasos. Default 0, hoy -11 (lo bajó Tutupa): los `.wav` de pasos son ~18 dB más bajos que el salto o la espada |
 | `footstep_stride` | Metros entre pasos. Default 1.6 |
