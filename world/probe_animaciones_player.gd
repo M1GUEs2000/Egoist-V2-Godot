@@ -13,6 +13,7 @@ extends Node3D
 ## _attack_clip_name.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const SWORD_LAUNCHER_SEQUENCE := preload("res://data/weapons/sword/attacks/sword_ground_charged_y.tres")
 
 const SECTION_COUNT := 7
 
@@ -298,7 +299,7 @@ func _run_sword() -> void:
 
 	# Y cargado terrestre: el tramo de Sword_Launcher lo declara el AttackClip de su paso, no una
 	# constante del arma (la Espada migro a AttackSequence antes que el Mazo).
-	var launcher_sequence := (_sword.tuning as SwordTuning).ground_charged_y_sequence
+	var launcher_sequence := SWORD_LAUNCHER_SEQUENCE
 	var launcher := _sword_launcher_clip()
 	var launcher_seconds := _step_seconds(launcher_sequence, launcher, _sword)
 	_sword.play_attack_clip(launcher, launcher_seconds)
@@ -514,7 +515,7 @@ func _mace_clip(step: int) -> AttackClip:
 
 ## AttackClip del Y cargado terrestre de la Espada (el recorte de Sword_Launcher).
 func _sword_launcher_clip() -> AttackClip:
-	return (_sword.tuning as SwordTuning).ground_charged_y_sequence.steps[0].clip
+	return SWORD_LAUNCHER_SEQUENCE.steps[0].clip
 
 ## Segundos reales de ese clip dentro de la linea de tiempo del maniqui: `end_time` en -1 significa
 ## "hasta el final del clip", asi que el span sale del largo real de la animacion.

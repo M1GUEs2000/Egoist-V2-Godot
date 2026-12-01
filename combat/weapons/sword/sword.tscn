@@ -23,16 +23,6 @@ size = Vector3(1.2, 1.4, 1.2)
 [sub_resource type="SphereShape3D" id="SphereShape3D_charged_x_dash"]
 radius = 2.1228065
 
-[sub_resource type="StandardMaterial3D" id="Material_extension"]
-shading_mode = 0
-albedo_color = Color(0.05, 0.35, 1, 1)
-
-[sub_resource type="CylinderMesh" id="Mesh_extension"]
-resource_local_to_scene = true
-material = SubResource("Material_extension")
-radial_segments = 12
-rings = 0
-
 [node name="Sword" type="Node3D" unique_id=1121969572]
 process_physics_priority = 1
 script = ExtResource("1_sword")
@@ -53,6 +43,9 @@ visible = false
 
 [node name="TrailBase" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=1507836108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8015423)
+
+[node name="Pommel" type="Marker3D" parent="Hand/Pivot/BladeMesh"]
+position = Vector3(0.014766455, 0, 1.24)
 
 [node name="TrailTip" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=809545687]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, -0.87070227)
@@ -104,12 +97,6 @@ top_level = true
 script = ExtResource("3_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ThrustHitbox"]
-
-[node name="ExtensionTube" type="MeshInstance3D" parent="ThrustHitbox"]
-visible = false
-rotation = Vector3(1.5707964, 0, 0)
-cast_shadow = 0
-mesh = SubResource("Mesh_extension")
 
 [node name="Trail" type="MeshInstance3D" parent="." unique_id=633984223]
 script = ExtResource("4_2j5np")

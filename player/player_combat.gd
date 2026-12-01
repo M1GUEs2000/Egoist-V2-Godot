@@ -111,11 +111,12 @@ func cancel_input() -> void:
 	_ignored_attack_y_press = false
 	buffer.release()
 
-## El dodge es la excepcion intencional al compromiso de los especiales: invalida las
-## rutinas de todas las armas equipadas antes de que PlayerDash tome el movimiento.
+## Dodge, rebote y salto cortan las rutinas de ataque vivas y limpian el recovery post-cadena para
+## poder volver a pegar de inmediato (jump-cancel de recovery).
 func cancel_attack_routines() -> void:
 	for weapon in _weapons():
 		weapon.cancel_routines()
+		weapon.clear_combo_recovery()
 
 ## Sosteniendo X o Y desde el press hasta que se suelta o dispara el golpe cargado. Mismo
 ## progreso que ya alimenta el glow (vuelve a 0 al soltar); lo usan la locomoción (clamp de

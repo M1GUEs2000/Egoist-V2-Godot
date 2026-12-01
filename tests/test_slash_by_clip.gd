@@ -25,9 +25,10 @@ func test_sword_clips_have_a_slash() -> void:
 ## Gestos con card propia por golpe (AttackStep.slash), que pisa la de su animacion: si el paso la
 ## pierde, el golpe vuelve en silencio a la card compartida del clip.
 func test_gesture_steps_override_their_slash() -> void:
+	const STRAIGHT_SLASH := "res://visual/vfx_slash_recto.tscn"
 	var cases := {
-		"res://data/weapons/sword/attacks/sword_x_jump.tres": "res://visual/vfx_slash_recto.tscn",
-		"res://data/weapons/sword/attacks/sword_tap_forward_x_ground.tres": "res://visual/vfx_slash_circulo.tscn",
+		"res://data/weapons/sword/attacks/sword_x_jump.tres": 2,
+		"res://data/weapons/sword/attacks/sword_ground_combo.tres": 1,
 	}
 	for path: String in cases:
 		var seq := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP) as AttackSequence
@@ -37,9 +38,9 @@ func test_gesture_steps_override_their_slash() -> void:
 		var with_card := 0
 		for step: AttackStep in seq.steps:
 			if step.slash != null and step.slash.scene != null \
-					and step.slash.scene.resource_path == cases[path]:
+					and step.slash.scene.resource_path == STRAIGHT_SLASH:
 				with_card += 1
-		assert_true(with_card >= 2, "%s: %d pasos con %s" % [path.get_file(), with_card, cases[path].get_file()])
+		assert_eq(with_card, cases[path], "%s: pasos con tajo recto propio" % path.get_file())
 
 ## El recto del X + Salto acompana la subida: su largo (-Z del arco) apunta arriba y al frente, como
 ## el Mover del Player (pitch 70), y su filo convexo (+X del arco) mira al frente.

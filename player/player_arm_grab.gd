@@ -215,6 +215,8 @@ var _tether: VfxTether
 ## El antebrazo que vuela en la punta de la cuerda (ver PlayerArmForearm). Opcional: sin el, la
 ## cuerda nace del torso como antes.
 var _forearm: PlayerArmForearm
+## Speedlines activas del disparo en vuelo: se sincronizan frame a frame con el puño real.
+var _reach_speedlines: VfxBrazoSpeedlines
 
 func setup(player: Player) -> void:
 	_player = player
@@ -639,6 +641,7 @@ func tick_reach(delta: float) -> void:
 	var enemy := _reach_enemy
 	var missed := _reach_miss_point.is_finite()
 	var push_point := _reach_push_point
+	_finish_reach_speedlines()
 	_clear_reach()
 	if missed:
 		return  # sin alcance: la cuerda se queda corta y se recoge sola (ver _update_tether)
@@ -670,6 +673,7 @@ func cancel_ledge_reach() -> bool:
 	return true
 
 func _clear_reach() -> void:
+	_cancel_reach_speedlines()
 	if _charge_until > -INF and _charge_indicator != null:
 		_charge_indicator.hide_indicator()
 	_charge_until = -INF
@@ -1004,14 +1008,17 @@ func _draw_reach_tether() -> void:
 	if is_charging():
 		_draw_charge()
 		return
+	var target := _reach_target_position()
 	if _forearm != null:
 		# Al objetivo real: con la punta recien salida, mirar a la punta seria mirar al propio corte.
-		_forearm.aim_at(_reach_target_position())
+		_forearm.aim_at(target)
 	var from := _tether_visual_origin()
 	var progress := 1.0
 	if _reach_distance > 0.0:
 		progress = clampf(_reach_travelled / _reach_distance, 0.0, 1.0)
-	_draw_tether(PackedVector3Array([from.lerp(_reach_target_position(), progress)]))
+	if is_instance_valid(_reach_speedlines):
+		_reach_speedlines.sync_flight(from, target, progress)
+	_draw_tether(PackedVector3Array([from.lerp(target, progress)]))
 
 ## La carga: no hay cuerda todavia. El antebrazo queda pegado al muñon apuntando al objetivo y el
 ## reloj del sweet spot se contrae hasta coincidir justo cuando sale el disparo.
@@ -1086,10 +1093,14 @@ func _spawn_reach_burst(shot_time: float) -> void:
 			_tether_visual_origin(), tuning.reach_burst_scale, tuning.burst_core_color,
 			tuning.burst_edge_color, tuning.reach_burst_brightness)
 
-## Las speedlines quedan clavadas en el mundo, del muñon al destino de la punta: el cono se lee como
-## lo que el puño dejo atras, no se arrastra con el cuerpo.
+## Las speedlines siguen al puño durante el vuelo (`sync_flight`) y quedan clavadas en el mundo al
+## llegar para apagar su cola (`finish_flight`).
 func _spawn_reach_speedlines(parent: Node, shot_time: float) -> void:
+	_cancel_reach_speedlines()
 	var tuning: ArmTuning = _player.arm.tuning
+	var target := _reach_target_position()
+	if _forearm != null:
+		_forearm.aim_at(target)
 	var vfx := tuning.reach_speedlines_vfx_scene.instantiate()
 	parent.add_child(vfx)
 	vfx.set("width", tuning.reach_speedlines_width)
@@ -1098,10 +1109,30 @@ func _spawn_reach_speedlines(parent: Node, shot_time: float) -> void:
 			tuning.reach_speedlines_brightness)
 	if vfx.has_signal("finished"):
 		vfx.connect("finished", vfx.queue_free, CONNECT_ONE_SHOT)
-	if vfx.has_method("launch"):
-		vfx.call("launch", _tether_visual_origin(), _reach_target_position(), shot_time)
+	if vfx is VfxBrazoSpeedlines:
+		var speedlines := vfx as VfxBrazoSpeedlines
+		speedlines.launch_driven(_tether_visual_origin(), target)
+		_reach_speedlines = speedlines
+	elif vfx.has_method("launch"):
+		vfx.call("launch", _tether_visual_origin(), target, shot_time)
 	else:
 		vfx.queue_free()
+
+func _finish_reach_speedlines() -> void:
+	if not is_instance_valid(_reach_speedlines):
+		_reach_speedlines = null
+		return
+	var target := _reach_target_position()
+	if _forearm != null:
+		_forearm.aim_at(target)
+	_reach_speedlines.sync_flight(_tether_visual_origin(), target, 1.0)
+	_reach_speedlines.finish_flight()
+	_reach_speedlines = null
+
+func _cancel_reach_speedlines() -> void:
+	if is_instance_valid(_reach_speedlines):
+		_reach_speedlines.cancel_flight()
+	_reach_speedlines = null
 
 ## El puño se agarro de algo: la estrella del Brazo en `at`. Devuelve false si `ArmTuning` no tiene
 ## escena, para que el llamador decida si cae a otro efecto.
@@ -1298,6 +1329,9 @@ func _tick_ledge(delta: float) -> void:
 		_capture_ledge()
 	elif _mode == Mode.LEDGE_IMPULSE and _ledge_velocity.y <= 0.0:
 		_mode = Mode.LEDGE_ROPE
+	elif _mode == Mode.LEDGE_JUMP and _ledge_velocity.y <= 0.0 \
+			and (to_hold.length() > tuning.ledge_climb_capture_distance or _ledge_velocity.dot(to_hold) > 0.0):
+		_mode = Mode.LEDGE_ROPE
 
 ## Entrada desde el arco de wall slide: captura sin otro impulso ni jalon por encima.
 func catch_ledge(ledge: LedgeProbe) -> bool:
@@ -1323,17 +1357,17 @@ func grabbed_ledge() -> LedgeProbe:
 func ledge_shimmy_velocity() -> Vector3:
 	return _shimmy_velocity if _mode == Mode.LEDGE_HOLD else Vector3.ZERO
 
-## Colgado de la cuerda del Brazo: de un punto (HANG) o de un filo (LEDGE_ROPE). Lo lee la animacion
-## (quieto, trepando o balanceandose).
+## Colgado de la cuerda del Brazo: de un punto (HANG) o de un filo (LEDGE_ROPE / LEDGE_JUMP). Lo lee
+## la animacion (quieto, trepando o balanceandose).
 func is_hanging_from_arm() -> bool:
-	return _mode == Mode.HANG or _mode == Mode.LEDGE_ROPE
+	return _mode == Mode.HANG or _mode == Mode.LEDGE_ROPE or _mode == Mode.LEDGE_JUMP
 
 ## De donde cuelga el cuerpo AHORA (el pivote, o el ultimo quiebre de la cuerda del filo), o
 ## Vector3.INF si no cuelga de la cuerda. Lo lee la animacion: el maniqui se alinea con esa recta.
 func hang_rope_pivot() -> Vector3:
 	if _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		return _hang_pivot.global_position
-	if _mode == Mode.LEDGE_ROPE and _ledge != null:
+	if (_mode == Mode.LEDGE_ROPE or _mode == Mode.LEDGE_JUMP) and _ledge != null:
 		return _rope_pivot()
 	if _mode == Mode.NONE and _player.wall_slide.is_ledge_swinging:
 		return _player.wall_slide.ledge_swing_anchor
@@ -1344,7 +1378,7 @@ func arm_rope_length() -> float:
 	match _mode:
 		Mode.HANG:
 			return _rope_length()
-		Mode.LEDGE_ROPE:
+		Mode.LEDGE_ROPE, Mode.LEDGE_JUMP:
 			return _ledge_rope_length
 	return 0.0
 

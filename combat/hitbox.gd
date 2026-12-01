@@ -18,7 +18,8 @@ signal parried(hurtbox: Hurtbox)
 @export var can_be_parried := true
 
 ## Menu F2 (ui/hitbox_debug_menu.gd): muestra los gizmos de los golpes del Player / de los
-## enemigos. Se leen en cada begin_swing, encima de `set_debug_enabled` de cada hitbox.
+## enemigos. Se leen al abrir el swing y al cambiar los toggles del menú.
+const DEBUG_GROUP := &"attack_hitbox_debug"
 static var debug_show_player_attacks := true
 static var debug_show_enemy_attacks := true
 
@@ -27,10 +28,15 @@ static var _tuning: GameTuning = preload("res://data/game_tuning.tres")
 
 ## Quien ataca: su propia hurtbox se ignora (se setea al crear el arma/ataque).
 var source: Node
+## Filtro del ataque para contactos normales y barridos, antes del daño o el parry.
+var contact_filter: Callable
+## Proveedor opcional de poses cuando el arma conoce la trayectoria real de la hoja.
+var sweep_path: Callable
 
 var _already_hit: Array[Hurtbox] = []
 ## Cuenta los begin_swing: el remate diferido de uno viejo no pisa a uno nuevo.
 var _swing_serial := 0
+var _swing_active := false
 
 ## Gizmo de debug: dibuja el shape de la CollisionShape3D hija solo mientras el hitbox esta
 ## activo (begin_swing/end_swing), en vez de depender del "Visible Collision Shapes" del motor
@@ -59,8 +65,9 @@ func _ready() -> void:
 	collision_layer = 0
 	# Hurtboxes, y las hojas enemigas en ventana de parry (solo cuentan si este hitbox parrea).
 	collision_mask = World.LAYER_HURTBOX | World.LAYER_PARRY
-	area_entered.connect(_on_area_entered)
+	area_entered.connect(register_contact)
 	if OS.is_debug_build():
+		add_to_group(DEBUG_GROUP)
 		_build_debug_gizmo()
 
 ## Varios hitboxes de la misma arma (hoja + disco aéreo) comparten el dedup:
@@ -72,8 +79,11 @@ func share_already_hit(shared: Array[Hurtbox]) -> void:
 ## se oculta al toque (no espera al end_swing).
 func set_debug_enabled(enabled: bool) -> void:
 	_debug_enabled = enabled
-	if _debug_gizmo != null and not enabled:
-		_debug_gizmo.visible = false
+	refresh_debug_view()
+
+func refresh_debug_view() -> void:
+	if _debug_gizmo != null:
+		_debug_gizmo.visible = _swing_active and _debug_enabled and _debug_side_shown()
 
 ## Expone esta hoja como blanco de parry mientras su ventana esta abierta: una hoja que parrea y la
 ## toca parrea a su dueño (ver _on_blade_clash). Lo maneja MeleeAttack con su ventana.
@@ -92,27 +102,26 @@ func has_landed() -> bool:
 	return not _already_hit.is_empty()
 
 ## El dueño llama esto al iniciar un swing: limpia dedup y prende detección.
-func begin_swing() -> void:
+func begin_swing(sample_between_ticks := true) -> void:
 	_already_hit.clear()
+	_swing_active = true
 	monitoring = true
 	_swing_serial += 1
 	# Diferido: el dueño puede haber cambiado la shape activa con `set_deferred(disabled)` en este
 	# mismo frame (la Espada cambia de hoja light/heavy al arrancar el paso). Corriendo ya, el gizmo
 	# y el chequeo de lo solapado usaban la hoja ANTERIOR. Lo diferido corre en orden, despues del
 	# cambio de shape.
-	_finish_begin_swing.call_deferred(_swing_serial)
+	_finish_begin_swing.call_deferred(_swing_serial, sample_between_ticks)
 
-func _finish_begin_swing(serial: int) -> void:
+func _finish_begin_swing(serial: int, sample_between_ticks: bool) -> void:
 	if serial != _swing_serial or not monitoring:
 		return  # se cerro (o se reabrio) antes de llegar
 	# Se rearma en cada swing: el dueño puede cambiar la shape activa, su tamaño (la hoja enemiga
 	# escala el radio por paso) o moverla entre golpes, y un gizmo viejo quedaba desfasado.
 	if OS.is_debug_build():
 		_build_debug_gizmo()
-	if _debug_gizmo != null and _debug_enabled and _debug_side_shown():
-		_debug_gizmo.visible = true
-	_check_already_overlapping()
-	# El barrido arranca de la pose que acaba de chequear el solape, no del primer tick: la carta
+	refresh_debug_view()
+	# El barrido arranca de la pose del solape inicial, no del primer tick: la carta
 	# avanza con curva EXPO (sale rapido y frena), asi que en el primer tick la hoja ya recorrio
 	# cerca de la mitad del arco. Arrancando del primer tick, ese tramo —el mas rapido del golpe—
 	# nunca se probaba y los golpes aereos cortos pasaban por encima del enemigo sin registrarlo.
@@ -120,9 +129,11 @@ func _finish_begin_swing(serial: int) -> void:
 	_sweep_shape = col
 	if col != null:
 		_sweep_prev = col.global_transform
-	set_physics_process(_tuning.hitbox_sweep_enabled)
+	set_physics_process(sample_between_ticks and _tuning.hitbox_sweep_enabled)
+	_check_already_overlapping(serial)
 
 func end_swing() -> void:
+	_swing_active = false
 	_swing_serial += 1
 	_apply_monitoring_off.call_deferred(_swing_serial)
 	set_physics_process(false)
@@ -138,7 +149,7 @@ func _apply_monitoring_off(serial: int) -> void:
 ## puede arrancar el swing ya adentro de la Hurtbox (mas grande que la colision fisica) y esa
 ## transicion nunca ocurre, asi que el golpe nunca conecta. Se busca a mano lo que ya esta
 ## solapado en el instante en que se prende monitoring, igual que el sweep del dash cargado.
-func _check_already_overlapping() -> void:
+func _check_already_overlapping(serial: int) -> void:
 	var col := _find_collision_shape()
 	if col == null or col.shape == null:
 		return
@@ -149,18 +160,23 @@ func _check_already_overlapping() -> void:
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	for result in get_world_3d().direct_space_state.intersect_shape(query):
+		if not _swing_active or serial != _swing_serial:
+			return
 		var area := result.get("collider") as Area3D
 		if area != null:
-			_on_area_entered(area)
+			register_contact(area)
 
 ## Anti-tunneling: con la ventana abierta, cada tick prueba la shape en poses intermedias entre la
 ## del tick anterior y la actual. Las poses salen de la rotacion alrededor de un punto fijo (tornillo)
 ## y no de un lerp de posiciones: la hoja que gira alrededor del Pivot recorre el arco, no la cuerda,
 ## y un golpe que solo traslada (proyectil, estocada) queda en linea recta. Todo lo que encuentra pasa
-## por _on_area_entered: el dedup del swing evita cobrar dos veces lo que area_entered tambien ve.
+## por register_contact: el dedup del swing evita cobrar dos veces lo que area_entered tambien ve.
 func _physics_process(_delta: float) -> void:
-	if not monitoring:
-		set_physics_process(false)
+	sample_sweep()
+
+## La última muestra también se puede tomar al cerrar una ventana por su duración.
+func sample_sweep() -> void:
+	if not _swing_active or not is_physics_processing():
 		return
 	var col := _find_collision_shape()
 	if col == null or col.shape == null:
@@ -175,6 +191,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	var prev := _sweep_prev
 	_sweep_prev = current
+	if sweep_path.is_valid():
+		var poses: Array[Transform3D] = sweep_path.call(col, _tuning.hitbox_sweep_max_substeps)
+		if not poses.is_empty():
+			_sweep_prev = poses.back()
+			_check_sweep_poses(col.shape, poses)
+			return
 	_sweep_between(col.shape, prev, current)
 
 func _sweep_between(shape: Shape3D, from: Transform3D, to: Transform3D) -> void:
@@ -203,26 +225,35 @@ func _sweep_between(shape: Shape3D, from: Transform3D, to: Transform3D) -> void:
 	if step <= 0.0 or travel <= step:
 		return  # se movio menos que su grosor: area_entered ya cubre el tick
 	var substeps := mini(ceili(travel / step), _tuning.hitbox_sweep_max_substeps)
+	var poses: Array[Transform3D] = []
+	for i in range(1, substeps + 1):
+		var s := float(i) / substeps
+		if rotates:
+			var rot_s := Basis(axis, angle * s)
+			poses.append(Transform3D(rot_s * from.basis,
+					rot_s * from.origin + center - rot_s * center + along * s))
+		else:
+			poses.append(Transform3D(from.basis, from.origin + translation * s))
+	_check_sweep_poses(shape, poses)
+
+func _check_sweep_poses(shape: Shape3D, poses: Array[Transform3D]) -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.collision_mask = collision_mask
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	var space := get_world_3d().direct_space_state
-	for i in range(1, substeps + 1):
-		if not monitoring:
-			return  # un golpe cobrado en este mismo barrido cerro la ventana
-		var s := float(i) / substeps
-		if rotates:
-			var rot_s := Basis(axis, angle * s)
-			query.transform = Transform3D(rot_s * from.basis,
-					rot_s * from.origin + center - rot_s * center + along * s)
-		else:
-			query.transform = Transform3D(from.basis, from.origin + translation * s)
+	var serial := _swing_serial
+	for pose in poses:
+		if not _swing_active or serial != _swing_serial:
+			return
+		query.transform = pose
 		for result in space.intersect_shape(query):
+			if not _swing_active or serial != _swing_serial:
+				return
 			var area := result.get("collider") as Area3D
 			if area != null:
-				_on_area_entered(area)
+				register_contact(area)
 
 ## La medida mas fina de la shape: lo que una pose puede avanzar sin dejar huecos.
 static func _shape_thickness(shape: Shape3D) -> float:
@@ -245,7 +276,9 @@ static func _shape_reach(shape: Shape3D) -> float:
 		return maxf((shape as CapsuleShape3D).height * 0.5, (shape as CapsuleShape3D).radius)
 	return 0.0
 
-func _on_area_entered(area: Area3D) -> void:
+func register_contact(area: Area3D) -> void:
+	if not _swing_active:
+		return
 	var blade := area as Hitbox
 	if blade != null:
 		_on_blade_clash(blade)
@@ -265,6 +298,8 @@ func _on_area_entered(area: Area3D) -> void:
 	# `_check_already_overlapping`, que solo mira `collision_layer`. Mismo agujero para un cuerpo
 	# ya muerto, que apaga su hurtbox por la misma via.
 	if not hurtbox.can_receive_hit():
+		return
+	if contact_filter.is_valid() and not contact_filter.call(hurtbox):
 		return
 	var direction := (hurtbox.global_position - global_position).normalized()
 	var target := hurtbox.owner_node
@@ -306,6 +341,8 @@ func _on_blade_clash(blade: Hitbox) -> void:
 		return
 	var hurtbox := enemy.get("hurtbox") as Hurtbox
 	if hurtbox == null or hurtbox in _already_hit or not hurtbox.can_receive_hit():
+		return
+	if contact_filter.is_valid() and not contact_filter.call(hurtbox):
 		return
 	var direction := (blade.global_position - global_position).normalized()
 	if enemy.call("try_parry", source, direction):

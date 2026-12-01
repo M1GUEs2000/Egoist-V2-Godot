@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://ddxpterfu1aj3"]
 
-[ext_resource type="Script" path="res://data/attack_clip.gd" id="clip"]
-[ext_resource type="Script" path="res://data/attack_step.gd" id="step"]
-[ext_resource type="Script" path="res://data/attack_sequence.gd" id="sequence"]
-[ext_resource type="Script" path="res://data/attack_movement_profile.gd" id="movement"]
-[ext_resource type="Script" path="res://data/stun_settings.gd" id="stun"]
-[ext_resource type="Script" path="res://data/push_settings.gd" id="push"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="5_5g8ac"]
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="clip"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="movement"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="push"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="sequence"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="step"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="stun"]
 
 [sub_resource type="Resource" id="Clip"]
 script = ExtResource("clip")
@@ -15,13 +16,6 @@ end_time = 0.7
 hitbox_open = 0.2
 hitbox_close = 0.85
 
-[sub_resource type="Resource" id="Stun"]
-script = ExtResource("stun")
-poise_damage = 9.0
-grounded = 0.5
-airborne = 0.5
-damage = 5.0
-
 [sub_resource type="Resource" id="Push1"]
 script = ExtResource("push")
 angle_degrees = 45.0
@@ -29,11 +23,38 @@ initial_speed = 18.0
 acceleration = -25.0
 wall_bounce_times = 0
 
+[sub_resource type="Resource" id="Resource_4lhbx"]
+script = ExtResource("5_5g8ac")
+only_floater = true
+tracking_vertical = false
+stop_on = 15
+mode = 1
+float_duration = 0.2
+floater_activated_on_hit = true
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
 [sub_resource type="Resource" id="Movement1"]
 script = ExtResource("movement")
+player_travel = SubResource("Resource_4lhbx")
 enemy_push = SubResource("Push1")
-enemy_push_at = 0.35
+enemy_push_at = 0.7
 overrides_air_hit = true
+
+[sub_resource type="Resource" id="Stun"]
+script = ExtResource("stun")
+poise_damage = 9.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Step1"]
+script = ExtResource("step")
+clip = SubResource("Clip")
+stun = SubResource("Stun")
+movement = SubResource("Movement1")
+repeat_with_meter = 0
+advances = false
+choreography = &"thrust_burst"
 
 [sub_resource type="Resource" id="Push2"]
 script = ExtResource("push")
@@ -42,30 +63,32 @@ initial_speed = 18.0
 acceleration = -25.0
 wall_bounce_times = 0
 
+[sub_resource type="Resource" id="Resource_1ms0b"]
+script = ExtResource("5_5g8ac")
+only_floater = true
+tracking_vertical = false
+stop_on = 15
+mode = 1
+float_duration = 0.35
+floater_activated_on_hit = true
+metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
+
 [sub_resource type="Resource" id="Movement2"]
 script = ExtResource("movement")
+player_travel = SubResource("Resource_1ms0b")
 enemy_push = SubResource("Push2")
-enemy_push_at = 0.35
+enemy_push_at = 0.6
 overrides_air_hit = true
-
-[sub_resource type="Resource" id="Step1"]
-script = ExtResource("step")
-clip = SubResource("Clip")
-stun = SubResource("Stun")
-movement = SubResource("Movement1")
-advances = false
-choreography = &"thrust_burst"
-repeat_with_meter = 0
 
 [sub_resource type="Resource" id="Step2"]
 script = ExtResource("step")
 clip = SubResource("Clip")
 stun = SubResource("Stun")
 movement = SubResource("Movement2")
-advances = false
-choreography = &"thrust_burst"
 repeat = 0
 repeat_with_meter = 1
+advances = false
+choreography = &"thrust_burst"
 
 [resource]
 script = ExtResource("sequence")

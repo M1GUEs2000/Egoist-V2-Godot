@@ -115,6 +115,9 @@ func direction_vector(player_forward: Vector3) -> Vector3:
 ## fall_scale del Floater que se pide al terminar: 0.0 = hold total, 1.0 = gravedad normal,
 ## intermedio = deriva lenta (ver combat/floater.gd). Solo aplica si float_duration > 0.
 @export_range(0.0, 1.0) var float_fall_scale := 0.0
+## Solo en el Mover del Player: si esta prendido, el Floater (`float_duration` / `float_fall_scale`)
+## solo se activa si el golpe conecto contra un objetivo; si el golpe fallo (whiff), no flota.
+@export var floater_activated_on_hit := false
 
 @export_group("Pusher del Player")
 ## Arco balistico opcional para el Player. Reemplaza este Mover lineal por un Pusher con los

@@ -858,6 +858,7 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 	if floor_slide.request_slope_bounce():
 		landing_roll.cancel()
 		_cancel_jump_impulse()
+		_cancel_attack_for_bounce()
 		enemy_bounce.cancel()
 		floater.cancel_float()  # el rebote impone su propia vertical: el hang la re-pisaria a 0
 		air_state = AirState.AIRBORNE
@@ -882,6 +883,7 @@ func _on_jump(hold_ratio: float, from_ground: bool) -> void:
 		# Contra una pared el salto SIEMPRE es rebote hacia afuera (aunque el slide se
 		# haya cortado este frame): no consume ni recarga el doble salto.
 		_cancel_jump_impulse()
+		_cancel_attack_for_bounce()
 		enemy_bounce.cancel()  # un rebote en enemigo en pausa no puede pisarle la salida
 		floater.cancel_float()  # el rebote impone su propia vertical: el hang la re-pisaria a 0
 		air_state = AirState.AIRBORNE
@@ -930,6 +932,12 @@ func jump_straight_up_like_double_jump() -> void:
 ## duracion. La fuerza vertical y la gravedad se calculan: no son knobs de tuning.
 func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: bool, power_scale := 1.0) -> void:
 	Sfx.play(self, Sfx.Event.JUMP)
+	# Todo salto propulsado cancela cualquier ataque en curso y su recovery post-cadena (jump-cancel)
+	# para que se pueda volver a atacar en el primer frame tras despegar.
+	combat.cancel_attack_routines()
+	var ac := get_node_or_null("AnimationController") as PlayerAnimationController
+	if ac != null:
+		ac.cancel_attack_pose()
 	# Todo salto propulsado arranca con gravedad normal: si un Floater siguiera activo su fall_scale
 	# escalaria la subida (o con 0.0 la anularia pisando vertical_velocity a 0), asi que el hang muere
 	# al saltar. Vale para el salto de piso y el doble salto (ambos entran por aca).
@@ -939,9 +947,9 @@ func _start_jump_impulse(direction: Vector3, hold_ratio: float, from_ground: boo
 	if mover.is_partial():
 		mover.cancel_mover(Mover.CancelReason.SUPERSEDED)
 	_cancel_launch_arc()  # saltar es una salida del arco: le devuelve la vertical al player
-	# El lock_movement de un especial (el push de tap adelante + Y, 0.4 s) pondria en 0 la inercia
-	# aerea los primeros frames del salto: sin esto el doble salto tras un push salia sin avance.
-	locomotion.release_movement_lock()
+	# Suelta lunge, lock_facing y lock_movement del golpe anterior (p. ej. el launcher o el push de
+	# tap adelante + Y, 0.4 s) para que el salto salga con direccion y avance limpios.
+	locomotion.cancel_lunge()
 	_coyote_until = -INF  # todo salto propulsado gasta la gracia: nunca rinde dos veces
 	_jump_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_jump_forward_scale = (_ground_jump_forward_scale() if from_ground else 1.0) * power_scale
@@ -1341,6 +1349,11 @@ func request_float(duration: float, fall_scale: float) -> void:
 ## y entrega el perfil al Mover: distancia, velocidad, contactos y Float final viven en el arma.
 func request_mover(settings: MoverSettings) -> void:
 	if settings == null or pusher.is_grab_pull():
+		return
+	# Solo-Floater condicionado a conectar: arma el pendiente en Mover sin cortar salto/caida si
+	# el golpe pasa de largo (whiff). Al conectar, Mover.mark_owner_landed_hit pide `request_float`.
+	if settings.only_floater and settings.floater_activated_on_hit:
+		mover.start_mover(settings)
 		return
 	_dodge_queued = false
 	# Los slides los corta el Mover que TOMA el cuerpo (mode TOTAL ejecuta su propio move_and_slide,

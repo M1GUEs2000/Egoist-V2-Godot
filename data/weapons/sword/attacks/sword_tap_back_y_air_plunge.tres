@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://bc75rhox0jrqj"]
+
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="clip"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="mover"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="sequence"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="step"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="stun"]
+
+[sub_resource type="Resource" id="Clip"]
+script = ExtResource("clip")
+clip = &"Sword_Heavy_Combo"
+start_time = 2.4
+end_time = 2.7
+hitbox_open = 0.2
+hitbox_close = 0.85
+
+[sub_resource type="Resource" id="EnemyDrop"]
+script = ExtResource("mover")
+direction = 1
+distance = 100.0
+speed = 25.0
+acceleration = 30.0
+stop_on = 7
+
+[sub_resource type="Resource" id="PlayerDrop"]
+script = ExtResource("mover")
+direction = 1
+tracking_vertical = false
+distance = 100.0
+speed = 25.0
+acceleration = 40.0
+stop_on = 7
+maintain_animation = true
+
+[sub_resource type="Resource" id="Movement1"]
+script = ExtResource("movement")
+player_travel = SubResource("PlayerDrop")
+enemy_travel = SubResource("EnemyDrop")
+enemy_travel_at = 2
+enemy_travel_aligns_y = true
+overrides_air_hit = true
+
+[sub_resource type="Resource" id="Stun"]
+script = ExtResource("stun")
+poise_damage = 9.0
+grounded = 0.5
+airborne = 0.5
+damage = 5.0
+
+[sub_resource type="Resource" id="Step1"]
+script = ExtResource("step")
+clip = SubResource("Clip")
+uses_vertical_hitbox = true
+hold_after = 0.7
+stun = SubResource("Stun")
+movement = SubResource("Movement1")
+advances = false
+slam = true
+choreography = &"air_y_plunge"
+cut = "vertical_arriba_a_abajo"
+
+[resource]
+script = ExtResource("sequence")
+steps = Array[ExtResource("step")]([SubResource("Step1")])
+step_time = 0.4
+auto_chain = true
+recovery = 0.0

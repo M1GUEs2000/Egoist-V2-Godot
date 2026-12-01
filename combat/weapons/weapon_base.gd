@@ -314,6 +314,8 @@ func _on_damage_window_closed() -> void:
 	stop_trail()
 	if _air_disc_hitbox != null:
 		_air_disc_hitbox.end_swing()
+	if _player != null:
+		_player.mover.clear_pending_hit_floater()
 	if not _window_connected:
 		_apply_air_whiff_fall()
 	_window_connected = true
@@ -521,11 +523,17 @@ func _try_trigger_player_hit_travel() -> void:
 func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true,
 		triggers_player_float := true, hit_stun: StunSettings = null) -> void:
 	_window_connected = true
+	var sfx_source: Node = self
+	if hurtbox != null and hurtbox.is_inside_tree():
+		sfx_source = hurtbox
+	Sfx.play(sfx_source, Sfx.Event.HIT)
 	# Conectar en el aire contra algo que lo dispara ralentiza la caída del jugador, y (si el golpe
 	# es normal) le come momentum horizontal. Los cargados pasan cuts_air_momentum = false; cada
 	# ruta puede desactivar triggers_player_float si ya tiene un Mover/Floater propio.
 	if triggers_player_float and hurtbox.triggers_air_hit_stall:
 		_register_air_hit_float(cuts_air_momentum)
+	if _player != null:
+		_player.mover.mark_owner_landed_hit()
 	var meter := _player.meter
 	if meter != null and not _swing_paid_meter:
 		var meter_gain := hit_stun.meter_gain_on_hit if hit_stun != null else 0.0
@@ -707,6 +715,10 @@ func on_defensive_parry(hurtbox: Hurtbox) -> void:
 	_on_parried(hurtbox)
 
 func _on_parried(hurtbox: Hurtbox) -> void:
+	var sfx_source: Node = self
+	if hurtbox != null and hurtbox.is_inside_tree():
+		sfx_source = hurtbox
+	Sfx.play(sfx_source, Sfx.Event.PARRY)
 	var is_deflect := hurtbox != null and hurtbox.owner_node is Projectile
 	_register_meter_boost(PlayerMeterBoost.Action.DEFLECT if is_deflect \
 			else PlayerMeterBoost.Action.PARRY)
@@ -1032,6 +1044,7 @@ func run_vertical_window(hitbox: Hitbox, player_mover: MoverSettings, enemy_move
 	if moves_player and _vertical_player_mover != null:
 		_player.request_mover(_vertical_player_mover)
 	_active_vertical_hitbox = hitbox
+	Sfx.play(self, Sfx.Event.SWING)
 	hitbox.begin_swing()
 	# El launcher es un swing como cualquier otro: su hitbox es vertical, pero la hoja se mueve y
 	# tiene que dejar arco. Sin esto el Y cargado terrestre salía sin estela.
@@ -1056,6 +1069,8 @@ func _on_routine_begin() -> void:
 	_armed_player_pusher_window_id = -1
 	_armed_player_hit_travel = null
 	_swing_paid_meter = false
+	if _player != null:
+		_player.mover.clear_pending_hit_floater()
 
 ## El soft orienta al iniciar el ataque, nunca al cancelar una rutina por dodge/stun.
 func note_attack_started(kind: StringName, with_meter: bool) -> void:
@@ -1090,6 +1105,12 @@ func is_paid_attack_playing() -> bool:
 ## devuelve true hasta que su movimiento actual termina; PlayerCombat retiene el hold mientras tanto.
 func directional_special_is_active() -> bool:
 	return false
+
+## Limpia el recovery post-cadena del runner para que cancelar (salto, dodge, rebote) habilite
+## atacar de inmediato sin esperar `combo_recovery`.
+func clear_combo_recovery() -> void:
+	if _sequence_runner != null:
+		_sequence_runner.clear_combo_recovery()
 
 func _default_tuning() -> WeaponTuning:
 	return WeaponTuning.new()

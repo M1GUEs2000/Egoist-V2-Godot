@@ -292,15 +292,21 @@ func run_window_end_travel(window_hits: Array[Hurtbox]) -> void:
 	var paid := _profile_with_meter
 	if not is_payable(profile, paid):
 		return
+	var started_deferred_player := false
 	if profile.player_travel_at_window_end:
 		# Se ignora el retorno: el gesto que difiere su recorrido ya no esta esperando el swing, y
 		# el cierre lo avisa igual el handler de mover_finished.
-		_start_player_travel(profile, paid)
+		started_deferred_player = _start_player_travel(profile, paid) or started_deferred_player
 	# BEFORE_MOVER: el mover del Player se difirio al cierre de la ventana de dano (la animacion
 	# ya corrio). Arranca aca, despues de que el hitbox cerro y los hooks WINDOW_END ya corrieron.
 	if _deferred_player_travel != null:
 		_attacker.call("request_mover", _deferred_player_travel)
 		_deferred_player_travel = null
+		started_deferred_player = true
+	if started_deferred_player and not window_hits.is_empty():
+		var attacker_mover: Variant = _attacker.get("mover")
+		if attacker_mover is Mover:
+			(attacker_mover as Mover).mark_owner_landed_hit()
 	var settings := _profile_enemy_travel(AttackMovementProfile.EnemyTravelAt.WINDOW_END)
 	if settings == null:
 		return

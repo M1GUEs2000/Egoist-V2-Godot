@@ -16,10 +16,6 @@ extends SceneTree
 const TUNINGS := [
 	"res://data/weapons/sword/sword_tuning.tres",
 ]
-## Secuencias que todavia no cuelgan de ningun campo del tuning (ramas compartidas, WIP).
-const EXTRA_SEQUENCES := [
-	"res://data/weapons/sword/attacks/sword_air_charged_y_knock.tres",
-]
 const CLIP_NAMES_PATH := "res://data/clip_names.txt"
 
 var _failures: Array[String] = []
@@ -30,12 +26,6 @@ var _stuns_seen := 0
 
 func _initialize() -> void:
 	var known := _known_clip_names()
-	for path in EXTRA_SEQUENCES:
-		var sequence: Resource = load(path)
-		if sequence == null:
-			_fail("%s no carga" % path)
-			continue
-		_check_steps(path, sequence.get("steps"), known)
 	for path in TUNINGS:
 		_check_tuning(path, known)
 
@@ -131,8 +121,8 @@ func _check_step(path: String, step: Variant, known: PackedStringArray) -> void:
 	# haya tocado a nadie: el golpe se ve pero no empuja.
 	if movement.enemy_push_at <= 0.0:
 		_fail("%s: enemy_push con enemy_push_at en 0" % path)
-	if push.distance <= 0.0:
-		_fail("%s: enemy_push con distance en 0 (no empuja a ningun lado)" % path)
+	if push.initial_speed <= 0.0:
+		_fail("%s: enemy_push sin velocidad inicial" % path)
 
 ## La trampa del stun por paso: el Floater del Enemy solo sostiene a alguien con el poise QUEBRADO
 ## (EnemyBase.request_float). Un golpe con `poise_damage` en 0 no quiebra, asi que el enemigo no se

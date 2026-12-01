@@ -24,24 +24,29 @@ func test_paired_routes_have_matching_indices_and_cuts() -> void:
 	var tuning := _load_tuning()
 	_check_pair(tuning.ground_combo.steps, tuning.heavy_ground_combo.steps, false, true)
 
-func test_air_y_taps_are_single_stationary_attacks() -> void:
+func test_air_y_push_and_plunge() -> void:
 	var tuning := _load_tuning()
-	for sequence: AttackSequence in [tuning.tap_neutral_y_air_sequence,
-			tuning.tap_back_y_air_stationary_sequence, tuning.tap_forward_y_air_stationary_sequence]:
-		assert_true(sequence.auto_chain and sequence.steps.size() == 1, "un solo golpe por tap")
-		var step := sequence.steps[0]
-		assert_true(step.repeat == 1 and not step.advances, "sin repeticiones ni avance")
-		assert_true(step.movement.player_travel == null and step.movement.overrides_air_hit,
-				"sin recorrido de inicio ni impulso generico al acertar")
-	var neutral := tuning.tap_neutral_y_air_sequence.steps[0].movement
-	assert_true(neutral.player_hit_travel.direction == MoverSettings.Direction.DOWN
-			and neutral.enemy_travel.direction == MoverSettings.Direction.DOWN,
-			"al acertar neutro Y, ambos bajan")
+	var neutral := tuning.tap_neutral_y_air_sequence
+	assert_true(neutral.auto_chain and neutral.steps.size() == 1, "Y neutro tiene un solo golpe")
+	var push := neutral.steps[0].movement
+	assert_true(is_zero_approx(push.enemy_push.angle_degrees) and push.enemy_push.especial != null
+			and push.enemy_push.apex_allow_horizontal, "push especial a cero grados")
+	assert_true(push.player_travel.only_floater and push.player_travel.float_fall_scale > 0.0
+			and push.player_travel.float_fall_scale < 1.0, "Floater de caida parcial")
+	var plunge := tuning.tap_back_y_air_plunge_sequence
+	assert_true(plunge.auto_chain and plunge.steps.size() == 1, "plunge de un golpe")
+	var down := plunge.steps[0].movement
+	assert_true(down.player_hit_travel == null and down.player_travel_at_window_end
+			and down.player_travel.direction == MoverSettings.Direction.DOWN,
+			"el jugador baja al terminar la ventana aunque falle")
+	assert_true(down.enemy_travel_at == AttackMovementProfile.EnemyTravelAt.WINDOW_END
+			and down.enemy_travel.direction == MoverSettings.Direction.DOWN,
+			"el enemigo golpeado baja con el jugador")
 
 func test_sword_medium_and_long_reach_and_charged_y() -> void:
 	var tuning := _load_tuning()
-	assert_true(is_equal_approx(tuning.extension_reach, 3.0)
-			and is_equal_approx(tuning.extension_x_rt_reach, 5.0), "alcances 3 y 5")
+	assert_true(tuning.extension_reach > 0.0 and tuning.extension_x_rt_reach > tuning.extension_reach,
+			"X con RT conserva mas alcance que X normal")
 	var charged_y := tuning.charged_y_projectile_sequence
 	assert_true(charged_y.resource_path.ends_with("/sword_charged_x_projectile.tres"),
 			"Y cargado usa la secuencia del tajo recto de X")

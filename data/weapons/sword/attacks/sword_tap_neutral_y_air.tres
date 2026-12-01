@@ -1,19 +1,44 @@
-[gd_resource type="Resource" script_class="AttackSequence" format=3]
+[gd_resource type="Resource" script_class="AttackSequence" format=3 uid="uid://dq6kfvvvfw85h"]
 
-[ext_resource type="Script" path="res://data/attack_clip.gd" id="clip"]
-[ext_resource type="Script" path="res://data/attack_step.gd" id="step"]
-[ext_resource type="Script" path="res://data/attack_sequence.gd" id="sequence"]
-[ext_resource type="Script" path="res://data/attack_movement_profile.gd" id="movement"]
-[ext_resource type="Script" path="res://data/stun_settings.gd" id="stun"]
-[ext_resource type="Script" path="res://data/mover_settings.gd" id="mover"]
+[ext_resource type="Script" uid="uid://b0xd72invappo" path="res://data/attack_clip.gd" id="clip"]
+[ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="movement"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="mover"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="push"]
+[ext_resource type="Script" uid="uid://b1oxel8llcohe" path="res://data/attack_sequence.gd" id="sequence"]
+[ext_resource type="Resource" uid="uid://xug6ulug370e" path="res://data/weapons/sword/push_especial.tres" id="special"]
+[ext_resource type="Script" uid="uid://b1755lpansqbo" path="res://data/attack_step.gd" id="step"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="stun"]
 
 [sub_resource type="Resource" id="Clip"]
 script = ExtResource("clip")
-clip = &"Sword_Heavy_Combo"
-start_time = 2.4
-end_time = 2.7
+clip = &"Sword_Dash"
+start_time = 0.2
+end_time = 0.7
 hitbox_open = 0.2
 hitbox_close = 0.85
+
+[sub_resource type="Resource" id="ForwardPush"]
+script = ExtResource("push")
+angle_degrees = 0.0
+initial_speed = 18.0
+acceleration = -25.0
+wall_bounce_times = 0
+especial = ExtResource("special")
+apex_allow_horizontal = true
+
+[sub_resource type="Resource" id="PlayerFloat"]
+script = ExtResource("mover")
+only_floater = true
+mode = 1
+float_duration = 0.15
+floater_activated_on_hit = true
+
+[sub_resource type="Resource" id="Movement"]
+script = ExtResource("movement")
+player_travel = SubResource("PlayerFloat")
+enemy_push = SubResource("ForwardPush")
+enemy_push_at = 0.35
+overrides_air_hit = true
 
 [sub_resource type="Resource" id="Stun"]
 script = ExtResource("stun")
@@ -22,35 +47,12 @@ grounded = 0.5
 airborne = 0.5
 damage = 5.0
 
-[sub_resource type="Resource" id="PlayerDrop"]
-script = ExtResource("mover")
-direction = 1
-distance = 12.0
-speed = 25.0
-acceleration = 0.0
-stop_on = 15
-
-[sub_resource type="Resource" id="EnemyDrop"]
-script = ExtResource("mover")
-direction = 1
-distance = 12.0
-speed = 25.0
-acceleration = 0.0
-stop_on = 15
-
-[sub_resource type="Resource" id="Movement"]
-script = ExtResource("movement")
-player_hit_travel = SubResource("PlayerDrop")
-enemy_travel = SubResource("EnemyDrop")
-overrides_air_hit = true
-
 [sub_resource type="Resource" id="Step1"]
 script = ExtResource("step")
 clip = SubResource("Clip")
 stun = SubResource("Stun")
 movement = SubResource("Movement")
 advances = false
-choreography = &"stationary_air_y"
 
 [resource]
 script = ExtResource("sequence")

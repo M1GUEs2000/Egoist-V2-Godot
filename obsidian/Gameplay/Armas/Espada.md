@@ -23,13 +23,22 @@ el Meter. Si falta barra, sale el tap sin Meter. Los empujes siguen el contrato 
 
 | Gesto | Tramo | Sin Meter | Con Meter |
 |---|---|---|---|
-| Atras + X | Tierra y aire | Estocada y estallido frontal de 1.1 m de radio. Empuje arriba y adelante (45 grados). | El mismo estallido empuja solo arriba (90 grados). |
-| Adelante + X | Tierra y aire | Estocada con tubo azul de 3 m desde la punta de la espada. Sigue al objetivo y empuja adelante. | Tubo de 5 m, mismo ataque. |
-| Neutro Y | Aire | Golpe unico. Si conecta, jugador y enemigo descienden; en whiff el jugador permanece en su sitio durante el golpe. | Mismo golpe. |
+| Atras + X | Tierra y aire | Estocada seguida de un explosión azul frontal de 1,1 m. El estallido empuja arriba y adelante (45 grados). | El mismo estallido empuja solo arriba (90 grados). |
+| Adelante + X | Tierra y aire | Estocada que apunta desde el pomo hacia el objetivo. Después nace la hoja de luz desde la punta y empuja hacia adelante al impactar. | El mismo ataque con el alcance de `extension_x_rt_reach`. |
+| Neutro Y | Aire | Golpe único con Floater parcial y push especial horizontal. | Mismo golpe. |
 | Atras + Y | Tierra | Launcher equipado. | Variante RT equipada del launcher. |
-| Atras + Y | Aire | Corte estacionario y empuje adelante y arriba. | Variante RT aerea equipada. |
-| Adelante + Y | Tierra | Secuencia terrestre equipada. | El swing normal con un tubo azul de 3 m desde la punta, que sigue al objetivo. |
-| Adelante + Y | Aire | Corte estacionario y empuje adelante. | El swing normal con un tubo azul de 3 m desde la punta, que sigue al objetivo. |
+| Atras + Y | Aire | Plunge. Al cerrar el golpe baja el jugador, incluso en whiff. Si impacta un enemigo aéreo que admite desplazamiento, baja junto al jugador. | Variante RT aérea equipada. |
+| Adelante + Y | Tierra | Secuencia terrestre equipada. | Su swing normal con la hitbox alargada hacia la punta según `tap_forward_y_rt_extra_reach`. |
+
+Los X direccionales tienen una ventana para la estocada y otra para la hoja de luz o la explosión azul. La estocada hace daño y aplica stun. Solo la segunda ventana cobra el Push de `movement.enemy_push` al objetivo que toque, aunque la estocada haya fallado. El tiempo desde el comienzo del gesto se ajusta en **X → Aéreo y terrestre** con `tap_x_effect_delay` (**0,25 s**) y `tap_x_effect_delay_rt` (**0,15 s**).
+
+### Barrido de la hitbox
+
+En **F2 → Sondas de ataque**, el cian muestra el tramo y las formas consultadas. El amarillo indica que el detector encontró un objetivo válido. En la variante **Dash** de Adelante + Y terrestre se ven las esferas que prueba a la altura del torso, también con RT. La variante **Actual** usa el indicador **Ataques Player** para mostrar la hoja. El X cargado dibuja el volumen de su barrido en suelo y aire. La última consulta se ve por medio segundo. **Todos los indicadores** activa o desactiva todas las casillas de F2.
+
+- La cápsula de la hoja sigue las poses de la slash card entre ticks, incluido el tramo final antes de que se cierre su ventana. Esto cubre el corte vertical del primer X aéreo aunque recorra varias poses en un tick. El tope de muestras está en `data/game_tuning.tres`, grupo **Barrido de golpes**.
+- El X cargado aéreo consulta todo el volumen recorrido por su esfera entre las dos últimas posiciones. El contacto pasa por el mismo filtro y deduplicación que un solape normal. Con lock-on duro en la variante Dash, el filtro se aplica antes de cobrar el golpe.
+- Sin sweet spot, el primer impacto del X cargado aéreo activa el Floater del enemigo definido en `movement.enemy_travel`. Tanto Actual como Dash lo tienen configurado con **0,3 s** y **gravedad al 10 %**.
 
 **Y cargado** usa el tajo recto de la variante Proyectil del X cargado, definido en
 `sword_charged_x_projectile.tres`. En tierra y aire cuesta una barra y dispara un tajo que
@@ -74,7 +83,7 @@ con un solo boton y recuerda que se pueden alternar X/Y.
 | Contexto | Plantillas X | Plantillas Y |
 |---|---|---|
 | Tierra | X X X X ? X X espera X X X ? X X X espera X X | Y Y Y Y ? Y Y espera Y Y ? Y Y Y espera Y |
-| Aire | X X X ? X X espera X X ? X X espera X espera X X | Golpe unico de descenso |
+| Aire | X X X ? X X espera X X ? X X espera X espera X X | Golpe único con push especial horizontal |
 
 **Aviso de espera:** cada entrada efectiva en una rama, incluida la segunda espera aerea, dispara el mismo estallido del checkpoint (`VfxSweetSpotActivate`) a 1 m sobre los pies del Player: blanco para X y rojo para Y. Lo decide el boton que abre esa rama, tambien al mezclar X/Y. No aparece por solo dejar pasar tiempo ni en los golpes siguientes sin otra espera. Escena, offset, escala, brillo y colores en `SwordTuning.wait_branch_vfx_*`.
 
@@ -128,7 +137,7 @@ las de X; cambian los cortes y lo que le hace cada golpe al enemigo:
 |---|---|
 | Y Y Y Y | horizontal izq -> der · diagonal arriba-abajo der -> izq · otra diagonal der -> izq · **estocada** (`Sword_Dash`, carta recta `vfx_slash_recto`) que empuja al enemigo recto (push 0 grados, v22) *(2026-11-12)* |
 | Y Y espera Y Y | los dos primeros iguales · **estocada** con el **push especial adelante** (25 grados, v15) *(2026-11-12)* · **estocada** en la que primero avanza el Player (Mover FORWARD 4 m, v20, `AFTER_MOVER`) y recien al terminar sale el golpe, con el **push especial** diagonal hacia arriba (70 grados, v17) *(2026-11-12)* |
-| Y Y Y espera Y | los tres primeros iguales · **dos golpes de un press** *(2026-11-12)*: (1) vertical abajo -> arriba (`Sword_Launcher`, `auto_advance`) con push especial a **90 grados** (v17) y Mover UP de 5 m del Player (v20, Floater 0.2 s) · (2) **slam** vertical arriba -> abajo: Mover DOWN (8 m, v30, frena en el piso) para Player y enemigo y `slam` (baja al enemigo a 30 m/s, 0.7 s en el piso), asi baja pegado a la hoja; suelta la **onda circular** a la mitad del radio (`ring_wave_slam_radius` 3.5 m vs 7 del Proyectil) **al tocar el piso**: el Mover DOWN del Player frena con FLOOR y recien ahi nace el anillo (`Sword._on_player_mover_finished`); si el recorrido se corta de otra forma, no sale |
+| Y Y Y espera Y | los tres primeros iguales · **dos golpes de un press** *(2026-11-12)*: (1) vertical abajo -> arriba (`Sword_Launcher`, `auto_advance`) con push especial a **90 grados** (v17) y Mover UP de 5 m del Player (v20, Floater 0.2 s) · (2) **slam** vertical arriba -> abajo: Mover DOWN (8 m, v30, frena en el piso) para Player y enemigo y `slam` (baja al enemigo a 30 m/s, 0.7 s en el piso), asi baja pegado a la hoja; suelta la **onda circular** (`ring_wave_slam_radius`, 3.5 m) **al tocar el piso**: el Mover DOWN del Player frena con FLOOR y recien ahi nace el anillo (`Sword._on_player_mover_finished`); si el recorrido se corta de otra forma, no sale |
 
 - Las estocadas de la rama de espera usan el clip `Sword_Dash` y `cut = "tabla"` (la carta es la del clip); la de `Y Y Y Y` lleva la carta recta como las de X.
 - La segunda estocada usa `animation_timing = AFTER_MOVER` en su `player_travel`: el Mover arranca
@@ -258,8 +267,7 @@ los sweet spots. Knobs en el grupo `dash_` de `SwordTuning`.
   de piso y Floater de 0.6 s. El Y cargado y los demas taps aereos de Y son comunes.
 - **Proyectil de X** sigue disponible en tierra y aire: un tajo recto, dos con sweet spot.
 
-El avance de adelante Y Dash en tierra sigue abriendo la ventana al detectar el contacto.
-`Sword._run_dash_impact` prueba el trayecto delante del Player y lo frena antes de abrir la hoja.
+Adelante + Y terrestre en variante Dash reproduce la animación y abre el golpe al terminar el recorrido. Si la sonda encuentra un enemigo válido antes, frena el avance y dispara el mismo golpe en ese punto. El paso usa `player_travel.animation_timing = AFTER_MOVER`; esto también permite que el golpe salga al final del recorrido sin enemigo.
 
 ## Tuning
 
@@ -305,23 +313,29 @@ El hold simetrico del jugador, `air_hit_player_floater`, vive en `WeaponTuning`:
 | `stab_back_x_sequence` | Atras + X: spike (`sword_stab_back_x.tres`, copia del remate del combo aereo). |
 | `stab_forward_x_sequence` | Adelante + X: arriba y adelante (`sword_stab_forward_x.tres`, push 65 grados / 18 de tap atras + Y aereo). |
 | `charged_x_dash_hit_radius` | Radio del `Area3D` y el `ShapeCast3D` que acompanan el recorrido sin tunneling (lo comparten el X cargado de suelo y el aereo). |
-| `ground_charged_y_deals_damage` | Si el `VerticalHitbox` del launcher terrestre cobra daño además de elevar. |
+| `vertical_hitbox_deals_damage` | Si la hitbox vertical de los launchers cobra daño además de elevar. |
 | `x_jump_sequence` | Ataque X + Salto: clip, Movers de Player y Enemy y stun del launcher. RT es su `with_meter` (bonos `rt_*` + `repeat_with_meter`). |
 | `x_jump_window` | Segundos que el salto puede llegar despues de X (0.15). 0 apaga el gesto. |
 | `x_jump_meter_cost` | Barras que cobra RT en este gesto (0.5, como los demas RT). |
 
 ### Taps direccionales
 
-- `tap_extension_sequence` mueve la espada de X con una carta recta invisible. Y + RT reutiliza la
-  secuencia de Y normal y agrega el tubo durante su ventana de golpe. El tubo y su hitbox nacen en
-  la punta de la hoja y siguen al objetivo que el ataque adquiere al abrir la ventana. La hoja y
-  el tubo comparten el registro de contactos para cobrar una vez por enemigo.
-- `extension_reach` y `extension_x_rt_reach` ajustan el largo desde la punta. `extension_hit_width`
-  regula la seccion del hitbox y `extension_tube_diameter` el diametro visual.
+En `data/weapons/sword/sword_tuning.tres`, abre **X** o **Y** y elige **Aéreo**,
+**Terrestre** o **Aéreo y terrestre**. El tajo de proyectil vive en **Compartido**.
+
+- En `tap_extension_sequence`, el pomo queda anclado al soporte del arma junto al jugador. El
+  tracking orienta la espada desde `Pommel` y la hoja de luz continúa ese mismo eje desde `TrailTip`.
+  Al salir la hoja de luz, el efecto y su hitbox quedan en esa pose del mundo. El Push conserva la dirección de salida.
+- Adelante + Y + RT conserva el swing normal sin tracking. La cápsula pesada se alarga hacia la
+  punta durante la ventana de daño y recupera su forma al cerrar o cancelar el golpe.
+  `tap_forward_y_rt_extra_reach` también aumenta la detección frontal de la variante Dash.
+- `extension_reach` y `extension_x_rt_reach` definen el largo de la extensión de X normal y con RT.
+  `extension_hit_width` ajusta la zona de golpe. El grosor visual se ajusta con `blade_radius` en `visual/vfx_light_blade.tscn`. Las escenas de la hoja de luz y la explosión azul se declaran en `sword_tuning.gd` para que sus referencias sobrevivan al guardado del recurso de tuning. La extensión nace en la punta de la espada y su largo visual coincide con el alcance normal o RT.
 - `tap_back_x_burst_sequence` selecciona el push diagonal o vertical segun la variante pagada.
   `thrust_height`, `thrust_burst_offset` y `thrust_burst_radius` ubican y dimensionan el estallido.
-- Los tres golpes aereos de Y sin Meter usan el Floater durante el swing y bloquean el movimiento
-  horizontal. Solo el neutro arma un Mover DOWN para cada cuerpo al conectar.
+- El aire tiene tres taps de Y: neutro, atrás y atrás con RT. Adelante cae al neutro sin gastar Meter.
+- El neutro usa un Floater de 0.35 s con caída al 25 % y push especial de 0°. Atrás sin RT pide
+  el Mover DOWN al cerrar el swing, y aplica el descenso al enemigo si lo alcanzó.
 - `tap_forward_y_ground_sequence`, `tap_back_y_ground_sequence` y `tap_back_y_air_sequence`
   conservan sus perfiles para las rutas indicadas arriba. El costo y las ventanas de los gestos
   viven en `SwordTuning`. Ver [[Taps Direccionales]] para la lectura de input.

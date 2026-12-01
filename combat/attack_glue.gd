@@ -381,6 +381,11 @@ func begin_damage_window(duration: float, runs_profile_hooks := true,
 	await wait_seconds(open_time)
 	if id != _window_id:
 		return
+	# El reloj del ataque puede cerrar entre ticks de física. La hoja sigue prestada a la carta
+	# hasta _on_damage_window_closed, así que todavía se puede consultar su último tramo.
+	hitbox.sample_sweep()
+	if id != _window_id:
+		return  # El contacto pudo cancelar o reemplazar la ventana.
 	hitbox.end_swing()
 	_window_hitbox = null
 	_on_damage_window_closed()

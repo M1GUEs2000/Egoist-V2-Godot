@@ -32,6 +32,7 @@ Combate del jugador: slots X/Y, espada, hitboxes, parry, meter, combo aereo e in
 
 ## Reglas actuales
 
+- **Jump-cancel de ataque y recovery**: saltar (suelo, coyote, doble salto, wall jump, slope bounce, rebote en enemigo o apoyo) corta cualquier rutina de ataque viva, limpia el `combo_recovery` post-cadena y suelta los bloqueos de lunge/encare/movimiento del golpe anterior, permitiendo atacar en el primer frame tras despegar. *(2026-12-01)*
 - El meter que se GANA lo decide la fuente: cada golpe de arma lo declara su `StunSettings.meter_gain_on_hit`
   dentro del `AttackStep` (o el stun base del arma); el bonus de kill queda en `WeaponTuning`. Los golpes
   que gastaron meter (RT, cargados y sweet spots) no acreditan ninguno de los dos. `PlayerMeter` solo recibe

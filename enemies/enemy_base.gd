@@ -1104,8 +1104,9 @@ func push(direction: Vector3, settings: PushSettings, aim_at := Vector3.INF) -> 
 	_push_wall_bounces = 0
 	_push_floor_slide_active = false
 	_start_push_arc(direction.normalized())
-	# La cuspide solo existe si el arco sube: un push plano o hacia abajo nunca la tiene.
-	_push_apex_done = settings.apex_slowmo_seconds <= 0.0 or velocity.y <= 0.0
+	var horizontal_entry := settings.apex_allow_horizontal and is_zero_approx(velocity.y)
+	_push_apex_done = settings.apex_slowmo_seconds <= 0.0 \
+			or (velocity.y <= 0.0 and not horizontal_entry)
 	_push_apex_until = -999.0
 	_apex_arm_consumed = false
 	_clear_brazo_link_stars()

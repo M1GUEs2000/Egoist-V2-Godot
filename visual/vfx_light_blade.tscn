@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://b0jmka4sxcatd"]
+
+[ext_resource type="Script" uid="uid://dc8wwhu2k7ur8" path="res://visual/vfx_light_blade.gd" id="1_script"]
+
+[node name="VfxLightBlade" type="Node3D" unique_id=899342517]
+script = ExtResource("1_script")
+blade_radius = 0.10500000000000001
+tip_star_size = 1.0
+tint_color = Color(0.56807405, 0.96394795, 0.99999994, 1)

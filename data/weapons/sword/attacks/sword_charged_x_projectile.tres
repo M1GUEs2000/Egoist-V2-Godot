@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="4_7xd4b"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="4_stun"]
 [ext_resource type="Script" uid="uid://df6a6rp7vamdn" path="res://data/attack_movement_profile.gd" id="5_vseg1"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="5_ydv2s"]
 
 [sub_resource type="Resource" id="Resource_clip_slash"]
 script = ExtResource("1_clip")
@@ -34,10 +35,19 @@ mode = 1
 float_duration = 0.2
 float_fall_scale = 0.1
 
+[sub_resource type="Resource" id="Resource_5g8ac"]
+script = ExtResource("5_ydv2s")
+angle_degrees = 90.0
+floor_bounce_times = 1
+metadata/_custom_type_script = "uid://cprdodv3kypq1"
+
 [sub_resource type="Resource" id="Resource_23x65"]
 script = ExtResource("5_vseg1")
 player_travel = SubResource("Resource_01ihc")
 enemy_travel = SubResource("Resource_ydv2s")
+rt_animation_speed_bonus = 100.0
+rt_player_hang_bonus = 50.0
+rt_projectile_enemy_pusher = SubResource("Resource_5g8ac")
 
 [sub_resource type="Resource" id="Resource_stun_slash"]
 script = ExtResource("4_stun")

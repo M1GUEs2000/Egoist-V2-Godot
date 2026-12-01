@@ -13,6 +13,11 @@ class_name PlayerLandingRoll extends Node
 ## dueño del horizontal y del encare del jugador. Por encima del umbral del slide no entra: ese
 ## rango es del regulador (PlayerFloorSlide), y una plataforma que desliza tambien le gana.
 
+## Normal vertical maxima para considerar que la colision es una pared y no una pendiente/piso.
+const WALL_NORMAL_Y := 0.3
+## Componente maxima contra `_direction` para contar como choque frontal/diagonal y no un roce paralelo.
+const WALL_HIT_OPPOSE_DOT := -0.35
+
 var is_rolling := false
 
 var _body: Player
@@ -82,6 +87,13 @@ func apply_roll_velocity(horizontal_velocity: Vector3) -> Vector3:
 ## velocidad del rol como momentum, para no frenar en seco en el aire.
 func update_after_move() -> void:
 	if not is_rolling:
+		return
+	if _hit_wall():
+		_body.bump_velocity = Vector3.ZERO
+		_body.locomotion.set_air_velocity(Vector3.ZERO)
+		_body.velocity.x = 0.0
+		_body.velocity.z = 0.0
+		cancel()
 		return
 	if not _body.is_on_floor():
 		_body.set_momentum(_direction * _speed)
@@ -156,6 +168,21 @@ func _finish() -> void:
 		_jump_released = true
 		_released_power_percent = power
 		_released_direction = roll_direction
+
+func _hit_wall() -> bool:
+	for index in range(_body.get_slide_collision_count()):
+		var collision := _body.get_slide_collision(index)
+		if collision == null:
+			continue
+		var normal := collision.get_normal()
+		if absf(normal.y) > WALL_NORMAL_Y:
+			continue
+		var flat := Vector3(normal.x, 0.0, normal.z)
+		if flat.length_squared() < 0.0001:
+			continue
+		if flat.normalized().dot(_direction) <= WALL_HIT_OPPOSE_DOT:
+			return true
+	return false
 
 func cancel() -> void:
 	is_rolling = false

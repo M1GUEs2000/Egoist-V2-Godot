@@ -36,6 +36,7 @@ distance = 5.0
 speed = 25.0
 acceleration = 10.0
 stop_on = 13
+animation_timing = 2
 
 [sub_resource type="Resource" id="Resource_v85et"]
 script = ExtResource("4_c5vt7")
@@ -82,6 +83,7 @@ distance = 8.0
 speed = 25.0
 acceleration = 10.0
 stop_on = 13
+animation_timing = 2
 
 [sub_resource type="Resource" id="Resource_q6d3i"]
 script = ExtResource("4_c5vt7")

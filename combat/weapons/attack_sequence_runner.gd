@@ -74,6 +74,11 @@ func reset_for_new_routine() -> void:
 	_previous_sequence_step_hit = false
 	clear_deferred_step()
 
+## Limpia la ventana muerta de recovery post-cadena (por ejemplo al saltar, esquivar o rebotar):
+## asi el jugador puede atacar en el primer frame despues de cancelar.
+func clear_combo_recovery() -> void:
+	_combo_recovery_until = 0.0
+
 ## Un tap mientras corre una cadena del mismo tipo: encola el siguiente golpe si la ventana esta
 ## abierta o si el golpe en curso termina dentro del buffer (`combo_input_buffer`). Antes de eso,
 ## al principio del swing, se ignora: un tap temprano no compromete el golpe siguiente. Devuelve

@@ -51,6 +51,9 @@ var _traveled := 0.0
 var _partial_will_reach := false
 var _frame_intent := 0.0    # metros que este frame pretendia avanzar (para detectar el bloqueo)
 var _blocked_frames := 0
+var _owner_hit_landed := false
+var _pending_hit_floater_duration := 0.0
+var _pending_hit_floater_fall_scale := 0.0
 
 func setup(body: CharacterBody3D, floater: Floater) -> void:
 	_body = body
@@ -72,11 +75,18 @@ func start_mover(settings: MoverSettings) -> void:
 	# Un Mover nuevo se lleva la ventana del anterior: cada paso de una secuencia declara la suya
 	# y la cierra por su propia condicion, asi que nunca hay dos abiertas a la vez.
 	_end_maintain_animation()
+	_owner_hit_landed = false
+	_pending_hit_floater_duration = 0.0
+	_pending_hit_floater_fall_scale = 0.0
 	if settings.only_floater:
 		_settings = null
 		mover_finished.emit(FinishReason.DISTANCE)
 		if settings.float_duration > 0.0 and _floater != null:
-			_floater.start_float(settings.float_duration, settings.float_fall_scale)
+			if settings.floater_activated_on_hit:
+				_pending_hit_floater_duration = settings.float_duration
+				_pending_hit_floater_fall_scale = settings.float_fall_scale
+			else:
+				_floater.start_float(settings.float_duration, settings.float_fall_scale)
 		return
 	_settings = settings
 	# `aimed_direction` la escribe quien dispara el ataque, que es el único que conoce el facing del
@@ -110,6 +120,8 @@ func cancel_mover(reason: int) -> void:
 		_finish(FinishReason.HIT)
 		return
 	_active = false
+	_owner_hit_landed = false
+	_pending_hit_floater_duration = 0.0
 	mover_cancelled.emit(reason)
 	_end_maintain_animation()
 
@@ -125,7 +137,28 @@ func _on_owner_hit(_from: Node, _damage: float) -> void:
 ## termina igual que al recibir un golpe. Lo llama el ataque dueno del recorrido: el Hurtbox solo
 ## avisa los golpes recibidos. Hoy: X cargado aereo de la Espada.
 func notify_owner_landed_hit() -> void:
+	_owner_hit_landed = true
 	_on_owner_hit(null, 0.0)
+
+## Registra que el golpe del duenio conecto (sin cortar el recorrido): habilita el Floater de
+## `floater_activated_on_hit` al cerrar el Mover, o lo dispara ya si quedo pendiente tras un
+## `only_floater` / Mover corto / `AFTER_MOVER`.
+func mark_owner_landed_hit() -> void:
+	_owner_hit_landed = true
+	if _pending_hit_floater_duration <= 0.0 or _floater == null:
+		return
+	var duration := _pending_hit_floater_duration
+	var fall_scale := _pending_hit_floater_fall_scale
+	_pending_hit_floater_duration = 0.0
+	if _body != null and _body.has_method("request_float"):
+		_body.call("request_float", duration, fall_scale)
+	else:
+		_floater.start_float(duration, fall_scale)
+
+## Descarta un Floater pendiente de `floater_activated_on_hit` cuando la ventana de dano o la rutina
+## cerraron sin conectar, para que un whiff no herede float al golpe siguiente.
+func clear_pending_hit_floater() -> void:
+	_pending_hit_floater_duration = 0.0
 
 func is_moving() -> bool:
 	return _active
@@ -251,7 +284,11 @@ func _finish(reason: int) -> void:
 		_body.velocity = Vector3.ZERO
 	mover_finished.emit(reason)
 	if _settings.float_duration > 0.0 and _floater != null:
-		_floater.start_float(_settings.float_duration, _settings.float_fall_scale)
+		if not _settings.floater_activated_on_hit or _owner_hit_landed:
+			_floater.start_float(_settings.float_duration, _settings.float_fall_scale)
+		else:
+			_pending_hit_floater_duration = _settings.float_duration
+			_pending_hit_floater_fall_scale = _settings.float_fall_scale
 	_end_maintain_animation()
 
 # ---- maintain_animation ----
