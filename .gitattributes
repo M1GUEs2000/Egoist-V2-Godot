@@ -13,3 +13,4 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.ogg filter=lfs diff=lfs merge=lfs -text
 *.psd filter=lfs diff=lfs merge=lfs -text
+addons/effekseer/bin/** filter=lfs diff=lfs merge=lfs -text
