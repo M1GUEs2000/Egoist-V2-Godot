@@ -16,18 +16,6 @@ class_name WeaponTuning extends Resource
 # animación. Dónde queda el arma respecto del hueso lo tunea PlayerAnimationController
 # (hand_attach_offset / hand_attach_rotation_degrees), que es uno para todas las armas.
 
-@export_group("Combo aéreo")
-## Duración de cada golpe aéreo.
-@export var air_step_time := 0.12
-## Ventana para encadenar el siguiente tap aéreo.
-@export var air_combo_window := 0.45
-## Esperar esto tras el 1er golpe cambia de rama.
-@export var air_wait_branch_threshold := 0.3
-## Spike: velocidad hacia abajo en el finisher aéreo de la rama base.
-@export var air_spike_down_speed := 30.0
-## La 1ra vuelta de la rama espera eleva un poco al jugador.
-@export var air_wait_spin_hop := 4.0
-
 @export_group("Float por impacto aéreo")
 ## Hold del JUGADOR al conectar un golpe aéreo NORMAL con esta arma (request_float). Se renueva por
 ## golpe (el Floater usa max()), así queda "colgado" durante el combo y cae al dejar de pegar —
@@ -43,14 +31,6 @@ class_name WeaponTuning extends Resource
 ## Whiff aereo: fraccion del float que le QUEDA al Player tras el golpe que no conecto (0.5 = la
 ## mitad de lo que faltaba; 1 = el whiff no acorta el float; 0 = lo corta en el acto).
 @export_range(0.0, 1.0, 0.05) var air_whiff_float_time_scale := 0.5
-
-@export_group("Push")
-## Arco del empujón (velocidad + altura + cierre), inyectable por arma. Lo usa cualquier
-## ataque que arme un push, en tierra o en el aire — no solo el finisher aéreo.
-@export var push: PushSettings
-## Fracción del swing a la que se cobra el push (0.5 = a mitad del golpe). Bajarlo adelanta
-## el impacto y deja los frames finales como recovery cancelable.
-@export_range(0.0, 1.0, 0.05) var push_at := 1.0
 
 @export_group("Parry (poise que inflige y hitstop)")
 ## Poise que mete un parry hecho con un golpe NORMAL de esta arma (aéreo o suelo comparten valor).

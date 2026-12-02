@@ -25,13 +25,10 @@ func _initialize() -> void:
 func _check_tuning(tuning: SwordTuning, failures: Array[String]) -> void:
 	if tuning.charged_x_dash_hit_radius <= 0.0:
 		failures.append("charged_x_dash_hit_radius debe ser positivo")
-	_check_travel_step("charged_x_sequence", tuning.charged_x_sequence, &"air_charged_x", failures)
-	_check_travel_step("charged_x_sweet_sequence", tuning.charged_x_sweet_sequence, &"air_charged_x",
+	_check_travel_step("charged_x_air_sequence", tuning.charged_x_air_sequence, &"air_charged_x_dash",
 			failures)
-	_check_travel_step("ground_charged_x_sequence", tuning.ground_charged_x_sequence,
-			&"ground_charged_x", failures)
-	if tuning.ground_charged_x_sweet_launch == null:
-		failures.append("ground_charged_x_sweet_launch es null: el sweet spot de suelo no lanza")
+	_check_travel_step("charged_x_ground_sequence", tuning.charged_x_ground_sequence,
+			&"ground_charged_x_dash", failures)
 
 ## Los dos X cargados son un solo paso cuyo Mover del Player ES el recorrido: sin `player_travel`
 ## no se mueve, sin `maintain_animation` pierde la pose de Sword_Lunge y sin WALL atraviesa paredes.

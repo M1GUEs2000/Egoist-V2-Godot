@@ -65,7 +65,7 @@ func _check_tuning(path: String, known: PackedStringArray) -> void:
 ## tools/check_sword_charged_x.gd, que lo mira en detalle). Evita que un guardado del Inspector deje
 ## la secuencia sin recorrido.
 func _check_sword_charged_x(tuning: Resource) -> void:
-	for field in ["charged_x_sequence", "ground_charged_x_sequence"]:
+	for field in ["charged_x_air_sequence", "charged_x_ground_sequence"]:
 		var sequence := tuning.get(field) as AttackSequence
 		if sequence == null:
 			_fail("sword_tuning: %s es null" % field)

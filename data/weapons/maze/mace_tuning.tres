@@ -11,7 +11,6 @@
 [ext_resource type="Resource" uid="uid://50iqio3pv3y6" path="res://data/weapons/mace/attacks/mace_ground_combo.tres" id="9_amjas"]
 [ext_resource type="Resource" uid="uid://cwllk1hmsi8bv" path="res://data/weapons/mace/attacks/mace_ground_charged_y.tres" id="10_2vhvq"]
 [ext_resource type="PackedScene" uid="uid://5om6u8bkaakv" path="res://visual/vfx_mace_impact.tscn" id="11_tn0eu"]
-[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="12_dw2jd"]
 [ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="13_clash_vfx"]
 [ext_resource type="Script" uid="uid://dovrlefoxx4qi" path="res://data/mace_tuning.gd" id="14_8ymjl"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="15_3ng6f"]
@@ -25,12 +24,6 @@ fall_scale = 0.15
 [sub_resource type="Curve" id="Curve_parry_hitstop"]
 _data = [Vector2(0, 0.25), 0.0, 0.08, 0, 0, Vector2(1, 1), 2.87, 2.87, 0, 0]
 point_count = 2
-
-[sub_resource type="Resource" id="Resource_macepush"]
-script = ExtResource("12_dw2jd")
-angle_degrees = 24.0
-initial_speed = 19.375738
-acceleration = -40.0
 
 [sub_resource type="Resource" id="Resource_macestun"]
 script = ExtResource("15_3ng6f")
@@ -52,10 +45,7 @@ ground_y_dash_duration = 0.15
 ground_y_launcher_size = Vector3(5, 2, 5)
 swing_time = 0.5
 stun = SubResource("Resource_macestun")
-air_step_time = 0.09
 air_hit_player_floater = SubResource("Resource_air_hit_player_floater")
-push = SubResource("Resource_macepush")
-push_at = 0.5
 parry_poise_normal = 8.0
 parry_poise_charged_x = 12.0
 parry_poise_charged_y = 16.0

@@ -60,39 +60,8 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="SwordButton" type="Button" parent="Root/Center/Panel/Margin/VBox/MainPage"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-text = "Espada"
-
 [node name="ResumeButton" type="Button" parent="Root/Center/Panel/Margin/VBox/MainPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Reanudar"
-
-[node name="SwordPage" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Scroll" type="ScrollContainer" parent="Root/Center/Panel/Margin/VBox/SwordPage"]
-custom_minimum_size = Vector2(0, 420)
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="Rows" type="GridContainer" parent="Root/Center/Panel/Margin/VBox/SwordPage/Scroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 8
-columns = 2
-
-[node name="BackButton" type="Button" parent="Root/Center/Panel/Margin/VBox/SwordPage"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Volver"

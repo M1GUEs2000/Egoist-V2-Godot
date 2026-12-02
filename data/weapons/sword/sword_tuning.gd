@@ -14,30 +14,8 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export var air_combo: AttackSequence
 ## Multiplicador de alcance del hachazo aéreo.
 @export var air_finisher_hitbox_v_scale := 1.5
-## X cargado aéreo normal.
-@export var charged_x_sequence: AttackSequence
-## X cargado aéreo con sweet spot.
-@export var charged_x_sweet_sequence: AttackSequence
-@export var charged_x_air_options: Array[SwordMove] = []
-
-@export_subgroup("Stab del sweet spot", "stab_")
-## Activa el agarre del X cargado aéreo en sweet spot.
-@export var stab_enabled := true
-@export_range(0.0, 2.0, 0.05) var stab_float_duration := 0.3
-@export_range(0.0, 1.0, 0.05) var stab_float_fall_scale := 0.1
-@export_range(0.1, 5.0, 0.05) var stab_duration := 1.0
-@export_range(0.0, 3.0, 0.05) var stab_gap := 0.9
-@export_range(0.0, 40.0, 0.5) var stab_camera_distance := 10.0
-@export_range(0.0, 3.0, 0.05) var stab_camera_focus_height := 1.0
-## Alineación mínima del stick para leer adelante o atrás en el agarre.
-@export_range(0.0, 1.0, 0.05) var stab_direction_dot := 0.5
-@export_range(0.0, 200.0, 5.0) var stab_jump_power_percent := 100.0
-@export_range(0.0, 90.0, 1.0) var stab_jump_angle := 45.0
-@export_range(0.0, 90.0, 1.0) var stab_jump_neutral_angle := 90.0
-@export var stab_jump_stun: StunSettings
-@export var stab_jump_enemy_push: PushSettings
-@export var stab_back_x_sequence: AttackSequence
-@export var stab_forward_x_sequence: AttackSequence
+## X cargado aéreo (Dash): persigue al objetivo y lo atraviesa.
+@export var charged_x_air_sequence: AttackSequence
 
 @export_subgroup("Sweet spot de Dash", "dash_air_sweet_")
 @export_range(1, 10, 1) var dash_air_sweet_passes := 4
@@ -50,12 +28,8 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export_group("Terrestre")
 ## Combo terrestre de X.
 @export var ground_combo: AttackSequence
-## X cargado terrestre. Corte pasante.
-@export var ground_charged_x_sequence: AttackSequence
-@export_range(0.0, 2.0, 0.05) var ground_charged_x_sweet_launch_delay := 0.4
-@export var ground_charged_x_sweet_launch: MoverSettings
-@export var ground_charged_x_sweet_launch_stun: StunSettings
-@export var charged_x_ground_options: Array[SwordMove] = []
+## X cargado terrestre (Dash). Corte pasante.
+@export var charged_x_ground_sequence: AttackSequence
 
 @export_subgroup("X + Salto", "x_jump_")
 @export var x_jump_sequence: AttackSequence
@@ -112,18 +86,16 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export var tap_neutral_y_air_sequence: AttackSequence
 ## Atrás + Y sin Meter. Plunge incluso en whiff.
 @export var tap_back_y_air_plunge_sequence: AttackSequence
-## Atrás + Y + RT.
+## Atrás + Y + RT (Dash).
 @export var tap_back_y_air_sequence: AttackSequence
-@export var tap_back_y_air_options: Array[SwordMove] = []
 
 @export_group("Terrestre")
 ## Combo terrestre de Y.
 @export var heavy_ground_combo: AttackSequence
+## Atrás + Y (Dash).
 @export var tap_back_y_ground_sequence: AttackSequence
-@export var tap_back_y_ground_options: Array[SwordMove] = []
-## Adelante + Y. El RT conserva este swing.
+## Adelante + Y (Dash). El RT conserva este swing.
 @export var tap_forward_y_ground_sequence: AttackSequence
-@export var tap_forward_y_ground_options: Array[SwordMove] = []
 @export var tap_forward_y_window := 0.15
 ## Barras que cuesta Adelante + Y con RT.
 @export_range(0.0, 5.0, 0.05) var tap_forward_y_meter_cost := 0.5
@@ -177,9 +149,3 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export_range(0.0, 10.0, 0.1) var wait_branch_vfx_emission := 6.0
 @export var wait_branch_vfx_x_color := Color.WHITE
 @export var wait_branch_vfx_y_color := Color.RED
-
-## La Espada usa AttackSequence. Los campos del runner aéreo legado quedan fuera del Inspector.
-func _validate_property(property: Dictionary) -> void:
-	match property.name:
-		&"air_combo_window", &"air_wait_branch_threshold", &"air_spike_down_speed", &"air_wait_spin_hop", &"push", &"push_at":
-			property.usage = int(property.usage) & ~PROPERTY_USAGE_EDITOR

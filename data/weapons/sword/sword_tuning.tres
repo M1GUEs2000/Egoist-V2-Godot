@@ -2,27 +2,16 @@
 
 [ext_resource type="Script" uid="uid://ri5258b7pe1w" path="res://data/weapons/sword/sword_tuning.gd" id="1_tuning"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="2_stun"]
-[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="3_push"]
 [ext_resource type="Resource" uid="uid://dvbrlkg0ej7eb" path="res://data/weapons/sword/attacks/sword_air_combo.tres" id="3_y3e10"]
-[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="4_mover"]
-[ext_resource type="Resource" uid="uid://bba0x4odx6p0s" path="res://data/weapons/sword/attacks/sword_charged_x.tres" id="5_f61fr"]
 [ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="5_floater"]
-[ext_resource type="Script" uid="uid://p04kitxvrm4k" path="res://data/weapons/sword/sword_move.gd" id="5_t7oxu"]
 [ext_resource type="Resource" uid="uid://bnvtkfyxgglnp" path="res://data/weapons/sword/attacks/sword_ground_combo.tres" id="7_mx82r"]
 [ext_resource type="Resource" uid="uid://d0koqat7o10mt" path="res://data/weapons/sword/attacks/sword_heavy_ground_combo.tres" id="8_heavy_ground"]
-[ext_resource type="Resource" uid="uid://cqxame12hd5js" path="res://data/weapons/sword/attacks/sword_tap_back_y_air.tres" id="17_cjmb2"]
-[ext_resource type="PackedScene" path="res://visual/vfx_slash_basico.tscn" id="17_x44t6"]
 [ext_resource type="PackedScene" uid="uid://cdaqq8pwbm647" path="res://visual/vfx_sword_slash.tscn" id="18_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_hit_linea.tscn" id="19_hit_vfx"]
 [ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="20_clash_vfx"]
-[ext_resource type="Resource" uid="uid://ci25uuosadjik" path="res://data/weapons/sword/attacks/sword_tap_forward_y_ground.tres" id="22_reo43"]
-[ext_resource type="Resource" uid="uid://creocl3rimlpx" path="res://data/weapons/sword/attacks/sword_ground_charged_x.tres" id="24_ground_cx"]
-[ext_resource type="Resource" uid="uid://c8ky45d2v5pg7" path="res://data/weapons/sword/attacks/sword_air_charged_x_sweet.tres" id="26_cx_sweet"]
 [ext_resource type="Resource" uid="uid://07tjkm028457" path="res://data/weapons/sword/attacks/sword_x_jump.tres" id="40_xjump"]
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="41_slash"]
-[ext_resource type="Resource" uid="uid://ds756gflhcduc" path="res://data/weapons/sword/attacks/sword_stab_back_x.tres" id="42_stab_back"]
-[ext_resource type="Resource" uid="uid://c23tmw77wqwkv" path="res://data/weapons/sword/attacks/sword_stab_forward_x.tres" id="43_stab_forward"]
-[ext_resource type="Resource" uid="uid://b76llb41q8ygi" path="res://data/weapons/sword/attacks/sword_charged_x_projectile.tres" id="45_cx_projectile"]
+[ext_resource type="Resource" uid="uid://b76llb41q8ygi" path="res://data/weapons/sword/attacks/sword_charged_y.tres" id="45_cx_projectile"]
 [ext_resource type="Resource" uid="uid://n53ybdjjjpyy" path="res://data/weapons/sword/attacks/sword_charged_x_dash_ground.tres" id="47_cx_dash_ground"]
 [ext_resource type="PackedScene" path="res://combat/weapons/sword/sword_ring_wave.tscn" id="47_ring_wave"]
 [ext_resource type="Resource" uid="uid://s4plcm3jmoyv" path="res://data/weapons/sword/attacks/sword_charged_x_dash_air.tres" id="48_cx_dash_air"]
@@ -33,7 +22,6 @@
 [ext_resource type="Resource" uid="uid://ddxpterfu1aj3" path="res://data/weapons/sword/attacks/sword_tap_back_x_burst.tres" id="tap_burst"]
 [ext_resource type="Resource" uid="uid://08a4lgxem164" path="res://data/weapons/sword/attacks/sword_tap_extension.tres" id="tap_extension"]
 [ext_resource type="Resource" uid="uid://dq6kfvvvfw85h" path="res://data/weapons/sword/attacks/sword_tap_neutral_y_air.tres" id="tap_neutral_y"]
-[ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="wait_branch_vfx"]
 
 [sub_resource type="Resource" id="Resource_air_hit_enemy_floater"]
 script = ExtResource("5_floater")
@@ -43,35 +31,6 @@ duration = 0.2
 script = ExtResource("5_floater")
 duration = 0.2
 fall_scale = 0.1
-
-[sub_resource type="Resource" id="Resource_move_cx_dash_air"]
-script = ExtResource("5_t7oxu")
-display_name = "Dash"
-sequence = ExtResource("48_cx_dash_air")
-
-[sub_resource type="Resource" id="Resource_move_cx_projectile"]
-script = ExtResource("5_t7oxu")
-display_name = "Proyectil"
-sequence = ExtResource("45_cx_projectile")
-
-[sub_resource type="Resource" id="Resource_move_cx_dash_ground"]
-script = ExtResource("5_t7oxu")
-display_name = "Dash"
-sequence = ExtResource("47_cx_dash_ground")
-
-[sub_resource type="Resource" id="Resource_ground_cx_launch"]
-script = ExtResource("4_mover")
-distance = 5.0
-speed = 20.0
-acceleration = 10.0
-float_duration = 0.3
-metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
-
-[sub_resource type="Resource" id="Resource_ground_cx_launch_stun"]
-script = ExtResource("2_stun")
-poise_damage = 5.0
-grounded = 0.5
-metadata/_custom_type_script = "uid://w0b3i18w442a"
 
 [sub_resource type="Curve" id="Curve_parry_hitstop"]
 _data = [Vector2(0, 0.25), 0.0, 0.08, 0, 0, Vector2(1, 1), 2.87, 2.87, 0, 0]
@@ -107,63 +66,21 @@ mirror = true
 script = ExtResource("41_slash")
 mirror = true
 
-[sub_resource type="Resource" id="Resource_stab_jump_push"]
-script = ExtResource("3_push")
-angle_degrees = 20.0
-
-[sub_resource type="Resource" id="Resource_stab_jump_stun"]
-script = ExtResource("2_stun")
-poise_damage = 6.0
-grounded = 0.5
-airborne = 0.5
-meter_gain_on_hit = 0.07
-damage = 5.0
-
 [sub_resource type="Resource" id="Resource_swordstun"]
 script = ExtResource("2_stun")
 poise_damage = 6.0
 grounded = 0.4
 meter_gain_on_hit = 1.0
 
-[sub_resource type="Resource" id="Resource_move_tby_dash_air"]
-script = ExtResource("5_t7oxu")
-display_name = "Dash"
-sequence = ExtResource("57_tby_dash_air")
-
-[sub_resource type="Resource" id="Resource_move_tby_dash_ground"]
-script = ExtResource("5_t7oxu")
-display_name = "Dash"
-sequence = ExtResource("56_tby_dash_ground")
-
-[sub_resource type="Resource" id="Resource_move_tfy_dash_ground"]
-script = ExtResource("5_t7oxu")
-display_name = "Dash"
-sequence = ExtResource("54_tfy_dash_ground")
-
 [resource]
 script = ExtResource("1_tuning")
 air_combo = ExtResource("3_y3e10")
-charged_x_sequence = ExtResource("5_f61fr")
-charged_x_sweet_sequence = ExtResource("26_cx_sweet")
-charged_x_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cx_dash_air"), SubResource("Resource_move_cx_projectile")])
-stab_float_duration = 1.5
-stab_float_fall_scale = 0.05
-stab_duration = 2.0
-stab_gap = 0.8
-stab_camera_distance = 8.0
-stab_jump_angle = 50.0
-stab_jump_stun = SubResource("Resource_stab_jump_stun")
-stab_jump_enemy_push = SubResource("Resource_stab_jump_push")
-stab_back_x_sequence = ExtResource("42_stab_back")
-stab_forward_x_sequence = ExtResource("43_stab_forward")
+charged_x_air_sequence = ExtResource("48_cx_dash_air")
 dash_air_sweet_passes = 5
 dash_air_sweet_pass_time = 0.15
 dash_air_sweet_overshoot = 3.0
 ground_combo = ExtResource("7_mx82r")
-ground_charged_x_sequence = ExtResource("24_ground_cx")
-ground_charged_x_sweet_launch = SubResource("Resource_ground_cx_launch")
-ground_charged_x_sweet_launch_stun = SubResource("Resource_ground_cx_launch_stun")
-charged_x_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_cx_dash_ground"), SubResource("Resource_move_cx_projectile")])
+charged_x_ground_sequence = ExtResource("47_cx_dash_ground")
 x_jump_sequence = ExtResource("40_xjump")
 dash_ground_sweet_slash_interval = 0.1
 light_speed_bonus = 10.0
@@ -177,12 +94,10 @@ thrust_burst_offset = 1.9000000000000001
 thrust_burst_radius = 2.0
 tap_neutral_y_air_sequence = ExtResource("tap_neutral_y")
 tap_back_y_air_plunge_sequence = ExtResource("tap_back_y")
-tap_back_y_air_sequence = ExtResource("17_cjmb2")
-tap_back_y_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tby_dash_air")])
+tap_back_y_air_sequence = ExtResource("57_tby_dash_air")
 heavy_ground_combo = ExtResource("8_heavy_ground")
-tap_back_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tby_dash_ground")])
-tap_forward_y_ground_sequence = ExtResource("22_reo43")
-tap_forward_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tfy_dash_ground")])
+tap_back_y_ground_sequence = ExtResource("56_tby_dash_ground")
+tap_forward_y_ground_sequence = ExtResource("54_tfy_dash_ground")
 tap_forward_y_meter_cost = 0.0
 tap_forward_y_rt_extra_reach = 4.0
 ring_wave_scene = ExtResource("47_ring_wave")
@@ -199,7 +114,6 @@ wait_branch_vfx_y_color = Color(0.9625389, 1.92523e-06, 0.49559325, 1)
 swing_time = 0.4
 combo_recovery = 0.2
 stun = SubResource("Resource_swordstun")
-air_step_time = 0.2
 air_hit_player_floater = SubResource("Resource_air_hit_player_floater")
 air_hit_momentum_keep = 0.204
 parry_poise_normal = 10.0

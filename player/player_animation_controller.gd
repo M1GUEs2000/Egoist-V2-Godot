@@ -104,8 +104,6 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 @export var slide_exit_animation: StringName = &"Slide_Exit"
 ## Rol al aterrizar rapido (PlayerLandingRoll). Se estira o comprime para durar landing_roll_duration.
 @export var roll_animation: StringName = &"Quick_Roll_To_Run"
-## Pose mientras el Player esta clavado en un enemigo (Stab_State, ver SwordStab). Corre en loop.
-@export var stab_animation: StringName = &"Sword_Stab_Idle"
 ## Agarrado al filo y quieto (PlayerArmGrab, LEDGE_HOLD). Corre en loop.
 @export var ledge_hang_animation: StringName = &"Hanging_Idle"
 ## Agarrado al filo recorriendolo (shimmy) hacia la derecha / izquierda del personaje, mirando la
@@ -428,8 +426,6 @@ func _physics_process(delta: float) -> void:
 		return
 	_stop_stun_visual()
 	_update_dash_jump_curve()
-	if _update_stab_visual():
-		return
 	if _override_active:
 		_hold_wall_slide_orientation(delta)
 		return
@@ -811,7 +807,7 @@ func _is_attacking() -> bool:
 	if _override_active or _maintain_hold or _player.combat.is_charging():
 		return true
 	for weapon: WeaponBase in _hand_payloads:
-		if is_instance_valid(weapon) and (weapon.is_gesture_running() or weapon.is_stabbing()):
+		if is_instance_valid(weapon) and weapon.is_gesture_running():
 			return true
 	return false
 
@@ -1348,19 +1344,6 @@ func _update_roll_visual() -> bool:
 		_play_one_shot(roll_animation)
 		var duration := maxf(0.01, _player.tuning.landing_roll_duration)
 		_animation_player.speed_scale = _animation_length(roll_animation) / duration
-	return true
-
-# ---- Stab_State: clavado en el enemigo ----
-
-## Manda sobre el golpe y su pose congelada: el clip del X cargado que trajo el stab (y la ventana de
-## maintain_animation de su Mover) pueden seguir abiertos cuando el Player ya quedo clavado. Al
-## soltarse, la cascada sigue sola: aire, o el clip de la salida (X), que vuelve a tomar la capa 1.
-func _update_stab_visual() -> bool:
-	if not _player.combat.is_stabbing():
-		return false
-	end_maintain_animation()
-	_release_override()
-	_play_loop(stab_animation)
 	return true
 
 # ---- Capa 3: aire (ninja jump) ----

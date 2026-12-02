@@ -185,19 +185,6 @@ func try_x_jump() -> bool:
 func x_jump_window() -> float:
 	return 0.0
 
-## Stab_State (hoy solo la Espada, ver SwordStab): el Player esta clavado en un enemigo. Mientras dura
-## el salto, X, Y, el dodge y el Brazo cambian de significado o se bloquean.
-func is_stabbing() -> bool:
-	return false
-
-## Salto dentro del Stab_State. `aim` es el stick ya relativo a camara. true = el salto se consumio.
-func try_stab_jump(_aim: Vector3) -> bool:
-	return false
-
-## X dentro del Stab_State. true = el press se consumio.
-func try_stab_x() -> bool:
-	return false
-
 ## Nivel de carga (1-based) para una duración de hold sostenida. Default: un solo
 ## nivel (comportamiento actual de la Espada, que ignora _level). El Mazo lo
 ## sobreescribe para sus 3 niveles de vueltas cargadas.
@@ -261,41 +248,6 @@ func wall_slide_chain_cap() -> int:
 	if _player == null or not _player.wall_slide.can_attach:
 		return 0
 	return _player.tuning.wall_slide_attack_max_steps
-
-## Cuántos golpes tiene el combo aéreo de esta arma (0 = no tiene). El último es el finisher.
-func air_steps() -> int:
-	return 0
-
-## Swing visual del golpe aéreo N (1-based). wait_branch = tras el golpe 1 se esperó
-## (rama de vueltas + empuje en vez de diagonal + spike). Default no-op.
-func play_air_step(_step: int, _finisher: bool, _wait_branch: bool) -> void:
-	pass
-
-## N golpes aéreos sobre el motor genérico. Si tapeás rápido tras el golpe 1 → rama
-## base (finisher spikea al suelo). Si esperás → rama de vueltas (finisher empuja).
-func play_aerial_combo() -> void:
-	if air_steps() <= 0 or _player == null:
-		return
-	if try_queue_combo(&"air"):
-		return
-	run_combo_chain(&"air", air_steps(), tuning.air_step_time, tuning.air_combo_window,
-			1, tuning.air_wait_branch_threshold, _begin_air_step, _finish_air_combo)
-
-func _begin_air_step(step: int, finisher: bool, wait_branch: bool) -> void:
-	play_air_step(step, finisher, wait_branch)
-	if finisher and wait_branch:
-		arm_push(tuning.push, tuning.air_step_time * tuning.push_at)
-	_player.attack_step(tuning.air_step_time)  # avanza hacia el lockeado / al frente, igual que en tierra
-	# Sin hit no se aplica control vertical: la caída conserva gravedad normal.
-
-## Solo lo lanzable reacciona (has_method): una pared golpeada se ignora.
-func _finish_air_combo(wait_branch: bool) -> void:
-	if wait_branch:
-		return  # el push ya lo armó _begin_air_step
-	for hurtbox in _window_hits.duplicate():
-		var target: Node = hurtbox.owner_node
-		if target.has_method("slam"):
-			target.call("slam", tuning.air_spike_down_speed)
 
 # ---- Ventana de daño ----
 ## `begin_damage_window`/`end_damage_window` viven en AttackGlue (abren/cierran `_blade_hitbox`); acá

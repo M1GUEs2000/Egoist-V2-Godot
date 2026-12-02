@@ -48,8 +48,8 @@ func test_sword_medium_and_long_reach_and_charged_y() -> void:
 	assert_true(tuning.extension_reach > 0.0 and tuning.extension_x_rt_reach > tuning.extension_reach,
 			"X con RT conserva mas alcance que X normal")
 	var charged_y := tuning.charged_y_projectile_sequence
-	assert_true(charged_y.resource_path.ends_with("/sword_charged_x_projectile.tres"),
-			"Y cargado usa la secuencia del tajo recto de X")
+	assert_true(charged_y.resource_path.ends_with("/sword_charged_y.tres"),
+			"Y cargado usa su secuencia de tajo recto")
 	assert_true(charged_y.steps.size() == 1, "un paso de disparo repetible")
 	var shot := charged_y.steps[0]
 	assert_true(shot.fires_projectile and shot.choreography == &""

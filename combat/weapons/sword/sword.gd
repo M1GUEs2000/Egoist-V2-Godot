@@ -6,36 +6,7 @@ class_name Sword extends WeaponBase
 ## de WeaponBase (run_attack_sequence) los recorre. Acá quedan los especiales y los arcos de mano.
 # ponytail: personalidades X/Y como funcs aquí; extraer strategy cuando exista la 2ª arma.
 
-## El menu de pausa cambio la variante de un gesto (ver set_loadout_choice).
-signal loadout_changed(slot: StringName, index: int)
-
 const AttackProbeDebug := preload("res://combat/attack_probe_debug.gd")
-
-## Gestos que el menu de pausa deja cambiar, en el orden en que los muestra: id -> etiqueta. La
-## opcion 0 es siempre "Actual" (la secuencia de siempre del SwordTuning); las demas salen del array
-## `<id>_options` del tuning. En los cargados una variante reemplaza al gesto entero (ver
-## `_charged_variant`), no solo su secuencia.
-## Filas del menu de pausa: el TIPO de cada boton en suelo y en aire. Los taps direccionales y el
-## cargado de ese boton derivan de el (LOADOUT_GESTURES): no se eligen sueltos.
-const LOADOUT_SLOTS := {
-	&"x_ground": "X  (suelo)",
-	&"x_air": "X  (aire)",
-	&"y_ground": "Y  (suelo)",
-	&"y_air": "Y  (aire)",
-}
-## Gestos que heredan el tipo de cada fila. Cada gesto corre la variante de su `<gesto>_options` (en
-## SwordTuning) que se llama igual que el tipo elegido; si no tiene una con ese nombre, la "Actual".
-const LOADOUT_GESTURES := {
-	&"x_ground": [&"charged_x_ground"],
-	&"x_air": [&"charged_x_air"],
-	&"y_ground": [&"tap_forward_y_ground", &"tap_back_y_ground"],
-	&"y_air": [&"tap_back_y_air"],
-}
-const LOADOUT_CURRENT_LABEL := "Actual"
-## Donde queda guardado lo elegido en el menu de pausa, para la proxima corrida. Por NOMBRE de la
-## opcion y no por indice: reordenar o agregar variantes en el tuning no cambia lo elegido.
-const LOADOUT_SAVE_PATH := "user://sword_loadout.cfg"
-const LOADOUT_SAVE_SECTION := "loadout"
 
 # Clips UAL2 del plan de la bóveda (Animacion Espada) — nombres verificados contra el .glb.
 const ANIM_REGULAR_A := &"Sword_Regular_A"
@@ -43,9 +14,7 @@ const ANIM_REGULAR_B := &"Sword_Regular_B"
 const ANIM_REGULAR_C := &"Sword_Regular_C"
 const ANIM_DASH := &"Sword_Dash"
 const ANIM_HEAVY := &"Sword_Heavy_Combo"
-# Sword_Launcher (golpe vertical terrestre) dejo de ser constante: los dos gestos que lo usan
-# (Y cargada suelo y tap atras+Y suelo) lo declaran en su AttackClip. Ver data/sword_ground_charged_y.tres
-# y data/sword_tap_back_y_ground.tres.
+# Sword_Launcher (golpe vertical terrestre) no es constante: lo declara el AttackClip de cada gesto.
 # El recorte del descenso neutro Y vive en su AttackClip.
 
 ## El paso en curso dispara la onda circular y no el tajo (`choreography = &"ring_wave"`). Se anota en
@@ -68,10 +37,6 @@ var _charged_x_hits: Array[Hurtbox] = []
 ## Donde estaba el barrido el frame anterior: cada frame barre desde ahi hasta donde esta ahora.
 var _charged_x_sweep_from := Vector3.ZERO
 var _air_charged_x_sweep := CapsuleShape3D.new()
-## Este X cargado aereo es sweet spot y termina en Stab_State si conecta (ver SwordStab). Se decide al
-## soltar la carga: `sweet_spot` se limpia en el press siguiente.
-var _charged_x_stab_armed := false
-var _stab: SwordStab
 ## X cargado de SUELO (corte pasante, ver `_begin_ground_charged_x_window`). Reusa la esfera del
 ## dash aereo, pero no se corta en el primer impacto: le pega una vez a cada Hurtbox del
 ## camino. `_ground_charged_x_hits` es el MISMO array que `_already_hit` del hitbox (share_already_hit),
@@ -81,9 +46,6 @@ var _ground_charged_x_active := false
 var _ground_charged_x_sweet := false
 var _ground_charged_x_hits: Array[Hurtbox] = []
 var _ground_charged_x_stun: StunSettings
-## El X cargado en curso es el tipo "Dash" del menu (choreography `*_charged_x_dash`): el mismo
-## recorrido que el Actual, con otros sweet spots (ver el grupo `dash_` del tuning).
-var _charged_x_dash_type := false
 ## Dash aereo: el objetivo es un lock-on duro, y entonces solo a el se lo atraviesa.
 var _charged_x_marked := false
 var _charged_x_dash_sweet := false
@@ -113,10 +75,6 @@ var _blade_base_heights: Array[float] = []
 ## segun su boton (`_use_blade`) y se aplica al empezar el paso siguiente (apply_step_hit_profile):
 ## asi un Y a mitad de un golpe de X no le cambia la hitbox al golpe que ya esta saliendo.
 var _heavy_blade := false
-## Tipo elegido en el menu de pausa por fila (id de LOADOUT_SLOTS -> indice; 0 = "Actual").
-## Vive en el arma y no en el tuning: el .tres es compartido y no se muta en runtime. Persiste entre
-## corridas en LOADOUT_SAVE_PATH (ver `_load_loadout`).
-var _loadout_choice := {}
 ## El paso difiere el golpe hasta el cierre del Mover. La sonda puede cerrar el recorrido antes.
 var _dash_impact_probe := false
 var _dash_impact_scan_id := 0
@@ -136,7 +94,6 @@ var _attack_probe_debug: AttackProbeDebug
 
 func setup(player: Player) -> void:
 	super.setup(player)
-	_load_loadout()
 	setup_vertical_hitbox(_vertical_hitbox, _t().vertical_hitbox_deals_damage, tuning.stun)
 	# El golpe vertical terrestre (cargado Y) SI se parria: clavarlo en un enemigo atacando cuenta como
 	# parry (usa parry_poise_charged_y). setup_vertical_hitbox lo deja en false; lo reactivamos aca.
@@ -146,10 +103,6 @@ func setup(player: Player) -> void:
 	_charged_x_dash_hitbox.contact_filter = _accept_charged_x_contact
 	(_charged_x_dash_shape.shape as SphereShape3D).radius = _t().charged_x_dash_hit_radius
 	_charged_x_dash_hitbox.landed.connect(_on_charged_x_dash_hit)
-	_stab = SwordStab.new()
-	_stab.name = "Stab"
-	add_child(_stab)
-	_stab.setup(player, _t())
 
 	# El spike del Enemy en la Y cargada aerea ya no se engancha acá: es `enemy_travel` en ON_HIT
 	# dentro de su perfil, y lo cobra WeaponBase._on_hit para cualquier golpe del arma.
@@ -172,7 +125,7 @@ func setup(player: Player) -> void:
 
 ## Los cargados de secuencia conservan la politica de aire de cada paso.
 func is_charged_move_active() -> bool:
-	return (is_chain_playing() and current_kind() in [&"charged_y_projectile", &"charged_variant"]) \
+	return (is_chain_playing() and current_kind() in [&"charged_y_projectile", &"charged_x"]) \
 			or attack_movement_overrides_air_hit()
 
 ## Los especiales aereos de tap X manejan su propio float/Mover (lo declara `overrides_air_hit` en
@@ -333,8 +286,6 @@ func _is_directional_x() -> bool:
 	return current_kind() in [&"tap_forward_x", &"tap_back_x"]
 
 func cancel_routines() -> void:
-	if _stab != null:
-		_stab.end()
 	_stop_charged_x_dash()
 	_stop_ground_charged_x()
 	super.cancel_routines()
@@ -373,89 +324,6 @@ func _style_slash(arc: Node3D) -> void:
 func _apply_blade() -> void:
 	_light_blade_shape.set_deferred(&"disabled", _heavy_blade)
 	_heavy_blade_shape.set_deferred(&"disabled", not _heavy_blade)
-
-# ---- Variantes por gesto (menu de pausa) ----
-
-func loadout_slots() -> Array[StringName]:
-	var slots: Array[StringName] = []
-	slots.assign(LOADOUT_SLOTS.keys())
-	return slots
-
-func loadout_label(slot: StringName) -> String:
-	return LOADOUT_SLOTS.get(slot, String(slot))
-
-## Tipos de la fila, con "Actual" primero: los nombres de las variantes de todos sus gestos, sin
-## repetir (un tipo puede existir solo para el cargado, por ejemplo).
-func loadout_option_names(slot: StringName) -> PackedStringArray:
-	var names := PackedStringArray([LOADOUT_CURRENT_LABEL])
-	for gesture: StringName in LOADOUT_GESTURES.get(slot, []):
-		for move in _loadout_options(gesture):
-			var move_name := move.display_name if move != null and move.display_name != "" else "?"
-			if not names.has(move_name):
-				names.append(move_name)
-	return names
-
-func loadout_choice(slot: StringName) -> int:
-	return _loadout_choice.get(slot, 0)
-
-func set_loadout_choice(slot: StringName, index: int) -> void:
-	index = clampi(index, 0, loadout_option_names(slot).size() - 1)
-	if loadout_choice(slot) == index:
-		return
-	_loadout_choice[slot] = index
-	_save_loadout()
-	loadout_changed.emit(slot, index)
-
-## Recupera lo elegido en la corrida anterior. Una opcion que ya no existe en el tuning vuelve a
-## "Actual" sin ruido: el archivo es del jugador, no del proyecto.
-func _load_loadout() -> void:
-	var config := ConfigFile.new()
-	if config.load(LOADOUT_SAVE_PATH) != OK:
-		return
-	for slot in loadout_slots():
-		var saved: Variant = config.get_value(LOADOUT_SAVE_SECTION, String(slot), "")
-		if not saved is String or saved == "":
-			continue
-		var index := loadout_option_names(slot).find(saved)
-		if index > 0:
-			_loadout_choice[slot] = index
-
-func _save_loadout() -> void:
-	var config := ConfigFile.new()
-	for slot in loadout_slots():
-		config.set_value(LOADOUT_SAVE_SECTION, String(slot),
-				loadout_option_names(slot)[loadout_choice(slot)])
-	var error := config.save(LOADOUT_SAVE_PATH)
-	if error != OK:
-		push_warning("No se pudo guardar la eleccion de la Espada en %s (%s)"
-				% [LOADOUT_SAVE_PATH, error_string(error)])
-
-func _loadout_options(slot: StringName) -> Array[SwordMove]:
-	var options: Array[SwordMove] = []
-	var declared: Variant = _t().get(String(slot) + "_options")
-	if declared is Array:
-		options.assign(declared)
-	return options
-
-## La secuencia que corre el gesto: su variante con el nombre del tipo elegido en su fila, o `current`
-## (la del tuning) si se eligio "Actual" o el gesto no tiene variante de ese tipo.
-func _loadout_sequence(gesture: StringName, current: AttackSequence) -> AttackSequence:
-	var slot := _loadout_slot_of(gesture)
-	var index := loadout_choice(slot)
-	if index <= 0:
-		return current
-	var chosen := loadout_option_names(slot)[index]
-	for move in _loadout_options(gesture):
-		if move != null and move.display_name == chosen and move.sequence != null:
-			return move.sequence
-	return current
-
-## La fila del menu de la que deriva el gesto.
-func _loadout_slot_of(gesture: StringName) -> StringName:
-	for slot: StringName in LOADOUT_GESTURES:
-		if LOADOUT_GESTURES[slot].has(gesture):
-			return slot
-	return &""
 
 # ---- Tap: combo de 4 compartido por X/Y ----
 
@@ -523,26 +391,16 @@ func on_sequence_step(step: AttackStep, _chain_step: int, _finisher: bool,
 		&"ground_swing_l", &"ground_swing_r", &"ground_thrust", &"ground_spin":
 			_player.hold_airborne_for_attack()
 		&"air_finisher":
-			_run_finisher_v_stretch()
+			_run_finisher_v_stretch(duration)
 		&"air_y_plunge":
 			_hold_stationary_air_y(duration)
-		&"air_charged_x":
-			_charged_x_dash_type = false
-			_charged_x_dash_sweet = sweet_spot
-			_face_charged_x_target()
-		&"ground_charged_x":
-			_charged_x_dash_type = false
 		&"air_charged_x_dash":
-			# El Dash corre como variante del menu, sin pasar por `_hold_x`: arma aca lo que aquel
-			# arma al soltar la carga. Siempre persigue (hard o soft); sin stab.
-			_charged_x_dash_type = true
+			# Siempre persigue (hard o soft).
 			_charged_x_dash_sweet = sweet_spot
-			_charged_x_stab_armed = false
 			_charged_x_marked = _player.lock_on.is_locked
 			_charged_x_target = _player.lock_on.attack_target()
 			_face_charged_x_target()
 		&"ground_charged_x_dash":
-			_charged_x_dash_type = true
 			_ground_charged_x_sweet = sweet_spot
 
 ## El Push direccional se arma al abrir la ventana de la hoja de luz o del estallido.
@@ -563,10 +421,10 @@ func begin_sequence_step_damage_window(step: AttackStep, duration: float,
 		_run_directional_x_windows(step, duration, runs_profile_hooks, clip)
 		return
 	match step.choreography:
-		&"air_charged_x", &"air_charged_x_dash":
+		&"air_charged_x_dash":
 			note_step_slash(step, duration, clip)
 			_begin_air_charged_x_window(step)
-		&"ground_charged_x", &"ground_charged_x_dash":
+		&"ground_charged_x_dash":
 			note_step_slash(step, duration, clip)
 			_begin_ground_charged_x_window(step)
 		_:
@@ -732,8 +590,7 @@ func _begin_ground_charged_x_window(step: AttackStep) -> void:
 	if _ground_charged_x_sweet and _ground_charged_x_stun != null:
 		# Sweet spot: el stun del corte es EXACTAMENTE la espera hasta el launcher. Copia en runtime,
 		# nunca se toca el .tres.
-		var wait := _t().dash_ground_sweet_delay if _charged_x_dash_type \
-				else _t().ground_charged_x_sweet_launch_delay
+		var wait := _t().dash_ground_sweet_delay
 		_ground_charged_x_stun = _ground_charged_x_stun.duplicate()
 		_ground_charged_x_stun.grounded = wait
 		_ground_charged_x_stun.airborne = wait
@@ -802,15 +659,12 @@ func _apply_ground_charged_x_contact(hurtbox: Hurtbox, died := false,
 	_spawn_hit_vfx(hurtbox)
 	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
 	if _ground_charged_x_sweet and not died:
-		if _charged_x_dash_type:
-			_dash_ground_sweet_slashes(hurtbox, _charged_x_dash_hitbox.damage, _ground_charged_x_stun)
-		else:
-			_launch_ground_charged_x_sweet(hurtbox.owner_node)
+		_dash_ground_sweet_slashes(hurtbox, _charged_x_dash_hitbox.damage, _ground_charged_x_stun)
 
 ## Sweet spot del Dash de suelo: `dash_ground_sweet_delay` despues de cortarlo, al enemigo le caen
 ## `dash_ground_sweet_slashes` slashes seguidos, cada uno con `dash_ground_sweet_slash_damage_scale`
-## del daño del corte. Igual que el launcher del Actual, el timer es de CADA enemigo y no depende de
-## la rutina: empezar otro ataque no los cancela.
+## del daño del corte. El timer es de CADA enemigo y no depende de la rutina: empezar otro ataque no
+## los cancela.
 func _dash_ground_sweet_slashes(hurtbox: Hurtbox, cut_damage: float, stun: StunSettings) -> void:
 	var t := _t()
 	var damage := cut_damage * t.dash_ground_sweet_slash_damage_scale
@@ -837,59 +691,14 @@ func _dash_extra_hit(hurtbox: Hurtbox, damage: float, stun: StunSettings) -> boo
 	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
 	return not died
 
-## Sweet spot del X cargado de suelo: el enemigo espera stuneado `ground_charged_x_sweet_launch_delay`
-## y sale disparado hacia arriba con el humo del push. El timer es de CADA enemigo y arranca al
-## cortarlo, asi salen en el orden en que los atravesaste. No depende de la rutina del arma: el
-## gesto ya termino cuando salen los ultimos, y empezar otro ataque no puede cancelarlos.
-##
-## Es un LAUNCHER de verdad, en el mismo orden que el de la Y cargada: primero el recorrido y, ya en
-## el aire, el stun. Ese stun aereo es el que dispara la animacion de launcher (stun aereo, acostado).
-func _launch_ground_charged_x_sweet(target: Node) -> void:
-	var settings := _t().ground_charged_x_sweet_launch
-	var stun := _t().ground_charged_x_sweet_launch_stun
-	if settings == null or target == null:
-		return
-	# El launcher es parte del gesto aunque salga despues de su rutina: si el corte lo dejo en 0
-	# (Finisher), sigue retenido durante la espera y la subida, y muere al terminar de subir.
-	var enemy := target as EnemyBase
-	var held_health: Health = enemy.health if enemy != null else null
-	if held_health != null:
-		_player.finisher.pin(held_health)
-	await get_tree().create_timer(_t().ground_charged_x_sweet_launch_delay, false, true).timeout
-	if not is_instance_valid(target):
-		return
-	if enemy == null:
-		if target.has_method("request_mover"):
-			target.call("request_mover", settings, stun)
-		return
-	if enemy.is_dead():
-		_player.finisher.unpin(held_health)
-		return
-	# El stun del corte dura justo la espera, asi que puede haber vencido en este mismo frame. El
-	# premio no puede depender de eso ni del poise que haya recuperado: se lo re-stunea en el piso
-	# para que el Mover entre por el gate de autoridad vertical (`can_accept_vertical_control`).
-	if stun != null and not enemy.is_stunned():
-		enemy.apply_stun(stun.duration_for(false))
-	if not enemy.request_mover(settings, stun, false, false, true):
-		_player.finisher.unpin(held_health)
-		return
-	if stun != null:
-		# Ya en el aire: el stun aereo lo acuesta y pone la animacion de launcher.
-		enemy.apply_stun(stun.duration_for(true))
-	while is_instance_valid(enemy) and not enemy.is_dead() and enemy.mover.is_moving():
-		await get_tree().physics_frame
-	_player.finisher.unpin(held_health)
-
-## X cargado AEREO (con o sin sweet spot, cada uno con su secuencia): solo el recorrido. La ventana
-## dura lo que dura el Mover del paso, con la pose de Sword_Dash congelada; si la secuencia tiene
-## `tracking` persigue al objetivo. Le pega al PRIMER enemigo que toca y nada mas.
+## X cargado AEREO: solo el recorrido. La ventana dura lo que dura el Mover del paso, con la pose de
+## Sword_Dash congelada; persigue al objetivo. Le pega al PRIMER enemigo que toca, lo atraviesa y sigue.
 func _begin_air_charged_x_window(step: AttackStep) -> void:
 	_charged_x_dash_id += 1
 	var id := _charged_x_dash_id
 	_charged_x_dash_connected = false
 	_charged_x_hits.clear()
-	# El stab no hace daño: lo hacen el salto y los ataques que salen de el.
-	_charged_x_dash_hitbox.damage = 0.0 if _charged_x_stab_armed else _blade_hitbox.damage
+	_charged_x_dash_hitbox.damage = _blade_hitbox.damage
 	_charged_x_dash_hitbox.stun = step.stun if step.stun != null else tuning.stun
 	_charged_x_dash_hitbox.share_already_hit(_charged_x_hits)
 	_charged_x_dash_direction = _player.forward()
@@ -1026,7 +835,7 @@ func _accept_charged_x_contact(hurtbox: Hurtbox) -> bool:
 	if _ground_charged_x_active:
 		return true
 	return _charged_x_dash_window_active and not _charged_x_dash_connected \
-			and (not _charged_x_dash_type or not _charged_x_marked or _is_charged_x_target(hurtbox))
+			and (not _charged_x_marked or _is_charged_x_target(hurtbox))
 
 ## Primer enemigo del X cargado aereo: le cobra el golpe y apaga el hitbox. El recorrido sigue.
 func _apply_charged_x_dash_contact(hurtbox: Hurtbox, died: bool) -> void:
@@ -1040,18 +849,10 @@ func _apply_charged_x_dash_contact(hurtbox: Hurtbox, died: bool) -> void:
 	_spawn_hit_vfx(hurtbox)
 	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
 	_end_charged_x_hitbox_mid_window.call_deferred(_charged_x_dash_id)
-	if _charged_x_dash_type:
-		# Dash: no frena en el enemigo, lo atraviesa (no avisa al Mover). El tracking ya se apago
-		# con `_charged_x_dash_connected`, asi que no da la vuelta para volver a buscarlo.
-		if _charged_x_dash_sweet and not died:
-			_run_dash_air_sweet.call_deferred(hurtbox)
-		return
-	# Con stop_on Hit en el Mover del paso, el dash frena en el enemigo; sin Hit sigue de largo.
-	_player.mover.notify_owner_landed_hit()
-	if _charged_x_stab_armed and not died:
-		# Diferido: corre despues de que el golpe y el cierre del Mover terminen de repartir sus
-		# Floaters/Movers, y el stab los pisa con los suyos.
-		_begin_stab.call_deferred(hurtbox)
+	# No frena en el enemigo, lo atraviesa (no avisa al Mover). El tracking ya se apago con
+	# `_charged_x_dash_connected`, asi que no da la vuelta para volver a buscarlo.
+	if _charged_x_dash_sweet and not died:
+		_run_dash_air_sweet.call_deferred(hurtbox)
 
 func _is_charged_x_target(hurtbox: Hurtbox) -> bool:
 	if _charged_x_target == null or not is_instance_valid(_charged_x_target):
@@ -1113,73 +914,6 @@ func _end_dash_air_sweet() -> void:
 	if _player != null:
 		_player.collision_mask |= World.LAYER_ENEMY
 
-func _begin_stab(hurtbox: Hurtbox) -> void:
-	if is_instance_valid(hurtbox):
-		_stab.begin(hurtbox)
-
-func is_stabbing() -> bool:
-	return _stab != null and _stab.is_active()
-
-## X dentro del Stab_State. El stick se lee contra el enemigo clavado, no contra el lock-on: atras
-## (alejandose) = spike, adelante (hacia el) = lo saca hacia arriba y adelante, neutro o de costado =
-## el combo aereo desde el golpe A.
-func try_stab_x() -> bool:
-	if not is_stabbing():
-		return false
-	var t := _t()
-	var to_enemy := _stab.direction_to_enemy()
-	var kind: StringName = &"air"
-	var sequence := t.air_combo
-	var input := _player.locomotion.read_move_input()
-	if _player.locomotion.has_move_input(input):
-		var dot := _player.locomotion.camera_relative(input).normalized().dot(to_enemy)
-		if dot <= -t.stab_direction_dot and t.stab_back_x_sequence != null:
-			kind = &"stab_back_x"
-			sequence = t.stab_back_x_sequence
-		elif dot >= t.stab_direction_dot and t.stab_forward_x_sequence != null:
-			kind = &"stab_forward_x"
-			sequence = t.stab_forward_x_sequence
-	_stab.end_for_attack()
-	_use_blade(World.Slot.X)
-	cancel_routines()
-	reset_hit_profile()
-	_face_flat(to_enemy)
-	if kind == &"air":
-		run_attack_sequence(kind, sequence, false, false, wall_slide_chain_cap())
-		return true
-	_player.locomotion.lock_facing(tuning.swing_time)
-	_player.locomotion.lock_movement(tuning.swing_time)
-	run_attack_sequence(kind, sequence)
-	return true
-
-## Salto dentro del Stab_State: el cuerpo lo saca SwordStab.jump; aca se cobra el golpe al enemigo y
-## su empujon hacia el lado contrario del salto.
-func try_stab_jump(aim: Vector3) -> bool:
-	if not is_stabbing():
-		return false
-	var hurtbox := _stab.hurtbox()
-	var push_direction := _stab.jump(aim)
-	cancel_routines()
-	_hit_stab_enemy(hurtbox, push_direction)
-	return true
-
-## Golpe del salto del stab: daño y stun de `stab_jump_stun`, y despues el push (el push exige el
-## stun previo, ver EnemyBase.push).
-func _hit_stab_enemy(hurtbox: Hurtbox, push_direction: Vector3) -> void:
-	if hurtbox == null or not is_instance_valid(hurtbox) or not hurtbox.can_receive_hit():
-		return
-	var t := _t()
-	var stun := t.stab_jump_stun
-	var damage := stun.damage if stun != null and stun.damage >= 0.0 else _blade_hitbox.damage
-	var died := hurtbox.receive_hit(_player, damage, push_direction, stun)
-	ComboTracker.register_hit()
-	register_weapon_hit(hurtbox, died, false, false, stun)
-	_spawn_hit_vfx(hurtbox)
-	CameraRig.request_shake(self, CameraRig.ShakeSource.ATTACK_HIT)
-	var target := hurtbox.owner_node
-	if not died and t.stab_jump_enemy_push != null and target != null and target.has_method("push"):
-		target.call("push", push_direction, t.stab_jump_enemy_push)
-
 ## Apaga solo el Area3D, con la ventana todavia abierta. Diferido por la misma razon que
 ## `_end_charged_x_dash_swing`.
 func _end_charged_x_hitbox_mid_window(id: int) -> void:
@@ -1214,39 +948,22 @@ func sequence_step_vertical_hitbox(step: AttackStep) -> Hitbox:
 
 # ---- Personalidad X: cargado ----
 
-## En SUELO, X cargado es el corte pasante (`ground_charged_x_sequence`): un Mover hacia adelante
-## que atraviesa a todos los enemigos y termina por distancia o pared; con sweet spot cada enemigo
-## cortado sale disparado hacia arriba a su propio tiempo.
-##
-## En el AIRE es solo el recorrido: `charged_x_sequence`, o `charged_x_sweet_sequence` con sweet
-## spot. Si la secuencia tiene `tracking` persigue al objetivo hard o soft; le pega al primer enemigo.
+## X cargado (Dash). En SUELO es el corte pasante (`charged_x_ground_sequence`): un Mover hacia
+## adelante que atraviesa a todos los enemigos; con sweet spot les caen los tajos extra
+## (`dash_ground_sweet_`). En el AIRE (`charged_x_air_sequence`) persigue al objetivo hard o soft y
+## lo atraviesa; con sweet spot lo cruza ida y vuelta (`dash_air_sweet_`).
 func _hold_x() -> void:
 	cancel_routines()
 	reset_hit_profile()
-	var variant := _charged_x_variant()
-	if variant != null:
-		_run_charged_x_variant(variant)
-		return
-	var grounded := not _player.is_airborne()
-	var air_sequence := _t().charged_x_sequence
-	if sweet_spot and _t().charged_x_sweet_sequence != null:
-		air_sequence = _t().charged_x_sweet_sequence
-	# Aire con tracking: captura un solo objetivo al soltar la carga (hard primero, soft como
-	# asistencia) y lo sigue durante el recorrido aunque cambie el stick. Sin objetivo va recto.
-	_charged_x_target = null
-	_charged_x_stab_armed = not grounded and sweet_spot and _t().stab_enabled
-	if not grounded and air_sequence != null and air_sequence.tracking:
-		_charged_x_target = _player.lock_on.attack_target()
-	var cost_scale := tuning.meter_cost_scale(sweet_spot)
-	if not _player.meter.spend_charged(1, true, cost_scale):
+	if not _player.meter.spend_charged(1, true, tuning.meter_cost_scale(sweet_spot)):
 		# Sin barra no nace el cargado: conserva el fallback historico a un golpe normal.
 		_tap_combo()
 		return
-	if grounded:
-		_ground_charged_x_sweet = sweet_spot
-		run_attack_sequence(&"charged_x", _t().ground_charged_x_sequence, sweet_spot, true)
-		return
-	run_attack_sequence(&"charged_x", air_sequence, sweet_spot, true)
+	_face_locked_target()
+	run_attack_sequence(&"charged_x", _charged_x_sequence(), sweet_spot, true)
+
+func _charged_x_sequence() -> AttackSequence:
+	return _t().charged_x_air_sequence if _player.is_airborne() else _t().charged_x_ground_sequence
 
 # ---- Y cargada: tajo recto en tierra y aire ----
 
@@ -1267,7 +984,7 @@ func _hold_y() -> void:
 func _run_enemy_only_launcher() -> void:
 	_begin_launcher()
 	run_attack_sequence(&"tap_back_y_ground",
-			_loadout_sequence(&"tap_back_y_ground", _t().tap_back_y_ground_sequence),
+			_t().tap_back_y_ground_sequence,
 			_try_spend_tap_back_y_meter())
 
 ## Mismo boton que el resto de los taps direccionales (RT = gasto de meter). Sin barra el launcher
@@ -1278,7 +995,7 @@ func _try_spend_tap_back_y_meter() -> bool:
 		return false
 	return _player.meter.spend_bars(_t().tap_back_y_meter_cost)
 
-## El plunge base baja aunque falle el golpe. RT conserva la variante equipada.
+## El plunge base baja aunque falle el golpe. Con RT sale `tap_back_y_air_sequence`.
 func _run_air_back_y_plunge() -> void:
 	var with_meter := _try_spend_tap_back_y_meter()
 	if not with_meter:
@@ -1290,7 +1007,7 @@ func _run_air_back_y_plunge() -> void:
 	_player.bump_velocity = Vector3.ZERO
 	_plunge_routine_id = _routine_id
 	run_attack_sequence(&"tap_back_y",
-			_loadout_sequence(&"tap_back_y_air", _t().tap_back_y_air_sequence), true)
+			_t().tap_back_y_air_sequence, true)
 
 func _run_forward_y_push() -> void:
 	var powered := _try_spend_forward_y_meter()
@@ -1301,7 +1018,7 @@ func _run_forward_y_push() -> void:
 	_player.bump_velocity = Vector3.ZERO
 	var kind: StringName = &"tap_forward_y_extension" if powered else &"tap_forward_y"
 	run_attack_sequence(kind,
-			_loadout_sequence(&"tap_forward_y_ground", _t().tap_forward_y_ground_sequence),
+			_t().tap_forward_y_ground_sequence,
 			false, powered)
 
 func _try_spend_forward_y_meter() -> bool:
@@ -1481,26 +1198,7 @@ func charged_duration(slot: World.Slot) -> float:
 	var t := _t()
 	if slot == World.Slot.Y:
 		return automatic_sequence_duration(t.charged_y_projectile_sequence, sweet_spot)
-	var sequence := _charged_x_variant()
-	if sequence == null:
-		if not _player.is_airborne():
-			sequence = t.ground_charged_x_sequence
-		elif sweet_spot and t.charged_x_sweet_sequence != null:
-			sequence = t.charged_x_sweet_sequence
-		else:
-			sequence = t.charged_x_sequence
-	return automatic_sequence_duration(sequence, sweet_spot)
-
-func _charged_x_variant() -> AttackSequence:
-	var id: StringName = &"charged_x_air" if _player.is_airborne() else &"charged_x_ground"
-	return _loadout_sequence(id, null)
-
-func _run_charged_x_variant(sequence: AttackSequence) -> void:
-	if not _player.meter.spend_charged(1, true, tuning.meter_cost_scale(sweet_spot)):
-		_tap_combo()
-		return
-	_face_locked_target()
-	run_attack_sequence(&"charged_variant", sequence, sweet_spot, true)
+	return automatic_sequence_duration(_charged_x_sequence(), sweet_spot)
 
 func on_attack_movement_started(routine_id: int) -> void:
 	super(routine_id)
@@ -1626,13 +1324,13 @@ func _on_aerial_normal_hit(hurtbox: Hurtbox, _died: bool) -> void:
 ## corre a lo largo de la hoja, así que el estirón extiende el alcance del corte).
 ## La restauración es incondicional e idempotente: aunque un cargado cancele el combo a
 ## mitad, el timer devuelve el shape base igual (no contamina el golpe siguiente).
-func _run_finisher_v_stretch() -> void:
+func _run_finisher_v_stretch(duration: float) -> void:
 	var s := _t().air_finisher_hitbox_v_scale
 	if s <= 1.0 or _blade_capsules.is_empty():
 		return
 	for index in _blade_capsules.size():
 		_blade_capsules[index].height = _blade_base_heights[index] * s
-	await wait_seconds(tuning.air_step_time)
+	await wait_seconds(duration)
 	_restore_finisher_hitboxes()
 
 func _restore_finisher_hitboxes() -> void:

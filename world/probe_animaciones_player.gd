@@ -13,7 +13,7 @@ extends Node3D
 ## _attack_clip_name.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
-const SWORD_LAUNCHER_SEQUENCE := preload("res://data/weapons/sword/attacks/sword_ground_charged_y.tres")
+const SWORD_LAUNCHER_SEQUENCE := preload("res://data/weapons/sword/attacks/sword_tap_back_y_dash_ground.tres")
 
 const SECTION_COUNT := 7
 
@@ -297,7 +297,7 @@ func _run_sword() -> void:
 	await _hold(0.6)
 	_tick_controller()
 
-	# Y cargado terrestre: el tramo de Sword_Launcher lo declara el AttackClip de su paso, no una
+	# Atras + Y terrestre: el tramo de Sword_Launcher lo declara el AttackClip de su paso, no una
 	# constante del arma (la Espada migro a AttackSequence antes que el Mazo).
 	var launcher_sequence := SWORD_LAUNCHER_SEQUENCE
 	var launcher := _sword_launcher_clip()
@@ -513,7 +513,7 @@ func _length(animation: StringName) -> float:
 func _mace_clip(step: int) -> AttackClip:
 	return (_mace.tuning as MaceTuning).ground_combo.steps[step].clip
 
-## AttackClip del Y cargado terrestre de la Espada (el recorte de Sword_Launcher).
+## AttackClip de atras + Y terrestre de la Espada (el recorte de Sword_Launcher).
 func _sword_launcher_clip() -> AttackClip:
 	return SWORD_LAUNCHER_SEQUENCE.steps[0].clip
 

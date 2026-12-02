@@ -124,10 +124,6 @@ estás aéreo o grounded** — las cuatro combinaciones dan ataques distintos. L
   ventana de timing, **no** el nivel máximo de carga). Ej. Espada X cargado → todo lo tocado explota
   después; Mazo X cargado → congela hasta la última vuelta.
 - El nivel se resuelve **al disparar el hold**, no al presionar (para no regalar niveles por buffer).
-- **Stab_State** (`SwordStab`, verbo `is_stabbing`): el sweet spot del X cargado **aéreo** de la
-  Espada. Al conectar te **clavás** al enemigo y quedan pegados como un solo cuerpo, cayendo juntos;
-  salto, X, atrás + X y adelante + X pasan a ser sus cuatro salidas, y a los 2 s te soltás solo con
-  un enemy bounce. El stab no hace daño. Fuente: [[Espada]].
 
 ## Launch
 

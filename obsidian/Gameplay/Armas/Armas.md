@@ -146,7 +146,7 @@ func _hold_x() -> void:
     cancel_routines()
     reset_hit_profile()
     if _player.meter.spend_charged(1, true, tuning.meter_cost_scale(sweet_spot)):
-        run_attack_sequence(&"charged_x", _t().charged_x_sequence)
+        run_attack_sequence(&"charged_x", _charged_x_sequence(), sweet_spot, true)
 ```
 
 Lo que **no** es dato y se queda en el arma: si el gesto cuesta barra, si exige estar en el aire, hacia donde apunta, y el fallback cuando no hay barra. Eso se resuelve antes de llamar al runner.

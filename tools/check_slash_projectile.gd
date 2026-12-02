@@ -24,10 +24,7 @@ func _init() -> void:
 		return
 
 	_check_scene(tuning)
-	for option: SwordMove in tuning.charged_x_ground_options:
-		if option.display_name == "Proyectil":
-			_check_sequence(option.sequence, "X cargado Proyectil")
-			break
+	_check_sequence(tuning.charged_y_projectile_sequence, "Y cargado")
 
 	if _failures.is_empty():
 		print("OK: la onda de corte sale durante el paso y atraviesa.")
