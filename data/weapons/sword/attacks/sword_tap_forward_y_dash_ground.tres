@@ -47,6 +47,7 @@ enemy_push_at = 0.4
 
 [sub_resource type="Resource" id="Resource_4mqvc"]
 script = ExtResource("3_sr0x1")
+poise_damage = 8.0
 grounded = 2.0
 metadata/_custom_type_script = "uid://w0b3i18w442a"
 
@@ -89,10 +90,11 @@ animation_timing = 2
 script = ExtResource("4_c5vt7")
 player_travel = SubResource("Resource_xaujq")
 enemy_travel = SubResource("Resource_eab72")
+enemy_push_at = 0.4
 
 [sub_resource type="Resource" id="Resource_ow2so"]
 script = ExtResource("3_sr0x1")
-poise_damage = 5.0
+poise_damage = 8.0
 grounded = 0.5
 airborne = 0.5
 damage = 5.0
@@ -122,14 +124,6 @@ angle_degrees = 60.07400000000001
 initial_speed = 20.0
 metadata/_custom_type_script = "uid://cprdodv3kypq1"
 
-[sub_resource type="Resource" id="Resource_oa6kx"]
-script = ExtResource("3_ond6r")
-only_floater = true
-distance = 5.0
-speed = 20.0
-acceleration = 10.0
-stop_on = 15
-
 [sub_resource type="Resource" id="Resource_t38l7"]
 script = ExtResource("3_ond6r")
 only_floater = true
@@ -141,13 +135,12 @@ stop_on = 15
 [sub_resource type="Resource" id="Resource_m8gfw"]
 script = ExtResource("4_c5vt7")
 player_travel = SubResource("Resource_t38l7")
-enemy_travel = SubResource("Resource_oa6kx")
 enemy_push = SubResource("Resource_anipf")
-enemy_push_at = 0.65
+enemy_push_at = 0.4
 
 [sub_resource type="Resource" id="Resource_ujqpj"]
 script = ExtResource("3_sr0x1")
-poise_damage = 5.0
+poise_damage = 8.0
 grounded = 0.5
 airborne = 0.5
 damage = 5.0

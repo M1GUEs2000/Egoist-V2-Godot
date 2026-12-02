@@ -11,6 +11,8 @@ class_name CameraTuning extends Resource
 @export_range(-180.0, 180.0, 0.5) var center_yaw := 45.0
 ## Distancia de la camara al target.
 @export_range(1.0, 60.0, 0.5) var distance := 18.0
+## Altura (m) sobre el origen del jugador a la que apunta la camara (pecho/cuello; 0 = pies).
+@export_range(0.0, 3.0, 0.05) var target_height := 1.5
 ## Suavizado del follow (posicion). Mas alto = alcanza al target mas rapido.
 @export_range(0.1, 20.0, 0.1) var damping := 5.0
 ## Metros que la camara se mantiene siempre por encima de un Terrain3D (con o sin orbita manual).

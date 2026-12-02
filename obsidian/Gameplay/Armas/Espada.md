@@ -32,6 +32,10 @@ el Meter. Si falta barra, sale el tap sin Meter. Los empujes siguen el contrato 
 
 Los X direccionales tienen una ventana para la estocada y otra para la hoja de luz o la explosión azul. La estocada hace daño y aplica stun. Solo la segunda ventana cobra el Push de `movement.enemy_push` al objetivo que toque, aunque la estocada haya fallado. El tiempo desde el comienzo del gesto se ajusta en **X → Aéreo y terrestre** con `tap_x_effect_delay` (**0,25 s**) y `tap_x_effect_delay_rt` (**0,15 s**).
 
+### Sangre al impactar
+
+Los golpes de espada sobre enemigos disparan `visual/vfx_blood_spray.tscn` desde el punto de impacto. El chorro va hacia el lado del enemigo opuesto al jugador y conserva el plano del corte cuando está disponible. `spray_scale` escala el abanico y está en 2,66. `drop_size` ajusta por separado el radio de las gotas de 0,03 a 0,055 m. Las gotas usan una paleta oscura y pueden dejar manchas temporales al tocar el terreno.
+
 ### Barrido de la hitbox
 
 En **F2 → Sondas de ataque**, el cian muestra el tramo y las formas consultadas. El amarillo indica que el detector encontró un objetivo válido. En la variante **Dash** de Adelante + Y terrestre se ven las esferas que prueba a la altura del torso, también con RT. La variante **Actual** usa el indicador **Ataques Player** para mostrar la hoja. El X cargado dibuja el volumen de su barrido en suelo y aire. La última consulta se ve por medio segundo. **Todos los indicadores** activa o desactiva todas las casillas de F2.

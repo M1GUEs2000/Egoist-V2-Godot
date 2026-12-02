@@ -435,7 +435,7 @@ func _terrains() -> Array[Terrain3D]:
 
 func _update_free(delta: float, player: Player) -> void:
 	var follow_point := target.global_position
-	follow_point.y = _clamp_vertical(follow_point.y, delta)
+	follow_point.y = _clamp_vertical(follow_point.y, delta) + tuning.target_height
 	# Girando un tubo del Brazo el foco pasa al EJE: la camara se queda quieta y el jugador da vueltas
 	# dentro del cuadro. El punto viaja en los dos sentidos (`spin_focus_blend_time`), nunca corta: ni
 	# al engancharse ni al soltarse. Al soltar se queda el ultimo eje y el blend hace el regreso.
@@ -502,7 +502,8 @@ func _update_locked(delta: float, enemy: EnemyBase) -> void:
 	var yaw := tuning.center_yaw + _yaw_offset
 	var offset := Basis(Vector3.UP, deg_to_rad(yaw)) \
 			* (Basis(Vector3.RIGHT, deg_to_rad(-_orbit_pitch())) * Vector3(0.0, 0.0, lock_distance))
-	var focus := target.global_position.lerp(enemy.global_position, tuning.lock_focus_weight)
+	var focus := target.global_position.lerp(enemy.global_position, tuning.lock_focus_weight) \
+			+ Vector3.UP * tuning.target_height
 	# El ancla vertical mide SIEMPRE la altura del jugador, nunca la del punto de mira: si se
 	# anclara al lerp, un target alto la dejaría arriba y al soltar el lock el jugador quedaría
 	# fuera del tope con el ancla ya congelada (la cámara no volvía a bajar nunca).
@@ -556,7 +557,7 @@ func _apply_wall_focus(delta: float, player: Player, follow_point: Vector3) -> V
 	# corre después. Anclarlo al punto mezclado dejaría la cámara arriba con un agarre alto y, al
 	# soltar la pared, el jugador quedaría fuera del tope con el ancla ya congelada.
 	var toward := _wall_focus_point
-	toward.y += follow_point.y - target.global_position.y
+	toward.y += follow_point.y - (target.global_position.y + tuning.target_height)
 	_wall_focus_framed_player = Vector3(target.global_position.x, follow_point.y,
 			target.global_position.z)
 	_wall_focus_framed_grab = toward
@@ -923,9 +924,12 @@ func _apply_event_zoom(distance: float) -> float:
 		return distance
 	return lerpf(distance, _event_zoom_distance, _event_zoom_blend)
 
-## Cuanto sube el punto de mira el zoom de evento (de los pies a la pelvis), con el mismo blend.
+## Ajusta la altura del punto de mira desde `target_height` hacia la pedida por el zoom de evento,
+## con el mismo blend (0 = conserva `target_height`).
 func _event_focus_lift() -> Vector3:
-	return Vector3.UP * _event_zoom_focus_height * _event_zoom_blend
+	if _event_zoom_blend <= 0.0 or _event_zoom_focus_height <= 0.0:
+		return Vector3.ZERO
+	return Vector3.UP * (_event_zoom_focus_height - tuning.target_height) * _event_zoom_blend
 
 ## Suma sacudida pendiente. Es ADITIVO con tope en 1: dos impactos seguidos se refuerzan en vez de
 ## pisarse (un golpe que pushea a tres enemigos pide tres veces y sacude más), pero el clamp evita

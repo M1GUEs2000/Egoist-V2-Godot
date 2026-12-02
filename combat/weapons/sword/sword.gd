@@ -184,6 +184,44 @@ func register_weapon_hit(hurtbox: Hurtbox, died: bool, cuts_air_momentum := true
 		return
 	super.register_weapon_hit(hurtbox, died, cuts_air_momentum, triggers_player_float, hit_stun)
 
+func _spawn_hit_vfx(hurtbox: Hurtbox) -> void:
+	super(hurtbox)
+	if not (hurtbox.owner_node is EnemyBase):
+		return
+	var arc := _slash_arc as VfxSlashArc if is_instance_valid(_slash_arc) \
+			and _card_blade.is_active() else null
+	var direction := VfxBloodSpray.arc_sweep_direction(arc)
+	if direction.is_zero_approx() and _trail != null:
+		direction = _trail.sweep_direction()
+	if _window_hitbox == _thrust_hitbox and current_kind() == &"tap_forward_x":
+		direction = -_thrust_hitbox.global_basis.z
+	if direction.is_zero_approx():
+		direction = attacker_forward()
+	var normal := arc.global_basis.y if arc != null else Vector3.ZERO
+	_spawn_blood(hurtbox.owner_node as Node3D, _hit_vfx_point(hurtbox), direction, normal)
+
+func _spawn_blood(target: Node3D, point: Vector3, direction: Vector3,
+		normal := Vector3.ZERO) -> void:
+	if not (target is EnemyBase):
+		return
+	# Todo el abanico abre hacia el lado del enemigo opuesto al jugador.
+	var away := target.global_position - _player.global_position
+	away.y = 0.0
+	if away.is_zero_approx():
+		away = direction
+	var parent := get_tree().current_scene
+	if parent == null:
+		parent = target.get_parent()
+	VfxBloodSpray.spawn(SwordTuning.BLOOD_VFX, parent, point, away, normal)
+
+func _on_ring_wave_hit(hurtbox: Hurtbox, _died: bool, wave: SwordRingWave) -> void:
+	var point := _body_center(hurtbox, AABB(hurtbox.global_position, Vector3.ZERO))
+	var direction := point - wave.global_position
+	direction.y = 0.0
+	if direction.is_zero_approx():
+		direction = attacker_forward()
+	_spawn_blood(hurtbox.owner_node as Node3D, point, direction, Vector3.UP)
+
 func tap(slot: World.Slot) -> void:
 	_tap_combo(slot)
 
@@ -1368,6 +1406,7 @@ func _fire_ring_wave() -> void:
 		wave.free()  # instanciada y sin arbol donde colgarla: se libera o queda huerfana
 		return
 	parent.add_child(wave)
+	wave.landed.connect(_on_ring_wave_hit.bind(wave))
 	wave.launch(_player.global_position + Vector3.UP * _t().ring_wave_height, _player,
 			_t().ring_wave_slam_radius,
 			_t().ring_wave_duration, _t().ring_wave_damage, tuning.stun)
@@ -1394,6 +1433,7 @@ func _fire_tap_x_meter_projectile(enemy_mover: MoverSettings, enemy_pusher: Push
 		projectile.free()  # instanciada y sin arbol donde colgarla: se libera o queda huerfana
 		return
 	parent.add_child(projectile)
+	projectile.impact_effect.connect(_spawn_blood)
 	var direction := _player.forward()
 	direction.y = 0.0
 	var target: Node3D

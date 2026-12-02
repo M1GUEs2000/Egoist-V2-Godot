@@ -34,7 +34,7 @@ grounded = 0.35
 airborne = 0.5
 
 [sub_resource type="Curve" id="Curve_hitstop"]
-_data = [Vector2(0, 0.08433735), 0.0, 0.080470234, 0, 0, Vector2(0.7716702, 0.34136552), 1.1759417, 1.1759417, 0, 0, Vector2(1, 1), 4.798977, 2.8670769, 0, 0]
+_data = [Vector2(0, 0), 0.0, 0.080470234, 0, 0, Vector2(0.7716702, 0.34136552), 1.1759417, 1.1759417, 0, 0, Vector2(1, 1), 4.798977, 2.8670769, 0, 0]
 point_count = 3
 
 [resource]
@@ -143,7 +143,8 @@ player_glow_light_energy = 2.25
 player_glow_light_range = 5.1
 weapons_out_duration = 10.0
 inactive_weapon_angle = -60.0
-hitstop_push_before_frames = 8
+hitstop_push_before_frames = 2
+hitstop_push_after_frames = 2
 hitstop_curve = SubResource("Curve_hitstop")
 hitstop_arm_swing_frames = 1
 hitstop_arm_enemy_frames = 0

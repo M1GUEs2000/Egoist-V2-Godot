@@ -5,6 +5,7 @@ class_name SwordTuning extends WeaponTuning
 ## Escenas fijas de los X direccionales. Su aspecto se ajusta en cada escena.
 const EXTENSION_VFX := preload("res://visual/vfx_light_blade.tscn")
 const THRUST_BURST_VFX := preload("res://visual/vfx_explosion_azul.tscn")
+const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 
 @export_category("X")
 

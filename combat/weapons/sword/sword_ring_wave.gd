@@ -7,6 +7,8 @@ class_name SwordRingWave extends Node3D
 ## (sword_ring_wave.tscn); alcance, duracion y dano los pone la Espada desde su SwordTuning.
 
 ## Radio con el que arranca la onda, en metros: sin esto el primer frame tiene un hitbox de radio 0.
+signal landed(hurtbox: Hurtbox, died: bool)
+
 const START_RADIUS := 0.3
 
 @onready var _hitbox: Hitbox = $Hitbox
@@ -22,6 +24,7 @@ func _ready() -> void:
 	var collision := _hitbox.get_node("CollisionShape3D") as CollisionShape3D
 	_shape = collision.shape.duplicate() as CylinderShape3D
 	collision.shape = _shape
+	_hitbox.landed.connect(landed.emit)
 	set_physics_process(false)
 
 func launch(origin: Vector3, shooter: Node, max_radius: float, duration: float, damage: float,

@@ -9,6 +9,8 @@ class_name Projectile extends Area3D
 ## El agarre jalo al Player (ver `player_pull_speed`). Lo escucha el RangedAttack que lo disparo
 ## para sostenerlo despues del tiron (hold del agarre).
 signal player_pulled(hurtbox: Hurtbox)
+## Contacto visual: punto recortado a la malla y dirección del proyectil antes de consumirlo.
+signal impact_effect(target: Node3D, point: Vector3, direction: Vector3)
 ## El agarre conecto contra otro enemigo: el RangedAttack que lo disparo lo jala y lo sostiene. Solo
 ## con `player_pull_locked`, el agarre que no se suelta.
 signal enemy_pulled(enemy: EnemyBase, pull_speed: float, stop_distance: float)
@@ -309,7 +311,7 @@ func _on_area_entered(area: Area3D) -> void:
 ## remate flotando atras. Y encara la VELOCIDAD del proyectil, que aca hace de tangente del corte —
 ## por donde iba el filo de la onda al entrar (en el melee esa direccion sale de la estela).
 func _spawn_hit_vfx(target: Node) -> void:
-	if hit_vfx_scene == null:
+	if hit_vfx_scene == null and not impact_effect.has_connections():
 		return
 	var host := target as Node3D
 	if host == null:
@@ -321,6 +323,7 @@ func _spawn_hit_vfx(target: Node) -> void:
 	var aim := _velocity.normalized() if _velocity.length_squared() > 0.000001 else Vector3.ZERO
 	VfxInjector.spawn_impact(hit_vfx_scene, host, at, hit_vfx_scale, false, Color.WHITE,
 			Color.WHITE, 1.0, aim)
+	impact_effect.emit(host, at, aim)
 
 ## Le avisa al golpeado que este golpe viaja, asi su retroceso, inclinacion y ragdoll salen por la
 ## trayectoria en vez de por la linea hacia el tirador. Tiene que correr ANTES del daño: el stun se

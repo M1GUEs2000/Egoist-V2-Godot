@@ -12,7 +12,6 @@
 [ext_resource type="Resource" uid="uid://d0koqat7o10mt" path="res://data/weapons/sword/attacks/sword_heavy_ground_combo.tres" id="8_heavy_ground"]
 [ext_resource type="Resource" uid="uid://cqxame12hd5js" path="res://data/weapons/sword/attacks/sword_tap_back_y_air.tres" id="17_cjmb2"]
 [ext_resource type="PackedScene" path="res://visual/vfx_slash_basico.tscn" id="17_x44t6"]
-[ext_resource type="Resource" uid="uid://c74plpcxhwj56" path="res://data/weapons/sword/attacks/sword_tap_back_y_ground.tres" id="18_alivo"]
 [ext_resource type="PackedScene" uid="uid://cdaqq8pwbm647" path="res://visual/vfx_sword_slash.tscn" id="18_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_hit_linea.tscn" id="19_hit_vfx"]
 [ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="20_clash_vfx"]
@@ -170,21 +169,21 @@ dash_ground_sweet_slash_interval = 0.1
 light_speed_bonus = 10.0
 tap_x_meter_flash_color = Color(0.9423788, 0, 0.2595233, 1)
 tap_x_meter_flash_energy = 2.7
-tap_x_effect_delay = null
-tap_x_effect_delay_rt = null
 tap_extension_sequence = ExtResource("tap_extension")
 extension_reach = 2.0
 extension_x_rt_reach = 4.0
 tap_back_x_burst_sequence = ExtResource("tap_burst")
+thrust_burst_offset = 1.9000000000000001
+thrust_burst_radius = 2.0
 tap_neutral_y_air_sequence = ExtResource("tap_neutral_y")
 tap_back_y_air_plunge_sequence = ExtResource("tap_back_y")
 tap_back_y_air_sequence = ExtResource("17_cjmb2")
 tap_back_y_air_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tby_dash_air")])
 heavy_ground_combo = ExtResource("8_heavy_ground")
-tap_back_y_ground_sequence = ExtResource("18_alivo")
 tap_back_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tby_dash_ground")])
 tap_forward_y_ground_sequence = ExtResource("22_reo43")
 tap_forward_y_ground_options = Array[ExtResource("5_t7oxu")]([SubResource("Resource_move_tfy_dash_ground")])
+tap_forward_y_meter_cost = 0.0
 tap_forward_y_rt_extra_reach = 4.0
 ring_wave_scene = ExtResource("47_ring_wave")
 heavy_slash_tint = Color(1.3214263, 0, 0.61999494, 1)
@@ -228,6 +227,7 @@ slash_by_clip = Dictionary[StringName, ExtResource("41_slash")]({
 hit_vfx_scene = ExtResource("19_hit_vfx")
 hit_vfx_scale = 2.0
 hit_vfx_inset = 1.0
+hit_slow_enabled = false
 hit_slow_speed = 0.1
 hit_slow_hold = 0.15
 hit_slow_recover = 0.3

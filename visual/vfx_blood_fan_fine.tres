@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://visual/vfx_blood_spray.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/shape = 0
+shader_parameter/strands = 30.0
+shader_parameter/strand_len_base = 0.4
+shader_parameter/strand_len_var = 0.6
+shader_parameter/strand_split = Vector2(0.1, 0.45)
+shader_parameter/strand_width_base = 0.12
+shader_parameter/strand_width_var = 0.22
+shader_parameter/strand_soft = 0.12

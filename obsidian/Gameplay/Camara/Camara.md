@@ -253,6 +253,7 @@ Acciones nuevas en `project.godot`:
 | `pitch` | Inclinacion fija. Default 30 |
 | `center_yaw` | Yaw de reposo (centro de la rotacion libre). Default 45 |
 | `distance` | Distancia camara-target en modo libre. Default 18 |
+| `target_height` | Altura (m) sobre el origen del jugador a la que apunta la cámara (pecho/cuello; 0 = pies), aplicada en cámara libre y lock-on. Default 1.5 |
 | `damping` | Suavizado del follow de posicion. Default 5 |
 | `terrain_clearance` | Metros que la cámara se mantiene sobre el Terrain3D. También es el radio en el que se mide la ladera. Default 0.5 |
 | `orthographic_size` | Tamano vertical del encuadre ortogonal (zoom); 0 = conserva el `size` de la `Camera3D` de la escena. Default 0 |

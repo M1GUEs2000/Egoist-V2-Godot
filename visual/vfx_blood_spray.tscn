@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://visual/vfx_blood_spray.gd" id="1"]
+
+[node name="VfxBloodSpray" type="Node3D"]
+script = ExtResource("1")
+spray_scale = 2.66
