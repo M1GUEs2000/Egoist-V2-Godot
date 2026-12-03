@@ -117,6 +117,7 @@ func setup(player: Player) -> void:
 	_blade_hitbox.landed.connect(_on_aerial_normal_hit)
 	_thrust_hitbox.source = player
 	_thrust_hitbox.share_already_hit(_shared_dedup)
+	_thrust_hitbox.contact_filter = _accept_thrust_contact
 	_thrust_hitbox.landed.connect(_on_hit.bind(_thrust_hitbox))
 	_thrust_hitbox.parried.connect(_on_parried)
 	_extension_tip_hitbox.source = player
@@ -615,6 +616,9 @@ func _close_extension_tip() -> void:
 		return
 	_extension_tip_active = false
 	_extension_tip_hitbox.end_swing()
+
+func _accept_thrust_contact(hurtbox: Hurtbox) -> bool:
+	return not (_extension_tip_active and _extension_tip_hitbox.has_hit(hurtbox))
 
 func _accept_extension_tip_contact(hurtbox: Hurtbox) -> bool:
 	return not _thrust_hitbox.has_hit(hurtbox)
