@@ -58,9 +58,13 @@ func _process(_delta: float) -> void:
 func _apply_enabled() -> void:
 	if _source_camera == null:
 		return
-	# Con el pixelado prendido el viewport raíz deja de dibujar el mundo; su HUD se mantiene por
-	# encima del TextureRect.
-	_source_camera.current = not enabled
+	# La camara fuente SIEMPRE queda `current` en su viewport: rain, wind lines, dash smoke y casi
+	# todos los VFX la buscan con `get_viewport().get_camera_3d()` y con null no se dibujan. Lo que se
+	# apaga con el pixelado es el 3D de ESE viewport (`disable_3d`): sin eso dibujaba el mundo entero
+	# a resolucion completa debajo del pixelado — doble render, ~5 ms de GPU por frame. El HUD (2D)
+	# sigue por encima del TextureRect.
+	_source_camera.current = true
+	_source_camera.get_viewport().disable_3d = enabled
 	_render_camera.current = enabled
 	render_target_update_mode = UPDATE_ALWAYS if enabled else UPDATE_DISABLED
 	if _output != null:

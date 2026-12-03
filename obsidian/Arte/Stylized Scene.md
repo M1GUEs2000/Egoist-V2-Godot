@@ -82,6 +82,13 @@ Los controles de corte alpha se retiraron: no corresponden a estas mallas opacas
 El pixelado sigue en `PixelArtViewport` con filtro nearest y `pixel_scale = 2`.
 No se modifica el shader compartido ni el pipeline de pixelado.
 
+> [!warning] Contrato del pixelado
+> Con el pixelado prendido, la camara del `CameraRig` **sigue `current`** en el viewport raiz y lo
+> que se apaga es `disable_3d` de ese viewport (`pixel_art_viewport.gd` `_apply_enabled`). Lluvia,
+> lineas de viento, humo del dash y casi todos los VFX resuelven la camara con
+> `get_viewport().get_camera_3d()`: sin camara current no se dibujan. Sin `disable_3d` el raiz dibuja
+> el mundo entero a resolucion completa debajo del pixelado (doble render, ~5 ms de GPU por frame).
+
 ### Viento, jugador y luz
 
 El shader desplaza en coordenadas mundo, independiente del giro de cada instancia.
