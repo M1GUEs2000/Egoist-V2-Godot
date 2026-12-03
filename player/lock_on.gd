@@ -277,6 +277,12 @@ func _enter_targetless_lock() -> void:
 	fwd.y = 0.0
 	locked_direction = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
 
+## Suelta todo objetivo, hard y soft. Lo llama el boton de respawn ANTES de liberar a los enemigos:
+## seguir apuntando a uno liberado crashea.
+func release_all() -> void:
+	_release()
+	soft_target = null
+
 func _release() -> void:
 	is_locked = false
 	is_targetless_locked = false

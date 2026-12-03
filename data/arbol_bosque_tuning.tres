@@ -8,5 +8,5 @@ sector_size = 32.0
 view_distance = 0.0
 aabb_margin = 3.0
 cast_shadows = true
-shadow_distance = 45.0
+shadow_distance = 70.0
 shadow_update_interval = 0.15

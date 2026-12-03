@@ -20,7 +20,7 @@ hitbox_close = 0.66
 [sub_resource type="Resource" id="Resource_tudxk"]
 script = ExtResource("4_pcf23")
 angle_degrees = 90.0
-initial_speed = 17.0
+initial_speed = 15.0
 acceleration = -22.0
 metadata/_custom_type_script = "uid://cprdodv3kypq1"
 

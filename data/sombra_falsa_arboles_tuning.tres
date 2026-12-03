@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_tuning")
-fuerza = 0.7
-transicion = 12.0
+fuerza = 0.8
+transicion = 40.0
 escala_radio = 0.85
 nucleo = 0.45
 metros_por_pixel = 0.5

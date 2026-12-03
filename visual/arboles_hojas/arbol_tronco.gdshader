@@ -12,8 +12,6 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float light_steps = 4.0;
 // Tiene que coincidir con el de las hojas o la copa se despega de las ramas.
 uniform float lean_amount = 1.8;
-// Indice de paleta del postproceso pixel_outline_post (0 = defecto, 1..31 = color fijo).
-uniform int outline_color : hint_range(0, 31) = 0;
 
 void vertex() {
 	vec3 lean_world = vec3(light_direction.x, 0.0, light_direction.z) * lean_amount * COLOR.r;
@@ -23,8 +21,7 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = texture(bark, UV).rgb * tint.rgb;
-	ROUGHNESS = 1.0 - float(outline_color) / 31.0;
-	if (outline_color > 0) { SPECULAR = 0.0; }
+	ROUGHNESS = 1.0;
 }
 
 void light() {

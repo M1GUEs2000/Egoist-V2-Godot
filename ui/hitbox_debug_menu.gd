@@ -8,12 +8,16 @@ class_name HitboxDebugMenu extends CanvasLayer
 ## Los wireframes son los livianos de Hitbox.wireframe_mesh (aristas / tres circulos), no el debug
 ## mesh denso del motor. No toca Hurtbox ni las escenas: los gizmos son hijos que se agregan y se
 ## borran aca. Las casillas siguen valiendo con el menu cerrado. Lo agrega GameManager.
+## Cada casilla se guarda en `user://hitbox_debug.cfg` al cambiarla y vuelve al reiniciar el juego.
 
 const AttackProbeDebug := preload("res://combat/attack_probe_debug.gd")
 const TOGGLE_KEY := KEY_F2
 const GIZMO_NAME := &"HurtboxDebugGizmo"
 const HURTBOX_COLOR := Color(0.2, 1.0, 0.3, 0.45)
+const SETTINGS_PATH := "user://hitbox_debug.cfg"
+const SETTINGS_SECTION := "f2"
 
+var _settings := ConfigFile.new()
 var _show_player_hurtbox := false
 var _show_enemy_hurtbox := false
 var _material: StandardMaterial3D
@@ -29,9 +33,12 @@ func _ready() -> void:
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material.albedo_color = HURTBOX_COLOR
 	_material.no_depth_test = true
+	var error := _settings.load(SETTINGS_PATH)
+	if error != OK and error != ERR_FILE_NOT_FOUND:
+		push_warning("F2: no se pudieron leer las casillas (%s)." % error_string(error))
+	get_tree().node_added.connect(_on_node_added)
 	_build_panel()
 	_panel.visible = false
-	get_tree().node_added.connect(_on_node_added)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
@@ -65,23 +72,36 @@ func _build_panel() -> void:
 	list.add_child(title)
 	_all_indicators = _make_check("Todos los indicadores", false, _on_all_indicators_toggled)
 	list.add_child(_all_indicators)
-	_add_indicator(list, "Hurtbox Player", _show_player_hurtbox, _on_player_hurtbox_toggled)
-	_add_indicator(list, "Hurtbox enemigos", _show_enemy_hurtbox, _on_enemy_hurtbox_toggled)
-	_add_indicator(list, "Ataques Player", Hitbox.debug_show_player_attacks,
+	_add_indicator(list, "player_hurtbox", "Hurtbox Player", _show_player_hurtbox,
+			_on_player_hurtbox_toggled)
+	_add_indicator(list, "enemy_hurtbox", "Hurtbox enemigos", _show_enemy_hurtbox,
+			_on_enemy_hurtbox_toggled)
+	_add_indicator(list, "player_attacks", "Ataques Player", Hitbox.debug_show_player_attacks,
 			_on_player_attacks_toggled)
-	_add_indicator(list, "Ataques enemigos", Hitbox.debug_show_enemy_attacks,
+	_add_indicator(list, "enemy_attacks", "Ataques enemigos", Hitbox.debug_show_enemy_attacks,
 			_on_enemy_attacks_toggled)
-	_add_indicator(list, "Esfera de rebote", EnemyBounceHitbox.debug_show,
+	_add_indicator(list, "bounce_sphere", "Esfera de rebote", EnemyBounceHitbox.debug_show,
 			_on_bounce_sphere_toggled)
-	_add_indicator(list, "Sondas de ataque", AttackProbeDebug.enabled,
+	_add_indicator(list, "attack_probes", "Sondas de ataque", AttackProbeDebug.enabled,
 			func(on: bool) -> void: AttackProbeDebug.enabled = on)
 	_sync_all_indicators()
 
-func _add_indicator(list: VBoxContainer, label: String, on: bool, callback: Callable) -> void:
+func _add_indicator(list: VBoxContainer, key: String, label: String, on: bool,
+		callback: Callable) -> void:
 	var check := _make_check(label, on, callback)
 	_indicator_checks.append(check)
-	check.toggled.connect(func(_pressed: bool) -> void: _sync_all_indicators())
+	check.toggled.connect(func(pressed: bool) -> void:
+		_sync_all_indicators()
+		_save_setting(key, pressed))
 	list.add_child(check)
+	# Lo guardado entra por la señal: asi aplica el estado igual que un clic.
+	check.button_pressed = bool(_settings.get_value(SETTINGS_SECTION, key, on))
+
+func _save_setting(key: String, value: bool) -> void:
+	_settings.set_value(SETTINGS_SECTION, key, value)
+	var error := _settings.save(SETTINGS_PATH)
+	if error != OK:
+		push_warning("F2: no se pudo guardar la casilla (%s)." % error_string(error))
 
 func _on_all_indicators_toggled(on: bool) -> void:
 	for check in _indicator_checks:

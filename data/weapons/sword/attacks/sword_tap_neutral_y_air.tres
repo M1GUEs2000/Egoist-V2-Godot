@@ -19,7 +19,7 @@ hitbox_close = 0.85
 
 [sub_resource type="Resource" id="ForwardPush"]
 script = ExtResource("push")
-angle_degrees = 0.0
+angle_degrees = 10.0
 initial_speed = 18.0
 acceleration = -25.0
 wall_bounce_times = 0

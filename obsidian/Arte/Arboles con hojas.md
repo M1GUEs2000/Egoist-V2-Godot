@@ -74,7 +74,7 @@ Para muchos arboles, el equivalente a los sectores + MultiMesh del cesped. Lo ar
 - Editor: `editor_preview` arranca apagado (los arboles siguen seleccionables); prendido oculta los originales y muestra los sectores, con boton `Reconstruir bosque`. Antes de guardar (`NOTIFICATION_EDITOR_PRE_SAVE`) restaura la visibilidad: la escena nunca se guarda con arboles ocultos.
 - Sectores: celda XZ de `sector_size` segun la posicion de la raiz del arbol (tronco, hojas y raices del mismo arbol caen juntos). Un `MultiMeshInstance3D` por `(mesh, material, cast_shadow, visibility_range_end)`, con las mallas del GLB y los mismos `.tres`; sin `use_colors` ni `use_custom_data`.
 - `custom_aabb` = union de las mallas del sector + `max(extra_cull_margin, aabb_margin)`. `visibility_range_end` = `min(rango de la malla, view_distance)` + media diagonal del AABB, sin fade del motor (el fade lo hace el shader).
-- Knobs en `data/arbol_bosque_tuning.tres`: `sector_size` (32 m), `view_distance` (0 = sin limite, el valor actual: los arboles no hacen pop), `aabb_margin` (3 m), `cast_shadows` (true, respeta el `cast_shadow` de cada malla), `shadow_distance` (45 m: desde ahi el sector apaga sus sombras; 0 = sombras hasta `view_distance`; usa la camara activa o la de `camera_output`), `shadow_update_interval` (0,15 s).
+- Knobs en `data/arbol_bosque_tuning.tres`: `sector_size` (32 m), `view_distance` (0 = sin limite, el valor actual: los arboles no hacen pop), `aabb_margin` (3 m), `cast_shadows` (true, respeta el `cast_shadow` de cada malla), `shadow_distance` (70 m: desde ahi el sector apaga sus sombras; 0 = sombras hasta `view_distance`; usa la camara activa o la de `camera_output`), `shadow_update_interval` (0,15 s).
 
 ### Plantado (`PlantadorArboles`)
 
@@ -85,12 +85,12 @@ Para muchos arboles, el equivalente a los sectores + MultiMesh del cesped. Lo ar
 
 ### Sombra falsa (`SombraFalsaArboles`)
 
-Las sombras reales se apagan por sector desde `shadow_distance` (45 m). Desde ahi hacia afuera el suelo y el cesped pintan una **sombra falsa**, como la de nubes (pedido de Tutupa: que lejos no se pierda la sombra).
+Las sombras reales se apagan por sector desde `shadow_distance` (70 m; con 45 m el corte se notaba). Desde ahi hacia afuera el suelo y el cesped pintan una **sombra falsa**, como la de nubes (pedido de Tutupa: que lejos no se pierda la sombra).
 
 - `visual/arboles_hojas/sombra_falsa_arboles.gd` (`@tool`, `Terreno/SombraFalsaArboles` en `nivel_6`): en `_ready` mide la copa de cada arbol del `ArbolBosque` hermano (AABB de las mallas con `filtro_malla` = "Hojas"), pinta un mapa visto desde arriba (una mancha por copa, R8) y lo publica en las globales `tree_shadow_map`, `tree_shadow_rect`, `tree_shadow_height` (altura media de copa), `tree_shadow_strength` y `tree_shadow_fade`. Boton `Hornear` para rehacerlo en el editor tras mover arboles.
 - `sombra_falsa_arboles.gdshaderinc` (lo incluye `controls_light.gdshaderinc`, o sea `terrain_ground` y `procedural_grass`): proyecta el mapa segun `light_direction` hasta la altura de copa, igual que `get_cloud_noise()`. `controls_attenuation()` la combina con `min(ATTENUATION, falsa)`: donde ya hay sombra real no oscurece el doble.
 - Aparece entre `shadow_distance - transicion` y `shadow_distance` (lee el `shadow_distance` del tuning del bosque).
-- Knobs en `data/sombra_falsa_arboles_tuning.tres`: `fuerza` (0,7), `transicion` (12 m), `escala_radio` (0,85), `nucleo` (0,45), `metros_por_pixel` (0,5), `filtro_malla`.
+- Knobs en `data/sombra_falsa_arboles_tuning.tres`: `fuerza` (0,8), `transicion` (40 m: la falsa entra de 30 a 70 m, degradado largo para tapar el corte de la real), `escala_radio` (0,85), `nucleo` (0,45), `metros_por_pixel` (0,5), `filtro_malla`.
 - Es una mancha redonda por copa: no tiene la forma de las hojas ni se estira con el sol bajo. Lejos alcanza.
 
 Tuning en los `.tres` (`M_Arbol_Hojas_Musgo.tres`, `M_Arbol_Corteza_Musgo.tres`): `leaf_half_size`, `tint`, `light_steps`, viento y `lean_amount`. **`lean_amount` tiene que ser igual en hojas y corteza** o la copa se despega de las ramas.

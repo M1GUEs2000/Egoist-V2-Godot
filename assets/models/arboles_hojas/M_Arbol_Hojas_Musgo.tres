@@ -25,4 +25,3 @@ shader_parameter/lod_softness = 0.04
 shader_parameter/max_width = 1.8
 shader_parameter/fade_end = 0.0
 shader_parameter/fade_length = 15.0
-shader_parameter/outline_color = 2

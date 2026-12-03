@@ -9,4 +9,3 @@ shader_parameter/bark = ExtResource("2_bark")
 shader_parameter/tint = Color(1, 1, 1, 1)
 shader_parameter/light_steps = 4.0
 shader_parameter/lean_amount = 1.8
-shader_parameter/outline_color = 2

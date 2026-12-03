@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="SwordTuning" format=3 uid="uid://cok7ui8lum50e"]
 
 [ext_resource type="Script" uid="uid://ri5258b7pe1w" path="res://data/weapons/sword/sword_tuning.gd" id="1_tuning"]
-[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="2_stun"]
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="2_push"]
+[ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="2_stun"]
 [ext_resource type="Resource" uid="uid://dvbrlkg0ej7eb" path="res://data/weapons/sword/attacks/sword_air_combo.tres" id="3_y3e10"]
 [ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="5_floater"]
 [ext_resource type="Resource" uid="uid://bnvtkfyxgglnp" path="res://data/weapons/sword/attacks/sword_ground_combo.tres" id="7_mx82r"]
@@ -34,6 +34,12 @@ duration = 0.2
 script = ExtResource("5_floater")
 duration = 0.2
 fall_scale = 0.1
+
+[sub_resource type="Resource" id="Resource_extension_rt_tip_push"]
+script = ExtResource("2_push")
+angle_degrees = 90.0
+initial_speed = 15.0
+acceleration = -22.0
 
 [sub_resource type="Curve" id="Curve_parry_hitstop"]
 _data = [Vector2(0, 0.25), 0.0, 0.08, 0, 0, Vector2(1, 1), 2.87, 2.87, 0, 0]
@@ -74,12 +80,6 @@ script = ExtResource("2_stun")
 poise_damage = 6.0
 grounded = 0.4
 meter_gain_on_hit = 1.0
-
-[sub_resource type="Resource" id="Resource_extension_rt_tip_push"]
-script = ExtResource("2_push")
-angle_degrees = 90.0
-initial_speed = 15.0
-acceleration = -22.0
 
 [resource]
 script = ExtResource("1_tuning")

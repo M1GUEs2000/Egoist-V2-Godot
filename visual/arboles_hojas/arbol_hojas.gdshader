@@ -41,8 +41,6 @@ uniform float max_width = 1.8;
 // 0 = sin fin (por defecto: los arboles no hacen pop).
 uniform float fade_end = 0.0;
 uniform float fade_length = 15.0;
-// Indice de paleta del postproceso pixel_outline_post (0 = defecto, 1..31 = color fijo).
-uniform int outline_color : hint_range(0, 31) = 0;
 
 varying vec3 view_pos;
 
@@ -98,8 +96,7 @@ void fragment() {
 	ALBEDO = leaf.rgb * tint.rgb;
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = 1.0 - float(outline_color) / 31.0;
-	if (outline_color > 0) { SPECULAR = 0.0; }
+	ROUGHNESS = 1.0;
 	LIGHT_VERTEX = view_pos;
 }
 
