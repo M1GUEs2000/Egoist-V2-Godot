@@ -25,7 +25,7 @@ uniform vec3 wind_direction = vec3(0.0, 0.0, 1.0);
 uniform sampler2D wind_noise : filter_linear_mipmap;
 uniform float leaf_bend_amount = 0.7;
 
-// LOD de cantidad, como el cesped: la distancia es a la camara PRINCIPAL (tambien en las
+// LOD de cantidad, como el cesped: la distancia (del origen del arbol) es a la camara PRINCIPAL (tambien en las
 // pasadas de sombra, asi la sombra pierde las mismas hojas). Cada tarjeta tiene un rango fijo
 // (hash de COLOR.g): las de rango >= lod_keep.x se van al llegar a lod_distances.x, las de rango
 // >= lod_keep.y a lod_distances.y. Se encogen en los lod_transition metros previos y las que
@@ -43,7 +43,10 @@ varying vec3 view_pos;
 
 void vertex() {
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float dist = length(world_pos - MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	// Distancia al ORIGEN del arbol, no al vertice: los 4 vertices de una tarjeta tienen que decidir
+	// igual. Por vertice, en el borde del descarte unos se iban a 1e6 y otros no, y salian triangulos
+	// estirados como lineas hacia la camara.
+	float dist = length(MODEL_MATRIX[3].xyz - MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float rank = fract(COLOR.g * 7919.37 + 0.123);
 	float survival = 1.0;
 	if (rank >= lod_keep.x) {

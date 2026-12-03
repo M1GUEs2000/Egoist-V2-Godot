@@ -59,6 +59,7 @@ Mismo criterio que [[Cesped procedural]]:
 
 - Cada tarjeta tiene un rango fijo (hash de `COLOR.g`): los LOD son subconjuntos estables, no se rebaraja la copa. Las que se van se encogen en los 8 m previos (`lod_transition`). Una tarjeta descartada colapsa a un punto (triangulos degenerados): **no se pintan, pero sus vertices se siguen ejecutando**, igual que el cesped.
 - La distancia se mide a `MAIN_CAM_INV_VIEW_MATRIX`, tambien en las pasadas de sombra: la sombra pierde las mismas hojas que la vista.
+- Se mide desde el **origen del arbol** (`MODEL_MATRIX[3]`), no por vertice: las tarjetas miden ~50 cm y, por vertice, en el borde del descarte una misma tarjeta quedaba mitad viva y mitad mandada a `z = 1e6`, lo que dibujaba lineas de las hojas hacia la camara.
 - Ambos shaders usan `skip_vertex_transform`: billboard e inclinacion en espacio de vista, sin `inverse(MODEL_MATRIX)` por vertice. Funcionan igual dentro de un MultiMesh.
 - `arbol_01.tscn`: `visibility_range_end` 125 m en tronco y hojas, 60 m en raices; las raices no proyectan sombra.
 - Knobs en `M_Arbol_Hojas_Musgo.tres`: `lod_distances`, `lod_keep`, `lod_transition`, `distant_width`, `fade_end`, `fade_length`. Si se cambia `fade_end`, subir tambien el `visibility_range_end` del arbol.
