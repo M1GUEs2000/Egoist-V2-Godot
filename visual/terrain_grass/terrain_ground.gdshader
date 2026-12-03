@@ -51,10 +51,6 @@ uniform bool flat_terrain_normals = false;
 group_uniforms Roca;
 /** Textura de roca. Sin asignar = blanco (solo se ve el tinte). */
 uniform sampler2D rock_texture : source_color, filter_nearest_mipmap, repeat_enable, hint_default_white;
-/** Normal map de la roca (OpenGL). Sin asignar = plano. */
-uniform sampler2D rock_normal_texture : hint_normal, filter_nearest_mipmap, repeat_enable;
-/** Fuerza del relieve del normal map de la roca. */
-uniform float rock_normal_strength : hint_range(0.0, 3.0, 0.05) = 1.0;
 /** Metros que ocupa una repeticion de la textura. */
 uniform float rock_tile_meters : hint_range(0.25, 32.0, 0.05) = 4.0;
 /** normal.y por debajo de la cual ya es roca entera (0.88 ~ 28 grados). */
@@ -200,22 +196,6 @@ vec3 rock_albedo(vec3 world_pos, vec3 n) {
     return c * tint.rgb;
 }
 
-vec3 rock_normal(vec3 world_pos, vec3 n) {
-    vec3 w = pow(abs(n), vec3(rock_triplanar_sharpness));
-    w /= max(w.x + w.y + w.z, 0.0001);
-    vec3 p = world_pos / max(rock_tile_meters, 0.001);
-    vec3 tx = texture(rock_normal_texture, vec2(p.z, -p.y)).rgb * 2.0 - 1.0;
-    vec3 ty = texture(rock_normal_texture, p.xz).rgb * 2.0 - 1.0;
-    vec3 tz = texture(rock_normal_texture, vec2(p.x, -p.y)).rgb * 2.0 - 1.0;
-    tx.xy *= rock_normal_strength;
-    ty.xy *= rock_normal_strength;
-    tz.xy *= rock_normal_strength;
-    vec3 nx = vec3(abs(tx.z) * n.x, n.y + tx.y, n.z + tx.x);
-    vec3 ny = vec3(n.x + ty.x, abs(ty.z) * n.y, n.z - ty.y);
-    vec3 nz = vec3(n.x + tz.x, n.y + tz.y, abs(tz.z) * n.z);
-    return normalize(nx * w.x + ny * w.y + nz * w.z);
-}
-
 vec3 paint_texture(uint id) {
     int i = int(id);
     vec2 tuv = v_vertex.xz * _vertex_density * _texture_uv_scale_array[i];
@@ -261,10 +241,8 @@ void fragment() {
     // Sin rama: texture() dentro de un if por pixel rompe las derivadas del mip en el borde.
     ALBEDO = mix(ground, rock_albedo(v_vertex, n), rock);
     // El cesped usa +Y para unificar el look de las tarjetas: el piso comparte esa luz.
-    // La roca suma el relieve de su normal map triplanar sobre su normal base (real o +Y).
-    vec3 rock_detail = rock_normal(v_vertex, n) - n;
-    vec3 rock_shaded_n = normalize(mix(vec3(0.0, 1.0, 0.0), n, rock_real_normal) + rock_detail);
-    vec3 light_normal = normalize(mix(vec3(0.0, 1.0, 0.0), rock_shaded_n, rock));
+    // La roca puede usar su normal real para que la pared se lea con volumen.
+    vec3 light_normal = normalize(mix(vec3(0.0, 1.0, 0.0), n, rock * rock_real_normal));
     NORMAL = normalize((VIEW_MATRIX * vec4(light_normal, 0.0)).xyz);
     SPECULAR = 0.0;
     ROUGHNESS = 1.0;

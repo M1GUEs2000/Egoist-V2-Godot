@@ -25,8 +25,7 @@
 [ext_resource type="Shader" uid="uid://wyhbqhhbti2g" path="res://visual/pixel_art/shaders/pixel_outline_post.gdshader" id="37_fja8j"]
 [ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="37_hox3r"]
 [ext_resource type="Shader" uid="uid://b8xp7bbfxg38g" path="res://visual/terrain_grass/terrain_ground.gdshader" id="38_87xh5"]
-[ext_resource type="Texture2D" path="res://assets/textures/roca/marble_cliff_05_diff_256.png" id="39_rock"]
-[ext_resource type="Texture2D" path="res://assets/textures/roca/marble_cliff_05_nor_256.png" id="39_rock_nor"]
+[ext_resource type="Texture2D" uid="uid://bl8vdvqd7eu7u" path="res://assets/textures/roca/marble_cliff_05_diff_256.png" id="39_rock"]
 [ext_resource type="PackedScene" uid="uid://c3xsxjwe31lgu" path="res://visual/water_harbor.tscn" id="40_k4by8"]
 [ext_resource type="Texture2D" uid="uid://dg57gt4vbxwuk" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Dirt/Dirt_14-256x256.png" id="41_21bri"]
 [ext_resource type="PackedScene" uid="uid://ckly2nyjrqw8w" path="res://world/levels/nivel_6_ruinas/nivel_6_nivel.blend" id="44_hox3r"]
@@ -160,8 +159,6 @@ _shader_parameters = {
 &"point_light_dither": false,
 &"rock_dead_tint": Color(0.85277474, 0.62984544, 0.6704975, 1),
 &"rock_edge_hardness": 0.0,
-&"rock_normal_strength": 1.0,
-&"rock_normal_texture": ExtResource("39_rock_nor"),
 &"rock_real_normal": 0.0,
 &"rock_slope_end": 0.75,
 &"rock_slope_start": 0.57999998703584,
