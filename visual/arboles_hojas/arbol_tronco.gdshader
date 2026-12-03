@@ -2,7 +2,8 @@
 // luz en escalones. Se inclina hacia el sol igual que las hojas (COLOR.r = peso de flexion; las
 // raices traen 0 y quedan pegadas al suelo).
 shader_type spatial;
-render_mode specular_disabled;
+// skip_vertex_transform: la inclinacion se suma en espacio de vista (sin inverse(MODEL_MATRIX) por vertice).
+render_mode specular_disabled, skip_vertex_transform;
 
 global uniform vec3 light_direction;
 
@@ -14,7 +15,8 @@ uniform float lean_amount = 1.8;
 
 void vertex() {
 	vec3 lean_world = vec3(light_direction.x, 0.0, light_direction.z) * lean_amount * COLOR.r;
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(lean_world, 0.0)).xyz;
+	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz + (VIEW_MATRIX * vec4(lean_world, 0.0)).xyz;
+	NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {

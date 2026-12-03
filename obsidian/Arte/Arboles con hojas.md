@@ -46,6 +46,42 @@ Knobs del script: `CANOPY_MODE` (`monton` = hojas grandes sueltas dentro de la i
 - `visual/arboles_hojas/arbol_tronco.gdshader`: corteza nearest, luz en escalones.
 - Ambos inclinan el arbol hacia el sol con la global `light_direction` (hacia el sol; la empuja `cloud_shadows.gd`). Solo se ve jugando: en el editor vale `(0,-1,0)`.
 
+## Rendimiento (arbol suelto)
+
+Mismo criterio que [[Cesped procedural]]:
+
+| Distancia a la camara principal | Hojas | Ancho de las que quedan |
+|---|---|---|
+| Menos de 28 m | 100 % | 1x |
+| 28-48 m | 50 % | sube hasta 1,3x |
+| 48-105 m | 25 % | 1,3x |
+| 105-120 m | se encogen a 0 | |
+
+- Cada tarjeta tiene un rango fijo (hash de `COLOR.g`): los LOD son subconjuntos estables, no se rebaraja la copa. Las que se van se encogen en los 8 m previos (`lod_transition`). Una tarjeta descartada colapsa a un punto (triangulos degenerados): **no se pintan, pero sus vertices se siguen ejecutando**, igual que el cesped.
+- La distancia se mide a `MAIN_CAM_INV_VIEW_MATRIX`, tambien en las pasadas de sombra: la sombra pierde las mismas hojas que la vista.
+- Ambos shaders usan `skip_vertex_transform`: billboard e inclinacion en espacio de vista, sin `inverse(MODEL_MATRIX)` por vertice. Funcionan igual dentro de un MultiMesh.
+- `arbol_01.tscn`: `visibility_range_end` 125 m en tronco y hojas, 60 m en raices; las raices no proyectan sombra.
+- Knobs en `M_Arbol_Hojas_Musgo.tres`: `lod_distances`, `lod_keep`, `lod_transition`, `distant_width`, `fade_end`, `fade_length`. Si se cambia `fade_end`, subir tambien el `visibility_range_end` del arbol.
+
+## Bosque (`ArbolBosque`)
+
+Para muchos arboles, el equivalente a los sectores + MultiMesh del cesped. Lo armo Neon Worker.
+
+- Archivos: `visual/arboles_hojas/arbol_bosque.gd` (`@tool`, `class_name ArbolBosque`), `data/arbol_bosque_tuning.gd` (`ArbolBosqueTuning`) y `data/arbol_bosque_tuning.tres`.
+- Uso: un nodo `ArbolBosque` en la escena con las instancias de `arbol_01.tscn` (u otras variantes) como **hijos directos**; se mueven, rotan y escalan normal en el editor.
+- Al jugar (`_ready()`) agrupa los hijos en `_BosqueSectores/Sector_<x>_<z>` y libera los `MeshInstance3D` originales (si un arbol trae `CollisionObject3D`, conserva el nodo y su colision).
+- Editor: `editor_preview` arranca apagado (los arboles siguen seleccionables); prendido oculta los originales y muestra los sectores, con boton `Reconstruir bosque`. Antes de guardar (`NOTIFICATION_EDITOR_PRE_SAVE`) restaura la visibilidad: la escena nunca se guarda con arboles ocultos.
+- Sectores: celda XZ de `sector_size` segun la posicion de la raiz del arbol (tronco, hojas y raices del mismo arbol caen juntos). Un `MultiMeshInstance3D` por `(mesh, material, cast_shadow, visibility_range_end)`, con las mallas del GLB y los mismos `.tres`; sin `use_colors` ni `use_custom_data`.
+- `custom_aabb` = union de las mallas del sector + `max(extra_cull_margin, aabb_margin)`. `visibility_range_end` = `min(rango de la malla, view_distance)` + media diagonal del AABB, sin fade del motor (el fade lo hace el shader). Las raices (60 m, sin sombra) se cortan antes que tronco y hojas (125 m).
+- Knobs en `data/arbol_bosque_tuning.tres`: `sector_size` (32 m), `view_distance` (125 m, 0 = sin limite), `aabb_margin` (3 m), `cast_shadows` (true, respeta el `cast_shadow` de cada malla), `shadow_distance` (45 m: desde ahi el sector apaga sus sombras; 0 = sombras hasta `view_distance`; usa la camara activa o la de `camera_output`), `shadow_update_interval` (0,15 s).
+
+### Plantado (`PlantadorArboles`)
+
+- `visual/arboles_hojas/plantador_arboles.gd` (`@tool`, solo editor): planta `escena_arbol` al azar sobre Terrain3D en un disco de `radio` alrededor del nodo, como hijos de `destino` (el `ArbolBosque` hermano), y llama `rebuild()`.
+- En `nivel_6`: `Terreno/PlantadorArboles` con `radio` 150, `cantidad` 300, `separacion_min` 9, `escala` 0,8–1,25, `pendiente_max` 30°, `altura_min` 4 (deja costa y agua) y `despejar` (dummy, player, `Arbol01`) con `radio_despeje` 12. Con esas reglas entran 134.
+- Botones `Plantar` (borra lo plantado antes y vuelve a plantar; mismo `semilla` = mismo bosque) y `Borrar plantados`. Solo toca hijos con meta `plantado_por_plantador`: los arboles puestos a mano no se borran.
+- Los plantados quedan como instancias normales: se pueden mover o borrar a mano, pero el proximo `Plantar` los pisa.
+
 Tuning en los `.tres` (`M_Arbol_Hojas_Musgo.tres`, `M_Arbol_Corteza_Musgo.tres`): `leaf_half_size`, `tint`, `light_steps`, viento y `lean_amount`. **`lean_amount` tiene que ser igual en hojas y corteza** o la copa se despega de las ramas.
 
 ## Texturas

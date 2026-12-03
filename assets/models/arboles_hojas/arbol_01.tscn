@@ -11,12 +11,16 @@
 [node name="SM_Arbol_01" parent="Modelo" index="0"]
 material_override = ExtResource("3_corteza")
 extra_cull_margin = 2.0
+visibility_range_end = 125.0
 
 [node name="SM_Arbol_01_Hojas" parent="Modelo/SM_Arbol_01" index="0"]
 material_override = ExtResource("2_hojas")
 extra_cull_margin = 3.0
+visibility_range_end = 125.0
 
 [node name="SM_Arbol_01_Raices" parent="Modelo/SM_Arbol_01" index="1"]
 material_override = ExtResource("3_corteza")
+cast_shadow = 0
+visibility_range_end = 60.0
 
 [editable path="Modelo"]
