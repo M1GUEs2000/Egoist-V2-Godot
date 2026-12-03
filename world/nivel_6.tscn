@@ -33,6 +33,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/arboles_hojas/arbol_01.tscn" id="46_vcmvb"]
 [ext_resource type="Script" uid="uid://blbchasi6ch0t" path="res://visual/arboles_hojas/arbol_bosque.gd" id="47_03vy8"]
 [ext_resource type="Script" uid="uid://chcgqhlj0lb7l" path="res://visual/arboles_hojas/plantador_arboles.gd" id="48_sjepw"]
+[ext_resource type="Script" uid="uid://d0xm0dkavvbgm" path="res://visual/arboles_hojas/sombra_falsa_arboles.gd" id="49_sjepw"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -1304,6 +1305,9 @@ script = ExtResource("48_sjepw")
 terrain = NodePath("../Terrain3D")
 destino = NodePath("../Bosque")
 despejar = Array[NodePath]([NodePath("../../Enemigos/TrainingDummy"), NodePath("../../Jugador/Player"), NodePath("../Arbol01")])
+
+[node name="SombraFalsaArboles" type="Node" parent="Terreno" unique_id=1173143385]
+script = ExtResource("49_sjepw")
 
 [node name="Enemigos" type="Node3D" parent="." unique_id=599933842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9338875, -3.3920825, -37.72405)

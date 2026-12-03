@@ -273,5 +273,5 @@ void fragment() {
 void light() {
     float ndotl = controls_light_amount(dot(NORMAL, LIGHT), v_vertex, LIGHT_IS_DIRECTIONAL, FRAGCOORD.xy);
     vec3 color = mix(vec3(dot(LIGHT_COLOR, vec3(0.2126, 0.7152, 0.0722))), LIGHT_COLOR, light_color_amount);
-    DIFFUSE_LIGHT += ndotl * (color / PI) * ATTENUATION;
+    DIFFUSE_LIGHT += ndotl * (color / PI) * controls_attenuation(ATTENUATION, v_vertex, LIGHT_IS_DIRECTIONAL, INV_VIEW_MATRIX);
 }

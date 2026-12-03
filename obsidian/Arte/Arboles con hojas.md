@@ -83,6 +83,16 @@ Para muchos arboles, el equivalente a los sectores + MultiMesh del cesped. Lo ar
 - Botones `Plantar` (borra lo plantado antes y vuelve a plantar; mismo `semilla` = mismo bosque) y `Borrar plantados`. Solo toca hijos con meta `plantado_por_plantador`: los arboles puestos a mano no se borran.
 - Los plantados quedan como instancias normales: se pueden mover o borrar a mano, pero el proximo `Plantar` los pisa.
 
+### Sombra falsa (`SombraFalsaArboles`)
+
+Las sombras reales se apagan por sector desde `shadow_distance` (45 m). Desde ahi hacia afuera el suelo y el cesped pintan una **sombra falsa**, como la de nubes (pedido de Tutupa: que lejos no se pierda la sombra).
+
+- `visual/arboles_hojas/sombra_falsa_arboles.gd` (`@tool`, `Terreno/SombraFalsaArboles` en `nivel_6`): en `_ready` mide la copa de cada arbol del `ArbolBosque` hermano (AABB de las mallas con `filtro_malla` = "Hojas"), pinta un mapa visto desde arriba (una mancha por copa, R8) y lo publica en las globales `tree_shadow_map`, `tree_shadow_rect`, `tree_shadow_height` (altura media de copa), `tree_shadow_strength` y `tree_shadow_fade`. Boton `Hornear` para rehacerlo en el editor tras mover arboles.
+- `sombra_falsa_arboles.gdshaderinc` (lo incluye `controls_light.gdshaderinc`, o sea `terrain_ground` y `procedural_grass`): proyecta el mapa segun `light_direction` hasta la altura de copa, igual que `get_cloud_noise()`. `controls_attenuation()` la combina con `min(ATTENUATION, falsa)`: donde ya hay sombra real no oscurece el doble.
+- Aparece entre `shadow_distance - transicion` y `shadow_distance` (lee el `shadow_distance` del tuning del bosque).
+- Knobs en `data/sombra_falsa_arboles_tuning.tres`: `fuerza` (0,7), `transicion` (12 m), `escala_radio` (0,85), `nucleo` (0,45), `metros_por_pixel` (0,5), `filtro_malla`.
+- Es una mancha redonda por copa: no tiene la forma de las hojas ni se estira con el sol bajo. Lejos alcanza.
+
 Tuning en los `.tres` (`M_Arbol_Hojas_Musgo.tres`, `M_Arbol_Corteza_Musgo.tres`): `leaf_half_size`, `tint`, `light_steps`, viento y `lean_amount`. **`lean_amount` tiene que ser igual en hojas y corteza** o la copa se despega de las ramas.
 
 ## Texturas
