@@ -50,19 +50,19 @@ Knobs del script: `CANOPY_MODE` (`monton` = hojas grandes sueltas dentro de la i
 
 Mismo criterio que [[Cesped procedural]]:
 
-| Distancia a la camara principal | Hojas | Ancho de las que quedan |
+| Distancia (origen del arbol a la camara principal) | Hojas (densidad) | Ancho de las que quedan |
 |---|---|---|
-| Menos de 28 m | 100 % | 1x |
-| 28-48 m | 50 % | sube hasta 1,3x |
-| 48-105 m | 25 % | 1,3x |
-| 105-120 m | se encogen a 0 | |
+| Hasta 15 m (`lod_start`) | 100 % | 1x |
+| 28 m | 50 % | 1,41x |
+| 48 m | 25 % | 1,8x (tope `max_width`) |
+| 90 m en adelante | 12 % | 1,8x |
 
-- Cada tarjeta tiene un rango fijo (hash de `COLOR.g`): los LOD son subconjuntos estables, no se rebaraja la copa. Las que se van se encogen en los 8 m previos (`lod_transition`). Una tarjeta descartada colapsa a un punto (triangulos degenerados): **no se pintan, pero sus vertices se siguen ejecutando**, igual que el cesped.
+- Cada tarjeta tiene un rango fijo (hash de `COLOR.g`): los LOD son subconjuntos estables, no se rebaraja la copa. La densidad baja en **tramos rectos entre esos puntos** (no escalones): cada hoja se encoge y se va cuando la densidad pasa por su rango (franja `lod_softness`), asi la copa se ralea de a poco. Con umbrales fijos por arbol, media copa se encogia a la vez y se veia como pop. Las que quedan crecen `1/sqrt(densidad)` para cubrir lo mismo. Una tarjeta descartada colapsa a un punto (triangulos degenerados): **no se pintan, pero sus vertices se siguen ejecutando**, igual que el cesped.
 - La distancia se mide a `MAIN_CAM_INV_VIEW_MATRIX`, tambien en las pasadas de sombra: la sombra pierde las mismas hojas que la vista.
 - Se mide desde el **origen del arbol** (`MODEL_MATRIX[3]`), no por vertice: las tarjetas miden ~50 cm y, por vertice, en el borde del descarte una misma tarjeta quedaba mitad viva y mitad mandada a `z = 1e6`, lo que dibujaba lineas de las hojas hacia la camara.
 - Ambos shaders usan `skip_vertex_transform`: billboard e inclinacion en espacio de vista, sin `inverse(MODEL_MATRIX)` por vertice. Funcionan igual dentro de un MultiMesh.
-- `arbol_01.tscn`: `visibility_range_end` 125 m en tronco y hojas, 60 m en raices; las raices no proyectan sombra.
-- Knobs en `M_Arbol_Hojas_Musgo.tres`: `lod_distances`, `lod_keep`, `lod_transition`, `distant_width`, `fade_end`, `fade_length`. Si se cambia `fade_end`, subir tambien el `visibility_range_end` del arbol.
+- **Los arboles nunca desaparecen por distancia** (pedido de Tutupa: nada de pop, solo menos detalle). `arbol_01.tscn` no tiene `visibility_range_end`; las raices no proyectan sombra.
+- Knobs en `M_Arbol_Hojas_Musgo.tres`: `lod_start`, `lod_distances`, `lod_keep`, `lod_softness`, `max_width`, `fade_end` (0 = sin fin, el valor actual), `fade_length`.
 
 ## Bosque (`ArbolBosque`)
 
@@ -73,8 +73,8 @@ Para muchos arboles, el equivalente a los sectores + MultiMesh del cesped. Lo ar
 - Al jugar (`_ready()`) agrupa los hijos en `_BosqueSectores/Sector_<x>_<z>` y libera los `MeshInstance3D` originales (si un arbol trae `CollisionObject3D`, conserva el nodo y su colision).
 - Editor: `editor_preview` arranca apagado (los arboles siguen seleccionables); prendido oculta los originales y muestra los sectores, con boton `Reconstruir bosque`. Antes de guardar (`NOTIFICATION_EDITOR_PRE_SAVE`) restaura la visibilidad: la escena nunca se guarda con arboles ocultos.
 - Sectores: celda XZ de `sector_size` segun la posicion de la raiz del arbol (tronco, hojas y raices del mismo arbol caen juntos). Un `MultiMeshInstance3D` por `(mesh, material, cast_shadow, visibility_range_end)`, con las mallas del GLB y los mismos `.tres`; sin `use_colors` ni `use_custom_data`.
-- `custom_aabb` = union de las mallas del sector + `max(extra_cull_margin, aabb_margin)`. `visibility_range_end` = `min(rango de la malla, view_distance)` + media diagonal del AABB, sin fade del motor (el fade lo hace el shader). Las raices (60 m, sin sombra) se cortan antes que tronco y hojas (125 m).
-- Knobs en `data/arbol_bosque_tuning.tres`: `sector_size` (32 m), `view_distance` (125 m, 0 = sin limite), `aabb_margin` (3 m), `cast_shadows` (true, respeta el `cast_shadow` de cada malla), `shadow_distance` (45 m: desde ahi el sector apaga sus sombras; 0 = sombras hasta `view_distance`; usa la camara activa o la de `camera_output`), `shadow_update_interval` (0,15 s).
+- `custom_aabb` = union de las mallas del sector + `max(extra_cull_margin, aabb_margin)`. `visibility_range_end` = `min(rango de la malla, view_distance)` + media diagonal del AABB, sin fade del motor (el fade lo hace el shader).
+- Knobs en `data/arbol_bosque_tuning.tres`: `sector_size` (32 m), `view_distance` (0 = sin limite, el valor actual: los arboles no hacen pop), `aabb_margin` (3 m), `cast_shadows` (true, respeta el `cast_shadow` de cada malla), `shadow_distance` (45 m: desde ahi el sector apaga sus sombras; 0 = sombras hasta `view_distance`; usa la camara activa o la de `camera_output`), `shadow_update_interval` (0,15 s).
 
 ### Plantado (`PlantadorArboles`)
 

@@ -25,18 +25,21 @@ uniform vec3 wind_direction = vec3(0.0, 0.0, 1.0);
 uniform sampler2D wind_noise : filter_linear_mipmap;
 uniform float leaf_bend_amount = 0.7;
 
-// LOD de cantidad, como el cesped: la distancia (del origen del arbol) es a la camara PRINCIPAL (tambien en las
-// pasadas de sombra, asi la sombra pierde las mismas hojas). Cada tarjeta tiene un rango fijo
-// (hash de COLOR.g): las de rango >= lod_keep.x se van al llegar a lod_distances.x, las de rango
-// >= lod_keep.y a lod_distances.y. Se encogen en los lod_transition metros previos y las que
-// quedan se ensanchan hasta distant_width para no dejar la copa rala.
-uniform vec2 lod_distances = vec2(28.0, 48.0);
-uniform vec2 lod_keep = vec2(0.5, 0.25);
-uniform float lod_transition = 8.0;
-uniform float distant_width = 1.3;
-// Fin de dibujo de las hojas: se encogen hasta desaparecer entre fade_end - fade_length y fade_end.
-// 0 = sin fin. Debe ir de la mano con visibility_range_end del arbol.
-uniform float fade_end = 120.0;
+// LOD de cantidad CONTINUO, como el dither del cesped. La distancia es del origen del arbol a la
+// camara PRINCIPAL (tambien en las pasadas de sombra, asi la sombra pierde las mismas hojas).
+// La densidad baja en tramos rectos: 1 hasta lod_start, lod_keep.x en lod_distances.x, .y en .y,
+// .z en .z y queda fija despues: el arbol NUNCA desaparece. Cada tarjeta tiene un rango fijo
+// (hash de COLOR.g) y se encoge cuando la densidad baja de su rango (en lod_softness de rango):
+// como cada hoja tiene su propio corte, la copa se ralea de a poco, sin escalones.
+// Las que quedan se agrandan para cubrir lo mismo (1/sqrt(densidad)), con tope max_width.
+uniform float lod_start = 15.0;
+uniform vec3 lod_distances = vec3(28.0, 48.0, 90.0);
+uniform vec3 lod_keep = vec3(0.5, 0.25, 0.12);
+uniform float lod_softness = 0.04;
+uniform float max_width = 1.8;
+// Fin de dibujo opcional: se encogen hasta desaparecer entre fade_end - fade_length y fade_end.
+// 0 = sin fin (por defecto: los arboles no hacen pop).
+uniform float fade_end = 0.0;
 uniform float fade_length = 15.0;
 
 varying vec3 view_pos;
@@ -48,12 +51,20 @@ void vertex() {
 	// estirados como lineas hacia la camara.
 	float dist = length(MODEL_MATRIX[3].xyz - MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float rank = fract(COLOR.g * 7919.37 + 0.123);
-	float survival = 1.0;
-	if (rank >= lod_keep.x) {
-		survival = 1.0 - smoothstep(lod_distances.x - lod_transition, lod_distances.x, dist);
-	} else if (rank >= lod_keep.y) {
-		survival = 1.0 - smoothstep(lod_distances.y - lod_transition, lod_distances.y, dist);
+	float density = 1.0;
+	if (dist < lod_distances.x) {
+		density = mix(1.0, lod_keep.x, clamp((dist - lod_start) / max(lod_distances.x - lod_start, 0.001), 0.0, 1.0));
+	} else if (dist < lod_distances.y) {
+		density = mix(lod_keep.x, lod_keep.y, (dist - lod_distances.x) / max(lod_distances.y - lod_distances.x, 0.001));
+	} else if (dist < lod_distances.z) {
+		density = mix(lod_keep.y, lod_keep.z, (dist - lod_distances.y) / max(lod_distances.z - lod_distances.y, 0.001));
+	} else {
+		density = lod_keep.z;
 	}
+	// rank < density: vive. Se encoge en la franja de lod_softness justo antes de irse.
+	// (el 1 + softness hace que con densidad 1 todas esten enteras).
+	float soft = max(lod_softness, 0.0001);
+	float survival = clamp((density * (1.0 + soft) - rank) / soft, 0.0, 1.0);
 	if (fade_end > 0.0) {
 		survival *= 1.0 - smoothstep(max(0.0, fade_end - fade_length), fade_end, dist);
 	}
@@ -72,7 +83,8 @@ void vertex() {
 
 		// UV.y crece hacia la base de la ramita del atlas: invertirla deja las hojas cabeza abajo.
 		vec2 corner = vec2(UV.x, UV.y) * 2.0 - 1.0;
-		float size = leaf_half_size * survival * mix(1.0, distant_width, smoothstep(lod_distances.x, lod_distances.y, dist));
+		float width = min(inversesqrt(max(density, 0.01)), max_width);
+		float size = leaf_half_size * survival * width;
 		vec2 offset = corner * size;
 		offset += n * survival * vec2(corner.y, -corner.x);  // la hoja cabecea con el viento
 		VERTEX = view_pos + vec3(offset, 0.0);
