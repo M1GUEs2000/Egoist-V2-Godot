@@ -47,8 +47,7 @@ normal solo decide la roca y su luz, el piso sigue iluminado con +Y como el cesp
 - **Proyeccion desde el mundo** (triplanar): en X y Z la V es la altura, asi la roca no se estira en
   lo vertical. `rock_tile_meters` es el tamaño de una repeticion; `rock_triplanar_sharpness` endurece
   la costura entre proyecciones. Textura con filtro nearest.
-- **Textura**: `rock_texture`, hoy `assets/textures/Stone_07-64x64.png` (provisoria). Sin asignar
-  se ve blanca con el tinte.
+- **Textura y normal map**: `rock_texture` (`assets/textures/roca/marble_cliff_05_diff_256.png`, 256×256) y `rock_normal_texture` (`assets/textures/roca/marble_cliff_05_nor_256.png`, 256×256 lineal OpenGL, con `rock_normal_strength`). Ambos se proyectan triplanar con filtro nearest; sin asignar `rock_texture` se ve blanca con el tinte y sin `rock_normal_texture` queda plana.
 - **Mundos**: `rock_tint` (vivo) y `rock_dead_tint` (muerto) entran con el mismo barrido de
   `zone_world_blend` que las zonas: la pared vira junto con el piso.
 - **Luz**: `rock_real_normal` (0-1) cuanto usa la roca su normal real; 1 = la pared se sombrea,
