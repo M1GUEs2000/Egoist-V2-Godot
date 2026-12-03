@@ -19,7 +19,10 @@ from mathutils import Vector, Matrix, noise
 
 CANOPY_MODE = "monton"  # "monton": hojas grandes sueltas dentro de la icoesfera | "bola": cascara de quads
 FACE_SIZE = 0.55   # modo bola: largo aproximado de una cara (m)
-LEAF_SPACING = 1.1  # modo monton: distancia media entre hojas (m); mas chico = mas hojas
+LEAF_SPACING = 0.75  # modo monton: distancia media entre hojas (m); mas chico = mas hojas
+# Vista previa en Blender: modificador "Preview_Godot" (grupo Preview_Billboard_Godot) que agranda y gira
+# las hojas hacia el objeto Camera como el shader. Igual a leaf_half_size del .tres. APAGARLO antes de exportar.
+PREVIEW_HALF_SIZE = 0.6
 LEAF_CARD = 0.25    # modo monton: medio lado de la tarjeta real; el billboard del shader la agranda
 BEND_POWER = 1.5
 NOISE_AMOUNT = 0.2
@@ -30,7 +33,7 @@ LEAF_PNG = r"C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/world/s
 # Atlas de hojas con textura (ramitas de musgo de 128 px, 4x2 celdas). Cada tarjeta elige una celda
 # con su azar (G del atlas "bend") y la guarda en un segundo UV "UVAtlas": el UV 0..1 de la tarjeta
 # sigue libre para el billboard del shader. None = hojas de color plano con leaf_alpha.png.
-LEAF_ATLAS = r"C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/assets/textures/hojas/hojas_musgo_atlas_128.png"
+LEAF_ATLAS = r"C:/Users/Tutupa/Documents/Proyectos/Egoist/Godot/egoist-v-2/assets/textures/hojas/hojas_helecho_atlas_128.png"
 ATLAS_GRID = (4, 2)
 SKIP_PREFIXES = ("Suelo",)
 TAU = math.tau
@@ -341,6 +344,7 @@ def run(make_roots=True):
         hojas = write_object(trunk.name + "_Hojas", leaves, trunk, leaves_mat, top, True)
         if LEAF_ATLAS:
             add_atlas_uv(hojas.data, leaves)
+        add_preview(hojas)
         me = trunk.data
         set_bend(me, [v.co.z for v in me.vertices], [0.0] * len(me.vertices), top)
         bark = me.materials[0] if me.materials else None
@@ -357,6 +361,21 @@ def run(make_roots=True):
                                   tris_tronco=sum(len(p.vertices) - 2 for p in me.polygons),
                                   tris_raices=root_tris)
     return report
+
+
+def add_preview(ob):
+    ng = bpy.data.node_groups.get("Preview_Billboard_Godot")
+    cam = bpy.data.objects.get("Camera")
+    if ng is None or cam is None:
+        return
+    md = ob.modifiers.new("Preview_Godot", "NODES")
+    md.node_group = ng
+    md.show_render = False
+    for it in ng.interface.items_tree:
+        if it.name == "Camara":
+            md[it.identifier] = cam
+        elif it.name == "leaf_half_size":
+            md[it.identifier] = PREVIEW_HALF_SIZE
 
 
 RESULT = run()

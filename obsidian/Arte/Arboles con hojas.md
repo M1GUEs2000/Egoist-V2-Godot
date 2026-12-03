@@ -23,12 +23,12 @@ Archivo: `tools/art_sources/arboles_hojas.blend` (materiales `Corteza_*`, `Hojas
 2. Copas: icoesferas (`Icosphere*` o `Copa*`) donde van las hojas y del tamano que deben tener. Se respetan posicion, escala no uniforme y rotacion. Hijas del tronco; sin padre van al tronco mas cercano.
 3. Correr `tools/hojear_arboles.py` (Text Editor > Run Script). Crea `<Tronco>_Hojas` y `<Tronco>_Raices` como hijos y escribe en el tronco el atributo `bend`. Las icoesferas quedan en wireframe, se pueden mover y volver a correr.
 
-Knobs del script: `CANOPY_MODE` (`monton` = hojas grandes sueltas dentro de la icoesfera; `bola` = cascara de quads como el tutorial), `LEAF_SPACING` (densidad), `LEAF_ATLAS` (None = color plano con `leaf_alpha.png`), raices (`ROOT_COUNT`, `ROOT_LENGTH`).
+Knobs del script: `CANOPY_MODE` (`monton` = hojas grandes sueltas dentro de la icoesfera; `bola` = cascara de quads como el tutorial), `LEAF_SPACING` (densidad, hoy 0,75), `LEAF_ATLAS`, `PREVIEW_HALF_SIZE` (None = color plano con `leaf_alpha.png`), raices (`ROOT_COUNT`, `ROOT_LENGTH`).
 
 `tools/build_arboles_hojas.py` es el generador procedural anterior (seis formas de prueba); quedo como referencia, Tutupa prefirio modelar las ramas.
 
-> [!note] En Blender las hojas se ven chicas
-> Cada hoja es un quad de ~0,5 m en orientacion al azar. Agrandarla y girarla hacia la camara lo hace el shader de Godot; Blender no.
+> [!warning] Vista previa en Blender: apagarla antes de exportar
+> Cada hoja es un quad de ~0,5 m en orientacion al azar; agrandarla y girarla hacia la camara lo hace el shader de Godot. Para verlo en Blender, el script le pone a `<Tronco>_Hojas` el modificador `Preview_Godot` (grupo `Preview_Billboard_Godot`): mismo calculo que el shader, hacia el objeto `Camera` (mirar con Numpad 0 o *Lock Camera to View*), tamano `PREVIEW_HALF_SIZE` = `leaf_half_size` del `.tres`. Sin viento ni inclinacion. **Apagarlo antes de exportar** o el `.glb` se lleva las hojas ya agrandadas.
 
 ## Datos en la malla
 
@@ -51,9 +51,10 @@ Tuning en los `.tres` (`M_Arbol_Hojas_Musgo.tres`, `M_Arbol_Corteza_Musgo.tres`)
 ## Texturas
 
 - `assets/textures/corteza/`: `corteza_musgo_256`, `corteza_sauce_256` (256x256) y `corteza_sicomoro_256` (256x512, la fuente es 1:2). Reducidas de las texturas de Tutupa para el look low-poly.
-- `assets/textures/hojas/hojas_musgo_atlas_128.png`: 8 ramitas de `moss_01` (Poly Haven) en celdas de 128 px, grilla 4x2, alpha recortado y color sangrado en los bordes.
+- `assets/textures/hojas/hojas_helecho_atlas_128.png` (**en uso**): una hoja de helecho elegida por Tutupa, en 8 variantes (giro, espejo, brillo) en celdas de 128 px, grilla 4x2, tallo abajo, alpha recortado.
+- `hojas_musgo_atlas_128.png`: 8 ramitas de `moss_01` (Poly Haven), el atlas anterior.
 
 ## Estado
 
-- `SM_Arbol_01` (de Tutupa) en `nivel_6`, `Terreno/Arbol01`, junto al `TrainingDummy`. 572 tarjetas, 634 tris de tronco, 360 de raices.
+- `SM_Arbol_01` (de Tutupa) en `nivel_6`, `Terreno/Arbol01`, junto al `TrainingDummy`. 1799 tarjetas de helecho (`leaf_half_size` 0,6), 634 tris de tronco, 360 de raices.
 - Las raices son de diseno, fijas en la malla. Pendiente: generarlas al colocar el arbol, pegadas al terreno.
