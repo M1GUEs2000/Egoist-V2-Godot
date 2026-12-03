@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" uid="uid://c3xsxjwe31lgu" path="res://visual/water_harbor.tscn" id="40_k4by8"]
 [ext_resource type="Texture2D" uid="uid://dg57gt4vbxwuk" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Dirt/Dirt_14-256x256.png" id="41_21bri"]
 [ext_resource type="PackedScene" uid="uid://ckly2nyjrqw8w" path="res://world/levels/nivel_6_ruinas/nivel_6_nivel.blend" id="44_hox3r"]
+[ext_resource type="PackedScene" path="res://assets/models/arboles_hojas/arbol_01.tscn" id="46_vcmvb"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
@@ -750,6 +751,9 @@ mesh = SubResource("BoxMesh_m478f")
 [node name="MeshInstance3D3" type="MeshInstance3D" parent="Terreno/Node3D7/Node3D5" unique_id=1076166090]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.959999, 0, -17.1176)
 mesh = SubResource("BoxMesh_m478f")
+
+[node name="Arbol01" parent="Terreno" unique_id=786298323 instance=ExtResource("46_vcmvb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 12.16, -32.24)
 
 [node name="Enemigos" type="Node3D" parent="." unique_id=599933842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9338875, -3.3920825, -37.72405)

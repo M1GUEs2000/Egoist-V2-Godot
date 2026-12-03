@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://visual/arboles_hojas/arbol_hojas.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/hojas/hojas_musgo_atlas_128.png" id="2_atlas"]
+[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_noise"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/leaf_atlas = ExtResource("2_atlas")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/leaf_half_size = 1.1
+shader_parameter/light_steps = 5.0
+shader_parameter/lean_amount = 1.8
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.4
+shader_parameter/wind_direction = Vector3(0, 0, 1)
+shader_parameter/wind_noise = ExtResource("3_noise")
+shader_parameter/leaf_bend_amount = 0.7

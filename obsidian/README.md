@@ -59,6 +59,7 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[Cesped]] | Sistema tecnico del cesped: forma, viento, billboard, color por parche e interaccion con la luz del toon shader. Variantes: [[Cesped procedural]] y [[Cesped Terrain3D]]. |
 | [[Superficies Splat]] | Mallas pintadas por splatmap desde Blender: material por color, versión por orientación (piso/pared/techo). Hoy, el puente. |
 | [[Arboles estilizados]] | Tres variantes de Blender para stylized_scene, follaje con viento y paleta/barrido compartidos con el cesped. |
+| [[Arboles con hojas]] | Ramas a mano + copas por icoesfera: hojas billboard con atlas de musgo, corteza 256 px e inclinacion hacia el sol. |
 | [[tareas]] | Hub del kanban: subtareas por estado (pendientes, en progreso, completadas). |
 | [[hitos]] | Los hitos H0-H5 en un solo nodo: metas, puerta de salida y roadmap. |
 | [[ideas]] | Ideas potenciales, no comprometidas. |

@@ -1,0 +1,29 @@
+// Tronco, ramas y raices de los arboles de tools/hojear_arboles.py. Corteza de 256 px sin filtrar y
+// luz en escalones. Se inclina hacia el sol igual que las hojas (COLOR.r = peso de flexion; las
+// raices traen 0 y quedan pegadas al suelo).
+shader_type spatial;
+render_mode specular_disabled;
+
+global uniform vec3 light_direction;
+
+uniform sampler2D bark : source_color, filter_nearest_mipmap, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float light_steps = 4.0;
+// Tiene que coincidir con el de las hojas o la copa se despega de las ramas.
+uniform float lean_amount = 1.8;
+
+void vertex() {
+	vec3 lean_world = vec3(light_direction.x, 0.0, light_direction.z) * lean_amount * COLOR.r;
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(lean_world, 0.0)).xyz;
+}
+
+void fragment() {
+	ALBEDO = texture(bark, UV).rgb * tint.rgb;
+	ROUGHNESS = 1.0;
+}
+
+void light() {
+	float light = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	light = ceil(light * light_steps) / light_steps;
+	DIFFUSE_LIGHT += light * (LIGHT_COLOR / PI) * ATTENUATION;
+}
