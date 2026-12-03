@@ -2,13 +2,16 @@
 
 [ext_resource type="Script" uid="uid://ri5258b7pe1w" path="res://data/weapons/sword/sword_tuning.gd" id="1_tuning"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="2_stun"]
+[ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="2_push"]
 [ext_resource type="Resource" uid="uid://dvbrlkg0ej7eb" path="res://data/weapons/sword/attacks/sword_air_combo.tres" id="3_y3e10"]
 [ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="5_floater"]
 [ext_resource type="Resource" uid="uid://bnvtkfyxgglnp" path="res://data/weapons/sword/attacks/sword_ground_combo.tres" id="7_mx82r"]
 [ext_resource type="Resource" uid="uid://d0koqat7o10mt" path="res://data/weapons/sword/attacks/sword_heavy_ground_combo.tres" id="8_heavy_ground"]
+[ext_resource type="PackedScene" path="res://visual/vfx_slash_basico.tscn" id="13_t8oek"]
 [ext_resource type="PackedScene" uid="uid://cdaqq8pwbm647" path="res://visual/vfx_sword_slash.tscn" id="18_slash"]
 [ext_resource type="PackedScene" path="res://visual/vfx_hit_linea.tscn" id="19_hit_vfx"]
 [ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="20_clash_vfx"]
+[ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="23_ckfy8"]
 [ext_resource type="Resource" uid="uid://07tjkm028457" path="res://data/weapons/sword/attacks/sword_x_jump.tres" id="40_xjump"]
 [ext_resource type="Script" uid="uid://dy3foh5spfipn" path="res://data/slash_placement.gd" id="41_slash"]
 [ext_resource type="Resource" uid="uid://b76llb41q8ygi" path="res://data/weapons/sword/attacks/sword_charged_y.tres" id="45_cx_projectile"]
@@ -72,6 +75,12 @@ poise_damage = 6.0
 grounded = 0.4
 meter_gain_on_hit = 1.0
 
+[sub_resource type="Resource" id="Resource_extension_rt_tip_push"]
+script = ExtResource("2_push")
+angle_degrees = 90.0
+initial_speed = 15.0
+acceleration = -22.0
+
 [resource]
 script = ExtResource("1_tuning")
 air_combo = ExtResource("3_y3e10")
@@ -89,8 +98,9 @@ tap_x_meter_flash_energy = 2.7
 tap_extension_sequence = ExtResource("tap_extension")
 extension_reach = 2.0
 extension_x_rt_reach = 4.0
+extension_rt_tip_push = SubResource("Resource_extension_rt_tip_push")
 tap_back_x_burst_sequence = ExtResource("tap_burst")
-thrust_burst_offset = 1.9000000000000001
+thrust_burst_offset = 1.9
 thrust_burst_radius = 2.0
 tap_neutral_y_air_sequence = ExtResource("tap_neutral_y")
 tap_back_y_air_plunge_sequence = ExtResource("tap_back_y")
@@ -99,7 +109,7 @@ heavy_ground_combo = ExtResource("8_heavy_ground")
 tap_back_y_ground_sequence = ExtResource("56_tby_dash_ground")
 tap_forward_y_ground_sequence = ExtResource("54_tfy_dash_ground")
 tap_forward_y_meter_cost = 0.0
-tap_forward_y_rt_extra_reach = 4.0
+tap_forward_y_rt_extra_reach = 2.0
 ring_wave_scene = ExtResource("47_ring_wave")
 heavy_slash_tint = Color(1.3214263, 0, 0.61999494, 1)
 charged_y_projectile_sequence = ExtResource("45_cx_projectile")
@@ -115,7 +125,7 @@ swing_time = 0.4
 combo_recovery = 0.2
 stun = SubResource("Resource_swordstun")
 air_hit_player_floater = SubResource("Resource_air_hit_player_floater")
-air_hit_momentum_keep = 0.204
+air_hit_momentum_keep = 0.1
 parry_poise_normal = 10.0
 parry_poise_charged_x = 9.0
 parry_poise_charged_y = 12.0

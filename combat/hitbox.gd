@@ -85,6 +85,14 @@ func refresh_debug_view() -> void:
 	if _debug_gizmo != null:
 		_debug_gizmo.visible = _swing_active and _debug_enabled and _debug_side_shown()
 
+## Reconstruye el wireframe cuando el dueño cambia el tamaño del shape con el swing ya abierto.
+func refresh_debug_gizmo() -> void:
+	if not OS.is_debug_build() or not _swing_active or not _debug_enabled or not _debug_side_shown():
+		return
+	_build_debug_gizmo()
+	if _debug_gizmo != null:
+		_debug_gizmo.visible = true
+
 ## Expone esta hoja como blanco de parry mientras su ventana esta abierta: una hoja que parrea y la
 ## toca parrea a su dueño (ver _on_blade_clash). Lo maneja MeleeAttack con su ventana.
 ## Diferido: la ventana se cierra tambien desde señales de fisica (un golpe que stunea al dueño en

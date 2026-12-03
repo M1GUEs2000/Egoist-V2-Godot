@@ -24,7 +24,7 @@ el Meter. Si falta barra, sale el tap sin Meter. Los empujes siguen el contrato 
 | Gesto | Tramo | Sin Meter | Con Meter |
 |---|---|---|---|
 | Atras + X | Tierra y aire | Estocada seguida de un explosión azul frontal de 1,1 m. El estallido empuja arriba y adelante (45 grados). | El mismo estallido empuja solo arriba (90 grados). |
-| Adelante + X | Tierra y aire | Estocada que apunta desde el pomo hacia el objetivo. Después nace la hoja de luz desde la punta y empuja hacia adelante al impactar. | El mismo ataque con el alcance de `extension_x_rt_reach`. |
+| Adelante + X | Tierra y aire | Estocada que apunta desde el pomo hacia el objetivo. Después nace la hoja de luz desde la punta; su hitbox crece sincronizada con la luz y empuja hacia adelante al impactar. | Mismo crecimiento hasta `extension_x_rt_reach`. Al terminar de generarse aparece una bola en la punta (`ExtensionTipHitbox` + estallido azul); golpear con la punta aplica un push vertical de 90 grados (`extension_rt_tip_push`, igual a Atrás + Y terrestre). |
 | Neutro Y | Aire | Golpe único con Floater parcial y push especial horizontal. | Mismo golpe. |
 | Atras + Y | Tierra | Launcher Dash (`sword_tap_back_y_dash_ground.tres`). | Su variante RT. |
 | Atras + Y | Aire | Plunge. Al cerrar el golpe baja el jugador, incluso en whiff. Si impacta un enemigo aéreo que admite desplazamiento, baja junto al jugador. | Corte Dash (`sword_tap_back_y_dash_air.tres`): push hacia abajo a 45 grados, un rebote de piso y Floater de 0.6 s. |
@@ -263,7 +263,7 @@ En `data/weapons/sword/sword_tuning.tres`, abre **X** o **Y** y elige **Aéreo**
   punta durante la ventana de daño y recupera su forma al cerrar o cancelar el golpe.
   `tap_forward_y_rt_extra_reach` también aumenta la detección frontal de la variante Dash.
 - `extension_reach` y `extension_x_rt_reach` definen el largo de la extensión de X normal y con RT.
-  `extension_hit_width` ajusta la zona de golpe. El grosor visual se ajusta con `blade_radius` en `visual/vfx_light_blade.tscn`. Las escenas de la hoja de luz y la explosión azul se declaran en `sword_tuning.gd` para que sus referencias sobrevivan al guardado del recurso de tuning. La extensión nace en la punta de la espada y su largo visual coincide con el alcance normal o RT.
+  `extension_hit_width` ajusta la zona de golpe. La hitbox del tubo crece en `_physics_process` siguiendo `VfxLightBlade.current_length()` (misma curva cubic ease-out que la luz). En RT el tubo se detiene en `reach - extension_rt_tip_radius` y, al terminar el crecimiento (`is_grown()`), abre `ExtensionTipHitbox` (esfera de radio `extension_rt_tip_radius` durante `extension_rt_tip_duration`, con estallido visual en la punta) que aplica `extension_rt_tip_push` (90°, v15, a-22, igual a Atrás + Y terrestre) sin repetir golpe sobre enemigos ya tocados por el tubo. El grosor visual se ajusta con `blade_radius` en `visual/vfx_light_blade.tscn`. Las escenas de la hoja de luz y la explosión azul se declaran en `sword_tuning.gd` para que sus referencias sobrevivan al guardado del recurso de tuning. La extensión nace en la punta de la espada y su largo visual coincide con el alcance normal o RT.
 - `tap_back_x_burst_sequence` selecciona el push diagonal o vertical segun la variante pagada.
   `thrust_height`, `thrust_burst_offset` y `thrust_burst_radius` ubican y dimensionan el estallido.
 - El aire tiene tres taps de Y: neutro, atrás y atrás con RT. Adelante cae al neutro sin gastar Meter.

@@ -102,6 +102,14 @@ func release() -> void:
 	if _playing:
 		_release_at = maxf(_t, grow_time)
 
+## Largo actual de la hoja en metros, usando la misma curva que el shader.
+func current_length() -> float:
+	return maxf(length * _grow_factor(_t), 0.001)
+
+## True cuando el tramo de crecimiento termino y la hoja alcanzo su largo final.
+func is_grown() -> bool:
+	return _t >= grow_time
+
 func _process(delta: float) -> void:
 	if not _playing:
 		return
@@ -112,12 +120,15 @@ func _process(delta: float) -> void:
 		_set_visible(false)
 		finished.emit()
 
+func _grow_factor(t: float) -> float:
+	var k := clampf(t / maxf(grow_time, 0.0001), 0.0, 1.0)
+	return 1.0 - pow(1.0 - k, 3.0)
+
 func _apply_state(t: float) -> void:
 	if _blade == null:
 		return
 	var k := clampf(t / maxf(grow_time, 0.0001), 0.0, 1.0)
-	var grow := 1.0 - pow(1.0 - k, 3.0)
-	var len_now := maxf(length * grow, 0.001)
+	var len_now := maxf(length * _grow_factor(t), 0.001)
 	var fade := 1.0
 	if _release_at >= 0.0:
 		fade = 1.0 - clampf((t - _release_at) / maxf(fade_time, 0.0001), 0.0, 1.0)

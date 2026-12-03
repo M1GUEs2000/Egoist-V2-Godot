@@ -98,6 +98,12 @@ script = ExtResource("3_hitbox")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ThrustHitbox"]
 
+[node name="ExtensionTipHitbox" type="Area3D" parent="."]
+top_level = true
+script = ExtResource("3_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ExtensionTipHitbox"]
+
 [node name="Trail" type="MeshInstance3D" parent="." unique_id=633984223]
 script = ExtResource("4_2j5np")
 tuning = ExtResource("5_fsoeg")

@@ -53,11 +53,17 @@ var _directional_x_effect_routine := -1
 var _extension_aim_active := false
 var _extension_target: Node3D
 var _extension_vfx: VfxLightBlade
+var _extension_growing := false
+var _extension_reach := 0.0
+var _extension_rt := false
+var _extension_tip_triggered := false
+var _extension_tip_active := false
 var _extension_push_direction := Vector3.FORWARD
 var _extension_rest_pose: Transform3D
 var _extension_local_pommel: Vector3
 var _thrust_sphere := SphereShape3D.new()
 var _extension_box := BoxShape3D.new()
+var _extension_tip_sphere := SphereShape3D.new()
 var _heavy_extension_capsule := CapsuleShape3D.new()
 var _heavy_extension_active := false
 var _heavy_blade_rest_position: Vector3
@@ -88,6 +94,8 @@ var _attack_probe_debug: AttackProbeDebug
 @onready var _heavy_blade_shape: CollisionShape3D = $Hand/Pivot/BladeHitbox/HeavyCollisionShape3D
 @onready var _thrust_hitbox: Hitbox = $ThrustHitbox
 @onready var _thrust_shape: CollisionShape3D = $ThrustHitbox/CollisionShape3D
+@onready var _extension_tip_hitbox: Hitbox = $ExtensionTipHitbox
+@onready var _extension_tip_shape: CollisionShape3D = $ExtensionTipHitbox/CollisionShape3D
 @onready var _sword_pivot: Node3D = $Hand/Pivot
 @onready var _blade_pommel: Marker3D = $Hand/Pivot/BladeMesh/Pommel
 @onready var _blade_tip: Marker3D = $Hand/Pivot/BladeMesh/TrailTip
@@ -111,6 +119,10 @@ func setup(player: Player) -> void:
 	_thrust_hitbox.share_already_hit(_shared_dedup)
 	_thrust_hitbox.landed.connect(_on_hit.bind(_thrust_hitbox))
 	_thrust_hitbox.parried.connect(_on_parried)
+	_extension_tip_hitbox.source = player
+	_extension_tip_hitbox.contact_filter = _accept_extension_tip_contact
+	_extension_tip_hitbox.landed.connect(_on_extension_tip_hit)
+	_extension_tip_hitbox.parried.connect(_on_parried)
 
 	# Shape propio para el estiramiento del finisher aéreo: cada hoja duplica su cápsula
 	# (el .tscn comparte el recurso entre instancias).
@@ -288,6 +300,8 @@ func _is_directional_x() -> bool:
 func cancel_routines() -> void:
 	_stop_charged_x_dash()
 	_stop_ground_charged_x()
+	_stop_extension_growth()
+	_close_extension_tip()
 	super.cancel_routines()
 
 # ---- Hojas light (X) / heavy (Y) ----
@@ -438,6 +452,11 @@ func _run_directional_x_windows(step: AttackStep, duration: float, runs_profile_
 	var routine := current_routine_id()
 	var push: PushSettings = step.movement.enemy_push if step.movement != null else null
 	var effect_duration := duration if clip == null else clip.open_seconds(duration)
+	if current_kind() == &"tap_forward_x":
+		var min_duration := _scene_float(SwordTuning.EXTENSION_VFX, &"grow_time", 0.15)
+		if _swing_paid_meter:
+			min_duration += t.extension_rt_tip_duration
+		effect_duration = maxf(effect_duration, min_duration)
 	effect_duration = maxf(effect_duration, 2.0 / Engine.physics_ticks_per_second)
 	_directional_x_effect_routine = routine
 	begin_damage_window(minf(duration, delay), false, clip)
@@ -475,6 +494,8 @@ func _begin_card_swing() -> void:
 
 func _on_damage_window_closed() -> void:
 	_end_extension_aim()
+	_stop_extension_growth()
+	_close_extension_tip()
 	if is_instance_valid(_extension_vfx):
 		# Mantiene la pose del disparo aunque la hitbox se reutilice en otro ataque.
 		var pose := _extension_vfx.global_transform
@@ -523,9 +544,12 @@ func _end_extension_aim() -> void:
 func _open_extension_blade() -> void:
 	var t := _t()
 	var reach := t.extension_x_rt_reach if _swing_paid_meter else t.extension_reach
-	_extension_box.size = Vector3(t.extension_hit_width, t.extension_hit_width, reach)
+	_extension_growing = true
+	_extension_reach = reach
+	_extension_rt = _swing_paid_meter
+	_extension_tip_triggered = false
+	_apply_extension_hitbox_length(0.05)
 	_thrust_shape.shape = _extension_box
-	_thrust_shape.position = Vector3(0.0, 0.0, -reach * 0.5)
 	_begin_extension_aim()
 	# La hitbox top_level y el efecto conservan la pose de salida en el mundo.
 	var forward := -_thrust_hitbox.global_basis.z
@@ -539,6 +563,80 @@ func _open_extension_blade() -> void:
 	_thrust_hitbox.add_child(_extension_vfx)
 	_extension_vfx.finished.connect(_extension_vfx.queue_free, CONNECT_ONE_SHOT)
 	_extension_vfx.play()
+
+func _apply_extension_hitbox_length(length: float) -> void:
+	var width := _t().extension_hit_width
+	var clamped := maxf(length, 0.05)
+	_extension_box.size = Vector3(width, width, clamped)
+	_thrust_shape.position = Vector3(0.0, 0.0, -clamped * 0.5)
+
+func _step_extension_growth() -> void:
+	if not _extension_growing:
+		return
+	if _window_hitbox != _thrust_hitbox or not is_instance_valid(_extension_vfx):
+		_stop_extension_growth()
+		return
+	var t := _t()
+	var len_now := _extension_vfx.current_length()
+	# En RT, el tubo se detiene antes de la punta para que la bola decida el push vertical 90°.
+	var shaft_cap := maxf(0.05, _extension_reach - t.extension_rt_tip_radius) if _extension_rt \
+			else _extension_reach
+	_apply_extension_hitbox_length(minf(len_now, shaft_cap))
+	_thrust_hitbox.refresh_debug_gizmo()
+	if _extension_vfx.is_grown():
+		_extension_growing = false
+		if _extension_rt and not _extension_tip_triggered:
+			_open_extension_tip()
+
+func _stop_extension_growth() -> void:
+	_extension_growing = false
+	_extension_rt = false
+	_extension_tip_triggered = false
+
+func _open_extension_tip() -> void:
+	var t := _t()
+	_extension_tip_triggered = true
+	_extension_tip_active = true
+	var tip_position := _thrust_hitbox.to_global(Vector3(0.0, 0.0, -_extension_reach))
+	_extension_tip_hitbox.global_transform = Transform3D(_thrust_hitbox.global_basis, tip_position)
+	_extension_tip_sphere.radius = t.extension_rt_tip_radius
+	_extension_tip_shape.shape = _extension_tip_sphere
+	_extension_tip_shape.position = Vector3.ZERO
+	_extension_tip_hitbox.damage = _thrust_hitbox.damage
+	_extension_tip_hitbox.stun = _thrust_hitbox.stun
+	_extension_tip_hitbox.begin_swing(false)
+	var vfx_scale := t.extension_rt_tip_vfx_scale if t.extension_rt_tip_vfx_scale > 0.0 \
+			else t.extension_rt_tip_radius
+	VfxInjector.spawn_impact(SwordTuning.THRUST_BURST_VFX, get_tree().current_scene,
+			tip_position, vfx_scale)
+
+func _close_extension_tip() -> void:
+	if not _extension_tip_active:
+		return
+	_extension_tip_active = false
+	_extension_tip_hitbox.end_swing()
+
+func _accept_extension_tip_contact(hurtbox: Hurtbox) -> bool:
+	return not _thrust_hitbox.has_hit(hurtbox)
+
+func _on_extension_tip_hit(hurtbox: Hurtbox, died: bool) -> void:
+	var tip_push := _t().extension_rt_tip_push
+	var saved_push := _armed_push
+	if tip_push != null:
+		_armed_push = tip_push
+	_on_hit(hurtbox, died, _extension_tip_hitbox)
+	_armed_push = saved_push
+
+static func _scene_float(scene: PackedScene, prop: StringName, fallback: float) -> float:
+	if scene == null:
+		return fallback
+	var state := scene.get_state()
+	if state == null or state.get_node_count() == 0:
+		return fallback
+	for i in state.get_node_property_count(0):
+		if state.get_node_property_name(0, i) == prop:
+			return float(state.get_node_property_value(0, i))
+	return fallback
 
 func attacker_forward() -> Vector3:
 	if _window_hitbox == _thrust_hitbox and current_kind() == &"tap_forward_x":
@@ -722,6 +820,8 @@ func _begin_air_charged_x_window(step: AttackStep) -> void:
 func _physics_process(_delta: float) -> void:
 	if _extension_aim_active:
 		_update_extension_aim()
+	if _extension_growing:
+		_step_extension_growth()
 	if _ground_charged_x_active:
 		_sweep_ground_charged_x()
 		return

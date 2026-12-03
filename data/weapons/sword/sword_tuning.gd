@@ -67,6 +67,14 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export_range(0.1, 15.0, 0.1, "suffix:m") var extension_x_rt_reach := 5.0
 ## Ancho y alto de la zona que golpea con la extensión.
 @export_range(0.1, 3.0, 0.05, "suffix:m") var extension_hit_width := 0.7
+## Radio de la bola que aparece en la punta de Adelante + X con RT al terminar de crecer.
+@export_range(0.1, 3.0, 0.05, "suffix:m") var extension_rt_tip_radius := 0.85
+## Segundos que queda activa la bola de la punta de Adelante + X con RT.
+@export_range(0.02, 1.0, 0.01, "suffix:s") var extension_rt_tip_duration := 0.12
+## Escala visual de la bola de la punta (0 = usa extension_rt_tip_radius).
+@export_range(0.0, 3.0, 0.05) var extension_rt_tip_vfx_scale := 0.0
+## Push vertical de la punta de Adelante + X con RT (90°, igual a Atrás + Y terrestre).
+@export var extension_rt_tip_push: PushSettings
 @export var tap_forward_x_window := 0.15
 
 @export_subgroup("Atrás + X")
