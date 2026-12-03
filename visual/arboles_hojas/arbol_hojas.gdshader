@@ -36,8 +36,8 @@ void vertex() {
 	float n = textureLod(wind_noise, world_pos.xz * wind_scale - speed * wind_direction.xz + COLOR.g, 1.0).r;
 	n = (n * 2.0 - 1.0) * wind_strength * leaf_bend_amount;
 
-	// UV.y viene invertida por glTF: (UV.x, 1 - UV.y) es el UV de Blender, v = arriba de la ramita.
-	vec2 corner = vec2(UV.x, 1.0 - UV.y) * 2.0 - 1.0;
+	// UV.y crece hacia la base de la ramita del atlas: invertirla deja las hojas cabeza abajo.
+	vec2 corner = vec2(UV.x, UV.y) * 2.0 - 1.0;
 	vec2 offset = corner * leaf_half_size;
 	offset += n * vec2(corner.y, -corner.x);  // la hoja cabecea con el viento
 	vec3 offset_world = mat3(INV_VIEW_MATRIX) * vec3(offset, 0.0);
