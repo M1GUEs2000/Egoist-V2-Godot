@@ -42,6 +42,7 @@ Knobs del script: `CANOPY_MODE` (`monton` = hojas grandes sueltas dentro de la i
 
 - `assets/models/arboles_hojas/SM_Arbol_01.glb`: export con vertex color activo, `generate_lods=false` (los LOD deshacen las tarjetas).
 - `assets/models/arboles_hojas/arbol_01.tscn`: **es la escena a instanciar**. Envuelve el GLB con editable children y pone los materiales por `material_override` (el `_subresources` externo del `.import` no se aplico al reimportar) y `extra_cull_margin` para lo que crecen las hojas en el shader.
+- Arboles 02 a 05 (troncos de TreeIt, `.obj` en cm escalados a m): fuente en `C:/Users/Tutupa/Documents/Proyectos/Modelos/Arboles/Arboles.blend`, copas = esferas hijas del tronco (`SM_Arbol_0X_Hoja_###`) con la misma logica de `monton` que `hojear_arboles.py`. Mismo patron `arbol_0X.tscn` + `.glb` (`.import` con `generate_lods=false`). Corteza distinta por arbol: 02 `M_Arbol_Corteza_Sauce`, 03 `M_Arbol_Corteza_Musgo`, 04 `M_Arbol_Corteza_Sicomoro`, 05 `M_Arbol_Corteza_Oscura` (musgo con tinte). Hojas: todos `M_Arbol_Hojas_Musgo` por ahora. 04 y 05 traen raices propias del TreeIt (sin `_Raices` generadas); 05 va sin hojas.
 - `visual/arboles_hojas/arbol_hojas.gdshader`: billboard en vertex, atlas por `UV2`, viento con `wind_noise`, `LIGHT_VERTEX` sin billboard, luz cel en escalones + rim.
   - Con `cull_disabled` Godot da vuelta `NORMAL` en las caras traseras, y el billboard deja **todas** las tarjetas de espaldas a la camara: la bola salia invertida (copa oscura arriba, clara abajo). `fragment()` la des-invierte con `if (!FRONT_FACING) NORMAL = -NORMAL;`. El `tree2` de `stylized_scene_2` no lo necesita porque usa `cull_back`.
 - `visual/arboles_hojas/arbol_tronco.gdshader`: corteza nearest, luz en escalones.
@@ -79,7 +80,7 @@ Para muchos arboles, el equivalente a los sectores + MultiMesh del cesped. Lo ar
 
 ### Plantado (`PlantadorArboles`)
 
-- `visual/arboles_hojas/plantador_arboles.gd` (`@tool`, solo editor): planta `escena_arbol` al azar sobre Terrain3D en un disco de `radio` alrededor del nodo, como hijos de `destino` (el `ArbolBosque` hermano), y llama `rebuild()`.
+- `visual/arboles_hojas/plantador_arboles.gd` (`@tool`, solo editor): planta `escena_arbol` (o, si `escenas_arbol` tiene escenas, una al azar de esa lista; repetir una la hace mas frecuente) al azar sobre Terrain3D en un disco de `radio` alrededor del nodo, como hijos de `destino` (el `ArbolBosque` hermano), y llama `rebuild()`.
 - En `nivel_6`: `Terreno/PlantadorArboles` con `radio` 150, `cantidad` 300, `separacion_min` 9, `escala` 0,8–1,25, `pendiente_max` 30°, `altura_min` 4 (deja costa y agua) y `despejar` (dummy, player, `Arbol01`) con `radio_despeje` 12. Con esas reglas entran 134.
 - Botones `Plantar` (borra lo plantado antes y vuelve a plantar; mismo `semilla` = mismo bosque) y `Borrar plantados`. Solo toca hijos con meta `plantado_por_plantador`: los arboles puestos a mano no se borran.
 - Los plantados quedan como instancias normales: se pueden mover o borrar a mano, pero el proximo `Plantar` los pisa.

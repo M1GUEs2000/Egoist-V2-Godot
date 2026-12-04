@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/arboles_hojas/SM_Arbol_05.glb" id="1_glb"]
+[ext_resource type="Material" uid="uid://b2rms7ff65kp6" path="res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres" id="2_hojas"]
+[ext_resource type="Material" path="res://assets/models/arboles_hojas/M_Arbol_Corteza_Oscura.tres" id="3_corteza"]
+
+[node name="Arbol05" type="Node3D"]
+
+[node name="Modelo" parent="." instance=ExtResource("1_glb")]
+
+[node name="SM_Arbol_05" parent="Modelo" index="0"]
+material_override = ExtResource("3_corteza")
+extra_cull_margin = 2.0
+[editable path="Modelo"]

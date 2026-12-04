@@ -12,6 +12,9 @@ const _META := &"plantado_por_plantador"
 ## Vacio = el primer ArbolBosque hermano.
 @export var destino: Node3D
 @export var escena_arbol: PackedScene = preload("res://assets/models/arboles_hojas/arbol_01.tscn")
+## Si tiene escenas, cada arbol elige una al azar de esta lista (con la semilla) y se ignora
+## `escena_arbol`. Repetir una escena la hace mas frecuente.
+@export var escenas_arbol: Array[PackedScene] = []
 
 @export_group("Reparto")
 @export var semilla := 1
@@ -71,7 +74,14 @@ func borrar() -> int:
 
 func plantar() -> int:
 	_resolver()
-	if terrain == null or terrain.data == null or destino == null or escena_arbol == null:
+	var escenas: Array[PackedScene] = []
+	if escenas_arbol != null:
+		for e: PackedScene in escenas_arbol:
+			if e != null:
+				escenas.append(e)
+	if escenas.is_empty() and escena_arbol != null:
+		escenas.append(escena_arbol)
+	if terrain == null or terrain.data == null or destino == null or escenas.is_empty():
 		push_warning("PlantadorArboles: falta terrain, destino o escena_arbol")
 		return 0
 	borrar()
@@ -97,7 +107,7 @@ func plantar() -> int:
 		if terrain.data.get_normal(probe).y < min_up:
 			continue
 		puestos.append(p)
-		var arbol := escena_arbol.instantiate() as Node3D
+		var arbol := escenas[rng.randi() % escenas.size()].instantiate() as Node3D
 		arbol.name = "ArbolP%03d" % puestos.size()
 		arbol.set_meta(_META, true)
 		destino.add_child(arbol)
