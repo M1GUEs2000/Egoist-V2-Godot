@@ -15,9 +15,15 @@ global uniform vec3 light_direction;
 uniform sampler2D leaf_atlas : source_color, filter_nearest, repeat_disable;
 // Tres tintes de copa: cada arbol elige uno al azar (deterministico segun su posicion mundial).
 uniform vec4 tint : source_color = vec4(1.0);
+uniform float tint_brightness : hint_range(0.0, 4.0, 0.05) = 1.0;
 uniform vec4 tint_2 : source_color = vec4(0.95, 0.82, 0.45, 1.0);
+uniform float tint_2_brightness : hint_range(0.0, 4.0, 0.05) = 1.0;
 uniform vec4 tint_3 : source_color = vec4(0.55, 0.85, 0.58, 1.0);
+uniform float tint_3_brightness : hint_range(0.0, 4.0, 0.05) = 1.0;
 uniform bool use_random_tints = true;
+// 0 = tinte multiplicativo sobre el color original del atlas; 1 = recolorea desde la luminancia
+// aclarada para lograr hojas claras y fieles al color del tinte.
+uniform float tint_recolor : hint_range(0.0, 1.0, 0.05) = 1.0;
 // Medio lado de la hoja en metros (en pantalla la hoja mide el doble).
 uniform float leaf_half_size = 0.6;
 uniform float light_steps = 5.0;
@@ -93,11 +99,11 @@ void vertex() {
 	vec3 tree_origin = MODEL_MATRIX[3].xyz;
 	float color_pick = fract(sin(dot(tree_origin.xz, vec2(12.9898, 78.233)) + tree_origin.y * 37.719) * 43758.5453);
 	if (!use_random_tints || color_pick < 0.333333) {
-		tree_tint = tint.rgb;
+		tree_tint = tint.rgb * tint_brightness;
 	} else if (color_pick < 0.666667) {
-		tree_tint = tint_2.rgb;
+		tree_tint = tint_2.rgb * tint_2_brightness;
 	} else {
-		tree_tint = tint_3.rgb;
+		tree_tint = tint_3.rgb * tint_3_brightness;
 	}
 	// Con dither la hoja no se encoge: el tamano solo depende de la densidad (crece de a poco).
 	float shrink = lod_dither ? 1.0 : survival;
@@ -154,7 +160,10 @@ void fragment() {
 		discard;
 	}
 	vec4 leaf = texture(leaf_atlas, UV2);
-	ALBEDO = leaf.rgb * tree_tint;
+	float luma = dot(leaf.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 recolor_base = vec3(sqrt(clamp(luma, 0.0, 1.0)));
+	vec3 base_color = mix(leaf.rgb, recolor_base, tint_recolor);
+	ALBEDO = base_color * tree_tint;
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;

@@ -247,18 +247,42 @@ class_name ControlsV2 extends StylizedControls
 		return _arbol_param(_arbol_hojas, &"tint", Color.WHITE)
 	set(v):
 		_arbol_set_param(_arbol_hojas, &"tint", v)
+## Brillo del primer color de hojas (valores > 1 aclaran mas alla de la textura base).
+@export_range(0.0, 4.0, 0.05) var arbol_hojas_tint_brillo: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"tint_brightness", 1.0)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"tint_brightness", v)
 ## Segundo color aleatorio de hojas por arbol.
 @export var arbol_hojas_tint_2: Color:
 	get:
 		return _arbol_param(_arbol_hojas, &"tint_2", Color(0.95, 0.82, 0.45, 1.0))
 	set(v):
 		_arbol_set_param(_arbol_hojas, &"tint_2", v)
+## Brillo del segundo color de hojas.
+@export_range(0.0, 4.0, 0.05) var arbol_hojas_tint_2_brillo: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"tint_2_brightness", 1.0)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"tint_2_brightness", v)
 ## Tercer color aleatorio de hojas por arbol.
 @export var arbol_hojas_tint_3: Color:
 	get:
 		return _arbol_param(_arbol_hojas, &"tint_3", Color(0.55, 0.85, 0.58, 1.0))
 	set(v):
 		_arbol_set_param(_arbol_hojas, &"tint_3", v)
+## Brillo del tercer color de hojas.
+@export_range(0.0, 4.0, 0.05) var arbol_hojas_tint_3_brillo: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"tint_3_brightness", 1.0)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"tint_3_brightness", v)
+## 0 = tinte multiplicativo sobre el atlas original; 1 = recolorea desde luminancia aclarada.
+@export_range(0.0, 1.0, 0.05) var arbol_hojas_recolor: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"tint_recolor", 1.0)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"tint_recolor", v)
 ## Si cada arbol elige al azar entre los 3 colores (apagado = todos usan el color 1).
 @export var arbol_hojas_colores_aleatorios: bool:
 	get:
