@@ -6,6 +6,8 @@ class_name PlantadorArboles extends Node3D
 ## instancias normales en la escena: se pueden mover o borrar a mano despues.
 
 const _META := &"plantado_por_plantador"
+## La meta no sobrevive a guardar y reabrir la escena: lo plantado se reconoce tambien por nombre.
+const _PREFIJO := "ArbolP"
 
 ## Vacio = el primer Terrain3D hermano.
 @export var terrain: Terrain3D
@@ -35,11 +37,13 @@ const _META := &"plantado_por_plantador"
 @export var radio_despeje := 12.0
 
 @warning_ignore("unused_private_class_variable")
-@export_tool_button("Plantar") var _plantar_button := func() -> void:
-	plantar()
+@export_tool_button("Plantar") var _plantar_button: Callable:
+	get:
+		return plantar
 @warning_ignore("unused_private_class_variable")
-@export_tool_button("Borrar plantados") var _borrar_button := func() -> void:
-	borrar()
+@export_tool_button("Borrar plantados") var _borrar_button: Callable:
+	get:
+		return borrar
 
 ## Para el MCP / scripts: ponerlo en true planta y vuelve solo a false.
 @export var plantar_ahora := false:
@@ -65,7 +69,7 @@ func borrar() -> int:
 		return 0
 	var n := 0
 	for child: Node in destino.get_children():
-		if child.has_meta(_META):
+		if child.has_meta(_META) or String(child.name).begins_with(_PREFIJO):
 			destino.remove_child(child)
 			child.queue_free()
 			n += 1
@@ -108,7 +112,7 @@ func plantar() -> int:
 			continue
 		puestos.append(p)
 		var arbol := escenas[rng.randi() % escenas.size()].instantiate() as Node3D
-		arbol.name = "ArbolP%03d" % puestos.size()
+		arbol.name = "%s%03d" % [_PREFIJO, puestos.size()]
 		arbol.set_meta(_META, true)
 		destino.add_child(arbol)
 		if owner_root != null:
