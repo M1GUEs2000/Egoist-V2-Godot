@@ -134,6 +134,7 @@ func rebuild() -> void:
 			else:
 				for mi: MeshInstance3D in source_meshes[i]:
 					if is_instance_valid(mi):
+						_rescue_colliders(mi, source)
 						mi.queue_free()
 
 	if active.cast_shadows and active.shadow_distance > 0.0:
@@ -339,3 +340,14 @@ static func _resolve_visibility_distance(mesh_vis_end: float, tuning_view_distan
 	if mesh_vis_end > 0.0 and tuning_view_distance > 0.0:
 		return minf(mesh_vis_end, tuning_view_distance)
 	return maxf(mesh_vis_end, tuning_view_distance)
+
+static func _rescue_colliders(node: Node, target_parent: Node3D) -> void:
+	for child: Node in node.get_children().duplicate():
+		if child is CollisionObject3D:
+			var col := child as Node3D
+			var saved := col.global_transform
+			node.remove_child(col)
+			target_parent.add_child(col)
+			col.global_transform = saved
+		else:
+			_rescue_colliders(child, target_parent)
