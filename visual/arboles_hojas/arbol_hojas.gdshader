@@ -9,6 +9,7 @@ render_mode specular_disabled, cull_disabled, skip_vertex_transform;
 
 // Direccion HACIA el sol; la empuja cloud_shadows.gd. Horizontal = cuanto se inclina el arbol.
 global uniform vec3 light_direction;
+#include "res://visual/arboles_hojas/sombra_real_dither.gdshaderinc"
 
 uniform sampler2D leaf_atlas : source_color, filter_nearest, repeat_disable;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -49,6 +50,9 @@ uniform float dither_pixel_size : hint_range(1.0, 8.0, 1.0) = 1.0;
 varying vec3 view_pos;
 varying float card_survival;
 varying float card_rank;
+// Solo en la pasada de sombra: cuanto queda de la sombra real (1 en la pasada normal).
+varying float shadow_keep;
+varying float shadow_seed;
 
 void vertex() {
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -76,6 +80,8 @@ void vertex() {
 	}
 	card_survival = survival;
 	card_rank = rank;
+	shadow_keep = tree_is_shadow_pass(INV_VIEW_MATRIX, MAIN_CAM_INV_VIEW_MATRIX) ? tree_real_shadow_keep(dist) : 1.0;
+	shadow_seed = dot(MODEL_MATRIX[3].xz, vec2(0.1371, 0.2713));
 	// Con dither la hoja no se encoge: el tamano solo depende de la densidad (crece de a poco).
 	float shrink = lod_dither ? 1.0 : survival;
 
@@ -114,6 +120,9 @@ float bayer8(vec2 c) {
 }
 
 void fragment() {
+	if (tree_shadow_dither_discard(shadow_keep, FRAGCOORD.xy, shadow_seed)) {
+		discard;
+	}
 	if (lod_dither && card_survival < 0.999) {
 		// Corrimiento por tarjeta: dos hojas superpuestas a medio irse no se agujerean en los
 		// mismos pixeles (si no, se ve la trama fija en vez de un raleo).

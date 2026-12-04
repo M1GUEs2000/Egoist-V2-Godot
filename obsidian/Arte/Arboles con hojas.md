@@ -43,6 +43,7 @@ Knobs del script: `CANOPY_MODE` (`monton` = hojas grandes sueltas dentro de la i
 - `assets/models/arboles_hojas/SM_Arbol_01.glb`: export con vertex color activo, `generate_lods=false` (los LOD deshacen las tarjetas).
 - `assets/models/arboles_hojas/arbol_01.tscn`: **es la escena a instanciar**. Envuelve el GLB con editable children y pone los materiales por `material_override` (el `_subresources` externo del `.import` no se aplico al reimportar) y `extra_cull_margin` para lo que crecen las hojas en el shader.
 - `visual/arboles_hojas/arbol_hojas.gdshader`: billboard en vertex, atlas por `UV2`, viento con `wind_noise`, `LIGHT_VERTEX` sin billboard, luz cel en escalones + rim.
+  - Con `cull_disabled` Godot da vuelta `NORMAL` en las caras traseras, y el billboard deja **todas** las tarjetas de espaldas a la camara: la bola salia invertida (copa oscura arriba, clara abajo). `fragment()` la des-invierte con `if (!FRONT_FACING) NORMAL = -NORMAL;`. El `tree2` de `stylized_scene_2` no lo necesita porque usa `cull_back`.
 - `visual/arboles_hojas/arbol_tronco.gdshader`: corteza nearest, luz en escalones.
 - Ambos inclinan el arbol hacia el sol con la global `light_direction` (hacia el sol; la empuja `cloud_shadows.gd`). Solo se ve jugando: en el editor vale `(0,-1,0)`.
 
@@ -57,7 +58,7 @@ Mismo criterio que [[Cesped procedural]]:
 | 48 m | 25 % | 1,8x (tope `max_width`) |
 | 90 m en adelante | 12 % | 1,8x |
 
-- Cada tarjeta tiene un rango fijo (hash de `COLOR.g`): los LOD son subconjuntos estables, no se rebaraja la copa. La densidad baja en **tramos rectos entre esos puntos** (no escalones): cada hoja se encoge y se va cuando la densidad pasa por su rango (franja `lod_softness`), asi la copa se ralea de a poco. Con umbrales fijos por arbol, media copa se encogia a la vez y se veia como pop. Las que quedan crecen `1/sqrt(densidad)` para cubrir lo mismo. Una tarjeta descartada colapsa a un punto (triangulos degenerados): **no se pintan, pero sus vertices se siguen ejecutando**, igual que el cesped.
+- Cada tarjeta tiene un rango fijo (hash de `COLOR.g`): los LOD son subconjuntos estables, no se rebaraja la copa. La densidad baja en **tramos rectos entre esos puntos** (no escalones): cada hoja se va cuando la densidad pasa por su rango (franja `lod_softness`), asi la copa se ralea de a poco. Con `lod_dither` (por defecto) la hoja **se disuelve con trama Bayer 8x8 en pantalla, como el cesped**, sin cambiar de tamano (corrimiento de trama por tarjeta para que dos superpuestas no se agujereen igual); apagado, se encoge (lo viejo: con hojas de mas de 1 m se veia como pop). `dither_pixel_size` agranda el punto de la trama. Con umbrales fijos por arbol, media copa se encogia a la vez y se veia como pop. Las que quedan crecen `1/sqrt(densidad)` para cubrir lo mismo. Una tarjeta descartada colapsa a un punto (triangulos degenerados): **no se pintan, pero sus vertices se siguen ejecutando**, igual que el cesped.
 - La distancia se mide a `MAIN_CAM_INV_VIEW_MATRIX`, tambien en las pasadas de sombra: la sombra pierde las mismas hojas que la vista.
 - Se mide desde el **origen del arbol** (`MODEL_MATRIX[3]`), no por vertice: las tarjetas miden ~50 cm y, por vertice, en el borde del descarte una misma tarjeta quedaba mitad viva y mitad mandada a `z = 1e6`, lo que dibujaba lineas de las hojas hacia la camara.
 - Ambos shaders usan `skip_vertex_transform`: billboard e inclinacion en espacio de vista, sin `inverse(MODEL_MATRIX)` por vertice. Funcionan igual dentro de un MultiMesh.
@@ -92,13 +93,25 @@ Las sombras reales se apagan por sector desde `shadow_distance` (70 m; con 45 m 
 - Aparece entre `shadow_distance - transicion` y `shadow_distance` (lee el `shadow_distance` del tuning del bosque).
 - Knobs en `data/sombra_falsa_arboles_tuning.tres`: `fuerza` (0,8), `transicion` (40 m: la falsa entra de 30 a 70 m, degradado largo para tapar el corte de la real), `escala_radio` (0,85), `nucleo` (0,45), `metros_por_pixel` (0,5), `filtro_malla`.
 - Es una mancha redonda por copa: no tiene la forma de las hojas ni se estira con el sol bajo. Lejos alcanza.
+- Tambien escucha el `changed` del tuning del bosque: si cambia `shadow_distance`, rehornea y republica el fundido.
+
+### Fundido de la sombra real (dither)
+
+- `visual/arboles_hojas/sombra_real_dither.gdshaderinc` (lo incluyen `arbol_hojas` y `arbol_tronco`): en la **pasada de sombra** (se detecta porque `INV_VIEW_MATRIX` no es la camara principal), cada arbol deja de escribir el shadow map con trama Bayer 8x8 segun la distancia de su origen a la camara principal. El PCF suaviza la trama: en el piso la sombra se aclara de a poco.
+- Usa la misma ventana `tree_shadow_fade` que la falsa: la real se va mientras la falsa entra (cruce). Cuando el sector apaga su `cast_shadow` en `shadow_distance`, sus arboles ya no escribian nada: el corte no se ve.
+- Con `tree_shadow_strength` 0 (escena sin `SombraFalsaArboles`) no hace nada: la sombra real queda entera.
+
+## Panel (`ControlsV2` > Arboles)
+
+En `nivel_6`, `Ambiente/ControlsV2` tiene el grupo **Arboles** (subgrupos Hojas, Tronco, LOD de hojas, Sombras). Son **proxies**: no guardan nada en la escena, leen y escriben directo `M_Arbol_Hojas_Musgo.tres`, `M_Arbol_Corteza_Musgo.tres`, `data/arbol_bosque_tuning.tres` y `data/sombra_falsa_arboles_tuning.tres` (en el editor los escribe a disco, uno por frame). `inclinacion_sol` escribe `lean_amount` en hojas y corteza a la vez. El grupo "Arboles" heredado de `StylizedControls` (arboles estilizados viejos, `tree_*`) queda oculto en `ControlsV2`; sigue en la clase base para las escenas stylized.
 
 Tuning en los `.tres` (`M_Arbol_Hojas_Musgo.tres`, `M_Arbol_Corteza_Musgo.tres`): `leaf_half_size`, `tint`, `light_steps`, viento y `lean_amount`. **`lean_amount` tiene que ser igual en hojas y corteza** o la copa se despega de las ramas.
 
 ## Texturas
 
 - `assets/textures/corteza/`: `corteza_musgo_256`, `corteza_sauce_256` (256x256) y `corteza_sicomoro_256` (256x512, la fuente es 1:2). Reducidas de las texturas de Tutupa para el look low-poly.
-- `assets/textures/hojas/hojas_helecho_atlas_128.png` (**en uso**): una hoja de helecho elegida por Tutupa, en 8 variantes (giro, espejo, brillo) en celdas de 128 px, grilla 4x2, tallo abajo, alpha recortado.
+- `assets/textures/hojas/hojas_celandine_atlas_128.png` (**en uso**): 5 hojas de `celandine_01` (Poly Haven, elegida por Tutupa) recortadas sin tallo ni tiras de pasto, mas 3 espejadas, en celdas de 128 px, grilla 4x2, base abajo, alpha binario. Cualquier atlas nuevo tiene que respetar esa grilla (las UV2 de la malla la asumen).
+- `hojas_helecho_atlas_128.png`: una hoja de helecho en 8 variantes (giro, espejo, brillo), el atlas anterior.
 - `hojas_musgo_atlas_128.png`: 8 ramitas de `moss_01` (Poly Haven), el atlas anterior.
 
 ## Estado

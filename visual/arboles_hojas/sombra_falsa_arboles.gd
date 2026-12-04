@@ -29,6 +29,11 @@ var _texture: ImageTexture
 func _ready() -> void:
 	if tuning != null and not tuning.changed.is_connected(_on_tuning_changed):
 		tuning.changed.connect(_on_tuning_changed)
+	# El fundido termina en el shadow_distance del bosque: si cambia, hay que volver a publicarlo.
+	_resolver()
+	var bt: Variant = bosque.get(&"tuning") if bosque != null else null
+	if bt is Resource and not (bt as Resource).changed.is_connected(_on_tuning_changed):
+		(bt as Resource).changed.connect(_on_tuning_changed)
 	hornear()
 
 

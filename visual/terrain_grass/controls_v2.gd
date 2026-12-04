@@ -235,6 +235,166 @@ class_name ControlsV2 extends StylizedControls
 		if _panel_ready:
 			_on_gpu_settings_changed()
 
+# Arboles con hojas (visual/arboles_hojas/). Estos sliders NO guardan nada en la escena: leen y
+# escriben directo los materiales y tunings de abajo, que siguen siendo la fuente de verdad (el
+# ArbolBosque y la SombraFalsaArboles usan los mismos .tres por preload). Reemplazan al grupo
+# "Arboles" heredado, que era de los arboles estilizados viejos y aca queda oculto.
+@export_group("Arboles", "arbol_")
+@export_subgroup("Hojas", "arbol_")
+## Multiplica el color del atlas de hojas.
+@export var arbol_hojas_tint: Color:
+	get:
+		return _arbol_param(_arbol_hojas, &"tint", Color.WHITE)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"tint", v)
+## Medio lado de cada hoja en metros.
+@export_range(0.1, 3.0, 0.01, "suffix:m") var arbol_hojas_tamano: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"leaf_half_size", 0.6)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"leaf_half_size", v)
+## Escalones de luz de la copa (1 = plano).
+@export_range(1.0, 10.0, 1.0) var arbol_hojas_escalones_luz: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"light_steps", 5.0)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"light_steps", v)
+## Cuanto cabecea cada hoja con el viento.
+@export_range(0.0, 2.0, 0.01) var arbol_hojas_flexion: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"leaf_bend_amount", 0.7)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"leaf_bend_amount", v)
+@export_range(0.0, 2.0, 0.01) var arbol_hojas_viento_fuerza: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"wind_strength", 0.4)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"wind_strength", v)
+@export_range(0.0, 1.0, 0.005) var arbol_hojas_viento_velocidad: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"wind_speed", 0.075)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"wind_speed", v)
+
+@export_subgroup("Tronco", "arbol_")
+@export var arbol_tronco_tint: Color:
+	get:
+		return _arbol_param(_arbol_tronco, &"tint", Color.WHITE)
+	set(v):
+		_arbol_set_param(_arbol_tronco, &"tint", v)
+@export_range(1.0, 10.0, 1.0) var arbol_tronco_escalones_luz: float:
+	get:
+		return _arbol_param(_arbol_tronco, &"light_steps", 4.0)
+	set(v):
+		_arbol_set_param(_arbol_tronco, &"light_steps", v)
+## Metros que se corre la punta hacia el sol. Se aplica a hojas y tronco juntos (si no, la copa se
+## despega de las ramas).
+@export_range(0.0, 5.0, 0.05, "suffix:m") var arbol_inclinacion_sol: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"lean_amount", 1.8)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"lean_amount", v)
+		_arbol_set_param(_arbol_tronco, &"lean_amount", v)
+
+@export_subgroup("LOD de hojas", "arbol_")
+## Hasta esta distancia se ven todas las hojas.
+@export_range(0.0, 200.0, 0.5, "suffix:m") var arbol_lod_inicio: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"lod_start", 15.0)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"lod_start", v)
+## Distancias de los tres cortes de raleo.
+@export var arbol_lod_distancias: Vector3:
+	get:
+		return _arbol_param(_arbol_hojas, &"lod_distances", Vector3(28.0, 48.0, 90.0))
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"lod_distances", v)
+## Fraccion de hojas que queda en cada corte (0..1).
+@export var arbol_lod_conservar: Vector3:
+	get:
+		return _arbol_param(_arbol_hojas, &"lod_keep", Vector3(0.5, 0.25, 0.12))
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"lod_keep", v)
+## Que tan gradual se va cada hoja (mas alto = se disuelve a lo largo de mas metros).
+@export_range(0.0, 1.0, 0.005) var arbol_lod_suavidad: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"lod_softness", 0.04)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"lod_softness", v)
+## Hasta cuanto crecen las hojas que quedan para tapar el hueco.
+@export_range(1.0, 4.0, 0.01) var arbol_lod_ancho_max: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"max_width", 1.8)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"max_width", v)
+## Encendido: la hoja que se va se disuelve en trama (como el cesped). Apagado: se encoge.
+@export var arbol_lod_dither: bool:
+	get:
+		return _arbol_param(_arbol_hojas, &"lod_dither", true)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"lod_dither", v)
+@export_range(1.0, 8.0, 1.0) var arbol_lod_dither_pixel: float:
+	get:
+		return _arbol_param(_arbol_hojas, &"dither_pixel_size", 1.0)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"dither_pixel_size", v)
+
+@export_subgroup("Sombras", "arbol_")
+## Si el bosque proyecta sombra real.
+@export var arbol_sombra_real: bool:
+	get:
+		return _arbol_bosque.cast_shadows
+	set(v):
+		_arbol_bosque.cast_shadows = v
+		_arbol_guardar(_arbol_bosque)
+## Donde termina la sombra real (y queda entera la falsa).
+@export_range(0.0, 200.0, 1.0, "suffix:m") var arbol_sombra_distancia: float:
+	get:
+		return _arbol_bosque.shadow_distance
+	set(v):
+		_arbol_bosque.shadow_distance = v
+		_arbol_guardar(_arbol_bosque)
+## Metros del cruce: la real se disuelve en trama mientras la falsa aparece.
+@export_range(0.0, 60.0, 0.5, "suffix:m") var arbol_sombra_transicion: float:
+	get:
+		return _arbol_sombra.transicion
+	set(v):
+		_arbol_sombra.transicion = v
+		_arbol_guardar(_arbol_sombra)
+## Oscuridad de la sombra falsa (0 = apagada; tambien apaga el fundido de la real).
+@export_range(0.0, 1.0, 0.01) var arbol_sombra_falsa_fuerza: float:
+	get:
+		return _arbol_sombra.fuerza
+	set(v):
+		_arbol_sombra.fuerza = v
+		_arbol_guardar(_arbol_sombra)
+## Tamano de la mancha falsa respecto de la copa.
+@export_range(0.2, 2.0, 0.01) var arbol_sombra_falsa_radio: float:
+	get:
+		return _arbol_sombra.escala_radio
+	set(v):
+		_arbol_sombra.escala_radio = v
+		_arbol_guardar(_arbol_sombra)
+## Parte de la mancha falsa que queda llena; el resto se difumina al borde.
+@export_range(0.0, 1.0, 0.01) var arbol_sombra_falsa_nucleo: float:
+	get:
+		return _arbol_sombra.nucleo
+	set(v):
+		_arbol_sombra.nucleo = v
+		_arbol_guardar(_arbol_sombra)
+
+var _arbol_hojas: ShaderMaterial = preload("res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres")
+var _arbol_tronco: ShaderMaterial = preload("res://assets/models/arboles_hojas/M_Arbol_Corteza_Musgo.tres")
+var _arbol_bosque: ArbolBosqueTuning = preload("res://data/arbol_bosque_tuning.tres")
+var _arbol_sombra: SombraFalsaArbolesTuning = preload("res://data/sombra_falsa_arboles_tuning.tres")
+## Props del grupo "Arboles" heredado (arboles estilizados viejos): se ocultan en este panel.
+const ARBOLES_VIEJOS: Array[StringName] = [
+	&"tree_materials", &"tree_texture_scale", &"tree_alpha_threshold", &"tree_foliage_color",
+	&"tree_color_strength", &"tree_fresnel_color", &"tree_fresnel_strength", &"tree_fresnel_power",
+	&"tree_billboard_strength", &"tree_card_scale", &"tree_flip_normal", &"tree_wind_enabled",
+	&"tree_wind_strength", &"tree_wind_speed", &"tree_wind_direction", &"tree_foliage_density",
+]
+
 const RETRO_EFFECT_SCENE: PackedScene = preload("res://visual/pixel_art/retro_custom_effect.tscn")
 const RAIN_VFX_SCENE: PackedScene = preload("res://visual/weather/rain_vfx.tscn")
 const WIND_LINES_VFX_SCENE: PackedScene = preload("res://visual/weather/wind_lines_vfx.tscn")
@@ -277,12 +437,51 @@ func _exit_tree() -> void:
 		grass_gpu_settings.changed.disconnect(_on_gpu_settings_changed)
 
 func _validate_property(property: Dictionary) -> void:
+	var prop_name: String = property.name
+	if prop_name.begins_with("arbol_"):
+		# Proxy de los .tres de arboles: visible en el panel, sin copia en la escena.
+		property.usage &= ~PROPERTY_USAGE_STORAGE
+		return
+	if StringName(prop_name) in ARBOLES_VIEJOS:
+		# Se conserva lo guardado (la clase base lo sigue usando en otras escenas) pero no se muestra.
+		property.usage = PROPERTY_USAGE_STORAGE
+		return
+	if prop_name == "Arboles" and (property.usage & PROPERTY_USAGE_GROUP) and property.hint_string == "":
+		# Cabecera del grupo viejo (el nuevo trae prefijo "arbol_").
+		property.usage = PROPERTY_USAGE_NONE
+		return
 	if property.name == "grass_count":
 		property.hint_string = "0,2000000,500"
 	elif property.name == "grass_area":
 		property.hint_string = "40,328,16"
 	elif property.name == "grass_path":
 		property.hint_string = "Node3D"
+
+func _arbol_param(mat: ShaderMaterial, param: StringName, fallback: Variant) -> Variant:
+	var v: Variant = mat.get_shader_parameter(param)
+	return fallback if v == null else v
+
+func _arbol_set_param(mat: ShaderMaterial, param: StringName, value: Variant) -> void:
+	mat.set_shader_parameter(param, value)
+	_arbol_guardar(mat)
+
+var _arbol_por_guardar: Array[Resource] = []
+
+## En el editor, el .tres se escribe a disco (una vez por frame aunque se arrastre el slider): un
+## set desde script no marca el recurso como editado y el Ctrl+S de la escena no lo guardaria.
+func _arbol_guardar(res: Resource) -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	if res in _arbol_por_guardar:
+		return
+	_arbol_por_guardar.append(res)
+	if _arbol_por_guardar.size() == 1:
+		_arbol_guardar_pendientes.call_deferred()
+
+func _arbol_guardar_pendientes() -> void:
+	for res: Resource in _arbol_por_guardar:
+		ResourceSaver.save(res)
+	_arbol_por_guardar.clear()
 
 func _apply_outline() -> void:
 	if outline_material == null:
