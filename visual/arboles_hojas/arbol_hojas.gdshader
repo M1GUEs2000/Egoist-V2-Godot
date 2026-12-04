@@ -41,8 +41,14 @@ uniform float max_width = 1.8;
 // 0 = sin fin (por defecto: los arboles no hacen pop).
 uniform float fade_end = 0.0;
 uniform float fade_length = 15.0;
+// Como se va una hoja en su franja de lod_softness: con dither (trama Bayer 8x8 en pantalla, como el
+// cesped) la tarjeta mantiene su tamano y se disuelve de a pixeles; sin dither se encoge (lo viejo).
+uniform bool lod_dither = true;
+uniform float dither_pixel_size : hint_range(1.0, 8.0, 1.0) = 1.0;
 
 varying vec3 view_pos;
+varying float card_survival;
+varying float card_rank;
 
 void vertex() {
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -68,6 +74,10 @@ void vertex() {
 	if (fade_end > 0.0) {
 		survival *= 1.0 - smoothstep(max(0.0, fade_end - fade_length), fade_end, dist);
 	}
+	card_survival = survival;
+	card_rank = rank;
+	// Con dither la hoja no se encoge: el tamano solo depende de la densidad (crece de a poco).
+	float shrink = lod_dither ? 1.0 : survival;
 
 	vec3 lean_world = vec3(light_direction.x, 0.0, light_direction.z) * lean_amount * COLOR.r;
 	view_pos = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz + (VIEW_MATRIX * vec4(lean_world, 0.0)).xyz;
@@ -84,14 +94,34 @@ void vertex() {
 		// UV.y crece hacia la base de la ramita del atlas: invertirla deja las hojas cabeza abajo.
 		vec2 corner = vec2(UV.x, UV.y) * 2.0 - 1.0;
 		float width = min(inversesqrt(max(density, 0.01)), max_width);
-		float size = leaf_half_size * survival * width;
+		float size = leaf_half_size * shrink * width;
 		vec2 offset = corner * size;
-		offset += n * survival * vec2(corner.y, -corner.x);  // la hoja cabecea con el viento
+		offset += n * shrink * vec2(corner.y, -corner.x);  // la hoja cabecea con el viento
 		VERTEX = view_pos + vec3(offset, 0.0);
 	}
 }
 
+float bayer2(vec2 c) {
+	float x = mod(c.x, 2.0);
+	float y = mod(c.y, 2.0);
+	return y < 1.0 ? (x < 1.0 ? 0.0 : 2.0) : (x < 1.0 ? 3.0 : 1.0);
+}
+
+// Umbral Bayer 8x8 en (0, 1): 64 niveles, mismo patron que el cesped.
+float bayer8(vec2 c) {
+	float t = bayer2(c) * 16.0 + bayer2(floor(c / 2.0)) * 4.0 + bayer2(floor(c / 4.0));
+	return (t + 0.5) / 64.0;
+}
+
 void fragment() {
+	if (lod_dither && card_survival < 0.999) {
+		// Corrimiento por tarjeta: dos hojas superpuestas a medio irse no se agujerean en los
+		// mismos pixeles (si no, se ve la trama fija en vez de un raleo).
+		vec2 cell = floor(FRAGCOORD.xy / max(dither_pixel_size, 1.0)) + floor(card_rank * 64.0) * vec2(3.0, 5.0);
+		if (card_survival <= bayer8(cell)) {
+			discard;
+		}
+	}
 	vec4 leaf = texture(leaf_atlas, UV2);
 	ALBEDO = leaf.rgb * tint.rgb;
 	ALPHA = leaf.a;
