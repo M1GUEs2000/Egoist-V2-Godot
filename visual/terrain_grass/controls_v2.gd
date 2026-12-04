@@ -439,11 +439,15 @@ class_name ControlsV2 extends StylizedControls
 		if p != null:
 			p.semilla = v
 @warning_ignore("unused_private_class_variable")
-@export_tool_button("Plantar arboles") var _arbol_plantar_button := func() -> void:
-	_arbol_replantar()
+## Getter y no inicializador: al recargar el script con la escena abierta, el editor no vuelve a
+## correr los inicializadores y el boton queda en Nil ("Nil, but Callable was expected").
+@export_tool_button("Plantar arboles") var _arbol_plantar_button: Callable:
+	get:
+		return _arbol_replantar
 @warning_ignore("unused_private_class_variable")
-@export_tool_button("Borrar plantados") var _arbol_borrar_button := func() -> void:
-	_arbol_borrar_plantados()
+@export_tool_button("Borrar plantados") var _arbol_borrar_button: Callable:
+	get:
+		return _arbol_borrar_plantados
 
 var _arbol_hojas: ShaderMaterial = preload("res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres")
 var _arbol_tronco: ShaderMaterial = preload("res://assets/models/arboles_hojas/M_Arbol_Corteza_Musgo.tres")

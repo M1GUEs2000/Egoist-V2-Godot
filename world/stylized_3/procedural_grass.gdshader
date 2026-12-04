@@ -5,6 +5,7 @@ render_mode cull_disabled, skip_vertex_transform;
 #include "res://world/stylized_2/combinacion_v2/zonas.gdshaderinc"
 #include "res://visual/terrain_grass/terrain_surface.gdshaderinc"
 #include "res://visual/terrain_grass/controls_light.gdshaderinc"
+#include "res://visual/camera_occlusion.gdshaderinc"
 
 group_uniforms Shape;
 // La silueta original del usuario; no se sustituye por hojas geometricas individuales.
@@ -287,6 +288,9 @@ void vertex() {
 }
 
 void fragment() {
+    if (camera_occlusion_cut(tuft_world, CAMERA_POSITION_WORLD, v2_dither(FRAGCOORD.xy, dither_pixel_size))) {
+        discard;
+    }
     // Mismo atlas, UV, umbral y acabado de cesped_campo.gdshader. Alpha scissor,
     // sin alpha blend ni FADE_SELF: las tarjetas se ordenan por profundidad.
     vec2 alpha_uv = (UV - 0.5) / max(alpha_uv_scale, 0.01) + 0.5 + alpha_uv_offset;
