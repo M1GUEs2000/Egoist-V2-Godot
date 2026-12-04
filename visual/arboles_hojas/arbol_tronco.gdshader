@@ -7,6 +7,7 @@ render_mode specular_disabled, skip_vertex_transform;
 
 global uniform vec3 light_direction;
 #include "res://visual/arboles_hojas/sombra_real_dither.gdshaderinc"
+#include "res://visual/camera_occlusion.gdshaderinc"
 
 uniform sampler2D bark : source_color, filter_nearest_mipmap, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -17,6 +18,7 @@ uniform float lean_amount = 1.8;
 // Solo en la pasada de sombra: cuanto queda de la sombra real (1 en la pasada normal).
 varying float shadow_keep;
 varying float shadow_seed;
+varying vec3 v_world;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -25,11 +27,15 @@ void vertex() {
 	shadow_seed = dot(origin.xz, vec2(0.1371, 0.2713));
 	vec3 lean_world = vec3(light_direction.x, 0.0, light_direction.z) * lean_amount * COLOR.r;
 	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz + (VIEW_MATRIX * vec4(lean_world, 0.0)).xyz;
+	v_world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
 	if (tree_shadow_dither_discard(shadow_keep, FRAGCOORD.xy, shadow_seed)) {
+		discard;
+	}
+	if (camera_occlusion_cut(v_world, CAMERA_POSITION_WORLD, tree_bayer8(floor(FRAGCOORD.xy)))) {
 		discard;
 	}
 	ALBEDO = texture(bark, UV).rgb * tint.rgb;

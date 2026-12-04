@@ -241,12 +241,30 @@ class_name ControlsV2 extends StylizedControls
 # "Arboles" heredado, que era de los arboles estilizados viejos y aca queda oculto.
 @export_group("Arboles", "arbol_")
 @export_subgroup("Hojas", "arbol_")
-## Multiplica el color del atlas de hojas.
+## Multiplica el color del atlas de hojas (color 1).
 @export var arbol_hojas_tint: Color:
 	get:
 		return _arbol_param(_arbol_hojas, &"tint", Color.WHITE)
 	set(v):
 		_arbol_set_param(_arbol_hojas, &"tint", v)
+## Segundo color aleatorio de hojas por arbol.
+@export var arbol_hojas_tint_2: Color:
+	get:
+		return _arbol_param(_arbol_hojas, &"tint_2", Color(0.95, 0.82, 0.45, 1.0))
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"tint_2", v)
+## Tercer color aleatorio de hojas por arbol.
+@export var arbol_hojas_tint_3: Color:
+	get:
+		return _arbol_param(_arbol_hojas, &"tint_3", Color(0.55, 0.85, 0.58, 1.0))
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"tint_3", v)
+## Si cada arbol elige al azar entre los 3 colores (apagado = todos usan el color 1).
+@export var arbol_hojas_colores_aleatorios: bool:
+	get:
+		return _arbol_param(_arbol_hojas, &"use_random_tints", true)
+	set(v):
+		_arbol_set_param(_arbol_hojas, &"use_random_tints", v)
 ## Medio lado de cada hoja en metros.
 @export_range(0.1, 3.0, 0.01, "suffix:m") var arbol_hojas_tamano: float:
 	get:

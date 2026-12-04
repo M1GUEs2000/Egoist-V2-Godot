@@ -10,9 +10,14 @@ render_mode specular_disabled, cull_disabled, skip_vertex_transform;
 // Direccion HACIA el sol; la empuja cloud_shadows.gd. Horizontal = cuanto se inclina el arbol.
 global uniform vec3 light_direction;
 #include "res://visual/arboles_hojas/sombra_real_dither.gdshaderinc"
+#include "res://visual/camera_occlusion.gdshaderinc"
 
 uniform sampler2D leaf_atlas : source_color, filter_nearest, repeat_disable;
+// Tres tintes de copa: cada arbol elige uno al azar (deterministico segun su posicion mundial).
 uniform vec4 tint : source_color = vec4(1.0);
+uniform vec4 tint_2 : source_color = vec4(0.95, 0.82, 0.45, 1.0);
+uniform vec4 tint_3 : source_color = vec4(0.55, 0.85, 0.58, 1.0);
+uniform bool use_random_tints = true;
 // Medio lado de la hoja en metros (en pantalla la hoja mide el doble).
 uniform float leaf_half_size = 0.6;
 uniform float light_steps = 5.0;
@@ -48,6 +53,8 @@ uniform bool lod_dither = true;
 uniform float dither_pixel_size : hint_range(1.0, 8.0, 1.0) = 1.0;
 
 varying vec3 view_pos;
+varying vec3 v_world;
+varying flat vec3 tree_tint;
 varying float card_survival;
 varying float card_rank;
 // Solo en la pasada de sombra: cuanto queda de la sombra real (1 en la pasada normal).
@@ -82,6 +89,16 @@ void vertex() {
 	card_rank = rank;
 	shadow_keep = tree_is_shadow_pass(INV_VIEW_MATRIX, MAIN_CAM_INV_VIEW_MATRIX) ? tree_real_shadow_keep(dist) : 1.0;
 	shadow_seed = dot(MODEL_MATRIX[3].xz, vec2(0.1371, 0.2713));
+	// Color deterministico por arbol a partir de su posicion en el mundo (funciona igual en MultiMesh).
+	vec3 tree_origin = MODEL_MATRIX[3].xyz;
+	float color_pick = fract(sin(dot(tree_origin.xz, vec2(12.9898, 78.233)) + tree_origin.y * 37.719) * 43758.5453);
+	if (!use_random_tints || color_pick < 0.333333) {
+		tree_tint = tint.rgb;
+	} else if (color_pick < 0.666667) {
+		tree_tint = tint_2.rgb;
+	} else {
+		tree_tint = tint_3.rgb;
+	}
 	// Con dither la hoja no se encoge: el tamano solo depende de la densidad (crece de a poco).
 	float shrink = lod_dither ? 1.0 : survival;
 
@@ -92,6 +109,7 @@ void vertex() {
 	if (survival < 0.001) {
 		// Tarjeta descartada: los 4 vertices al mismo punto = triangulos degenerados, sin pixeles.
 		VERTEX = vec3(0.0, 0.0, 1.0e6);
+		v_world = vec3(0.0);
 	} else {
 		float speed = TIME * wind_speed;
 		float n = textureLod(wind_noise, world_pos.xz * wind_scale - speed * wind_direction.xz + COLOR.g, 1.0).r;
@@ -104,6 +122,7 @@ void vertex() {
 		vec2 offset = corner * size;
 		offset += n * shrink * vec2(corner.y, -corner.x);  // la hoja cabecea con el viento
 		VERTEX = view_pos + vec3(offset, 0.0);
+		v_world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}
 }
 
@@ -131,8 +150,11 @@ void fragment() {
 			discard;
 		}
 	}
+	if (camera_occlusion_cut(v_world, CAMERA_POSITION_WORLD, bayer8(floor(FRAGCOORD.xy / max(dither_pixel_size, 1.0))))) {
+		discard;
+	}
 	vec4 leaf = texture(leaf_atlas, UV2);
-	ALBEDO = leaf.rgb * tint.rgb;
+	ALBEDO = leaf.rgb * tree_tint;
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;
