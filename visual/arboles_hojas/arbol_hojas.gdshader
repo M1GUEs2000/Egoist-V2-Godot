@@ -161,7 +161,10 @@ void fragment() {
 	}
 	vec4 leaf = texture(leaf_atlas, UV2);
 	float luma = dot(leaf.rgb, vec3(0.299, 0.587, 0.114));
-	vec3 recolor_base = vec3(sqrt(clamp(luma, 0.0, 1.0)));
+	// Normaliza el rango real del atlas (oscuro en lineal: ~0.06..0.13) a 0.55..1.0 para que
+	// tintes claros/frios (ej. celeste) salgan fieles conservando el detalle interno de la hoja.
+	float luma_norm = clamp((luma - 0.03) / 0.12, 0.0, 1.0);
+	vec3 recolor_base = vec3(mix(0.55, 1.0, luma_norm));
 	vec3 base_color = mix(leaf.rgb, recolor_base, tint_recolor);
 	ALBEDO = base_color * tree_tint;
 	ALPHA = leaf.a;
