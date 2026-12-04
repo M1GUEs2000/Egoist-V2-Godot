@@ -41,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"Hojas_Atlas": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres",
-"use_external/path": "res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres"
-},
 "Corteza_sauce": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/models/arboles_hojas/M_Arbol_Corteza_Sauce.tres",
 "use_external/path": "res://assets/models/arboles_hojas/M_Arbol_Corteza_Sauce.tres"
+},
+"Hojas_Atlas": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres",
+"use_external/path": "uid://b2rms7ff65kp6"
 }
 }
 }

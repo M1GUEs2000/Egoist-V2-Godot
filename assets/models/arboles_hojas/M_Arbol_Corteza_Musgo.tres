@@ -1,11 +1,12 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ea8yitg0h1cs"]
 
-[ext_resource type="Shader" path="res://visual/arboles_hojas/arbol_tronco.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://assets/textures/corteza/corteza_musgo_256.png" id="2_bark"]
+[ext_resource type="Shader" uid="uid://n34r3cifs2c5" path="res://visual/arboles_hojas/arbol_tronco.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://divcd5kn4wikx" path="res://assets/textures/corteza/corteza_musgo_256.png" id="2_bark"]
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/bark = ExtResource("2_bark")
 shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 4.0
-shader_parameter/lean_amount = 1.8
+shader_parameter/light_steps = 3.0
+shader_parameter/lean_amount = 4.35

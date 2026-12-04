@@ -1,12 +1,8 @@
-[gd_resource type="Resource" script_class="SombraFalsaArbolesTuning" format=3]
+[gd_resource type="Resource" script_class="SombraFalsaArbolesTuning" format=3 uid="uid://b7miynj0asyln"]
 
-[ext_resource type="Script" path="res://data/sombra_falsa_arboles_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" uid="uid://c7k7roejya7t" path="res://data/sombra_falsa_arboles_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")
-fuerza = 0.8
-transicion = 40.0
-escala_radio = 0.85
-nucleo = 0.45
-metros_por_pixel = 0.5
-filtro_malla = "Hojas"
+fuerza = 0.9
+transicion = 46.0
