@@ -401,6 +401,50 @@ class_name ControlsV2 extends StylizedControls
 		_arbol_sombra.nucleo = v
 		_arbol_guardar(_arbol_sombra)
 
+@export_subgroup("Plantado", "arbol_")
+## Cantidad objetivo de arboles a plantar dentro del radio (si no caben por separacion, planta los que entren).
+@export_range(0, 1500, 1) var arbol_plantado_cantidad: int:
+	get:
+		var p := _arbol_plantador()
+		return p.cantidad if p != null else 300
+	set(v):
+		var p := _arbol_plantador()
+		if p != null:
+			p.cantidad = v
+## Radio del area circular donde se plantan los arboles (m).
+@export_range(10.0, 500.0, 1.0, "suffix:m") var arbol_plantado_radio: float:
+	get:
+		var p := _arbol_plantador()
+		return p.radio if p != null else 150.0
+	set(v):
+		var p := _arbol_plantador()
+		if p != null:
+			p.radio = v
+## Distancia minima entre troncos plantados (m). Bajarlo permite meter mas arboles en el mismo area.
+@export_range(1.0, 40.0, 0.5, "suffix:m") var arbol_plantado_separacion: float:
+	get:
+		var p := _arbol_plantador()
+		return p.separacion_min if p != null else 9.0
+	set(v):
+		var p := _arbol_plantador()
+		if p != null:
+			p.separacion_min = v
+## Semilla del reparto aleatorio de arboles.
+@export var arbol_plantado_semilla: int:
+	get:
+		var p := _arbol_plantador()
+		return p.semilla if p != null else 1
+	set(v):
+		var p := _arbol_plantador()
+		if p != null:
+			p.semilla = v
+@warning_ignore("unused_private_class_variable")
+@export_tool_button("Plantar arboles") var _arbol_plantar_button := func() -> void:
+	_arbol_replantar()
+@warning_ignore("unused_private_class_variable")
+@export_tool_button("Borrar plantados") var _arbol_borrar_button := func() -> void:
+	_arbol_borrar_plantados()
+
 var _arbol_hojas: ShaderMaterial = preload("res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres")
 var _arbol_tronco: ShaderMaterial = preload("res://assets/models/arboles_hojas/M_Arbol_Corteza_Musgo.tres")
 var _arbol_bosque: ArbolBosqueTuning = preload("res://data/arbol_bosque_tuning.tres")
@@ -636,3 +680,48 @@ func _sync_ground() -> void:
 	_ground_sync_pending = false
 	if _grass is TerrainGrass:
 		(_grass as TerrainGrass).refresh_ground_palette()
+
+func _arbol_plantador() -> PlantadorArboles:
+	if not is_inside_tree():
+		return null
+	var direct := get_node_or_null(NodePath("../../Terreno/PlantadorArboles")) as PlantadorArboles
+	if direct != null:
+		return direct
+	var root: Node = get_tree().edited_scene_root if Engine.is_editor_hint() else get_tree().current_scene
+	if root == null:
+		return null
+	return _buscar_plantador(root)
+
+static func _buscar_plantador(node: Node) -> PlantadorArboles:
+	if node is PlantadorArboles:
+		return node as PlantadorArboles
+	for child: Node in node.get_children():
+		var found := _buscar_plantador(child)
+		if found != null:
+			return found
+	return null
+
+func _arbol_replantar() -> void:
+	var p := _arbol_plantador()
+	if p == null:
+		push_warning("ControlsV2: no se encontro PlantadorArboles en la escena")
+		return
+	p.plantar()
+	_arbol_rehornear_sombras(p)
+
+func _arbol_borrar_plantados() -> void:
+	var p := _arbol_plantador()
+	if p == null:
+		return
+	p.borrar()
+	if p.destino != null and p.destino.has_method("rebuild"):
+		p.destino.call("rebuild")
+	_arbol_rehornear_sombras(p)
+
+func _arbol_rehornear_sombras(plantador: PlantadorArboles) -> void:
+	if plantador == null or plantador.get_parent() == null:
+		return
+	for sib: Node in plantador.get_parent().get_children():
+		if sib.has_method("hornear"):
+			sib.call("hornear")
+			return
