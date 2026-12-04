@@ -98,6 +98,12 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;
 	LIGHT_VERTEX = view_pos;
+	// cull_disabled: Godot da vuelta NORMAL en las caras traseras, y el billboard (corner con UV.y
+	// sin swap) deja TODAS las tarjetas de espaldas a la camara -> la bola quedaba invertida (copa
+	// oscura arriba, clara abajo). La normal de bola no depende del lado: se des-invierte siempre.
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
 }
 
 void light() {

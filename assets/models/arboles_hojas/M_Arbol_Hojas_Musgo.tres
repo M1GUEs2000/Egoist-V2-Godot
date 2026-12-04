@@ -1,7 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://b2rms7ff65kp6"]
 
 [ext_resource type="Shader" uid="uid://6s0fo1l38xwl" path="res://visual/arboles_hojas/arbol_hojas.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" uid="uid://d01vrnhfrhmtj" path="res://assets/textures/hojas/hojas_helecho_atlas_128.png" id="2_atlas"]
+[ext_resource type="Texture2D" path="res://assets/textures/hojas/hojas_celandine_atlas_128.png" id="2_atlas"]
 [ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_noise"]
 
 [resource]
