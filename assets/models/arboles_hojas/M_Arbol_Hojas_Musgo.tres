@@ -1,28 +1,28 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://b2rms7ff65kp6"]
 
 [ext_resource type="Shader" uid="uid://6s0fo1l38xwl" path="res://visual/arboles_hojas/arbol_hojas.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://assets/textures/hojas/hojas_celandine_atlas_128.png" id="2_atlas"]
+[ext_resource type="Texture2D" uid="uid://c50tw50twgiaa" path="res://assets/textures/hojas/hojas_celandine_atlas_128.png" id="2_atlas"]
 [ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="3_noise"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/leaf_atlas = ExtResource("2_atlas")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/leaf_half_size = 0.6
-shader_parameter/light_steps = 5.0
+shader_parameter/tint = Color(1, 0.65439683, 0.608735, 1)
+shader_parameter/leaf_half_size = 0.7
+shader_parameter/light_steps = 1.0
 shader_parameter/lean_amount = 1.8
 shader_parameter/wind_scale = 0.025
 shader_parameter/wind_speed = 0.075
 shader_parameter/wind_strength = 0.4
 shader_parameter/wind_direction = Vector3(0, 0, 1)
 shader_parameter/wind_noise = ExtResource("3_noise")
-shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/leaf_bend_amount = 0.25
 shader_parameter/lod_start = 15.0
 shader_parameter/lod_distances = Vector3(28, 48, 90)
 shader_parameter/lod_keep = Vector3(0.5, 0.25, 0.12)
-shader_parameter/lod_softness = 0.04
-shader_parameter/max_width = 1.8
+shader_parameter/lod_softness = 0.115
+shader_parameter/max_width = 1.9449999999999998
 shader_parameter/fade_end = 0.0
 shader_parameter/fade_length = 15.0
 shader_parameter/lod_dither = true
