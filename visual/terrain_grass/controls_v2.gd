@@ -142,6 +142,7 @@ class_name ControlsV2 extends StylizedControls
 	set(value):
 		wind_lines_sync_grass_wind = value
 		_apply_wind_lines()
+		_apply_falling_leaves()
 
 ## Cantidad de lineas de viento activas simultaneamente en el volumen.
 @export_range(1, 200, 1) var wind_lines_amount: int = 28:
@@ -166,6 +167,7 @@ class_name ControlsV2 extends StylizedControls
 	set(value):
 		wind_lines_direction = value
 		_apply_wind_lines()
+		_apply_falling_leaves()
 
 ## Velocidad base de avance de las lineas de viento (m/s).
 @export_range(1.0, 50.0, 0.5) var wind_lines_speed: float = 14.0:
@@ -208,6 +210,214 @@ class_name ControlsV2 extends StylizedControls
 	set(value):
 		wind_lines_color = value
 		_apply_wind_lines()
+
+@export_group("Hojas Cayendo", "leaves_")
+## Activa las hojas cayendo 3D con particulas GPU (tecnica tutorial + modos de arboles/viento).
+@export var leaves_enabled: bool = false:
+	set(value):
+		leaves_enabled = value
+		_apply_falling_leaves()
+
+## Origen de las hojas: solo desde las copas de los arboles, arrastradas por el viento, o ambos.
+@export_enum("Solo Arboles", "En el Viento", "Arboles y Viento") var leaves_mode: int = 0:
+	set(value):
+		leaves_mode = value
+		_apply_falling_leaves()
+
+## Sincroniza los 3 colores de hojas cayendo con el material de los arboles (M_Arbol_Hojas_Musgo).
+@export var leaves_sync_tree_colors: bool = true:
+	set(value):
+		leaves_sync_tree_colors = value
+		_apply_falling_leaves()
+
+## Color manual de las hojas (solo se usa cuando Sync Tree Colors esta apagado).
+@export var leaves_color: Color = Color.WHITE:
+	set(value):
+		leaves_color = value
+		_apply_falling_leaves()
+
+## Textura PNG de hoja (por defecto el atlas 4x2 de hojas individuales; acepta cualquier PNG).
+@export var leaves_texture: Texture2D = preload("res://assets/textures/hojas/hojas_verde_atlas_128.png"):
+	set(value):
+		leaves_texture = value
+		_apply_falling_leaves()
+
+## Grilla (columnas, filas) de la textura: (4, 2) para atlas del proyecto, (1, 1) para PNG suelta.
+@export var leaves_atlas_grid: Vector2i = Vector2i(4, 2):
+	set(value):
+		leaves_atlas_grid = Vector2i(maxi(value.x, 1), maxi(value.y, 1))
+		_apply_falling_leaves()
+
+## Malla 3D opcional por hoja (vacio = hoja procedural con curvatura ajustable).
+@export var leaves_custom_mesh: Mesh = null:
+	set(value):
+		leaves_custom_mesh = value
+		_apply_falling_leaves()
+
+@export_subgroup("Hoja y Luz", "leaves_")
+## Tamano medio de cada hoja en metros.
+@export_range(0.05, 2.0, 0.01, "suffix:m") var leaves_size: float = 0.35:
+	set(value):
+		leaves_size = value
+		_apply_falling_leaves()
+
+## Curvatura 3D de la hoja procedural (0 = Quad plano del tutorial, 0.22 = hoja curvada).
+@export_range(0.0, 0.6, 0.01) var leaves_curvature: float = 0.22:
+	set(value):
+		leaves_curvature = value
+		_apply_falling_leaves()
+
+## Color del backlight translucido para que la cara en sombra de la hoja no quede negra.
+@export var leaves_backlight_color: Color = Color(0.85, 0.95, 0.72, 1.0):
+	set(value):
+		leaves_backlight_color = value
+		_apply_falling_leaves()
+
+## Intensidad de translucidez trasera (backlight).
+@export_range(0.0, 2.5, 0.05) var leaves_backlight_strength: float = 0.75:
+	set(value):
+		leaves_backlight_strength = value
+		_apply_falling_leaves()
+
+## Amplitud del aleteo/cabeceo 3D de cada hoja al caer (0 = solo rotacion en eje Y).
+@export_range(0.0, 1.5, 0.05) var leaves_flutter: float = 0.45:
+	set(value):
+		leaves_flutter = value
+		_apply_falling_leaves()
+
+@export_subgroup("Solo Arboles", "leaves_tree_")
+## Cantidad de hojas cayendo simultaneamente desde las copas de los arboles cercanos.
+@export_range(1, 2000, 5) var leaves_tree_amount: int = 80:
+	set(value):
+		leaves_tree_amount = maxi(value, 1)
+		_apply_falling_leaves()
+
+## Radio horizontal alrededor de la camara (m) dentro del cual los arboles sueltan hojas.
+@export_range(10.0, 150.0, 1.0, "suffix:m") var leaves_tree_radius: float = 55.0:
+	set(value):
+		leaves_tree_radius = value
+		_apply_falling_leaves()
+
+## Empuje horizontal del viento sobre las hojas que caen de los arboles (0 = caida pura).
+@export_range(0.0, 10.0, 0.1) var leaves_tree_wind_push: float = 1.5:
+	set(value):
+		leaves_tree_wind_push = value
+		_apply_falling_leaves()
+
+@warning_ignore("unused_private_class_variable")
+@export_tool_button("Refrescar copas de arboles") var _leaves_tree_refresh_button: Callable:
+	get:
+		return _leaves_refresh_trees
+
+@export_subgroup("En el Viento", "leaves_wind_")
+## Cantidad de hojas arrastradas simultaneamente por el viento alrededor de la camara.
+@export_range(1, 2000, 5) var leaves_wind_amount: int = 60:
+	set(value):
+		leaves_wind_amount = maxi(value, 1)
+		_apply_falling_leaves()
+
+## Volumen (ancho, alto, profundidad en metros) donde nacen las hojas en el viento.
+@export var leaves_wind_area_size: Vector3 = Vector3(36.0, 12.0, 36.0):
+	set(value):
+		leaves_wind_area_size = value
+		_apply_falling_leaves()
+
+## Altura media en metros respecto a la camara para las hojas arrastradas por el viento.
+@export_range(-5.0, 40.0, 0.5, "suffix:m") var leaves_wind_height_offset: float = 5.0:
+	set(value):
+		leaves_wind_height_offset = value
+		_apply_falling_leaves()
+
+## Si esta prendido, hereda la direccion del viento de las lineas de viento / cesped del panel.
+@export var leaves_wind_sync_direction: bool = true:
+	set(value):
+		leaves_wind_sync_direction = value
+		_apply_falling_leaves()
+
+## Direccion horizontal XZ manual de las hojas en el viento (si Sync Direction esta apagado).
+@export var leaves_wind_direction: Vector2 = Vector2(1.0, 0.25):
+	set(value):
+		leaves_wind_direction = value
+		_apply_falling_leaves()
+
+## Velocidad de arrastre horizontal de las hojas en el viento (m/s).
+@export_range(0.5, 40.0, 0.5, "suffix:m/s") var leaves_wind_speed: float = 10.0:
+	set(value):
+		leaves_wind_speed = value
+		_apply_falling_leaves()
+
+@export_subgroup("Fisica", "leaves_")
+## Tiempo de vida de cada hoja en segundos (tutorial: 10 s).
+@export_range(1.0, 25.0, 0.5, "suffix:s") var leaves_lifetime: float = 10.0:
+	set(value):
+		leaves_lifetime = value
+		_apply_falling_leaves()
+
+## Gravedad vertical de las hojas en m/s^2 (tutorial: -7, mas livianas que un cuerpo rigido).
+@export_range(-20.0, 0.0, 0.1) var leaves_gravity: float = -7.0:
+	set(value):
+		leaves_gravity = value
+		_apply_falling_leaves()
+
+## Velocidad inicial minima al soltarse la hoja (tutorial: 5).
+@export_range(0.0, 30.0, 0.5) var leaves_initial_velocity_min: float = 5.0:
+	set(value):
+		leaves_initial_velocity_min = value
+		_apply_falling_leaves()
+
+## Velocidad inicial maxima al soltarse la hoja (tutorial: 10).
+@export_range(0.0, 30.0, 0.5) var leaves_initial_velocity_max: float = 10.0:
+	set(value):
+		leaves_initial_velocity_max = value
+		_apply_falling_leaves()
+
+## Velocidad angular maxima de giro en grados/s (tutorial: 120, con Rotate Y activo).
+@export_range(0.0, 360.0, 5.0) var leaves_angular_velocity: float = 120.0:
+	set(value):
+		leaves_angular_velocity = value
+		_apply_falling_leaves()
+
+## Resistencia minima al aire / damping (tutorial: 5).
+@export_range(0.0, 20.0, 0.1) var leaves_damping_min: float = 5.0:
+	set(value):
+		leaves_damping_min = value
+		_apply_falling_leaves()
+
+## Resistencia maxima al aire / damping (tutorial: 7).
+@export_range(0.0, 20.0, 0.1) var leaves_damping_max: float = 7.0:
+	set(value):
+		leaves_damping_max = value
+		_apply_falling_leaves()
+
+## Aceleracion lineal maxima (tutorial: 6, evita que queden suspendidas quietas).
+@export_range(0.0, 20.0, 0.1) var leaves_linear_accel: float = 6.0:
+	set(value):
+		leaves_linear_accel = value
+		_apply_falling_leaves()
+
+## Activa la turbulencia de viento (tutorial: activada).
+@export var leaves_turbulence_enabled: bool = true:
+	set(value):
+		leaves_turbulence_enabled = value
+		_apply_falling_leaves()
+
+## Fuerza del ruido de turbulencia (tutorial: 20).
+@export_range(0.0, 50.0, 0.5) var leaves_turbulence_strength: float = 20.0:
+	set(value):
+		leaves_turbulence_strength = value
+		_apply_falling_leaves()
+
+## Escala espacial del ruido de turbulencia (tutorial: 9).
+@export_range(0.5, 30.0, 0.5) var leaves_turbulence_scale: float = 9.0:
+	set(value):
+		leaves_turbulence_scale = value
+		_apply_falling_leaves()
+
+## Activa colision GPU contra terreno y techos para que las hojas apoyen en el suelo.
+@export var leaves_collision_enabled: bool = false:
+	set(value):
+		leaves_collision_enabled = value
+		_apply_falling_leaves()
 
 @export_group("Cesped GPU - Cobertura y LOD")
 ## Solo editor: desmarcado, el cesped no se dibuja ni se rearma al esculpir el Terrain3D (mas
@@ -488,6 +698,7 @@ const ARBOLES_VIEJOS: Array[StringName] = [
 const RETRO_EFFECT_SCENE: PackedScene = preload("res://visual/pixel_art/retro_custom_effect.tscn")
 const RAIN_VFX_SCENE: PackedScene = preload("res://visual/weather/rain_vfx.tscn")
 const WIND_LINES_VFX_SCENE: PackedScene = preload("res://visual/weather/wind_lines_vfx.tscn")
+const FALLING_LEAVES_VFX_SCENE: PackedScene = preload("res://visual/weather/falling_leaves_vfx.tscn")
 
 var _panel_ready: bool = false
 var _geometry_guard: bool = false
@@ -496,6 +707,7 @@ var _retro_effect: CanvasLayer
 var _retro_material: ShaderMaterial
 var _rain_vfx: RainVfx
 var _wind_lines_vfx: WindLinesVfx
+var _falling_leaves_vfx: FallingLeavesVfx
 var _grass_wind_velocity: Vector2 = Vector2(1.0, 0.25)
 
 func _ready() -> void:
@@ -513,6 +725,9 @@ func _ready() -> void:
 	_wind_lines_vfx = WIND_LINES_VFX_SCENE.instantiate() as WindLinesVfx
 	add_child(_wind_lines_vfx)
 	_apply_wind_lines()
+	_falling_leaves_vfx = FALLING_LEAVES_VFX_SCENE.instantiate() as FallingLeavesVfx
+	add_child(_falling_leaves_vfx)
+	_apply_falling_leaves()
 	if _grass is TerrainGrass and grass_gpu_settings != null:
 		(_grass as TerrainGrass).procedural_tuning = grass_gpu_settings
 	_apply_grass_editor_preview()
@@ -554,6 +769,8 @@ func _arbol_param(mat: ShaderMaterial, param: StringName, fallback: Variant) -> 
 func _arbol_set_param(mat: ShaderMaterial, param: StringName, value: Variant) -> void:
 	mat.set_shader_parameter(param, value)
 	_arbol_guardar(mat)
+	if mat == _arbol_hojas and leaves_sync_tree_colors:
+		_apply_falling_leaves()
 
 var _arbol_por_guardar: Array[Resource] = []
 
@@ -624,6 +841,58 @@ func _apply_wind_lines() -> void:
 		wind_lines_color
 	)
 
+func _apply_falling_leaves() -> void:
+	if _falling_leaves_vfx == null:
+		return
+	var synced_dir: Vector2 = _grass_wind_velocity if wind_lines_sync_grass_wind and _grass_wind_velocity.length_squared() > 0.0001 else wind_lines_direction
+	var effective_dir: Vector2 = synced_dir if leaves_wind_sync_direction else leaves_wind_direction
+	_falling_leaves_vfx.apply_settings({
+		&"enabled": leaves_enabled,
+		&"mode": leaves_mode,
+		&"sync_tree_colors": leaves_sync_tree_colors,
+		&"color": leaves_color,
+		&"texture": leaves_texture,
+		&"atlas_grid": leaves_atlas_grid,
+		&"custom_mesh": leaves_custom_mesh,
+		&"size": leaves_size,
+		&"curvature": leaves_curvature,
+		&"backlight_color": leaves_backlight_color,
+		&"backlight_strength": leaves_backlight_strength,
+		&"flutter": leaves_flutter,
+		&"tree_amount": leaves_tree_amount,
+		&"tree_radius": leaves_tree_radius,
+		&"tree_wind_push": leaves_tree_wind_push,
+		&"wind_amount": leaves_wind_amount,
+		&"wind_area_size": leaves_wind_area_size,
+		&"wind_height_offset": leaves_wind_height_offset,
+		&"wind_direction": effective_dir,
+		&"wind_speed": leaves_wind_speed,
+		&"lifetime": leaves_lifetime,
+		&"gravity": leaves_gravity,
+		&"initial_velocity_min": leaves_initial_velocity_min,
+		&"initial_velocity_max": leaves_initial_velocity_max,
+		&"angular_velocity": leaves_angular_velocity,
+		&"damping_min": leaves_damping_min,
+		&"damping_max": leaves_damping_max,
+		&"linear_accel": leaves_linear_accel,
+		&"turbulence_enabled": leaves_turbulence_enabled,
+		&"turbulence_strength": leaves_turbulence_strength,
+		&"turbulence_scale": leaves_turbulence_scale,
+		&"collision_enabled": leaves_collision_enabled,
+		&"tree_tint_1": _arbol_param(_arbol_hojas, &"tint", Color.WHITE),
+		&"tree_tint_1_brightness": _arbol_param(_arbol_hojas, &"tint_brightness", 1.0),
+		&"tree_tint_2": _arbol_param(_arbol_hojas, &"tint_2", Color(0.95, 0.82, 0.45, 1.0)),
+		&"tree_tint_2_brightness": _arbol_param(_arbol_hojas, &"tint_2_brightness", 1.0),
+		&"tree_tint_3": _arbol_param(_arbol_hojas, &"tint_3", Color(0.55, 0.85, 0.58, 1.0)),
+		&"tree_tint_3_brightness": _arbol_param(_arbol_hojas, &"tint_3_brightness", 1.0),
+		&"tree_use_random_tints": _arbol_param(_arbol_hojas, &"use_random_tints", true),
+		&"tree_tint_recolor": _arbol_param(_arbol_hojas, &"tint_recolor", 1.0),
+	})
+
+func _leaves_refresh_trees() -> void:
+	if _falling_leaves_vfx != null:
+		_falling_leaves_vfx.refresh_trees()
+
 func _apply_sky() -> void:
 	super()
 	if _environment == null or _environment.environment == null or _environment.environment.sky == null:
@@ -670,6 +939,8 @@ func _push_grass(param: StringName, value: Variant) -> void:
 			grass_material.set_shader_parameter(&"wind_direction", Vector3(wind.x, 0.0, wind.y))
 			if wind_lines_sync_grass_wind:
 				_apply_wind_lines()
+			if leaves_wind_sync_direction:
+				_apply_falling_leaves()
 		&"mask_threshold":
 			grass_material.set_shader_parameter(&"alpha_threshold", value)
 		&"light_dither_pixel_size":
@@ -736,6 +1007,7 @@ func _arbol_replantar() -> void:
 		return
 	p.plantar()
 	_arbol_rehornear_sombras(p)
+	_leaves_refresh_trees()
 
 func _arbol_borrar_plantados() -> void:
 	var p := _arbol_plantador()
@@ -745,6 +1017,7 @@ func _arbol_borrar_plantados() -> void:
 	if p.destino != null and p.destino.has_method("rebuild"):
 		p.destino.call("rebuild")
 	_arbol_rehornear_sombras(p)
+	_leaves_refresh_trees()
 
 func _arbol_rehornear_sombras(plantador: PlantadorArboles) -> void:
 	if plantador == null or plantador.get_parent() == null:

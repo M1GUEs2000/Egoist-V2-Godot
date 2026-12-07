@@ -1,0 +1,29 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://visual/weather/falling_leaves_vfx.gd" id="1_falling_leaves"]
+
+[node name="FallingLeavesVfx" type="Node3D"]
+visible = false
+script = ExtResource("1_falling_leaves")
+
+[node name="TreeLeavesParticles" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 80
+lifetime = 10.0
+randomness = 1.0
+visibility_aabb = AABB(-79, -45, -79, 158, 90, 158)
+local_coords = false
+
+[node name="WindLeavesParticles" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 60
+lifetime = 7.5
+randomness = 1.0
+visibility_aabb = AABB(-48, -30, -48, 96, 60, 96)
+local_coords = false
+
+[node name="LeavesCollisionHeightField" type="GPUParticlesCollisionHeightField3D" parent="."]
+visible = false
+size = Vector3(134, 72, 134)

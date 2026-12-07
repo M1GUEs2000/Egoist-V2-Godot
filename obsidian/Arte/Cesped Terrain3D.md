@@ -109,6 +109,17 @@ UV y proporciones originales del cesped del usuario.
   transversal, rizo estilizado y fade-in/out siguiendo a la camara. Empieza apagado
   (`wind_lines_enabled = false`); `Sync Grass Wind` hereda automaticamente la direccion del viento
   del cesped del panel.
+- `Hojas Cayendo` (E2, `visual/weather/falling_leaves_vfx.{gd,tscn}` + `falling_leaves.gdshader`)
+  instancia hojas 3D con `GPUParticles3D` y `ParticleProcessMaterial` (gravedad -7, rotacion Y,
+  velocidad angular 120, damping 5–7, turbulencia 20/9, aceleracion lineal 6, malla curva procedural
+  o malla custom, doble cara con `BACKLIGHT` translucido y soporte de atlas 4×2 o PNG 1×1). Empieza
+  apagado (`leaves_enabled = false`) y soporta tres modos en `Leaves Mode`: `Solo Arboles` (emite
+  solo desde las copas reales con hojas de `ArbolBosque`/`ArbolTrimesh` en el radio de la camara via
+  `EMISSION_SHAPE_POINTS`, excluyendo arboles secos como `arbol_05`, con boton `Refrescar copas` y
+  sync al replantar), `En el Viento` (volumen alrededor de la camara arrastrado en la direccion del
+  viento del cesped/lineas de viento), o `Arboles y Viento` (ambos a la vez). `Sync Tree Colors`
+  sincroniza en vivo los 3 colores de `M_Arbol_Hojas_Musgo.tres` (en `Solo Arboles`, cada copa suelta
+  hojas de su propio color deterministico). Colision GPU opcional por heightfield.
 - `Grass Count`, `Grass Area` y `Grass Blade Size` escriben el Resource de distribucion;
   `Grass GPU Settings` expone densidad, alcance, pendiente, LOD y anti-canto. Ambos caminos
   se reflejan mutuamente, con guardas para no crear ciclos de senales.
