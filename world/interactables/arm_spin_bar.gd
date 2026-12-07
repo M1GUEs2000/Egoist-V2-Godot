@@ -14,8 +14,9 @@ class_name ArmSpinBar extends ArmBar
 ##
 ## Salir es entonces de dos formas, y no rinden lo mismo: SOLTAR te da la tangente sola, SALTAR te da
 ## la tangente MAS el salto de piso completo. Las dos conservan el momentum horizontal de la velocidad
-## de salida (la decide lo rapido que llegaste, ver ArmBar). Se ve colgado del brazo estirado y
-## girando con la vuelta (ver PlayerAnimationController._update_spin_visual).
+## de salida: la pone lo rapido que llegaste (ver ArmBar) y la recorta la ALTURA a la que soltas
+## —entera abajo, `exit_speed_floor` en la cuspide, ver `exit_speed_scale`—. Se ve colgado del brazo
+## estirado y girando con la vuelta (ver PlayerAnimationController._update_spin_visual).
 ##
 ## La tangente no sale cruda: el tubo SOLO te escupe hacia adelante o hacia atras, elevado
 ## `exit_assist_degrees`. De donde del arco te sueltes decide cual de las dos, nunca si salis a plomo:
@@ -45,6 +46,13 @@ class_name ArmSpinBar extends ArmBar
 ## simetrico, asi que la de atras es la de adelante reflejada. En 0 el tubo te escupe en horizontal;
 ## en negativo, hacia el piso.
 @export_range(-89.0, 89.0, 1.0) var exit_assist_degrees := 35.0
+## Cuanto de la velocidad de salida rinde soltarse en la CUSPIDE, justo encima del tubo. La salida
+## la sigue poniendo lo rapido que llegaste (`exit_speed_min`/`max`), y la ALTURA a la que soltas la
+## recorta: abajo de todo rinde entera, en los costados a mitad de camino entre esto y 1, arriba
+## esto. Va por altura y no por los °/s del giro para que retocar el pendulo no cambie la fuerza de
+## las salidas. 1 = sin recorte. Con las 4 salidas del F3, la de ATRAS cae siempre en la cuspide:
+## su fuerza es este numero.
+@export_range(0.0, 1.0, 0.05) var exit_speed_floor := 0.4
 
 @export_group("Camara")
 ## Cuanto se ALEJA la camara mientras giras, como factor del encuadre normal. 1 = no se aleja;
@@ -186,6 +194,20 @@ func assist_exit(tangent: Vector3) -> Vector3:
 	horizontal = horizontal.normalized()
 	return horizontal.rotated(horizontal.cross(Vector3.UP).normalized(),
 			deg_to_rad(exit_assist_degrees))
+
+## Factor de la velocidad de salida segun la ALTURA a la que soltas (`radial`: unitario, del eje al
+## jugador): `exit_speed_floor` en la cuspide, 1 abajo de todo, lineal con la altura en el medio.
+##
+## La altura se mide contra lo que el giro PUEDE subir con este eje: inclinado, el recorrido vertical
+## se achica pero la cuspide sigue siendo la cuspide. Con el eje vertical no hay arriba ni abajo:
+## rinde entera siempre, si no ese tubo nunca daria la salida maxima.
+func exit_speed_scale(radial: Vector3) -> float:
+	var axis_up := axis().normalized().dot(Vector3.UP)
+	var vertical_range := sqrt(maxf(0.0, 1.0 - axis_up * axis_up))
+	if vertical_range < 0.05:
+		return 1.0
+	var height := clampf(radial.dot(Vector3.UP) / vertical_range, -1.0, 1.0)
+	return lerpf(exit_speed_floor, 1.0, (1.0 - height) * 0.5)
 
 ## Modo de 4 salidas (debug F3, `ArmTuning.spin_bar_four_exits`): la tangente cae en la salida cuyo
 ## centro tenga mas cerca EN PROPORCION a su ancho (`spin_bar_exit_*_degrees`), y sale EXACTA por esa

@@ -441,7 +441,13 @@ El giro es una **vuelta de gimnasta con ritmo de pendulo**, y **no se apaga nunc
 
 Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes donde sueltes: ya no hay forma de desperdiciar la vuelta, ni de sacarle un extra por timing. La vertical de esa salida la pisa el salto de piso, asi que los 35° se leen como momentum, no como arco.
 
-Como el giro no se apaga, la salida rinde siempre la velocidad de salida completa (`exit_speed_min`/`exit_speed_max`, segun lo rapido que llegaste).
+**Soltar abajo rinde, soltar arriba no.** La velocidad de salida la pone lo rapido que llegaste
+(`exit_speed_min`/`exit_speed_max`) y la recorta la **altura** a la que soltas: abajo de todo rinde
+entera, en la cuspide `exit_speed_floor` (0.4 = 40%), y en el medio lineal con la altura (los
+costados, 70%). Va por altura y no por los °/s del pendulo a proposito: retocar el giro para que se
+vea bien no cambia la fuerza de las salidas, que manda solo `exit_speed_floor`. Con el eje vertical
+no hay arriba ni abajo y rinde entera siempre. En 1.0 no recorta nada. El salto desde el tubo suma
+su vertical aparte, igual que antes.
 
 **Prueba de 4 salidas (menu F3, "Tubo negro").** Una casilla cambia las dos salidas elevadas por
 **cuatro** exactas en el plano del giro: adelante y atras en horizontal, arriba y abajo a plomo.
@@ -450,8 +456,10 @@ grande** sale del centro del jugador y apunta a la salida que te tocaria si solt
 instante. Cuatro sliders dan el **ancho** de cada salida en grados de la direccion del giro
 (`spin_bar_exit_*_degrees` en `ArmTuning`, 90 por defecto = cuartos iguales): las cuatro se
 reparten la vuelta y la frontera entre dos vecinas cae en proporcion a sus anchos, asi que agrandar
-una le quita a las de al lado; en 0 esa salida no existe. Es una prueba de diseño: apagada, el tubo
-sale como arriba.
+una le quita a las de al lado; en 0 esa salida no existe. Cada flecha cae siempre en el mismo
+punto del giro, asi que su fuerza es fija: ATRAS (cuspide) rinde `exit_speed_floor`, ADELANTE
+(abajo) entera, ARRIBA y ABAJO (costados) el 70%. Es una prueba de diseño: apagada, el tubo sale
+como arriba.
 
 **Gizmo del salto maximo (solo editor).** Cada tubo dibuja en el viewport dos lineas verdes, una por salida: la trayectoria aproximada del salto **mas largo** que se puede hacer desde el. Sirve para medir a ojo, armando el nivel, hasta donde llega. Supone lo mejor: llegar a toda velocidad (`exit_speed_max`), **saltar** (no soltar) con el stick hacia la salida y sin sprint, saliendo desde el eje en el centro del tubo. Se calcula con los numeros reales: el momentum de la salida asistida (que se frena en el aire con `momentum_bleed_air`) mas el salto de piso completo de `PlayerTuning`. Las cruces marcan la cuspide y donde vuelve a pasar a la altura del tubo. Se redibuja solo al mover el tubo o cambiar esos valores; jugando no existe (`ArmSpinBar._rebuild_jump_preview`). Es una aproximacion: el control aereo y el sprint pueden estirarlo o acortarlo. *(2026-12-07)*
 

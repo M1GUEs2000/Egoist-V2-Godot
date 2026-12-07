@@ -1966,17 +1966,21 @@ func _tangent() -> Vector3:
 ## que es el mismo del wall jump y el rebote; vertical por la autoridad del player).
 func _release_along_tangent() -> void:
 	var tangent := _tangent()
-	# Antes de soltar, porque `release()` limpia `_point`.
+	# Antes de soltar, porque `release()` limpia `_point` (y la altura sale de donde estabas).
 	var bar := _point as ArmSpinBar
+	var radial := _u * cos(_angle) + _v * sin(_angle)
 	release()
 	if tangent == Vector3.ZERO or _exit_speed <= 0.0:
 		return
+	var exit_speed := _exit_speed
 	# El tubo corrige la tangente hacia sus salidas utiles antes de que se vuelva velocidad: soltarse
-	# medio cuadro tarde deja de ser la diferencia entre salir disparado y salir escupido al piso.
+	# medio cuadro tarde deja de ser la diferencia entre salir disparado y salir escupido al piso. Y
+	# la altura recorta la fuerza: soltarse en la cuspide, lo mas lento del pendulo, rinde menos que
+	# soltarse abajo (ver ArmSpinBar.exit_speed_scale).
 	if bar != null:
 		tangent = bar.assist_exit(tangent)
-	# El tubo negro no se apaga: sueltes donde sueltes rinde la velocidad de salida completa.
-	var exit_velocity := tangent * _exit_speed
+		exit_speed *= bar.exit_speed_scale(radial)
+	var exit_velocity := tangent * exit_speed
 	_player.bump_velocity = Vector3(exit_velocity.x, 0.0, exit_velocity.z)
 	_player.vertical_velocity = exit_velocity.y
 
