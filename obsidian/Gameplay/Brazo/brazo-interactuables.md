@@ -423,8 +423,8 @@ Se diferencian a ojo por la **forma**, que se lee de lejos: el de las vueltas es
 
 El giro es una **vuelta de gimnasta con ritmo de pendulo**, y **no se apaga nunca**: gira mientras sostengas L1.
 
-- **Bajando acelera**: en el punto mas bajo va a `spin_speed_max` (800 °/s).
-- **Subiendo frena**: en la **cuspide**, justo encima del tubo, pasa lento a `spin_speed_min` (150 °/s). Lento, pero **pasa**: no se pausa, y del otro lado vuelve a acelerar.
+- **Bajando acelera**: en el punto mas bajo va a `spin_speed_max` (360 °/s).
+- **Subiendo frena**: en la **cuspide**, justo encima del tubo, baja a `spin_speed_min` (25 °/s) y queda **casi quieto** un instante, pero **pasa**: no se pausa, y del otro lado vuelve a acelerar. Cerca de la cuspide el pendulo se demora solo: cuanto mas bajo `spin_speed_min`, mas tiempo se queda arriba.
 - La velocidad depende **solo de la altura** del cuerpo respecto del eje (conservacion de energia: `v² = v_cuspide² + (v_abajo² − v_cuspide²) · (1 − altura) / 2`, en `PlayerArmGrab._pendulum_speed`). Ni lo rapido que llegues ni el **stick** la cambian: el ritmo es siempre el mismo y se lee para salir a tiempo.
 - Con el eje inclinado el contraste se achica; con `spin_speed_min = spin_speed_max` gira parejo.
 

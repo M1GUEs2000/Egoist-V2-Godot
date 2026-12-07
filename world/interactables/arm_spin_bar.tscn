@@ -24,8 +24,8 @@ roughness = 0.4
 
 [node name="ArmSpinBar" type="Node3D" unique_id=7025370]
 script = ExtResource("1_spin")
-spin_speed_min = 150.0
-spin_speed_max = 800.0
+spin_speed_min = 25.0
+spin_speed_max = 360.0
 camera_zoom_out = 1.75
 bar_length = 15.0
 orbit_radius = 1.5

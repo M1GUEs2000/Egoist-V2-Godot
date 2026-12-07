@@ -32,10 +32,10 @@ class_name ArmSpinBar extends ArmBar
 ## Velocidad en la CUSPIDE, justo encima del tubo, en grados por segundo (360 = una vuelta por
 ## segundo). Es lo mas lento que va el giro: bajo se siente como que casi se para arriba, pero nunca
 ## llega a cero. Igual a `spin_speed_max` = gira parejo, sin pendulo.
-@export var spin_speed_min := 150.0
+@export var spin_speed_min := 25.0
 ## Velocidad en el PUNTO MAS BAJO, en grados por segundo: lo mas rapido que va el giro. Entre la
 ## cuspide y abajo se reparte como un pendulo (acelera bajando, frena subiendo).
-@export var spin_speed_max := 800.0
+@export var spin_speed_max := 360.0
 ## Invierte el sentido cuando el jugador llega sin velocidad util (agarre desde quieto). Con
 ## velocidad, el sentido lo decide hacia donde venia: el tubo no te frena para darte vuelta.
 @export var spin_reversed := false
