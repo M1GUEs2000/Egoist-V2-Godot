@@ -114,22 +114,18 @@ const CONTRARY_MARGIN := 0.1
 @export_range(0.0, 89.0, 0.5) var exit_angle_max_degrees := 35.0
 
 @export_group("Camara")
-## Durante el viaje la camara se PLANTA afuera de la curva y desde ahi gira siguiendote: la vuelta se
-## ve de afuera, no el mundo girando detras tuyo. Solo en el viaje; colgado de frente (sin viaje) la
-## camara no cambia. Ver `_anchor_camera`.
+## Durante el viaje manda una CAMARA PROPIA del riel, no la del jugador: un hijo `Camera3D` de la
+## escena, `Camera90` para el de 90 y `Camera180` para la U. Se queda donde esta y solo gira para
+## mirarte; al soltarte se vuelve a la camara del jugador. Colgado de frente (sin viaje) no cambia.
 ##
-## Donde se planta, como fraccion del arco desde donde arranca el viaje: la camara queda afuera del
-## riel en ese punto. 0.5 en el de 90 = sobre la bisectriz, afuera de la esquina; 0.75 en la U = del
-## lado de la salida, mirando la vuelta entera.
-@export_range(0.0, 1.0, 0.01) var camera_anchor_ninety := 0.5
-@export_range(0.0, 1.0, 0.01) var camera_anchor_half_turn := 0.75
-## Cuanto se ALEJA la camara anclada, como factor de su encuadre normal (igual que
-## `ArmSpinBar.camera_zoom_out`): en perspectiva la distancia al riel, en ortogonal el tamano.
-@export_range(1.0, 3.0, 0.05) var camera_zoom_out := 1.4
-## Segundos que tarda en ir al ancla al arrancar el viaje y en volver detras tuyo al soltarte.
-@export_range(0.0, 2.0, 0.05) var camera_blend_seconds := 0.35
-## Al soltarte la camara vuelve detras de tu salida, abierta hacia AFUERA de la curva este tanto.
-## 0 = justo detras; 90 = de costado, perpendicular al riel.
+## Se acomodan en la escena del riel (con su Preview), sin espejar y para el viaje de ida: un riel
+## `mirrored` las espeja solo, y el viaje de vuelta (`stay_at_end`) las refleja al otro lado de la
+## curva. El lente (fov) tambien es el de cada una. Ver `_start_ride_camera`.
+##
+## Altura sobre tus pies a la que mira la camara del riel.
+@export_range(0.0, 3.0, 0.05) var camera_look_height := 1.5
+## Al volver a la camara del jugador, esta queda detras de tu salida, abierta hacia AFUERA de la
+## curva este tanto. 0 = justo detras; 90 = de costado, perpendicular al riel.
 @export_range(0.0, 90.0, 1.0) var camera_side_offset_degrees := 70.0
 ## Lo que tarda en girar hasta ese encuadre de salida.
 @export_range(0.0, 2.0, 0.05) var camera_turn_seconds := 0.35
@@ -192,6 +188,11 @@ var _rider: Player
 var _rod_dir := Vector3.DOWN
 var _rod_velocity := Vector3.ZERO
 var _carriage_previous_velocity := Vector3.ZERO
+## La camara del riel que manda durante el viaje, su transform de la escena (se devuelve al
+## terminar) y la camara a la que se vuelve.
+var _ride_camera: Camera3D
+var _ride_camera_home := Transform3D.IDENTITY
+var _return_camera: Camera3D
 
 var _rail: MeshInstance3D
 var _carriage: MeshInstance3D
@@ -240,7 +241,7 @@ func interact(by: Node) -> bool:
 		_target_end = 1 - _rest_end
 		_speed = 0.0
 		_state = State.RIDE
-		_anchor_camera(player)
+		_start_ride_camera()
 	player.arm_grab.hang_where_grabbed(self, _grip, min_rope_length, max_rope_length,
 			swing_stiffness, swing_inertia, swing_damping)
 	return true
@@ -280,33 +281,63 @@ func _camera_facing() -> Vector3:
 	var angle := deg_to_rad(camera_side_offset_degrees)
 	return _travel_heading() * cos(angle) + _inward() * sin(angle)
 
-## Al arrancar el viaje la camara se planta en un punto FIJO afuera de la curva y desde ahi gira
-## siguiendote (CameraRig.request_anchor). El punto se elige una sola vez, aca: sobre el radio del
-## arco a `camera_anchor_ninety`/`camera_anchor_half_turn` del recorrido, contado desde donde
-## arranca este viaje (de vuelta, con `stay_at_end`, se cuenta desde el otro extremo).
+## Al arrancar el viaje pasa a mandar la camara del riel de este tipo de curva. Su posicion se toma
+## de la escena —espejada si el riel lo esta, y reflejada al otro lado de la curva si el viaje es de
+## vuelta— y ya no se mueve: solo gira para mirarte (`_aim_ride_camera`).
 ##
-## A que distancia: la del encuadre normal de la camara por `camera_zoom_out`, con su mismo pitch,
-## medida desde el riel a la altura de tu punto de mira al engancharte. Asi el plano se lee como el
-## de siempre, solo que alejado y mirando la curva desde afuera.
-func _anchor_camera(player: Player) -> void:
-	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
-	if camera_rig == null or camera_rig.tuning == null:
+## El reflejo del viaje de vuelta cambia la entrada por la salida, en ejes sin espejar: la U es
+## simetrica respecto de X = 0 (x -> -x) y la de 90 respecto de su bisectriz (x <-> z).
+func _start_ride_camera() -> void:
+	var camera := get_node_or_null(^"Camera180" if turn == Turn.HALF_TURN else ^"Camera90") as Camera3D
+	if camera == null or _rider == null:
 		return
-	var fraction := camera_anchor_half_turn if turn == Turn.HALF_TURN else camera_anchor_ninety
+	_end_ride_camera()
+	_return_camera = get_viewport().get_camera_3d()
+	_ride_camera = camera
+	_ride_camera_home = camera.transform
+	var point := camera.position
 	if _target_end == 0:
-		fraction = 1.0 - fraction
-	var s := _straight_length() + fraction * rail_radius * _sweep()
-	var outward := global_basis * -_path_inward(s)
-	outward.y = 0.0
-	outward = outward.normalized()
-	var base := global_transform * _path_point(s)
-	base.y = player.global_position.y + camera_rig.tuning.target_height
-	var pitch := deg_to_rad(camera_rig.tuning.pitch)
-	var distance := camera_rig.tuning.distance * camera_zoom_out
-	var point := base + (outward * cos(pitch) + Vector3.UP * sin(pitch)) * distance
-	CameraRig.request_anchor(self, point, camera_zoom_out, camera_blend_seconds)
+		point = Vector3(-point.x, point.y, point.z) if turn == Turn.HALF_TURN \
+				else Vector3(point.z, point.y, point.x)
+	if mirrored:
+		point.x = -point.x
+	camera.position = point
+	_aim_ride_camera()
+	_show_camera(camera)
 
-## Al soltarte la camara deja el ancla y vuelve detras de tu salida, en `camera_turn_seconds`.
+## La camara del riel mira tu punto de mira. Va en fisica, el mismo paso en el que te mueve el carro.
+func _aim_ride_camera() -> void:
+	if _ride_camera == null or not is_instance_valid(_rider):
+		return
+	var look := _rider.global_position + Vector3.UP * camera_look_height
+	var to_look := look - _ride_camera.global_position
+	if to_look.length_squared() > 0.0001 and absf(to_look.normalized().y) < 0.999:
+		_ride_camera.look_at(look, Vector3.UP)
+
+## Vuelve a la camara del jugador y deja la del riel como estaba en la escena.
+func _end_ride_camera() -> void:
+	if _ride_camera == null:
+		return
+	if is_instance_valid(_return_camera):
+		_show_camera(_return_camera)
+	else:
+		_ride_camera.current = false
+	_ride_camera.transform = _ride_camera_home
+	_ride_camera = null
+	_return_camera = null
+
+## Pone a dibujar `camera`. Con el pixelado la que dibuja es la del SubViewport, que copia a su
+## FUENTE: hay que cambiarle la fuente (igual que StylizedCameraSwitch), que ademas deja `current`
+## a la nueva en el viewport raiz — los VFX la buscan ahi. Sin pixelado, alcanza con `current`.
+func _show_camera(camera: Camera3D) -> void:
+	var output := get_tree().get_first_node_in_group("camera_output")
+	if output != null and output.has_method(&"set_source_camera"):
+		output.call(&"set_source_camera", camera)
+	else:
+		camera.make_current()
+
+## Al volver a la camara del jugador, esta ya gira hacia detras de tu salida, en `camera_turn_seconds`.
+## Mientras mandaba la del riel, la del jugador te siguio por detras: no viene corriendo de lejos.
 func _camera_to_exit() -> void:
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig != null:
@@ -332,7 +363,7 @@ func _on_rider_released(point: Node3D) -> void:
 	if point != self:
 		return
 	_rider = null
-	CameraRig.release_anchor(self)
+	_end_ride_camera()
 	if _state == State.HOLD:
 		_state = State.IDLE
 	elif _state == State.RIDE and absf(_speed) > 0.01:
@@ -344,6 +375,8 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.RIDE, State.RETURN:
 			_drive(delta)
+			if _state == State.RIDE:
+				_aim_ride_camera()
 		State.SETTLE:
 			_settle(delta)
 		State.WAIT:
