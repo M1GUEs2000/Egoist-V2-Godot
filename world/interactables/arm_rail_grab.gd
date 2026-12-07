@@ -115,8 +115,13 @@ const CONTRARY_MARGIN := 0.1
 
 @export_group("Camara")
 ## Durante el viaje manda una CAMARA PROPIA del riel, no la del jugador: un hijo `Camera3D` de la
-## escena, `Camera90` para el de 90 y `Camera180` para la U. Se queda donde esta y solo gira para
-## mirarte; al soltarte se vuelve a la camara del jugador. Colgado de frente (sin viaje) no cambia.
+## escena, `Camera90` para el de 90 y `Camera180` para la U. Siempre gira para mirarte; al soltarte
+## se vuelve a la camara del jugador. Colgado de frente (sin viaje) no cambia.
+##
+## Quieta o RECORRIENDO: si la camara tiene un hermano `<nombre>Start` (`Camera180Start`), arranca
+## en la pose de ese nodo y viaja hasta la suya por un arco AFUERA del riel, alrededor del centro de
+## la curva, al paso del carro: en la recta de entrada espera en el inicio, y llega cuando el carro
+## termina la curva. Sin `Start`, se queda donde esta.
 ##
 ## Se acomodan en la escena del riel (con su Preview), sin espejar y para el viaje de ida: un riel
 ## `mirrored` las espeja solo, y el viaje de vuelta (`stay_at_end`) las refleja al otro lado de la
@@ -193,6 +198,10 @@ var _carriage_previous_velocity := Vector3.ZERO
 var _ride_camera: Camera3D
 var _ride_camera_home := Transform3D.IDENTITY
 var _return_camera: Camera3D
+## De donde a donde viaja la camara del riel en este viaje, en ejes locales y ya espejado/reflejado.
+## Iguales si la camara no recorre.
+var _ride_camera_from := Vector3.ZERO
+var _ride_camera_to := Vector3.ZERO
 
 var _rail: MeshInstance3D
 var _carriage: MeshInstance3D
@@ -281,12 +290,9 @@ func _camera_facing() -> Vector3:
 	var angle := deg_to_rad(camera_side_offset_degrees)
 	return _travel_heading() * cos(angle) + _inward() * sin(angle)
 
-## Al arrancar el viaje pasa a mandar la camara del riel de este tipo de curva. Su posicion se toma
-## de la escena —espejada si el riel lo esta, y reflejada al otro lado de la curva si el viaje es de
-## vuelta— y ya no se mueve: solo gira para mirarte (`_aim_ride_camera`).
-##
-## El reflejo del viaje de vuelta cambia la entrada por la salida, en ejes sin espejar: la U es
-## simetrica respecto de X = 0 (x -> -x) y la de 90 respecto de su bisectriz (x <-> z).
+## Al arrancar el viaje pasa a mandar la camara del riel de este tipo de curva. Sus poses se toman de
+## la escena —espejadas si el riel lo esta, y reflejadas al otro lado de la curva si el viaje es de
+## vuelta— y desde ahi la mueve solo el carro (`_place_ride_camera`).
 func _start_ride_camera() -> void:
 	var camera := get_node_or_null(^"Camera180" if turn == Turn.HALF_TURN else ^"Camera90") as Camera3D
 	if camera == null or _rider == null:
@@ -295,15 +301,55 @@ func _start_ride_camera() -> void:
 	_return_camera = get_viewport().get_camera_3d()
 	_ride_camera = camera
 	_ride_camera_home = camera.transform
-	var point := camera.position
+	_ride_camera_to = _ride_point(camera.position)
+	_ride_camera_from = _ride_camera_to
+	var start := get_node_or_null(NodePath(String(camera.name) + "Start")) as Node3D
+	if start != null:
+		_ride_camera_from = _ride_point(start.position)
+	_place_ride_camera()
+	_show_camera(camera)
+
+## Una posicion de camara de la escena llevada a este viaje. El reflejo del viaje de vuelta cambia la
+## entrada por la salida, en ejes sin espejar: la U es simetrica respecto de X = 0 (x -> -x) y la de
+## 90 respecto de su bisectriz (x <-> z). Despues se espeja si el riel lo esta.
+func _ride_point(point: Vector3) -> Vector3:
 	if _target_end == 0:
 		point = Vector3(-point.x, point.y, point.z) if turn == Turn.HALF_TURN \
 				else Vector3(point.z, point.y, point.x)
 	if mirrored:
 		point.x = -point.x
-	camera.position = point
+	return point
+
+## La camara del riel en su lugar segun por donde va el carro, mirandote. Recorriendo, avanza por la
+## curva al mismo paso que el carro: quieta en la recta de entrada, llega al terminar la curva.
+func _place_ride_camera() -> void:
+	if _ride_camera == null:
+		return
+	var progress := clampf((_s - _straight_length()) / (rail_radius * _sweep()), 0.0, 1.0)
+	if _target_end == 0:
+		progress = 1.0 - progress
+	_ride_camera.position = _arc_lerp(_ride_camera_from, _ride_camera_to, progress)
 	_aim_ride_camera()
-	_show_camera(camera)
+
+## Entre dos posiciones de camara por un arco alrededor del centro de la curva (el origen del riel),
+## girando HACIA DONDE VA EL CARRO —asi pasa por afuera de la curva y no la cruza por adentro—.
+## Radio y altura se interpolan derecho.
+func _arc_lerp(from: Vector3, to: Vector3, weight: float) -> Vector3:
+	if from.is_equal_approx(to):
+		return from
+	var angle_from := _rail_angle(from)
+	var angle_to := _rail_angle(to)
+	# En el angulo del riel la ida siempre suma (con o sin espejo) y la vuelta resta.
+	var sweep := fposmod(angle_to - angle_from, TAU) if _target_end == 1 \
+			else -fposmod(angle_from - angle_to, TAU)
+	var radius := lerpf(Vector2(from.x, from.z).length(), Vector2(to.x, to.z).length(), weight)
+	var point := _local_point(angle_from + sweep * weight) * (radius / rail_radius)
+	point.y = lerpf(from.y, to.y, weight)
+	return point
+
+## El angulo de una posicion alrededor del centro de la curva, medido como el de `_local_point`.
+func _rail_angle(point: Vector3) -> float:
+	return atan2(-point.z, -point.x * _side())
 
 ## La camara del riel mira tu punto de mira. Va en fisica, el mismo paso en el que te mueve el carro.
 func _aim_ride_camera() -> void:
@@ -376,7 +422,7 @@ func _physics_process(delta: float) -> void:
 		State.RIDE, State.RETURN:
 			_drive(delta)
 			if _state == State.RIDE:
-				_aim_ride_camera()
+				_place_ride_camera()
 		State.SETTLE:
 			_settle(delta)
 		State.WAIT:
