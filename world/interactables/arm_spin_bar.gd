@@ -61,6 +61,29 @@ class_name ArmSpinBar extends ArmBar
 ## seguir: la camara mira hacia el tubo desde el lado del que te agarraste.
 const CAMERA_MIN_SWING_SPEED := 0.5
 
+## Gizmo del editor: de donde lee el salto del jugador, y como se dibuja la trayectoria del SALTO
+## MAXIMO desde el tubo (ver `_rebuild_jump_preview`).
+const PLAYER_TUNING_PATH := "res://data/player_tuning.tres"
+const JUMP_PREVIEW_STEP := 1.0 / 30.0
+const JUMP_PREVIEW_MAX_TIME := 4.0
+## Hasta cuantos metros por debajo del tubo se sigue dibujando la caida.
+const JUMP_PREVIEW_MAX_DROP := 15.0
+const JUMP_PREVIEW_MARK_SIZE := 0.4
+const JUMP_PREVIEW_COLOR := Color(0.25, 1.0, 0.45)
+
+var _jump_preview: MeshInstance3D
+var _jump_preview_key := ""
+
+func _ready() -> void:
+	super()
+	if Engine.is_editor_hint():
+		_refresh_jump_preview()
+
+func _process(delta: float) -> void:
+	super(delta)
+	if Engine.is_editor_hint():
+		_refresh_jump_preview()
+
 func interact(by: Node) -> bool:
 	if not super.interact(by):
 		return false
@@ -136,3 +159,101 @@ func assist_exit(tangent: Vector3) -> Vector3:
 	horizontal = horizontal.normalized()
 	return horizontal.rotated(horizontal.cross(Vector3.UP).normalized(),
 			deg_to_rad(exit_assist_degrees))
+
+## Rehace el gizmo solo si cambio algo que lo mueve: la pieza, sus salidas o el salto del jugador.
+## Se mira cada frame del editor porque los exports del tubo no avisan al cambiar.
+func _refresh_jump_preview() -> void:
+	var tuning := load(PLAYER_TUNING_PATH) as PlayerTuning
+	if tuning == null:
+		return
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [global_transform, exit_assist_degrees,
+			exit_speed_max, tuning.jump_max_apex_height, tuning.jump_duration,
+			tuning.jump_forward_impulse_ratio, tuning.move_speed,
+			tuning.momentum_bleed_seconds_per_unit, tuning.momentum_bleed_air, tuning.max_speed]
+	if key == _jump_preview_key and _jump_preview != null:
+		return
+	_jump_preview_key = key
+	_rebuild_jump_preview(tuning)
+
+## Gizmo SOLO DEL EDITOR: la trayectoria, mas o menos, del salto MAS LARGO que se puede hacer desde
+## el tubo, una linea por cada una de sus dos salidas. Es para medir a ojo hasta donde llega al armar
+## el nivel; jugando no existe.
+##
+## Supone lo mejor: llegaste a toda velocidad (`exit_speed_max`), saltaste (no solo soltaste) con el
+## stick hacia la salida y sin sprint. Sale desde el eje, en el centro del tubo. Se arma con los
+## numeros de verdad: el momentum del tubo (la salida asistida, que se va frenando en el aire con
+## `momentum_bleed_air`) mas el salto de piso completo de `PlayerTuning` (su altura, su duracion y su
+## avance). Las cruces marcan la cuspide del salto y donde vuelve a pasar a la altura del tubo.
+func _rebuild_jump_preview(tuning: PlayerTuning) -> void:
+	if _jump_preview == null:
+		_jump_preview = MeshInstance3D.new()
+		_jump_preview.name = "JumpPreview"
+		_jump_preview.top_level = true
+		_jump_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = JUMP_PREVIEW_COLOR
+		material.no_depth_test = true
+		_jump_preview.material_override = material
+		# Interno y sin owner: no se guarda en la escena ni aparece en el arbol.
+		add_child(_jump_preview, false, Node.INTERNAL_MODE_FRONT)
+	_jump_preview.global_transform = Transform3D.IDENTITY
+	var side := axis().cross(Vector3.UP)
+	if side.length_squared() < 0.0001:
+		_jump_preview.mesh = null
+		return
+	side = side.normalized()
+	var mesh := ImmediateMesh.new()
+	for direction: Vector3 in [side, -side]:
+		var points := _jump_preview_points(direction, tuning)
+		if points.size() < 2:
+			continue
+		mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+		var apex := points[0]
+		var level_point := Vector3.INF
+		for i in range(points.size() - 1):
+			mesh.surface_add_vertex(points[i])
+			mesh.surface_add_vertex(points[i + 1])
+			if points[i + 1].y > apex.y:
+				apex = points[i + 1]
+			elif level_point == Vector3.INF and points[i + 1].y <= global_position.y \
+					and points[i].y > global_position.y:
+				level_point = points[i + 1]
+		_add_preview_cross(mesh, apex)
+		if level_point != Vector3.INF:
+			_add_preview_cross(mesh, level_point)
+		mesh.surface_end()
+	_jump_preview.mesh = mesh
+
+## Simula el salto maximo hacia `direction` (horizontal y unitaria) en pasos fijos, igual que lo
+## arma el jugador: Player.jump_from_support pisa la vertical con el salto de piso, y el momentum
+## horizontal de la salida del tubo (PlayerArmGrab._release_along_tangent) se suma al avance del
+## salto y se drena en el aire.
+func _jump_preview_points(direction: Vector3, tuning: PlayerTuning) -> PackedVector3Array:
+	var exit := assist_exit(direction)
+	var momentum := Vector3(exit.x, 0.0, exit.z) * exit_speed_max
+	var duration := maxf(0.001, tuning.jump_duration)
+	var vertical := 4.0 * tuning.jump_max_apex_height / duration
+	var jump_gravity := -8.0 * tuning.jump_max_apex_height / (duration * duration)
+	var jump_forward := direction * vertical * tuning.jump_forward_impulse_ratio
+	var bleed := tuning.move_speed / maxf(0.001, tuning.momentum_bleed_seconds_per_unit) \
+			* tuning.momentum_bleed_air
+	var point := global_position
+	var points := PackedVector3Array([point])
+	var elapsed := 0.0
+	while elapsed < JUMP_PREVIEW_MAX_TIME and point.y > global_position.y - JUMP_PREVIEW_MAX_DROP:
+		var horizontal := jump_forward + momentum
+		if tuning.max_speed > 0.0:
+			horizontal = horizontal.limit_length(tuning.max_speed)
+		point += (horizontal + Vector3.UP * vertical) * JUMP_PREVIEW_STEP
+		vertical += jump_gravity * JUMP_PREVIEW_STEP
+		momentum = momentum.move_toward(Vector3.ZERO, bleed * JUMP_PREVIEW_STEP)
+		elapsed += JUMP_PREVIEW_STEP
+		points.append(point)
+	return points
+
+func _add_preview_cross(mesh: ImmediateMesh, at: Vector3) -> void:
+	var half := JUMP_PREVIEW_MARK_SIZE * 0.5
+	for offset: Vector3 in [Vector3.RIGHT * half, Vector3.UP * half, Vector3.BACK * half]:
+		mesh.surface_add_vertex(at - offset)
+		mesh.surface_add_vertex(at + offset)
