@@ -244,12 +244,12 @@ El [[#Agarre de riel — `ArmRailGrab`|riel]] tambien se sostiene con L1: cuelga
 
 **El cuelgue del grab point y el filo NO se sueltan solos.** Son agarres para PARARSE a leer la ruta, y perderlos por dejar de apretar convertiria "mirar a donde sigo" en una cuenta regresiva. De esos se sale saltando.
 
-**Soltar no es una salida aparte**: entrega exactamente la misma tangente que la salida automatica del prisma (`_release_along_tangent`), con el `exit_speed_min` / `exit_speed_max` que declara la pieza y escalada por la intensidad que le quede al giro. Cuanto rinde soltarse es entonces cosa del tubo o del prisma, no del brazo. Cortar a mitad del codo te manda **hacia donde ibas**, no hacia la salida del prisma — que todavia no alcanzaste.
+**Soltar no es una salida aparte**: entrega exactamente la misma tangente que la salida automatica del prisma (`_release_along_tangent`), con el `exit_speed_min` / `exit_speed_max` que declara la pieza, completa: el giro del tubo no se apaga. Cuanto rinde soltarse es entonces cosa del tubo o del prisma, no del brazo. Cortar a mitad del codo te manda **hacia donde ibas**, no hacia la salida del prisma — que todavia no alcanzaste.
 
 | Objeto | Sale con | Que impulso da |
 |---|---|---|
 | `ArmGrabPoint` | Salto o dash | Salto: rebote de [[Wall Slide y Wall Jump|wall jump]] a potencia PLENA, **con el rumbo del stick** (`PlayerWallSlide.launch_from_support`); sin stick, hacia afuera del cilindro. Soltar el boton no lo baja. |
-| `ArmSpinBar` | Soltar o saltar | Soltar: una de las dos salidas del tubo como momentum horizontal, y nada mas. Saltar: eso mismo **mas** el salto de piso completo (`Player.jump_from_support`). Ya colgado: solo el salto, sin momentum. |
+| `ArmSpinBar` | Soltar o saltar | Soltar: una de las dos salidas del tubo como momentum horizontal, y nada mas. Saltar: eso mismo **mas** el salto de piso completo (`Player.jump_from_support`). |
 | `ArmCurvePrism` | Soltar, o sale solo | La tangente: al terminar el codo es su direccion de salida; soltando antes, la del punto del arco en el que estabas. |
 | `ArmRailGrab` | Soltar, saltar, o sale solo al chocar | La tangente del riel con la velocidad del carro (al chocar, exactamente la salida de 90 o 180), levantada entre 20° y 35°. Saltando: ese rumbo como momentum mas el salto de piso completo. |
 
@@ -421,24 +421,27 @@ Se diferencian a ojo por la **forma**, que se lee de lejos: el de las vueltas es
 
 ### El tubo de puntas negras — vueltas
 
-El giro **pierde intensidad**: arranca a la velocidad que le dio tu llegada (`spin_speed_min`/`spin_speed_max`, grados por segundo) y decae por vida media hasta apagarse. Ahi el jugador **queda colgado** del punto mas bajo del tubo, todavia agarrado.
+El giro es una **vuelta de gimnasta con ritmo de pendulo**, y **no se apaga nunca**: gira mientras sostengas L1.
 
-- `min_spins` (2) son **vueltas garantizadas**: mientras queden, el giro no baja de `spin_speed_min`, asi que llegar lento igual rinde esas vueltas.
-- `spin_slowdown_halflife` son los segundos en perder la mitad de la velocidad.
-- Cumplido el minimo, por debajo de `settle_speed_degrees` el giro se apaga y pasa a cuelgue.
+- **Bajando acelera**: en el punto mas bajo va a `spin_speed_max` (800 °/s).
+- **Subiendo frena**: en la **cuspide**, justo encima del tubo, pasa lento a `spin_speed_min` (150 °/s). Lento, pero **pasa**: no se pausa, y del otro lado vuelve a acelerar.
+- La velocidad depende **solo de la altura** del cuerpo respecto del eje (conservacion de energia: `v² = v_cuspide² + (v_abajo² − v_cuspide²) · (1 − altura) / 2`, en `PlayerArmGrab._pendulum_speed`). Ni lo rapido que llegues ni el **stick** la cambian: el ritmo es siempre el mismo y se lee para salir a tiempo.
+- Con el eje inclinado el contraste se achica; con `spin_speed_min = spin_speed_max` gira parejo.
+
+> [!note] Lo que se fue *(2026-12-07, pedido de Tutupa)*
+> Antes el giro arrancaba a la velocidad de tu llegada, tenia vueltas garantizadas (`min_spins`), se apagaba por rozamiento (`spin_slowdown_halflife`) hasta dejarte colgando, y el stick bombeaba (`steer_acceleration_degrees`) — con el analogo te dabas todas las vueltas que quisieras. Se borro todo eso junto con `swing_gravity_degrees`: el pendulo ahora es la altura y nada mas.
 
 **Del tubo se sale adelante o atras, nunca a plomo.** La salida no es la tangente cruda: se convierte en una de las dos unicas que tiene el tubo — a lo largo de su perpendicular, elevadas `exit_assist_degrees` (35°) sobre el horizonte. De que mitad del giro te sueltes decide **cual** de las dos, y solo eso. Soltarse en los costados del arco, donde la tangente cruda apuntaba a plomo, cae al lado fijo de la pieza en vez de escupirte derecho hacia arriba.
 
 Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes donde sueltes: ya no hay forma de desperdiciar la vuelta, ni de sacarle un extra por timing. La vertical de esa salida la pisa el salto de piso, asi que los 35° se leen como momentum, no como arco.
 
-**Saltar a tiempo sigue importando**: el momentum se escala por la intensidad que le quede al giro, asi que dejar que se apague cuesta el impulso. Ya colgado, es el salto de piso completo y sin momentum.
+Como el giro no se apaga, la salida rinde siempre la velocidad de salida completa (`exit_speed_min`/`exit_speed_max`, segun lo rapido que llegaste).
 
 El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`).
 
 **Animacion**: colgado del brazo estirado **moviendo las piernas**: el loop del balanceo adelante-atras
-de la cuerda (`spin_bar_animation` = `Start_Swinging_Adelante_a_Atras_During`). Si el giro se apaga y
-quedas quieto abajo (por debajo de `hang_swing_min_speed` durante `hang_swing_settle_time`), pasa al
-`Hanging` quieto (`arm_hang_animation`). El maniqui **rota alrededor del eje del tubo** con la vuelta: manos hacia el eje,
+de la cuerda (`spin_bar_animation` = `Start_Swinging_Adelante_a_Atras_During`). Como el giro ya no
+se apaga, el `Hanging` quieto (`arm_hang_animation`) no deberia aparecer en el tubo. El maniqui **rota alrededor del eje del tubo** con la vuelta: manos hacia el eje,
 pies hacia afuera, como un gimnasta. Al engancharte el cuerpo encara el plano del giro (perpendicular al
 tubo, hacia donde te balanceabas) para dar la vuelta de frente. Solo gira el Visual; el giro entra en
 `hang_rope_align_blend_time` y despues sigue la vuelta sin retraso

@@ -1,24 +1,20 @@
 @tool
 class_name ArmSpinBar extends ArmBar
-## Tubo de PUNTAS NEGRAS: las vueltas de gimnasta. Te agarras del largo con el Brazo y el tubo se
-## comporta como un COLUMPIO.
+## Tubo de PUNTAS NEGRAS: las vueltas de gimnasta. Te agarras del largo con el Brazo y das vueltas
+## completas alrededor del eje con el ritmo de un PENDULO.
 ##
-## El giro arranca a la velocidad que le dio tu llegada (ver ArmBar) y sobre el actuan tres cosas:
-## el rozamiento, que lo apaga de a poco; la gravedad, que frena la subida y acelera la bajada hasta
-## dejarte colgando del punto mas bajo; y TU STICK, que bombea o frena. Empujar hacia donde vas
-## levanta el giro, empujar al reves lo frena y, si insistis, lo da vuelta — asi que desde colgado se
-## vuelve a levantar bombeando adelante y atras, como un columpio de verdad.
-##
-## `min_spins` son vueltas garantizadas: hasta cumplirlas ni el rozamiento ni la gravedad pueden
-## frenarte por debajo de `spin_speed_min`.
+## Bajando aceleras, en el punto mas bajo vas a `spin_speed_max`, subiendo frenas y en la cuspide
+## —justo encima del tubo— pasas lento a `spin_speed_min`. Pero pasas: el giro no se pausa ni se
+## apaga nunca, y de ahi vuelve a acelerar. La velocidad depende SOLO de la altura (ver
+## PlayerArmGrab._pendulum_speed): ni la llegada ni el stick la cambian, asi que el ritmo es siempre
+## el mismo y se puede leer para salir a tiempo.
 ##
 ## EL TUBO SE SOSTIENE CON EL BOTON: mientras mantengas L1 seguis girando, y soltarlo te larga por la
 ## tangente. Estar en el tubo es sostener la cuerda, no quedarse.
 ##
 ## Salir es entonces de dos formas, y no rinden lo mismo: SOLTAR te da la tangente sola, SALTAR te da
-## la tangente MAS el salto de piso completo. Las dos conservan el momentum horizontal escalado por la
-## intensidad que le quede al giro, asi que dejar que se apague CUESTA el impulso: esa es la razon
-## para salir a tiempo o volver a bombear. Se ve colgado del brazo estirado (el clip `Hanging`) y
+## la tangente MAS el salto de piso completo. Las dos conservan el momentum horizontal de la velocidad
+## de salida (la decide lo rapido que llegaste, ver ArmBar). Se ve colgado del brazo estirado y
 ## girando con la vuelta (ver PlayerAnimationController._update_spin_visual).
 ##
 ## La tangente no sale cruda: el tubo SOLO te escupe hacia adelante o hacia atras, elevado
@@ -33,27 +29,16 @@ class_name ArmSpinBar extends ArmBar
 ## El dash esta prohibido mientras giras: el tubo es dueño del recorrido hasta que salgas.
 
 @export_group("Giro")
-## Grados por segundo llegando lento / llegando rapido. 360 = una vuelta entera por segundo.
-@export var spin_speed_min := 200.0
-@export var spin_speed_max := 700.0
+## Velocidad en la CUSPIDE, justo encima del tubo, en grados por segundo (360 = una vuelta por
+## segundo). Es lo mas lento que va el giro: bajo se siente como que casi se para arriba, pero nunca
+## llega a cero. Igual a `spin_speed_max` = gira parejo, sin pendulo.
+@export var spin_speed_min := 150.0
+## Velocidad en el PUNTO MAS BAJO, en grados por segundo: lo mas rapido que va el giro. Entre la
+## cuspide y abajo se reparte como un pendulo (acelera bajando, frena subiendo).
+@export var spin_speed_max := 800.0
 ## Invierte el sentido cuando el jugador llega sin velocidad util (agarre desde quieto). Con
 ## velocidad, el sentido lo decide hacia donde venia: el tubo no te frena para darte vuelta.
 @export var spin_reversed := false
-
-@export_group("Columpio")
-## Vueltas garantizadas antes de que el frenado pueda con vos. Mientras queden, el giro no baja de
-## `spin_speed_min` y la gravedad no lo frena.
-@export var min_spins := 2.0
-## Segundos en los que el rozamiento se come la MITAD de la velocidad. Mas bajo = se apaga antes;
-## subirlo alarga las vueltas.
-@export var spin_slowdown_halflife := 2.2
-## Cuanto tira la gravedad del cuerpo colgado, en grados por segundo cuadrado. Es lo que frena la
-## subida, acelera la bajada y termina dejandote colgando abajo. 0 = sin pendulo (el giro solo se
-## apaga por rozamiento, sin importar donde estes).
-@export var swing_gravity_degrees := 300.0
-## Cuanto bombea o frena el stick, en grados por segundo cuadrado. 0 = el jugador no puede influir en
-## el giro. Se mide igual que la gravedad, asi que compiten de igual a igual.
-@export var steer_acceleration_degrees := 600.0
 
 @export_group("Salida")
 ## Elevacion de las dos UNICAS salidas del tubo, en grados sobre el horizonte. El plano del giro es
@@ -82,9 +67,7 @@ func interact(by: Node) -> bool:
 	var player := by as Player
 	if player == null:
 		return true
-	var speed := player.velocity.length()
-	var ratio := entry_ratio(speed)
-	var angular := deg_to_rad(lerpf(spin_speed_min, spin_speed_max, ratio)) * _spin_sign(player)
+	var ratio := entry_ratio(player.velocity.length())
 	var heading := _swing_heading(player)
 	_snap_camera_behind_swing(heading)
 	# El cuerpo encara el plano del giro (perpendicular al tubo), como un gimnasta: asi el maniqui,
@@ -92,9 +75,8 @@ func interact(by: Node) -> bool:
 	if heading.length_squared() > 0.0001:
 		player.locomotion.set_facing(heading)
 	player.arm_grab.spin(self, axis(), grab_center(player.global_position), orbit_radius_for(player.global_position),
-			angular, exit_speed_for(ratio), TAU * maxf(0.0, min_spins), spin_slowdown_halflife,
-			deg_to_rad(spin_speed_min), deg_to_rad(swing_gravity_degrees),
-			deg_to_rad(steer_acceleration_degrees), deg_to_rad(spin_speed_max))
+			_spin_sign(player), exit_speed_for(ratio), deg_to_rad(spin_speed_min),
+			deg_to_rad(spin_speed_max))
 	return true
 
 ## Al ENGANCHARTE, pone la camara detras del rumbo con el que te tiraste al tubo: tu velocidad

@@ -102,24 +102,11 @@ var _angular_speed := 0.0
 var _angle_budget := INF
 ## Velocidad con la que sale despedido por la tangente al soltarse.
 var _exit_speed := 0.0
-## Frenado del giro (solo el tubo negro, ver spin). 0 = el giro no pierde intensidad.
-var _spin_halflife := 0.0
-## Radianes que faltan de las vueltas GARANTIZADAS: mientras queden, el giro no baja de
-## `_spin_floor_speed` por mucho que decaiga.
-var _min_angle_left := 0.0
-var _spin_floor_speed := 0.0
-## Radianes que faltan de la primera vuelta: durante ella el stick no puede alterar el columpio.
-var _input_lock_angle_left := 0.0
-## Aceleracion de PENDULO (rad/s^2): la gravedad tirando del cuerpo colgado. Solo entra una vez
-## cumplidas las vueltas garantizadas — antes frenaria la primera subida.
-var _pendulum_accel := 0.0
-## Cuanto acelera o frena el stick el giro (rad/s^2). Es el bombeo del jugador.
-var _steer_accel := 0.0
-## Techo de velocidad del giro (rad/s): ni el bombeo ni la caida lo superan.
-var _spin_max_speed := 0.0
-## Velocidad del giro al engancharse. La salida por la tangente se escala contra ella: si dejaste
-## que el giro se apague, ya no queda impulso que llevarse.
-var _spin_reference_speed := 0.0
+## Vueltas del tubo negro (ver spin): el giro es un PENDULO que nunca se apaga. Su velocidad la
+## decide solo la altura — `_spin_top_speed` en la cuspide, `_spin_bottom_speed` en el punto mas
+## bajo (rad/s, sin signo). 0 en los dos = orbita comun (el prisma), a velocidad constante.
+var _spin_top_speed := 0.0
+var _spin_bottom_speed := 0.0
 
 # --- LEDGE ---
 ## Punto fijo detectado en la geometria. `_point` conserva el collider para validar su existencia.
@@ -372,14 +359,8 @@ func orbit(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular
 	_angular_speed = angular_speed
 	_angle_budget = angle_budget
 	_exit_speed = exit_speed
-	_spin_halflife = 0.0
-	_min_angle_left = 0.0
-	_spin_floor_speed = 0.0
-	_input_lock_angle_left = 0.0
-	_pendulum_accel = 0.0
-	_steer_accel = 0.0
-	_spin_max_speed = 0.0
-	_spin_reference_speed = 0.0
+	_spin_top_speed = 0.0
+	_spin_bottom_speed = 0.0
 	var anchor_from := _player.global_position
 	if start_radial.length_squared() > 0.0001:
 		anchor_from = center + start_radial.normalized() * _radius
@@ -393,28 +374,20 @@ func orbit(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular
 	if _snap_duration <= 0.0:
 		_player.global_position = _orbit_position()
 
-## Vueltas del tubo negro: la orbita se vuelve un COLUMPIO. Tres fuerzas sobre la misma velocidad
-## angular: el rozamiento (`halflife`, vida media), la gravedad tirando del cuerpo (`pendulum_accel`)
-## y el bombeo del jugador (`steer_accel`, el stick). El giro se apaga solo y termina colgando del
-## punto mas bajo, de donde se sale saltando — o se vuelve a levantar bombeando.
+## Vueltas del tubo negro: la orbita se vuelve una vuelta de GIMNASTA. Bajando acelera, abajo va a
+## `bottom_speed`, subiendo frena y en la cuspide pasa lento a `top_speed` — pero pasa: el giro no
+## se apaga nunca, gira mientras se sostenga el boton. La velocidad sale solo de la altura (ver
+## `_pendulum_speed`), asi que el ritmo es siempre el mismo y el stick no lo toca.
 ##
-## `min_angle` son las vueltas garantizadas: mientras queden radianes de esa cuota el giro no baja de
-## `floor_speed` y la gravedad no lo frena, asi que agarrarse siempre rinde el mismo minimo de
-## vueltas por lento que llegues.
-func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular_speed: float,
-		exit_speed: float, min_angle: float, halflife: float, floor_speed: float,
-		pendulum_accel: float, steer_accel: float, max_speed: float) -> void:
-	orbit(point, axis, center, radius, angular_speed, INF, exit_speed, Exit.JUMP)
+## `direction` es el sentido del giro (+1 / -1); `top_speed` y `bottom_speed` en rad/s.
+func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, direction: float,
+		exit_speed: float, top_speed: float, bottom_speed: float) -> void:
+	orbit(point, axis, center, radius, 0.0, INF, exit_speed, Exit.JUMP)
 	if _mode != Mode.ORBIT:
 		return
-	_min_angle_left = maxf(0.0, min_angle)
-	_spin_halflife = maxf(0.0, halflife)
-	_spin_floor_speed = maxf(0.0, floor_speed)
-	_input_lock_angle_left = TAU
-	_pendulum_accel = maxf(0.0, pendulum_accel)
-	_steer_accel = maxf(0.0, steer_accel)
-	_spin_max_speed = maxf(0.0, max_speed)
-	_spin_reference_speed = absf(angular_speed)
+	_spin_top_speed = maxf(0.0, top_speed)
+	_spin_bottom_speed = maxf(_spin_top_speed, bottom_speed)
+	_angular_speed = _pendulum_speed(_angle) * (-1.0 if direction < 0.0 else 1.0)
 
 ## Lanza la cuerda hacia el filo. Es lo UNICO que hace el apreton: la cuerda vuela y, recien cuando
 ## su punta toca el borde, se resuelve que pasa (cuelgue, columpio o empujon — ver
@@ -1943,49 +1916,36 @@ func _tick_orbit(delta: float) -> void:
 		_player.global_position = _snap_from.lerp(_orbit_position(),
 				minf(1.0, _snap_elapsed / _snap_duration))
 		return
-	if _spin_halflife > 0.0:
-		_apply_swing_dynamics(delta)
 	var step := _angular_speed * delta
-	if _angle_budget < INF:
-		if absf(step) >= _angle_budget:
-			step = signf(step) * _angle_budget
-		_angle_budget -= absf(step)
-	_angle += step
-	_min_angle_left = maxf(0.0, _min_angle_left - absf(step))
-	_input_lock_angle_left = maxf(0.0, _input_lock_angle_left - absf(step))
+	if _spin_bottom_speed > 0.0:
+		# Pendulo: velocidad a mitad de paso (punto medio), para que el ritmo no dependa del framerate
+		# en la bajada rapida. El sentido no cambia nunca.
+		var direction := -1.0 if _angular_speed < 0.0 else 1.0
+		step = direction * _pendulum_speed(_angle + step * 0.5) * delta
+		_angle += step
+		_angular_speed = direction * _pendulum_speed(_angle)
+	else:
+		if _angle_budget < INF:
+			if absf(step) >= _angle_budget:
+				step = signf(step) * _angle_budget
+			_angle_budget -= absf(step)
+		_angle += step
 	_player.global_position = _orbit_position()
 	if _angle_budget <= 0.0:
 		_release_along_tangent()
 
-## Las tres fuerzas del columpio, todas sobre la misma velocidad angular:
+## Velocidad del giro del tubo negro en `angle` (rad/s, sin signo), solo por la ALTURA del cuerpo
+## respecto del eje — conservacion de energia de un pendulo: v² = v_cuspide² + (v_abajo² −
+## v_cuspide²) · (1 − altura) / 2, con altura entre −1 (abajo del tubo) y 1 (encima).
 ##
-## - **Rozamiento**: exponencial por vida media, igual que el drenaje del wall slide (nunca corta
-##   seco y no depende del framerate).
-## - **Gravedad**: la componente de "abajo" a lo largo de la tangente. Sola hace lo que hace un
-##   pendulo — frena la subida, acelera la bajada y termina dejando al jugador colgando del punto
-##   mas bajo. No entra hasta cumplir las vueltas garantizadas.
-## - **Stick**: la componente del input a lo largo de la MISMA tangente. Empujar hacia donde vas
-##   bombea el giro; empujar al reves lo frena, y si insistis lo da vuelta. Es la unica forma de
-##   volver a levantar un columpio que ya se apago.
-##
-## Que gravedad y stick se midan igual (proyeccion sobre la tangente) es lo que hace que bombear se
-## sienta como un columpio de verdad y no como un acelerador.
-func _apply_swing_dynamics(delta: float) -> void:
-	_angular_speed *= pow(0.5, delta / _spin_halflife)
-	var tangent := -_u * sin(_angle) + _v * cos(_angle)
-	if _min_angle_left <= 0.0 and _pendulum_accel > 0.0:
-		_angular_speed += _pendulum_accel * Vector3.DOWN.dot(tangent) * delta
-	if _input_lock_angle_left <= 0.0 and _steer_accel > 0.0:
-		var aim := _player.locomotion.camera_relative(_player.locomotion.read_move_input())
-		if aim.length_squared() > 0.0001:
-			_angular_speed += _steer_accel * aim.normalized().dot(tangent) * delta
-	if _spin_max_speed > 0.0:
-		_angular_speed = clampf(_angular_speed, -_spin_max_speed, _spin_max_speed)
-	# El piso solo sostiene las vueltas garantizadas, y respeta el sentido en el que se este girando
-	# (con el stick al reves el giro puede haberse dado vuelta).
-	if _min_angle_left > 0.0 and absf(_angular_speed) < _spin_floor_speed:
-		var direction := signf(_angular_speed) if absf(_angular_speed) > 0.0001 else 1.0
-		_angular_speed = direction * _spin_floor_speed
+## Bajando acelera, subiendo frena, y en la cuspide queda en `_spin_top_speed`: nunca en cero, asi
+## que siempre pasa por arriba. Con el eje inclinado el recorrido de alturas se achica y el contraste
+## tambien; con el eje vertical gira parejo a la velocidad del medio.
+func _pendulum_speed(angle: float) -> float:
+	var height := Vector3.UP.dot(_u * cos(angle) + _v * sin(angle))
+	var top_sq := _spin_top_speed * _spin_top_speed
+	var bottom_sq := _spin_bottom_speed * _spin_bottom_speed
+	return sqrt(top_sq + (bottom_sq - top_sq) * (1.0 - height) * 0.5)
 
 ## El radio NO cambia durante el recorrido: te agarraste a esta distancia del eje y a esta distancia
 ## salis. Por eso donde te suelta la pieza depende de donde la enganchaste (ver ArmCurvePrism).
@@ -2010,12 +1970,8 @@ func _release_along_tangent() -> void:
 	# medio cuadro tarde deja de ser la diferencia entre salir disparado y salir escupido al piso.
 	if bar != null:
 		tangent = bar.assist_exit(tangent)
-	# Lo que queda de impulso: si dejaste que el columpio se apague, la tangente ya no rinde. Con el
-	# giro entero (o mas rapido por bombeo) rinde la velocidad de salida completa.
-	var intensity := 1.0
-	if _spin_reference_speed > 0.0:
-		intensity = clampf(absf(_angular_speed) / _spin_reference_speed, 0.0, 1.0)
-	var exit_velocity := tangent * _exit_speed * intensity
+	# El tubo negro no se apaga: sueltes donde sueltes rinde la velocidad de salida completa.
+	var exit_velocity := tangent * _exit_speed
 	_player.bump_velocity = Vector3(exit_velocity.x, 0.0, exit_velocity.z)
 	_player.vertical_velocity = exit_velocity.y
 
