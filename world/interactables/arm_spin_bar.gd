@@ -40,6 +40,13 @@ class_name ArmSpinBar extends ArmBar
 ## Invierte el sentido cuando el jugador llega sin velocidad util (agarre desde quieto). Con
 ## velocidad, el sentido lo decide hacia donde venia: el tubo no te frena para darte vuelta.
 @export var spin_reversed := false
+## Cuanto dura el empujon de la LLEGADA, en segundos de vida media. Si te enganchas mas rapido de lo
+## que el pendulo da en ese punto —caerle encima al tubo por arriba—, el giro arranca a tu rapidez
+## (tope `spin_speed_max`) en vez de clavarte en la velocidad de la cuspide, y el sobrante se gasta
+## hasta quedar en el pendulo de siempre: con 0.5 se va en mas o menos la primera vuelta. Cuenta la
+## rapidez ENTERA, no solo la que va a lo largo del giro: cayendo, casi toda es vertical. 0 = sin
+## empujon (el frenazo de antes). Acelera el giro pero no la salida, que va por llegada y altura.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var entry_energy_half_life := 0.5
 
 @export_group("Salida")
 ## Elevacion de las dos UNICAS salidas del tubo, en grados sobre el horizonte. El plano del giro es
@@ -127,9 +134,13 @@ func interact(by: Node) -> bool:
 	# que la animacion gira alrededor del eje, da la vuelta de frente y no de costado.
 	if heading.length_squared() > 0.0001:
 		player.locomotion.set_facing(heading)
-	player.arm_grab.spin(self, axis(), grab_center(player.global_position), orbit_radius_for(player.global_position),
+	var radius := orbit_radius_for(player.global_position)
+	# La rapidez de ANTES del contacto (`approach_velocity`): si caiste sobre el tubo, `velocity` ya
+	# viene recortada por el choque y el empujon de la llegada no haria nada.
+	var arrival := player.approach_velocity.length() / maxf(0.05, radius)
+	player.arm_grab.spin(self, axis(), grab_center(player.global_position), radius,
 			_spin_sign(player), exit_speed_for(ratio), deg_to_rad(spin_speed_min),
-			deg_to_rad(spin_speed_max))
+			deg_to_rad(spin_speed_max), arrival, entry_energy_half_life)
 	return true
 
 ## Al ENGANCHARTE, pone la camara detras del rumbo con el que te tiraste al tubo: tu velocidad

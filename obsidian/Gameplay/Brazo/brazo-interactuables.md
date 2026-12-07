@@ -441,6 +441,16 @@ El giro es una **vuelta de gimnasta con ritmo de pendulo**, y **no se apaga nunc
 
 Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes donde sueltes: ya no hay forma de desperdiciar la vuelta, ni de sacarle un extra por timing. La vertical de esa salida la pisa el salto de piso, asi que los 35° se leen como momentum, no como arco.
 
+**La llegada se conserva.** Si te enganchas mas rapido de lo que el pendulo da en ese punto —el
+caso tipico es caerle encima al tubo por arriba, justo en la cuspide—, el giro arranca a tu rapidez
+(rapidez de antes del contacto sobre el radio, tope `spin_speed_max`) en vez de clavarte en la
+velocidad de cuspide, que se sentia como un frenazo al entrar. El sobrante es energia que se suma
+al pendulo y se gasta con vida media `entry_energy_half_life` (0.5 s, mas o menos la primera
+vuelta) hasta quedar en el ritmo de siempre. Cuenta la rapidez ENTERA y no solo la que va a lo
+largo del giro: cayendo sobre la cuspide casi toda es vertical, y con la tangente sola el frenazo
+seguia igual. Llegando lento no cambia nada; en 0 no hay empujon. Acelera el giro pero **no** la
+salida, que sigue yendo por llegada y altura.
+
 **Soltar abajo rinde, soltar arriba no.** La velocidad de salida la pone lo rapido que llegaste
 (`exit_speed_min`/`exit_speed_max`) y la recorta la **altura** a la que soltas: abajo de todo rinde
 entera, en la cuspide `exit_speed_floor` (0.4 = 40%), y en el medio lineal con la altura (los

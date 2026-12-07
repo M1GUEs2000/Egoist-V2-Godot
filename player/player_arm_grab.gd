@@ -107,6 +107,11 @@ var _exit_speed := 0.0
 ## bajo (rad/s, sin signo). 0 en los dos = orbita comun (el prisma), a velocidad constante.
 var _spin_top_speed := 0.0
 var _spin_bottom_speed := 0.0
+## Lo que la LLEGADA le suma al pendulo, como energia (rad²/s²): engancharte mas rapido de lo que el
+## pendulo da en ese punto no se pierde de golpe, se gasta con vida media `_spin_energy_half_life`
+## (ver `spin` y `_spin_speed`).
+var _spin_extra_energy := 0.0
+var _spin_energy_half_life := 0.0
 
 # --- LEDGE ---
 ## Punto fijo detectado en la geometria. `_point` conserva el collider para validar su existencia.
@@ -366,6 +371,7 @@ func orbit(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular
 	_exit_speed = exit_speed
 	_spin_top_speed = 0.0
 	_spin_bottom_speed = 0.0
+	_spin_extra_energy = 0.0
 	var anchor_from := _player.global_position
 	if start_radial.length_squared() > 0.0001:
 		anchor_from = center + start_radial.normalized() * _radius
@@ -385,14 +391,25 @@ func orbit(point: Node3D, axis: Vector3, center: Vector3, radius: float, angular
 ## `_pendulum_speed`), asi que el ritmo es siempre el mismo y el stick no lo toca.
 ##
 ## `direction` es el sentido del giro (+1 / -1); `top_speed` y `bottom_speed` en rad/s.
+##
+## LA LLEGADA SE CONSERVA: `entry_speed` (rad/s, la rapidez con la que llegaste sobre el radio) es
+## la velocidad con la que arranca el giro si supera a la del pendulo en ese punto. El sobrante se
+## guarda como energia y se gasta con vida media `energy_half_life` hasta quedar en el pendulo de
+## siempre. Sin esto, engancharte por ARRIBA te clavaba de una en la velocidad de la cuspide: un
+## frenazo justo al entrar. Llegando lento no cambia nada.
 func spin(point: Node3D, axis: Vector3, center: Vector3, radius: float, direction: float,
-		exit_speed: float, top_speed: float, bottom_speed: float) -> void:
+		exit_speed: float, top_speed: float, bottom_speed: float, entry_speed := 0.0,
+		energy_half_life := 0.0) -> void:
 	orbit(point, axis, center, radius, 0.0, INF, exit_speed, Exit.JUMP)
 	if _mode != Mode.ORBIT:
 		return
 	_spin_top_speed = maxf(0.0, top_speed)
 	_spin_bottom_speed = maxf(_spin_top_speed, bottom_speed)
-	_angular_speed = _pendulum_speed(_angle) * (-1.0 if direction < 0.0 else 1.0)
+	var pendulum := _pendulum_speed(_angle)
+	var arrival := minf(maxf(0.0, entry_speed), _spin_bottom_speed)
+	_spin_extra_energy = maxf(0.0, arrival * arrival - pendulum * pendulum)
+	_spin_energy_half_life = maxf(0.0, energy_half_life)
+	_angular_speed = _spin_speed(_angle) * (-1.0 if direction < 0.0 else 1.0)
 
 ## Lanza la cuerda hacia el filo. Es lo UNICO que hace el apreton: la cuerda vuela y, recien cuando
 ## su punta toca el borde, se resuelve que pasa (cuelgue, columpio o empujon — ver
@@ -1926,9 +1943,15 @@ func _tick_orbit(delta: float) -> void:
 		# Pendulo: velocidad a mitad de paso (punto medio), para que el ritmo no dependa del framerate
 		# en la bajada rapida. El sentido no cambia nunca.
 		var direction := -1.0 if _angular_speed < 0.0 else 1.0
-		step = direction * _pendulum_speed(_angle + step * 0.5) * delta
+		# El sobrante de la llegada se va gastando (vida media); en 0 de vida media no dura nada.
+		if _spin_extra_energy > 0.0:
+			_spin_extra_energy = 0.0 if _spin_energy_half_life <= 0.0 \
+					else _spin_extra_energy * pow(0.5, delta / _spin_energy_half_life)
+			if _spin_extra_energy < 0.0001:
+				_spin_extra_energy = 0.0
+		step = direction * _spin_speed(_angle + step * 0.5) * delta
 		_angle += step
-		_angular_speed = direction * _pendulum_speed(_angle)
+		_angular_speed = direction * _spin_speed(_angle)
 	else:
 		if _angle_budget < INF:
 			if absf(step) >= _angle_budget:
@@ -1951,6 +1974,15 @@ func _pendulum_speed(angle: float) -> float:
 	var top_sq := _spin_top_speed * _spin_top_speed
 	var bottom_sq := _spin_bottom_speed * _spin_bottom_speed
 	return sqrt(top_sq + (bottom_sq - top_sq) * (1.0 - height) * 0.5)
+
+## Velocidad real del tubo negro en `angle`: el pendulo mas lo que queda de la llegada (energias que
+## se suman), con tope en la velocidad de abajo: la llegada te ahorra el frenazo, no te hace girar
+## mas rapido de lo que el tubo gira nunca.
+func _spin_speed(angle: float) -> float:
+	var pendulum := _pendulum_speed(angle)
+	if _spin_extra_energy <= 0.0:
+		return pendulum
+	return minf(sqrt(pendulum * pendulum + _spin_extra_energy), maxf(pendulum, _spin_bottom_speed))
 
 ## El radio NO cambia durante el recorrido: te agarraste a esta distancia del eje y a esta distancia
 ## salis. Por eso donde te suelta la pieza depende de donde la enganchaste (ver ArmCurvePrism).
