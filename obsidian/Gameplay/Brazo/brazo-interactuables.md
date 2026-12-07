@@ -330,22 +330,31 @@ es un recorrido, no un lugar donde pararse.
 cualquier lado (`ledge_rope_sway_acceleration`). *(2026-11-10, antes el stick arriba/abajo trepaba)* Dar cuerda se corta si abajo hay mundo: el cuelgue mueve el
 cuerpo sin colisionar.
 
-**La camara va detras tuyo, mirando hacia donde vas, abierta hacia afuera de la curva.** Durante el
-viaje sigue la **tangente del riel** en el punto del carro, abierta `camera_side_offset_degrees`
-(30° en la escena) hacia el lado de **afuera** de la curva — igual en el de 90 y en el de 180. Llega a
-ese encuadre en `camera_follow_seconds` (0.3 s) desde el enganche y despues va clavada al carro. Como
-el `CameraRig` suaviza su posicion (`damping`), un giro de cientos de grados por segundo lo dejaba
-~50° atrasado; el riel apunta atan(ω / damping) por delante, hacia donde dobla la curva, para que lo
-que se ve quede en su lugar.
+**En el viaje la camara se planta afuera de la curva y gira siguiendote.** Al arrancar el viaje se
+elige UN punto fijo del mundo y la camara va ahi en `camera_blend_seconds` (0.35 s): la posicion no se
+mueve mas, solo gira para mirarte mientras el carro dobla. La vuelta se ve desde afuera, como en el
+tubo, en vez de girar el mundo detras tuyo. Solo en el viaje: colgado de frente (sin viaje) la camara
+no cambia. *(2026-12-07, pedido de Tutupa con su dibujo)*
 
-Al lanzarte —choque, L1, salto— **ya esta mirando la salida**: no hay segundo giro, solo se saca el
-adelanto del viaje en `camera_turn_seconds` (0.4 s). Todo por `CameraRig.snap_behind`; el encuadre de
-viaje colgado del grab point no corre en el riel.
+- **Donde**: afuera del riel, sobre el radio del arco a una fraccion del recorrido contada desde donde
+  arranca el viaje — `camera_anchor_ninety` (0.5: la bisectriz, afuera de la esquina) en el de 90 y
+  `camera_anchor_half_turn` (0.75: del lado de la salida, viendo la U entera) en el de 180. De vuelta
+  con `stay_at_end` se cuenta desde el otro extremo.
+- **A que distancia**: la del encuadre normal de la camara (`CameraTuning.distance`, con su `pitch`)
+  por `camera_zoom_out` (1.4, igual que el tubo), medida desde el riel a la altura de tu punto de mira
+  al engancharte. En ortogonal el zoom abre el `size`.
+- **Mientras esta anclada** el yaw del rig se iguala a la vista real, asi el stick se lee en el marco
+  que ves y al soltar no hay vuelta de mas (`CameraRig.request_anchor`/`release_anchor`).
+
+Al lanzarte —choque, L1, salto— deja el ancla y vuelve detras de tu salida, abierta
+`camera_side_offset_degrees` (30° en la escena) hacia afuera de la curva, en `camera_turn_seconds`
+(0.4 s), por `CameraRig.snap_behind`.
 
 > [!note] Lo que se cambio
-> Antes miraba **de costado**, perpendicular al riel desde afuera (`camera_from_outside`), y recien al
-> soltarte giraba hacia la salida. Eran dos giros peleandose y se veia hecho pedazos. *(2026-10-13,
-> pendiente de probar jugando)*
+> Primero miraba de costado y giraba recien al soltar (dos giros peleandose). Despues fue detras tuyo,
+> clavada a la tangente del carro con un adelanto contra el damping (`camera_follow_seconds`): el mundo
+> giraba cientos de grados por segundo. Ahora la posicion queda fija y solo gira la mirada.
+> *(2026-12-07, pendiente de probar jugando)*
 
 **Solo te lleva si lo tomas desde atras.** Engancharte del lado hacia el que va el recorrido es
 agarrarlo de frente: te quedas colgado y el carro no arranca. Soltando, vuelve a estar disponible.
@@ -363,8 +372,7 @@ por `-X · rail_radius` avanzando hacia **-Z**; la curva dobla hacia +X y sale h
 
 **Tramo recto de entrada** (`entry_straight`): el riel arranca `entry_straight_length` (3 m) antes, en
 recta sobre +Z, y recien despues dobla. Se lee desde lejos por donde se entra. El carro espera al
-principio de la recta y el recorrido la incluye; ahi la camara no adelanta el giro (no hay curva), y el
-adelanto entra suave al llegar a la curva. Viene **prendido** en todos los rieles; apagado, el riel es
+principio de la recta y el recorrido la incluye. Viene **prendido** en todos los rieles; apagado, el riel es
 la curva sola, como antes.
 *(2026-10-21, pendiente de probar jugando)*
 
@@ -409,6 +417,8 @@ Mientras se mueve sin nadie, la manija **no se ofrece**: solo se agarra quieta e
 | `exit_angle_min_degrees` / `max` | 20° / 35° | Cuanto sube la salida, segun la velocidad |
 | `crash_restitution` | 0.3 | Rebote contra el tope |
 | `rod_inertia` / `rod_max_angle_degrees` | 0.3 / 28° | Cuanto se mueve la varilla |
+| `camera_anchor_ninety` / `camera_anchor_half_turn` | 0.5 / 0.75 | Donde se planta la camara del viaje, como fraccion del arco |
+| `camera_zoom_out` / `camera_blend_seconds` | 1.4 / 0.35 s | Cuanto se aleja anclada y en cuanto entra y sale |
 
 *(2026-09-29, pendiente de aprobar jugando. Hay dos de prueba sobre la plataforma del spawn de
 `stylized_scene_3`.)*

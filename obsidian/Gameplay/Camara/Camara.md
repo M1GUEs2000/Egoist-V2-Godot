@@ -71,12 +71,18 @@ el menú está abierto.
   el destino ya). La **esquina del Brazo** (`ArmCurvePrism`, ver [[brazo-interactuables|Interactuables
   del Brazo]]) le pasa **lo que dura su recorrido**, asi que el giro reparte los 70° a lo largo del
   arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. El **riel**
-  (`ArmRailGrab`) lo re-apunta cada frame para ir detras de tu rumbo por la curva, abierto hacia
-  afuera, asi que al lanzarte ya mira la salida (ver [[brazo-interactuables|Interactuables del Brazo]]).
+  (`ArmRailGrab`) lo usa al soltarte, para volver detras de tu salida desde el ancla (ver abajo).
   Mientras dura, el giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado.
   El lateral se abre siempre hacia el mismo lado, salvo que la pieza pida `nearest_side`: ahi se
   toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Hoy ninguna pieza
   lo pide. *(2026-08-30)*
+- **Ancla de pieza** (`request_anchor` / `release_anchor`): una pieza planta la camara en un punto
+  FIJO del mundo y desde ahi solo gira para mirarte, con el encuadre abierto por un zoom (distancia
+  en perspectiva, `size` en ortogonal). Entra y sale con un blend que pasa la pieza; mientras manda,
+  el yaw del rig se iguala a la vista real, asi el stick se lee en el marco que ves y al soltar el
+  encuadre normal arranca girado igual. Hoy la pide el **riel** del Brazo durante su viaje: se planta
+  afuera de la curva y la vuelta se ve desde ahi (ver [[brazo-interactuables|Interactuables del
+  Brazo]]). Una a la vez; no corre en lock-on. *(2026-12-07, pendiente de probar jugando)*
 - **Giro en tubo**: al **engancharte** a un `ArmSpinBar` la camara se planta detras del rumbo con el
   que te tiraste al tubo, en el plano del giro (`camera_turn_seconds` de la pieza): queda del lado
   del que viniste, mirando hacia donde te balanceas, llegues por arriba o por abajo del eje. Sin

@@ -109,6 +109,14 @@ var _spin_focus_blend := 0.0
 ## foco, para que el blend de vuelta se haga contra el mismo valor con el que entro y no pegue un
 ## salto de tamano a mitad de camino.
 var _spin_zoom := 1.0
+## Ancla de pieza (ver request_anchor): quien la pidio, el punto del mundo donde se planta la camara,
+## cuanto se abre el encuadre, en cuanto entra y sale, y cuanto pesa (0-1). Punto y zoom se conservan
+## al soltarla para que el blend de vuelta salga desde los mismos.
+var _anchor_source: Node
+var _anchor_point := Vector3.ZERO
+var _anchor_zoom := 1.0
+var _anchor_blend_time := 0.35
+var _anchor_blend := 0.0
 ## Zoom de evento (ver request_zoom): quien lo pidio, a que distancia deja la camara, cuanto sube el
 ## punto de mira y cuanto pesa (0-1). Los valores se conservan al soltarlo para que la salida vuelva
 ## desde los mismos.
@@ -263,6 +271,10 @@ func _physics_process(delta: float) -> void:
 	_event_yaw_delta = 0.0
 	_event_zoom_blend = move_toward(_event_zoom_blend, 1.0 if _event_zoom_source != null else 0.0,
 			delta / maxf(0.001, tuning.event_zoom_blend_time))
+	if _anchor_source != null and not is_instance_valid(_anchor_source):
+		_anchor_source = null
+	_anchor_blend = move_toward(_anchor_blend, 1.0 if _anchor_source != null else 0.0,
+			delta / maxf(0.001, _anchor_blend_time))
 	if enemy != null:
 		_update_locked(delta, enemy)
 	else:
@@ -359,7 +371,8 @@ func _tick_sprint_fov_pulse(delta: float, target_scale: float) -> void:
 ## y como ese blend nunca corta —ni al engancharte ni al soltarte— el tamano tampoco pega un salto.
 func _apply_orthographic_size() -> void:
 	if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL and tuning.orthographic_size > 0.0:
-		_camera.size = tuning.orthographic_size * lerpf(1.0, _spin_zoom, _spin_focus_blend)
+		_camera.size = tuning.orthographic_size * lerpf(1.0, _spin_zoom, _spin_focus_blend) \
+				* lerpf(1.0, _anchor_zoom, _anchor_blend)
 
 func _update_orbit_pitch(delta: float) -> void:
 	var tilt := Input.get_axis("camera_down", "camera_up")
@@ -455,13 +468,15 @@ func _update_free(delta: float, player: Player) -> void:
 	# El viaje colgado manda mientras la plataforma se mueve, pero el stick puede seguir tocando la
 	# camara (con espera antes de volver al rumbo); pausada la plataforma, el yaw vuelve del todo al
 	# stick.
-	var behind_turn := _update_behind_yaw(delta)
-	var grab_travel := not behind_turn and _update_grab_travel_yaw(delta, player)
-	var wall_frame := not behind_turn and not grab_travel and _update_wall_yaw(delta, player)
-	if not behind_turn and not grab_travel and not wall_frame:
+	var anchored := _update_anchor_yaw(follow_point)
+	var behind_turn := not anchored and _update_behind_yaw(delta)
+	var grab_travel := not anchored and not behind_turn and _update_grab_travel_yaw(delta, player)
+	var wall_frame := not anchored and not behind_turn and not grab_travel \
+			and _update_wall_yaw(delta, player)
+	if not anchored and not behind_turn and not grab_travel and not wall_frame:
 		_update_yaw_offset(delta)
 	# El encuadre de movimiento recupera el pitch base con el damping normal del rig.
-	if _traversal_snap_pending or behind_turn or wall_frame or spinning \
+	if _traversal_snap_pending or anchored or behind_turn or wall_frame or spinning \
 			or (grab_travel and _grab_travel_override_timer <= 0.0):
 		_pitch_offset = 0.0
 	# El foco de evento entra DESPUES del yaw normal y lo tuerce: la camara no se va del jugador, orbita
@@ -489,6 +504,10 @@ func _update_free(delta: float, player: Player) -> void:
 	# La cámara no se corre a lo largo del muro por su cuenta: se traslada porque el PUNTO DE MIRA se
 	# fue hacia el medio entre vos y el agarre, y el rig se planta a distancia fija de ese punto.
 	var camera_point := follow_point + direction * distance + Vector3.UP * _manual_height_offset
+	# Anclada, la POSICION es la del ancla y lo unico que sigue al jugador es hacia donde mira. El
+	# blend la lleva y la trae del encuadre normal, que entretanto sigue calculandose con el yaw real.
+	if _anchor_blend > 0.001:
+		camera_point = camera_point.lerp(_anchor_point, _anchor_blend)
 	_move_to(camera_point, follow_point, delta)
 
 ## Encuadra jugador + target: mantiene el yaw libre actual (no orbita a la espalda del jugador)
@@ -912,6 +931,37 @@ static func release_zoom(source: Node) -> void:
 	var rig := _find_rig(source)
 	if rig != null and rig._event_zoom_source == source:
 		rig._event_zoom_source = null
+
+## Ancla de pieza: la camara se PLANTA en `point` (mundo) y desde ahi solo gira para seguirte, con
+## el encuadre abierto por `zoom` (como `ArmSpinBar.camera_zoom_out`). Entra y sale en
+## `blend_seconds`. Hoy la pide el riel del Brazo (ArmRailGrab) mientras te lleva: la vuelta se ve
+## desde afuera de la curva en vez de girar el mundo detras tuyo. Una a la vez; el ultimo pedido
+## manda. La suelta `release_anchor` del mismo `source`.
+static func request_anchor(source: Node, point: Vector3, zoom := 1.0, blend_seconds := 0.35) -> void:
+	var rig := _find_rig(source)
+	if rig != null:
+		rig._anchor_source = source
+		rig._anchor_point = point
+		rig._anchor_zoom = maxf(0.01, zoom)
+		rig._anchor_blend_time = blend_seconds
+
+static func release_anchor(source: Node) -> void:
+	var rig := _find_rig(source)
+	if rig != null and rig._anchor_source == source:
+		rig._anchor_source = null
+
+## Anclada, el yaw del rig se iguala al de la vista REAL (del ancla al punto de mira): el stick se
+## lee en el mismo marco que se ve, y al soltar el encuadre normal arranca girado igual que el ancla,
+## sin vuelta de mas. Devuelve true mientras manda el ancla.
+func _update_anchor_yaw(follow_point: Vector3) -> bool:
+	if _anchor_source == null:
+		return false
+	_behind_remaining = 0.0
+	var view := follow_point - global_position
+	view.y = 0.0
+	if view.length_squared() > 0.0001:
+		_yaw_offset = wrapf(rad_to_deg(atan2(-view.x, -view.z)) - tuning.center_yaw, -180.0, 180.0)
+	return true
 
 static func _find_rig(source: Node) -> CameraRig:
 	if source == null or not source.is_inside_tree():

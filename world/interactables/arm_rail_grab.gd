@@ -114,14 +114,24 @@ const CONTRARY_MARGIN := 0.1
 @export_range(0.0, 89.0, 0.5) var exit_angle_max_degrees := 35.0
 
 @export_group("Camara")
-## Durante el viaje la camara va DETRAS tuyo mirando hacia donde vas —la tangente del riel en el
-## punto del carro— y la sigue por toda la curva. Al soltarte ya esta mirando la salida.
-## Cuanto tarda en llegar a ese encuadre desde que te enganchas; despues va clavada al carro.
-@export_range(0.05, 2.0, 0.05) var camera_follow_seconds := 0.25
-## Cuanto se abre la camara hacia AFUERA de la curva, todo el recorrido y en la salida. 0 = justo
-## detras; 90 = de costado, perpendicular al riel.
+## Durante el viaje la camara se PLANTA afuera de la curva y desde ahi gira siguiendote: la vuelta se
+## ve de afuera, no el mundo girando detras tuyo. Solo en el viaje; colgado de frente (sin viaje) la
+## camara no cambia. Ver `_anchor_camera`.
+##
+## Donde se planta, como fraccion del arco desde donde arranca el viaje: la camara queda afuera del
+## riel en ese punto. 0.5 en el de 90 = sobre la bisectriz, afuera de la esquina; 0.75 en la U = del
+## lado de la salida, mirando la vuelta entera.
+@export_range(0.0, 1.0, 0.01) var camera_anchor_ninety := 0.5
+@export_range(0.0, 1.0, 0.01) var camera_anchor_half_turn := 0.75
+## Cuanto se ALEJA la camara anclada, como factor de su encuadre normal (igual que
+## `ArmSpinBar.camera_zoom_out`): en perspectiva la distancia al riel, en ortogonal el tamano.
+@export_range(1.0, 3.0, 0.05) var camera_zoom_out := 1.4
+## Segundos que tarda en ir al ancla al arrancar el viaje y en volver detras tuyo al soltarte.
+@export_range(0.0, 2.0, 0.05) var camera_blend_seconds := 0.35
+## Al soltarte la camara vuelve detras de tu salida, abierta hacia AFUERA de la curva este tanto.
+## 0 = justo detras; 90 = de costado, perpendicular al riel.
 @export_range(0.0, 90.0, 1.0) var camera_side_offset_degrees := 70.0
-## Al soltarte saca el adelanto que llevaba contra el damping (ver `_follow_camera`) en este tiempo.
+## Lo que tarda en girar hasta ese encuadre de salida.
 @export_range(0.0, 2.0, 0.05) var camera_turn_seconds := 0.35
 
 @export_group("Choque")
@@ -182,10 +192,6 @@ var _rider: Player
 var _rod_dir := Vector3.DOWN
 var _rod_velocity := Vector3.ZERO
 var _carriage_previous_velocity := Vector3.ZERO
-## Segundos desde que arranco el viaje: la camara llega a su encuadre en `camera_follow_seconds`.
-var _camera_elapsed := 0.0
-## Adelanto de la camara contra su damping, en radianes (ver `_follow_camera`).
-var _camera_lead := 0.0
 
 var _rail: MeshInstance3D
 var _carriage: MeshInstance3D
@@ -234,8 +240,7 @@ func interact(by: Node) -> bool:
 		_target_end = 1 - _rest_end
 		_speed = 0.0
 		_state = State.RIDE
-		_camera_elapsed = 0.0
-		_camera_lead = 0.0
+		_anchor_camera(player)
 	player.arm_grab.hang_where_grabbed(self, _grip, min_rope_length, max_rope_length,
 			swing_stiffness, swing_inertia, swing_damping)
 	return true
@@ -275,30 +280,33 @@ func _camera_facing() -> Vector3:
 	var angle := deg_to_rad(camera_side_offset_degrees)
 	return _travel_heading() * cos(angle) + _inward() * sin(angle)
 
-## Colgado en pleno viaje: detras tuyo, abierta hacia afuera, siguiendo la tangente del carro. Se
-## re-apunta cada frame con el tiempo que FALTA para `camera_follow_seconds` desde el enganche: llega
-## al encuadre en ese tiempo y desde ahi va clavada. Un seguimiento suave de tiempo fijo no sirve:
-## el carro gira cientos de grados por segundo y la camara quedaba siempre atras.
+## Al arrancar el viaje la camara se planta en un punto FIJO afuera de la curva y desde ahi gira
+## siguiendote (CameraRig.request_anchor). El punto se elige una sola vez, aca: sobre el radio del
+## arco a `camera_anchor_ninety`/`camera_anchor_half_turn` del recorrido, contado desde donde
+## arranca este viaje (de vuelta, con `stay_at_end`, se cuenta desde el otro extremo).
 ##
-## Ademas se ADELANTA: el CameraRig suaviza su posicion (`damping`), y un encuadre que gira rapido
-## queda atrasado atan(ω / damping) — con el carro a 25 m/s en un riel de 3 m son ~50°. Se apunta ese
-## tanto por delante del giro, hacia donde dobla la curva, para que lo que se VE quede en su lugar.
-## En el tramo recto no hay giro ni atraso: el adelanto entra y sale con el mismo damping de la
-## camara, que es como crece y se apaga el atraso que compensa.
-func _follow_camera(delta: float) -> void:
-	_camera_elapsed += delta
+## A que distancia: la del encuadre normal de la camara por `camera_zoom_out`, con su mismo pitch,
+## medida desde el riel a la altura de tu punto de mira al engancharte. Asi el plano se lee como el
+## de siempre, solo que alejado y mirando la curva desde afuera.
+func _anchor_camera(player: Player) -> void:
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig == null or camera_rig.tuning == null:
 		return
-	var damping := maxf(0.01, camera_rig.tuning.damping)
-	var target_lead := 0.0 if _on_straight(_s) else atan(absf(_speed) / rail_radius / damping)
-	_camera_lead = lerpf(_camera_lead, target_lead, 1.0 - exp(-damping * delta))
-	# La curva dobla hacia su centro: el adelanto gira el encuadre hacia ese mismo lado.
-	var turn_sign := signf(_travel_heading().cross(_inward()).y)
-	camera_rig.snap_behind(_camera_facing().rotated(Vector3.UP, _camera_lead * turn_sign), 0.0,
-			maxf(0.0, camera_follow_seconds - _camera_elapsed))
+	var fraction := camera_anchor_half_turn if turn == Turn.HALF_TURN else camera_anchor_ninety
+	if _target_end == 0:
+		fraction = 1.0 - fraction
+	var s := _straight_length() + fraction * rail_radius * _sweep()
+	var outward := global_basis * -_path_inward(s)
+	outward.y = 0.0
+	outward = outward.normalized()
+	var base := global_transform * _path_point(s)
+	base.y = player.global_position.y + camera_rig.tuning.target_height
+	var pitch := deg_to_rad(camera_rig.tuning.pitch)
+	var distance := camera_rig.tuning.distance * camera_zoom_out
+	var point := base + (outward * cos(pitch) + Vector3.UP * sin(pitch)) * distance
+	CameraRig.request_anchor(self, point, camera_zoom_out, camera_blend_seconds)
 
-## Al lanzarte la camara ya mira tu salida: solo saca el adelanto del viaje, en `camera_turn_seconds`.
+## Al soltarte la camara deja el ancla y vuelve detras de tu salida, en `camera_turn_seconds`.
 func _camera_to_exit() -> void:
 	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if camera_rig != null:
@@ -324,6 +332,7 @@ func _on_rider_released(point: Node3D) -> void:
 	if point != self:
 		return
 	_rider = null
+	CameraRig.release_anchor(self)
 	if _state == State.HOLD:
 		_state = State.IDLE
 	elif _state == State.RIDE and absf(_speed) > 0.01:
@@ -335,8 +344,6 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.RIDE, State.RETURN:
 			_drive(delta)
-			if _state == State.RIDE and _rider != null:
-				_follow_camera(delta)
 		State.SETTLE:
 			_settle(delta)
 		State.WAIT:
