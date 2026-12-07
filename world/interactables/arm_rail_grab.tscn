@@ -4,14 +4,15 @@
 
 [node name="ArmRailGrab" type="Node3D" unique_id=1856294708]
 script = ExtResource("1_rail")
+entry_straight_length = 5.0
 rod_length = 1.2
 handle_scale = 1.6
 swing_damping = 3.0
 entry_speed_max = 25.0
 ride_speed_min = 15.0
-ride_speed_max = 35.0
+ride_speed_max = 25.0
 ride_acceleration = 37.0
-exit_speed_scale = 1.5
+exit_speed_scale = 1.2
 camera_side_offset_degrees = 30.0
 camera_turn_seconds = 0.4
 return_delay = 0.3
