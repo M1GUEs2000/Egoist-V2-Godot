@@ -9,6 +9,23 @@ const RUN_ANIMATION_MAX_PERCENT := 200.0
 const RUN_ANIMATION_SETTING := "run_animation_speed_percent"
 const SETTINGS_PATH := "user://player_debug.cfg"
 const SETTINGS_SECTION := "player"
+const SPIN_FOUR_EXITS_SETTING := "spin_bar_four_exits"
+const SPIN_EXIT_MAX_DEGREES := 180.0
+## Anchos de las 4 salidas del tubo negro (ArmTuning) -> nombre en el menu. Se guardan con el mismo
+## nombre de la propiedad.
+const SPIN_EXIT_LABELS := {
+	"spin_bar_exit_forward_degrees": "Adelante",
+	"spin_bar_exit_up_degrees": "Arriba",
+	"spin_bar_exit_back_degrees": "Atrás",
+	"spin_bar_exit_down_degrees": "Abajo",
+}
+const WALL_SLIDE_ANIMATION_MAX_PERCENT := 300.0
+## Cadencia del clip del wall slide (PlayerTuning) a la rapidez minima y maxima del slide -> nombre
+## en el menu. Se guardan con el mismo nombre de la propiedad.
+const WALL_SLIDE_ANIMATION_LABELS := {
+	"wall_slide_animation_speed_min_percent": "Vel. mínima",
+	"wall_slide_animation_speed_max_percent": "Vel. máxima",
+}
 
 var _settings := ConfigFile.new()
 var _panel: PanelContainer
@@ -20,6 +37,11 @@ var _wall_bounce_check: CheckBox
 var _landing_roll_check: CheckBox
 var _run_animation_slider: HSlider
 var _run_animation_value: Label
+var _spin_four_exits_check: CheckBox
+## Sliders que escriben directo un knob de tuning (salidas del tubo, animacion del wall slide):
+## nombre de la propiedad -> su slider / su etiqueta con el valor.
+var _tuning_sliders := {}
+var _tuning_values := {}
 
 func _ready() -> void:
 	layer = 100
@@ -100,6 +122,53 @@ func _build_panel() -> void:
 	_run_animation_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	run_row.add_child(_run_animation_value)
 
+	var spin_title := Label.new()
+	spin_title.text = "Tubo negro"
+	list.add_child(spin_title)
+	_spin_four_exits_check = _make_check("4 salidas + flecha", _on_spin_four_exits_toggled)
+	list.add_child(_spin_four_exits_check)
+	for property: String in SPIN_EXIT_LABELS:
+		list.add_child(_make_tuning_row(property, SPIN_EXIT_LABELS[property], SPIN_EXIT_MAX_DEGREES,
+				5.0))
+
+	var wall_slide_title := Label.new()
+	wall_slide_title.text = "Velocidad animación de wall slide"
+	list.add_child(wall_slide_title)
+	for property: String in WALL_SLIDE_ANIMATION_LABELS:
+		list.add_child(_make_tuning_row(property, WALL_SLIDE_ANIMATION_LABELS[property],
+				WALL_SLIDE_ANIMATION_MAX_PERCENT, 1.0))
+
+## Fila de un knob de tuning: nombre, slider y el valor.
+func _make_tuning_row(property: String, text: String, max_value: float, step: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var name_label := Label.new()
+	name_label.text = text
+	name_label.custom_minimum_size.x = 90.0
+	row.add_child(name_label)
+	var slider := HSlider.new()
+	slider.max_value = max_value
+	slider.step = step
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.scrollable = false
+	slider.value_changed.connect(_on_tuning_slider_changed.bind(property))
+	slider.drag_ended.connect(_on_tuning_slider_drag_ended.bind(property))
+	row.add_child(slider)
+	var value_label := Label.new()
+	value_label.custom_minimum_size.x = 50.0
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value_label)
+	_tuning_sliders[property] = slider
+	_tuning_values[property] = value_label
+	return row
+
+## De que recurso es el knob: los del wall slide son del Player, las salidas del tubo del Brazo.
+func _tuning_owner(player: Player, property: String) -> Resource:
+	return player.tuning if WALL_SLIDE_ANIMATION_LABELS.has(property) else player.arm.tuning
+
+func _format_tuning_value(property: String, value: float) -> String:
+	return ("%d%%" if WALL_SLIDE_ANIMATION_LABELS.has(property) else "%d°") % roundi(value)
+
 func _make_counter(text: String, value_label: Label, on_step: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -134,10 +203,14 @@ func _refresh() -> void:
 	var player := _player()
 	_panel.modulate.a = 1.0 if player != null else 0.5
 	_run_animation_slider.editable = player != null
+	for property: String in _tuning_sliders:
+		(_tuning_sliders[property] as HSlider).editable = player != null
 	if player == null:
 		_ground_label.text = "-"
 		_air_label.text = "-"
 		_run_animation_value.text = "-"
+		for property: String in _tuning_values:
+			(_tuning_values[property] as Label).text = "-"
 		return
 	_ground_label.text = str(player.tuning.dash_max_charges)
 	_air_label.text = str(player.tuning.air_dash_max_charges)
@@ -147,6 +220,11 @@ func _refresh() -> void:
 	_landing_roll_check.set_pressed_no_signal(player.tuning.landing_roll_enabled)
 	_run_animation_slider.set_value_no_signal(player.tuning.run_animation_speed_percent)
 	_run_animation_value.text = "%d%%" % roundi(_run_animation_slider.value)
+	_spin_four_exits_check.set_pressed_no_signal(player.arm.tuning.spin_bar_four_exits)
+	for property: String in _tuning_sliders:
+		var value: float = _tuning_owner(player, property).get(property)
+		(_tuning_sliders[property] as HSlider).set_value_no_signal(value)
+		(_tuning_values[property] as Label).text = _format_tuning_value(property, value)
 
 func _apply_settings() -> void:
 	var player := _player()
@@ -169,6 +247,12 @@ func _apply_settings() -> void:
 	player.tuning.run_animation_speed_percent = clampf(float(_settings.get_value(SETTINGS_SECTION,
 			RUN_ANIMATION_SETTING, player.tuning.run_animation_speed_percent)),
 			0.0, RUN_ANIMATION_MAX_PERCENT)
+	player.arm.tuning.spin_bar_four_exits = bool(_settings.get_value(SETTINGS_SECTION,
+			SPIN_FOUR_EXITS_SETTING, player.arm.tuning.spin_bar_four_exits))
+	for property: String in _tuning_sliders:
+		var tuning := _tuning_owner(player, property)
+		tuning.set(property, clampf(float(_settings.get_value(SETTINGS_SECTION, property,
+				tuning.get(property))), 0.0, (_tuning_sliders[property] as HSlider).max_value))
 	_refresh()
 
 func _save_setting(key: String, value: Variant) -> void:
@@ -238,3 +322,21 @@ func _on_run_animation_changed(percent: float) -> void:
 func _on_run_animation_drag_ended(value_changed: bool) -> void:
 	if value_changed:
 		_save_setting(RUN_ANIMATION_SETTING, _run_animation_slider.value)
+
+func _on_spin_four_exits_toggled(on: bool) -> void:
+	var player := _player()
+	if player == null:
+		return
+	player.arm.tuning.spin_bar_four_exits = on
+	_save_setting(SPIN_FOUR_EXITS_SETTING, on)
+
+func _on_tuning_slider_changed(value: float, property: String) -> void:
+	var player := _player()
+	if player == null:
+		return
+	_tuning_owner(player, property).set(property, value)
+	(_tuning_values[property] as Label).text = _format_tuning_value(property, value)
+
+func _on_tuning_slider_drag_ended(value_changed: bool, property: String) -> void:
+	if value_changed:
+		_save_setting(property, (_tuning_sliders[property] as HSlider).value)

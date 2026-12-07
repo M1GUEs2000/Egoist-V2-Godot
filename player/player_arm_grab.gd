@@ -247,6 +247,11 @@ func is_grabbing_point(point: Node3D) -> bool:
 func is_orbiting() -> bool:
 	return _mode == Mode.ORBIT
 
+## Tangente cruda del giro en este instante (unitaria, Vector3.ZERO fuera de la orbita): la salida
+## antes de que la pieza la corrija. La usa la flecha de salida del tubo negro (ArmSpinBar).
+func orbit_tangent() -> Vector3:
+	return _tangent() if _mode == Mode.ORBIT else Vector3.ZERO
+
 func is_on_ledge() -> bool:
 	return _mode in [Mode.LEDGE_IMPULSE, Mode.LEDGE_ROPE, Mode.LEDGE_JUMP,
 			Mode.LEDGE_HOLD, Mode.LEDGE_CLIMB]

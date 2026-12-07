@@ -74,6 +74,23 @@ const JUMP_PREVIEW_COLOR := Color(0.25, 1.0, 0.45)
 var _jump_preview: MeshInstance3D
 var _jump_preview_key := ""
 
+## Flecha de salida del modo de 4 salidas (debug F3, `ArmTuning.spin_bar_four_exits`).
+const EXIT_ARROW_LENGTH := 2.6
+const EXIT_ARROW_HEAD_LENGTH := 0.9
+const EXIT_ARROW_HEAD_RADIUS := 0.45
+const EXIT_ARROW_SHAFT_WIDTH := 0.2
+## Altura sobre los pies del jugador desde donde sale la flecha: mas o menos su centro.
+const EXIT_ARROW_HEIGHT := 1.0
+const EXIT_ARROW_COLOR := Color(1.0, 0.85, 0.1)
+
+## Quien esta girando ahora (lo pone `interact`): de su ArmTuning sale si el modo de 4 salidas esta
+## prendido y cuanto le toca a cada una.
+var _rider: Player
+## "Adelante" del modo de 4 salidas: horizontal, en el plano del giro, hacia donde te balanceabas al
+## engancharte.
+var _exit_forward := Vector3.ZERO
+var _exit_arrow: Node3D
+
 func _ready() -> void:
 	super()
 	if Engine.is_editor_hint():
@@ -83,6 +100,8 @@ func _process(delta: float) -> void:
 	super(delta)
 	if Engine.is_editor_hint():
 		_refresh_jump_preview()
+		return
+	_update_exit_arrow()
 
 func interact(by: Node) -> bool:
 	if not super.interact(by):
@@ -92,6 +111,9 @@ func interact(by: Node) -> bool:
 		return true
 	var ratio := entry_ratio(player.velocity.length())
 	var heading := _swing_heading(player)
+	_rider = player
+	_exit_forward = heading.normalized() if heading.length_squared() > 0.0001 \
+			else axis().cross(Vector3.UP).normalized()
 	_snap_camera_behind_swing(heading)
 	# El cuerpo encara el plano del giro (perpendicular al tubo), como un gimnasta: asi el maniqui,
 	# que la animacion gira alrededor del eje, da la vuelta de frente y no de costado.
@@ -148,7 +170,12 @@ func _spin_sign(player: Player) -> float:
 ##
 ## Cual de las dos NO la decide la pieza: sale para donde la tangente ya iba, o sea de que mitad del
 ## giro te soltaste. Lo unico que se fuerza es la elevacion.
+##
+## Con el modo de 4 salidas del F3 prendido manda `_four_way_exit` en su lugar.
 func assist_exit(tangent: Vector3) -> Vector3:
+	var four_way := _four_way_exit(tangent)
+	if four_way != Vector3.ZERO:
+		return four_way
 	var horizontal := Vector3(tangent.x, 0.0, tangent.z)
 	if horizontal.length_squared() < 0.0001:
 		# Tangente a plomo: pasa en los costados del arco, a la altura del tubo, y ahi no hay mitad
@@ -159,6 +186,93 @@ func assist_exit(tangent: Vector3) -> Vector3:
 	horizontal = horizontal.normalized()
 	return horizontal.rotated(horizontal.cross(Vector3.UP).normalized(),
 			deg_to_rad(exit_assist_degrees))
+
+## Modo de 4 salidas (debug F3, `ArmTuning.spin_bar_four_exits`): la tangente cae en la salida cuyo
+## centro tenga mas cerca EN PROPORCION a su ancho (`spin_bar_exit_*_degrees`), y sale EXACTA por esa
+## direccion del plano del giro: adelante y atras en horizontal, arriba y abajo a plomo. Que la
+## distancia se divida por el ancho es lo que pone la frontera entre dos vecinas en proporcion a sus
+## anchos: con las cuatro en 90 son cuartos iguales.
+##
+## Vector3.ZERO si el modo esta apagado, si no hay nadie girando o si el tubo no tiene un "arriba" en
+## su plano (eje vertical): ahi manda la salida normal.
+func _four_way_exit(tangent: Vector3) -> Vector3:
+	if _rider == null or not is_instance_valid(_rider) or not _rider.arm.tuning.spin_bar_four_exits \
+			or tangent == Vector3.ZERO:
+		return Vector3.ZERO
+	var bar_axis := axis().normalized()
+	var up := Vector3.UP - bar_axis * Vector3.UP.dot(bar_axis)
+	if up.length_squared() < 0.0001:
+		return Vector3.ZERO
+	up = up.normalized()
+	var forward := _exit_forward - bar_axis * _exit_forward.dot(bar_axis)
+	forward -= up * forward.dot(up)
+	if forward.length_squared() < 0.0001:
+		return Vector3.ZERO
+	forward = forward.normalized()
+	var tuning := _rider.arm.tuning
+	var exits: Array[Vector3] = [forward, up, -forward, -up]
+	var widths: Array[float] = [tuning.spin_bar_exit_forward_degrees, tuning.spin_bar_exit_up_degrees,
+			tuning.spin_bar_exit_back_degrees, tuning.spin_bar_exit_down_degrees]
+	var best := Vector3.ZERO
+	var best_score := INF
+	for index in exits.size():
+		if widths[index] <= 0.0:
+			continue  # salida en 0: no existe
+		var score := tangent.angle_to(exits[index]) / widths[index]
+		if score < best_score:
+			best_score = score
+			best = exits[index]
+	return best
+
+## La flecha grande del modo de 4 salidas: mientras girás en este tubo apunta, desde el centro del
+## jugador, a la salida que te tocaria si soltaras AHORA. Con el modo apagado no se ve.
+func _update_exit_arrow() -> void:
+	var riding := _rider != null and is_instance_valid(_rider) \
+			and _rider.arm_grab.is_grabbing_point(self) and _rider.arm_grab.is_orbiting()
+	var direction := _four_way_exit(_rider.arm_grab.orbit_tangent()) if riding else Vector3.ZERO
+	if direction == Vector3.ZERO:
+		if _exit_arrow != null:
+			_exit_arrow.visible = false
+		return
+	if _exit_arrow == null:
+		_exit_arrow = _build_exit_arrow()
+	_exit_arrow.visible = true
+	var origin := _rider.global_position + Vector3.UP * EXIT_ARROW_HEIGHT
+	var up_hint := axis().normalized() if absf(direction.dot(Vector3.UP)) > 0.99 else Vector3.UP
+	_exit_arrow.global_transform = Transform3D(Basis.looking_at(direction, up_hint), origin)
+
+## Palo + punta, a lo largo de -Z (lo que `Basis.looking_at` apunta). Sin sombra y sin prueba de
+## profundidad: es un aviso, se tiene que ver aunque el cuerpo o el tubo la tapen.
+func _build_exit_arrow() -> Node3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = EXIT_ARROW_COLOR
+	material.no_depth_test = true
+	material.render_priority = 10
+	var arrow := Node3D.new()
+	arrow.name = "ExitArrow"
+	arrow.top_level = true
+	var shaft_length := EXIT_ARROW_LENGTH - EXIT_ARROW_HEAD_LENGTH
+	var shaft_mesh := BoxMesh.new()
+	shaft_mesh.size = Vector3(EXIT_ARROW_SHAFT_WIDTH, EXIT_ARROW_SHAFT_WIDTH, shaft_length)
+	shaft_mesh.material = material
+	var shaft := MeshInstance3D.new()
+	shaft.mesh = shaft_mesh
+	shaft.position = Vector3.FORWARD * shaft_length * 0.5
+	var head_mesh := CylinderMesh.new()
+	head_mesh.top_radius = 0.0
+	head_mesh.bottom_radius = EXIT_ARROW_HEAD_RADIUS
+	head_mesh.height = EXIT_ARROW_HEAD_LENGTH
+	head_mesh.material = material
+	var head := MeshInstance3D.new()
+	head.mesh = head_mesh
+	head.rotation.x = -PI * 0.5  # la punta (+Y del cilindro) pasa a mirar -Z
+	head.position = Vector3.FORWARD * (shaft_length + EXIT_ARROW_HEAD_LENGTH * 0.5)
+	for part: MeshInstance3D in [shaft, head]:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arrow.add_child(part)
+	add_child(arrow)
+	return arrow
 
 ## Rehace el gizmo solo si cambio algo que lo mueve: la pieza, sus salidas o el salto del jugador.
 ## Se mira cada frame del editor porque los exports del tubo no avisan al cambiar.

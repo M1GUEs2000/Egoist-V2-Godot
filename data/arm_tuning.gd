@@ -573,3 +573,18 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.1, 5.0, 0.05) var retract_snap_vfx_scale := 0.6
 ## Brillo del estallido al encajar. Por encima de 1 entra en el bloom.
 @export_range(0.0, 60.0, 0.1) var retract_snap_vfx_brightness := 3.0
+
+@export_group("Tubo negro: 4 salidas (debug F3)")
+## Prueba de salidas del tubo negro (ArmSpinBar), se prende desde el menu F3. Prendido, el tubo SOLO
+## te larga en cuatro direcciones del plano del giro —adelante, arriba, atras, abajo— en vez de sus
+## dos salidas elevadas (`exit_assist_degrees`), y mientras giras una flecha grande muestra la salida
+## que te tocaria si soltaras en ese instante. "Adelante" es hacia donde te balanceabas al engancharte.
+@export var spin_bar_four_exits := false
+## Cuanto de la vuelta le toca a cada salida, en grados de la direccion en que vas girando. Las cuatro
+## se reparten la vuelta entera: la frontera con cada vecina cae en proporcion a los dos anchos, asi
+## que agrandar una le quita a sus vecinas. En 90 las cuatro, cuartos iguales; en 0 esa salida no
+## existe.
+@export_range(0.0, 180.0, 5.0, "suffix:°") var spin_bar_exit_forward_degrees := 90.0
+@export_range(0.0, 180.0, 5.0, "suffix:°") var spin_bar_exit_up_degrees := 90.0
+@export_range(0.0, 180.0, 5.0, "suffix:°") var spin_bar_exit_back_degrees := 90.0
+@export_range(0.0, 180.0, 5.0, "suffix:°") var spin_bar_exit_down_degrees := 90.0

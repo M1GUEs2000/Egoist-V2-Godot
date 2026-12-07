@@ -443,6 +443,16 @@ Como la elevacion es fija, el empuje horizontal es siempre el mismo sueltes dond
 
 Como el giro no se apaga, la salida rinde siempre la velocidad de salida completa (`exit_speed_min`/`exit_speed_max`, segun lo rapido que llegaste).
 
+**Prueba de 4 salidas (menu F3, "Tubo negro").** Una casilla cambia las dos salidas elevadas por
+**cuatro** exactas en el plano del giro: adelante y atras en horizontal, arriba y abajo a plomo.
+"Adelante" es hacia donde te balanceabas al engancharte. Mientras giras, una **flecha amarilla
+grande** sale del centro del jugador y apunta a la salida que te tocaria si soltaras en ese
+instante. Cuatro sliders dan el **ancho** de cada salida en grados de la direccion del giro
+(`spin_bar_exit_*_degrees` en `ArmTuning`, 90 por defecto = cuartos iguales): las cuatro se
+reparten la vuelta y la frontera entre dos vecinas cae en proporcion a sus anchos, asi que agrandar
+una le quita a las de al lado; en 0 esa salida no existe. Es una prueba de diseño: apagada, el tubo
+sale como arriba.
+
 **Gizmo del salto maximo (solo editor).** Cada tubo dibuja en el viewport dos lineas verdes, una por salida: la trayectoria aproximada del salto **mas largo** que se puede hacer desde el. Sirve para medir a ojo, armando el nivel, hasta donde llega. Supone lo mejor: llegar a toda velocidad (`exit_speed_max`), **saltar** (no soltar) con el stick hacia la salida y sin sprint, saliendo desde el eje en el centro del tubo. Se calcula con los numeros reales: el momentum de la salida asistida (que se frena en el aire con `momentum_bleed_air`) mas el salto de piso completo de `PlayerTuning`. Las cruces marcan la cuspide y donde vuelve a pasar a la altura del tubo. Se redibuja solo al mover el tubo o cambiar esos valores; jugando no existe (`ArmSpinBar._rebuild_jump_preview`). Es una aproximacion: el control aereo y el sprint pueden estirarlo o acortarlo. *(2026-12-07)*
 
 El **sentido** es el que ya traias; llegando quieto cae al default del tubo (`spin_reversed`).
