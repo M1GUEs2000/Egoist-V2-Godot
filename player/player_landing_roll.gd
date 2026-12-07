@@ -159,15 +159,21 @@ func _progress() -> float:
 ## Fin natural del rol (duracion cumplida, el punto de salida del salto en cola o se fue de un
 ## borde): libera el salto en cola. Los cortes externos (stun, dash...) van por cancel() y lo
 ## descartan.
+##
+## Sin salto en cola y en el piso, el rol que termina a la velocidad del slide por exceso
+## (`momentum_slide_enter_speed`) le pasa su velocidad al regulador: salis patinando, no corriendo.
 func _finish() -> void:
 	var queued := _jump_queued
 	var power := _jump_power_percent()
 	var roll_direction := _direction
+	var roll_speed := _speed
 	cancel()
 	if queued:
 		_jump_released = true
 		_released_power_percent = power
 		_released_direction = roll_direction
+	elif _body.is_on_floor():
+		_body.floor_slide.engage_momentum(roll_direction * roll_speed)
 
 func _hit_wall() -> bool:
 	for index in range(_body.get_slide_collision_count()):

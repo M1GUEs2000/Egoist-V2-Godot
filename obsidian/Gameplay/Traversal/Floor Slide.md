@@ -115,6 +115,12 @@ Escalón intermedio entre aterrizar normal y el regulador. Modulo hermano `Playe
   1 = al terminar el rol; 0.8 = le corta el ultimo 20 %. Pedido pasado ese punto, sale al toque. *(2026-10-08)*
 - Rodar fuera de un borde vuelca la velocidad del rol como momentum. Stun / dash / mover / agarre lo
   cortan como al slide.
+- **Salida en slide**: si el rol termina en el piso sin salto en cola y su velocidad
+  (`landing_roll_*_distance / landing_roll_duration`) llega a `momentum_slide_enter_speed`, le pasa esa
+  velocidad al regulador (`PlayerFloorSlide.engage_momentum`) y se sale patinando hasta `move_speed`
+  en vez de corriendo. Hace falta porque el rol pisa el horizontal del Player cada frame y el regulador
+  nunca ve su velocidad. Por debajo del umbral se sale corriendo como siempre. *(2026-12-07, falta que
+  Tutupa lo pruebe jugando)*
 - **Animacion**: clip `Roll` de UAL1 (el del esquive enemigo), estirado para durar
   `landing_roll_duration`. Capa propia en el controlador, entre slide y aire; reemplaza al Land.
 

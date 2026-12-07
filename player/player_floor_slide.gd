@@ -142,6 +142,25 @@ func update_after_move(horizontal_velocity: Vector3, _input_dir: Vector3) -> voi
 		_body.bump_velocity = Vector3.ZERO
 	is_sliding = true
 
+## Engancha el regulador con una velocidad dada en vez de leerla del horizontal del Player. Lo usa
+## el landing roll al terminar: el rol pisa el horizontal cada frame con el suyo, asi que
+## `update_after_move` nunca ve esa velocidad. Mismo umbral que la via normal
+## (`momentum_slide_enter_speed`); por debajo no engancha y se sale corriendo como siempre.
+func engage_momentum(velocity: Vector3) -> bool:
+	if is_sliding or momentum_tuning == null or _body == null or not _body.is_on_floor():
+		return false
+	var planar := Vector3(velocity.x, 0.0, velocity.z)
+	if planar.length() < _enter_speed(momentum_tuning):
+		return false
+	_tuning = momentum_tuning
+	_floor_normal = _body.get_floor_normal()
+	_slide_velocity = planar
+	_is_momentum_slide = true
+	# Mismo motivo que en update_after_move: el slide es dueño del horizontal.
+	_body.bump_velocity = Vector3.ZERO
+	is_sliding = true
+	return true
+
 ## Salto desde el slide: conserva jump_momentum_keep del slide como momentum en el aire. Lo
 ## llama Player._on_jump cuando el jugador salta estando en slide.
 func launch_into_jump() -> void:
