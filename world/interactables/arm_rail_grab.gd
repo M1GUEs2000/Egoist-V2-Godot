@@ -129,6 +129,9 @@ const CONTRARY_MARGIN := 0.1
 ##
 ## Altura sobre tus pies a la que mira la camara del riel.
 @export_range(0.0, 3.0, 0.05) var camera_look_height := 1.5
+## Entrar a la camara del riel es un CORTE; salir no: al soltarte se desliza hasta la del jugador en
+## este tiempo y recien ahi le pasa el mando. 0 = corte tambien al salir.
+@export_range(0.0, 1.0, 0.05) var camera_exit_slide_seconds := 0.2
 ## Al volver a la camara del jugador, esta queda detras de tu salida, abierta hacia AFUERA de la
 ## curva este tanto. 0 = justo detras; 90 = de costado, perpendicular al riel.
 @export_range(0.0, 90.0, 1.0) var camera_side_offset_degrees := 70.0
@@ -202,6 +205,11 @@ var _return_camera: Camera3D
 ## Iguales si la camara no recorre.
 var _ride_camera_from := Vector3.ZERO
 var _ride_camera_to := Vector3.ZERO
+## El lente de la camara del riel en la escena: el deslizamiento de salida lo lleva al del jugador.
+var _ride_camera_fov := 75.0
+## Segundos del deslizamiento de salida (negativo = no se esta deslizando) y desde donde arranco.
+var _slide_elapsed := -1.0
+var _slide_from := Transform3D.IDENTITY
 
 var _rail: MeshInstance3D
 var _carriage: MeshInstance3D
@@ -301,6 +309,7 @@ func _start_ride_camera() -> void:
 	_return_camera = get_viewport().get_camera_3d()
 	_ride_camera = camera
 	_ride_camera_home = camera.transform
+	_ride_camera_fov = camera.fov
 	_ride_camera_to = _ride_point(camera.position)
 	_ride_camera_from = _ride_camera_to
 	var start := get_node_or_null(NodePath(String(camera.name) + "Start")) as Node3D
@@ -361,16 +370,45 @@ func _aim_ride_camera() -> void:
 		_ride_camera.look_at(look, Vector3.UP)
 
 ## Vuelve a la camara del jugador y deja la del riel como estaba en la escena.
-func _end_ride_camera() -> void:
+## Con `slide` no corta: la camara del riel se DESLIZA hasta la del jugador en
+## `camera_exit_slide_seconds` y recien ahi le pasa el mando (`_slide_ride_camera`). Sin `slide` —un
+## viaje nuevo que arranca encima de un deslizamiento— corta en el acto.
+func _end_ride_camera(slide := false) -> void:
 	if _ride_camera == null:
+		return
+	if slide and camera_exit_slide_seconds > 0.0 and is_instance_valid(_return_camera):
+		_slide_elapsed = 0.0
+		_slide_from = _ride_camera.global_transform
 		return
 	if is_instance_valid(_return_camera):
 		_show_camera(_return_camera)
 	else:
 		_ride_camera.current = false
 	_ride_camera.transform = _ride_camera_home
+	_ride_camera.fov = _ride_camera_fov
 	_ride_camera = null
 	_return_camera = null
+	_slide_elapsed = -1.0
+
+## El deslizamiento de salida: de donde estaba la camara del riel al soltarte hasta donde esta AHORA
+## la del jugador —que se sigue moviendo detras tuyo—, con entrada y salida suaves; posicion, giro y
+## lente. Al llegar, manda la del jugador y la del riel vuelve a su lugar de la escena.
+func _slide_ride_camera(delta: float) -> void:
+	_slide_elapsed += delta
+	if not is_instance_valid(_return_camera):
+		_end_ride_camera()
+		return
+	var weight := clampf(_slide_elapsed / camera_exit_slide_seconds, 0.0, 1.0)
+	if weight >= 1.0:
+		_end_ride_camera()
+		return
+	weight = smoothstep(0.0, 1.0, weight)
+	var target := _return_camera.global_transform
+	var turn_to := _slide_from.basis.get_rotation_quaternion().slerp(
+			target.basis.get_rotation_quaternion(), weight)
+	_ride_camera.global_transform = Transform3D(Basis(turn_to),
+			_slide_from.origin.lerp(target.origin, weight))
+	_ride_camera.fov = lerpf(_ride_camera_fov, _return_camera.fov, weight)
 
 ## Pone a dibujar `camera`. Con el pixelado la que dibuja es la del SubViewport, que copia a su
 ## FUENTE: hay que cambiarle la fuente (igual que StylizedCameraSwitch), que ademas deja `current`
@@ -409,7 +447,7 @@ func _on_rider_released(point: Node3D) -> void:
 	if point != self:
 		return
 	_rider = null
-	_end_ride_camera()
+	_end_ride_camera(true)
 	if _state == State.HOLD:
 		_state = State.IDLE
 	elif _state == State.RIDE and absf(_speed) > 0.01:
@@ -418,10 +456,13 @@ func _on_rider_released(point: Node3D) -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or delta <= 0.0:
 		return
+	if _slide_elapsed >= 0.0:
+		# Como el CameraRig, al que va a parar: la camara lenta no lo estira.
+		_slide_ride_camera(World.unscaled_delta(delta))
 	match _state:
 		State.RIDE, State.RETURN:
 			_drive(delta)
-			if _state == State.RIDE:
+			if _state == State.RIDE and _slide_elapsed < 0.0:
 				_place_ride_camera()
 		State.SETTLE:
 			_settle(delta)
