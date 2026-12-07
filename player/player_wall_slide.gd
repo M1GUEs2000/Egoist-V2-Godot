@@ -56,6 +56,18 @@ var is_sliding: bool:
 				return _pause_origin != State.NONE
 		return false
 var wall_normal := Vector3.ZERO
+## 0-1: dónde cae la rapidez del slide entre la más lenta posible (`wall_slide_initial_speed_min`,
+## enganchar de frente sin sprint) y el techo actual (`_slide_power_ceiling`, el mismo "pleno" que
+## miden el rebote y el brillo). En la caída baja solo con el drenaje lateral. Lo lee la animación
+## para la cadencia del clip de pared. Solo lectura.
+var slide_speed_frac: float:
+	get:
+		var speed := _impulse_velocity.length() if state == State.IMPULSE else _slide_speed
+		var low := _body.tuning.wall_slide_initial_speed_min
+		var high := _slide_power_ceiling()
+		if high <= low + 0.001:
+			return 1.0 if speed >= high else 0.0
+		return clampf(inverse_lerp(low, high, speed), 0.0, 1.0)
 ## True cuando se cumplen TODAS las condiciones del enganche menos apretar el botón: pared válida,
 ## en el aire, empuje real contra ella y sin cooldown. Es lo que lee la animación — la pose contra
 ## la pared aparece por contacto, no por slide, así el jugador ve "acá te podés enganchar" ANTES de

@@ -911,14 +911,17 @@ func _update_slide_visual(delta: float) -> bool:
 				_start_slide_entry()
 		if wall_running:
 			_slide_falling = false
-			_play_loop(wall_slide_loop_animation)
+			_play_loop(wall_slide_loop_animation, _wall_slide_animation_scale())
 		else:
 			if not _slide_falling:
 				_start_slide_entry()
 			elif World.real_now() >= _slide_loop_starts_at \
 					or _animation_player.current_animation != slide_start_animation:
 				# Entrada terminada — o pisada por un override de arma: sostiene el loop.
-				_play_loop(wall_slide_fall_animation if on_wall else slide_loop_animation)
+				if on_wall:
+					_play_loop(wall_slide_fall_animation, _wall_slide_animation_scale())
+				else:
+					_play_loop(slide_loop_animation)
 		if wall_running:
 			_face_wall_run(_player.wall_slide.contact_normal, delta)
 		elif on_wall:
@@ -950,6 +953,16 @@ func _update_slide_visual(delta: float) -> bool:
 			return false
 		return true
 	return false
+
+## Cadencia de los clips de pared: interpola entre `wall_slide_animation_speed_min/max_percent`
+## según la rapidez del slide. Pegado sin enganchar (la pose de aviso) no hay rapidez que leer y el
+## clip corre al 100%.
+func _wall_slide_animation_scale() -> float:
+	if not _player.wall_slide.is_sliding:
+		return 1.0
+	var t := _player.tuning
+	return lerpf(t.wall_slide_animation_speed_min_percent, t.wall_slide_animation_speed_max_percent,
+			_player.wall_slide.slide_speed_frac) * 0.01
 
 func _start_slide_entry() -> void:
 	_slide_falling = true

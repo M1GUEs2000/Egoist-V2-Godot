@@ -6,7 +6,7 @@ tags:
   - sistema
   - traversal
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -386,6 +386,7 @@ Su salto con contacto de muro tampoco suelta: entra en `LEDGE_JUMP` y conserva e
 - Humo mientras se desliza: emisor `WallSlideSmoke` (`SmokeStylizedVFX`) hijo del player, que `PlayerWallSlide` prende/apaga al entrar y salir del slide. Sus nubes usan coordenadas de mundo, por lo que terminan de disolverse en la pared cuando el player se despega.
 - Al despegar de un wall jump o un Wall Bounce (no al apretar: la pausa es quieta) las manos dejan el [[Trail de Calor]] (`PlayerWallSlide._fire_wall_jump`).
 - Mientras se desliza, la camara se planta sola frente a la pared en vez de responder al stick, y se abre a vista 2D cuando la bajada es vertical seca (ver [[Camara]]).
+- **Cadencia del clip de pared segun la rapidez**: con el slide enganchado, los clips de pared (`wall_slide_loop_animation` en el wall run y `wall_slide_fall_animation` en la caida) corren a un % que interpola entre `wall_slide_animation_speed_min_percent` y `wall_slide_animation_speed_max_percent` (`PlayerTuning`, subgrupo Animacion). La fraccion es `PlayerWallSlide.slide_speed_frac`: 0 en el arranque mas lento posible (`wall_slide_initial_speed_min`) y 1 en el techo actual de la rampa (`wall_slide_final_speed_max` con el sprint del momento, el mismo "pleno" del rebote y el brillo; en un Wall Impulse, el `max_speed` del carril). En la caida baja sola con el drenaje lateral. Pegado sin enganchar (la pose de aviso) y la entrada `slide_start_animation` corren al 100%. Con los dos en 100 no cambia nada. Se tunean desde el F3 (`ui/player_debug_menu.gd`).
 
 ## Wall Impulse
 
@@ -417,7 +418,8 @@ Chequeos de regresion: `world/wall_slide_probe.tscn` (cae pegado a una pared pid
 
 Wall Impulse esta integrado y jugable: sus paredes (`assets/models/walls/wall_curve.tscn` y `wall_spiral.tscn`) estan colocadas 8 veces en `world/lvl_1_v_0_1.tscn`.
 
-Estado **E3**: baja de E4 por el paso a la cuerda al terminarse la pared (2026-09-23), pendiente de
+Estado **E2** (2026-12-07): integrada la cadencia del clip de pared segun la rapidez del slide
+(`wall_slide_animation_speed_min/max_percent`), pendiente del playtest de Tutupa. Antes **E3**: baja de E4 por el paso a la cuerda al terminarse la pared (2026-09-23), pendiente de
 probarse jugando. Antes aprobado por Tutupa jugando (2026-09-23), incluido el columpio con su espejo
 con el filo abajo. La base ya estaba aprobada (2026-08-27 y 2026-08-17: rampa, rangos absolutos, angulo de
 arranque, freno hacia atras y rebote por rangos).

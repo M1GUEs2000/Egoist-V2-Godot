@@ -295,6 +295,17 @@ class_name PlayerTuning extends Resource
 ## sostiene y no caés nada.
 @export_range(0.0, 1.0) var wall_slide_gravity_scale := 0.35
 
+@export_subgroup("Animacion")
+# Cadencia de los clips de pared (`wall_slide_loop_animation` y `wall_slide_fall_animation` del
+# PlayerAnimationController) mientras el slide está enganchado. Interpola entre los dos % según la
+# rapidez del slide (`PlayerWallSlide.slide_speed_frac`): el arranque más lento posible
+# (`wall_slide_initial_speed_min`) da el MÍNIMO y el techo actual de la rampa (`final_speed_max` con
+# el sprint de ese momento) da el MÁXIMO. Con los dos en 100 el clip corre como siempre.
+## Cadencia del clip de pared, en % del clip original, deslizando a la rapidez MÍNIMA del slide.
+@export_range(0.0, 300.0, 1.0, "suffix:%") var wall_slide_animation_speed_min_percent := 100.0
+## Cadencia del clip de pared, en % del clip original, deslizando a la rapidez MÁXIMA del slide.
+@export_range(0.0, 300.0, 1.0, "suffix:%") var wall_slide_animation_speed_max_percent := 100.0
+
 @export_subgroup("Combate en pared")
 ## Cuántos golpes del combo AÉREO se pueden encadenar pegado a la pared (0 = sin tope, la cadena
 ## entera). Atacar desde el muro es un recurso de tránsito, no el lugar donde se cierra un combo: con
