@@ -79,6 +79,11 @@ class_name ArmTuning extends Resource
 ## el mismo para los dos —es "el brazo llega hasta aca"—, y el tamaño es lo que los distingue: un
 ## objeto es una cosa concreta a la que le apuntas, un filo es una linea larga.
 @export_range(0.5, 5.0, 0.1) var ledge_marker_interactable_scale := 2.0
+## Cuanto brilla el circulo de un INTERACTUABLE mientras el antebrazo todavia vuelve al hombro,
+## como fraccion del brillo normal (multiplica brillo y opacidad del aro). El brazo no se vuelve a
+## estirar hasta que encaja, asi que el circulo apagado dice "todavia no"; al encajar vuelve entero.
+## 1 = sin cambio.
+@export_range(0.0, 1.0, 0.05) var ledge_marker_returning_dim := 0.3
 ## Cuanto tiene que moverse el filo detectado para que el agarre lo siga, en metros. Mientras el
 ## barrido encuentre un punto a menos de esto del que ya estaba marcado, el marcado se queda quieto:
 ## los rayos tiemblan de a centimetros al moverte y el circulo no tiene por que temblar con ellos.

@@ -49,6 +49,10 @@ var _tap_push_eligible := false
 @onready var _hitbox: Hitbox = $ArmHitbox
 @onready var _marker: MeshInstance3D = $ArmMarker
 var _ledge_marker: MeshInstance3D
+var _ledge_marker_material: ShaderMaterial
+## El atenuado que tiene puesto el circulo ahora (1 = entero). Se guarda para no tocar los uniforms
+## del material todos los frames.
+var _ledge_marker_dim := 1.0
 ## El filo que el lock-on tiene marcado. Se sostiene mientras el barrido nuevo caiga cerca de el
 ## (ver _nearest_ledge): asi el marcador no tiembla con los rayos.
 var _held_ledge: LedgeProbe
@@ -146,6 +150,7 @@ func _process(_delta: float) -> void:
 	# El circulo vuelve a su tamaño de filo cada frame; la rama del interactuable es la unica que lo
 	# agranda, asi que no hace falta devolverlo en todas las demas salidas.
 	_ledge_marker.scale = Vector3.ONE
+	_set_ledge_marker_dim(1.0)  # idem con el atenuado: solo lo baja la rama del interactuable
 	if _player.arm_grab.is_grabbing():
 		_set_ready_motes(null)
 		return
@@ -176,6 +181,10 @@ func _process(_delta: float) -> void:
 		_ledge_marker.global_position = marker_at
 		_ledge_marker.scale = Vector3.ONE * tuning.ledge_marker_interactable_scale \
 				* interactable.marker_scale
+		# Con el antebrazo volviendo el brazo no sale (ver el gate en `_input`): el circulo
+		# se queda donde va pero apagado, y recupera el brillo cuando el brazo encaja en el hombro.
+		if _player.arm_grab.is_arm_returning():
+			_set_ledge_marker_dim(tuning.ledge_marker_returning_dim)
 		_set_ready_motes(interactable)
 		return
 	_set_ready_motes(null)
@@ -534,9 +543,22 @@ func _setup_ledge_marker() -> void:
 	material.set_shader_parameter(&"color", World.COLOR_ARM_INTERACT)
 	material.set_shader_parameter(&"brightness", tuning.ledge_marker_brightness)
 	quad.material = material
+	_ledge_marker_material = material
 	_ledge_marker.mesh = quad
 	_ledge_marker.visible = false
 	add_child(_ledge_marker)
+
+## Apaga el circulo a una fraccion de su brillo: baja el brillo del aro y la opacidad juntos, porque
+## solo con el brillo el aro sigue leyendose entero (el halo y el piso de 0.8 del shader no dependen
+## de el).
+func _set_ledge_marker_dim(dim: float) -> void:
+	if is_equal_approx(dim, _ledge_marker_dim):
+		return
+	_ledge_marker_dim = dim
+	var color := World.COLOR_ARM_INTERACT
+	color.a *= dim
+	_ledge_marker_material.set_shader_parameter(&"color", color)
+	_ledge_marker_material.set_shader_parameter(&"brightness", tuning.ledge_marker_brightness * dim)
 
 ## Aura permanente del brazo: instancia `vfx_scene` colgada de un BoneAttachment3D sobre el
 ## hombro izquierdo del maniqui (mismo patron que la copia de arma en mano del

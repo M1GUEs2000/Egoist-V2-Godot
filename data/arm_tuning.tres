@@ -39,6 +39,7 @@ ledge_scan_rays = 11
 ledge_marker_size = 0.7999999999999999
 ledge_marker_brightness = 3.4
 ledge_marker_outward_offset = 0.13
+ledge_marker_returning_dim = 0.3
 ledge_lock_hold_distance = 0.0
 ledge_lock_grace_duration = 0.5
 wall_boost_bonus_percent = 75.0

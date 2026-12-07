@@ -125,6 +125,12 @@ sigue a lo largo de la barra, en un cubo salta al borde que tenes enfrente. Es l
 los filos con su `closest_anchor`. Se despega hacia el jugador `ledge_marker_outward_offset` para no
 pelear el z-buffer con la cara que lo sostiene.
 
+**Apagado mientras el antebrazo vuelve.** El brazo no se vuelve a estirar hasta que el antebrazo
+encaja en el hombro (el apreton durante la vuelta se pierde, sin buffer). Mientras tanto el circulo
+sigue en su lugar pero brilla a `ledge_marker_returning_dim` (0.3) de lo normal —brillo y opacidad
+del aro juntos— y vuelve entero al encajar: el circulo apagado dice "todavia no". Solo sobre
+interactuables; el de los filos no cambia.
+
 **Se ajustan POR INSTANCIA**, en la escena de cada objeto: `marker_offset` (corrimiento fino, en ejes de mundo) y `marker_scale` (multiplica al x2 del brazo). En cero el circulo ya cae donde corresponde, asi que el offset es para corregir un caso puntual y no para colocarlo. Es de mundo y no local porque varios de estos nodos estan rotados 90 grados —el grab point mira hacia afuera de su pared— y un offset local saldria de costado.
 
 > [!important] Que se mide contra que
