@@ -4,14 +4,14 @@
 
 [node name="ArmRailGrab" type="Node3D" unique_id=1856294708]
 script = ExtResource("1_rail")
-entry_straight_length = 6.0
+entry_straight_length = 8.0
 rod_length = 2.0
 handle_scale = 1.9
 swing_damping = 3.0
 entry_speed_max = 25.0
 ride_speed_min = 15.0
 ride_speed_max = 25.0
-ride_acceleration = 37.0
+ride_acceleration = 25.0
 exit_speed_scale = 1.2
 camera_side_offset_degrees = 30.0
 camera_turn_seconds = 0.4
@@ -21,11 +21,11 @@ return_acceleration = 15.0
 interaction_cooldown = 0.2
 marker_scale = 2.0
 
-[node name="Camera90" type="Camera3D" parent="."]
-transform = Transform3D(-0.7071, 0, 0.7071, 0.348, 0.8705, 0.348, -0.6155, 0.4922, -0.6155, -11.5, 5, -11.5)
+[node name="Camera90" type="Camera3D" parent="." unique_id=658259096]
+transform = Transform3D(-0.6993393, 0.28056026, -0.6574272, 0.01046409, 0.9236688, 0.38304892, 0.71471334, 0.26100177, -0.64889365, -13.206986, 6.6608515, -14.729431)
 
-[node name="Camera180" type="Camera3D" parent="."]
-transform = Transform3D(-0.7071, 0, -0.7071, -0.348, 0.8705, 0.348, 0.6155, 0.4922, -0.6155, 11.5, 5, -11.5)
+[node name="Camera180" type="Camera3D" parent="." unique_id=118305812]
+transform = Transform3D(-0.7318907, -0.24130557, 0.63726574, -0.0002980197, 0.935313, 0.35382128, -0.68142194, 0.25876856, -0.6846188, 15.698264, 6.933735, -15.882802)
 
 [node name="Camera180Start" type="Camera3D" parent="."]
 transform = Transform3D(-0.7318907, 0.24130557, -0.63726574, 0.0002980197, 0.935313, 0.35382128, 0.68142194, 0.25876856, -0.6846188, -15.698264, 6.933735, -15.882802)
