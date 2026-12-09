@@ -1261,11 +1261,17 @@ func _update_wall_roll(delta: float, player: Player) -> void:
 	_camera.rotation.z = deg_to_rad(tuning.wall_slide_roll_degrees) * _wall_roll_side_smooth \
 			* smoothstep(0.0, 1.0, _wall_roll_blend)
 
-## Vaiven de pisadas: corriendo por la pared, la Camera3D hija se corre de lado a lado
-## `wall_slide_step_sway` metros al compas del clip de wall run (un ida y vuelta por ciclo = dos
-## pisadas, `PlayerAnimationController.wall_run_step_phase`). Se SUMA a la posicion local que dejo el
-## shake de este frame (que la vuelve a cero cuando no tiembla), asi conviven. Entra y sale en
-## `wall_slide_roll_seconds`; al dejar de correr se sostiene la ultima fase mientras se apaga.
+## Vaiven de pisadas: corriendo por la pared, la imagen se MECE de lado a lado
+## `wall_slide_step_sway_degrees` al compas del clip de wall run (un ida y vuelta por ciclo = dos
+## pisadas, `PlayerAnimationController.wall_run_step_phase`). El pivote es un punto de la imagen:
+## `wall_slide_step_pivot` 1 = el borde de ABAJO al centro, que queda quieto mientras arriba va y
+## viene; 0 = el centro de la imagen. Para eso la Camera3D hija gira sobre su eje de vista y a la vez
+## se corre lo justo para que el pivote no se mueva (rotar alrededor de un eje que pasa por el
+## pivote). La altura del pivote sale del encuadre: medio `size` en ortogonal, y en perspectiva la
+## mitad del alto visible a la distancia del jugador. Se SUMA al ladeo de pared (y la corrida va en
+## su marco ya ladeado) y a la posicion local que dejo el shake de este frame (que la vuelve a cero
+## cuando no tiembla). Entra y sale en `wall_slide_roll_seconds`; al dejar de correr se sostiene la
+## ultima fase mientras se apaga.
 func _update_wall_steps(delta: float, player: Player) -> void:
 	var phase := -1.0
 	if player != null:
@@ -1281,8 +1287,17 @@ func _update_wall_steps(delta: float, player: Player) -> void:
 	if is_zero_approx(_wall_step_blend):
 		return
 	var cycle := (_wall_step_phase + tuning.wall_slide_step_phase_offset) * TAU
-	_camera.position += Vector3.RIGHT * sin(cycle) * tuning.wall_slide_step_sway \
+	var angle := deg_to_rad(tuning.wall_slide_step_sway_degrees) * sin(cycle) \
 			* smoothstep(0.0, 1.0, _wall_step_blend)
+	var half_height := _camera.size * 0.5
+	if _camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		half_height = _camera.global_position.distance_to(target.global_position) \
+				* tan(deg_to_rad(_camera.fov) * 0.5)
+	var pivot := half_height * tuning.wall_slide_step_pivot
+	# Camara en (0, pivote) respecto del pivote; girada `angle` queda en (-sin, cos) * pivote.
+	var shift := Vector3(-sin(angle) * pivot, (cos(angle) - 1.0) * pivot, 0.0)
+	_camera.position += Basis(Vector3.BACK, _camera.rotation.z) * shift
+	_camera.rotation.z += angle
 
 ## Un paso del yaw de pared hacia `offset_degrees` grados de apertura sobre la normal del muro. Lo
 ## comparten el yaw de la cámara y el de control: son el mismo movimiento contra dos ángulos.

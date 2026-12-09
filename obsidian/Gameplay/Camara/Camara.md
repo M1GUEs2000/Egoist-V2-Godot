@@ -107,9 +107,14 @@ el menú está abierto.
   rig no lo borre (igual que el shake). El lado sale de donde queda la pared en pantalla; con la
   pared casi de frente se sostiene el ultimo lado, y si cambia de lado el ladeo cruza suave.
   *(2026-12-09, pedido de Tutupa, pendiente de probar jugando)*
-- **Pisadas en wall run**: corriendo por la pared, la camara se corre de lado a lado
-  `wall_slide_step_sway` metros (0.2) al compas del clip de carrera: un ida y vuelta por ciclo del
-  clip, que son dos pisadas. La fase la da `PlayerAnimationController.wall_run_step_phase()` (la
+- **Pisadas en wall run**: corriendo por la pared, la imagen se MECE de lado a lado
+  `wall_slide_step_sway_degrees` (2°) al compas del clip de carrera: un ida y vuelta por ciclo del
+  clip, que son dos pisadas. El pivote es el **borde de abajo** de la imagen, al centro
+  (`wall_slide_step_pivot` = 1; 0 = el centro de la imagen): abajo queda quieto y arriba va y viene.
+  La camara gira sobre su eje de vista y se corre lo justo para que el pivote no se mueva; la altura
+  del pivote sale del encuadre (medio `size` en ortogonal, medio alto visible a la distancia del
+  jugador en perspectiva). *(Primero fue un corrimiento lateral sin giro; Tutupa pidio el pivote
+  abajo, 2026-12-09)* La fase la da `PlayerAnimationController.wall_run_step_phase()` (la
   posicion del clip `WallRun_During`), asi sigue la cadencia aunque el clip se acelere con la
   rapidez del slide. `wall_slide_step_phase_offset` corre el vaiven dentro del ciclo para que cada
   extremo caiga en la pisada. Bajando por la pared (sin correr) no hay pisadas. Va en la `Camera3D`
@@ -299,7 +304,8 @@ Acciones nuevas en `project.godot`:
 | `wall_slide_snap_absorb_time` | Segundos en los que se reparte el tiron del enganche asistido del wall slide; 0 = se lo come en un frame (corte seco). Default 0.2 |
 | `wall_slide_roll_degrees` | Ladeo (roll) en wall slide, arriba de la imagen hacia afuera de la pared; negativo = hacia la pared; 0 = sin ladeo. Default 30 |
 | `wall_slide_roll_seconds` | Lo que tarda el ladeo en entrar y en enderezarse, con smoothstep (tambien el vaiven de pisadas). Default 0.2 |
-| `wall_slide_step_sway` | Metros que la camara se corre de lado a lado con las pisadas del wall run; 0 = sin vaiven. Default 0.2 |
+| `wall_slide_step_sway_degrees` | Grados que la imagen se mece de lado a lado con las pisadas del wall run; 0 = sin vaiven. Default 2 |
+| `wall_slide_step_pivot` | Pivote del vaiven: 1 = borde de abajo de la imagen, 0 = centro. Default 1 |
 | `wall_slide_step_phase_offset` | Corre el vaiven dentro del ciclo del clip (0..1) para que cada extremo caiga en la pisada. Default 0 |
 | `wall_focus_enabled` | Interruptor del foco en agarres del Brazo durante wall slide. Default true |
 | `wall_focus_range` | Desde cuantos metros la camara EMPIEZA a detectar el agarre (solo filtro de candidato, no gobierna la velocidad del recorrido). Default 30 |
