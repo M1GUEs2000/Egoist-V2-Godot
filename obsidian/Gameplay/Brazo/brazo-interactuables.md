@@ -333,10 +333,11 @@ cuerpo sin colisionar.
 **En el viaje manda una camara propia del riel.** No se mueve la del jugador: el riel trae sus
 propias `Camera3D` como hijos de su escena — `Camera90` para el de 90 y `Camera180` para la U — y al
 arrancar el viaje corta a la del tipo de curva. Esa camara **siempre gira para mirarte** (a `camera_look_height`, 1.5 m sobre tus pies). Al soltarte —choque, L1, salto— se
-vuelve a la camara del jugador, que mientras tanto te siguio por detras y ya gira hacia detras de tu
-salida, abierta `camera_side_offset_degrees` (30° en la escena) hacia afuera de la curva, en
-`camera_turn_seconds` (0.4 s). Colgado de frente, sin viaje, no cambia nada. *(2026-12-07, pedido de
-Tutupa)*
+vuelve a la camara del jugador **con el mismo angulo** que tenia la del riel (ver el deslizamiento
+abajo). Colgado de frente, sin viaje, no cambia nada. *(2026-12-07, pedido de Tutupa)*
+Solo con el deslizamiento en 0, la del jugador gira en cambio hacia detras de tu salida, abierta
+`camera_side_offset_degrees` (30° en la escena) hacia afuera de la curva, en `camera_turn_seconds`
+(0.4 s).
 
 - **Se editan en la escena del riel** (`arm_rail_grab.tscn`), con el Preview del editor: posicion y
   lente de cada una. Arrancan afuera de la curva — la de 90 sobre la bisectriz, afuera de la esquina;
@@ -350,9 +351,15 @@ Tutupa)*
   derecha, del lado de la salida). La de 90 no tiene `Start`: se queda quieta.
   *(2026-12-07, dibujo de Tutupa: "empieza" arriba a la izquierda, "termina" arriba a la derecha)*
 - **Entrar es un corte, salir no.** Al soltarte la camara del riel se DESLIZA hasta donde esta la del
-  jugador en `camera_exit_slide_seconds` (0.2 s) —posicion, giro y lente, con entrada y salida suaves,
+  jugador en `camera_exit_slide_seconds` (0.4 s) —posicion, giro y lente, con entrada y salida suaves,
   persiguiendo a la del jugador que sigue moviendose— y recien ahi le pasa el mando. 0 = corte tambien
-  al salir. *(2026-12-07, pedido de Tutupa)*
+  al salir. *(2026-12-07, pedido de Tutupa; 0.4 s el 2026-12-09)*
+- **La del jugador espera con el mismo angulo.** En el instante de soltarte, la camara del jugador se
+  planta detras tuyo mirando hacia donde miraba la del riel (`snap_behind` de una) y en su lugar de
+  seguimiento, sin el viaje amortiguado (`CameraRig.snap_position`). El deslizamiento llega a un
+  encuadre quieto que ya mira para el mismo lado, y el pase de mando no se nota. Antes la del jugador
+  giraba a otro encuadre (detras de tu salida, 0.4 s) MIENTRAS la del riel la perseguia: llegaba a
+  otro angulo y a los tirones. *(2026-12-09, pedido de Tutupa, en la de 180)*
 - **Se acomodan sin espejar y para el viaje de ida.** Un riel `mirrored` las espeja solo (x -> -x), y
   el viaje de vuelta con `stay_at_end` las refleja al otro lado de la curva (la U respecto de X = 0, la
   de 90 respecto de su bisectriz). Terminado el viaje vuelven a su lugar de la escena.
@@ -430,7 +437,7 @@ Mientras se mueve sin nadie, la manija **no se ofrece**: solo se agarra quieta e
 | `rod_inertia` / `rod_max_angle_degrees` | 0.3 / 28° | Cuanto se mueve la varilla |
 | `Camera90` / `Camera180` (+ `Camera180Start`) (hijos) | afuera de la curva | Las camaras del viaje; se acomodan en la escena. Con `Start`, la camara recorre la curva desde esa pose |
 | `camera_look_height` | 1.5 m | A que altura sobre tus pies mira la camara del riel |
-| `camera_exit_slide_seconds` | 0.2 s | Lo que tarda en deslizarse de la camara del riel a la del jugador al soltarte |
+| `camera_exit_slide_seconds` | 0.4 s | Lo que tarda en deslizarse de la camara del riel a la del jugador al soltarte |
 
 *(2026-09-29, pendiente de aprobar jugando. Hay dos de prueba sobre la plataforma del spawn de
 `stylized_scene_3`.)*

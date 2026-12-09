@@ -72,7 +72,10 @@ el menú está abierto.
   del Brazo]]) le pasa **lo que dura su recorrido**, asi que el giro reparte los 70° a lo largo del
   arco y termina justo cuando el codo te suelta, en vez de cortar al enganchar. El **riel**
   (`ArmRailGrab`) lo usa al soltarte: durante el viaje dibuja una camara propia del riel y, al
-  volver a esta, la gira detras de tu salida (ver [[brazo-interactuables|Interactuables del Brazo]]).
+  volver a esta, la planta de una mirando hacia donde miraba la del riel, junto con
+  `snap_position()` (el proximo frame la pone en su lugar de seguimiento sin el viaje amortiguado),
+  para que el deslizamiento de vuelta llegue a un encuadre quieto con el mismo angulo (ver
+  [[brazo-interactuables|Interactuables del Brazo]]).
   Mientras dura, el giro manda sobre el stick, igual que el encuadre de pared y el viaje colgado.
   El lateral se abre siempre hacia el mismo lado, salvo que la pieza pida `nearest_side`: ahi se
   toma el de menos giro entre los dos, que encuadran la misma direccion espejada. Hoy ninguna pieza

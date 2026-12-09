@@ -130,10 +130,12 @@ const CONTRARY_MARGIN := 0.1
 ## Altura sobre tus pies a la que mira la camara del riel.
 @export_range(0.0, 3.0, 0.05) var camera_look_height := 1.5
 ## Entrar a la camara del riel es un CORTE; salir no: al soltarte se desliza hasta la del jugador en
-## este tiempo y recien ahi le pasa el mando. 0 = corte tambien al salir.
-@export_range(0.0, 1.0, 0.05) var camera_exit_slide_seconds := 0.2
-## Al volver a la camara del jugador, esta queda detras de tu salida, abierta hacia AFUERA de la
-## curva este tanto. 0 = justo detras; 90 = de costado, perpendicular al riel.
+## este tiempo y recien ahi le pasa el mando. La del jugador ya espera con el MISMO angulo que tenia
+## la del riel (`_match_player_camera`). 0 = corte tambien al salir.
+@export_range(0.0, 1.0, 0.05) var camera_exit_slide_seconds := 0.4
+## Solo con el deslizamiento en 0 (o sin camara del riel): al volver a la camara del jugador, esta
+## queda detras de tu salida, abierta hacia AFUERA de la curva este tanto. 0 = justo detras; 90 = de
+## costado, perpendicular al riel.
 @export_range(0.0, 90.0, 1.0) var camera_side_offset_degrees := 70.0
 ## Lo que tarda en girar hasta ese encuadre de salida.
 @export_range(0.0, 2.0, 0.05) var camera_turn_seconds := 0.35
@@ -447,11 +449,25 @@ func _on_rider_released(point: Node3D) -> void:
 	if point != self:
 		return
 	_rider = null
+	var matched := _match_player_camera()
 	_end_ride_camera(true)
 	if _state == State.HOLD:
 		_state = State.IDLE
-	elif _state == State.RIDE and absf(_speed) > 0.01:
+	elif _state == State.RIDE and absf(_speed) > 0.01 and not matched:
 		_camera_to_exit()
+
+## Si la camara del riel se va a deslizar a la del jugador, la del jugador se planta YA detras tuyo
+## mirando hacia donde miraba la del riel —mismo angulo— y en su lugar, sin viaje amortiguado: el
+## deslizamiento llega a un encuadre quieto y el pase de mando no se nota. Devuelve si lo hizo.
+func _match_player_camera() -> bool:
+	if _ride_camera == null or camera_exit_slide_seconds <= 0.0:
+		return false
+	var camera_rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if camera_rig == null:
+		return false
+	camera_rig.snap_behind(-_ride_camera.global_basis.z, 0.0, 0.0)
+	camera_rig.snap_position()
+	return true
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or delta <= 0.0:

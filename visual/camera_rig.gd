@@ -717,6 +717,12 @@ func absorb_teleport(offset: Vector3) -> void:
 		return
 	_teleport_absorb += offset
 
+## En el proximo frame la camara se planta en su lugar de seguimiento, sin el viaje amortiguado
+## hasta ahi. Lo usa una camara de pieza que se desliza de vuelta a esta (`ArmRailGrab`): junto con
+## `snap_behind` de una, el destino del deslizamiento ya esta quieto en su encuadre final.
+func snap_position() -> void:
+	_snapped = false
+
 ## El respawn es un salto de mundo, no un movimiento del personaje: el rig conserva su offset
 ## respecto al Player y reinicia el ancla vertical para que el limite de traversal no lo frene.
 func _on_player_respawned(offset: Vector3) -> void:
