@@ -92,6 +92,9 @@ var _step_smoke_distance := 0.0
 ## Trail de calor de las manos (ver visual/hand_heat_trail.gd): sale en los saltos de rebote — wall
 ## jump, Wall Bounce y el salto del rol. Opcional.
 @onready var hand_heat_trail: HandHeatTrail = get_node_or_null("HandHeatTrail") as HandHeatTrail
+## Trails de viento transparente luminoso en el cuerpo (ver visual/body_wind_trail.gd): salen al
+## alcanzar las velocidades de landing roll (horizontal o de caida). Opcional.
+@onready var body_wind_trail: BodyWindTrail = get_node_or_null("BodyWindTrail") as BodyWindTrail
 ## Floater (primitiva vertical): politica de caida temporal. Se instancia por codigo en _ready, no
 ## es nodo de escena. Ver combat/floater.gd y obsidian/Plan Autoridad Vertical.
 var floater: Floater
@@ -227,6 +230,8 @@ func _ready() -> void:
 		meter_dash_smoke.setup(self, get_node_or_null("Visual"))
 	if hand_heat_trail != null:
 		hand_heat_trail.setup(self, get_node_or_null("Visual"))
+	if body_wind_trail != null:
+		body_wind_trail.setup(self, get_node_or_null("Visual"))
 	stun.stunned_started.connect(_on_stunned_started)
 	stun.stunned_ended.connect(_on_stunned_ended)
 

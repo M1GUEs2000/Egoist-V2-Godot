@@ -65,6 +65,7 @@ arma porque debe seguir el hueso durante toda la carga.
 | [[Enemigos]] | nodo `PushSmoke` en la escena | Mientras dura el push (ver [[Humo del Push]]). No sale por `VfxInjector` ni se declara en un tuning: esta cableado en `grounded_enemy.tscn`. |
 | Player | nodos `RunSmoke` y `WallSlideSmoke` en la escena | Al deslizarse en pared, y al correr por el suelo — pero **continuo solo con sprint**: sin sprint es una ráfaga de arranque (`run_dust_burst_duration`, ver [[Sprint]]). Tampoco salen por `VfxInjector`: son emisores cableados en `player.tscn`, y su look vive entero ahí (nadie los tinta en runtime). |
 | Player ([[Trail de Calor]]) | nodo `HandHeatTrail` + `data/hand_heat_trail_tuning.tres` | Estela de calor en las manos tras wall jump, Wall Bounce y el salto del rol. Tampoco sale por `VfxInjector`. |
+| Player ([[Trail de Viento Corporal]]) | nodo `BodyWindTrail` + `data/body_wind_trail_tuning.tres` | Seis cintas de viento transparente luminoso con blur gaussiano desde espalda a piernas (ritmo 4/6) al alcanzar las velocidades de landing roll. Tampoco sale por `VfxInjector`. |
 | Player ([[Afterimages]]) | nodo `Afterimages` + un `data/mesh_afterimages_*_tuning.tres` por fuente | Cinco fuentes: gesto de arma que gasta barra (magenta) + dash, doble salto, sprint y wall slide (lima de traversal). Tampoco sale por `VfxInjector`. |
 
 ## Reproductores
@@ -596,6 +597,8 @@ de feel jugando antes de volver a E4.
 ## Relacionado
 
 - [[Trail]]
+- [[Trail de Calor]]
+- [[Trail de Viento Corporal]]
 - [[Afterimages]]
 - [[Humo del Push]]
 - [[Humo Dither]]

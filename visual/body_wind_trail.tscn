@@ -1,0 +1,10 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://visual/body_wind_trail.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/body_wind_trail_tuning.tres" id="2_tuning"]
+[ext_resource type="Material" path="res://visual/body_wind_trail.tres" id="3_material"]
+
+[node name="BodyWindTrail" type="Node3D"]
+script = ExtResource("1_script")
+tuning = ExtResource("2_tuning")
+trail_material = ExtResource("3_material")
