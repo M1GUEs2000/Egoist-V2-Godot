@@ -53,6 +53,8 @@ class_name CameraRig extends Node3D
 const MANUAL_PITCH_LIMIT := 85.0
 const CAMERA_FLOOR_CLEARANCE := 0.33
 const CAMERA_FLOOR_MIN_NORMAL_Y := 0.707
+## Por debajo de esto la pared esta casi de frente en pantalla y el ladeo sostiene su ultimo lado.
+const WALL_ROLL_SIDE_MIN := 0.2
 
 @export var target: Node3D
 @export var tuning: CameraTuning
@@ -96,6 +98,11 @@ var _vertical_anchor_set := false
 var _vertical_overrides: Array[float] = []
 var _manual_height_offset := 0.0
 var _manual_height_idle_time := 0.0
+## Ladeo de wall slide (ver `_update_wall_roll`): cuanto entro (0..1), hacia que lado (-1/+1, 0 =
+## sin pared) y ese lado suavizado, para cruzar de un lado al otro sin salto.
+var _wall_roll_blend := 0.0
+var _wall_roll_side := 0.0
+var _wall_roll_side_smooth := 0.0
 ## Lado del muro hacia el que se corre la cámara en wall slide (-1/+1; 0 = todavía sin rumbo).
 var _wall_side := 0.0
 ## Cuán vertical es el movimiento sobre la pared (0 = lateral, 1 = caída seca → encuadre 2D).
@@ -267,6 +274,7 @@ func _physics_process(delta: float) -> void:
 		_update_locked(delta, enemy)
 	else:
 		_update_free(delta, player)
+	_update_wall_roll(delta, player)
 	_traversal_snap_pending = false
 	# Fuera del encuadre de pared el marco de control ES el de la cámara: se vuelven a igualar acá
 	# y no en cada camino que escribe el yaw, que son varios (stick, behind, viaje colgado, lock).
@@ -1224,6 +1232,29 @@ func _update_wall_yaw(delta: float, player: Player) -> bool:
 			delta)
 	_wall_yaw_active = true
 	return true
+
+## Ladeo de wall slide: mientras deslizas, la Camera3D hija rota sobre su eje de vista
+## `wall_slide_roll_degrees`, con la parte de arriba de la imagen hacia afuera de la pared. Va en la
+## hija y no en el rig para que el `look_at` del rig no lo borre. Entra y sale en
+## `wall_slide_roll_seconds` con smoothstep. El lado sale de donde queda la pared en pantalla; si la
+## pared queda casi de frente se sostiene el ultimo lado, y si cambia de lado el ladeo cruza suave en
+## vez de saltar.
+func _update_wall_roll(delta: float, player: Player) -> void:
+	var sliding := player != null and player.wall_slide.is_sliding
+	var seconds := maxf(0.001, tuning.wall_slide_roll_seconds)
+	if sliding:
+		var across := global_basis.x.dot(player.wall_slide.wall_normal)
+		if absf(across) > WALL_ROLL_SIDE_MIN or _wall_roll_side == 0.0:
+			# La normal apunta de la pared hacia vos: pared a la derecha = normal hacia la izquierda.
+			_wall_roll_side = -signf(across) if not is_zero_approx(across) else 1.0
+		if is_zero_approx(_wall_roll_blend):
+			_wall_roll_side_smooth = _wall_roll_side
+	_wall_roll_blend = move_toward(_wall_roll_blend, 1.0 if sliding else 0.0, delta / seconds)
+	_wall_roll_side_smooth = move_toward(_wall_roll_side_smooth, _wall_roll_side, 2.0 * delta / seconds)
+	if is_zero_approx(_wall_roll_blend):
+		_wall_roll_side = 0.0
+	_camera.rotation.z = deg_to_rad(tuning.wall_slide_roll_degrees) * _wall_roll_side_smooth \
+			* smoothstep(0.0, 1.0, _wall_roll_blend)
 
 ## Un paso del yaw de pared hacia `offset_degrees` grados de apertura sobre la normal del muro. Lo
 ## comparten el yaw de la cámara y el de control: son el mismo movimiento contra dos ángulos.

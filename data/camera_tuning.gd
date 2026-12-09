@@ -96,6 +96,12 @@ class_name CameraTuning extends Resource
 ## ese metro el jugador no lo recorrio. Repartido en el tiempo, la camara lo acompana en vez de
 ## cortar. 0 = se lo come entero en un frame (el corte seco de antes).
 @export_range(0.0, 1.5, 0.05) var wall_slide_snap_absorb_time := 0.2
+## Ladeo (roll) de la camara mientras deslizas, en grados: la parte de arriba de la imagen se inclina
+## hacia AFUERA de la pared. Negativo = hacia la pared. 0 = sin ladeo.
+@export_range(-60.0, 60.0, 1.0) var wall_slide_roll_degrees := 30.0
+## Lo que tarda en entrar ese ladeo al engancharte, y en enderezarse al soltarte (con entrada y
+## salida suaves).
+@export_range(0.0, 1.0, 0.05) var wall_slide_roll_seconds := 0.2
 
 @export_group("Wall slide - foco en agarres")
 ## Mientras estas en wall slide, la camara hace un RECORRIDO COMPLETO hacia el agarre del Brazo que

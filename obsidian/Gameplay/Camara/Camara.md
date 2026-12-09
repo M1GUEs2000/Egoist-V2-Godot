@@ -100,6 +100,13 @@ el menú está abierto.
   metro no lo recorrio. La camara se lo come, pero **repartido** en `wall_slide_snap_absorb_time`
   segundos en vez de en un frame: asi acompana el tiron en vez de cortar. En 0 vuelve a ser el corte
   seco. *(2026-08-28)*
+- **Ladeo en wall slide**: mientras deslizas, la camara se ladea (roll) `wall_slide_roll_degrees`
+  (30°) con la parte de arriba de la imagen hacia AFUERA de la pared; negativo la ladea hacia la
+  pared. Entra al engancharte y se endereza al soltarte en `wall_slide_roll_seconds` (0.2 s), con
+  entrada y salida suaves. El roll va en la `Camera3D` hija, no en el rig, para que el `look_at` del
+  rig no lo borre (igual que el shake). El lado sale de donde queda la pared en pantalla; con la
+  pared casi de frente se sostiene el ultimo lado, y si cambia de lado el ladeo cruza suave.
+  *(2026-12-09, pedido de Tutupa, pendiente de probar jugando)*
 - **Encuadre del viaje colgado**: colgado de un `ArmGrabPoint` que se esta MOVIENDO —el que lleva
   una [[Plataformas Moviles|plataforma movil]], por ejemplo— el stick deja de rotar la camara y el
   yaw se planta a `grab_travel_yaw_offset` grados del **rumbo del viaje**. Con 0 la camara iria
@@ -282,6 +289,8 @@ Acciones nuevas en `project.godot`:
 | `wall_slide_motion_min_speed` | Rapidez (m/s) sobre la pared por debajo de la cual el encuadre se sostiene quieto. Default 1 |
 | `wall_slide_yaw_damping` | Suavizado con que la camara se acomoda al encuadre de pared. Default 4 |
 | `wall_slide_snap_absorb_time` | Segundos en los que se reparte el tiron del enganche asistido del wall slide; 0 = se lo come en un frame (corte seco). Default 0.2 |
+| `wall_slide_roll_degrees` | Ladeo (roll) en wall slide, arriba de la imagen hacia afuera de la pared; negativo = hacia la pared; 0 = sin ladeo. Default 30 |
+| `wall_slide_roll_seconds` | Lo que tarda el ladeo en entrar y en enderezarse, con smoothstep. Default 0.2 |
 | `wall_focus_enabled` | Interruptor del foco en agarres del Brazo durante wall slide. Default true |
 | `wall_focus_range` | Desde cuantos metros la camara EMPIEZA a detectar el agarre (solo filtro de candidato, no gobierna la velocidad del recorrido). Default 30 |
 | `wall_focus_travel_min_distance` | Piso en metros de la distancia de referencia del recorrido; evita que un agarre enganchado a quemarropa haga el barrido entero en dos frames. Default 6 |
