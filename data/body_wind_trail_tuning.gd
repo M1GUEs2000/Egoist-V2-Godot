@@ -28,6 +28,17 @@ class_name BodyWindTrailTuning extends Resource
 ## Segundos que tarda el efecto en apagarse suavemente al bajar de la velocidad umbral.
 @export_range(0.01, 1.0, 0.01, "suffix:s") var fade_out_time := 0.18
 
+@export_group("Eventos (brillo)")
+## Segundos que emite el burst luminoso al disparar un evento (wall jump, Wall Bounce, salto del
+## rol, dash jump o zona verde de impulso), aunque no hayas alcanzado velocidad de landing roll.
+@export_range(0.05, 2.0, 0.01, "suffix:s") var event_burst_duration := 0.5
+## Tocar suelo corta el burst de evento pasado este tiempo de gracia (si seguis a velocidad de
+## landing roll, el trail normal continua sin corte).
+@export_range(0.0, 0.5, 0.01, "suffix:s") var event_floor_grace := 0.1
+## Cuanto cae el brillo extra a lo largo del tiempo del evento (0 = solo gradiente espacial a lo
+## largo de la cinta; 1 = ademas arranca al maximo en el evento y se va enfriando al terminar).
+@export_range(0.0, 1.0, 0.05) var event_glow_decay := 0.85
+
 @export_group("Ritmo")
 ## Duracion de un ciclo completo de relevo de las 6 cintas, en segundos (Blender: 1.5 s).
 @export_range(0.2, 6.0, 0.05, "suffix:s") var cycle_duration := 1.5
@@ -68,15 +79,25 @@ class_name BodyWindTrailTuning extends Resource
 @export_range(0.0, 90.0, 1.0, "suffix:deg") var twist_degrees := 28.0
 
 @export_group("Puntos del cuerpo")
-## Los 6 sockets en espacio local del Player (-Z frente, +Z espalda, +Y altura, -X izq, +X der).
-## Portados de TrailAire (EspaldaAlta_L/R, EspaldaBaja_L, Cadera_R, Muslo_L, Pantorrilla_R).
+## Huesos del Skeleton3D a los que se ancla cada una de las 6 cintas para seguir cualquier
+## animacion (sprint inclinado, flips, rol, slide, wall run). Vacio = usa offset local al Player.
+@export var socket_bones: Array[StringName] = [
+	&"spine_03",
+	&"spine_03",
+	&"spine_01",
+	&"pelvis",
+	&"thigh_l",
+	&"calf_r",
+]
+## Offset local dentro de cada hueso (en metros) para ubicar cada estela sobre la superficie del
+## cuerpo (EspaldaAlta_L/R, EspaldaBaja_L, Cadera_R, Muslo_L, Pantorrilla_R).
 @export var socket_offsets := PackedVector3Array([
-	Vector3(-0.14, 1.40, 0.13),
-	Vector3(0.14, 1.38, 0.13),
-	Vector3(-0.11, 1.10, 0.12),
-	Vector3(0.12, 0.94, 0.12),
-	Vector3(-0.12, 0.66, 0.08),
-	Vector3(0.12, 0.32, 0.07),
+	Vector3(0.14, 0.26, -0.13),
+	Vector3(-0.14, 0.24, -0.13),
+	Vector3(0.11, 0.11, -0.14),
+	Vector3(-0.12, -0.01, -0.13),
+	Vector3(0.02, 0.23, 0.09),
+	Vector3(-0.02, 0.16, 0.04),
 ])
 
 @export_group("Muestreo")

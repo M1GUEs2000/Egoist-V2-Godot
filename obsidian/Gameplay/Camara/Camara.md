@@ -120,6 +120,13 @@ el menú está abierto.
   extremo caiga en la pisada. Bajando por la pared (sin correr) no hay pisadas. Va en la `Camera3D`
   hija, sumado al shake; entra y sale en `wall_slide_roll_seconds`. *(2026-12-09, pedido de Tutupa,
   pendiente de probar jugando)*
+- **FOV a velocidad de landing roll**: cuando el jugador alcanza `PlayerTuning.landing_roll_min_speed`
+  en horizontal o `PlayerTuning.landing_roll_min_fall_speed` en caida (el mismo umbral que
+  `PlayerLandingRoll` y [[Trail de Viento Corporal]]), el FOV sube gradualmente
+  `roll_speed_fov_bonus_percent` (+5 %) en `roll_speed_fov_blend_seconds` (0.2 s) con curva suave, y
+  vuelve al base en el mismo tiempo al bajar de velocidad. Se multiplica junto al FOV de sprint y al
+  pulso de parry dentro de `_update_sprint_fov()`. *(2026-12-09, pedido de Tutupa, pendiente de probar
+  jugando)*
 - **Encuadre del viaje colgado**: colgado de un `ArmGrabPoint` que se esta MOVIENDO —el que lleva
   una [[Plataformas Moviles|plataforma movil]], por ejemplo— el stick deja de rotar la camara y el
   yaw se planta a `grab_travel_yaw_offset` grados del **rumbo del viaje**. Con 0 la camara iria

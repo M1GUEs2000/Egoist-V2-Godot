@@ -28,6 +28,13 @@ class_name CameraTuning extends Resource
 ## Al encadenar otro bloque, cierre rápido a FOV base antes de volver a abrir.
 @export_range(0.01, 0.5, 0.01) var sprint_fov_retrigger_reset_seconds := 0.07
 
+@export_group("Landing Roll FOV")
+## Aumento porcentual del FOV cuando el jugador alcanza las velocidades de landing roll
+## (`landing_roll_min_speed` horizontal o `landing_roll_min_fall_speed` de caida). 0 = apagado.
+@export_range(0.0, 50.0, 0.5, "suffix:%") var roll_speed_fov_bonus_percent := 5.0
+## Segundos de entrada y salida gradual del aumento de FOV a velocidad de landing roll.
+@export_range(0.01, 2.0, 0.01, "suffix:s") var roll_speed_fov_blend_seconds := 0.2
+
 @export_group("Proyeccion ortogonal")
 ## Tamano vertical del encuadre ortogonal. 0 = conservar el `size` de la Camera3D de la escena.
 ## Menor = mas cerca; mayor = mas lejos.

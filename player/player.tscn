@@ -49,7 +49,6 @@
 [ext_resource type="Skin" uid="uid://bg08g8uvd3vt6" path="res://assets/models/characters/SK_Egoista_Llucho_skin.tres" id="54_llucho_skin"]
 [ext_resource type="Script" uid="uid://fcg83qxf78ix" path="res://player/player_arm_bone_driver.gd" id="55_arm_bone_driver"]
 [ext_resource type="PackedScene" path="res://visual/dash_smoke.tscn" id="56_dash_smoke"]
-[ext_resource type="PackedScene" path="res://visual/hand_heat_trail.tscn" id="57_hand_heat_trail"]
 [ext_resource type="Material" path="res://visual/dash_smoke_meter_estela.tres" id="58_meter_estela"]
 [ext_resource type="Material" path="res://visual/dash_smoke_meter_highlight.tres" id="59_meter_highlight"]
 [ext_resource type="Material" path="res://assets/models/characters/M_tmp_sin_toon_cuerpo.tres" id="60_tmp_cuerpo"]
@@ -18118,8 +18117,6 @@ parry_tuning = ExtResource("37_afterimages_parry")
 streak_material = ExtResource("58_meter_estela")
 highlight_material = ExtResource("59_meter_highlight")
 color_profile = ExtResource("32_afterimages_tuning")
-
-[node name="HandHeatTrail" parent="." unique_id=228531678 instance=ExtResource("57_hand_heat_trail")]
 
 [node name="BodyWindTrail" parent="." instance=ExtResource("66_body_wind_trail")]
 

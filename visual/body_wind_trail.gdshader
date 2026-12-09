@@ -8,7 +8,8 @@ shader_type spatial;
 //   UV.x    = posicion normalizada a lo largo de la cinta (0 = cuerpo/cabeza, 1 = punta/cola).
 //   UV.y    = a lo ancho de la cinta (0..1).
 //   COLOR.r = semilla por cinta (0..1) para desfasar el ruido de flujo entre las 6 estelas.
-//   COLOR.a = envolvente de ciclo (nacer/correr/soltar) multiplicada por la intensidad global.
+//   COLOR.g = intensidad del burst de evento (0 = trail normal por velocidad; 1 -> 0 = evento con gradiente de brillo).
+//   COLOR.a = envolvente de ciclo multiplicada por la intensidad global.
 render_mode blend_mix, unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
@@ -18,6 +19,12 @@ group_uniforms Optica;
 uniform float brightness_boost : hint_range(0.0, 2.5, 0.01) = 0.55;
 // Aclarado aditivo sutil para que tambien aclare zonas en sombra sin volverse blanco opaco.
 uniform float brightness_lift : hint_range(0.0, 0.4, 0.005) = 0.035;
+// Brillo multiplicativo EXTRA al inicio del trail (UV.x = 0) durante eventos (COLOR.g > 0), que se pierde hacia la punta.
+uniform float head_brightness_boost : hint_range(0.0, 5.0, 0.05) = 2.2;
+// Aclarado aditivo EXTRA al inicio del trail (UV.x = 0) durante eventos (COLOR.g > 0), que decae hacia la cola.
+uniform float head_brightness_lift : hint_range(0.0, 1.5, 0.01) = 0.18;
+// Curva `pow(1 - UV.x, head_brightness_power)` con la que el evento pierde su brillo extra.
+uniform float head_brightness_power : hint_range(0.2, 5.0, 0.05) = 1.5;
 // Radio del desenfoque gaussiano 9-tap en fraccion de altura de pantalla.
 uniform float blur_radius : hint_range(0.0, 0.03, 0.0005) = 0.0075;
 // Nivel de mipmap adicional sobre screen_tex (refuerza la difuminacion gaussiana).
@@ -28,6 +35,8 @@ uniform float refract_strength : hint_range(0.0, 0.02, 0.0005) = 0.0025;
 uniform float opacity : hint_range(0.0, 1.0, 0.01) = 0.92;
 // Tinte opcional del aclarado. Blanco puro = respeta el color real del fondo.
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+// Tinte runtime por instancia (HandHeatTrail.set_tint). Blanco = manda `tint`.
+instance uniform vec4 tint_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 
 group_uniforms Mascara;
 // Perfil transversal gaussiano suave (Blender: pow(smoothstep(1, 0, abs(UV.y*2-1)), 2.2)).
@@ -46,6 +55,14 @@ uniform float flow_speed : hint_range(0.0, 12.0, 0.1) = 2.6;
 uniform float noise_min : hint_range(0.0, 1.5, 0.01) = 0.65;
 uniform float noise_max : hint_range(0.5, 2.0, 0.01) = 1.2;
 
+group_uniforms Trama;
+// Dithering Bayer 4x4 sobre la misma mascara/blur/aclarado del trail.
+uniform bool dither_enabled = true;
+// Tamano del bloque de trama en pixeles del render target (3.0 = estandar VFX del proyecto).
+uniform float dither_pixel_size : hint_range(1.0, 6.0, 1.0) = 3.0;
+// 1.0 = recorte Bayer puro; valores intermedios mezclan alpha suave con trama.
+uniform float dither_strength : hint_range(0.0, 1.0, 0.01) = 1.0;
+
 float wind_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
@@ -57,6 +74,24 @@ float wind_noise(vec2 p) {
 	float a = mix(wind_hash(i), wind_hash(i + vec2(1.0, 0.0)), f.x);
 	float b = mix(wind_hash(i + vec2(0.0, 1.0)), wind_hash(i + vec2(1.0, 1.0)), f.x);
 	return mix(a, b, f.y);
+}
+
+// Copia literal de pixel_toon_bayer() / heat_bayer().
+float wind_bayer(vec2 fragcoord) {
+	vec2 cell = floor(fragcoord / max(dither_pixel_size, 1.0));
+	float x = mod(cell.x, 4.0);
+	float y = mod(cell.y, 4.0);
+	float threshold;
+	if (y < 1.0) {
+		threshold = x < 1.0 ? 0.0 : (x < 2.0 ? 8.0 : (x < 3.0 ? 2.0 : 10.0));
+	} else if (y < 2.0) {
+		threshold = x < 1.0 ? 12.0 : (x < 2.0 ? 4.0 : (x < 3.0 ? 14.0 : 6.0));
+	} else if (y < 3.0) {
+		threshold = x < 1.0 ? 3.0 : (x < 2.0 ? 11.0 : (x < 3.0 ? 1.0 : 9.0));
+	} else {
+		threshold = x < 1.0 ? 15.0 : (x < 2.0 ? 7.0 : (x < 3.0 ? 13.0 : 5.0));
+	}
+	return (threshold + 0.5) / 16.0;
 }
 
 void fragment() {
@@ -74,7 +109,13 @@ void fragment() {
 	float flow_mod = mix(noise_min, noise_max, flow_n);
 
 	float mask = clamp(radial * head * tail * flow_mod * COLOR.a, 0.0, 1.0);
-	if (mask <= 0.002) {
+	float final_alpha = clamp(mask * opacity, 0.0, 1.0);
+	if (dither_enabled && dither_strength > 0.0) {
+		float bayer = wind_bayer(FRAGCOORD.xy);
+		float dithered = final_alpha < bayer ? 0.0 : 1.0;
+		final_alpha = mix(final_alpha, dithered, dither_strength);
+	}
+	if (final_alpha <= 0.002) {
 		discard;
 	}
 
@@ -101,6 +142,9 @@ void fragment() {
 	bg_blur += textureLod(screen_tex, clamp(uv_base + vec2(step_uv.x, -step_uv.y), uv_min, uv_max), lod).rgb * 0.0625;
 	bg_blur += textureLod(screen_tex, clamp(uv_base + vec2(-step_uv.x, -step_uv.y), uv_min, uv_max), lod).rgb * 0.0625;
 
-	ALBEDO = (bg_blur * (1.0 + brightness_boost) + vec3(brightness_lift)) * tint.rgb;
-	ALPHA = clamp(mask * opacity, 0.0, 1.0);
+	float head_glow = pow(clamp(1.0 - u, 0.0, 1.0), head_brightness_power) * COLOR.g;
+	float eff_boost = brightness_boost + head_brightness_boost * head_glow;
+	float eff_lift = brightness_lift + head_brightness_lift * head_glow;
+	ALBEDO = (bg_blur * (1.0 + eff_boost) + vec3(eff_lift)) * tint.rgb * tint_color.rgb;
+	ALPHA = final_alpha;
 }

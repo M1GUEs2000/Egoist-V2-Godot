@@ -778,9 +778,9 @@ func _fire_wall_jump(launch: Vector3, normal: Vector3, spawn_vfx: bool) -> void:
 	_move_lock_until = World.real_now() + _body.tuning.wall_slide_wall_jump_lock_time
 	_hold_jump_facing(launch)
 	cancel()
-	# Trail de calor de las manos: sale al DESPEGAR, no al apretar — la pausa es quieta.
-	if _body.hand_heat_trail != null:
-		_body.hand_heat_trail.burst()
+	# Trails de viento corporal con gradiente de brillo: salen al DESPEGAR, no al apretar.
+	if _body.body_wind_trail != null:
+		_body.body_wind_trail.burst()
 
 ## JUMP_PAUSE: la espera tiene el cuerpo tomado y al vencer suelta el rebote guardado (→ NONE, por
 ## el `cancel()` de `_fire_wall_jump`). Durante la espera la rampa, la caída, el freno y el carril no

@@ -384,7 +384,7 @@ Su salto con contacto de muro tampoco suelta: entra en `LEDGE_JUMP` y conserva e
 ## Feedback visual
 
 - Humo mientras se desliza: emisor `WallSlideSmoke` (`SmokeStylizedVFX`) hijo del player, que `PlayerWallSlide` prende/apaga al entrar y salir del slide. Sus nubes usan coordenadas de mundo, por lo que terminan de disolverse en la pared cuando el player se despega.
-- Al despegar de un wall jump o un Wall Bounce (no al apretar: la pausa es quieta) las manos dejan el [[Trail de Calor]] (`PlayerWallSlide._fire_wall_jump`).
+- Al despegar de un wall jump o un Wall Bounce (no al apretar: la pausa es quieta) se dispara el [[Trail de Viento Corporal]] con gradiente de brillo (`PlayerWallSlide._fire_wall_jump` → `BodyWindTrail.burst()`).
 - Mientras se desliza, la camara se planta sola frente a la pared en vez de responder al stick, y se abre a vista 2D cuando la bajada es vertical seca (ver [[Camara]]).
 - **Cadencia del clip de pared segun la rapidez**: con el slide enganchado, los clips de pared (`wall_slide_loop_animation` en el wall run y `wall_slide_fall_animation` en la caida) corren a un % que interpola entre `wall_slide_animation_speed_min_percent` y `wall_slide_animation_speed_max_percent` (`PlayerTuning`, subgrupo Animacion). La fraccion es `PlayerWallSlide.slide_speed_frac`: 0 en el arranque mas lento posible (`wall_slide_initial_speed_min`) y 1 en el techo actual de la rampa (`wall_slide_final_speed_max` con el sprint del momento, el mismo "pleno" del rebote y el brillo; en un Wall Impulse, el `max_speed` del carril). En la caida baja sola con el drenaje lateral. Pegado sin enganchar (la pose de aviso) y la entrada `slide_start_animation` corren al 100%. Con los dos en 100 no cambia nada. Se tunean desde el F3 (`ui/player_debug_menu.gd`).
 

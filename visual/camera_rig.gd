@@ -73,6 +73,8 @@ var _sprint_fov_phase := SprintFovPhase.NONE
 var _sprint_fov_phase_elapsed := 0.0
 var _sprint_fov_phase_from := 1.0
 var _sprint_fov_signal_connected := false
+## Peso 0..1 del aumento gradual de FOV al alcanzar velocidades de landing roll.
+var _roll_speed_fov_weight := 0.0
 var _yaw_offset := 0.0
 var _pitch_offset := 0.0
 ## Yaw con el que se LEE EL STICK de movimiento, en grados. Es el mismo `_yaw_offset` salvo mientras
@@ -290,6 +292,7 @@ func _physics_process(delta: float) -> void:
 ## de la escena. Entrada y salida tienen tiempos propios; un bloque nuevo durante una cadena abre
 ## un pulso RESET -> OPEN para que cada impacto vuelva a leerse aunque el sprint ya estuviera pleno.
 func _update_sprint_fov(delta: float, player: Player) -> void:
+	var roll_fov_scale := _tick_roll_speed_fov_scale(delta, player)
 	var block_boost_active := player != null and player.sprint != null \
 			and player.sprint.is_block_boost_active()
 	var target_scale := player.sprint_scale(PlayerSprint.CAMERA_FOV) if player != null else 1.0
@@ -302,19 +305,35 @@ func _update_sprint_fov(delta: float, player: Player) -> void:
 				player.sprint.block_boost_remaining_ratio())
 	if _sprint_fov_phase != SprintFovPhase.NONE and not is_equal_approx(target_scale, 1.0):
 		_tick_sprint_fov_pulse(delta, target_scale)
-		_camera.fov = _base_fov * _sprint_fov_scale * GameManager.punch_pulse_fov_scale()
+		_camera.fov = _base_fov * _sprint_fov_scale * roll_fov_scale * GameManager.punch_pulse_fov_scale()
 		return
 	_sprint_fov_phase = SprintFovPhase.NONE
 	if block_boost_active:
 		_sprint_fov_scale = target_scale
-		_camera.fov = _base_fov * _sprint_fov_scale * GameManager.punch_pulse_fov_scale()
+		_camera.fov = _base_fov * _sprint_fov_scale * roll_fov_scale * GameManager.punch_pulse_fov_scale()
 		return
 	var duration := maxf(0.01, tuning.sprint_fov_impact_seconds \
 			if not is_equal_approx(target_scale, 1.0) else tuning.sprint_fov_release_seconds)
 	var scale_speed := absf(full_bonus) / duration
 	_sprint_fov_scale = target_scale if is_zero_approx(scale_speed) else move_toward(
 			_sprint_fov_scale, target_scale, scale_speed * delta)
-	_camera.fov = _base_fov * _sprint_fov_scale * GameManager.punch_pulse_fov_scale()
+	_camera.fov = _base_fov * _sprint_fov_scale * roll_fov_scale * GameManager.punch_pulse_fov_scale()
+
+## Aumento gradual del FOV (+5 % en 0.2 s por default) cuando el jugador alcanza las velocidades de
+## landing roll (`landing_roll_min_speed` horizontal o `landing_roll_min_fall_speed` de caida).
+func _tick_roll_speed_fov_scale(delta: float, player: Player) -> float:
+	var at_roll_speed := false
+	if player != null and player.tuning != null and tuning.roll_speed_fov_bonus_percent > 0.0:
+		var vel := player.velocity
+		var planar_speed := Vector2(vel.x, vel.z).length()
+		var fall_speed := maxf(0.0, -vel.y)
+		at_roll_speed = planar_speed >= player.tuning.landing_roll_min_speed \
+				or fall_speed >= player.tuning.landing_roll_min_fall_speed
+	var target := 1.0 if at_roll_speed else 0.0
+	var duration := maxf(0.01, tuning.roll_speed_fov_blend_seconds)
+	_roll_speed_fov_weight = move_toward(_roll_speed_fov_weight, target, delta / duration)
+	var smooth := _roll_speed_fov_weight * _roll_speed_fov_weight * (3.0 - 2.0 * _roll_speed_fov_weight)
+	return 1.0 + tuning.roll_speed_fov_bonus_percent * 0.01 * smooth
 
 func _on_block_boost_activated() -> void:
 	_sprint_fov_phase_elapsed = 0.0

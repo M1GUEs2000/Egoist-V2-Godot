@@ -1,6 +1,18 @@
-[gd_resource type="Resource" script_class="BodyWindTrailTuning" format=3]
+[gd_resource type="Resource" script_class="BodyWindTrailTuning" format=3 uid="uid://bpqs0togjf1gs"]
 
-[ext_resource type="Script" path="res://data/body_wind_trail_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" uid="uid://123vqvvy8uyb" path="res://data/body_wind_trail_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")
+fade_in_time = 0.22
+fade_out_time = 0.18000000000000002
+cycle_duration = 0.4
+active_fraction = 0.55
+birth_fade_fraction = 0.42
+release_fade_fraction = 0.47
+head_width = 0.32
+trail_length_min = 3.5
+trail_length_max = 7.0
+sample_lifetime = 0.39999999999999997
+wobble_amplitude = 0.13
+wobble_frequency = 0.30000000000000004

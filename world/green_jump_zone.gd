@@ -916,8 +916,8 @@ func _apply_launch(player: Player, launch_dir: Vector3, t: GreenJumpZoneTuning) 
 		player.restore_double_jump()
 		player.restore_airdash()
 
-	if player.hand_heat_trail != null:
-		player.hand_heat_trail.burst()
+	if player.body_wind_trail != null:
+		player.body_wind_trail.burst()
 
 	_snap_camera_behind(launch_dir, t)
 

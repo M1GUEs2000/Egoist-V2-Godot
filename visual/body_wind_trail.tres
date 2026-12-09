@@ -1,20 +1,27 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://sa8cbsf6p3cc"]
 
-[ext_resource type="Shader" path="res://visual/body_wind_trail.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://bpt6uvkt0ah7b" path="res://visual/body_wind_trail.gdshader" id="1_shader"]
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/brightness_boost = 0.55
+shader_parameter/brightness_boost = 1.1999999731776
 shader_parameter/brightness_lift = 0.035
+shader_parameter/head_brightness_boost = 2.2
+shader_parameter/head_brightness_lift = 0.18
+shader_parameter/head_brightness_power = 1.5
 shader_parameter/blur_radius = 0.0075
 shader_parameter/blur_lod = 1.8
 shader_parameter/refract_strength = 0.0025
 shader_parameter/opacity = 0.92
 shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/edge_power = 2.2
-shader_parameter/head_fade = 0.08
-shader_parameter/tail_fade_start = 0.25
+shader_parameter/edge_power = 0.90000000596048
+shader_parameter/head_fade = 0.16099999647118002
+shader_parameter/tail_fade_start = 0.38999999314538
 shader_parameter/flow_scale = Vector2(6.5, 1.6)
 shader_parameter/flow_speed = 2.6
-shader_parameter/noise_min = 0.65
-shader_parameter/noise_max = 1.2
+shader_parameter/noise_min = 0.57999998703584
+shader_parameter/noise_max = 1.23999998345952
+shader_parameter/dither_enabled = true
+shader_parameter/dither_pixel_size = 2.0
+shader_parameter/dither_strength = 1.0

@@ -89,11 +89,9 @@ var _step_smoke_distance := 0.0
 ## El mismo dash de humo con los colores de las siluetas de combate: sale mientras un golpe pagado
 ## (RT o cargado) desplaza al jugador. Opcional.
 @onready var meter_dash_smoke: DashSmoke = get_node_or_null("MeterDashSmoke") as DashSmoke
-## Trail de calor de las manos (ver visual/hand_heat_trail.gd): sale en los saltos de rebote — wall
-## jump, Wall Bounce y el salto del rol. Opcional.
-@onready var hand_heat_trail: HandHeatTrail = get_node_or_null("HandHeatTrail") as HandHeatTrail
 ## Trails de viento transparente luminoso en el cuerpo (ver visual/body_wind_trail.gd): salen al
-## alcanzar las velocidades de landing roll (horizontal o de caida). Opcional.
+## alcanzar las velocidades de landing roll y en los saltos de impulso/rebote (wall jump, Wall
+## Bounce, salto del rol, dash jump, zona verde) con gradiente de brillo. Opcional.
 @onready var body_wind_trail: BodyWindTrail = get_node_or_null("BodyWindTrail") as BodyWindTrail
 ## Floater (primitiva vertical): politica de caida temporal. Se instancia por codigo en _ready, no
 ## es nodo de escena. Ver combat/floater.gd y obsidian/Plan Autoridad Vertical.
@@ -228,8 +226,6 @@ func _ready() -> void:
 		dash_smoke.setup(self, get_node_or_null("Visual"))
 	if meter_dash_smoke != null:
 		meter_dash_smoke.setup(self, get_node_or_null("Visual"))
-	if hand_heat_trail != null:
-		hand_heat_trail.setup(self, get_node_or_null("Visual"))
 	if body_wind_trail != null:
 		body_wind_trail.setup(self, get_node_or_null("Visual"))
 	stun.stunned_started.connect(_on_stunned_started)
@@ -772,8 +768,8 @@ func _fire_roll_released_jump() -> void:
 			locomotion.camera_relative(locomotion.read_move_input()),
 			landing_roll.released_jump_power_percent(), tuning.landing_roll_jump_angle)
 	air_state = AirState.AIRBORNE
-	if hand_heat_trail != null:
-		hand_heat_trail.burst()
+	if body_wind_trail != null:
+		body_wind_trail.burst()
 
 ## Salto tras dash: el mismo rebote de wall jump que el del rol, pero a `dash_jump_power_percent`
 ## y `dash_jump_angle`, hacia el stick (sin stick, por el rumbo del dash). Sale en el press, sin
@@ -790,8 +786,8 @@ func _fire_dash_jump() -> void:
 			locomotion.camera_relative(locomotion.read_move_input()),
 			tuning.dash_jump_power_percent, tuning.dash_jump_angle)
 	air_state = AirState.AIRBORNE
-	if hand_heat_trail != null:
-		hand_heat_trail.burst()
+	if body_wind_trail != null:
+		body_wind_trail.burst()
 	dash_jumped.emit()
 
 ## Abre la ventana de coyote, y SOLO si el suelo se perdió cayéndose. Irse del piso saltando,
