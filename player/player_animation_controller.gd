@@ -964,6 +964,17 @@ func _wall_slide_animation_scale() -> float:
 	return lerpf(t.wall_slide_animation_speed_min_percent, t.wall_slide_animation_speed_max_percent,
 			_player.wall_slide.slide_speed_frac) * 0.01
 
+## Fase del clip de wall run, para que la camara marque las pisadas (`CameraRig._update_wall_steps`):
+## cuanto del ciclo va corrido, 0..1 (un ciclo = dos pisadas). -1 si no estas corriendo por la pared.
+func wall_run_step_phase() -> float:
+	if not _slide_active or not _slide_on_wall or _animation_player == null \
+			or _animation_player.current_animation != wall_slide_loop_animation:
+		return -1.0
+	var length := _animation_length(wall_slide_loop_animation)
+	if length <= 0.0:
+		return -1.0
+	return fposmod(_animation_player.current_animation_position, length) / length
+
 func _start_slide_entry() -> void:
 	_slide_falling = true
 	_slide_loop_starts_at = World.real_now() + _animation_length(slide_start_animation)

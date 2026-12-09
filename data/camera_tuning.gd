@@ -102,6 +102,13 @@ class_name CameraTuning extends Resource
 ## Lo que tarda en entrar ese ladeo al engancharte, y en enderezarse al soltarte (con entrada y
 ## salida suaves).
 @export_range(0.0, 1.0, 0.05) var wall_slide_roll_seconds := 0.2
+## Vaiven de las pisadas mientras corres por la pared: la camara se corre de lado a lado, en metros,
+## al compas del clip de carrera (un ida y vuelta cada dos pisadas). Entra y sale en
+## `wall_slide_roll_seconds`. 0 = sin vaiven.
+@export_range(0.0, 2.0, 0.01) var wall_slide_step_sway := 0.2
+## Corre el vaiven dentro del ciclo del clip (0..1) para que el extremo de cada lado caiga justo en
+## la pisada. 0.25 = un cuarto de ciclo mas tarde.
+@export_range(0.0, 1.0, 0.01) var wall_slide_step_phase_offset := 0.0
 
 @export_group("Wall slide - foco en agarres")
 ## Mientras estas en wall slide, la camara hace un RECORRIDO COMPLETO hacia el agarre del Brazo que

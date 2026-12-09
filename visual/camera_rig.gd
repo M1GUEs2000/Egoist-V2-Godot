@@ -103,6 +103,10 @@ var _manual_height_idle_time := 0.0
 var _wall_roll_blend := 0.0
 var _wall_roll_side := 0.0
 var _wall_roll_side_smooth := 0.0
+## Vaiven de pisadas del wall run (ver `_update_wall_steps`): la ultima fase del clip y cuanto entro.
+var _wall_step_phase := 0.0
+var _wall_step_blend := 0.0
+var _animation_controller: PlayerAnimationController
 ## Lado del muro hacia el que se corre la cámara en wall slide (-1/+1; 0 = todavía sin rumbo).
 var _wall_side := 0.0
 ## Cuán vertical es el movimiento sobre la pared (0 = lateral, 1 = caída seca → encuadre 2D).
@@ -275,6 +279,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_update_free(delta, player)
 	_update_wall_roll(delta, player)
+	_update_wall_steps(delta, player)
 	_traversal_snap_pending = false
 	# Fuera del encuadre de pared el marco de control ES el de la cámara: se vuelven a igualar acá
 	# y no en cada camino que escribe el yaw, que son varios (stick, behind, viaje colgado, lock).
@@ -1255,6 +1260,29 @@ func _update_wall_roll(delta: float, player: Player) -> void:
 		_wall_roll_side = 0.0
 	_camera.rotation.z = deg_to_rad(tuning.wall_slide_roll_degrees) * _wall_roll_side_smooth \
 			* smoothstep(0.0, 1.0, _wall_roll_blend)
+
+## Vaiven de pisadas: corriendo por la pared, la Camera3D hija se corre de lado a lado
+## `wall_slide_step_sway` metros al compas del clip de wall run (un ida y vuelta por ciclo = dos
+## pisadas, `PlayerAnimationController.wall_run_step_phase`). Se SUMA a la posicion local que dejo el
+## shake de este frame (que la vuelve a cero cuando no tiembla), asi conviven. Entra y sale en
+## `wall_slide_roll_seconds`; al dejar de correr se sostiene la ultima fase mientras se apaga.
+func _update_wall_steps(delta: float, player: Player) -> void:
+	var phase := -1.0
+	if player != null:
+		if _animation_controller == null:
+			_animation_controller = player.get_node_or_null(^"AnimationController") \
+					as PlayerAnimationController
+		if _animation_controller != null:
+			phase = _animation_controller.wall_run_step_phase()
+	if phase >= 0.0:
+		_wall_step_phase = phase
+	_wall_step_blend = move_toward(_wall_step_blend, 1.0 if phase >= 0.0 else 0.0,
+			delta / maxf(0.001, tuning.wall_slide_roll_seconds))
+	if is_zero_approx(_wall_step_blend):
+		return
+	var cycle := (_wall_step_phase + tuning.wall_slide_step_phase_offset) * TAU
+	_camera.position += Vector3.RIGHT * sin(cycle) * tuning.wall_slide_step_sway \
+			* smoothstep(0.0, 1.0, _wall_step_blend)
 
 ## Un paso del yaw de pared hacia `offset_degrees` grados de apertura sobre la normal del muro. Lo
 ## comparten el yaw de la cámara y el de control: son el mismo movimiento contra dos ángulos.
