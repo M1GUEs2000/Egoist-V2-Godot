@@ -167,6 +167,9 @@ var _tether: VfxTether
 var _debug_mesh: MeshInstance3D
 var _seek_weight := 0.0
 var _last_release_time := -999.0
+## El area por la que entro el jugador: decide el sentido del recorrido aunque al engancharse ya este
+## pisando la otra. Se olvida al salir de las dos y al soltarte.
+var _entered_area := HoldArea.NONE
 
 var _held: Player
 ## El arco, en el marco local de la mano: gira alrededor de Z, de `_angle_start` a `_angle_end`
@@ -240,9 +243,14 @@ func area_at(world_point: Vector3) -> HoldArea:
 func _update_search(delta: float) -> void:
 	_ensure_tether_nodes()
 	var player := get_tree().get_first_node_in_group("player") as Player
-	var seeking := false
-	if player != null and World.real_now() >= _last_release_time + cooldown:
-		seeking = area_at(player.global_position + Vector3.UP) != HoldArea.NONE
+	var area := HoldArea.NONE
+	if player != null:
+		area = area_at(player.global_position + Vector3.UP)
+	if area == HoldArea.NONE:
+		_entered_area = HoldArea.NONE
+	elif _entered_area == HoldArea.NONE:
+		_entered_area = area
+	var seeking := area != HoldArea.NONE and World.real_now() >= _last_release_time + cooldown
 	var rate := delta / maxf(0.01, seek_time if seeking else return_time)
 	_seek_weight = move_toward(_seek_weight, 1.0 if seeking else 0.0, rate)
 	var pivot := pivot_position()
@@ -353,7 +361,13 @@ func on_tether_tip_interacted(player: Node3D, tip_source: Node3D = null) -> void
 	_radius = Vector2(local.x, local.y).length()
 	_offset_z = local.z
 	_angle_start = atan2(local.x, -local.y)
-	var toward := HoldArea.START if bidirectional and local.x > 0.0 else HoldArea.END
+	# El sentido lo decide el area por la que entraste, no donde estas: entrar por el inicio y
+	# engancharte ya pisando el final igual te lleva al final. Sin memoria (te enganchaste sin pasar
+	# por un area), decide el lado en que estas.
+	var entered := _entered_area
+	if entered == HoldArea.NONE:
+		entered = HoldArea.END if local.x > 0.0 else HoldArea.START
+	var toward := HoldArea.START if bidirectional and entered == HoldArea.END else HoldArea.END
 	_angle_end = _end_angle(toward)
 	# Si ya estabas mas alla del borde no hay recorrido: te suelta en el acto.
 	if (_angle_end - _angle_start) * _side_sign(toward) < 0.0:
@@ -462,6 +476,7 @@ func release(carry := false) -> void:
 	_held = null
 	_last_release_time = World.real_now()
 	_seek_weight = 0.0
+	_entered_area = HoldArea.NONE
 	if not is_instance_valid(player):
 		return
 	if player.holder == self:

@@ -12,7 +12,7 @@ aliases:
   - Helping Hands
   - Mano Amiga
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -124,6 +124,10 @@ Esto garantiza que la cámara se alinee en el plano horizontal detrás del maniq
   adentro del perfil XY del área final (`_end_angle`). Si el arco no toca el área (es más corta que tu
   distancia), el final es tu espejo. Con `bidirectional` el final también te busca, y desde ahí te lleva
   al borde del inicio.
+- **El sentido lo decide el área por la que entraste**, no dónde estás al engancharte: entrás por el
+  inicio y te lleva al final aunque al apretar L1 ya estés pisando el final (y al revés con
+  `bidirectional`). La mano recuerda la primera área que tocaste (`_entered_area`) y la olvida al salir
+  de las dos o al soltarte. Si te enganchás sin haber pasado por un área, decide el lado en que estás.
 - **No es un agarre del Brazo.** `PlayerArmGrab` es autoridad total y corta el wall slide; la mano no.
   Al engancharla queda en `Player.holder`, y el Player la llama **después de su move**
   (`holder.constrain(self)`, junto a la correa del filo): el jugador ya corrió todo su ciclo y la mano
