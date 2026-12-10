@@ -116,6 +116,16 @@ GPU**:
   `visible_instance_count` a `lod_density` (100 / 50 / 25 %).
 - Corte del motor (`visibility_range_end`) justo detrás de `fade_end`, **sin `FADE_SELF`** (pasaría
   el sector a transparente). Las hojas de pared y las matas del modo viejo tampoco lo usan ya.
+- **Las hojas de pared se optimizan igual que los mechones**: ramilletes barajados por sector,
+  buffer armado de una, `placed_lod_counts` por sector y el mismo `visible_instance_count` por
+  distancia. En el shader (`puente_hojas_pared.gdshader`) cada ramillete se achica hasta
+  `fade_end` (sin pop), se ralea por `INSTANCE_ID` y usa la luz de ControlsV2: escalones, nubes y
+  sombra falsa de los árboles, como el césped. `lod_distances`, `lod_transition`, `fade_end` y
+  `sector_fade` los copia el sync desde el material del césped.
+- **El piso y las paredes del splat** (`puente_splat.gdshader`) usan la misma luz que el suelo del
+  terreno (`terrain_ground.gdshader`): `controls_light_amount` + `controls_attenuation`. Las nubes
+  y la sombra falsa de los árboles oscurecen todo el modelo junto con el pasto; `light_model`,
+  `cloud_shadow_strength` y compañía los copia el sync desde el material del césped.
 - `blade_size`, `size_variation`, `view_distance` y `view_fade` no se usan en este modo: mandan el
   material y el tuning. `grass_density` (12 en Nivel 7, como el terreno) y `max_blades` sí.
 - Nivel 7 tiene su propio material de hojas, `world/levels/nivel_7/nivel_7_hojas_pared.tres` (copia

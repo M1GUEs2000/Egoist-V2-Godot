@@ -386,7 +386,7 @@ var _shared_params: Array[StringName] = []
 ## Lo mismo para las hojas de pared: su shader tiene uniforms (viento) que el del piso no.
 var _leaf_params: Array[StringName] = []
 var _sync_left: float = 0.0
-## Sectores de mechones procedurales, para bajarles el LOD segun la camara.
+## Sectores de mechones procedurales y de hojas de pared, para bajarles el LOD segun la camara.
 var _tuft_sectors: Array[MultiMeshInstance3D] = []
 ## Copias de `surface_material`, una por superficie, cuando hay `surface_splat_maps`.
 var _surface_materials: Array[ShaderMaterial] = []
@@ -1005,23 +1005,64 @@ func _build_wall_sectors(cards: Dictionary[Vector2i, Array], tex_choices: Dictio
 	if mat == null:
 		return
 	var reach: float = 1.0 + MAX_DISPLACEMENT
+	# Las hojas se achican solas hasta fade_end (como el cesped) y el sector se corta detras: sin
+	# esto el corte del motor las hacia aparecer y desaparecer de golpe. Con el cesped de nivel_6
+	# manda su fade_end (el sync lo mantiene); si el cesped no tiene, view_distance/view_fade.
+	var leaf_fade_end: float = view_distance
+	var leaf_fade: float = view_fade
+	if blade_material != null and blade_material.get_shader_parameter(&"fade_end") != null:
+		leaf_fade_end = float(blade_material.get_shader_parameter(&"fade_end"))
+		leaf_fade = float(_blade_param(&"sector_fade", view_fade))
+	mat.set_shader_parameter(&"fade_end", leaf_fade_end if leaf_fade_end > 0.0 else 100000.0)
+	mat.set_shader_parameter(&"sector_fade", leaf_fade)
+	var lod_density: Vector3 = grass_tuning.lod_density if grass_tuning != null else Vector3(1.0, 0.5, 0.25)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	for cell: Vector2i in cards:
 		var transforms: Array = cards[cell]
 		var choices: PackedFloat32Array = tex_choices.get(cell, PackedFloat32Array())
+		var count: int = transforms.size()
+		choices.resize(count)
+		# Barajados como los mechones: el LOD por INSTANCE_ID ralea parejo y no por triangulos.
+		rng.seed = hash(Vector3i(cell.x, cell.y, random_seed + 7))
+		for index: int in range(count - 1, 0, -1):
+			var other: int = rng.randi_range(0, index)
+			var held: Transform3D = transforms[index]
+			transforms[index] = transforms[other]
+			transforms[other] = held
+			var held_choice: float = choices[index]
+			choices[index] = choices[other]
+			choices[other] = held_choice
 		var origin: Vector3 = Vector3(cell.x * SECTOR_SIZE, 0.0, cell.y * SECTOR_SIZE)
-		var instances: MultiMesh = MultiMesh.new()
-		instances.transform_format = MultiMesh.TRANSFORM_3D
-		instances.use_custom_data = true
-		instances.mesh = cluster_mesh
-		instances.instance_count = transforms.size()
+		# Buffer armado de una: 12 floats de transform + 4 de custom data por ramillete.
+		var buffer: PackedFloat32Array = PackedFloat32Array()
+		buffer.resize(count * 16)
 		var bounds: AABB = AABB()
-		for index: int in range(transforms.size()):
+		for index: int in range(count):
 			var leaf_xf: Transform3D = transforms[index]
 			leaf_xf.origin -= origin
-			instances.set_instance_transform(index, leaf_xf)
-			var choice: float = choices[index] if index < choices.size() else 0.0
-			instances.set_instance_custom_data(index, Color(choice, 0.0, 0.0, 0.0))
+			var basis: Basis = leaf_xf.basis
+			var at: int = index * 16
+			buffer[at] = basis.x.x
+			buffer[at + 1] = basis.y.x
+			buffer[at + 2] = basis.z.x
+			buffer[at + 3] = leaf_xf.origin.x
+			buffer[at + 4] = basis.x.y
+			buffer[at + 5] = basis.y.y
+			buffer[at + 6] = basis.z.y
+			buffer[at + 7] = leaf_xf.origin.y
+			buffer[at + 8] = basis.x.z
+			buffer[at + 9] = basis.y.z
+			buffer[at + 10] = basis.z.z
+			buffer[at + 11] = leaf_xf.origin.z
+			buffer[at + 12] = choices[index]
 			bounds = AABB(leaf_xf.origin, Vector3.ZERO) if index == 0 else bounds.expand(leaf_xf.origin)
+		var instances: MultiMesh = MultiMesh.new()
+		instances.transform_format = MultiMesh.TRANSFORM_3D
+		# use_custom_data ANTES de instance_count: tocar el formato despues resetea el buffer.
+		instances.use_custom_data = true
+		instances.mesh = cluster_mesh
+		instances.instance_count = count
+		instances.buffer = buffer
 		instances.custom_aabb = bounds.grow(reach)
 		var sector: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		sector.name = "HojasPared_%d_%d" % [cell.x, cell.y]
@@ -1029,14 +1070,16 @@ func _build_wall_sectors(cards: Dictionary[Vector2i, Array], tex_choices: Dictio
 		sector.multimesh = instances
 		sector.material_override = mat
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if view_distance > 0.0:
-			sector.visibility_range_end = view_distance
-			# Sin FADE_SELF, igual que nivel_6: el fundido del motor pasa el sector a transparente.
-			sector.visibility_range_end_margin = view_fade
+		sector.set_instance_shader_parameter(&"placed_lod_counts", Vector2(roundf(count * lod_density.y), roundf(count * lod_density.z)))
+		if leaf_fade_end > 0.0:
+			# Sin FADE_SELF (pasaria el sector a transparente): el shader ya las desvanecio.
+			sector.visibility_range_end = leaf_fade_end + instances.custom_aabb.size.length() * 0.5
 			sector.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		sector.set_meta(GENERATED, true)
 		add_child(sector)
 		sector.global_transform = Transform3D(Basis.IDENTITY, origin)
+		# Mismo LOD por sector que los mechones (visible_instance_count segun la camara).
+		_tuft_sectors.append(sector)
 
 ## Se barre por el arbol y la meta, no por referencias: al recargar el script @tool el estado se
 ## reinicia pero los sectores viejos siguen colgados (ver AreaShape3D._clear).

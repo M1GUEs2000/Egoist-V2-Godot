@@ -3,6 +3,9 @@ render_mode cull_disabled, specular_disabled;
 
 #include "res://world/stylized_2/combinacion_v2/zonas.gdshaderinc"
 #include "res://visual/camera_occlusion.gdshaderinc"
+// La misma luz que el cesped de nivel_6: escalones/wrap de ControlsV2, sombra de nubes y sombra
+// falsa de los arboles. SplatSurface copia sus uniforms desde el material del cesped.
+#include "res://visual/terrain_grass/controls_light.gdshaderinc"
 
 uniform sampler2D leaf_texture : source_color, filter_linear_mipmap, repeat_disable;
 uniform float alpha_scissor : hint_range(0.05, 0.95, 0.01) = 0.45;
@@ -24,6 +27,22 @@ uniform float wind_strength : hint_range(0.0, 2.0, 0.01) = 0.35;
 uniform vec3 wind_direction = vec3(1.0, 0.0, 1.0);
 uniform float wind_flutter : hint_range(0.0, 0.5, 0.001) = 0.06;
 uniform float wind_flutter_speed : hint_range(0.1, 12.0, 0.1) = 3.2;
+
+group_uniforms Lejania;
+// Mismos nombres y misma logica que procedural_grass.gdshader (modo placed_tufts); SplatSurface
+// copia lod_distances/lod_transition/fade_end/sector_fade del material del cesped.
+// Cada ramillete se achica hasta desaparecer en fade_end, asi el corte del sector (detras de
+// fade_end) no se ve como un pop.
+uniform float fade_end = 70.0;
+uniform float sector_fade = 30.0;
+uniform vec2 lod_distances = vec2(28.0, 48.0);
+uniform float lod_transition = 8.0;
+// Por sector (lo pone SplatSurface): cuantos ramilletes quedan pasado cada anillo de LOD. Los
+// ramilletes vienen barajados por sector, asi los IDs altos se van parejos por toda la pared.
+// Con el default (0,0) todo ramillete se va en lod_distances.x: SplatSurface siempre lo setea.
+instance uniform vec2 placed_lod_counts = vec2(0.0);
+// Radio local del ramillete (3 cartas de ~0,6 m en abanico) para el rechazo por frustum.
+const float WALL_LEAF_CLUSTER_RADIUS = 0.8;
 
 group_uniforms Iluminacion;
 uniform float sun_strength : hint_range(0.0, 3.0, 0.05) = 1.0;
@@ -53,11 +72,34 @@ float wall_leaves_bayer(vec2 fragcoord, float pixel_size) {
 }
 
 void vertex() {
+	vec3 leaf_root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 root_view = (VIEW_MATRIX * vec4(leaf_root, 1.0)).xyz;
+	float leaf_distance = length(root_view);
+
+	// Igual que el cesped: los IDs altos se desvanecen ANTES de que la CPU baje
+	// visible_instance_count del sector; los que quedan no cambian de lugar ni de fase.
+	float survival = 1.0;
+	if (float(INSTANCE_ID) >= placed_lod_counts.x) {
+		survival *= 1.0 - smoothstep(lod_distances.x - lod_transition, lod_distances.x, leaf_distance);
+	} else if (float(INSTANCE_ID) >= placed_lod_counts.y) {
+		survival *= 1.0 - smoothstep(lod_distances.y - lod_transition, lod_distances.y, leaf_distance);
+	}
+	float end_distance = max(fade_end, 0.1);
+	survival *= 1.0 - smoothstep(max(0.0, end_distance - max(sector_fade, 0.1)), end_distance, leaf_distance);
+
+	// Rechazo conservador por ramillete ANTES del viento (el motor solo descarta el sector entero).
+	float radius = WALL_LEAF_CLUSTER_RADIUS * length(MODEL_MATRIX[0].xyz)
+		+ abs(wind_strength) * 0.12 + wind_flutter;
+	vec4 clip_root = PROJECTION_MATRIX * vec4(root_view, 1.0);
+	bool alive = survival > 0.001 && root_view.z < radius
+		&& abs(clip_root.x) < clip_root.w + radius * abs(PROJECTION_MATRIX[0][0])
+		&& abs(clip_root.y) < clip_root.w + radius * abs(PROJECTION_MATRIX[1][1]);
+	VERTEX *= survival;
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_leaf_height = 1.0 - UV.y;
 	v_tex_choice = INSTANCE_CUSTOM.r;
 
-	if (wind_strength > 0.0) {
+	if (alive && wind_strength > 0.0) {
 		vec2 phase = v_world.xz * wind_scale - TIME * wind_speed * wind_direction.xz;
 		float gust = (textureLod(wind_noise, phase, 1.0).r * 2.0 - 1.0) * wind_strength;
 		float leaf_phase = COLOR.g * 128.0;
@@ -75,6 +117,8 @@ void vertex() {
 		// Garantiza que la coordenada Z (hacia afuera del muro) nunca sea negativa
 		VERTEX.z = max(VERTEX.z, 0.005);
 	}
+	// Muertos fuera del clip (como el cesped); vivos con la proyeccion normal.
+	POSITION = alive ? PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 
 void fragment() {
@@ -133,7 +177,8 @@ void fragment() {
 }
 
 void light() {
-	// Exactamente la misma iluminacion que cesped_campo.gdshader:
-	float ndotl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	DIFFUSE_LIGHT += ndotl * (LIGHT_COLOR / PI) * ATTENUATION * sun_strength;
+	// Misma luz que procedural_grass.gdshader, por sun_strength.
+	float ndotl = controls_light_amount(dot(NORMAL, LIGHT), v_world, LIGHT_IS_DIRECTIONAL, FRAGCOORD.xy);
+	vec3 color = mix(vec3(dot(LIGHT_COLOR, vec3(0.2126, 0.7152, 0.0722))), LIGHT_COLOR, light_color_amount);
+	DIFFUSE_LIGHT += ndotl * (color / PI) * controls_attenuation(ATTENUATION, v_world, LIGHT_IS_DIRECTIONAL, INV_VIEW_MATRIX) * sun_strength;
 }

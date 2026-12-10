@@ -23,6 +23,10 @@ render_mode specular_disabled;
 
 #include "res://world/stylized_2/combinacion_v2/zonas.gdshaderinc"
 #include "res://visual/camera_occlusion.gdshaderinc"
+// La misma luz que el suelo y el cesped de nivel_6 (terrain_ground.gdshader): escalones/wrap de
+// ControlsV2, sombra de nubes y sombra falsa de los arboles. SplatSurface copia sus uniforms desde
+// el material del cesped, asi el splat se oscurece junto con el pasto.
+#include "res://visual/terrain_grass/controls_light.gdshaderinc"
 
 uniform float outline_mask = 1.0;
 uniform float light_dither_pixel_size : hint_range(1.0, 4.0, 1.0) = 1.0;
@@ -209,6 +213,7 @@ void fragment() {
 // La misma luz que campo_ground.gdshader, para que el cesped del puente y el piso del campo se
 // lean como la misma superficie.
 void light() {
-	float light = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	DIFFUSE_LIGHT += light * (LIGHT_COLOR / PI) * ATTENUATION;
+	float ndotl = controls_light_amount(dot(NORMAL, LIGHT), world_pos.xyz, LIGHT_IS_DIRECTIONAL, FRAGCOORD.xy);
+	vec3 color = mix(vec3(dot(LIGHT_COLOR, vec3(0.2126, 0.7152, 0.0722))), LIGHT_COLOR, light_color_amount);
+	DIFFUSE_LIGHT += ndotl * (color / PI) * controls_attenuation(ATTENUATION, world_pos.xyz, LIGHT_IS_DIRECTIONAL, INV_VIEW_MATRIX);
 }
