@@ -114,6 +114,7 @@ Esto garantiza que la cámara se alinee en el plano horizontal detrás del maniq
   propios knobs (grupos *Zarcillo* y *Columpio* en el inspector). Lo único en común es la punta
   `GreenJumpZoneTetherTip`, que es un componente: le avisa a su `zone` por duck typing
   (`is_pulling_player`, `on_tether_tip_interacted`).
+- **El zarcillo cuelga**, así que la mano le pasa a su `VfxTether` su Z local como `wave_up` (eje del plano de la ondulación). Con el `UP` por defecto, una cinta casi vertical tiene `forward × UP` casi nulo y el plano giraba de golpe con el mínimo vaivén: la onda saltaba en vez de serpentear como la del pull.
 - **Las dos áreas** cuelgan debajo de la mano y se cortan en su plano YZ local: el **inicio** hacia −X y
   el **final** hacia +X. Cada una es su propio tronco de pirámide y se edita aparte (grupos *Area inicio*
   y *Area final*): `*_length` (cuánto baja), `*_near_width` / `*_far_width` (cuánto se abre hacia su lado

@@ -260,6 +260,7 @@ func _update_search(delta: float) -> void:
 	_tip.visible = true
 	_tip.global_position = tip
 	_tether.visible = true
+	_tether.wave_up = global_transform.basis.z.normalized()
 	_tether.update_tether(pivot, tip, 1.0)
 
 
@@ -557,6 +558,7 @@ func _draw_held_tether(pivot: Vector3) -> void:
 	_tip.visible = true
 	_tip.global_position = ball
 	_tether.visible = true
+	_tether.wave_up = global_transform.basis.z.normalized()
 	_tether.update_tether(pivot, ball, 1.0)
 
 

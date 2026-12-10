@@ -14,6 +14,11 @@ const SHADER := preload("res://visual/vfx_tether.gdshader")
 const ARM_ROPE_SHADER := preload("res://visual/vfx_arm_rope.gdshader")
 
 var _tuning: TraversalBlockTuning
+## Eje de referencia para el plano de la ondulacion (forward x wave_up). UP sirve para cintas mas o
+## menos horizontales; una que CUELGA casi vertical tiene forward x UP casi nulo y el plano gira de
+## golpe con el minimo vaiven (la onda salta). Esas pasan un eje horizontal estable (ver
+## HelpingHandHold, que pasa su Z local).
+var wave_up := Vector3.UP
 var _immediate: ImmediateMesh
 var _material: ShaderMaterial
 
@@ -106,7 +111,7 @@ func update_tether(from: Vector3, to: Vector3, intensity: float) -> void:
 	var forward := axis / length
 	# Dos perpendiculares al eje: la ondulacion vive en ESE plano, asi la cinta serpentea en 3D de
 	# verdad (entra y sale en profundidad) en vez de ondular plana como una bandera.
-	var wave_a := forward.cross(Vector3.UP)
+	var wave_a := forward.cross(wave_up)
 	if wave_a.length_squared() < 0.0001:
 		wave_a = forward.cross(Vector3.RIGHT)
 	wave_a = wave_a.normalized()
@@ -146,7 +151,7 @@ func update_tether_path(path: PackedVector3Array, intensity: float) -> void:
 		if length < 0.001:
 			continue
 		var forward := axis / length
-		var wave_a := forward.cross(Vector3.UP)
+		var wave_a := forward.cross(wave_up)
 		if wave_a.length_squared() < 0.0001:
 			wave_a = forward.cross(Vector3.RIGHT)
 		wave_a = wave_a.normalized()
