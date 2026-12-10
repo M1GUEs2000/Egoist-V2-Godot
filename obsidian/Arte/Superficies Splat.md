@@ -155,6 +155,45 @@ Para una pieza nueva conviene no exportar GLB: Godot importa el `.blend` directo
 - Cambiar un parámetro del `.import` a mano no reimporta solo: Godot compara el archivo fuente, no la
   configuración. Hay que reimportar desde el dock Import.
 
+### Pintar un nivel entero (Nivel 7)
+
+En un nivel armado en Blender ([[Niveles]]) se pinta **todo el nivel en una sola imagen**: todas las
+piezas pintables comparten un atlas de UV a la misma densidad, así que un solo splatmap y un solo
+`uv_meters` sirven para todas.
+
+| Archivo | Rol |
+|---|---|
+| `world/levels/nivel_7/nivel_7.blend` | Las piezas de la colección `Nivel_7`. |
+| `world/levels/nivel_7/nivel_7_splat.png` | El splat del nivel: 2048², negro de arranque. Su `.import` va sin compresión (`compress/mode=0`, `detect_3d/compress_to=0`). |
+
+Qué está preparado en el `.blend` *(2026-12-10)*:
+
+- **Piezas pintables:** las paredes (`pared_*`, `curso_*`) y los pisos (`Cube*`) de `Nivel_7`. Las
+  piezas del Brazo, la zona verde, la mano hold y los gizmos no se pintan: el import las reemplaza
+  por su escena.
+- **UV:** `UVMap` de cada pieza, hecho con *Smart UV Project* (66°, margen 0.004) sobre todas juntas
+  **en coordenadas de mundo** (se desplazan los vértices al mundo, se desenvuelve y se vuelven), así
+  la escala del objeto no estira la trama. Densidad: **1 unidad de UV = 152.7 m** (≈13 px por metro).
+- **Materiales:** `M_Greybox_Pared` y `M_Greybox_Piso_Splat` (el de los pisos, que antes no tenían
+  material) llevan un nodo de imagen `Splat_Nivel7` **suelto** (sin conectar) y activo: se ve en
+  modo sólido con color *Texture*, y como no está conectado no cambia lo que exporta el glTF.
+- **Texture Paint:** modo *Single Image* con lienzo `nivel_7_splat` y paleta `Splat_Nivel7` (negro,
+  azul, verde, rojo).
+
+Pintar:
+
+1. Seleccionar la pieza y entrar a **Texture Paint** (el lienzo ya es `nivel_7_splat`, sirve para
+   cualquier pieza).
+2. Elegir el color de la paleta `Splat_Nivel7` y pintar. Para un borde duro, *Falloff* constante;
+   para mezclar capas, el falloff suave por defecto.
+3. **Alt+S** (Image > Save): guarda el PNG. Guardar el `.blend` no lo guarda.
+
+Una pieza duplicada copia la UV de la original: comparte su lugar en el atlas y lo que se pinte
+en una aparece en la otra. Para darle lugar propio hay que rehacer el atlas con el mismo método, y
+eso cambia la UV de todo: lo ya pintado queda corrido. Conviene sumar las piezas antes de pintar.
+**Pendiente:** el lado de Godot. Nivel 7 todavía no tiene escena jugable y `level_import.gd` no
+le pone `SplatSurface` a las piezas. Hasta que exista, lo pintado solo se ve en Blender.
+
 ## Knobs (Inspector del nodo `Splat` en `puente.tscn`)
 
 Se tunea en `puente.tscn`, no en `stylized_scene_3`: ahí el puente está instanciado y no se ven
