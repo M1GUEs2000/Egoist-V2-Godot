@@ -191,8 +191,12 @@ Pintar:
 Una pieza duplicada copia la UV de la original: comparte su lugar en el atlas y lo que se pinte
 en una aparece en la otra. Para darle lugar propio hay que rehacer el atlas con el mismo método, y
 eso cambia la UV de todo: lo ya pintado queda corrido. Conviene sumar las piezas antes de pintar.
-**Pendiente:** el lado de Godot. Nivel 7 todavía no tiene escena jugable y `level_import.gd` no
-le pone `SplatSurface` a las piezas. Hasta que exista, lo pintado solo se ve en Blender.
+En Godot: las 18 piezas llevan la Custom Property `splat = res://world/levels/nivel_7/nivel_7_splat.tscn`,
+y `level_import.gd` les cuelga una copia de esa plantilla (un `SplatSurface` con el splatmap del
+nivel, `uv_meters` 152.7 y la tabla de colores copiada de `Varas`) en vez de `world_burn`. Los
+colores y knobs del nivel se tunean en `nivel_7_splat.tscn` y valen para todas las piezas. Pintar →
+Alt+S → clic en Godot: el PNG se reimporta y cada `SplatSurface` resiembra solo. Una pieza nueva
+necesita la misma Custom Property.
 
 ## Knobs (Inspector del nodo `Splat` en `puente.tscn`)
 

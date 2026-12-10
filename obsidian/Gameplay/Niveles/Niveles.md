@@ -79,6 +79,10 @@ puntuales) son los Shader Globals `world_burn_light_model` y `world_burn_light_d
 El color de la **linea de contorno** de una malla se elige con la Custom Property `contorno` (entero
 0..31): es el indice en la paleta del contorno (ver [[Direccion de Arte#Color de contorno por modelo]]).
 Sin la propiedad, 0.
+Una malla con la Custom Property `splat` (ruta a la plantilla `res://.../<nivel>_splat.tscn`) no
+lleva `world_burn`: el import le cuelga una copia de esa plantilla, un `SplatSurface` que la pinta con
+el splatmap de Blender (ver [[Superficies Splat#Pintar un nivel entero (Nivel 7)]]). Su shader ya trae el recorte de
+camara y las zonas del mundo; `contorno` y `dither` no se aplican.
 
 **Luces**: un nivel con `blender/nodes/punctual_lights=true` en su `.import` importa las luces de
 Blender. Llegan con sombra y 12 m de alcance (Custom Property `alcance` para otro); la energia en

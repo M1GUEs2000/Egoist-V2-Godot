@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://dmpf08wclg4eo" path="res://world/stylized_3/puente/splat_surface.gd" id="1_splat"]
+[ext_resource type="Shader" uid="uid://bmf1mk8f87j8l" path="res://world/stylized_3/puente/puente_splat.gdshader" id="2_shader"]
+[ext_resource type="Texture2D" uid="uid://dcqt5n48qofu" path="res://world/levels/nivel_7/nivel_7_splat.png" id="3_splat"]
+[ext_resource type="Texture2D" uid="uid://54ut25wb28dn" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Dirt/Dirt_11-256x256.png" id="5_void"]
+[ext_resource type="Texture2D" uid="uid://kj75njvnm1ul" path="res://assets/textures/SBS - Horror Texture Pack 256x256/256x256/Floor/Horror_Floor_12-256x256.png" id="6_blue"]
+[ext_resource type="Texture2D" uid="uid://dvxjeh7o171ov" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Brick/Brick_06-256x256.png" id="7_bluewall"]
+[ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="9_floor"]
+[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="10_blades"]
+[ext_resource type="Texture2D" uid="uid://bpi1msxpxyogp" path="res://assets/textures/Fern Leaf.png" id="10_fern"]
+[ext_resource type="Material" uid="uid://df7j4a3xhojas" path="res://world/stylized_3/puente/puente_hojas_pared.tres" id="11_hojas"]
+[ext_resource type="Texture2D" uid="uid://c8ce6d73aprhr" path="res://assets/models/arboles/leaf_alpha.png" id="12_leaf"]
+
+[sub_resource type="ShaderMaterial" id="Mat_Nivel7"]
+render_priority = 0
+shader = ExtResource("2_shader")
+shader_parameter/uv_meters = 152.7
+
+[node name="Splat" type="Node3D"]
+script = ExtResource("1_splat")
+splat_map = ExtResource("3_splat")
+surface_material = SubResource("Mat_Nivel7")
+blend_sharpness = 0.85
+wall_start = 0.06000000000000005
+wall_end = 0.5699999999999998
+void_albedo = ExtResource("5_void")
+blue_albedo = ExtResource("6_blue")
+blue_tile_meters = 7.0
+blue_wall_albedo = ExtResource("7_bluewall")
+blue_wall_tile_meters = 6.3999999999999995
+grass_floor_material = ExtResource("9_floor")
+blade_material = ExtResource("10_blades")
+wall_leaves_material = ExtResource("11_hojas")
+wall_leaves_texture = ExtResource("10_fern")
+wall_leaves_alpha_scissor = 0.19
+wall_leaves_scale = 2.3
+wall_leaves_texture_2 = ExtResource("12_leaf")
+wall_leaves_scale_2 = 1.595
+wall_leaves_texture_tuning = 31.0
+wall_leaves_density = 2.5
+wall_leaves_threshold = 0.23
+wall_leaves_variation = 0.6

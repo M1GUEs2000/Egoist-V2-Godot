@@ -20,6 +20,8 @@ extends EditorScenePostImport
 ##   cosa, malla o pieza. Sin la propiedad, la cosa es solida en los dos mundos.
 ## - `contorno`: indice (0..31) del color de su linea en la paleta de Mat_pixel_outline. Solo
 ##   mallas de geometria con world_burn (el default).
+## - `splat`: ruta a la plantilla de splat del nivel (`res://.../<nivel>_splat.tscn`). La malla se
+##   pinta con el splatmap de Blender (obsidian/Arte/Superficies Splat.md) en vez de world_burn.
 ## - Parametros por tipo (ver `_configure`). Ademas, cualquier propiedad con el nombre EXACTO de un
 ##   export de la pieza (`trip_duration`, `spin_speed_max`...) se aplica tal cual.
 ##
@@ -172,7 +174,11 @@ func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> StaticBody3D:
 	# jugador sin abrirse. Siempre AMBOS: el mundo lo sigue resolviendo el WorldMembership (cascara),
 	# el shader no descarta nada por su cuenta. `world_burn = false` deja el material de Blender tal
 	# cual (metal, vidrio, emision, texturas), a cambio de que la camara no lo atraviese.
-	if bool(extras.get("world_burn", true)):
+	if extras.has("splat"):
+		# Malla pintada en Blender: el material lo pone el SplatSurface de la plantilla (su shader ya
+		# trae el recorte de camara y las zonas del mundo), asi que no lleva world_burn.
+		_splat(mesh, str(extras["splat"]))
+	elif bool(extras.get("world_burn", true)):
 		var burn := WorldBurnPaint.apply(owner_node, WorldBurnPaint.AFFILIATION_BOTH)
 		# La trama de luz es POR OBJETO y opt-in: solo la lleva la malla con `dither = True`. El resto
 		# queda liso aunque Controls tenga el dither prendido.
@@ -198,6 +204,24 @@ func _solidify(mesh: MeshInstance3D, extras: Dictionary) -> StaticBody3D:
 	if owner_node != mesh:
 		_add_membership(owner_node, extras)
 	return body
+
+
+## Cuelga de la malla una copia de la plantilla `path` (una escena cuya raiz es un SplatSurface con
+## el splatmap del nivel y la tabla de colores). Todas las mallas del nivel comparten la plantilla:
+## un solo splatmap y un solo `uv_meters`, porque en Blender comparten un atlas de UV parejo.
+func _splat(mesh: MeshInstance3D, path: String) -> void:
+	var template := load(path) as PackedScene
+	if template == null:
+		push_warning("Nivel: '%s' tiene splat = '%s', que no es una escena." % [mesh.name, path])
+		return
+	var splat := template.instantiate()
+	if not splat is SplatSurface:
+		push_warning("Nivel: la plantilla '%s' no es un SplatSurface." % path)
+		splat.free()
+		return
+	splat.name = "Splat"
+	mesh.add_child(splat)
+	splat.owner = _root
 
 
 ## Muro de Wall Impulse: PlayerWallSlide busca la WallImpulseSurface entre los hijos del cuerpo
