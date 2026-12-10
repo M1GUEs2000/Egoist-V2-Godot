@@ -26,6 +26,13 @@ const WALL_SLIDE_ANIMATION_LABELS := {
 	"wall_slide_animation_speed_min_percent": "Vel. mínima",
 	"wall_slide_animation_speed_max_percent": "Vel. máxima",
 }
+const SHIMMY_ANIMATION_MAX_PERCENT := 300.0
+## Cadencia del clip de shimmy (ArmTuning) con el stick apenas inclinado y a fondo -> nombre en el
+## menu. Se guardan con el mismo nombre de la propiedad.
+const SHIMMY_ANIMATION_LABELS := {
+	"ledge_shimmy_animation_speed_min_percent": "Vel. mínima",
+	"ledge_shimmy_animation_speed_max_percent": "Vel. máxima",
+}
 
 var _settings := ConfigFile.new()
 var _panel: PanelContainer
@@ -138,6 +145,13 @@ func _build_panel() -> void:
 		list.add_child(_make_tuning_row(property, WALL_SLIDE_ANIMATION_LABELS[property],
 				WALL_SLIDE_ANIMATION_MAX_PERCENT, 1.0))
 
+	var shimmy_title := Label.new()
+	shimmy_title.text = "Velocidad animación de shimmy"
+	list.add_child(shimmy_title)
+	for property: String in SHIMMY_ANIMATION_LABELS:
+		list.add_child(_make_tuning_row(property, SHIMMY_ANIMATION_LABELS[property],
+				SHIMMY_ANIMATION_MAX_PERCENT, 1.0))
+
 ## Fila de un knob de tuning: nombre, slider y el valor.
 func _make_tuning_row(property: String, text: String, max_value: float, step: float) -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -162,12 +176,15 @@ func _make_tuning_row(property: String, text: String, max_value: float, step: fl
 	_tuning_values[property] = value_label
 	return row
 
-## De que recurso es el knob: los del wall slide son del Player, las salidas del tubo del Brazo.
+## De que recurso es el knob: los del wall slide son del Player; las salidas del tubo y el shimmy,
+## del Brazo.
 func _tuning_owner(player: Player, property: String) -> Resource:
 	return player.tuning if WALL_SLIDE_ANIMATION_LABELS.has(property) else player.arm.tuning
 
 func _format_tuning_value(property: String, value: float) -> String:
-	return ("%d%%" if WALL_SLIDE_ANIMATION_LABELS.has(property) else "%d°") % roundi(value)
+	var is_percent := WALL_SLIDE_ANIMATION_LABELS.has(property) \
+			or SHIMMY_ANIMATION_LABELS.has(property)
+	return ("%d%%" if is_percent else "%d°") % roundi(value)
 
 func _make_counter(text: String, value_label: Label, on_step: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()

@@ -1097,8 +1097,17 @@ func _update_ledge_hang_visual(delta: float) -> bool:
 		return true
 	# Mirando la pared, la derecha del personaje es inward x UP.
 	var goes_right := shimmy.dot(inward.cross(Vector3.UP)) > 0.0
-	_play_shimmy(ledge_shimmy_right_animation if goes_right else ledge_shimmy_left_animation)
+	_play_shimmy(ledge_shimmy_right_animation if goes_right else ledge_shimmy_left_animation,
+			_shimmy_animation_scale(shimmy.length()))
 	return true
+
+## Cadencia del clip de shimmy: interpola entre `ledge_shimmy_animation_speed_min/max_percent` segun
+## la rapidez del recorrido sobre `ledge_traverse_speed` (stick a fondo). Con los dos en 100 corre igual.
+func _shimmy_animation_scale(speed: float) -> float:
+	var t: ArmTuning = _player.arm.tuning
+	var frac := clampf(speed / maxf(t.ledge_traverse_speed, 0.001), 0.0, 1.0)
+	return lerpf(t.ledge_shimmy_animation_speed_min_percent,
+			t.ledge_shimmy_animation_speed_max_percent, frac) * 0.01
 
 ## El maniqui va girado 180° dentro de Visual, asi que su frente es el -Z del Visual: el look_at
 ## HACIA la pared deja las manos contra ella. (El wall slide mira al reves porque ademas lo acuesta.)
@@ -1151,10 +1160,10 @@ func _place_ledge_hang_visual(inward: Vector3, idle: bool, delta: float) -> void
 	_visual.position = _visual.position.lerp(target, blend_weight)
 
 ## Cambiar de lado salta al mismo segundo del otro clip, asi el paso no vuelve a empezar.
-func _play_shimmy(clip: StringName) -> void:
+func _play_shimmy(clip: StringName, speed_scale: float) -> void:
 	if not _has_animation(clip):
 		return
-	_animation_player.speed_scale = 1.0
+	_animation_player.speed_scale = speed_scale
 	var current := _animation_player.current_animation
 	if current == clip and _animation_player.is_playing():
 		return

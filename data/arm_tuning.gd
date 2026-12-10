@@ -342,6 +342,11 @@ func wall_boost_scale(boosted: bool) -> float:
 @export_range(0.05, 1.0, 0.01) var ledge_climb_capture_distance: float = 0.5
 ## Velocidad lateral al recorrer el filo agarrado, en m/s.
 @export_range(0.1, 20.0, 0.1) var ledge_traverse_speed: float = 4.0
+## Cadencia del clip de shimmy, en % del clip original, con el stick apenas inclinado (rapidez minima
+## del recorrido). Interpola hasta el maximo segun la rapidez real / `ledge_traverse_speed`.
+@export_range(0.0, 300.0, 1.0, "suffix:%") var ledge_shimmy_animation_speed_min_percent: float = 100.0
+## Cadencia del clip de shimmy, en % del clip original, con el stick a fondo (`ledge_traverse_speed`).
+@export_range(0.0, 300.0, 1.0, "suffix:%") var ledge_shimmy_animation_speed_max_percent: float = 100.0
 ## Umbral de la componente del stick hacia la pared para recoger o dar cuerda.
 @export_range(0.0, 1.0, 0.05) var ledge_climb_input_threshold := 0.35
 ## Metros hacia adentro de la plataforma donde aterriza la trepada.
