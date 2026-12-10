@@ -1370,6 +1370,9 @@ func hang_rope_pivot() -> Vector3:
 		return _rope_pivot()
 	if _mode == Mode.NONE and _player.wall_slide.is_ledge_swinging:
 		return _player.wall_slide.ledge_swing_anchor
+	# Llevado por una Helping Hand hold: cuelga de la bola que sostiene la mano.
+	if _mode == Mode.NONE and _player.holder != null:
+		return _player.holder.ball_position()
 	return Vector3.INF
 
 ## Largo actual de la cuerda colgado, o 0 fuera de esos dos estados. Su variacion es el trepar.

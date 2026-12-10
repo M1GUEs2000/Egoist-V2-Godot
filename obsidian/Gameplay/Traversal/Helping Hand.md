@@ -142,6 +142,10 @@ Esto garantiza que la cámara se alinee en el plano horizontal detrás del maniq
   del Brazo — `PlayerArmGrab._update_tether` la dibuja mientras haya `Player.holder`. Mano, bola y
   jugador van en línea. La punta que te busca se frena `arm_min_length` antes de llegarte, así siempre
   se ve el brazo agarrado de la bola.
+- **Se ve columpiando** *(2026-12-10, pedido de Tutupa)*: llevado por la mano el maniquí usa la capa del
+  colgado del Brazo (`PlayerAnimationController._update_arm_hang_visual`): `Start_Swinging_<dir>_Inicio`
+  y después su `_During`, alineado a la recta bola → manos (`PlayerArmGrab.hang_rope_pivot` devuelve la
+  bola). Quieto en el arco, `Hanging`. Pegado a una pared sigue viéndose el wall slide.
 - **Se suelta** al llegar al final, o antes si el jugador **suelta L1** (`arm_attack`: te suelta donde
   estés, con la salida puesta) o salta (se lleva la rapidez del recorrido, salvo
   en wall slide, donde el salto es el rebote), hace dash, se agarra de otra cosa, lo stunean, respawnea,

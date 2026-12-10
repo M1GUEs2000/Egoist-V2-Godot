@@ -1256,7 +1256,10 @@ func _update_spin_axis(radial: Vector3) -> void:
 ## (Start_Swinging_<dir>_Inicio y despues su During). Trepar le gana al balanceo.
 func _update_arm_hang_visual(delta: float) -> bool:
 	# El columpio al filo NO cuelga: sigue viendose el wall slide (lo toma _update_slide_visual).
-	var hanging: bool = _player.arm_grab.is_hanging_from_arm()
+	# Llevado por la Helping Hand hold tambien es colgar de la cuerda del Brazo (la de la bola), salvo
+	# que vaya pegado a una pared: ahi la mano no corta el wall slide y se sigue viendo el slide.
+	var held_by_hand := _player.holder != null and not _player.wall_slide.can_attach
+	var hanging: bool = _player.arm_grab.is_hanging_from_arm() or held_by_hand
 	var position := _player.global_position
 	if not hanging:
 		if _arm_hang_active:
