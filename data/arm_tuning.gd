@@ -350,6 +350,11 @@ func wall_boost_scale(boosted: bool) -> float:
 ## Cuanto se acerca el maniqui a la pared haciendo shimmy, en metros. Solo visual (la capsula sigue en
 ## la pose de agarre); el cuelgue quieto usa `ledge_hang_visual_wall_offset` del AnimationController.
 @export_range(0.0, 1.0, 0.01, "suffix:m") var ledge_shimmy_visual_wall_offset: float = 0.3
+## Columpio al filo desde el wall slide: la mano IZQUIERDA agarra la cuerda del Brazo (IK de dos huesos
+## encima del clip, ver RopeGripHandIK). Apagado deja el clip tal cual.
+@export var ledge_swing_hand_grip_enabled: bool = true
+## A cuantos metros del muñon, sobre la cuerda hacia el filo, cierra la mano.
+@export_range(0.0, 1.5, 0.01, "suffix:m") var ledge_swing_hand_grip_distance: float = 0.35
 ## Umbral de la componente del stick hacia la pared para recoger o dar cuerda.
 @export_range(0.0, 1.0, 0.05) var ledge_climb_input_threshold := 0.35
 ## Metros hacia adentro de la plataforma donde aterriza la trepada.

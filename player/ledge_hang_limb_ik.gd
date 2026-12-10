@@ -53,19 +53,20 @@ func _process_modification_with_delta(delta: float) -> void:
 	for chain: Array in ARMS:
 		var hand := _bone_origin(skeleton, chain[2])
 		var on_edge := anchor + tangent * tangent.dot(hand - anchor) + hand_shift
-		_solve(skeleton, chain, hand.lerp(on_edge, _weight))
+		solve_two_bone(skeleton, chain, hand.lerp(on_edge, _weight))
 	for chain: Array in LEGS:
 		var foot := _bone_origin(skeleton, chain[2])
 		var on_wall := foot - outward * outward.dot(foot - anchor) + foot_shift
-		_solve(skeleton, chain, foot.lerp(on_wall, _weight))
+		solve_two_bone(skeleton, chain, foot.lerp(on_wall, _weight))
 
-func _bone_origin(skeleton: Skeleton3D, bone_name: StringName) -> Vector3:
+static func _bone_origin(skeleton: Skeleton3D, bone_name: StringName) -> Vector3:
 	var bone := skeleton.find_bone(bone_name)
 	return Vector3.ZERO if bone < 0 else skeleton.get_bone_global_pose(bone).origin
 
 ## Dos huesos (`chain` = raiz, medio, punta) hasta que la punta toque `target`. La punta conserva la
-## orientacion del clip: la mano agarra y el pie apoya como los animaste.
-func _solve(skeleton: Skeleton3D, chain: Array, target: Vector3) -> void:
+## orientacion del clip: la mano agarra y el pie apoya como los animaste. Estatico: lo reusa
+## RopeGripHandIK (la mano en la cuerda del columpio).
+static func solve_two_bone(skeleton: Skeleton3D, chain: Array, target: Vector3) -> void:
 	var i_a := skeleton.find_bone(chain[0])
 	var i_b := skeleton.find_bone(chain[1])
 	var i_c := skeleton.find_bone(chain[2])

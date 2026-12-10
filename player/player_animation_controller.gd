@@ -292,6 +292,7 @@ var _spin_quiet_since := -INF
 ## Donde esta el Visual en la escena; el cuelgue lo corre y al soltarse vuelve aca.
 var _visual_rest_position := Vector3.ZERO
 var _ledge_ik: LedgeHangLimbIK
+var _rope_grip_ik: RopeGripHandIK
 var _slide_loop_starts_at := -INF
 var _slide_exit_until := -INF
 var _override_active := false
@@ -409,6 +410,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_sync_attached_weapons_visibility()
 	_sync_ledge_ik()
+	_sync_rope_grip_ik()
 	# Antes de cualquier capa: si un stun te bajo del tubo, su capa corta la cadena y el maniqui
 	# quedaria girado.
 	if _spin_active and _player.arm_grab.spin_focus() == Vector3.INF:
@@ -1131,6 +1133,9 @@ func _setup_ledge_ik() -> void:
 	_ledge_ik = LedgeHangLimbIK.new()
 	_ledge_ik.name = "LedgeHangLimbIK"
 	skeleton.add_child(_ledge_ik)
+	_rope_grip_ik = RopeGripHandIK.new()
+	_rope_grip_ik.name = "RopeGripHandIK"
+	skeleton.add_child(_rope_grip_ik)
 
 ## Se decide aparte de las capas: un golpe o un stun agarrado al filo cortan la cascada antes de la
 ## capa del cuelgue, y el IK no puede quedar pegando las manos a un filo mientras el clip es otro.
@@ -1145,6 +1150,20 @@ func _sync_ledge_ik() -> void:
 	_ledge_ik.foot_wall_gap = ledge_foot_wall_gap
 	_ledge_ik.blend_time = ledge_hang_orientation_blend_time
 	_ledge_ik.set_ledge(ledge.anchor, ledge.tangent, ledge.outward)
+
+## Columpio al filo desde el wall slide: el clip es el del wall slide, sin manos arriba, asi que la
+## mano izquierda se cierra sobre la cuerda del Brazo por IK (ver RopeGripHandIK).
+func _sync_rope_grip_ik() -> void:
+	if _rope_grip_ik == null:
+		return
+	var t: ArmTuning = _player.arm.tuning
+	var grip := Vector3.INF
+	if t.ledge_swing_hand_grip_enabled and not _override_active and not _player.is_stunned():
+		grip = _player.arm_grab.ledge_swing_grip_point(t.ledge_swing_hand_grip_distance)
+	if grip == Vector3.INF:
+		_rope_grip_ik.clear_target()
+		return
+	_rope_grip_ik.set_target(grip)
 
 ## Baja el maniqui y, en el cuelgue quieto, lo acerca a la pared. El acercamiento entra y sale con
 ## ledge_hang_orientation_blend_time, para que pasar de quieto a shimmy no lo haga saltar.

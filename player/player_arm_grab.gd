@@ -1356,6 +1356,17 @@ func grabbed_ledge() -> LedgeProbe:
 func ledge_shimmy_velocity() -> Vector3:
 	return _shimmy_velocity if _mode == Mode.LEDGE_HOLD else Vector3.ZERO
 
+## Columpio al filo desde el wall slide: el punto de la cuerda a `distance` metros del muñon, hacia el
+## filo, donde cierra la mano izquierda (ver RopeGripHandIK). Vector3.INF si no hay columpio al filo.
+func ledge_swing_grip_point(distance: float) -> Vector3:
+	if _player == null or _mode != Mode.NONE or not _player.wall_slide.is_ledge_swinging:
+		return Vector3.INF
+	var near := _tether_visual_origin()
+	var rope := _player.wall_slide.ledge_swing_anchor - near
+	if rope.length() < 0.01:
+		return Vector3.INF
+	return near + rope.normalized() * minf(distance, rope.length())
+
 ## Colgado de la cuerda del Brazo: de un punto (HANG) o de un filo (LEDGE_ROPE / LEDGE_JUMP). Lo lee
 ## la animacion (quieto, trepando o balanceandose).
 func is_hanging_from_arm() -> bool:
