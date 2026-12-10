@@ -66,6 +66,7 @@ Mismo criterio que [[Cesped procedural]]:
 - Ambos shaders usan `skip_vertex_transform`: billboard e inclinacion en espacio de vista, sin `inverse(MODEL_MATRIX)` por vertice. Funcionan igual dentro de un MultiMesh.
 - **Los arboles nunca desaparecen por distancia** (pedido de Tutupa: nada de pop, solo menos detalle). `arbol_01.tscn` no tiene `visibility_range_end`; las raices no proyectan sombra.
 - Knobs en `M_Arbol_Hojas_Musgo.tres`: `lod_start`, `lod_distances`, `lod_keep`, `lod_softness`, `max_width`, `fade_end` (0 = sin fin, el valor actual), `fade_length`.
+- **En el editor las copas van siempre a la densidad mínima** (`lod_keep.z`) para que el editor no se arrastre (pedido de Tutupa). Lo decide la global `arboles_lod_editor` (`project.godot`, default 0): `ArbolBosque._ready` la pone en 1 solo con `Engine.is_editor_hint()`, en el RenderingServer (no se guarda). Jugando vale 0 y el LOD es el de siempre. Para ver la copa completa hay que correr el juego.
 
 ## Bosque (`ArbolBosque`)
 

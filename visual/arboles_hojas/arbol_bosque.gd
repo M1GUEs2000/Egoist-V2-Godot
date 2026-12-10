@@ -41,6 +41,9 @@ func _ready() -> void:
 	if tuning != null and not tuning.changed.is_connected(_queue_rebuild):
 		tuning.changed.connect(_queue_rebuild)
 	if Engine.is_editor_hint():
+		# Solo en el editor: las hojas a su LOD minimo para que no se arrastre (ver arbol_hojas.gdshader).
+		# Es runtime del RenderingServer: no toca project.godot, el juego arranca con el 0 de alli.
+		RenderingServer.global_shader_parameter_set(&"arboles_lod_editor", 1.0)
 		if editor_preview:
 			_queue_rebuild()
 		return

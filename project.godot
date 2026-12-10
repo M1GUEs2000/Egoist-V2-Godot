@@ -319,3 +319,7 @@ tree_shadow_fade={
 "type": "vec2",
 "value": Vector2(33, 45)
 }
+arboles_lod_editor={
+"type": "float",
+"value": 0.0
+}

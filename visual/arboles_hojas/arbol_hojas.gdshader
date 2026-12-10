@@ -56,6 +56,9 @@ uniform float fade_length = 15.0;
 // Como se va una hoja en su franja de lod_softness: con dither (trama Bayer 8x8 en pantalla, como el
 // cesped) la tarjeta mantiene su tamano y se disuelve de a pixeles; sin dither se encoge (lo viejo).
 uniform bool lod_dither = true;
+// 1 = solo en el editor (la prende ArbolBosque en `_ready`): todas las copas a la densidad minima
+// (lod_keep.z) para que el editor no se arrastre. En juego vale 0 (default de project.godot).
+global uniform float arboles_lod_editor;
 uniform float dither_pixel_size : hint_range(1.0, 8.0, 1.0) = 1.0;
 
 varying vec3 view_pos;
@@ -82,6 +85,9 @@ void vertex() {
 	} else if (dist < lod_distances.z) {
 		density = mix(lod_keep.y, lod_keep.z, (dist - lod_distances.y) / max(lod_distances.z - lod_distances.y, 0.001));
 	} else {
+		density = lod_keep.z;
+	}
+	if (arboles_lod_editor > 0.5) {
 		density = lod_keep.z;
 	}
 	// rank < density: vive. Se encoge en la franja de lod_softness justo antes de irse.
