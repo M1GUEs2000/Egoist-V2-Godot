@@ -941,10 +941,14 @@ func _update_tether() -> void:
 		origin = _player.wall_slide.ledge_swing_anchor
 	elif _mode == Mode.HANG and is_instance_valid(_hang_pivot):
 		origin = _hang_pivot.global_position
+	elif _mode == Mode.LEDGE_HOLD or _mode == Mode.LEDGE_CLIMB:
+		# Agarrado al filo con las manos (shimmy) y subiendo, el Brazo ya no sostiene nada: vuelve al
+		# muñon. Si dash te devuelve a la cuerda, la rama de abajo lo saca de nuevo.
+		_clear_tether()
+		return
 	elif is_on_ledge() and _ledge != null:
 		# La cuerda del filo puede venir quebrada contra el mundo: se dibuja por su recorrido real,
-		# o la cinta cruzaria por dentro del bloque que la esta doblando. Colgado del filo y subiendo
-		# tambien: el puño del Brazo sigue clavado en el borde y recien vuelve al soltarte.
+		# o la cinta cruzaria por dentro del bloque que la esta doblando.
 		_draw_tether(_rope_draw_path())
 		return
 	_draw_tether(PackedVector3Array([origin]))

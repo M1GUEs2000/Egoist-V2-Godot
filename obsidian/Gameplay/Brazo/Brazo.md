@@ -55,8 +55,9 @@ fucsia (`VfxTether`) —[[Ledge Grab|filos]], columpio desde wall slide e
 - **El muñon apunta al hilo.** Cuelga de `ArmShoulder`, un pivote en la base del brazo que gira para
   que el muñon mire al tramo de cuerda que sale de el: el objetivo, o el ultimo quiebre. Con la
   cuerda en vuelo mira al objetivo real. El giro se calcula siempre desde la pose de reposo.
-- **Colgado del filo el puño sigue en el borde.** La cuerda se dibuja tambien en `LEDGE_HOLD` y
-  `LEDGE_CLIMB`: el puño queda clavado donde agarro y recien vuelve al soltarte o al terminar de subir.
+- **Agarrado al filo el puño vuelve.** En `LEDGE_HOLD` (shimmy) y `LEDGE_CLIMB` la cuerda se apaga y
+  el antebrazo se recoge al muñon; solo colgado de la cuerda del filo (`LEDGE_ROPE`) sigue en el borde
+  (ver [[Ledge Grab]]).
 - **Vuelve como latigo.** Al apagarse la cuerda (soltar, terminar de subir un filo, terminar un prisma,
   stun) el antebrazo no se teletransporta: recoge la cuerda con la velocidad y aceleracion de ida
   (`ledge_reach_speed` / `ledge_reach_acceleration`) por `retract_speed_scale`, el muñon lo sigue y la

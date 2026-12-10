@@ -537,9 +537,11 @@ billboard, `blend_mix`, sin samplers ni luces. Durante la cuerda se reutiliza `V
 brazo y el antebrazo viaja en su punta (ver [[Brazo#Como se ve: muñon, antebrazo y cuerda]]). Al
 conectar con el filo sale la estrella del agarre.
 
-**Colgado del filo la cinta sigue**: el puño del Brazo queda clavado en el borde mientras colgas o
-subis, y recien vuelve al muñon al soltarte o al terminar de subir. *(Hasta 2026-10-12 se apagaba al
-agarrarse y el antebrazo volvia: la mano se veia irse del filo.)*
+**Agarrado al filo el Brazo vuelve**: en `LEDGE_HOLD` (shimmy) y `LEDGE_CLIMB` la cuerda se apaga y
+el antebrazo se recoge al muñon como al soltar; colgado de la cuerda (`LEDGE_ROPE`, dash desde el
+agarre) vuelve a salir al filo. *(2026-12-10, pedido de Tutupa: el puño se quedaba clavado donde
+agarro mientras hacias shimmy. Entre 2026-10-12 y 2026-12-10 la cinta seguia en esos estados; antes de
+eso se apagaba igual que ahora.)*
 
 Y se dibuja por el **recorrido real**: `VfxTether.update_tether_path` muestrea cada tramo por
 separado y los concatena, de modo que la cinta dobla en la esquina en vez de cruzar por dentro del
