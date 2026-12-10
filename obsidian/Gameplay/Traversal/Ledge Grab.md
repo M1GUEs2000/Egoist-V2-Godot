@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E3
+system_status: E2
 hito: H1
 ---
 
@@ -514,6 +514,7 @@ En `data/arm_tuning.tres`, grupo **Ledges: trepada**:
 | `ledge_climb_capture_distance` | Umbral de captura al filo: **0,5 m** hasta la pose de agarre. |
 | `ledge_traverse_speed` | Velocidad del shimmy, m/s. |
 | `ledge_shimmy_animation_speed_min_percent` / `_max_percent` | Cadencia del clip de shimmy (% del clip) con el stick apenas inclinado / a fondo; interpola por rapidez real sobre `ledge_traverse_speed`. Se ajustan en vivo en F3 > "Velocidad animación de shimmy" (se guardan en `user://player_debug.cfg`). |
+| `ledge_shimmy_visual_wall_offset` | Metros que el maniquí se acerca a la pared **haciendo shimmy** (solo visual; la cápsula queda en la pose de agarre). El cuelgue quieto usa `ledge_hang_visual_wall_offset` del AnimationController. F3 > "Velocidad animación de shimmy" > "Pegado pared". |
 | `ledge_climb_input_threshold` | Umbral del stick para recoger o dar cuerda. Solo aplica **en cuerda**: agarrado al filo el stick no sube ni baja. |
 | `ledge_climb_forward`, `ledge_climb_up`, `ledge_climb_duration` | Destino y tiempo de la trepada final. |
 | `ledge_climb_blocked_rise`, `ledge_climb_blocked_duration` | El intento cuando no hay lugar: cuanto se levanta y cuanto tarda en volver al cuelgue. |

@@ -117,8 +117,8 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 ## Cuanto baja el maniqui agarrado al filo (m), quieto o en shimmy, para que las manos caigan sobre
 ## el filo. Solo visual: la capsula sigue en la pose de agarre.
 @export var ledge_hang_visual_drop := 0.3
-## Cuanto se acerca el maniqui a la pared en el cuelgue QUIETO (m). El shimmy no lo lleva: su clip ya
-## queda pegado. Solo visual, igual que el drop.
+## Cuanto se acerca el maniqui a la pared en el cuelgue QUIETO (m). El shimmy usa el suyo
+## (`ArmTuning.ledge_shimmy_visual_wall_offset`). Solo visual, igual que el drop.
 @export var ledge_hang_visual_wall_offset := 0.15
 ## Agarrado al filo, IK encima del clip: las manos se pegan al filo y los pies a la pared (ver
 ## LedgeHangLimbIK). Apagarlo deja el clip tal cual.
@@ -1152,8 +1152,9 @@ func _place_ledge_hang_visual(inward: Vector3, idle: bool, delta: float) -> void
 	# inward viene en mundo; el Visual se corre en ejes del Player.
 	var toward_wall := _player.global_basis.orthonormalized().inverse() * inward
 	var target := _visual_rest_position + Vector3.DOWN * ledge_hang_visual_drop
-	if idle:
-		target += toward_wall * ledge_hang_visual_wall_offset
+	var wall_offset := ledge_hang_visual_wall_offset if idle \
+			else _player.arm.tuning.ledge_shimmy_visual_wall_offset
+	target += toward_wall * wall_offset
 	var blend_weight := 1.0
 	if ledge_hang_orientation_blend_time > 0.0:
 		blend_weight = clampf(delta / ledge_hang_orientation_blend_time, 0.0, 1.0)

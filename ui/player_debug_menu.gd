@@ -33,6 +33,9 @@ const SHIMMY_ANIMATION_LABELS := {
 	"ledge_shimmy_animation_speed_min_percent": "Vel. mínima",
 	"ledge_shimmy_animation_speed_max_percent": "Vel. máxima",
 }
+## Cuanto se acerca el maniqui a la pared haciendo shimmy (ArmTuning, metros).
+const SHIMMY_WALL_OFFSET_PROPERTY := "ledge_shimmy_visual_wall_offset"
+const SHIMMY_WALL_OFFSET_MAX := 1.0
 
 var _settings := ConfigFile.new()
 var _panel: PanelContainer
@@ -151,6 +154,8 @@ func _build_panel() -> void:
 	for property: String in SHIMMY_ANIMATION_LABELS:
 		list.add_child(_make_tuning_row(property, SHIMMY_ANIMATION_LABELS[property],
 				SHIMMY_ANIMATION_MAX_PERCENT, 1.0))
+	list.add_child(_make_tuning_row(SHIMMY_WALL_OFFSET_PROPERTY, "Pegado pared",
+			SHIMMY_WALL_OFFSET_MAX, 0.01))
 
 ## Fila de un knob de tuning: nombre, slider y el valor.
 func _make_tuning_row(property: String, text: String, max_value: float, step: float) -> HBoxContainer:
@@ -182,6 +187,8 @@ func _tuning_owner(player: Player, property: String) -> Resource:
 	return player.tuning if WALL_SLIDE_ANIMATION_LABELS.has(property) else player.arm.tuning
 
 func _format_tuning_value(property: String, value: float) -> String:
+	if property == SHIMMY_WALL_OFFSET_PROPERTY:
+		return "%.2f m" % value
 	var is_percent := WALL_SLIDE_ANIMATION_LABELS.has(property) \
 			or SHIMMY_ANIMATION_LABELS.has(property)
 	return ("%d%%" if is_percent else "%d°") % roundi(value)
