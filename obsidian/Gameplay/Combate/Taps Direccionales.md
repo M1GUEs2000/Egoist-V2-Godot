@@ -24,6 +24,7 @@ Los taps direccionales son gestos de combate relativos al objetivo de lock-on. U
 - Pulsar X o Y dentro de la ventana la consume una vez. El especial entra como ataque normal y no espera el release. Por defecto no gasta meter; cada arma puede documentar una variante opcional de ese gesto que cobre meter, como la Espada con `meter_button` (RT) + X. Ese boton es el mismo que carga el sprint: significa "gasto meter", no "corro" (ver [[Meter]] > El meter button).
 - En los taps X e Y, mantener el boton despues del press alimenta la carga normal. El tap sale de inmediato, pero el cargado queda retenido hasta que finalice el gesto: en X, su coreografia, Mover y efectos diferidos (`directional_special_is_active`); en Y, la cadena que arranco el especial (misma rutina, `is_chain_playing`). No puede cancelar el movimiento a mitad.
 - Un valor de ventana `0` desactiva ese gesto para el arma.
+- **Agarrado del Brazo no hay gestos ni cargados** (filo/shimmy, cuerda, punto, tubo: `PlayerArmGrab.is_grabbing()`). X e Y salen solo como tap —pegarle al bloque del que colgas—; una carga que venia del suelo se descarta al agarrarte.
 
 ## Flujo tecnico
 

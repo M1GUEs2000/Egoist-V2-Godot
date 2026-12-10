@@ -166,7 +166,8 @@ func _input(event: InputEvent) -> void:
 			_on_press(slot_x, World.Slot.X)
 			return
 		_track_lock_direction_tap()
-		if not _try_lock_forward_x_static_spin() and not _try_lock_back_x_retreat():
+		if _is_grabbing() or (not _try_lock_forward_x_static_spin()
+				and not _try_lock_back_x_retreat()):
 			_on_press(slot_x, World.Slot.X)
 	elif event.is_action_released("attack_x"):
 		if _ignored_attack_x_press:
@@ -179,7 +180,8 @@ func _input(event: InputEvent) -> void:
 			_on_press(slot_y, World.Slot.Y)
 			return
 		_track_lock_direction_tap()
-		if not _try_lock_forward_y_push() and not _try_lock_back_y_launcher():
+		if _is_grabbing() or (not _try_lock_forward_y_push()
+				and not _try_lock_back_y_launcher()):
 			_on_press(slot_y, World.Slot.Y)
 	elif event.is_action_released("attack_y"):
 		if _ignored_attack_y_press:
@@ -354,7 +356,14 @@ func _on_press(weapon: WeaponBase, slot: World.Slot) -> void:
 	if weapon.should_reset_pose_on_press():
 		weapon.quaternion = _rest_rotations[weapon]
 	_set_active_weapon(weapon)
-	buffer.press_then_charge(weapon.tap.bind(slot), _fire_hold.bind(weapon, slot))
+	# Agarrado (colgado, shimmy, cuerda, tubo) solo sale el tap: pegarle al bloque del que colgas.
+	# Sin hold no hay carga ni preview de meter.
+	var hold_action := Callable() if _is_grabbing() else _fire_hold.bind(weapon, slot)
+	buffer.press_then_charge(weapon.tap.bind(slot), hold_action)
+
+## Agarrado del Brazo (filo, cuerda, punto, tubo): ni cargados ni taps direccionales.
+func _is_grabbing() -> bool:
+	return _body != null and _body.arm_grab != null and _body.arm_grab.is_grabbing()
 
 func _locked_attack_weapon() -> WeaponBase:
 	for weapon in _weapons():
@@ -365,6 +374,9 @@ func _locked_attack_weapon() -> WeaponBase:
 ## El nivel de carga se resuelve recién al disparar el hold (no al bindear en el
 ## press), así el arma puede leer cuánto se sostuvo de verdad (ver Mazo.charge_level).
 func _fire_hold(weapon: WeaponBase, slot: World.Slot) -> void:
+	# Cargando en el suelo y agarrandote antes de soltar: el cargado se pierde.
+	if _is_grabbing():
+		return
 	if not _air_charge_fall_applied:
 		_air_charge_fall_applied = true
 		_body.apply_air_charge_float()
@@ -452,6 +464,11 @@ func _process(delta: float) -> void:
 	if not _body.is_stunned() and Input.is_action_just_pressed("meter_button"):
 		try_start_defensive_parry()
 	_track_lock_direction_tap()
+	# Te agarraste con una carga en curso: se descarta (sin reloj, sin flotar, sin cargado al soltar).
+	if _charging_weapon != null and _is_grabbing() and buffer.charge_progress() > 0.0:
+		buffer.cancel()
+		_charging_weapon.set_sweet_spot_charge(0.0, false)
+		_charging_weapon = null
 	# Reloj del sweet spot: usa el tiempo crudo del press, igual que la regla de gameplay.
 	if _charging_weapon != null:
 		var charge_progress := buffer.charge_progress()

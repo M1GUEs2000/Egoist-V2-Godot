@@ -473,7 +473,7 @@ del punto, bajas del otro lado y suelta sin colgarte (ver
 | `LEDGE_IMPULSE` | Impulso de entrada; al terminar la subida pasa a cuerda. |
 | `LEDGE_ROPE` | Subir/bajar y pendulo. A 0,5 m pasa al agarre del filo. |
 | `LEDGE_JUMP` | Salto contra muro, sujeto al mismo ancla. Evita recapturar al despegar. |
-| `LEDGE_HOLD` | Agarrado al filo: shimmy con el stick, saltar monta, dash vuelve a cuerda. |
+| `LEDGE_HOLD` | Agarrado al filo: shimmy con el stick, saltar monta, dash vuelve a cuerda. X/Y solo tap (en todo agarre: sin cargados ni taps direccionales, ver [[Taps Direccionales]]). |
 | `LEDGE_CLIMB` | Subida corta sobre la plataforma, respetando colisiones. |
 
 El columpio de wall slide conserva su propia autoridad hasta entregar el cuerpo mediante
