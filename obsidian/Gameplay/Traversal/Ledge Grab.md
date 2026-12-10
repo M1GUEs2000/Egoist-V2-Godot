@@ -7,7 +7,7 @@ tags:
   - traversal
   - brazo
 status: active
-system_status: E2
+system_status: E3
 hito: H1
 ---
 
@@ -561,7 +561,7 @@ wall slide, soltada de L1, preservacion del jalon desde arriba y que con techo s
 al filo se levante y vuelva al cuelgue. Luego restaura
 al jugador y elimina el muro. La geometria del detector sigue en `tools/check_arm_ledge.gd`.
 
-Estado **E2** mientras se valida jugando la detección de filos con pendiente
+Estado **E3**: aprobado jugando por Tutupa (2026-12-10)
 (ver [[Metodologia V2]]).
 
 ## Relacionado
