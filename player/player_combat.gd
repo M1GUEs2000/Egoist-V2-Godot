@@ -251,7 +251,7 @@ func _try_lock_forward_y_push() -> bool:
 			Callable(slot_y, &"try_lock_forward_y_push"))
 
 ## Y consume el gesto una vez y lo convierte en el launcher propio del arma equipada. Entra como
-## ataque normal: no carga, no gasta meter y no espera a que se suelte Y.
+## ataque normal y no espera a que se suelte Y; mantenerlo alimenta la carga (ver _start_lock_special).
 func _try_lock_back_y_launcher() -> bool:
 	if _body == null or World.real_now() > _lock_back_tap_until or slot_y == null:
 		return false
@@ -307,18 +307,19 @@ func _start_lock_special(weapon: WeaponBase, slot: World.Slot, start_special: Ca
 	if not started:
 		_charging_weapon = null
 		return false
-	# La continuidad tap -> carga pedida pertenece a los nuevos gestos X. Los especiales Y
-	# conservan su contrato actual de tap puro hasta que tengan una regla de final propia.
-	if slot != World.Slot.X:
-		_charging_weapon = null
-		return true
+	# X e Y: mantener el boton despues del tap alimenta la carga normal.
+	var special_routine := weapon.current_routine_id()
 	buffer.press_then_charge(Callable(),
-			_fire_hold_after_directional_special.bind(weapon, slot, press_id))
+			_fire_hold_after_directional_special.bind(weapon, slot, press_id, special_routine))
 	return true
 
+## El cargado espera a que termine el especial: los X lo avisan con directional_special_is_active
+## (cubre sus efectos diferidos); los Y, con su cadena viva en la misma rutina que arrancaron.
 func _fire_hold_after_directional_special(weapon: WeaponBase, slot: World.Slot,
-		press_id: int) -> void:
-	while press_id == _press_id and weapon != null and weapon.directional_special_is_active():
+		press_id: int, special_routine: int) -> void:
+	while press_id == _press_id and is_instance_valid(weapon) \
+			and (weapon.directional_special_is_active()
+				or (weapon.is_routine_current(special_routine) and weapon.is_chain_playing())):
 		await get_tree().process_frame
 	if press_id != _press_id or weapon == null:
 		return
