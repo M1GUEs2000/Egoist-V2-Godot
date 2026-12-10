@@ -36,6 +36,7 @@ extends Node3D
 	set(value):
 		surface_material = value
 		_shared_params.clear()
+		_leaf_params.clear()
 		_surface_materials.clear()
 		_queue_refresh()
 ## Una malla unida en Blender trae una superficie por material, y cada una puede venir pintada en
@@ -183,12 +184,21 @@ extends Node3D
 	set(value):
 		grass_floor_material = value
 		_shared_params.clear()
+		_leaf_params.clear()
 ## El material de las matas: el mismo del campo (cesped_campo.tres). Es un recurso compartido, asi
 ## que el sembrador del campo es quien le empuja el billboard, el atlas y la posicion del jugador.
 @export var blade_material: ShaderMaterial:
 	set(value):
 		blade_material = value
 		_shared_params.clear()
+		_leaf_params.clear()
+		_queue_refresh()
+## Solo con un `blade_material` del cesped procedural (el de nivel_6, `terrain_grass_material.tres`):
+## de aca sale cuanto queda de cada sector en cada LOD (`lod_density`). Usar el mismo tuning que el
+## terreno, asi el splat ralea igual que el resto del campo.
+@export var grass_tuning: ProceduralGrassTuning:
+	set(value):
+		grass_tuning = value
 		_queue_refresh()
 ## Matas por metro cuadrado donde el verde es pleno. El campo sortea ~8.
 @export_range(0.0, 30.0, 0.5) var grass_density: float = 8.0:
@@ -249,6 +259,7 @@ enum WallLeavesDirection {
 	set(value):
 		wall_leaves_material = value
 		_shared_params.clear()
+		_leaf_params.clear()
 		_update_wall_leaves_material()
 		_queue_refresh()
 ## Textura 1 de la silueta / mascara alfa de las hojas (por defecto leaf_alpha.png de los arboles).
@@ -360,11 +371,23 @@ const MAX_DISPLACEMENT: float = 2.5
 ## Lado de cada sector de matas, en metros: lo que el corte por distancia saca de a uno.
 const SECTOR_SIZE: float = 16.0
 const GENERATED: StringName = &"splat_surface_generated"
+## Con este shader las matas son mechones del campo GPU de nivel_6: la CPU solo pone la raiz de cada
+## uno y el shader hace tamaño, giro, viento, paleta, empuje del jugador y LOD.
+const PROCEDURAL_SHADER: Shader = preload("res://world/stylized_3/procedural_grass.gdshader")
+## La misma malla de tres tarjetas que usa TerrainGrass cuando el material va en modo terreno.
+const TUFT_MESH: ArrayMesh = preload("res://visual/terrain_grass/grass_tuft.obj")
+## Igual que TerrainGrass: los uniforms no avisan cuando cambian, se revisan a 10 Hz.
+const SYNC_INTERVAL: float = 0.1
 
 var _refresh_pending: bool = false
 ## Uniforms que el material del puente comparte con el del piso del campo (zonas, manchon, sombra
 ## de hojas). Se calcula una vez; se vacia cuando cambia alguno de los dos materiales.
 var _shared_params: Array[StringName] = []
+## Lo mismo para las hojas de pared: su shader tiene uniforms (viento) que el del piso no.
+var _leaf_params: Array[StringName] = []
+var _sync_left: float = 0.0
+## Sectores de mechones procedurales, para bajarles el LOD segun la camara.
+var _tuft_sectors: Array[MultiMeshInstance3D] = []
 ## Copias de `surface_material`, una por superficie, cuando hay `surface_splat_maps`.
 var _surface_materials: Array[ShaderMaterial] = []
 ## Splatmaps cuyo `changed` se escucha. Al pintar en Blender y guardar la imagen, Godot reimporta el
@@ -375,8 +398,12 @@ func _ready() -> void:
 	set_notify_transform(true)
 	_refresh()
 
-func _process(_delta: float) -> void:
-	_sync_grass_floor()
+func _process(delta: float) -> void:
+	_sync_left -= delta
+	if _sync_left <= 0.0:
+		_sync_left = SYNC_INTERVAL
+		_sync_grass_floor()
+	_update_tuft_lods()
 
 func _notification(what: int) -> void:
 	# Las matas viven en coordenadas de mundo: si el puente se mueve en el editor, se resiembran.
@@ -485,34 +512,45 @@ func _update_wall_leaves_material() -> void:
 	mat.set_shader_parameter(&"leaf_brightness", wall_leaves_brightness)
 	mat.set_shader_parameter(&"use_texture_color", wall_leaves_use_texture_color)
 
-## Copia al material del puente los uniforms que comparte con el piso del campo. Cada frame y no
-## una vez: el panel del campo y WorldVisual los reescriben en vivo, y el verde del puente tiene
-## que ser el mismo color que el piso que tiene al lado. Solo escribe lo que cambio.
+## Copia al material del puente los uniforms que comparte con el piso del campo, y a las hojas de
+## pared los que comparten con el cesped (paleta y viento). A 10 Hz y no una vez: ControlsV2 y
+## WorldVisual los reescriben en vivo, y el verde del puente tiene que ser el mismo color que el
+## piso que tiene al lado. Solo escribe lo que cambio.
 func _sync_grass_floor() -> void:
 	if surface_material == null and wall_leaves_material == null:
 		return
 	var src_mat: ShaderMaterial = blade_material if blade_material != null else grass_floor_material
 	if src_mat == null:
 		return
-	if _shared_params.is_empty():
-		_shared_params = _collect_shared_params()
+	if _shared_params.is_empty() and surface_material != null:
+		_shared_params = _collect_shared_params(surface_material.shader)
+	if _leaf_params.is_empty() and wall_leaves_material != null:
+		_leaf_params = _collect_shared_params(wall_leaves_material.shader)
 	for param: StringName in _shared_params:
-		var value: Variant = src_mat.get_shader_parameter(param)
-		if value == null and grass_floor_material != null:
-			value = grass_floor_material.get_shader_parameter(param)
-		if value != null:
-			if surface_material != null and surface_material.get_shader_parameter(param) != value:
-				surface_material.set_shader_parameter(param, value)
-			for m: ShaderMaterial in _surface_materials:
-				if m.get_shader_parameter(param) != value:
-					m.set_shader_parameter(param, value)
-			if wall_leaves_material != null and wall_leaves_material.get_shader_parameter(param) != value:
-				wall_leaves_material.set_shader_parameter(param, value)
+		var value: Variant = _source_param(src_mat, param)
+		if value == null:
+			continue
+		if surface_material.get_shader_parameter(param) != value:
+			surface_material.set_shader_parameter(param, value)
+		for m: ShaderMaterial in _surface_materials:
+			if m.get_shader_parameter(param) != value:
+				m.set_shader_parameter(param, value)
+	for param: StringName in _leaf_params:
+		var value: Variant = _source_param(src_mat, param)
+		if value != null and wall_leaves_material.get_shader_parameter(param) != value:
+			wall_leaves_material.set_shader_parameter(param, value)
 
-func _collect_shared_params() -> Array[StringName]:
+func _source_param(src_mat: ShaderMaterial, param: StringName) -> Variant:
+	var value: Variant = src_mat.get_shader_parameter(param)
+	if value == null and grass_floor_material != null:
+		value = grass_floor_material.get_shader_parameter(param)
+	return value
+
+## Uniforms de `target_shader` que existen en el cesped o en el piso del campo.
+func _collect_shared_params(target_shader: Shader) -> Array[StringName]:
 	var shared: Array[StringName] = []
 	var src_mat: ShaderMaterial = blade_material if blade_material != null else grass_floor_material
-	if src_mat == null or src_mat.shader == null:
+	if src_mat == null or src_mat.shader == null or target_shader == null:
 		return shared
 	var src_names: Dictionary[StringName, bool] = {}
 	for uniform: Dictionary in src_mat.shader.get_shader_uniform_list():
@@ -520,12 +558,10 @@ func _collect_shared_params() -> Array[StringName]:
 	if grass_floor_material != null and grass_floor_material.shader != null:
 		for uniform: Dictionary in grass_floor_material.shader.get_shader_uniform_list():
 			src_names[StringName(uniform.name)] = true
-	var target_shader: Shader = surface_material.shader if (surface_material != null and surface_material.shader != null) else (wall_leaves_material.shader if wall_leaves_material != null else null)
-	if target_shader != null:
-		for uniform: Dictionary in target_shader.get_shader_uniform_list():
-			var param: StringName = StringName(uniform.name)
-			if src_names.has(param):
-				shared.append(param)
+	for uniform: Dictionary in target_shader.get_shader_uniform_list():
+		var param: StringName = StringName(uniform.name)
+		if src_names.has(param):
+			shared.append(param)
 	return shared
 
 func _sow_grass() -> void:
@@ -534,6 +570,7 @@ func _sow_grass() -> void:
 	if mesh_instance == null or mesh_instance.mesh == null:
 		return
 	var sow_floor: bool = blade_material != null and grass_density > 0.0 and max_blades > 0
+	var procedural: bool = _procedural_blades()
 	var sow_walls: bool = wall_leaves_density > 0.0 and max_wall_leaves > 0
 	if not sow_floor and not sow_walls:
 		return
@@ -613,8 +650,12 @@ func _sow_grass() -> void:
 					if not floor_cards.has(cell):
 						floor_cards[cell] = []
 						floor_rows[cell] = PackedFloat32Array()
-					floor_cards[cell].append(Transform3D(Basis(Vector3.UP, spin).scaled(mesh_scale * factor), spot))
-					floor_rows[cell].append(float(VARIANT_ROW[variant]))
+					if procedural:
+						# El shader pone tamaño y giro: aca solo la raiz.
+						floor_cards[cell].append(spot)
+					else:
+						floor_cards[cell].append(Transform3D(Basis(Vector3.UP, spin).scaled(mesh_scale * factor), spot))
+						floor_rows[cell].append(float(VARIANT_ROW[variant]))
 					floor_total += 1
 					if floor_total >= max_blades:
 						break
@@ -681,8 +722,112 @@ func _sow_grass() -> void:
 					if wall_total >= max_wall_leaves:
 						break
 
-	_build_sectors(floor_cards, floor_rows)
+	if procedural:
+		_build_tuft_sectors(floor_cards)
+	else:
+		_build_sectors(floor_cards, floor_rows)
 	_build_wall_sectors(wall_cards, wall_tex_choice)
+
+func _procedural_blades() -> bool:
+	return blade_material != null and blade_material.shader == PROCEDURAL_SHADER
+
+## Sectores del cesped de nivel_6 sobre la malla: un MultiMesh por sector con las raices y el mismo
+## material que TerrainGrass, asi ControlsV2 (viento, paleta, luz, empuje) los mueve a la vez. Los
+## mechones van barajados para que el LOD por INSTANCE_ID ralee parejo y no por triangulos.
+func _build_tuft_sectors(cards: Dictionary[Vector2i, Array]) -> void:
+	if cards.is_empty():
+		return
+	var mesh: Mesh = TUFT_MESH if blade_material.get_shader_parameter(&"terrain_enabled") == true else _build_card()
+	var lod_density: Vector3 = grass_tuning.lod_density if grass_tuning != null else Vector3(1.0, 0.5, 0.25)
+	var dims: Vector2 = _blade_param(&"blade_dimensions", Vector2(0.9, 0.9))
+	var variation: float = _blade_param(&"blade_variation", 0.25)
+	var widest: float = float(_blade_param(&"max_width", 2.5)) * float(_blade_param(&"distant_width", 1.3))
+	var reach: float = dims.y * (1.0 + variation) * 2.0 + absf(float(_blade_param(&"wind_strength", 0.4))) \
+		+ absf(float(_blade_param(&"player_strength", 0.65))) + 0.3 + dims.x * widest * (1.0 + variation)
+	var fade_end: float = _blade_param(&"fade_end", view_distance)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	for cell: Vector2i in cards:
+		var roots: Array = cards[cell]
+		rng.seed = hash(Vector3i(cell.x, cell.y, random_seed))
+		for index: int in range(roots.size() - 1, 0, -1):
+			var other: int = rng.randi_range(0, index)
+			var held: Vector3 = roots[index]
+			roots[index] = roots[other]
+			roots[other] = held
+		var origin: Vector3 = Vector3(cell.x * SECTOR_SIZE, 0.0, cell.y * SECTOR_SIZE)
+		var count: int = roots.size()
+		# Buffer armado de una: identidad + origen relativo al sector, 12 floats por mechon.
+		var buffer: PackedFloat32Array = PackedFloat32Array()
+		buffer.resize(count * 12)
+		var bounds: AABB = AABB()
+		for index: int in range(count):
+			var local: Vector3 = roots[index] - origin
+			var at: int = index * 12
+			buffer[at] = 1.0
+			buffer[at + 3] = local.x
+			buffer[at + 5] = 1.0
+			buffer[at + 7] = local.y
+			buffer[at + 10] = 1.0
+			buffer[at + 11] = local.z
+			bounds = AABB(local, Vector3.ZERO) if index == 0 else bounds.expand(local)
+		var instances: MultiMesh = MultiMesh.new()
+		instances.transform_format = MultiMesh.TRANSFORM_3D
+		instances.mesh = mesh
+		instances.instance_count = count
+		instances.buffer = buffer
+		instances.custom_aabb = bounds.grow(reach)
+		var sector: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		sector.name = "Cesped_%d_%d" % [cell.x, cell.y]
+		sector.top_level = true
+		sector.multimesh = instances
+		sector.material_override = blade_material
+		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sector.set_instance_shader_parameter(&"placed_tufts", 1.0)
+		sector.set_instance_shader_parameter(&"sector_origin", origin)
+		sector.set_instance_shader_parameter(&"placed_lod_counts", Vector2(roundf(count * lod_density.y), roundf(count * lod_density.z)))
+		# El shader achica cada mechon hasta fade_end; el corte del motor queda justo detras, sin FADE_SELF.
+		if fade_end > 0.0:
+			sector.visibility_range_end = fade_end + instances.custom_aabb.size.length() * 0.5
+			sector.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		sector.set_meta(GENERATED, true)
+		add_child(sector)
+		sector.global_transform = Transform3D(Basis.IDENTITY, origin)
+		_tuft_sectors.append(sector)
+
+func _blade_param(param: StringName, fallback: Variant) -> Variant:
+	var value: Variant = blade_material.get_shader_parameter(param)
+	return fallback if value == null else value
+
+## Como ProceduralGrass._update_lods: el sector entero cambia de cantidad solo cuando todo su AABB
+## cruzo el umbral; el shader ya desvanecio uno por uno los mechones que sobran.
+func _update_tuft_lods() -> void:
+	if _tuft_sectors.is_empty() or blade_material == null:
+		return
+	var camera: Camera3D = _lod_camera()
+	if camera == null:
+		return
+	var distances: Vector2 = _blade_param(&"lod_distances", Vector2(28.0, 48.0))
+	var lod_density: Vector3 = grass_tuning.lod_density if grass_tuning != null else Vector3(1.0, 0.5, 0.25)
+	for sector: MultiMeshInstance3D in _tuft_sectors:
+		if not is_instance_valid(sector):
+			continue
+		var instances: MultiMesh = sector.multimesh
+		var bounds: AABB = instances.custom_aabb
+		var local: Vector3 = camera.global_position - sector.global_position
+		var distance: float = local.distance_to(local.clamp(bounds.position, bounds.end))
+		var share: float = lod_density.x if distance < distances.x else (lod_density.y if distance < distances.y else lod_density.z)
+		var shown: int = mini(instances.instance_count, roundi(instances.instance_count * share))
+		if instances.visible_instance_count != shown:
+			instances.visible_instance_count = shown
+
+func _lod_camera() -> Camera3D:
+	# Con PixelArtViewport la camara que manda esta en el SubViewport del grupo camera_output.
+	for output: Node in get_tree().get_nodes_in_group("camera_output"):
+		if output is SubViewport:
+			var camera: Camera3D = (output as SubViewport).get_camera_3d()
+			if camera != null:
+				return camera
+	return get_viewport().get_camera_3d()
 
 func _readable_image(map: Texture2D) -> Image:
 	var image: Image = map.get_image()
@@ -734,8 +879,9 @@ func _build_sectors(cards: Dictionary[Vector2i, Array], rows: Dictionary[Vector2
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if view_distance > 0.0:
 			sector.visibility_range_end = view_distance
+			# Sin FADE_SELF, igual que nivel_6: el fundido del motor pasa el sector a transparente.
 			sector.visibility_range_end_margin = view_fade
-			sector.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if view_fade > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			sector.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		sector.set_meta(GENERATED, true)
 		add_child(sector)
 		sector.global_transform = Transform3D(Basis.IDENTITY, origin)
@@ -885,8 +1031,9 @@ func _build_wall_sectors(cards: Dictionary[Vector2i, Array], tex_choices: Dictio
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if view_distance > 0.0:
 			sector.visibility_range_end = view_distance
+			# Sin FADE_SELF, igual que nivel_6: el fundido del motor pasa el sector a transparente.
 			sector.visibility_range_end_margin = view_fade
-			sector.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if view_fade > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			sector.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		sector.set_meta(GENERATED, true)
 		add_child(sector)
 		sector.global_transform = Transform3D(Basis.IDENTITY, origin)
@@ -894,6 +1041,7 @@ func _build_wall_sectors(cards: Dictionary[Vector2i, Array], tex_choices: Dictio
 ## Se barre por el arbol y la meta, no por referencias: al recargar el script @tool el estado se
 ## reinicia pero los sectores viejos siguen colgados (ver AreaShape3D._clear).
 func _clear() -> void:
+	_tuft_sectors.clear()
 	for kid: Node in get_children():
 		if kid.has_meta(GENERATED) and is_instance_valid(kid):
 			kid.free()

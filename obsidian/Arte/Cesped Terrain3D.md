@@ -32,6 +32,8 @@ No guarda transforms por hoja ni modifica los datos esculpidos de Terrain3D o la
   Pinta roca en las pendientes (ver Roca en las paredes).
 - `data/terrain_grass_tuning.gd` / `.tres`: radio, densidad, tamaño, pendiente y hundimiento de raiz;
   hereda los LOD, rafagas, oscilacion individual y anti-canto de `ProceduralGrassTuning`.
+- El material y el tuning tambien los usan las superficies splat del Nivel 7: mechones sobre la
+  malla con raiz puesta por CPU (instance uniform `placed_tufts`), ver [[Superficies Splat]].
 
 ## Roca en las paredes
 

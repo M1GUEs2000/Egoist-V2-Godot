@@ -123,6 +123,11 @@ group_uniforms GeneracionGPU;
 // Por sector; ninguna posicion/rotacion/altura individual viene de la CPU.
 instance uniform vec3 sector_origin = vec3(0.0);
 instance uniform vec3 mask_tile = vec3(0.0, 0.0, 1.0);
+// 1 = la raiz es el origen de cada instancia del MultiMesh (SplatSurface la siembra sobre una malla
+// cualquiera, no sobre Terrain3D). Tamaño, giro, viento, paleta y LOD siguen saliendo de aca.
+instance uniform float placed_tufts = 0.0;
+// lod_counts propio del sector colocado: cada sector tiene su cantidad de mechones.
+instance uniform vec2 placed_lod_counts = vec2(0.0);
 uniform sampler2D field_mask : filter_nearest, repeat_disable;
 uniform int field_seed = 1;
 uniform vec2 blade_dimensions = vec2(0.9, 0.9);
@@ -180,14 +185,22 @@ void vertex() {
     uvec2 cell = uvec2(ivec2(round(sector_origin.xz / 8.0)));
     uint key = blade_hash(cell.x ^ blade_hash(cell.y) ^ uint(field_seed)) + uint(INSTANCE_ID) * 747796405u;
     vec2 offset = vec2(blade_random(key), blade_random(key + 1u));
+    bool placed = placed_tufts > 0.5;
     vec3 root = sector_origin + vec3(offset.x * 8.0 - 4.0, 0.0, offset.y * 8.0 - 4.0);
+    vec2 id_lod_counts = lod_counts;
     float terrain_allowed = 1.0;
-    if (terrain_enabled) {
-        vec2 surface = grass_terrain_surface(root.xz);
-        root.y = surface.x;
-        terrain_allowed = surface.y;
+    vec2 coverage = vec2(1.0);
+    if (placed) {
+        root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        id_lod_counts = placed_lod_counts;
+    } else {
+        if (terrain_enabled) {
+            vec2 surface = grass_terrain_surface(root.xz);
+            root.y = surface.x;
+            terrain_allowed = surface.y;
+        }
+        coverage = textureLod(field_mask, (mask_tile.xy + offset) / max(mask_tile.z, 1.0), 0.0).rg;
     }
-    vec2 coverage = textureLod(field_mask, (mask_tile.xy + offset) / max(mask_tile.z, 1.0), 0.0).rg;
     float t = terrain_enabled ? source_vertex.y : 1.0 - UV.y;
     blade_height = t;
     tuft_world = root;
@@ -198,9 +211,9 @@ void vertex() {
     // Desaparecen los IDs altos ANTES de cambiar el buffer de LOD. Los IDs que quedan
     // conservan posicion, altura y fase: no se rebaraja el campo en cada anillo.
     float survival = 1.0;
-    if (float(INSTANCE_ID) >= lod_counts.x) {
+    if (float(INSTANCE_ID) >= id_lod_counts.x) {
         survival *= 1.0 - smoothstep(lod_distances.x - lod_transition, lod_distances.x, tuft_distance);
-    } else if (float(INSTANCE_ID) >= lod_counts.y) {
+    } else if (float(INSTANCE_ID) >= id_lod_counts.y) {
         survival *= 1.0 - smoothstep(lod_distances.y - lod_transition, lod_distances.y, tuft_distance);
     }
     float end_distance = max(fade_end, 0.1);

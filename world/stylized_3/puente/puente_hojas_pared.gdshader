@@ -19,6 +19,9 @@ uniform sampler2D wind_noise : filter_linear_mipmap;
 uniform float wind_scale = 0.025;
 uniform float wind_speed = 0.075;
 uniform float wind_strength : hint_range(0.0, 2.0, 0.01) = 0.35;
+// Mismo nombre que en el cesped: SplatSurface lo copia, asi las rafagas corren para el mismo lado.
+// El default (1,0,1) reproduce el recorrido diagonal de antes.
+uniform vec3 wind_direction = vec3(1.0, 0.0, 1.0);
 uniform float wind_flutter : hint_range(0.0, 0.5, 0.001) = 0.06;
 uniform float wind_flutter_speed : hint_range(0.1, 12.0, 0.1) = 3.2;
 
@@ -55,7 +58,7 @@ void vertex() {
 	v_tex_choice = INSTANCE_CUSTOM.r;
 
 	if (wind_strength > 0.0) {
-		vec2 phase = v_world.xz * wind_scale - TIME * wind_speed;
+		vec2 phase = v_world.xz * wind_scale - TIME * wind_speed * wind_direction.xz;
 		float gust = (textureLod(wind_noise, phase, 1.0).r * 2.0 - 1.0) * wind_strength;
 		float leaf_phase = COLOR.g * 128.0;
 

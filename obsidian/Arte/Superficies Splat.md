@@ -90,13 +90,39 @@ mezcla la normal por UV de las capas del piso con la normal proyectada de la par
 
 Hace dos cosas:
 
-1. **El piso toma el color del piso del campo.** `SplatSurface` copia **cada frame** los uniforms
-   que el material del puente comparte con `campo_ground.tres` (zonas, manchón).
-   Cada frame y no una vez, porque el panel del campo y `WorldVisual` los reescriben en vivo. Solo
-   escribe lo que cambió.
-2. **Siembra matas** del mismo material que el campo (`cesped_campo.tres`) sobre las caras verdes
-   que miran hacia arriba (`grass_min_up` = 0.7). Las paredes verdes toman el color pero no llevan
-   matas.
+1. **El piso toma el color del piso del campo.** `SplatSurface` copia **a 10 Hz** (como
+   `TerrainGrass`) los uniforms que el material del puente comparte con el material de las matas
+   (y, si falta alguno, con `campo_ground.tres`): zonas, manchón. A las hojas de pared les copia
+   aparte los que comparten con las matas: paleta y viento (`wind_noise`, `wind_scale`,
+   `wind_speed`, `wind_strength`, `wind_direction`). Se repite porque ControlsV2 y `WorldVisual`
+   los reescriben en vivo. Solo escribe lo que cambió.
+2. **Siembra matas** del material de `blade_material` sobre las caras verdes que miran hacia arriba
+   (`grass_min_up` = 0.7). Las paredes verdes toman el color y llevan hojas de pared, no matas.
+
+### Matas con el estándar de nivel_6
+
+Si `blade_material` usa `procedural_grass.gdshader` (en Nivel 7: `terrain_grass_material.tres`,
+el mismo que `Terreno/CespedGPU` y que maneja `ControlsV2`), las matas son **mechones del campo
+GPU**:
+
+- La CPU solo pone la raíz de cada mechón; el shader hace tamaño (`blade_dimensions`), giro,
+  viento, paleta, luz, empuje del jugador y fundido por distancia (`fade_end`). Cualquier slider de
+  ControlsV2 mueve a la vez el terreno y el splat. El shader lo sabe por el instance uniform
+  `placed_tufts` = 1 de cada sector (apagado por defecto: el terreno no cambia).
+- Malla `grass_tuft.obj` (las tres tarjetas aprobadas), sin sombras propias.
+- **LOD de tres niveles** con `grass_tuning` (`terrain_grass_tuning.tres`, el mismo del terreno):
+  cada sector de 16 m va con sus mechones barajados; el shader desvanece uno por uno los que
+  sobran desde `lod_distances`, y cuando todo el sector pasó el umbral la CPU baja
+  `visible_instance_count` a `lod_density` (100 / 50 / 25 %).
+- Corte del motor (`visibility_range_end`) justo detrás de `fade_end`, **sin `FADE_SELF`** (pasaría
+  el sector a transparente). Las hojas de pared y las matas del modo viejo tampoco lo usan ya.
+- `blade_size`, `size_variation`, `view_distance` y `view_fade` no se usan en este modo: mandan el
+  material y el tuning. `grass_density` (12 en Nivel 7, como el terreno) y `max_blades` sí.
+- Nivel 7 tiene su propio material de hojas, `world/levels/nivel_7/nivel_7_hojas_pared.tres` (copia
+  de `puente_hojas_pared.tres`): el viento de nivel_6 no se escribe sobre los puentes.
+
+Con `cesped_campo.tres` (puentes, varas) sigue el modo viejo: tarjetas del atlas con fila por
+instancia.
 
 > [!warning] Las matas dependen del sembrador del campo
 > `cesped_campo.tres` es un material compartido: quien le empuja el billboard, el atlas y la
