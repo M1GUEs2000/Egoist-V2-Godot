@@ -104,6 +104,17 @@ enum EnemyTravelAt {
 ## Es un momento propio y no uno de `EnemyTravelAt` a proposito: el push no ocurre en el impacto ni
 ## al cerrar la ventana, sino en un punto del swing que el arma elige (la Espada lo tenia en 0.65).
 @export_range(0.0, 1.0, 0.05) var enemy_push_at := 1.0
+## El push de este golpe suelta una explosion azul (la de la estocada de la Espada) sobre cada cuerpo
+## que empuja. Solo VFX: no hace dano ni empuja de nuevo. Sin `enemy_push` no hace nada, y un golpe
+## que no conecta no explota.
+@export var push_has_explosion := false
+## En que fraccion del golpe sale la explosion, 0-1 sobre su duracion — la MISMA escala que
+## `enemy_push_at`. Explota donde esta el cuerpo en ese instante: puesto despues del push, lo agarra
+## ya volando. Si cae antes del push, espera al empujon (no se puede explotar a alguien no empujado);
+## y lo que se empuje despues de este momento explota en el acto, igual que el push armado.
+@export_range(0.0, 1.0, 0.05) var push_explosion_at := 0.0
+## Tamano de la explosion (escala uniforme del VFX).
+@export_range(0.05, 6.0, 0.05) var push_explosion_radius := 1.0
 
 @export_group("Con RT")
 # Bonos en PORCENTAJE sobre el valor base de arriba, aplicados solo cuando el gesto pago meter.

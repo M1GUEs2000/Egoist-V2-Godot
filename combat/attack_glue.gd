@@ -37,6 +37,13 @@ var _armed_push: PushSettings
 ## propia ventana, pero el push igual debe expirar al pasar al siguiente AttackStep.
 var _push_scope_id := 0
 var _armed_push_scope_id := -1
+## Explosion del push (`AttackMovementProfile.push_has_explosion`): de que paso es (-1 = ninguna), su
+## tamano, si ya llego su momento, y los cuerpos empujados en ese paso que esperan explotar.
+const PUSH_EXPLOSION_VFX := preload("res://visual/vfx_explosion_azul.tscn")
+var _push_explosion_scope_id := -1
+var _push_explosion_radius := 1.0
+var _push_explosion_due := false
+var _push_explosion_pending: Array[Hurtbox] = []
 ## Anticipo del hitstop del push en curso (ver `arm_push`): de que paso es (-1 = ninguno) y en que
 ## instante real (Time.get_ticks_usec) sale el empujon.
 var _push_lead_scope_id := -1
@@ -438,6 +445,30 @@ func arm_push(settings: PushSettings, delay: float) -> void:
 	_push_window_hits(settings)
 	_end_push_lead(scope_id)
 
+## Arma la explosion del push de este paso. Tras `delay` segundos explota sobre todo lo que el paso ya
+## empujo; lo que se empuje despues explota en el acto (mismo modelo que `arm_push`).
+func arm_push_explosion(radius: float, delay: float) -> void:
+	var id := _routine_id
+	var scope_id := _push_scope_id
+	_push_explosion_scope_id = scope_id
+	_push_explosion_radius = radius
+	_push_explosion_due = false
+	_push_explosion_pending.clear()
+	if delay > 0.0:
+		await wait_seconds(delay)
+		if not is_routine_current(id) or _push_explosion_scope_id != scope_id:
+			return
+	_push_explosion_due = true
+	for hurtbox in _push_explosion_pending:
+		_explode_pushed(hurtbox)
+	_push_explosion_pending.clear()
+
+func _explode_pushed(hurtbox: Hurtbox) -> void:
+	if not is_instance_valid(hurtbox) or not is_inside_tree():
+		return
+	VfxInjector.spawn_impact(PUSH_EXPLOSION_VFX, get_tree().current_scene,
+			hurtbox.global_position, _push_explosion_radius)
+
 ## Anticipo del hitstop del push, en segundos. Default 0: un enemigo empuja sin frenar el juego.
 ## Lo overridea WeaponBase con `PlayerTuning.hitstop_push_before_frames`.
 func _push_hitstop_lead_seconds() -> float:
@@ -483,6 +514,11 @@ func _push_target(hurtbox: Hurtbox, settings: PushSettings) -> void:
 			applied = applied.duplicate() as PushSettings
 			applied.apex_vfx_source = weakref(_attacker)
 		target.call("push", direction, applied)
+		if _push_explosion_scope_id >= 0 and _push_explosion_scope_id == _push_scope_id:
+			if _push_explosion_due:
+				_explode_pushed(hurtbox)
+			elif not _push_explosion_pending.has(hurtbox):
+				_push_explosion_pending.append(hurtbox)
 		Sfx.play(hurtbox, Sfx.Event.PUSH)
 		CameraRig.request_shake(self, CameraRig.ShakeSource.PUSH_EMPOWERED \
 				if is_empowered_hit() else CameraRig.ShakeSource.PUSH)
@@ -582,6 +618,8 @@ func _begin_push_scope() -> void:
 	_push_scope_id += 1
 	_armed_push = null
 	_armed_push_scope_id = -1
+	_push_explosion_scope_id = -1
+	_push_explosion_pending.clear()
 	# La hoja normal lo limpia al abrir su ventana; la vertical tiene una ventana propia. Hacerlo
 	# tambien al cambiar de paso evita que su push tardio cobre impactos del paso anterior.
 	_window_hits.clear()

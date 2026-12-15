@@ -490,6 +490,9 @@ func _run_directional_x_windows(step: AttackStep, duration: float, runs_profile_
 	_thrust_hitbox.stun = _blade_hitbox.stun
 	begin_damage_window(effect_duration, runs_profile_hooks, null, _thrust_hitbox)
 	arm_push(push, 0.0)
+	if push != null and step.movement.push_has_explosion:
+		arm_push_explosion(step.movement.push_explosion_radius,
+				effect_duration * step.movement.push_explosion_at)
 	if not grabs:
 		return
 	# Cierre del agarre: al terminar la explosion el Player queda flotando un instante.

@@ -105,7 +105,7 @@ func run(profile: AttackMovementProfile, routine_id: int, with_meter_input := fa
 			and profile.player_travel.animation_timing == MoverSettings.AnimationTiming.AFTER_MOVER
 	if profile.enemy_push != null and not defers_push:
 		var base := duration if duration > 0.0 else _weapon.swing_time()
-		_weapon.arm_push(profile.enemy_push, base * profile.enemy_push_at)
+		_arm_enemy_push(profile, base)
 	# El Pusher del Player vive dentro de SU MoverSettings: asi comparte el perfil de movimiento
 	# del golpe, pero su arco no se confunde con el Mover lineal ni con el Push del Enemy.
 	if profile.player_travel != null and profile.player_travel.pusher != null:
@@ -123,7 +123,7 @@ func run(profile: AttackMovementProfile, routine_id: int, with_meter_input := fa
 			_deferred_push_duration = push_base
 		else:
 			# El runner cae a DURING si el Mover no salio: el push se arma ya, como siempre.
-			_weapon.arm_push(profile.enemy_push, push_base * profile.enemy_push_at)
+			_arm_enemy_push(profile, push_base)
 	return started
 
 ## Arma el empujon que `run` difirio por AFTER_MOVER, con el clip que sale ahora. Lo llama el runner
@@ -133,7 +133,13 @@ func arm_deferred_push() -> void:
 		return
 	var base := _deferred_push_duration
 	_deferred_push_duration = -1.0
-	_weapon.arm_push(_profile.enemy_push, base * _profile.enemy_push_at)
+	_arm_enemy_push(_profile, base)
+
+## El empujon del perfil y, si lo declara, su explosion: los dos sobre la misma base de duracion.
+func _arm_enemy_push(profile: AttackMovementProfile, base: float) -> void:
+	_weapon.arm_push(profile.enemy_push, base * profile.enemy_push_at)
+	if profile.push_has_explosion:
+		_weapon.arm_push_explosion(profile.push_explosion_radius, base * profile.push_explosion_at)
 
 ## `rt_only`: el movimiento se escribe en la base pero solo se cobra con RT. Un perfil que no se paga
 ## no mueve a nadie, ni al Player ni al Enemy.
