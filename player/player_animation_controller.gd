@@ -739,6 +739,12 @@ func _on_weapon_tree_exiting(weapon: WeaponBase) -> void:
 func begin_maintain_animation() -> void:
 	pass
 
+## La misma ventana que `begin_maintain_animation`, pero pedida por un gesto sin Mover: al terminar
+## el clip del golpe el esqueleto queda congelado en su ultimo frame hasta `end_maintain_animation()`
+## (o un dash). La usa el agarre de Atras + X con RT de la Espada para dejar la estocada extendida.
+func hold_attack_pose() -> void:
+	_maintain_hold = true
+
 ## Cierra la ventana: descongela y la cascada vuelve a mandar el mismo frame (al aterrizar eso es
 ## NinjaJump_Land, que es justo lo que se quiere ver al tocar el piso).
 func end_maintain_animation() -> void:

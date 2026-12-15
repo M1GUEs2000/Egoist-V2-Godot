@@ -490,6 +490,12 @@ func _run_directional_x_windows(step: AttackStep, duration: float, runs_profile_
 	_thrust_hitbox.stun = _blade_hitbox.stun
 	begin_damage_window(effect_duration, runs_profile_hooks, null, _thrust_hitbox)
 	arm_push(push, 0.0)
+	if not grabs:
+		return
+	# Cierre del agarre: al terminar la explosion el Player queda flotando un instante.
+	await wait_seconds(effect_duration)
+	if is_routine_current(routine) and _player.is_airborne():
+		_player.floater.start_float(t.tap_back_x_rt_end_float, 0.0)
 
 ## Anota lo que toca la estocada (no la explosion) de Atrás + X con RT para engancharlo.
 func register_step_hit(hurtbox: Hurtbox) -> void:
@@ -515,6 +521,10 @@ func _hold_tap_back_x_grab(targets: Array[Hurtbox], stun: StunSettings, routine:
 	if _player.is_airborne():
 		_player.floater.cancel_float()
 		_player.request_float(duration, 0.0)
+	# La estocada queda extendida mientras dura el agarre.
+	var animation := _player.get_node_or_null("AnimationController") as PlayerAnimationController
+	if animation != null:
+		animation.hold_attack_pose()
 	for hurtbox in targets:
 		var enemy := hurtbox.owner_node as EnemyBase if is_instance_valid(hurtbox) else null
 		if enemy != null:
@@ -532,6 +542,7 @@ func _hold_tap_back_x_grab(targets: Array[Hurtbox], stun: StunSettings, routine:
 		var enemy := hurtbox.owner_node as EnemyBase if is_instance_valid(hurtbox) else null
 		if enemy != null:
 			enemy.release_hold()
+	_player.end_maintain_animation()
 	if not completed:
 		_player.floater.cancel_float()
 	return completed
