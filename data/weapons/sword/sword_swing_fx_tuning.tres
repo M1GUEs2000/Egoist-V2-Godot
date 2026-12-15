@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SwordSwingFxTuning" format=3 uid="uid://babfd44fujoqc"]
+
+[ext_resource type="Script" uid="uid://b2fy3lvo0pfnl" path="res://data/weapons/sword/sword_swing_fx_tuning.gd" id="1_fx"]
+
+[resource]
+script = ExtResource("1_fx")
+blur_dither_pixel_size = 2.0
+streak_bands = PackedFloat32Array(0.41, 0.65, 0.89)
+streak_cores = PackedFloat32Array(0, 0.45, 0.6, 0.7, 0.75)

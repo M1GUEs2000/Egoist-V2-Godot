@@ -17,6 +17,7 @@ colors = PackedColorArray(1, 1, 1, 1, 0.72, 0.72, 0.72, 0.9, 0, 0, 0, 0)
 
 [resource]
 script = ExtResource("1_trail")
+ribbon_visible = false
 meter_tint = Color(0.9999998, 0.061404385, 0.40443, 1)
 gradient = SubResource("Gradient_732ba")
 tint = Color(0.7059698, 0.8346588, 0.8122994, 1)

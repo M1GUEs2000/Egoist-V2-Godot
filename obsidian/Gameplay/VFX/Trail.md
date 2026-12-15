@@ -110,6 +110,11 @@ objeto y sigue devolviendo la posicion correcta.
 
 El Mazo no tiene estela: `WeaponBase` busca el nodo `Trail` por nombre y es opcional.
 
+`SwordTrail` tambien prende y apaga el blur y las rayas del swing (`swing_fx` → nodo `SwingFx`, ver
+[[Blur y Rayas de la Espada]]). Desde 2026-12-15 la cinta queda **oculta** por defecto
+(`SwordTrailTuning.ribbon_visible = false`, por capas) pero sigue muestreando: de ella salen la
+direccion del barrido y el punto de contacto. *(pendiente de aprobar jugando)*
+
 > [!note] `RibbonTrail` volvio a tener un solo consumidor
 > Su otro uso era `SprintTrail`, una cinta plana sobre dos markers laterales del Player. Se elimino
 > el 2026-08-14, reemplazado por las [[Afterimages]] (ver [[Sprint]]). La base generica se queda

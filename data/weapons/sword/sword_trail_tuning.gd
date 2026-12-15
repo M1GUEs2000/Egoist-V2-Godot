@@ -14,6 +14,12 @@ class_name SwordTrailTuning extends RibbonTrailTuning
 ## Organizacion del inspector igual que el resto del tuning del arma: un grupo por decision, no por
 ## tipo de dato.
 
+@export_group("Cinta")
+## Dibuja la cinta clasica de la hoja. Apagada solo se oculta: sigue muestreando, porque de ella
+## salen la direccion del barrido y el punto de contacto. El blur y las rayas (SwordSwingFx) no
+## dependen de esto.
+@export var ribbon_visible := true
+
 @export_group("Color")
 ## Color de la estela cuando el golpe PAGO barra: RT en los taps direccionales, cualquier cargado,
 ## sweet spot. El azul de `tint` es el gesto gratis.

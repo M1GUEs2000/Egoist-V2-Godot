@@ -101,6 +101,12 @@ var _attack_probe_debug: AttackProbeDebug
 @onready var _sword_pivot: Node3D = $Hand/Pivot
 @onready var _blade_pommel: Marker3D = $Hand/Pivot/BladeMesh/Pommel
 @onready var _blade_tip: Marker3D = $Hand/Pivot/BladeMesh/TrailTip
+## Los dos modelos de hoja: la verde es la Espada de siempre (X) y la rosa de obsidiana sale en todo
+## golpe de Y (ver _show_blade).
+@onready var _blade_light_model: Node3D = $Hand/Pivot/BladeMesh/EspadaVerde
+@onready var _blade_heavy_model: Node3D = $Hand/Pivot/BladeMesh/EspadaRosa
+## La hoja que se VE ahora: true = la rosa. Vuelve a la verde cuando el gesto de Y termina.
+var _shown_heavy := false
 
 func setup(player: Player) -> void:
 	super.setup(player)
@@ -344,6 +350,19 @@ func _style_slash(arc: Node3D) -> void:
 func _apply_blade() -> void:
 	_light_blade_shape.set_deferred(&"disabled", _heavy_blade)
 	_heavy_blade_shape.set_deferred(&"disabled", not _heavy_blade)
+	_show_blade(_heavy_blade)
+
+## Muestra la hoja verde (X) o la rosa (Y) y le avisa a la estela, que pinta blur y rayas con los
+## markers y el color de esa hoja. Va con la shape: un Y a mitad de un golpe de X no cambia la hoja
+## del golpe que ya esta saliendo.
+func _show_blade(heavy: bool) -> void:
+	_shown_heavy = heavy
+	if _blade_light_model != null:
+		_blade_light_model.visible = not heavy
+	if _blade_heavy_model != null:
+		_blade_heavy_model.visible = heavy
+	if _trail != null:
+		_trail.set_heavy(heavy)
 
 # ---- Tap: combo de 4 compartido por X/Y ----
 
@@ -904,6 +923,9 @@ func _begin_air_charged_x_window(step: AttackStep) -> void:
 ## El Area3D cubre contactos normales; este barrido cubre el trayecto rapido del recorrido para
 ## que no pueda atravesar una Hurtbox entre dos ticks de fisica.
 func _physics_process(_delta: float) -> void:
+	# Terminado el gesto de Y, en mano vuelve la verde.
+	if _shown_heavy and not is_gesture_running():
+		_show_blade(false)
 	if _extension_aim_active:
 		_update_extension_aim()
 	if _extension_growing:

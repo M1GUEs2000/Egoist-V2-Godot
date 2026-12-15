@@ -208,7 +208,14 @@ direccionales, cargados y X + salto. *(2026-10-28)*
   cada golpe con la hoja de su boton, aunque la cadena todavia sea la misma para los dos.
 - El tap Y elige su perfil en la misma posicion del combo que X; las mezclas conservan tambien la rama de espera.
 - Pendiente: el `VerticalHitbox` (X + Salto, tap atras + Y suelo) no escala su dano por hoja.
-  La malla de la hoja tampoco cambia de tamaño todavia.
+- **Modelo por hoja** *(2026-12-15, pendiente de aprobar jugando)*: las espadas de cristal de
+  `Espadas_Cristal.blend` reemplazan a `SM_Espada`. La **verde** (`SM_EspadaCristal_Verde.glb`) es la
+  de X y la de mano; la **rosa de obsidiana** (`SM_EspadaCristal_Rosa.glb`, un 31 % mas larga) sale en
+  todo golpe de Y. `Sword._show_blade` las alterna junto con la shape (`_apply_blade`) y vuelve a la
+  verde cuando el gesto de Y termina (`is_gesture_running`). Las dos cuelgan de `BladeMesh` con
+  escala 1.468, que deja la punta de la verde en `TrailTip` (la misma que tenia la hoja vieja); la
+  punta de la rosa cae dentro de `HeavyCollisionShape3D`. El blur y las rayas del swing siguen a la
+  hoja vigente: ver [[Blur y Rayas de la Espada]].
 
 ## Menu de pausa
 

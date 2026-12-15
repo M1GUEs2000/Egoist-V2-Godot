@@ -90,6 +90,7 @@ Todos exponen el mismo contrato, asi que son intercambiables en cualquier `vfx_s
 | [[VfxSlashBurst]] | Burst radial corto que complementa al tajo del impacto. |
 | [[Slash Card]] | `VfxSlashArc`: arco autorado en Blender (`SlashBasico.glb`, cuatro capas) que reemplaza a la estela en los golpes cuya animacion tiene card. Queda clavado en el aire. Variantes con la misma anatomia: circulo (`SlashCirculo.glb`, Adelante + X) y franja recta (`SlashRecto.glb`, X + Salto). |
 | [[Trail]] | Estela de la hoja. **No** es one-shot ni sale por `VfxInjector`: genera su geometria en runtime y lo prenden las ventanas de dano del golpe. Su color dice si el golpe pago barra. |
+| [[Blur y Rayas de la Espada]] | Blur que aclara lo de atras + rayas de tinta del color de la hoja (verde X / rosa Y) en el swing de la Espada. Lo prende la misma ventana que la [[Trail|estela]]; genera su geometria en runtime. |
 | [[Afterimages]] | Siluetas congeladas del maniqui. Tampoco sale por `VfxInjector`: hornea la pose del esqueleto (`bake_mesh_from_current_skeleton_pose`) y cuelga cada ghost del mundo. Unico efecto compartido por combate y traversal, con **un perfil por fuente**; el de combate ademas escala con el sweet spot. |
 | `SwordSlashWave` | Onda de corte de la [[Espada]] (`visual/vfx_sword_slash.tscn`): la media luna que sale del tap atras + X con RT. Tampoco sale por `VfxInjector` — **tiene hitbox propia**, ver abajo. |
 
