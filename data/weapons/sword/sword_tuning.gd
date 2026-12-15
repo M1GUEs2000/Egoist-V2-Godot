@@ -86,6 +86,13 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export_range(0.1, 5.0, 0.05, "suffix:m") var thrust_burst_offset := 1.45
 @export_range(0.1, 3.0, 0.05, "suffix:m") var thrust_burst_radius := 1.1
 @export var tap_back_x_window := 0.15
+## Atrás + X con RT: segundos que la estocada deja enganchado al enemigo antes de la explosión.
+## Si la estocada no conecta no hay agarre ni explosión. En el aire flotan los dos mientras dura.
+@export_range(0.1, 3.0, 0.05, "suffix:s") var tap_back_x_rt_grab_duration := 1.0
+## Golpes repartidos parejo en el agarre; el último cae justo cuando sale la explosión.
+@export_range(1, 10, 1) var tap_back_x_rt_grab_ticks := 3
+## Daño de cada golpe del agarre (el stun es el del paso de la estocada).
+@export_range(0.0, 20.0, 0.1) var tap_back_x_rt_grab_tick_damage := 2.0
 
 @export_category("Y")
 

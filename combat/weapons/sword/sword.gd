@@ -70,6 +70,8 @@ var _heavy_blade_rest_position: Vector3
 ## Routine ID de la corrida de tap atras + Y aereo (plunge). Al terminarse, se solicita al Player un
 ## congelamiento que lo mantiene suspendido hasta pisar o cancelar con dash.
 var _plunge_routine_id := -1
+## Lo que toco la estocada de Atrás + X con RT: son los enganchados del agarre.
+var _back_x_grab_targets: Array[Hurtbox] = []
 # Estiramiento del hitbox del hachazo aéreo (ver air_finisher_hitbox_v_scale): la cápsula de
 # la hoja se alarga mientras dura el golpe. Shape propio duplicado en setup() (el .tscn comparte
 # el recurso entre instancias). El disco aéreo ya no existe (2026-08-03): en aire golpea la
@@ -463,18 +465,76 @@ func _run_directional_x_windows(step: AttackStep, duration: float, runs_profile_
 			min_duration += t.extension_rt_tip_duration
 		effect_duration = maxf(effect_duration, min_duration)
 	effect_duration = maxf(effect_duration, 2.0 / Engine.physics_ticks_per_second)
+	var grabs := current_kind() == &"tap_back_x" and _swing_paid_meter
 	_directional_x_effect_routine = routine
+	_back_x_grab_targets.clear()
 	begin_damage_window(minf(duration, delay), false, clip)
 	await wait_seconds(delay)
 	if not is_routine_current(routine):
 		return
 	if _window_hitbox != null:
 		end_damage_window()
+	if grabs:
+		# Agarre: sin estocada conectada no hay explosion. `_directional_x_effect_routine` sigue
+		# puesto mientras dura, asi el input queda bloqueado (directional_special_is_active).
+		var targets: Array[Hurtbox] = _back_x_grab_targets.duplicate()
+		_back_x_grab_targets.clear()
+		if targets.is_empty():
+			_directional_x_effect_routine = -1
+			return
+		var stun := step.stun if step.stun != null else tuning.stun
+		if not await _hold_tap_back_x_grab(targets, stun, routine):
+			return
 	_directional_x_effect_routine = -1
 	_thrust_hitbox.damage = _blade_hitbox.damage
 	_thrust_hitbox.stun = _blade_hitbox.stun
 	begin_damage_window(effect_duration, runs_profile_hooks, null, _thrust_hitbox)
 	arm_push(push, 0.0)
+
+## Anota lo que toca la estocada (no la explosion) de Atrás + X con RT para engancharlo.
+func register_step_hit(hurtbox: Hurtbox) -> void:
+	super(hurtbox)
+	if current_kind() == &"tap_back_x" and _swing_paid_meter \
+			and _directional_x_effect_routine == current_routine_id() \
+			and _window_hitbox != _thrust_hitbox and hurtbox not in _back_x_grab_targets:
+		_back_x_grab_targets.append(hurtbox)
+
+## Atrás + X con RT: el agarre, como el de la capsula fuerte (RangedAttack._hold_grabbed). Clava al
+## Player y a los enganchados donde estan (en el aire flotan) durante `tap_back_x_rt_grab_duration`
+## y les pega `tap_back_x_rt_grab_ticks` veces, el ultimo justo al terminar. false = se corto (dash,
+## stun, otro ataque): la explosion no sale.
+func _hold_tap_back_x_grab(targets: Array[Hurtbox], stun: StunSettings, routine: int) -> bool:
+	var t := _t()
+	var duration := t.tap_back_x_rt_grab_duration
+	var ticks := maxi(1, t.tap_back_x_rt_grab_ticks)
+	_player.locomotion.cancel_lunge()
+	_player.locomotion.lock_facing(duration)
+	_player.locomotion.lock_movement(duration)
+	_player.bump_velocity = Vector3.ZERO
+	_player.mover.cancel_mover(Mover.CancelReason.ATTACK_RULE)
+	if _player.is_airborne():
+		_player.floater.cancel_float()
+		_player.request_float(duration, 0.0)
+	for hurtbox in targets:
+		var enemy := hurtbox.owner_node as EnemyBase if is_instance_valid(hurtbox) else null
+		if enemy != null:
+			enemy.hold_in_place(duration)
+	var completed := true
+	for i in ticks:
+		await wait_seconds(duration / ticks)
+		if not is_routine_current(routine):
+			completed = false
+			break
+		for hurtbox in targets:
+			if is_instance_valid(hurtbox) and hurtbox.can_receive_hit():
+				_dash_extra_hit(hurtbox, t.tap_back_x_rt_grab_tick_damage, stun)
+	for hurtbox in targets:
+		var enemy := hurtbox.owner_node as EnemyBase if is_instance_valid(hurtbox) else null
+		if enemy != null:
+			enemy.release_hold()
+	if not completed:
+		_player.floater.cancel_float()
+	return completed
 
 func _on_damage_window_opened() -> void:
 	if _window_hitbox == _thrust_hitbox:
