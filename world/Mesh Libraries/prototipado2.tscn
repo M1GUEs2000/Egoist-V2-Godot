@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://ccnmd01k2lmgu"]
 
-[ext_resource type="Texture2D" uid="uid://8wsbkyyic5mr" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/Textures/colormap.png" id="1_6w34n"]
-[ext_resource type="PackedScene" uid="uid://b3i8ib83jmhjh" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/character-archer.glb" id="5_lvwur"]
+[ext_resource type="Texture2D" uid="uid://d1xip46yrdqyj" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/Textures/colormap.png" id="1_6w34n"]
+[ext_resource type="PackedScene" uid="uid://gk1gv6cli2c6" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/character-archer.glb" id="5_lvwur"]
 [ext_resource type="Material" uid="uid://bd5dx40dcik3q" path="res://world/Mesh Libraries/mat_proto_both.tres" id="29_8tqkd"]
 [ext_resource type="Material" uid="uid://b103f3ewtp5wt" path="res://world/Mesh Libraries/mat_proto_living.tres" id="87_qpv85"]
 [ext_resource type="Material" uid="uid://c15x7rfur43cq" path="res://world/Mesh Libraries/mat_proto_dead.tres" id="88_4pamc"]

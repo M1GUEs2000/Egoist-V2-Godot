@@ -1,17 +1,19 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://rhqrk80miet1"]
 
-[ext_resource type="Shader" path="res://world/stylized_2/tutorial/Shaders/grass_billboard.gdshader" id="1_528a5"]
-[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/grass_round.png" id="2_4d6mx"]
-
-[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="wind_noise_local"]
+[ext_resource type="Shader" uid="uid://ikamwbwfjjuo" path="res://world/stylized_2/tutorial/Shaders/grass_billboard.gdshader" id="1_528a5"]
+[ext_resource type="Texture2D" uid="uid://drg0olorlkxc8" path="res://world/stylized_2/tutorial/Assets/Textures/grass_round.png" id="2_4d6mx"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="wind_noise_local"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_528a5")
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.4
+shader_parameter/wind_direction = Vector3(0, 0, 1)
+shader_parameter/wind_noise = ExtResource("wind_noise_local")
 shader_parameter/grass_color = Color(0.101960786, 0.6901961, 0.21176471, 1)
 shader_parameter/grass_alpha = ExtResource("2_4d6mx")
 shader_parameter/grass_bend_amount = 1.0
 shader_parameter/sway_back = 1.0
 shader_parameter/light_steps = 3.0
-
-shader_parameter/wind_noise = ExtResource("wind_noise_local")

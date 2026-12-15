@@ -1,22 +1,21 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://budyaet3y4cdm"]
 
-[ext_resource type="Script" path="res://world/blocks/spike_wall.gd" id="1_spike"]
-[ext_resource type="Script" path="res://core/world_membership.gd" id="2_membership"]
-[ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_20x20.glb" id="3_model"]
+[ext_resource type="Script" uid="uid://daowpbue3mfef" path="res://world/blocks/spike_wall.gd" id="1_spike"]
+[ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="2_membership"]
+[ext_resource type="PackedScene" uid="uid://ba00awip6fss2" path="res://assets/models/walls/pared_pinchos_20x20.glb" id="3_model"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_trigger"]
 size = Vector3(20.2, 20.2, 3.2)
 
-[node name="SpikeWall20x20" type="StaticBody3D"]
+[node name="SpikeWall20x20" type="StaticBody3D" unique_id=2060356045]
 script = ExtResource("1_spike")
-world = 1
 
-[node name="Model" parent="." instance=ExtResource("3_model")]
+[node name="Model" parent="." unique_id=504422502 instance=ExtResource("3_model")]
 
-[node name="Trigger" type="Area3D" parent="."]
+[node name="Trigger" type="Area3D" parent="." unique_id=1313709128]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Trigger"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Trigger" unique_id=1894478369]
 shape = SubResource("BoxShape3D_trigger")
 
-[node name="WorldMembership" type="Node" parent="."]
+[node name="WorldMembership" type="Node" parent="." unique_id=2092715131]
 script = ExtResource("2_membership")

@@ -1,17 +1,17 @@
-[gd_scene format=3 uid="uid://c123456789abc"]
+[gd_scene format=3 uid="uid://c1234568aaabc"]
 
 [ext_resource type="Script" uid="uid://7jtuoxscym8d" path="res://world/test_scene.gd" id="1_scene"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="2_player"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="3_camrig"]
 [ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="4_membership"]
-[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="11_hud"]
+[ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="6_traversal"]
+[ext_resource type="PackedScene" uid="uid://h810ewdj53ty" path="res://ui/hud.tscn" id="11_hud"]
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="12_enemy"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="14_occlusion"]
-[ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="17_world_scan"]
-[ext_resource type="Resource" path="res://data/camera_tuning.tres" id="20_camtuning"]
-[ext_resource type="PackedScene" path="res://world/blocks/traversal_block.tscn" id="6_traversal"]
 [ext_resource type="PackedScene" uid="uid://ddiwctuct5igd" path="res://enemies/ranged_dead.tscn" id="15_ranged_dead"]
-[ext_resource type="PackedScene" path="res://enemies/hybrid_enemy.tscn" id="19_hybrid_enemy"]
+[ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="17_world_scan"]
+[ext_resource type="PackedScene" uid="uid://d4gjb4ke2p4u2" path="res://enemies/hybrid_enemy.tscn" id="19_hybrid_enemy"]
+[ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="20_camtuning"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(200, 1, 50)
@@ -21,15 +21,6 @@ size = Vector3(200, 1, 50)
 
 [sub_resource type="StandardMaterial3D" id="Mat_floor"]
 albedo_color = Color(0.35, 0.38, 0.33, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_block"]
-size = Vector3(4, 2, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_block"]
-size = Vector3(4, 2, 1)
-
-[sub_resource type="StandardMaterial3D" id="Mat_block"]
-albedo_color = Color(0.5, 0.45, 0.4, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
 size = Vector3(1, 3, 15)
@@ -49,6 +40,15 @@ size = Vector3(10, 1, 10)
 [sub_resource type="StandardMaterial3D" id="Mat_platform"]
 albedo_color = Color(0.6, 0.55, 0.5, 1)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_block"]
+size = Vector3(4, 2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_block"]
+size = Vector3(4, 2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_block"]
+albedo_color = Color(0.5, 0.45, 0.4, 1)
+
 [sub_resource type="Environment" id="Env_world"]
 background_mode = 1
 background_color = Color(0.4, 0.6, 0.9, 1)
@@ -65,227 +65,227 @@ glow_bloom = 0.1
 [node name="LVL1_v0_01" type="Node3D" unique_id=1118309263]
 script = ExtResource("1_scene")
 
-[node name="Terrain" type="Node3D" parent="."]
+[node name="Terrain" type="Node3D" parent="." unique_id=707846993]
 
-[node name="MainFloor" type="StaticBody3D" parent="Terrain"]
+[node name="MainFloor" type="StaticBody3D" parent="Terrain" unique_id=1903925921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/MainFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/MainFloor" unique_id=542269062]
 shape = SubResource("BoxShape3D_floor")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/MainFloor"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/MainFloor" unique_id=594308585]
 mesh = SubResource("BoxMesh_floor")
 surface_material_override/0 = SubResource("Mat_floor")
 
-[node name="Corridor" type="Node3D" parent="Terrain"]
+[node name="Corridor" type="Node3D" parent="Terrain" unique_id=922439273]
 
-[node name="CorridorWallLeft" type="StaticBody3D" parent="Terrain/Corridor"]
+[node name="CorridorWallLeft" type="StaticBody3D" parent="Terrain/Corridor" unique_id=1764143264]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1.5, 15)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Corridor/CorridorWallLeft"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Corridor/CorridorWallLeft" unique_id=260037278]
 shape = SubResource("BoxShape3D_wall")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Corridor/CorridorWallLeft"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Corridor/CorridorWallLeft" unique_id=939794183]
 mesh = SubResource("BoxMesh_wall")
 surface_material_override/0 = SubResource("Mat_wall")
 
-[node name="CorridorWallRight" type="StaticBody3D" parent="Terrain/Corridor"]
+[node name="CorridorWallRight" type="StaticBody3D" parent="Terrain/Corridor" unique_id=1964680936]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.5, 15)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Corridor/CorridorWallRight"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Corridor/CorridorWallRight" unique_id=1371138639]
 shape = SubResource("BoxShape3D_wall")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Corridor/CorridorWallRight"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Corridor/CorridorWallRight" unique_id=1949551374]
 mesh = SubResource("BoxMesh_wall")
 surface_material_override/0 = SubResource("Mat_wall")
 
-[node name="Traversal" type="Node3D" parent="Terrain"]
+[node name="Traversal" type="Node3D" parent="Terrain" unique_id=1262518703]
 
-[node name="Platform1" type="StaticBody3D" parent="Terrain/Traversal"]
+[node name="Platform1" type="StaticBody3D" parent="Terrain/Traversal" unique_id=1030240020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 35)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Traversal/Platform1"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Traversal/Platform1" unique_id=397283536]
 shape = SubResource("BoxShape3D_platform")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Traversal/Platform1"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Traversal/Platform1" unique_id=129366820]
 mesh = SubResource("BoxMesh_platform")
 surface_material_override/0 = SubResource("Mat_platform")
 
-[node name="Platform2" type="StaticBody3D" parent="Terrain/Traversal"]
+[node name="Platform2" type="StaticBody3D" parent="Terrain/Traversal" unique_id=575948054]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 32, 85)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Traversal/Platform2"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Traversal/Platform2" unique_id=2011737572]
 shape = SubResource("BoxShape3D_platform")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Traversal/Platform2"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Traversal/Platform2" unique_id=1590937528]
 mesh = SubResource("BoxMesh_platform")
 surface_material_override/0 = SubResource("Mat_platform")
 
-[node name="Gap" type="Node3D" parent="Terrain"]
+[node name="Gap" type="Node3D" parent="Terrain" unique_id=1713880481]
 
-[node name="DeadFloor" type="StaticBody3D" parent="Terrain/Gap"]
+[node name="DeadFloor" type="StaticBody3D" parent="Terrain/Gap" unique_id=1621892073]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 52)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/DeadFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/DeadFloor" unique_id=2030968019]
 shape = SubResource("BoxShape3D_platform")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/DeadFloor"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/DeadFloor" unique_id=1180927654]
 mesh = SubResource("BoxMesh_platform")
 surface_material_override/0 = SubResource("Mat_platform")
 
-[node name="WorldMembership" type="Node" parent="Terrain/Gap/DeadFloor"]
+[node name="WorldMembership" type="Node" parent="Terrain/Gap/DeadFloor" unique_id=195595033]
 script = ExtResource("4_membership")
 affiliation = 1
 
-[node name="WorldSwitchBlockBefore" parent="Terrain/Gap" instance=ExtResource("6_traversal")]
+[node name="WorldSwitchBlockBefore" parent="Terrain/Gap" unique_id=877844413 instance=ExtResource("6_traversal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 37)
 enable_world_switch = true
 hits_to_break = 1
 
-[node name="TraversalPlaceholders" type="Node3D" parent="Terrain/Gap"]
+[node name="TraversalPlaceholders" type="Node3D" parent="Terrain/Gap" unique_id=96664659]
 
-[node name="WallLeft1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="WallLeft1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=1876683423]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 4, 45)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/WallLeft1"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/WallLeft1" unique_id=1803174257]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/WallLeft1"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/WallLeft1" unique_id=1718355760]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="WallRight1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="WallRight1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=148247719]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 4, 45)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/WallRight1"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/WallRight1" unique_id=689579865]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/WallRight1"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/WallRight1" unique_id=1031533213]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="BlockCenter1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="BlockCenter1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=2115896953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 50)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter1"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter1" unique_id=1526104177]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter1"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter1" unique_id=2056838903]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="BlockLeft1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="BlockLeft1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=2070995843]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 8, 55)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft1"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft1" unique_id=614516878]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft1"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft1" unique_id=1805120633]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="BlockRight1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="BlockRight1" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=1042179926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 10, 60)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockRight1"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockRight1" unique_id=1675625350]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockRight1"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockRight1" unique_id=886853318]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="BlockCenter2" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="BlockCenter2" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=1461143309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 65)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter2"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter2" unique_id=334189936]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter2"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter2" unique_id=2125032905]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="BlockLeft2" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="BlockLeft2" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=1001930588]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 14, 70)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft2"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft2" unique_id=1610037921]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft2"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockLeft2" unique_id=1144780580]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="BlockCenter3" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders"]
+[node name="BlockCenter3" type="StaticBody3D" parent="Terrain/Gap/TraversalPlaceholders" unique_id=1008072087]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, 76)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter3"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter3" unique_id=504341395]
 shape = SubResource("BoxShape3D_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter3"]
+[node name="Mesh" type="MeshInstance3D" parent="Terrain/Gap/TraversalPlaceholders/BlockCenter3" unique_id=1985931312]
 mesh = SubResource("BoxMesh_block")
 surface_material_override/0 = SubResource("Mat_block")
 
-[node name="WorldSwitchBlockAfter" parent="Terrain/Gap" instance=ExtResource("6_traversal")]
+[node name="WorldSwitchBlockAfter" parent="Terrain/Gap" unique_id=794171864 instance=ExtResource("6_traversal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 83)
 enable_world_switch = true
 hits_to_break = 1
 
-[node name="Enemies" type="Node3D" parent="."]
+[node name="Enemies" type="Node3D" parent="." unique_id=1493210838]
 
-[node name="PassiveRoamer1" parent="Enemies" instance=ExtResource("12_enemy")]
+[node name="PassiveRoamer1" parent="Enemies" unique_id=1999971146 instance=ExtResource("12_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.1, 5)
 hostility = 0
 normal_color = Color(0.25, 0.75, 0.35, 1)
 
-[node name="PassiveRoamer2" parent="Enemies" instance=ExtResource("12_enemy")]
+[node name="PassiveRoamer2" parent="Enemies" unique_id=1743390692 instance=ExtResource("12_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.1, 8)
 hostility = 0
 normal_color = Color(0.25, 0.75, 0.35, 1)
 
-[node name="PassiveRoamer3" parent="Enemies" instance=ExtResource("12_enemy")]
+[node name="PassiveRoamer3" parent="Enemies" unique_id=313988274 instance=ExtResource("12_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.1, -8)
 hostility = 0
 normal_color = Color(0.25, 0.75, 0.35, 1)
 
-[node name="ReactiveEnemyInCorridor" parent="Enemies" instance=ExtResource("12_enemy")]
+[node name="ReactiveEnemyInCorridor" parent="Enemies" unique_id=1270591863 instance=ExtResource("12_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 15)
 hostility = 1
 normal_color = Color(0.95, 0.7, 0.2, 1)
 
-[node name="GapEnemies" type="Node3D" parent="Enemies"]
+[node name="GapEnemies" type="Node3D" parent="Enemies" unique_id=1101647941]
 
-[node name="RangedDead1" parent="Enemies/GapEnemies" instance=ExtResource("15_ranged_dead")]
+[node name="RangedDead1" parent="Enemies/GapEnemies" unique_id=516886476 instance=ExtResource("15_ranged_dead")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 5, 48)
 
-[node name="RangedDead2" parent="Enemies/GapEnemies" instance=ExtResource("15_ranged_dead")]
+[node name="RangedDead2" parent="Enemies/GapEnemies" unique_id=995429725 instance=ExtResource("15_ranged_dead")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 7, 54)
 
-[node name="HybridEnemy1" parent="Enemies/GapEnemies" instance=ExtResource("19_hybrid_enemy")]
+[node name="HybridEnemy1" parent="Enemies/GapEnemies" unique_id=2006024795 instance=ExtResource("19_hybrid_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 9, 58)
 
-[node name="HybridEnemy2" parent="Enemies/GapEnemies" instance=ExtResource("19_hybrid_enemy")]
+[node name="HybridEnemy2" parent="Enemies/GapEnemies" unique_id=2114764789 instance=ExtResource("19_hybrid_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 11, 64)
 
-[node name="MeleeAggressive1" parent="Enemies/GapEnemies" instance=ExtResource("12_enemy")]
+[node name="MeleeAggressive1" parent="Enemies/GapEnemies" unique_id=1511691380 instance=ExtResource("12_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 14, 72)
-normal_color = Color(1.0, 0.3, 0.2, 1)
+normal_color = Color(1, 0.3, 0.2, 1)
 
-[node name="MeleeAggressive2" parent="Enemies/GapEnemies" instance=ExtResource("12_enemy")]
+[node name="MeleeAggressive2" parent="Enemies/GapEnemies" unique_id=395246196 instance=ExtResource("12_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 20, 78)
-normal_color = Color(1.0, 0.3, 0.2, 1)
+normal_color = Color(1, 0.3, 0.2, 1)
 
 [node name="Player" parent="." unique_id=30112187 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
@@ -294,21 +294,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 script = ExtResource("3_camrig")
 tuning = ExtResource("20_camtuning")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=561681665]
 fov = 60.0
 far = 200.0
 
-[node name="OcclusionFade" type="Node" parent="CameraRig"]
+[node name="OcclusionFade" type="Node" parent="CameraRig" unique_id=465444306]
 script = ExtResource("14_occlusion")
 
-[node name="HUD" parent="." instance=ExtResource("11_hud")]
+[node name="HUD" parent="." unique_id=395036989 instance=ExtResource("11_hud")]
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1146353373]
 transform = Transform3D(0.707107, -0.5, 0.5, 0, 0.707107, 0.707107, -0.707107, -0.5, 0.5, 0, 10, 0)
 shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1182041679]
 environment = SubResource("Env_world")
 
-[node name="WorldScan" type="Node3D" parent="."]
+[node name="WorldScan" type="Node3D" parent="." unique_id=428215010]
 script = ExtResource("17_world_scan")

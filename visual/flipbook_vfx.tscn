@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://cysn85o857o2g"]
 
-[ext_resource type="Script" path="res://visual/flipbook_vfx.gd" id="1_fb"]
-[ext_resource type="Shader" path="res://visual/flipbook_vfx.gdshader" id="2_shader"]
+[ext_resource type="Script" uid="uid://c77qmiarrjp5j" path="res://visual/flipbook_vfx.gd" id="1_fb"]
+[ext_resource type="Shader" uid="uid://ci288cujfatju" path="res://visual/flipbook_vfx.gdshader" id="2_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fb"]
+render_priority = 0
 shader = ExtResource("2_shader")
 shader_parameter/columns = 6
 shader_parameter/rows = 5
@@ -13,9 +14,9 @@ shader_parameter/brightness = 1.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_fb"]
 
-[node name="FlipbookVFX" type="Node3D"]
+[node name="FlipbookVFX" type="Node3D" unique_id=255802388]
 script = ExtResource("1_fb")
 
-[node name="Quad" type="MeshInstance3D" parent="."]
+[node name="Quad" type="MeshInstance3D" parent="." unique_id=901879662]
 material_override = SubResource("ShaderMaterial_fb")
 mesh = SubResource("QuadMesh_fb")

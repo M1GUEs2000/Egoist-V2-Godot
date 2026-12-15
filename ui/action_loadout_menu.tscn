@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://c1ld08g5pe7vj"]
 
-[ext_resource type="Script" path="res://ui/action_loadout_menu.gd" id="1_loadout"]
+[ext_resource type="Script" uid="uid://bvlb5poc0fshg" path="res://ui/action_loadout_menu.gd" id="1_loadout"]
 
-[node name="ActionLoadoutMenu" type="Control"]
+[node name="ActionLoadoutMenu" type="Control" unique_id=293378655]
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -13,7 +13,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_loadout")
 
-[node name="Dim" type="ColorRect" parent="."]
+[node name="Dim" type="ColorRect" parent="." unique_id=1689399713]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,7 +23,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0.35)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=863715561]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,63 +32,64 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=254284340]
 custom_minimum_size = Vector2(520, 420)
 layout_mode = 2
-mouse_filter = 0
 
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+[node name="Margin" type="MarginContainer" parent="Center/Panel" unique_id=1258538159]
 layout_mode = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 18
 
-[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin" unique_id=838273477]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TitleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="TitleLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_id=1083762620]
 layout_mode = 2
 text = "ACCIONES"
 horizontal_alignment = 1
 
-[node name="SlotRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+[node name="SlotRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox" unique_id=1124410733]
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="SlotXButton" type="Button" parent="Center/Panel/Margin/VBox/SlotRow"]
+[node name="SlotXButton" type="Button" parent="Center/Panel/Margin/VBox/SlotRow" unique_id=1858368429]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
-text = "X\nVacio"
+text = "X
+Vacio"
 
-[node name="SlotYButton" type="Button" parent="Center/Panel/Margin/VBox/SlotRow"]
+[node name="SlotYButton" type="Button" parent="Center/Panel/Margin/VBox/SlotRow" unique_id=1950330051]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
-text = "Y\nVacio"
+text = "Y
+Vacio"
 
-[node name="StatusLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="StatusLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_id=662024557]
 layout_mode = 2
 text = "Eligiendo Slot X"
 horizontal_alignment = 1
 
-[node name="WeaponScroll" type="ScrollContainer" parent="Center/Panel/Margin/VBox"]
+[node name="WeaponScroll" type="ScrollContainer" parent="Center/Panel/Margin/VBox" unique_id=442611226]
 custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="WeaponList" type="VBoxContainer" parent="Center/Panel/Margin/VBox/WeaponScroll"]
+[node name="WeaponList" type="VBoxContainer" parent="Center/Panel/Margin/VBox/WeaponScroll" unique_id=741330692]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox" unique_id=1751424745]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Cerrar"

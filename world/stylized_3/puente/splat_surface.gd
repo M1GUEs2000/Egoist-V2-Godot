@@ -360,6 +360,27 @@ enum WallLeavesDirection {
 	set(value):
 		max_wall_leaves = value
 		_queue_refresh()
+## Alcance propio de las hojas (no el del cesped: son muchas menos y se ven desde lejos).
+## Hasta aca van completas; el LOD recien ralea despues.
+@export_range(0.0, 500.0, 5.0) var wall_leaves_full_distance: float = 100.0:
+	set(value):
+		wall_leaves_full_distance = value
+		_queue_refresh()
+## Desde la distancia completa hasta aca quedan a la mitad; mas alla, a un cuarto.
+@export_range(0.0, 500.0, 5.0) var wall_leaves_half_distance: float = 150.0:
+	set(value):
+		wall_leaves_half_distance = value
+		_queue_refresh()
+## Cada ramillete se achica hasta desaparecer en esta distancia (sin pop). 0 = sin limite.
+@export_range(0.0, 800.0, 5.0) var wall_leaves_view_distance: float = 220.0:
+	set(value):
+		wall_leaves_view_distance = value
+		_queue_refresh()
+## Metros antes de `wall_leaves_view_distance` en los que se van achicando.
+@export_range(0.0, 100.0, 1.0) var wall_leaves_view_fade: float = 30.0:
+	set(value):
+		wall_leaves_view_fade = value
+		_queue_refresh()
 @export_group("")
 
 ## Copiados de StylizedGrass, igual que hace AreaShape3D y por el mismo motivo: nombrar esa clase
@@ -388,6 +409,9 @@ var _leaf_params: Array[StringName] = []
 var _sync_left: float = 0.0
 ## Sectores de mechones procedurales y de hojas de pared, para bajarles el LOD segun la camara.
 var _tuft_sectors: Array[MultiMeshInstance3D] = []
+var _leaf_sectors: Array[MultiMeshInstance3D] = []
+## Las distancias de las hojas son suyas: el sync del cesped no las pisa.
+const LEAF_OWN_PARAMS: Array[StringName] = [&"lod_distances", &"fade_end", &"sector_fade"]
 ## Copias de `surface_material`, una por superficie, cuando hay `surface_splat_maps`.
 var _surface_materials: Array[ShaderMaterial] = []
 ## Splatmaps cuyo `changed` se escucha. Al pintar en Blender y guardar la imagen, Godot reimporta el
@@ -526,6 +550,8 @@ func _sync_grass_floor() -> void:
 		_shared_params = _collect_shared_params(surface_material.shader)
 	if _leaf_params.is_empty() and wall_leaves_material != null:
 		_leaf_params = _collect_shared_params(wall_leaves_material.shader)
+		for own: StringName in LEAF_OWN_PARAMS:
+			_leaf_params.erase(own)
 	for param: StringName in _shared_params:
 		var value: Variant = _source_param(src_mat, param)
 		if value == null:
@@ -801,14 +827,18 @@ func _blade_param(param: StringName, fallback: Variant) -> Variant:
 ## Como ProceduralGrass._update_lods: el sector entero cambia de cantidad solo cuando todo su AABB
 ## cruzo el umbral; el shader ya desvanecio uno por uno los mechones que sobran.
 func _update_tuft_lods() -> void:
-	if _tuft_sectors.is_empty() or blade_material == null:
+	if _tuft_sectors.is_empty() and _leaf_sectors.is_empty():
 		return
 	var camera: Camera3D = _lod_camera()
 	if camera == null:
 		return
-	var distances: Vector2 = _blade_param(&"lod_distances", Vector2(28.0, 48.0))
 	var lod_density: Vector3 = grass_tuning.lod_density if grass_tuning != null else Vector3(1.0, 0.5, 0.25)
-	for sector: MultiMeshInstance3D in _tuft_sectors:
+	if not _tuft_sectors.is_empty() and blade_material != null:
+		_apply_lods(_tuft_sectors, _blade_param(&"lod_distances", Vector2(28.0, 48.0)), lod_density, camera)
+	_apply_lods(_leaf_sectors, Vector2(wall_leaves_full_distance, wall_leaves_half_distance), lod_density, camera)
+
+func _apply_lods(sectors: Array[MultiMeshInstance3D], distances: Vector2, lod_density: Vector3, camera: Camera3D) -> void:
+	for sector: MultiMeshInstance3D in sectors:
 		if not is_instance_valid(sector):
 			continue
 		var instances: MultiMesh = sector.multimesh
@@ -1005,16 +1035,13 @@ func _build_wall_sectors(cards: Dictionary[Vector2i, Array], tex_choices: Dictio
 	if mat == null:
 		return
 	var reach: float = 1.0 + MAX_DISPLACEMENT
-	# Las hojas se achican solas hasta fade_end (como el cesped) y el sector se corta detras: sin
-	# esto el corte del motor las hacia aparecer y desaparecer de golpe. Con el cesped de nivel_6
-	# manda su fade_end (el sync lo mantiene); si el cesped no tiene, view_distance/view_fade.
-	var leaf_fade_end: float = view_distance
-	var leaf_fade: float = view_fade
-	if blade_material != null and blade_material.get_shader_parameter(&"fade_end") != null:
-		leaf_fade_end = float(blade_material.get_shader_parameter(&"fade_end"))
-		leaf_fade = float(_blade_param(&"sector_fade", view_fade))
+	# Las hojas se achican solas hasta su distancia (como el cesped) y el sector se corta detras: sin
+	# esto el corte del motor las hacia aparecer y desaparecer de golpe. Distancias propias, no las
+	# del cesped: el sync no las pisa (LEAF_OWN_PARAMS).
+	var leaf_fade_end: float = wall_leaves_view_distance
 	mat.set_shader_parameter(&"fade_end", leaf_fade_end if leaf_fade_end > 0.0 else 100000.0)
-	mat.set_shader_parameter(&"sector_fade", leaf_fade)
+	mat.set_shader_parameter(&"sector_fade", wall_leaves_view_fade)
+	mat.set_shader_parameter(&"lod_distances", Vector2(wall_leaves_full_distance, wall_leaves_half_distance))
 	var lod_density: Vector3 = grass_tuning.lod_density if grass_tuning != null else Vector3(1.0, 0.5, 0.25)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	for cell: Vector2i in cards:
@@ -1079,12 +1106,13 @@ func _build_wall_sectors(cards: Dictionary[Vector2i, Array], tex_choices: Dictio
 		add_child(sector)
 		sector.global_transform = Transform3D(Basis.IDENTITY, origin)
 		# Mismo LOD por sector que los mechones (visible_instance_count segun la camara).
-		_tuft_sectors.append(sector)
+		_leaf_sectors.append(sector)
 
 ## Se barre por el arbol y la meta, no por referencias: al recargar el script @tool el estado se
 ## reinicia pero los sectores viejos siguen colgados (ver AreaShape3D._clear).
 func _clear() -> void:
 	_tuft_sectors.clear()
+	_leaf_sectors.clear()
 	for kid: Node in get_children():
 		if kid.has_meta(GENERATED) and is_instance_valid(kid):
 			kid.free()

@@ -90,6 +90,20 @@ shader_parameter/color_texture = ExtResource("4_k8itn")
 shader_parameter/uv_scale = Vector2(8, 2)
 shader_parameter/outline_mask = 1.0
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cl46v"]
+render_priority = 0
+shader = ExtResource("6_lwb2l")
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.4
+shader_parameter/wind_direction = Vector3(0, 0, 1)
+shader_parameter/wind_noise = ExtResource("wind_noise_local")
+shader_parameter/color = Color(0.3647059, 0.65882355, 0.1764706, 1)
+shader_parameter/alpha = ExtResource("leaf_alpha_local")
+shader_parameter/leaves_scale = 0.6
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 5.0
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2fejy"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_1oij7"]
@@ -123,20 +137,6 @@ _surfaces = [{
 }]
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_1oij7")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_cl46v"]
-render_priority = 0
-shader = ExtResource("6_lwb2l")
-shader_parameter/wind_scale = 0.025
-shader_parameter/wind_speed = 0.075
-shader_parameter/wind_strength = 0.4
-shader_parameter/wind_direction = Vector3(0, 0, 1)
-shader_parameter/wind_noise = ExtResource("wind_noise_local")
-shader_parameter/color = Color(0.3647059, 0.65882355, 0.1764706, 1)
-shader_parameter/alpha = ExtResource("leaf_alpha_local")
-shader_parameter/leaves_scale = 0.6
-shader_parameter/leaf_bend_amount = 0.7
-shader_parameter/light_steps = 5.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b5wgx"]
 
@@ -388,11 +388,11 @@ multimesh = SubResource("MultiMesh_twefy")
 [node name="tree" parent="." unique_id=1383386323 instance=ExtResource("2_6el2q")]
 transform = Transform3D(-0.2075944, 0, -1.2681205, 0, 1.285, 0, 1.2681205, 0, -0.2075944, -2.2149506, 0, -6.011359)
 
-[node name="trunk" parent="tree" index="0" unique_id=431845999]
+[node name="trunk" parent="tree" index="0" unique_id=882261278]
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_k8itn")
 
-[node name="leaves" parent="tree" index="1" unique_id=185016410]
+[node name="leaves" parent="tree" index="1" unique_id=875596329]
 transform = Transform3D(0.92341757, 0, -0.11045414, 0, 0.93000007, 0, 0.11045414, 0, 0.92341757, 0.0032851696, 4.9916096, -0.81776595)
 layers = 2
 cast_shadow = 0
@@ -407,21 +407,21 @@ mesh = SubResource("ArrayMesh_fu6j4")
 [node name="tree3" parent="." unique_id=1679737381 instance=ExtResource("5_igfsh")]
 transform = Transform3D(-0.31998467, 0, -0.94742274, 0, 1, 0, 0.94742274, 0, -0.31998467, 4.1742744, 0, -0.4658438)
 
-[node name="trunk" parent="tree3" index="0" unique_id=888774589]
+[node name="trunk" parent="tree3" index="0" unique_id=1265543397]
 transform = Transform3D(1.5337995, 0, 0, 0, 1, 0, 0, 0, 1.4856852, 0, 1.0084579, 0)
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_75b2y")
+
+[node name="leaves_001" parent="tree3" index="1" unique_id=888096295]
+layers = 2
+cast_shadow = 0
+surface_material_override/0 = SubResource("ShaderMaterial_cl46v")
 
 [node name="trunk2" type="MeshInstance3D" parent="tree3" unique_id=1364556246]
 transform = Transform3D(1.5337995, 0, 0, 0, 1, 0, 0, 0, 1.4856852, 0, 1.0084579, 0)
 layers = 2
 mesh = SubResource("ArrayMesh_a864f")
 surface_material_override/0 = SubResource("ShaderMaterial_75b2y")
-
-[node name="leaves_001" parent="tree3" index="2" unique_id=1711441368]
-layers = 2
-cast_shadow = 0
-surface_material_override/0 = SubResource("ShaderMaterial_cl46v")
 
 [node name="leaves_002" type="MeshInstance3D" parent="tree3" unique_id=347934508]
 transform = Transform3D(1.3237879, 0, 0, 0, 1.3237879, 0, 0, 0, 1.3237879, 0.16666725, 6.2477307, -0.99376315)
@@ -445,12 +445,12 @@ mesh = SubResource("ArrayMesh_kmmoy")
 [node name="tree6" parent="." unique_id=2003446076 instance=ExtResource("5_igfsh")]
 transform = Transform3D(0.9324122, 0, -0.3613967, 0, 1, 0, 0.3613967, 0, 0.9324122, -19.611362, 0, -1.9959227)
 
-[node name="trunk" parent="tree6" index="0" unique_id=888774589]
+[node name="trunk" parent="tree6" index="0" unique_id=1265543397]
 transform = Transform3D(1.5337995, 0, 0, 0, 1, 0, 0, 0, 1.4856852, 0, 1.0084579, 0)
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_75b2y")
 
-[node name="leaves_001" parent="tree6" index="1" unique_id=1711441368]
+[node name="leaves_001" parent="tree6" index="1" unique_id=888096295]
 layers = 2
 cast_shadow = 0
 surface_material_override/0 = SubResource("ShaderMaterial_cl46v")
@@ -464,12 +464,12 @@ mesh = SubResource("ArrayMesh_kmmoy")
 [node name="tree7" parent="." unique_id=1293265422 instance=ExtResource("5_igfsh")]
 transform = Transform3D(0.9324122, 0, -0.3613967, 0, 1, 0, 0.3613967, 0, 0.9324122, -6.5054035, 0, 13.240354)
 
-[node name="trunk" parent="tree7" index="0" unique_id=888774589]
+[node name="trunk" parent="tree7" index="0" unique_id=1265543397]
 transform = Transform3D(1.5337995, 0, 0, 0, 1, 0, 0, 0, 1.4856852, 0, 1.0084579, 0)
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_75b2y")
 
-[node name="leaves_001" parent="tree7" index="1" unique_id=1711441368]
+[node name="leaves_001" parent="tree7" index="1" unique_id=888096295]
 layers = 2
 cast_shadow = 0
 surface_material_override/0 = SubResource("ShaderMaterial_twefy")
@@ -483,12 +483,12 @@ mesh = SubResource("ArrayMesh_kmmoy")
 [node name="tree5" parent="." unique_id=1339957179 instance=ExtResource("5_igfsh")]
 transform = Transform3D(-0.45663217, 0, -0.8896556, 0, 1, 0, 0.8896556, 0, -0.45663217, 14.765188, 0, 8.580262)
 
-[node name="trunk" parent="tree5" index="0" unique_id=888774589]
+[node name="trunk" parent="tree5" index="0" unique_id=1265543397]
 transform = Transform3D(1.5337995, 0, 0, 0, 1, 0, 0, 0, 1.4856852, 0, 1.0084579, 0)
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_75b2y")
 
-[node name="leaves_001" parent="tree5" index="1" unique_id=1711441368]
+[node name="leaves_001" parent="tree5" index="1" unique_id=888096295]
 layers = 2
 cast_shadow = 0
 surface_material_override/0 = SubResource("ShaderMaterial_8bexw")
@@ -502,14 +502,14 @@ mesh = SubResource("ArrayMesh_kmmoy")
 [node name="rock22" parent="." unique_id=351917175 instance=ExtResource("15_twefy")]
 transform = Transform3D(-0.09139454, 0.6009481, 0.7940458, 0.3075918, -0.7413541, 0.5964739, 0.9471191, 0.29875645, -0.1170908, 10.061525, 0.28141332, 6.920101)
 
-[node name="rock2" parent="rock22" index="0" unique_id=1091854679]
+[node name="rock2" parent="rock22" index="0" unique_id=1632630910]
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_uen4s")
 
 [node name="rock24" parent="." unique_id=190178280 instance=ExtResource("15_twefy")]
 transform = Transform3D(0.21792631, -0.46445128, 0.51226765, -0.65109634, -0.3186783, -0.011945906, 0.23282327, -0.45645833, -0.5128978, 4.633378, 0.28141332, 9.155586)
 
-[node name="rock2" parent="rock24" index="0" unique_id=1091854679]
+[node name="rock2" parent="rock24" index="0" unique_id=1632630910]
 transform = Transform3D(1.0000001, 2.9802322e-08, -2.9802322e-08, 1.4901161e-08, 1, 0, 0, 0, 1, 0.26509953, -0.59990406, 1.5546103)
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_uen4s")
@@ -517,7 +517,7 @@ surface_material_override/0 = SubResource("ShaderMaterial_uen4s")
 [node name="rock23" parent="." unique_id=847988606 instance=ExtResource("15_twefy")]
 transform = Transform3D(0.060049064, -0.41357064, 1.2626374, 1.3152832, 0.19729735, 0.0020709964, -0.18794847, 1.2485726, 0.41790244, 12.12815, 0.07518411, -8.784712)
 
-[node name="rock2" parent="rock23" index="0" unique_id=1091854679]
+[node name="rock2" parent="rock23" index="0" unique_id=1632630910]
 layers = 2
 surface_material_override/0 = SubResource("ShaderMaterial_uen4s")
 

@@ -6,16 +6,16 @@
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="3_kxkj4"]
 [ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="5_kxkj4"]
 [ext_resource type="Shader" uid="uid://wyhbqhhbti2g" path="res://visual/pixel_art/shaders/pixel_outline_post.gdshader" id="6_yhsnq"]
-[ext_resource type="ArrayMesh" uid="uid://ck5u7hjnyncam" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/door1.obj" id="7_yhsnq"]
-[ext_resource type="ArrayMesh" uid="uid://cgeh1i577gy3q" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/pillar3.obj" id="8_pifyo"]
-[ext_resource type="ArrayMesh" uid="uid://c8u6qdep3171o" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/cylinder4.obj" id="9_jsjje"]
+[ext_resource type="ArrayMesh" uid="uid://3qpkf50liti1" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/door1.obj" id="7_yhsnq"]
+[ext_resource type="ArrayMesh" uid="uid://bwg8odhshk2x8" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/pillar3.obj" id="8_pifyo"]
+[ext_resource type="ArrayMesh" uid="uid://bgesp6fxanxh" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/cylinder4.obj" id="9_jsjje"]
 [ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="9_kgm2w"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="9_sscqt"]
 [ext_resource type="PackedScene" uid="uid://d10r8vuqovxh5" path="res://assets/models/walls/wall_curve.tscn" id="10_erfr4"]
-[ext_resource type="ArrayMesh" uid="uid://bglo53ukeiy00" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/ramp1.obj" id="11_kgm2w"]
+[ext_resource type="ArrayMesh" uid="uid://61tf8wnij2gd" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/ramp1.obj" id="11_kgm2w"]
 [ext_resource type="Material" path="res://visual/pixel_art/pixel_toon_material.tres" id="12_an4m5"]
-[ext_resource type="ArrayMesh" uid="uid://cly1p4180f118" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/spikes big.obj" id="13_33csl"]
-[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="15_x337u"]
+[ext_resource type="ArrayMesh" uid="uid://cfkyycs13ykhi" path="res://assets/assets_por_aprobar/Structures/Free 3D Modular Game Assets For Prototyping/Free 3D Modular Game Assets For Prototyping/Pieces obj/spikes big.obj" id="13_33csl"]
+[ext_resource type="PackedScene" uid="uid://h810ewdj53ty" path="res://ui/hud.tscn" id="15_x337u"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="16_an4m5"]
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="18_xr31p"]
 
@@ -64,6 +64,10 @@ shader_parameter/depth_threshold = 0.004
 shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/fade_begin = 0.0
+shader_parameter/fade_end = 0.0
+shader_parameter/fade_curve = 1.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_mckp1"]
 material = SubResource("Mat_pixel_outline")
@@ -28885,7 +28889,6 @@ transform = Transform3D(0.99997944, -0.006349191, -0.0005912627, -0.0063506006, 
 enable_dash = true
 hit_cooldown = 0.1
 dash_distance = 20.0
-dash_duration = 0.5
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -28895,7 +28898,6 @@ transform = Transform3D(-0.058061242, 0.0025780678, -0.9983098, -0.006350601, -0
 enable_dash = true
 hit_cooldown = 0.1
 dash_distance = 40.0
-dash_duration = 0.5
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -28907,7 +28909,6 @@ hit_cooldown = 0.1
 launch_distance = 37.0
 launch_apex_height = 7.0
 dash_distance = 40.0
-dash_duration = 0.5
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -28919,7 +28920,6 @@ hit_cooldown = 0.1
 launch_distance = 37.0
 launch_apex_height = 7.0
 dash_distance = 20.0
-dash_duration = 0.25
 dash_bop_forward_speed = 0.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -28931,7 +28931,6 @@ hit_cooldown = 0.1
 launch_distance = 37.0
 launch_apex_height = 7.0
 dash_distance = 40.0
-dash_duration = 0.5
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -28942,7 +28941,6 @@ enable_world_switch = true
 launch_distance = 37.0
 launch_apex_height = 7.0
 dash_distance = 40.0
-dash_duration = 0.5
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -38041,7 +38039,6 @@ enable_world_switch = true
 launch_distance = 37.0
 launch_apex_height = 7.0
 dash_distance = 40.0
-dash_duration = 0.5
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -38052,7 +38049,6 @@ enable_action_curse = true
 launch_distance = 37.0
 launch_apex_height = 7.0
 dash_distance = 40.0
-dash_duration = 0.5
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 1

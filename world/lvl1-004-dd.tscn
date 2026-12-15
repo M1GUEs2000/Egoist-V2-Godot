@@ -25,18 +25,18 @@
 [ext_resource type="Material" uid="uid://u6ociv3y11k1" path="res://visual/grass_new/grass_new_accent_dark_material.tres" id="23_1gj7i"]
 [ext_resource type="Material" uid="uid://c7qivgj2o34fo" path="res://visual/grass_new/grass_new_accent_light_material.tres" id="24_ap1de"]
 [ext_resource type="Shader" uid="uid://0qbs34mxxggx" path="res://visual/terrain_burn_override.gdshader" id="26_ttlv7"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_base_card.tscn" id="27_jbxnb"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_accent_light_card.tscn" id="28_qycga"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_accent_dark_card.tscn" id="29_8hgql"]
+[ext_resource type="PackedScene" uid="uid://cxtjsswcbxyf4" path="res://visual/grass_new/grass_new_base_card.tscn" id="27_jbxnb"]
+[ext_resource type="PackedScene" uid="uid://nk8he6srys5d" path="res://visual/grass_new/grass_new_accent_light_card.tscn" id="28_qycga"]
+[ext_resource type="PackedScene" uid="uid://dl88ef3cvn01b" path="res://visual/grass_new/grass_new_accent_dark_card.tscn" id="29_8hgql"]
 [ext_resource type="Texture2D" uid="uid://djb6kfoqcul3d" path="res://assets/textures/terrain/ground_05_256/ground_05_dead_albedo_256.png" id="30_w1e5c"]
 [ext_resource type="Texture2D" uid="uid://cnumg4ctvglks" path="res://assets/textures/terrain/ground_05_256/ground_05_living_albedo_256.png" id="31_1ji8a"]
 [ext_resource type="Script" uid="uid://tvlxjo7lwfgx" path="res://visual/grass_new/grass_new_characters.gd" id="32_akbbg"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="33_c6rjb"]
 [ext_resource type="Resource" uid="uid://cdm0ve2fnb24t" path="res://data/cloud_tuning.tres" id="34_hlpp7"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="35_kulgt"]
-[ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_20x10.tscn" id="36_hcyfa"]
-[ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_20x20.tscn" id="37_7tidi"]
-[ext_resource type="PackedScene" path="res://world/falling_platform.tscn" id="38_l5t57"]
+[ext_resource type="PackedScene" uid="uid://7n7eg013yk04" path="res://assets/models/walls/pared_pinchos_20x10.tscn" id="36_hcyfa"]
+[ext_resource type="PackedScene" uid="uid://budyaet3y4cdm" path="res://assets/models/walls/pared_pinchos_20x20.tscn" id="37_7tidi"]
+[ext_resource type="PackedScene" uid="uid://bsbdanyoo0r55" path="res://world/falling_platform.tscn" id="38_l5t57"]
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
 render_priority = -128
@@ -46,6 +46,10 @@ shader_parameter/depth_threshold = 0.004
 shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/fade_begin = 0.0
+shader_parameter/fade_end = 0.0
+shader_parameter/fade_curve = 1.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_mckp1"]
 material = SubResource("Mat_pixel_outline")
@@ -132,6 +136,7 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+resource_name = "grass_new_base_card"
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_ngouo"]
 name = "grass_new_accent_light_card"
@@ -141,6 +146,7 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+resource_name = "grass_new_accent_light_card"
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_fqs4g"]
 name = "grass_new_accent_dark_card"
@@ -150,6 +156,8 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+lod2_range = 128.0
+resource_name = "grass_new_accent_dark_card"
 
 [sub_resource type="Image" id="Image_ttbnu"]
 data = {
@@ -167,6 +175,7 @@ image = SubResource("Image_ttbnu")
 name = "ground_05_dead"
 albedo_texture = ExtResource("30_w1e5c")
 normal_texture = SubResource("ImageTexture_ugpqy")
+resource_name = "ground_05_dead"
 
 [sub_resource type="Image" id="Image_l5t57"]
 data = {
@@ -185,6 +194,7 @@ name = "ground_05_living"
 id = 1
 albedo_texture = ExtResource("31_1ji8a")
 normal_texture = SubResource("ImageTexture_qrrlw")
+resource_name = "ground_05_living"
 
 [sub_resource type="Terrain3DAssets" id="Terrain3DAssets_qeqob"]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_gjljb"), SubResource("Terrain3DMeshAsset_qeqob"), SubResource("Terrain3DMeshAsset_ngouo"), SubResource("Terrain3DMeshAsset_fqs4g")])
@@ -194,7 +204,6 @@ texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_
 
 [node name="ArmCurvePrism" parent="." unique_id=1386659147 instance=ExtResource("1_ttbnu")]
 transform = Transform3D(-0.004946908, 1.1149356, 0.010890983, 1.1149888, 0.0049467413, 4.1067542e-05, -7.2535477e-06, 0.010891162, -1.1149468, 45.574635, 139.44461, 186.55984)
-show_entry_boxes_in_game = false
 exit_speed_max = 30.0
 
 [node name="ArmCurvePrism2" parent="." unique_id=1487238694 instance=ExtResource("1_ttbnu")]
@@ -255,7 +264,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.638947, 134.52586, 203.332
 
 [node name="MovingPlatform2" parent="." unique_id=582098425 node_paths=PackedStringArray("activator") instance=ExtResource("9_at7yh")]
 transform = Transform3D(-4.371138e-08, -4.371139e-08, 1, 1, 1.9106855e-15, 4.371138e-08, -3.8213705e-15, 1, 4.371139e-08, 115.23591, 141.48938, 23.693268)
-trip_duration = 2.0
 pause_between_trips = 5.0
 direction = Vector3(0, 0, 1)
 distance = 50.0
@@ -271,7 +279,6 @@ particle_size = 0.46
 
 [node name="MovingPlatform4" parent="." unique_id=718286490 node_paths=PackedStringArray("activator") instance=ExtResource("9_at7yh")]
 transform = Transform3D(-1, 0, -8.742277e-08, -8.742277e-08, -4.371139e-08, 1, -3.8213705e-15, 1, 4.371139e-08, 224.86337, 127.091934, 62.397297)
-trip_duration = 2.0
 pause_between_trips = 5.0
 trip_count = 4
 moves_forever = false

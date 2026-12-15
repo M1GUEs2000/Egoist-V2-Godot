@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dl88ef3cvn01b"]
 
-[ext_resource type="Material" path="res://visual/grass_new/grass_new_accent_dark_material.tres" id="1_material"]
+[ext_resource type="Material" uid="uid://u6ociv3y11k1" path="res://visual/grass_new/grass_new_accent_dark_material.tres" id="1_material"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_grass"]
 size = Vector2(0.4, 0.7)
 center_offset = Vector3(0, 0.35, 0)
 
-[node name="GrassNewAccentDarkCard" type="Node3D"]
+[node name="GrassNewAccentDarkCard" type="Node3D" unique_id=1360760769]
 
-[node name="GrassLOD0" type="MeshInstance3D" parent="."]
+[node name="GrassLOD0" type="MeshInstance3D" parent="." unique_id=422640085]
 material_override = ExtResource("1_material")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_grass")

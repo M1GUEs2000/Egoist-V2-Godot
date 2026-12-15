@@ -1,31 +1,45 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://wymhdp63nyam"]
 
-[ext_resource type="Script" path="res://visual/sweet_spot_indicator.gd" id="1_script"]
-[ext_resource type="Shader" path="res://visual/sweet_spot_indicator.gdshader" id="2_shader"]
+[ext_resource type="Script" uid="uid://wrpiemm8dr6i" path="res://visual/sweet_spot_indicator.gd" id="1_script"]
+[ext_resource type="Shader" uid="uid://cepd6m1m1xhxx" path="res://visual/sweet_spot_indicator.gdshader" id="2_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_inner"]
 resource_local_to_scene = true
 render_priority = 1
 shader = ExtResource("2_shader")
+shader_parameter/radius = 0.5
+shader_parameter/ring_thickness = 0.018
+shader_parameter/ring_color = Color(1, 0.02, 0.1, 1)
+shader_parameter/brightness = 2.2
+shader_parameter/opacity = 1.0
+shader_parameter/pulse_strength = 0.0
+shader_parameter/pulse_speed = 12.0
+
+[sub_resource type="QuadMesh" id="QuadMesh_ring"]
+size = Vector2(3, 3)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_outer"]
 resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("2_shader")
+shader_parameter/radius = 0.5
+shader_parameter/ring_thickness = 0.018
+shader_parameter/ring_color = Color(1, 0.02, 0.1, 1)
+shader_parameter/brightness = 2.2
+shader_parameter/opacity = 1.0
+shader_parameter/pulse_strength = 0.0
+shader_parameter/pulse_speed = 12.0
 
-[sub_resource type="QuadMesh" id="QuadMesh_ring"]
-size = Vector2(3, 3)
-
-[node name="SweetSpotIndicator" type="Node3D"]
+[node name="SweetSpotIndicator" type="Node3D" unique_id=1716473131]
 visible = false
 script = ExtResource("1_script")
 
-[node name="InnerRing" type="MeshInstance3D" parent="."]
+[node name="InnerRing" type="MeshInstance3D" parent="." unique_id=237631213]
 material_override = SubResource("ShaderMaterial_inner")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_ring")
 
-[node name="OuterRing" type="MeshInstance3D" parent="."]
+[node name="OuterRing" type="MeshInstance3D" parent="." unique_id=889279809]
 material_override = SubResource("ShaderMaterial_outer")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_ring")

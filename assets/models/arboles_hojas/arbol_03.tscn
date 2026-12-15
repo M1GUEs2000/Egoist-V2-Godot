@@ -1,35 +1,35 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bwmmdneb41fiv"]
 
-[ext_resource type="PackedScene" path="res://assets/models/arboles_hojas/SM_Arbol_03.glb" id="1_glb"]
+[ext_resource type="PackedScene" uid="uid://yxmp5dkwpowk" path="res://assets/models/arboles_hojas/SM_Arbol_03.glb" id="1_glb"]
 [ext_resource type="Material" uid="uid://b2rms7ff65kp6" path="res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres" id="2_hojas"]
-[ext_resource type="Material" path="res://assets/models/arboles_hojas/M_Arbol_Corteza_Musgo.tres" id="3_corteza"]
-[ext_resource type="Script" path="res://visual/arboles_hojas/arbol_trimesh.gd" id="4_trimesh"]
+[ext_resource type="Material" uid="uid://ea8yitg0h1cs" path="res://assets/models/arboles_hojas/M_Arbol_Corteza_Musgo.tres" id="3_corteza"]
+[ext_resource type="Script" uid="uid://nwaivgqnrd6h" path="res://visual/arboles_hojas/arbol_trimesh.gd" id="4_trimesh"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_copa_oclusor"]
 size = Vector3(14.7, 16, 14.7)
 
-[node name="Arbol03" type="Node3D"]
+[node name="Arbol03" type="Node3D" unique_id=1005545674]
 script = ExtResource("4_trimesh")
 
-[node name="Modelo" parent="." instance=ExtResource("1_glb")]
+[node name="Modelo" parent="." unique_id=1341449518 instance=ExtResource("1_glb")]
 
-[node name="SM_Arbol_03" parent="Modelo" index="0"]
+[node name="SM_Arbol_03" parent="Modelo" index="0" unique_id=193318097]
 material_override = ExtResource("3_corteza")
 extra_cull_margin = 2.0
 
-[node name="SM_Arbol_03_Hojas" parent="Modelo/SM_Arbol_03" index="0"]
+[node name="SM_Arbol_03_Hojas" parent="Modelo/SM_Arbol_03" index="0" unique_id=2129630619]
 material_override = ExtResource("2_hojas")
 extra_cull_margin = 3.0
 
-[node name="SM_Arbol_03_Raices" parent="Modelo/SM_Arbol_03" index="1"]
+[node name="SM_Arbol_03_Raices" parent="Modelo/SM_Arbol_03" index="1" unique_id=1604417372]
 material_override = ExtResource("3_corteza")
 cast_shadow = 0
 
-[node name="OclusorCopa" type="StaticBody3D" parent="."]
+[node name="OclusorCopa" type="StaticBody3D" parent="." unique_id=926449996]
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="OclusorCopa"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="OclusorCopa" unique_id=1230703432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.76, 14.65, -0.55)
 shape = SubResource("BoxShape3D_copa_oclusor")
 

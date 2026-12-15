@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="4_camrig"]
 [ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="5_membership"]
-[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" uid="uid://h810ewdj53ty" path="res://ui/hud.tscn" id="6_hud"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="7_traversal"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="8_occlusion"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="9_world_scan"]
@@ -80,7 +80,6 @@ affiliation = 1
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 1.3525255, -3.1859694)
 enable_dash = true
 dash_distance = 10.0
-dash_duration = 0.17
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -89,7 +88,6 @@ hits_to_break = 50
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1877446, 1.352525, -3.2531056)
 enable_dash = true
 dash_distance = 10.0
-dash_duration = 0.17
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50

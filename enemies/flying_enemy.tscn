@@ -8,9 +8,6 @@
 [sub_resource type="SphereShape3D" id="SphereShape_body"]
 radius = 0.55
 
-[sub_resource type="SphereShape3D" id="SphereShape_hurtbox"]
-radius = 0.55
-
 [sub_resource type="SphereShape3D" id="SphereShape_ground_sense"]
 radius = 0.2
 
@@ -34,19 +31,22 @@ albedo_color = Color(0.5, 0.82, 1, 1)
 emission_enabled = true
 emission = Color(0.08, 0.28, 0.65, 1)
 
+[sub_resource type="SphereShape3D" id="SphereShape_hurtbox"]
+radius = 0.55
+
 [node name="FlyingEnemy" type="CharacterBody3D" unique_id=2054669416]
 script = ExtResource("1_enemy")
 hostility = 0
-normal_color = Color(0.22, 0.55, 0.88, 1)
 ragdoll_getup_delay = 1.0
+normal_color = Color(0.22, 0.55, 0.88, 1)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=90996040]
 shape = SubResource("SphereShape_body")
 
-[node name="GroundSense" type="Area3D" parent="."]
+[node name="GroundSense" type="Area3D" parent="." unique_id=1943785104]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundSense"]
-position = Vector3(0, -0.4, 0)
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundSense" unique_id=44026062]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
 shape = SubResource("SphereShape_ground_sense")
 
 [node name="Visual" type="Node3D" parent="." unique_id=1674440842]
@@ -76,25 +76,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0, 0)
 mesh = SubResource("BoxMesh_wing")
 surface_material_override/0 = SubResource("Mat_wing")
 
-[node name="Ragdoll" type="RigidBody3D" parent="."]
+[node name="Ragdoll" type="RigidBody3D" parent="." unique_id=996128473]
 top_level = true
 visible = false
 freeze = true
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ragdoll"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ragdoll" unique_id=1589960464]
 shape = SubResource("SphereShape_body")
 
-[node name="Body" type="MeshInstance3D" parent="Ragdoll"]
+[node name="Body" type="MeshInstance3D" parent="Ragdoll" unique_id=617413026]
 mesh = SubResource("SphereMesh_body")
 surface_material_override/0 = SubResource("Mat_body")
 
-[node name="LeftWing" type="MeshInstance3D" parent="Ragdoll"]
-position = Vector3(-1.2, 0, 0)
+[node name="LeftWing" type="MeshInstance3D" parent="Ragdoll" unique_id=2100191995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, 0)
 mesh = SubResource("BoxMesh_wing")
 surface_material_override/0 = SubResource("Mat_wing")
 
-[node name="RightWing" type="MeshInstance3D" parent="Ragdoll"]
-position = Vector3(1.2, 0, 0)
+[node name="RightWing" type="MeshInstance3D" parent="Ragdoll" unique_id=1251075586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, 0)
 mesh = SubResource("BoxMesh_wing")
 surface_material_override/0 = SubResource("Mat_wing")
 

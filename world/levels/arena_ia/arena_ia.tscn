@@ -1,16 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cvkvp7v27bpbw"]
 
-[ext_resource type="Script" path="res://world/levels/arena_ia/arena_ia.gd" id="1_arena"]
+[ext_resource type="Script" uid="uid://bvrru8t0k47wf" path="res://world/levels/arena_ia/arena_ia.gd" id="1_arena"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="2_player"]
-[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_veloz.tscn" id="3_veloz"]
-[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="4_intermedia"]
-[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="5_fuerte"]
-[ext_resource type="PackedScene" path="res://enemies/esfera/esfera_enemy.tscn" id="6_esfera"]
+[ext_resource type="PackedScene" uid="uid://c2wfucthkfa1b" path="res://enemies/capsulas/capsula_veloz.tscn" id="3_veloz"]
+[ext_resource type="PackedScene" uid="uid://6yhxs70wkyyc" path="res://enemies/capsulas/capsula_intermedia.tscn" id="4_intermedia"]
+[ext_resource type="PackedScene" uid="uid://br4x1pooag77v" path="res://enemies/capsulas/capsula_fuerte.tscn" id="5_fuerte"]
+[ext_resource type="PackedScene" uid="uid://cy6doamalv8ti" path="res://enemies/esfera/esfera_enemy.tscn" id="6_esfera"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="8_rig"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="9_camtuning"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="10_occlusion"]
-[ext_resource type="Script" path="res://enemies/ecology/ecosystem_zone.gd" id="11_zone"]
-[ext_resource type="Script" path="res://enemies/ecology/ecosystem_population.gd" id="12_population"]
+[ext_resource type="Script" uid="uid://b27tpia3ptg15" path="res://enemies/ecology/ecosystem_zone.gd" id="11_zone"]
+[ext_resource type="Script" uid="uid://ds5m0eocrrkhc" path="res://enemies/ecology/ecosystem_population.gd" id="12_population"]
 [ext_resource type="Resource" path="res://data/ecology_tuning.tres" id="13_ecology_tuning"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
@@ -23,11 +23,11 @@ background_mode = 2
 sky = SubResource("Sky_arena")
 ambient_light_source = 3
 
-[sub_resource type="StandardMaterial3D" id="Mat_floor"]
-albedo_color = Color(0.42, 0.44, 0.47, 1)
-
 [sub_resource type="BoxShape3D" id="Shape_floor"]
 size = Vector3(1000, 1, 1200)
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.42, 0.44, 0.47, 1)
 
 [sub_resource type="BoxMesh" id="Mesh_floor"]
 material = SubResource("Mat_floor")
@@ -39,201 +39,201 @@ size = Vector3(40.25, 6, 40.25)
 [sub_resource type="BoxShape3D" id="Shape_zone_wide"]
 size = Vector3(53.67, 6, 26.83)
 
-[node name="ArenaIA" type="Node3D"]
+[node name="ArenaIA" type="Node3D" unique_id=1801328587]
 script = ExtResource("1_arena")
 enemy_scenes = Array[PackedScene]([ExtResource("3_veloz"), ExtResource("4_intermedia"), ExtResource("5_fuerte"), ExtResource("6_esfera")])
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=295280026]
 environment = SubResource("Env_arena")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=795527272]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
 shadow_enabled = true
 
-[node name="Geometry" type="Node3D" parent="."]
+[node name="Geometry" type="Node3D" parent="." unique_id=588786728]
 
-[node name="Floor" type="StaticBody3D" parent="Geometry"]
+[node name="Floor" type="StaticBody3D" parent="Geometry" unique_id=2119830398]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -5)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Floor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Floor" unique_id=1217566327]
 shape = SubResource("Shape_floor")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor"]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor" unique_id=1454046643]
 mesh = SubResource("Mesh_floor")
 
-[node name="PlayerSpawn" type="Marker3D" parent="."]
+[node name="PlayerSpawn" type="Marker3D" parent="." unique_id=1882094079]
 
-[node name="Player" parent="." instance=ExtResource("2_player")]
+[node name="Player" parent="." unique_id=789845496 instance=ExtResource("2_player")]
 collision_layer = 2
 collision_mask = 5
 slide_on_ceiling = false
 
-[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+[node name="CameraRig" type="Node3D" parent="." unique_id=1185633983 node_paths=PackedStringArray("target")]
 script = ExtResource("8_rig")
 target = NodePath("../Player")
 tuning = ExtResource("9_camtuning")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=442383417]
 current = true
 fov = 60.0
 far = 400.0
 
-[node name="OcclusionFade" type="Node" parent="CameraRig"]
+[node name="OcclusionFade" type="Node" parent="CameraRig" unique_id=1890648594]
 script = ExtResource("10_occlusion")
 
-[node name="DroneCamera" type="Camera3D" parent="."]
+[node name="DroneCamera" type="Camera3D" parent="." unique_id=2099582821]
 fov = 60.0
 far = 400.0
 
-[node name="Zones" type="Node3D" parent="."]
+[node name="Zones" type="Node3D" parent="." unique_id=291422852]
 
-[node name="ZoneA" type="Area3D" parent="Zones"]
+[node name="ZoneA" type="Area3D" parent="Zones" unique_id=1379140319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"A"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneA"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneA" unique_id=1150747900]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneB" type="Area3D" parent="Zones"]
+[node name="ZoneB" type="Area3D" parent="Zones" unique_id=1923040223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"B"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneB"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneB" unique_id=134688453]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneC" type="Area3D" parent="Zones"]
+[node name="ZoneC" type="Area3D" parent="Zones" unique_id=1813885790]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 36)
 script = ExtResource("11_zone")
 zone_id = &"C"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneC"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneC" unique_id=1158373972]
 shape = SubResource("Shape_zone_wide")
 
-[node name="ZoneD" type="Area3D" parent="Zones"]
+[node name="ZoneD" type="Area3D" parent="Zones" unique_id=188606489]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"D"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneD"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneD" unique_id=167643368]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneE" type="Area3D" parent="Zones"]
+[node name="ZoneE" type="Area3D" parent="Zones" unique_id=1794612691]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"E"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneE"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneE" unique_id=1034039808]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneF" type="Area3D" parent="Zones"]
+[node name="ZoneF" type="Area3D" parent="Zones" unique_id=1602758115]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 3, 36)
 script = ExtResource("11_zone")
 zone_id = &"F"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneF"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneF" unique_id=1771751292]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneG" type="Area3D" parent="Zones"]
+[node name="ZoneG" type="Area3D" parent="Zones" unique_id=1526787255]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 3, 36)
 script = ExtResource("11_zone")
 zone_id = &"G"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneG"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneG" unique_id=1146665728]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneH" type="Area3D" parent="Zones"]
+[node name="ZoneH" type="Area3D" parent="Zones" unique_id=572763060]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, -96)
 script = ExtResource("11_zone")
 zone_id = &"H"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneH"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneH" unique_id=1541398185]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneI" type="Area3D" parent="Zones"]
+[node name="ZoneI" type="Area3D" parent="Zones" unique_id=473319858]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 3, -96)
 script = ExtResource("11_zone")
 zone_id = &"I"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneI"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneI" unique_id=611239215]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneJ" type="Area3D" parent="Zones"]
+[node name="ZoneJ" type="Area3D" parent="Zones" unique_id=2011425246]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 3, -96)
 script = ExtResource("11_zone")
 zone_id = &"J"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneJ"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneJ" unique_id=772027921]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneK" type="Area3D" parent="Zones"]
+[node name="ZoneK" type="Area3D" parent="Zones" unique_id=832237890]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 3, -96)
 script = ExtResource("11_zone")
 zone_id = &"K"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneK"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneK" unique_id=1911147890]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneL" type="Area3D" parent="Zones"]
+[node name="ZoneL" type="Area3D" parent="Zones" unique_id=86743328]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"L"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneL"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneL" unique_id=1593969332]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneM" type="Area3D" parent="Zones"]
+[node name="ZoneM" type="Area3D" parent="Zones" unique_id=817914900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 3, -40)
 script = ExtResource("11_zone")
 zone_id = &"M"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneM"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneM" unique_id=1775323272]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneN" type="Area3D" parent="Zones"]
+[node name="ZoneN" type="Area3D" parent="Zones" unique_id=2015947332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 3, 36)
 script = ExtResource("11_zone")
 zone_id = &"N"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneN"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneN" unique_id=1577084798]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneO" type="Area3D" parent="Zones"]
+[node name="ZoneO" type="Area3D" parent="Zones" unique_id=846514416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 3, 36)
 script = ExtResource("11_zone")
 zone_id = &"O"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneO"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneO" unique_id=404494896]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneP" type="Area3D" parent="Zones"]
+[node name="ZoneP" type="Area3D" parent="Zones" unique_id=783820407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 3, -96)
 script = ExtResource("11_zone")
 zone_id = &"P"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneP"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneP" unique_id=1540142975]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneQ" type="Area3D" parent="Zones"]
+[node name="ZoneQ" type="Area3D" parent="Zones" unique_id=414965178]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 3, -96)
 script = ExtResource("11_zone")
 zone_id = &"Q"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneQ"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneQ" unique_id=866158630]
 shape = SubResource("Shape_zone_square")
 
-[node name="ZoneR" type="Area3D" parent="Zones"]
+[node name="ZoneR" type="Area3D" parent="Zones" unique_id=1153194203]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 92)
 script = ExtResource("11_zone")
 zone_id = &"R"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneR"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Zones/ZoneR" unique_id=267385809]
 shape = SubResource("Shape_zone_square")
 
-[node name="EcosystemPopulation" type="Node" parent="."]
+[node name="EcosystemPopulation" type="Node" parent="." unique_id=398789648]
 script = ExtResource("12_population")
 tuning = ExtResource("13_ecology_tuning")
 default_scene = ExtResource("3_veloz")
 
-[node name="Enemies" type="Node3D" parent="."]
+[node name="Enemies" type="Node3D" parent="." unique_id=463011940]

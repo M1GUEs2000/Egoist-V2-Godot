@@ -64,9 +64,6 @@ vertex_color_use_as_albedo = true
 albedo_color = Color(1, 0.15, 0.06, 1)
 billboard_mode = 3
 billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_sparks"]
 material = SubResource("Mat_sparks")
@@ -101,9 +98,6 @@ shading_mode = 0
 vertex_color_use_as_albedo = true
 billboard_mode = 3
 billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_hit_exit"]
 material = SubResource("Mat_hit_exit")
@@ -261,9 +255,6 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
 [node name="AnimationController" type="Node" parent="." unique_id=516602449]
 script = ExtResource("2_animation_controller")
-center_bone_name = null
-spine_end_bone_name = null
-preview_lying = null
 
 [node name="StunLight" type="OmniLight3D" parent="." unique_id=915778972]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
@@ -285,7 +276,7 @@ fixed_fps = 0
 process_material = SubResource("ParticleProcessMaterial_sparks")
 draw_pass_1 = SubResource("QuadMesh_sparks")
 
-[node name="HitExitParticles" type="GPUParticles3D" parent="."]
+[node name="HitExitParticles" type="GPUParticles3D" parent="." unique_id=1852164546]
 top_level = true
 emitting = false
 amount = 28

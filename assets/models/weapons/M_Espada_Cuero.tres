@@ -1,8 +1,7 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://d2lv0wyxbyfjc"]
 
 [resource]
 resource_name = "M_Espada_Cuero"
 albedo_color = Color(0.702, 0.424, 0.461, 1)
-metallic = 0.0
 metallic_specular = 0.6
 roughness = 0.72

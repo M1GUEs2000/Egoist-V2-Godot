@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://h810ewdj53ty"]
 
 [ext_resource type="Script" uid="uid://bwqgjdenuul1x" path="res://ui/hud.gd" id="1_hud"]
-[ext_resource type="PackedScene" path="res://ui/action_loadout_menu.tscn" id="2_loadout"]
+[ext_resource type="PackedScene" uid="uid://c1ld08g5pe7vj" path="res://ui/action_loadout_menu.tscn" id="2_loadout"]
+
 [sub_resource type="FontVariation" id="FontVariation_boost"]
 variation_embolden = 1.0
 

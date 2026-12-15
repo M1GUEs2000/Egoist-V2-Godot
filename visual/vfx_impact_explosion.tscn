@@ -1,11 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://q1yk7c5mxd26"]
 
-[ext_resource type="PackedScene" path="res://visual/flipbook_vfx.tscn" id="1_flipbook"]
-[ext_resource type="Texture2D" uid="uid://654lqihlivhu" path="res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/predrawn/explosion_6x5.png" id="2_tex"]
+[ext_resource type="PackedScene" uid="uid://cysn85o857o2g" path="res://visual/flipbook_vfx.tscn" id="1_flipbook"]
+[ext_resource type="Texture2D" uid="uid://d0pw3ingyq3y2" path="res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/predrawn/explosion_6x5.png" id="2_tex"]
 
-[node name="VfxImpactExplosion" instance=ExtResource("1_flipbook")]
+[node name="VfxImpactExplosion" unique_id=1660661521 instance=ExtResource("1_flipbook")]
 texture = ExtResource("2_tex")
-columns = 6
-rows = 5
 fps = 45.0
-one_shot = true

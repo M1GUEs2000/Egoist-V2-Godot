@@ -1,9 +1,9 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://didvsb8hklnhu"]
 
-[ext_resource type="Shader" path="res://visual/brazo_piel.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_0.jpg" id="2_albedo"]
-[ext_resource type="Texture2D" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_1.jpg" id="3_orm"]
-[ext_resource type="Texture2D" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_2.jpg" id="4_normal"]
+[ext_resource type="Shader" uid="uid://c1ub86celeb5f" path="res://visual/brazo_piel.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://br8i10ltlbvef" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_0.jpg" id="2_albedo"]
+[ext_resource type="Texture2D" uid="uid://b57ujsecfemao" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_1.jpg" id="3_orm"]
+[ext_resource type="Texture2D" uid="uid://bm5iei3t7qtp6" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_2.jpg" id="4_normal"]
 
 [resource]
 resource_name = "M_SK_Egoista_Llucho_Brazo_Piel"

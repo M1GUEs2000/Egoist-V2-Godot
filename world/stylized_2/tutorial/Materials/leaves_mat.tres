@@ -1,17 +1,19 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://djkjf7c1k547s"]
 
-[ext_resource type="Shader" path="res://world/stylized_2/tutorial/Shaders/tree_leaves.gdshader" id="1_fsj3v"]
-[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/leaf_alpha.png" id="2_ll40k"]
-
-[ext_resource type="Texture2D" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="wind_noise_local"]
+[ext_resource type="Shader" uid="uid://f1mtwibal6ht" path="res://world/stylized_2/tutorial/Shaders/tree_leaves.gdshader" id="1_fsj3v"]
+[ext_resource type="Texture2D" uid="uid://bapjev5t454t5" path="res://world/stylized_2/tutorial/Assets/Textures/leaf_alpha.png" id="2_ll40k"]
+[ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="wind_noise_local"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_fsj3v")
+shader_parameter/wind_scale = 0.025
+shader_parameter/wind_speed = 0.075
+shader_parameter/wind_strength = 0.4
+shader_parameter/wind_direction = Vector3(0, 0, 1)
+shader_parameter/wind_noise = ExtResource("wind_noise_local")
 shader_parameter/color = Color(0.3647059, 0.65882355, 0.1764706, 1)
 shader_parameter/alpha = ExtResource("2_ll40k")
 shader_parameter/leaves_scale = 1.0
 shader_parameter/leaf_bend_amount = 0.7
 shader_parameter/light_steps = 5.0
-
-shader_parameter/wind_noise = ExtResource("wind_noise_local")

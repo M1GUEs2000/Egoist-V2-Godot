@@ -14,6 +14,7 @@ height = 4
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/point_light_dither = false
 shader_parameter/light_model = 0
 shader_parameter/toon_steps = 8
 shader_parameter/light_dither_steps = 4
@@ -38,3 +39,7 @@ shader_parameter/albedo_color = Color(0.6385793, 0.6297135, 0.63836825, 1)
 shader_parameter/albedo_texture = SubResource("GradientTexture2D_white")
 shader_parameter/emission_color = Color(1, 1, 1, 1)
 shader_parameter/emission_energy = 0.0
+shader_parameter/tip_dither = 0.0
+shader_parameter/tip_shine = 0.0
+shader_parameter/tip_shine_edge = 0.6
+shader_parameter/tip_shine_color = Color(0.88, 0.77, 0.95, 1)

@@ -44,8 +44,8 @@ visible = false
 [node name="TrailBase" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=1507836108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8015423)
 
-[node name="Pommel" type="Marker3D" parent="Hand/Pivot/BladeMesh"]
-position = Vector3(0.014766455, 0, 1.24)
+[node name="Pommel" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=566496164]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, 1.24)
 
 [node name="TrailTip" type="Marker3D" parent="Hand/Pivot/BladeMesh" unique_id=809545687]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014766455, 0, -0.87070227)
@@ -61,7 +61,7 @@ script = ExtResource("3_hitbox")
 transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, -0.16807067)
 shape = SubResource("CapsuleShape3D_fsoeg")
 
-[node name="HeavyCollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox"]
+[node name="HeavyCollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=114242521]
 transform = Transform3D(1.045, 0, 0, 0, -4.5678398e-08, 1.045, 0, -1.045, -4.5678398e-08, 0, -5.364418e-07, -0.16807067)
 shape = SubResource("CapsuleShape3D_heavy")
 disabled = true
@@ -92,17 +92,17 @@ collision_mask = 8
 collide_with_areas = true
 collide_with_bodies = false
 
-[node name="ThrustHitbox" type="Area3D" parent="."]
+[node name="ThrustHitbox" type="Area3D" parent="." unique_id=1396226576]
 top_level = true
 script = ExtResource("3_hitbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ThrustHitbox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ThrustHitbox" unique_id=1848504335]
 
-[node name="ExtensionTipHitbox" type="Area3D" parent="."]
+[node name="ExtensionTipHitbox" type="Area3D" parent="." unique_id=1368433987]
 top_level = true
 script = ExtResource("3_hitbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ExtensionTipHitbox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ExtensionTipHitbox" unique_id=1026993865]
 
 [node name="Trail" type="MeshInstance3D" parent="." unique_id=633984223]
 script = ExtResource("4_2j5np")

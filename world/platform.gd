@@ -515,6 +515,11 @@ func _ready() -> void:
 	if _uses_activation() and switch != null:
 		switch.interacted.connect(_on_activator_interacted)
 
+## El mismo botón de respawn de depuración que el Player (no consume el evento: los dos lo reciben).
+func _unhandled_input(event: InputEvent) -> void:
+	if not Engine.is_editor_hint() and event.is_action_pressed("return_to_spawn"):
+		reset_to_start()
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or _burn_materials.is_empty():
 		return
@@ -633,6 +638,32 @@ func restore() -> void:
 	_apply_body_transform()
 	_apply_look()
 	restored.emit()
+
+## Vuelve al estado con el que arrancó el nivel: en su origen y orientación de nacimiento, tramo y
+## giro desde cero, de pie si se había caído y prendida o apagada según `starts_active`. Lo dispara el
+## botón de respawn de depuración (`return_to_spawn`), igual que `EnemyRespawn` con los enemigos; caer
+## en una RespawnZone no lo llama.
+func reset_to_start() -> void:
+	_carrier_position = _origin
+	_heading_to_end = true
+	_completed_trips = 0
+	_pause_remaining = 0.0
+	_spin_rotation = 0.0
+	_spin_progress = 0.0
+	_spin_heading_forward = true
+	_spin_completed_turns = 0
+	_spin_pause_remaining = 0.0
+	var was_active := _active
+	_active = not _uses_activation() or starts_active
+	_start_delay = time_till_start if _active and _uses_activation() else 0.0
+	_glow_blend = 1.0 if _active else 0.0
+	_refresh_particles()
+	if _active != was_active:
+		activation_changed.emit(_active)
+	global_basis = _rest_basis
+	restore()
+	_return_flash = 0.0
+	_apply_look()
 
 ## El interruptor que manda: el pegado a la plataforma con `has_self_activation`, o el externo.
 func resolved_activator() -> ArmInteractable:

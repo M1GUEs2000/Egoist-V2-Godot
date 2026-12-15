@@ -70,7 +70,6 @@ enemy_push = SubResource("Resource_push_spike_rt")
 enemy_push_at = 0.6
 push_has_explosion = true
 push_explosion_at = 0.6
-push_explosion_radius = 1.0
 overrides_air_hit = true
 
 [sub_resource type="Resource" id="Resource_step_spike_rt"]

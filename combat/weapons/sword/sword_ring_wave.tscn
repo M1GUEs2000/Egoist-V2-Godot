@@ -1,10 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://beg6l6qjjqpwi"]
 
-[ext_resource type="Script" path="res://combat/weapons/sword/sword_ring_wave.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://cv74450sdh8xc" path="res://combat/weapons/sword/sword_ring_wave.gd" id="1_wave"]
 [ext_resource type="Script" uid="uid://dr1ehd335mg06" path="res://combat/hitbox.gd" id="2_hitbox"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_wave"]
-height = 2.0
 radius = 1.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring"]
@@ -16,19 +15,18 @@ albedo_color = Color(1, 0.55, 0.15, 0.85)
 [sub_resource type="TorusMesh" id="TorusMesh_ring"]
 material = SubResource("StandardMaterial3D_ring")
 inner_radius = 0.88
-outer_radius = 1.0
 rings = 48
 ring_segments = 8
 
-[node name="SwordRingWave" type="Node3D"]
+[node name="SwordRingWave" type="Node3D" unique_id=1751054710]
 script = ExtResource("1_wave")
 
-[node name="Hitbox" type="Area3D" parent="."]
+[node name="Hitbox" type="Area3D" parent="." unique_id=994103245]
 script = ExtResource("2_hitbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=1559486955]
 shape = SubResource("CylinderShape3D_wave")
 
-[node name="Ring" type="MeshInstance3D" parent="."]
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=303966450]
 cast_shadow = 0
 mesh = SubResource("TorusMesh_ring")

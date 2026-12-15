@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bocpacjvavepj"]
 
-[ext_resource type="Shader" path="res://visual/vfx_slash_arc.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://coy0teij0qcji" path="res://visual/vfx_slash_arc.gdshader" id="1_shader"]
 
 [resource]
 render_priority = 2

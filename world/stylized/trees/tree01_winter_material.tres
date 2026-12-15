@@ -1,11 +1,13 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bp6mspau6i6bs"]
 
-[ext_resource type="Shader" path="res://world/stylized/stylized_tree.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://world/stylized/trees/tree01_winter.png" id="2_tex"]
+[ext_resource type="Shader" uid="uid://dihovjvmx1onf" path="res://world/stylized/stylized_tree.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://cq4x3q1t4ix7c" path="res://world/stylized/trees/tree01_winter.png" id="2_tex"]
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/albedo_texture = ExtResource("2_tex")
 shader_parameter/albedo_color = Color(1, 1, 1, 1)
 shader_parameter/alpha_scissor = 0.5
 shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/cloud_shadow_strength = 0.0

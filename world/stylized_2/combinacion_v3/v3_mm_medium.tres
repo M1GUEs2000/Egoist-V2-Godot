@@ -1,4 +1,4 @@
-[gd_resource type="MultiMesh" format=3]
+[gd_resource type="MultiMesh" format=3 uid="uid://diivj7nglyqaf"]
 
 [ext_resource type="ArrayMesh" uid="uid://dx8fbytn1afle" path="res://assets/models/cesped_referencia/grass_medium_mesh.tres" id="1_mesh"]
 

@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dvxjeh7o171ov" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Brick/Brick_06-256x256.png" id="7_a5vgc"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="9_floor"]
 [ext_resource type="Texture2D" uid="uid://bpi1msxpxyogp" path="res://assets/textures/Fern Leaf.png" id="10_as8fm"]
-[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="10_blades"]
+[ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="10_blades"]
 [ext_resource type="Material" uid="uid://df7j4a3xhojas" path="res://world/stylized_3/puente/puente_hojas_pared.tres" id="11_hojas"]
 [ext_resource type="Texture2D" uid="uid://c8ce6d73aprhr" path="res://assets/models/arboles/leaf_alpha.png" id="12_leaf"]
 
@@ -69,6 +69,7 @@ script = ExtResource("2_splat")
 target = NodePath("../Modelo/Puente_002")
 splat_map = ExtResource("3_a5vgc")
 surface_material = ExtResource("4_mat")
+surface_uv_meters = PackedFloat32Array()
 blend_sharpness = 0.85
 wall_start = 0.06000000000000005
 wall_end = 0.5699999999999998

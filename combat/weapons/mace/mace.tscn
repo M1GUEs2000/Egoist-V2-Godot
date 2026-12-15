@@ -53,12 +53,12 @@ surface_material_override/0 = SubResource("Mat_head")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.78)
 script = ExtResource("3_hitbox")
 
-[node name="SweetSpotRing" parent="Hand/Pivot" groups=["hand_attachment_payload"] instance=ExtResource("4_sweet_indicator")]
-position = Vector3(0, 0, -1.05)
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hand/Pivot/BladeHitbox" unique_id=38448451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02805172, 0.0214293, -0.5018555)
 shape = SubResource("BoxShape3D_mace")
+
+[node name="SweetSpotRing" parent="Hand/Pivot" unique_id=1931830545 groups=["hand_attachment_payload"] instance=ExtResource("4_sweet_indicator")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.05)
 
 [node name="AirDiscHitbox" type="Area3D" parent="." unique_id=973395872]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0816512, -0.52119493)

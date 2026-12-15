@@ -1,10 +1,10 @@
 [gd_scene format=4 uid="uid://cxyjp4tidwb8v"]
 
-[ext_resource type="Texture2D" uid="uid://8wsbkyyic5mr" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/Textures/colormap.png" id="1_tfjg1"]
+[ext_resource type="Texture2D" uid="uid://d1xip46yrdqyj" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/Textures/colormap.png" id="1_tfjg1"]
 [ext_resource type="Material" uid="uid://bd5dx40dcik3q" path="res://world/Mesh Libraries/mat_proto_both.tres" id="2_pj7lt"]
 [ext_resource type="Material" uid="uid://b103f3ewtp5wt" path="res://world/Mesh Libraries/mat_proto_living.tres" id="3_p141i"]
 [ext_resource type="Material" uid="uid://c15x7rfur43cq" path="res://world/Mesh Libraries/mat_proto_dead.tres" id="4_nsd40"]
-[ext_resource type="PackedScene" uid="uid://b3i8ib83jmhjh" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/character-archer.glb" id="5_vubqy"]
+[ext_resource type="PackedScene" uid="uid://gk1gv6cli2c6" path="res://assets/assets_por_aprobar/Structures/kenney_mini-forest_1.0/Models/GLB format/character-archer.glb" id="5_vubqy"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0uj78"]
 resource_name = "colormap"
@@ -3804,34 +3804,6 @@ size = Vector3(2, 2, 2)
 [sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost"]
 size = Vector3(2, 2, 2)
 
-[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_franja_2x4m"]
-material = SubResource("StandardMaterial3D_sprint_boost")
-size = Vector3(1.2, 4, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_franja_2x4m"]
-size = Vector3(1.2, 4, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_6m"]
-material = SubResource("StandardMaterial3D_sprint_boost")
-size = Vector3(1.2, 6, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_6m"]
-size = Vector3(1.2, 6, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_8m"]
-material = SubResource("StandardMaterial3D_sprint_boost")
-size = Vector3(1.2, 8, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_8m"]
-size = Vector3(1.2, 8, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_12m"]
-material = SubResource("StandardMaterial3D_sprint_boost")
-size = Vector3(1.2, 12, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_12m"]
-size = Vector3(1.2, 12, 2)
-
 [sub_resource type="BoxMesh" id="BoxMesh_pared_normal_recto_24m"]
 size = Vector3(1, 8, 24)
 
@@ -3861,6 +3833,34 @@ size = Vector3(15, 8, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_pared_normal_arriba_15m"]
 size = Vector3(15, 8, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_franja_2x4m"]
+material = SubResource("StandardMaterial3D_sprint_boost")
+size = Vector3(1.2, 4, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_franja_2x4m"]
+size = Vector3(1.2, 4, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_6m"]
+material = SubResource("StandardMaterial3D_sprint_boost")
+size = Vector3(1.2, 6, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_6m"]
+size = Vector3(1.2, 6, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_8m"]
+material = SubResource("StandardMaterial3D_sprint_boost")
+size = Vector3(1.2, 8, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_8m"]
+size = Vector3(1.2, 8, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sprint_boost_12m"]
+material = SubResource("StandardMaterial3D_sprint_boost")
+size = Vector3(1.2, 12, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sprint_boost_12m"]
+size = Vector3(1.2, 12, 2)
 
 [node name="Prototipado" type="Node3D" unique_id=1450850947]
 
@@ -7490,98 +7490,98 @@ surface_material_override/0 = ExtResource("4_nsd40")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Pared_Normal_Arriba_15m_Dead/Mesh/StaticBody3D" unique_id=245965997]
 shape = SubResource("BoxShape3D_pared_normal_arriba_15m")
 
-[node name="sprint_boost_4_living" type="Node3D" parent="."]
+[node name="sprint_boost_4_living" type="Node3D" parent="." unique_id=1138870497]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_4_living"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_4_living" unique_id=1679988045]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 mesh = SubResource("BoxMesh_sprint_boost_franja_2x4m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_4_living/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_4_living/Mesh" unique_id=1526980437]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_4_living/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_4_living/Mesh/StaticBody3D" unique_id=1612424750]
 shape = SubResource("BoxShape3D_sprint_boost_franja_2x4m")
 
-[node name="sprint_boost_4_dead" type="Node3D" parent="."]
+[node name="sprint_boost_4_dead" type="Node3D" parent="." unique_id=1551272568]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_4_dead"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_4_dead" unique_id=1688262439]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 mesh = SubResource("BoxMesh_sprint_boost_franja_2x4m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_4_dead/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_4_dead/Mesh" unique_id=1349627811]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_4_dead/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_4_dead/Mesh/StaticBody3D" unique_id=1869655620]
 shape = SubResource("BoxShape3D_sprint_boost_franja_2x4m")
 
-[node name="sprint_boost_6_living" type="Node3D" parent="."]
+[node name="sprint_boost_6_living" type="Node3D" parent="." unique_id=1969920371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_6_living"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_6_living" unique_id=956402039]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 mesh = SubResource("BoxMesh_sprint_boost_6m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_6_living/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_6_living/Mesh" unique_id=1140398560]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_6_living/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_6_living/Mesh/StaticBody3D" unique_id=601806873]
 shape = SubResource("BoxShape3D_sprint_boost_6m")
 
-[node name="sprint_boost_6_dead" type="Node3D" parent="."]
+[node name="sprint_boost_6_dead" type="Node3D" parent="." unique_id=1562283306]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_6_dead"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_6_dead" unique_id=435527607]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 mesh = SubResource("BoxMesh_sprint_boost_6m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_6_dead/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_6_dead/Mesh" unique_id=1407441959]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_6_dead/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_6_dead/Mesh/StaticBody3D" unique_id=1596705694]
 shape = SubResource("BoxShape3D_sprint_boost_6m")
 
-[node name="sprint_boost_8_living" type="Node3D" parent="."]
+[node name="sprint_boost_8_living" type="Node3D" parent="." unique_id=1260362939]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_8_living"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_8_living" unique_id=569614284]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
 mesh = SubResource("BoxMesh_sprint_boost_8m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_8_living/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_8_living/Mesh" unique_id=1580607273]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_8_living/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_8_living/Mesh/StaticBody3D" unique_id=100935673]
 shape = SubResource("BoxShape3D_sprint_boost_8m")
 
-[node name="sprint_boost_8_dead" type="Node3D" parent="."]
+[node name="sprint_boost_8_dead" type="Node3D" parent="." unique_id=723710019]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_8_dead"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_8_dead" unique_id=1247793709]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
 mesh = SubResource("BoxMesh_sprint_boost_8m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_8_dead/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_8_dead/Mesh" unique_id=345904709]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_8_dead/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_8_dead/Mesh/StaticBody3D" unique_id=1527696682]
 shape = SubResource("BoxShape3D_sprint_boost_8m")
 
-[node name="sprint_boost_12_living" type="Node3D" parent="."]
+[node name="sprint_boost_12_living" type="Node3D" parent="." unique_id=888282495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_12_living"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_12_living" unique_id=1109954785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
 mesh = SubResource("BoxMesh_sprint_boost_12m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_12_living/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_12_living/Mesh" unique_id=244591150]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_12_living/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_12_living/Mesh/StaticBody3D" unique_id=1528026445]
 shape = SubResource("BoxShape3D_sprint_boost_12m")
 
-[node name="sprint_boost_12_dead" type="Node3D" parent="."]
+[node name="sprint_boost_12_dead" type="Node3D" parent="." unique_id=378804655]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 0, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_12_dead"]
+[node name="Mesh" type="MeshInstance3D" parent="sprint_boost_12_dead" unique_id=933165163]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
 mesh = SubResource("BoxMesh_sprint_boost_12m")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_12_dead/Mesh"]
+[node name="StaticBody3D" type="StaticBody3D" parent="sprint_boost_12_dead/Mesh" unique_id=375558952]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_12_dead/Mesh/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="sprint_boost_12_dead/Mesh/StaticBody3D" unique_id=1361734212]
 shape = SubResource("BoxShape3D_sprint_boost_12m")

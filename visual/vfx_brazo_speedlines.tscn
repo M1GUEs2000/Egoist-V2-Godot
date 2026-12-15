@@ -1,9 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://8qsyj6bssoo1"]
 
-[ext_resource type="Script" path="res://visual/vfx_brazo_speedlines.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://3r44j215rgg6" path="res://visual/vfx_brazo_speedlines.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://cupme3r3x1rbn" path="res://assets/vfx/BrazoSpeedlines.glb" id="2_model"]
 
-[node name="VfxBrazoSpeedlines" type="Node3D"]
+[node name="VfxBrazoSpeedlines" type="Node3D" unique_id=437497475]
 script = ExtResource("1_script")
 
-[node name="Model" parent="." instance=ExtResource("2_model")]
+[node name="Model" parent="." unique_id=1819041919 instance=ExtResource("2_model")]
+visible = false

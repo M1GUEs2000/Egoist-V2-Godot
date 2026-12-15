@@ -1,22 +1,41 @@
-[gd_resource type="ShaderMaterial" format=3]
-[ext_resource type="Shader" path="res://world/stylized/trees/tree_leaves.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/stylized_trees/foliage_spray.svg" id="2"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bkfwuje5yk5mh"]
+
+[ext_resource type="Shader" uid="uid://dyynbfb67iovx" path="res://world/stylized/trees/tree_leaves.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://3nc2l1qfq8cr" path="res://assets/models/stylized_trees/foliage_spray.svg" id="2"]
+
 [resource]
+render_priority = 0
 shader = ExtResource("1")
 shader_parameter/foliage_texture = ExtResource("2")
-shader_parameter/crown_height = 5.2
 shader_parameter/texture_scale = Vector2(1, 1)
-shader_parameter/foliage_colour = Color(1, 1, 1, 1)
-shader_parameter/fresnel_colour = Color(1, 1, 1, 1)
-shader_parameter/vertex_offset_scale = Vector2(1, 1)
-shader_parameter/flip_normal = false
-shader_parameter/foliage_density = 1.0
 shader_parameter/alpha_threshold = 0.35
+shader_parameter/foliage_colour = Color(1, 1, 1, 1)
 shader_parameter/color_strength = 0.85
+shader_parameter/fresnel_colour = Color(1, 1, 1, 1)
 shader_parameter/fresnel_strength = 0.28
 shader_parameter/fresnel_power = 1.5
 shader_parameter/billboard_strength = 1.0
+shader_parameter/vertex_offset_scale = Vector2(1, 1)
+shader_parameter/flip_normal = false
 shader_parameter/use_wind = true
 shader_parameter/wind_strength = 0.1
 shader_parameter/wind_speed = 1.0
 shader_parameter/wind_direction = Vector3(0.965, 0, 0.665)
+shader_parameter/crown_height = 5.2
+shader_parameter/foliage_density = 1.0
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
+shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo2_patch_size = 1.76
+shader_parameter/albedo3_patch_size = 23.3
+shader_parameter/albedo2_threshold = 0.45
+shader_parameter/albedo3_threshold = 0.65
+shader_parameter/random_variation = 0.015
+shader_parameter/dead_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
+shader_parameter/dead_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
+shader_parameter/dead_albedo3 = Color(0.0627451, 0.4392157, 0.4862745, 1)
+shader_parameter/dead_tip_color = Color(0.35, 0.42, 0.55, 1)

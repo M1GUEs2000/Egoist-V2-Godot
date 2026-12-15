@@ -35,7 +35,7 @@ light_threshold = 0.319
 light_softness = 0.34400000000000003
 bark_bottom = Color(0.5271128, 0.3574912, 0.24269372, 1)
 bark_top = Color(0.6180314, 0.47312066, 0.30943933, 1)
-root_length = 2.1470000000000002
+root_length = 2.147
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_t86fk"]
 _surfaces = [{
@@ -82,7 +82,7 @@ highlight_color = Color(1, 1, 0.935741, 1)
 bark_bottom = Color(0.5271128, 0.3574912, 0.24269372, 1)
 bark_top = Color(0.6180314, 0.47312066, 0.30943933, 1)
 ground_sink = 0.127
-ground_probe = 9.498999999999999
+ground_probe = 9.499
 root_count = 11
 root_length = 1.1780000000000002
 root_step = 0.096
@@ -181,7 +181,7 @@ tuning = SubResource("Resource_t86fk")
 ground_path = NodePath("../Ground")
 trunk_mesh = SubResource("ArrayMesh_t86fk")
 leaves_mesh = SubResource("ArrayMesh_tgcug")
-root_radius = 1.3399655291891097
+root_radius = 1.3399655291891095
 triangle_count = 4244
 leaf_count = 1524
 

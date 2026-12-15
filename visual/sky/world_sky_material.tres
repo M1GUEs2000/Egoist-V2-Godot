@@ -8,9 +8,19 @@
 
 [resource]
 shader = ExtResource("1_vf2a8")
+shader_parameter/living_sky_top = Color(0.6901961, 0.8862745, 0.6627451, 1)
+shader_parameter/living_sky_horizon = Color(0.49019608, 0.7254902, 0.6392157, 1)
+shader_parameter/living_ground_horizon = Color(0.36232445, 0.6742426, 0.6688794, 1)
+shader_parameter/living_ground_bottom = Color(0.18042406, 0.32317886, 0.34568167, 1)
 shader_parameter/horizon_exponent = 2.0
+shader_parameter/dead_sky_top = Color(0.7294118, 0.06666667, 0.42745098, 1)
+shader_parameter/dead_sky_horizon = Color(0.38431373, 0.17254902, 0.3882353, 1)
+shader_parameter/dead_ground_horizon = Color(0.43604323, 0.15938717, 0.28782684, 1)
+shader_parameter/dead_ground_bottom = Color(0.085299306, 0.015680945, 0.017286422, 1)
 shader_parameter/cloud_tex_01 = ExtResource("2_aymv6")
 shader_parameter/cloud_tex_02 = ExtResource("3_meqb7")
+shader_parameter/cloud_color_living = Color(1, 1, 1, 1)
+shader_parameter/cloud_color_dead = Color(0.35, 0.18, 0.42, 1)
 shader_parameter/cloud_tiling = Vector2(0.3, 0.3)
 shader_parameter/wind_speed = Vector2(0.5, 0.5)
 shader_parameter/cloud_density = 0.7
@@ -19,6 +29,7 @@ shader_parameter/cloud_shape_exponent = 2.0
 shader_parameter/cloud_occlude_exponent = 1.0
 shader_parameter/night_noise_01 = ExtResource("4_tpng5")
 shader_parameter/night_noise_02 = ExtResource("5_blj6d")
+shader_parameter/star_color = Color(1, 1, 1, 1)
 shader_parameter/sun_scale = 0.05
 shader_parameter/sun_strength = 15.0
 shader_parameter/sun_color = Color(1, 0.9, 0, 1)

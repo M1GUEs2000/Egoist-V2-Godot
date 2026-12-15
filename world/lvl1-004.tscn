@@ -26,18 +26,18 @@
 [ext_resource type="Material" uid="uid://u6ociv3y11k1" path="res://visual/grass_new/grass_new_accent_dark_material.tres" id="25_grass_dark"]
 [ext_resource type="Material" uid="uid://c7qivgj2o34fo" path="res://visual/grass_new/grass_new_accent_light_material.tres" id="25_grass_light"]
 [ext_resource type="Material" uid="uid://dh1f1twjq8q0c" path="res://visual/grass_new/grass_new_terrain_base_material.tres" id="25_grass_terrain_base"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_base_card.tscn" id="26_5vagi"]
+[ext_resource type="PackedScene" uid="uid://cxtjsswcbxyf4" path="res://visual/grass_new/grass_new_base_card.tscn" id="26_5vagi"]
 [ext_resource type="Material" uid="uid://bgsja2q14bwcp" path="res://visual/grass_material.tres" id="26_grass"]
 [ext_resource type="Script" uid="uid://tvlxjo7lwfgx" path="res://visual/grass_new/grass_new_characters.gd" id="27_2hfhu"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_accent_light_card.tscn" id="27_sxkw6"]
+[ext_resource type="PackedScene" uid="uid://nk8he6srys5d" path="res://visual/grass_new/grass_new_accent_light_card.tscn" id="27_sxkw6"]
 [ext_resource type="Script" uid="uid://cvly4riq210o7" path="res://visual/cloud_shadows.gd" id="28_6knlh"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_accent_dark_card.tscn" id="28_qotkc"]
+[ext_resource type="PackedScene" uid="uid://dl88ef3cvn01b" path="res://visual/grass_new/grass_new_accent_dark_card.tscn" id="28_qotkc"]
 [ext_resource type="Resource" uid="uid://cdm0ve2fnb24t" path="res://data/cloud_tuning.tres" id="29_3uqaj"]
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="36_5pb3p"]
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="37_5pb3p"]
 [ext_resource type="Script" uid="uid://bigora80cvsii" path="res://data/parry_tuning.gd" id="37_40s7l"]
 [ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="38_respawn_zone"]
-[ext_resource type="PackedScene" path="res://assets/models/walls/pared_pinchos_20x10.tscn" id="39_g3t5n"]
+[ext_resource type="PackedScene" uid="uid://7n7eg013yk04" path="res://assets/models/walls/pared_pinchos_20x10.tscn" id="39_g3t5n"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="40_q4urk"]
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
@@ -48,6 +48,10 @@ shader_parameter/depth_threshold = 0.004
 shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/fade_begin = 0.0
+shader_parameter/fade_end = 0.0
+shader_parameter/fade_curve = 1.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_mckp1"]
 material = SubResource("Mat_pixel_outline")
@@ -134,6 +138,7 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+resource_name = "grass_new_base_card"
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_ngouo"]
 name = "grass_new_accent_light_card"
@@ -143,6 +148,7 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+resource_name = "grass_new_accent_light_card"
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_fqs4g"]
 name = "grass_new_accent_dark_card"
@@ -152,6 +158,8 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+lod2_range = 128.0
+resource_name = "grass_new_accent_dark_card"
 
 [sub_resource type="Image" id="Image_g3t5n"]
 data = {
@@ -169,6 +177,7 @@ image = SubResource("Image_g3t5n")
 name = "ground_05_dead"
 albedo_texture = ExtResource("23_3cqmu")
 normal_texture = SubResource("ImageTexture_sxkw6")
+resource_name = "ground_05_dead"
 
 [sub_resource type="Image" id="Image_ghw1h"]
 data = {
@@ -187,6 +196,7 @@ name = "ground_05_living"
 id = 1
 albedo_texture = ExtResource("22_8pkhy")
 normal_texture = SubResource("ImageTexture_6knlh")
+resource_name = "ground_05_living"
 
 [sub_resource type="Terrain3DAssets" id="Terrain3DAssets_qeqob"]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_gjljb"), SubResource("Terrain3DMeshAsset_qeqob"), SubResource("Terrain3DMeshAsset_ngouo"), SubResource("Terrain3DMeshAsset_fqs4g")])

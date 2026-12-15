@@ -1,7 +1,7 @@
-[gd_scene load_steps=7 format=3 uid="uid://bsxg8vbm2rc2a"]
+[gd_scene format=3 uid="uid://bsxg8vbm2rc2a"]
 
-[ext_resource type="Material" uid="uid://bra6ug2wjmj0j" path="res://assets/BinbunGrass/src/materials/grass_01/grass_ground_01.tres" id="1_0xm2m"]
-[ext_resource type="Material" uid="uid://c2to67v55oatp" path="res://assets/BinbunGrass/src/materials/grass_01/grass_01.tres" id="2_h2yge"]
+[ext_resource type="Material" uid="uid://bra6ug2wjmj0j" path="res://assets/models/grass/BinbunGrass/src/materials/grass_01/grass_ground_01.tres" id="1_0xm2m"]
+[ext_resource type="Material" uid="uid://c2to67v55oatp" path="res://assets/models/grass/BinbunGrass/src/materials/grass_01/grass_01.tres" id="2_h2yge"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_7dm0k"]
 size = Vector2(20, 20)
@@ -24,26 +24,26 @@ background_color = Color(1, 1, 1, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.695381, 0.644979, 0.598817, 1)
 
-[node name="Node3D" type="Node3D"]
+[node name="Node3D" type="Node3D" unique_id=2050311948]
 
-[node name="Ground" type="MeshInstance3D" parent="."]
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=554630767]
 material_override = ExtResource("1_0xm2m")
 mesh = SubResource("PlaneMesh_7dm0k")
 
-[node name="GrassBlade" type="MeshInstance3D" parent="."]
+[node name="GrassBlade" type="MeshInstance3D" parent="." unique_id=197149386]
 visible = false
 mesh = SubResource("QuadMesh_ig7tw")
 
-[node name="Grass" type="MultiMeshInstance3D" parent="."]
+[node name="Grass" type="MultiMeshInstance3D" parent="." unique_id=44722457]
 material_override = ExtResource("2_h2yge")
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_h2yge")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1717395075]
 transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 0, 0)
 shadow_enabled = true
 directional_shadow_mode = 1
 directional_shadow_split_1 = 0.01
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2068001054]
 environment = SubResource("Environment_1bvp3")

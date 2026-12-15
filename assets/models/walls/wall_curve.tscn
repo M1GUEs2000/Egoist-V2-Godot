@@ -17,7 +17,7 @@ metadata/_custom_type_script = "uid://dii12ftr8vwyc"
 
 [node name="wall_curve" unique_id=782399111 instance=ExtResource("1_5ca7m")]
 
-[node name="WallImpulseSurface" type="Node3D" parent="Wall_Curve/StaticBody3D" parent_id_path=PackedInt32Array(426213586) index="0" unique_id=627806139]
+[node name="WallImpulseSurface" type="Node3D" parent="Wall_Curve/StaticBody3D" parent_id_path=PackedInt32Array(1401317425) index="0" unique_id=627806139]
 script = ExtResource("2_77ltm")
 tuning = SubResource("Resource_m478f")
 metadata/_custom_type_script = "uid://owr3eeduh47e"

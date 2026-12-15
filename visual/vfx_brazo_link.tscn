@@ -1,7 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cw4780pr0bje7"]
 
-[ext_resource type="PackedScene" path="res://visual/vfx_brazo_agarre.tscn" id="1_star"]
+[ext_resource type="PackedScene" uid="uid://kxdtv4qsj5ox" path="res://visual/vfx_brazo_agarre.tscn" id="1_star"]
 
-[node name="VfxBrazoLink" instance=ExtResource("1_star")]
+[node name="VfxBrazoLink" unique_id=1585847301 instance=ExtResource("1_star")]
 hold_pose = true
-hold_pose_time = 0.066667

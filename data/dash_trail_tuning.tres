@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BodyEvapTrailTuning" format=3 uid="uid://bp3l67728g2a4"]
+
+[ext_resource type="Script" uid="uid://c3bbyr7td411d" path="res://data/body_evap_trail_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+socket_offsets = null

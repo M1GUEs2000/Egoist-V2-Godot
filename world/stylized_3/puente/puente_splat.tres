@@ -1,7 +1,62 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cd1pfumn1nig0"]
 
-[ext_resource type="Shader" path="res://world/stylized_3/puente/puente_splat.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://bmf1mk8f87j8l" path="res://world/stylized_3/puente/puente_splat.gdshader" id="1_shader"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
+shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
+shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
+shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
+shader_parameter/albedo2_patch_size = 76.0
+shader_parameter/albedo3_patch_size = 64.7
+shader_parameter/albedo2_threshold = 0.53
+shader_parameter/albedo3_threshold = 0.59
+shader_parameter/albedo1_dark = Color(0.16831376, 0.4367059, 0.29568633, 1)
+shader_parameter/albedo2_dark = Color(0.12054906, 0.43443137, 0.47992158, 1)
+shader_parameter/albedo3_dark = Color(0.10690196, 0.4344314, 0.4389804, 1)
+shader_parameter/shade_scale = 0.04
+shader_parameter/shade_steps = 4.0
+shader_parameter/shade_floor = 0.7
+shader_parameter/shade_amount = 1.0
+shader_parameter/albedo1_tip = Color(0.88, 0.95, 0.8, 1)
+shader_parameter/albedo2_tip = Color(0.84, 0.96, 0.98, 1)
+shader_parameter/albedo3_tip = Color(0.8, 0.94, 0.95, 1)
+shader_parameter/dead_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
+shader_parameter/dead_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
+shader_parameter/dead_albedo3 = Color(0.0627451, 0.4392157, 0.4862745, 1)
+shader_parameter/dead_albedo1_dark = Color(0.012, 0.33, 0.315, 1)
+shader_parameter/dead_albedo2_dark = Color(0.055, 0.13, 0.185, 1)
+shader_parameter/dead_albedo3_dark = Color(0.03, 0.225, 0.25, 1)
+shader_parameter/dead_albedo1_tip = Color(0.45, 0.72, 0.7, 1)
+shader_parameter/dead_albedo2_tip = Color(0.35, 0.42, 0.55, 1)
+shader_parameter/dead_albedo3_tip = Color(0.4, 0.62, 0.66, 1)
+shader_parameter/light_model = 1
+shader_parameter/light_steps = 4.0
+shader_parameter/light_wrap = 0.0
+shader_parameter/light_color_amount = 1.0
+shader_parameter/cloud_shadow_strength = 0.0
+shader_parameter/toon_dither_width = 0.0
+shader_parameter/light_dither_width = 0.0
+shader_parameter/point_light_dither = false
+shader_parameter/outline_mask = 1.0
+shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/blend_sharpness = 1.0
+shader_parameter/uv_meters = 184.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/ao_strength = 1.0
+shader_parameter/wall_start = 0.55
+shader_parameter/wall_end = 0.75
+shader_parameter/void_tint = Color(1, 1, 1, 1)
+shader_parameter/void_tile_meters = 4.0
+shader_parameter/blue_tint = Color(1, 1, 1, 1)
+shader_parameter/blue_tile_meters = 3.0
+shader_parameter/blue_has_wall = false
+shader_parameter/blue_wall_tint = Color(1, 1, 1, 1)
+shader_parameter/blue_wall_tile_meters = 2.0
+shader_parameter/red_tint = Color(1, 1, 1, 1)
+shader_parameter/red_tile_meters = 4.0

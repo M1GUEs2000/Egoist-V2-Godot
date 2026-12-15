@@ -1,12 +1,8 @@
-[gd_resource type="Resource" script_class="ArbolBosqueTuning" format=3]
+[gd_resource type="Resource" script_class="ArbolBosqueTuning" format=3 uid="uid://c25rai1wpewu8"]
 
-[ext_resource type="Script" path="res://data/arbol_bosque_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" uid="uid://cr8wh44b2wn3s" path="res://data/arbol_bosque_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")
-sector_size = 32.0
 view_distance = 0.0
-aabb_margin = 3.0
-cast_shadows = true
 shadow_distance = 70.0
-shadow_update_interval = 0.15

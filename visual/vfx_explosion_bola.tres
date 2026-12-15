@@ -1,9 +1,29 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://qnayf6cqpjf1"]
 
-[ext_resource type="Shader" path="res://visual/vfx_explosion.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://83onwf3ej2vf" path="res://visual/vfx_explosion.gdshader" id="1_shader"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/shape = 3
-
+shader_parameter/spike_taper = 0.7
+shader_parameter/spike_sharp = 1.5
+shader_parameter/star_thickness = 0.1
+shader_parameter/star_glow_falloff = 1.6
+shader_parameter/ring_sharp = 2.0
+shader_parameter/rim_power = 1.6
+shader_parameter/core_radius = 0.35
+shader_parameter/outer_glow = 0.75
+shader_parameter/bands = 4.0
+shader_parameter/sun_shade = 0.3
+shader_parameter/sun_direction = Vector3(0.5, 0.707, 0.5)
+shader_parameter/ramp_stops = Vector4(0.3, 0.55, 0.78, 0.97)
+shader_parameter/deep_dim = 0.25
+shader_parameter/strength = 2.2
+shader_parameter/base_energy = 0.05
+shader_parameter/noise_scale = 6.0
+shader_parameter/dissolve_soft = 0.25
+shader_parameter/dissolve_rim_bias = 0.35
+shader_parameter/edge_dither = 0.55
+shader_parameter/dither_gain = 1.4
+shader_parameter/dither_pixel_size = 3.0

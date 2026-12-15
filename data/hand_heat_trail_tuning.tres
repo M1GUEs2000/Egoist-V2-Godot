@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="HandHeatTrailTuning" format=3]
+[gd_resource type="Resource" script_class="HandHeatTrailTuning" format=3 uid="uid://wtjc7gt8is3d"]
 
-[ext_resource type="Script" path="res://data/hand_heat_trail_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" uid="uid://dp8xhxudkkls5" path="res://data/hand_heat_trail_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")

@@ -1,20 +1,4 @@
-[gd_resource type="ArrayMesh" format=3]
-
-; Carta de cesped del cuadrante de prueba.
-;
-; Es el quad del tutorial (grass_plane_mesh) copiado byte por byte, SIN material:
-; cada MultiMeshInstance3D le pone el suyo con material_override.
-;
-; Lo que importa de estos bytes son las NORMALES: las cuatro estan horneadas en
-; (0, +1, 0) -- verificado decodificando el octaedro del vertex_data. Esa normal
-; vertical es la pieza central de la receta del tutorial: hace que la brizna
-; reciba exactamente la misma luz que el suelo que tiene debajo, que es lo que
-; permite que el hueco entre matas no se lea. Con la normal de la cara (mirando
-; a camara) el truco se cae.
-;
-; Geometria: 0.5 x 0.5 m, origen en la raiz (VERTEX.y va de 0 a 0.5), UV 0..1.
-; La proporcion final de la mata NO se corrige aca sino con escala no uniforme
-; por instancia (ver build_quadrant.py), que el billboard del shader respeta.
+[gd_resource type="ArrayMesh" format=4 uid="uid://j3h2mw28j3xk"]
 
 [resource]
 resource_name = "grass_card_mymesh"

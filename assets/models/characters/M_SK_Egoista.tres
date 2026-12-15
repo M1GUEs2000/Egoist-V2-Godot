@@ -1,12 +1,38 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://brrskwiykub15"]
 
-[ext_resource type="Shader" path="res://visual/pixel_art/shaders/pixel_toon.gdshader" id="1_toon"]
+[ext_resource type="Shader" uid="uid://cefdfrt07xvbu" path="res://visual/pixel_art/shaders/pixel_toon.gdshader" id="1_toon"]
 [ext_resource type="Texture2D" uid="uid://be24mfumjjddf" path="res://assets/models/characters/SK_Egoista_El_Egoista_basecolor.jpg" id="2_albedo"]
 
 [resource]
 resource_name = "M_SK_Egoista"
+render_priority = 0
 shader = ExtResource("1_toon")
+shader_parameter/point_light_dither = true
+shader_parameter/light_model = 0
+shader_parameter/toon_steps = 4
+shader_parameter/light_dither_steps = 8
+shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/light_dither_pattern = 0
+shader_parameter/toon_dither_width = 0.0
+shader_parameter/light_dither_width = 1.0
+shader_parameter/rim_light_boost = 5.0
+shader_parameter/rim_light_power = 2.0
+shader_parameter/rim_fresnel_boost = 0.0
+shader_parameter/rim_fresnel_power = 3.0
+shader_parameter/rim_fresnel_smoothness = 0.2
+shader_parameter/rim_fresnel_mask_shadow = 1.0
+shader_parameter/pattern_use_texture = false
+shader_parameter/pattern_uv_mode = 1
+shader_parameter/pattern_tiling = 32.0
+shader_parameter/pattern_amount = 0.5
+shader_parameter/pattern_smoothness = 0.5
+shader_parameter/pattern_blend = 0.0
+shader_parameter/cloud_shadow_strength = 0.0
 shader_parameter/albedo_color = Color(1, 1, 1, 1)
 shader_parameter/albedo_texture = ExtResource("2_albedo")
 shader_parameter/emission_color = Color(1, 1, 1, 1)
 shader_parameter/emission_energy = 0.0
+shader_parameter/tip_dither = 0.0
+shader_parameter/tip_shine = 0.0
+shader_parameter/tip_shine_edge = 0.6
+shader_parameter/tip_shine_color = Color(0.88, 0.77, 0.95, 1)

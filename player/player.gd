@@ -93,6 +93,10 @@ var _step_smoke_distance := 0.0
 ## alcanzar las velocidades de landing roll y en los saltos de impulso/rebote (wall jump, Wall
 ## Bounce, salto del rol, dash jump, zona verde) con gradiente de brillo. Opcional.
 @onready var body_wind_trail: BodyWindTrail = get_node_or_null("BodyWindTrail") as BodyWindTrail
+## Trail evaporativo verde del dash terrestre y aereo (ver visual/body_evap_trail.gd): 6 cintas + 6
+## hebras en los huesos del cuerpo que se separan hacia arriba y se evaporan en dither Bayer 4x4.
+## Opcional y reusable para sweetspot/cargados.
+@onready var dash_trail: BodyEvapTrail = get_node_or_null("DashTrail") as BodyEvapTrail
 ## Floater (primitiva vertical): politica de caida temporal. Se instancia por codigo en _ready, no
 ## es nodo de escena. Ver combat/floater.gd y obsidian/Plan Autoridad Vertical.
 var floater: Floater
@@ -228,6 +232,8 @@ func _ready() -> void:
 		meter_dash_smoke.setup(self, get_node_or_null("Visual"))
 	if body_wind_trail != null:
 		body_wind_trail.setup(self, get_node_or_null("Visual"))
+	if dash_trail != null:
+		dash_trail.setup(self, get_node_or_null("Visual"))
 	stun.stunned_started.connect(_on_stunned_started)
 	stun.stunned_ended.connect(_on_stunned_ended)
 
@@ -973,13 +979,18 @@ func _burst_double_jump() -> void:
 	# Acostado mirando arriba: el impulso del doble salto sale hacia arriba, contra el aire.
 	_burst_air_impulse(Vector3.UP, tuning.double_jump_burst_vfx_offset)
 
-## Feedback del empujón del dodge aéreo: el dash de humo, con `aim` como dirección de salida. El
-## fallback (sin DashSmoke) es el estallido del doble salto con el aro PARADO detrás del jugador.
+## Feedback del empujón del dodge aéreo: el nuevo trail evaporativo verde (y/o el dash de humo si
+## `replace_dash_smoke` está apagado), con `aim` como dirección de salida. El fallback (sin ninguno)
+## es el estallido del doble salto con el aro PARADO detrás del jugador.
 func burst_air_push(aim: Vector3) -> void:
-	# El empujon aereo sale en humo, igual que el dodge de suelo: ya no comparte el paquete del doble
-	# salto (aro + siluetas + estela). Sin DashSmoke en la escena vuelve a ese paquete.
-	if dash_smoke != null:
+	var used_trail := false
+	if dash_trail != null and dash_trail.tuning != null and dash_trail.tuning.enabled:
+		dash_trail.burst(aim)
+		used_trail = true
+	if dash_smoke != null and not (used_trail and dash_trail.replaces_dash_smoke()):
 		dash_smoke.burst(aim)
+		return
+	if used_trail:
 		return
 	_burst_air_impulse(aim, tuning.airdash_push_vfx_offset, tuning.airdash_push_vfx_duration_scale)
 

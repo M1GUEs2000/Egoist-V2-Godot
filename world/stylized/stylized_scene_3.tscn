@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="1_rig"]
 [ext_resource type="Shader" uid="uid://bavgx8ow7lheu" path="res://world/stylized_3/campo_sky.gdshader" id="1_rn603"]
-[ext_resource type="Texture2D" uid="uid://c5amvkhq1hxc3" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Deep Dusk Equirect.png" id="2_3odw8"]
+[ext_resource type="Texture2D" uid="uid://c6ajxhhdvoy6j" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/BDFM_2026_10_23_16_55.png" id="2_848k6"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="2_camtuning"]
-[ext_resource type="Texture2D" uid="uid://bj1acr77c7g1t" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/AllSky_Overcast4_Low.png" id="3_ngg6v"]
+[ext_resource type="Texture2D" uid="uid://bsqib7nxh0lch" path="res://assets/textures/AllSkyFree_Godot/AllSkyFree/AllSkyFree_Skyboxes/Cielo Vivo.png" id="3_4hjfa"]
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="4_34c5r"]
 [ext_resource type="Script" uid="uid://csoo25a6nbrli" path="res://world/stylized/stylized_controls.gd" id="4_controls"]
@@ -41,8 +41,8 @@
 [ext_resource type="Script" uid="uid://bwmucxp58uvvt" path="res://assets/BinbunVFX_Vol2/shared/script/VFXOmniLightBB.gd" id="76_vcr5g"]
 [ext_resource type="PackedScene" uid="uid://51v0rh3otqk5" path="res://world/stylized_3/puente/puente_v6.tscn" id="78_fy2ae"]
 [ext_resource type="PackedScene" uid="uid://bbxdc26dgkdu3" path="res://world/interactables/arm_rail_grab.tscn" id="79_aq351"]
-[ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="79_j441l"]
-[ext_resource type="PackedScene" path="res://enemies/lift_orb_enemy.tscn" id="80_y4daj"]
+[ext_resource type="PackedScene" uid="uid://dd7m4cl6iqyjg" path="res://world/respawn_zone.tscn" id="79_j441l"]
+[ext_resource type="PackedScene" uid="uid://bueokdysp0s5k" path="res://enemies/lift_orb_enemy.tscn" id="80_y4daj"]
 [ext_resource type="PackedScene" uid="uid://dvgjc0dt5hwh0" path="res://assets/models/characters/SM_Egoista_toon_test.glb" id="81_oywt5"]
 [ext_resource type="PackedScene" uid="uid://da2jrd3ciu1i8" path="res://world/green_jump_zone.tscn" id="83_hgm02"]
 [ext_resource type="Material" uid="uid://dkpfmrm78bj4s" path="res://world/stylized_3/arboles_anime/arbusto_hojas.tres" id="an_arbusto_hojas"]
@@ -64,9 +64,9 @@
 [ext_resource type="Script" uid="uid://lr85m4bdrg14" path="res://world/stylized_3/controls_campo.gd" id="campo_controls"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
 [ext_resource type="Material" path="res://world/stylized_3/procedural_grass_material.tres" id="campo_medium"]
-[ext_resource type="Script" path="res://world/stylized_3/procedural_grass.gd" id="campo_sembrador"]
-[ext_resource type="Resource" path="res://data/procedural_grass_tuning.tres" id="grass_gpu_tuning"]
+[ext_resource type="Script" uid="uid://banorrh747f8g" path="res://world/stylized_3/procedural_grass.gd" id="campo_sembrador"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_grass_tall.tres" id="campo_tall"]
+[ext_resource type="Resource" path="res://data/procedural_grass_tuning.tres" id="grass_gpu_tuning"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/broadleaf_leaves.tres" id="leaves_0"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/spire_leaves.tres" id="leaves_1"]
 [ext_resource type="Material" path="res://world/stylized_2/baseline/trees/windswept_leaves.tres" id="leaves_2"]
@@ -88,9 +88,10 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fmdk8"]
 shader = ExtResource("1_rn603")
 shader_parameter/sky_world_blend = 0.0
-shader_parameter/panorama_living = ExtResource("3_ngg6v")
-shader_parameter/panorama_dead = ExtResource("2_3odw8")
+shader_parameter/panorama_living = ExtResource("3_4hjfa")
+shader_parameter/panorama_dead = ExtResource("2_848k6")
 shader_parameter/energy = 1.0
+shader_parameter/sky_motion_multiplier = 0.0
 
 [sub_resource type="Sky" id="Sky_sky"]
 sky_material = SubResource("ShaderMaterial_fmdk8")
@@ -282,7 +283,7 @@ sun = NodePath("../Sun")
 script = ExtResource("campo_sembrador")
 procedural_tuning = ExtResource("grass_gpu_tuning")
 blade_material = ExtResource("campo_medium")
-count = 120000
+count = 119520
 area = 120.0
 blade_size = Vector2(0.9, 0.9)
 size_variation = 0.25

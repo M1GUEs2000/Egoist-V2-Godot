@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dg1uwg1011om4"]
 
-[ext_resource type="Script" path="res://world/wall_impulse_probe.gd" id="1_probe"]
+[ext_resource type="Script" uid="uid://ckoj7uqy7tnyv" path="res://world/wall_impulse_probe.gd" id="1_probe"]
 
-[node name="WallImpulseProbe" type="Node3D"]
+[node name="WallImpulseProbe" type="Node3D" unique_id=1106763660]
 script = ExtResource("1_probe")

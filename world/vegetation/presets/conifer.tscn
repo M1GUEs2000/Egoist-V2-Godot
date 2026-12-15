@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://eul47ipt1kbu"]
 
-[ext_resource type="Script" path="res://world/vegetation/anime_plant.gd" id="1_84qti"]
+[ext_resource type="Script" uid="uid://r1v8c34m7n7g" path="res://world/vegetation/anime_plant.gd" id="1_84qti"]
 [ext_resource type="Resource" path="res://data/vegetation/conifer.tres" id="2_aqki4"]
 [ext_resource type="ArrayMesh" path="res://world/vegetation/presets/conifer_trunk.res" id="3_huc2n"]
 [ext_resource type="ArrayMesh" path="res://world/vegetation/presets/conifer_leaves.res" id="4_8k30q"]

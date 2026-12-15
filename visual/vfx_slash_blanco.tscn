@@ -1,14 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cwy7t1h2p0ic4"]
 
-[ext_resource type="Script" path="res://visual/vfx_slash_arc.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://assets/vfx/SlashBlanco.glb" id="2_model"]
+[ext_resource type="Script" uid="uid://c55d7nbqf7opn" path="res://visual/vfx_slash_arc.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://dsam2anxlyehh" path="res://assets/vfx/SlashBlanco.glb" id="2_model"]
 [ext_resource type="Material" path="res://visual/vfx_slash_basico_wind.tres" id="3_wind"]
 [ext_resource type="Material" path="res://visual/vfx_slash_blanco_base.tres" id="4_base"]
 [ext_resource type="Material" path="res://visual/vfx_slash_basico_highlight.tres" id="5_highlight"]
 [ext_resource type="Material" path="res://visual/vfx_slash_basico_specks.tres" id="6_specks"]
 
-[node name="VfxSlashBlanco" type="Node3D"]
+[node name="VfxSlashBlanco" type="Node3D" unique_id=75475847]
 script = ExtResource("1_script")
+erode_start = 0.4
+erode_time = 0.12
 opacity = 0.09
 dither_pixel_size = 1.0
 mask_alpha = 0.05
@@ -16,7 +18,5 @@ wind_material = ExtResource("3_wind")
 base_material = ExtResource("4_base")
 highlight_material = ExtResource("5_highlight")
 specks_material = ExtResource("6_specks")
-erode_start = 0.4
-erode_time = 0.12
 
-[node name="Model" parent="." instance=ExtResource("2_model")]
+[node name="Model" parent="." unique_id=1670388358 instance=ExtResource("2_model")]

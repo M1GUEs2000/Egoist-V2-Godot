@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://bf1ikbdvqburt" path="res://player/player.tscn" id="1_ay86g"]
 [ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="4_e571o"]
 [ext_resource type="Script" uid="uid://bm6520nqu8q3f" path="res://visual/camera_rig.gd" id="5_ktyo2"]
-[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="6_3ypg5"]
+[ext_resource type="PackedScene" uid="uid://h810ewdj53ty" path="res://ui/hud.tscn" id="6_3ypg5"]
 [ext_resource type="Resource" uid="uid://ddmumqevh7gg8" path="res://data/camera_tuning.tres" id="6_e571o"]
 [ext_resource type="Script" uid="uid://bpdpihqvparu5" path="res://visual/camera_occlusion_fade.gd" id="7_3ypg5"]
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="7_5bvi1"]
@@ -14,7 +14,7 @@
 [ext_resource type="PackedScene" uid="uid://d3jtgfi3oqa6g" path="res://assets/models/walls/wall_spiral.tscn" id="12_28ist"]
 [ext_resource type="Script" uid="uid://coemg5ljdfu7t" path="res://combat/health.gd" id="13_28ist"]
 [ext_resource type="Script" uid="uid://dvxrsptoplacw" path="res://combat/hurtbox.gd" id="14_b3nvj"]
-[ext_resource type="ArrayMesh" uid="uid://bqbc4rtw3i7rk" path="res://assets/assets_por_aprobar/Structures/rocas/Package/Obj/MountainRocks-3.obj" id="15_338uu"]
+[ext_resource type="ArrayMesh" uid="uid://bsgethqg5k2rl" path="res://assets/assets_por_aprobar/Structures/rocas/Package/Obj/MountainRocks-3.obj" id="15_338uu"]
 [ext_resource type="Script" uid="uid://dqtuvjqna2v4a" path="res://visual/pixel_art/pixel_art_viewport.gd" id="19_pixel_viewport"]
 [ext_resource type="Shader" uid="uid://wyhbqhhbti2g" path="res://visual/pixel_art/shaders/pixel_outline_post.gdshader" id="20_pixel_outline"]
 
@@ -26,6 +26,10 @@ shader_parameter/depth_threshold = 0.004
 shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/fade_begin = 0.0
+shader_parameter/fade_end = 0.0
+shader_parameter/fade_curve = 1.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_pixel_outline"]
 material = SubResource("Mat_pixel_outline")
@@ -157,7 +161,6 @@ normal_color = Color(0.95, 0.7, 0.2, 1)
 transform = Transform3D(0.1867916, 0.978748, -0.08462509, -0.059505653, -0.0747108, -0.9954283, -0.9805957, 0.19097328, 0.044285614, 37.08416, 16.142517, -48.180504)
 enable_dash = true
 dash_distance = 10.0
-dash_duration = 0.1
 dash_bop_forward_speed = 0.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -168,7 +171,6 @@ hits_to_break = 50
 transform = Transform3D(0.950745, -0.3081363, -0.03370762, 0.2370009, 0.65252376, 0.71975243, -0.19978671, -0.6922896, 0.6934121, 37.08416, 27.702522, -48.180504)
 enable_dash = true
 dash_distance = 10.0
-dash_duration = 0.1
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -177,7 +179,6 @@ hits_to_break = 50
 transform = Transform3D(0.7936164, -0.3042092, -0.5269058, 0, 0.8660254, -0.5, 0.6084184, 0.3968082, 0.687292, 48.26762, 33.484978, -67.61979)
 enable_dash = true
 dash_distance = 10.0
-dash_duration = 0.1
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 30.0
 hits_to_break = 50
@@ -186,7 +187,6 @@ hits_to_break = 50
 transform = Transform3D(1.45, 0, 0, 0, 1.45, 0, 0, 0, 1.45, 21.347876, 18.377974, -88.44836)
 enable_launch = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -195,7 +195,6 @@ hits_to_break = 50
 transform = Transform3D(2.6090367, 1.0217903e-08, 0.07090175, -3.0992129e-09, 8.605, -4.2100764e-11, -0.07090175, -1.3882143e-10, 2.6090367, 84.06903, 7.6245804, -3.074342)
 enable_world_switch = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -204,7 +203,6 @@ hits_to_break = 50
 transform = Transform3D(2.6090367, 1.0217903e-08, 0.07090175, -3.0992129e-09, 8.605, -4.2100764e-11, -0.07090175, -1.3882143e-10, 2.6090367, 98.00309, 7.624586, 11.750154)
 enable_world_switch = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -216,7 +214,6 @@ enable_world_switch = true
 launch_distance = 30.0
 launch_apex_height = 10.0
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -228,7 +225,6 @@ enable_world_switch = true
 launch_distance = 30.0
 launch_apex_height = 10.0
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -240,7 +236,6 @@ enable_world_switch = true
 launch_distance = 40.0
 launch_duration = 0.7
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -253,7 +248,6 @@ launch_distance = 23.99
 launch_apex_height = 8.07
 launch_duration = 1.27
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -264,7 +258,6 @@ enable_launch = true
 enable_world_switch = true
 launch_distance = 21.25
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -273,7 +266,6 @@ hits_to_break = 50
 transform = Transform3D(1.7517124, -0.44626018, -0.9692711, 0, 4.9215784, -0.36545295, 0.9857004, 0.7930599, 1.7225156, 47.56143, 41.18007, -75.81674)
 enable_dash = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50
@@ -282,7 +274,6 @@ hits_to_break = 50
 transform = Transform3D(1.7517124, -2.4544423, 0, 0, -2.1885621e-07, -2.0100005, 0.98570037, 4.36185, -5.9604645e-08, 134.5777, 17.220356, -202.70987)
 enable_dash = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 0.0
 dash_vertical_bop_speed = 60.0
 hits_to_break = 50
@@ -291,7 +282,6 @@ hits_to_break = 50
 transform = Transform3D(-0.98570037, -1.1920928e-07, -1.7517124, -6.519981e-08, 5.004999, 1.7669638e-08, 1.7517123, 0, -0.9857004, 132.99529, 78.3304, -200.18704)
 enable_dash = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 50.0
 dash_vertical_bop_speed = 10.0
 hits_to_break = 50
@@ -300,7 +290,6 @@ hits_to_break = 50
 transform = Transform3D(0.4987368, -1.1920928e-07, 1.9471424, -2.9843427e-08, 5.004999, 1.0576911e-07, -1.9471422, 3.5527137e-15, 0.49873683, 207.57587, 34.900436, -259.7118)
 enable_dash = true
 dash_distance = 34.0
-dash_duration = 0.3
 dash_bop_forward_speed = 50.0
 dash_vertical_bop_speed = 10.0
 hits_to_break = 50
@@ -309,7 +298,6 @@ hits_to_break = 50
 transform = Transform3D(0.4987368, -1.1920928e-07, 1.9471424, -2.9843427e-08, 5.004999, 1.0576911e-07, -1.9471422, 3.5527137e-15, 0.49873683, 207.57587, 34.900436, -259.7118)
 enable_dash = true
 dash_distance = 34.0
-dash_duration = 0.3
 dash_bop_forward_speed = 50.0
 dash_vertical_bop_speed = 10.0
 hits_to_break = 50
@@ -318,7 +306,6 @@ hits_to_break = 50
 transform = Transform3D(1.158847, -1.1920928e-07, -1.642308, -1.41208965e-08, 5.004999, 2.0275431e-08, 1.642308, -1.1552085e-15, 1.158847, 164.22693, 35.04025, -307.2846)
 enable_dash = true
 dash_distance = 34.0
-dash_duration = 0.3
 dash_bop_forward_speed = 50.0
 dash_vertical_bop_speed = 10.0
 hits_to_break = 50
@@ -327,7 +314,6 @@ hits_to_break = 50
 transform = Transform3D(-1.454796, -1.1920928e-07, -1.3869646, -7.637276e-08, 5.004999, 2.635721e-08, 1.3869646, -1.6925584e-16, -1.454796, 244.58255, 77.08498, -314.99423)
 enable_launch = true
 dash_distance = 34.0
-dash_duration = 0.3
 dash_bop_forward_speed = 50.0
 dash_vertical_bop_speed = 10.0
 hits_to_break = 50
@@ -336,7 +322,6 @@ hits_to_break = 50
 transform = Transform3D(-0.98570037, -1.1920928e-07, -1.7517124, -6.519981e-08, 5.004999, 1.7669638e-08, 1.7517123, 0, -0.9857004, 159.73994, 78.3304, -184.60056)
 enable_world_switch = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 50.0
 dash_vertical_bop_speed = 10.0
 hits_to_break = 50
@@ -345,7 +330,6 @@ hits_to_break = 50
 transform = Transform3D(3.7586124, 4.4647672e-09, 0.102142, -4.4647672e-09, 3.76, -6.065095e-11, -0.102142, -6.065875e-11, 3.7586124, 148.75604, 11.434057, 9.500089)
 enable_world_switch = true
 dash_distance = 20.0
-dash_duration = 0.3
 dash_bop_forward_speed = 20.0
 dash_vertical_bop_speed = 20.0
 hits_to_break = 50

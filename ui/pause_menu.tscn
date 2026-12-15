@@ -1,14 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://be2aimxplax4s"]
 
-[ext_resource type="Script" path="res://ui/pause_menu.gd" id="1_pause"]
+[ext_resource type="Script" uid="uid://drqs7msf81gn2" path="res://ui/pause_menu.gd" id="1_pause"]
 
-[node name="PauseMenu" type="CanvasLayer"]
+[node name="PauseMenu" type="CanvasLayer" unique_id=289588831]
 process_mode = 3
 layer = 20
 visible = false
 script = ExtResource("1_pause")
 
-[node name="Root" type="Control" parent="."]
+[node name="Root" type="Control" parent="." unique_id=756940947]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,7 +16,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Dim" type="ColorRect" parent="Root"]
+[node name="Dim" type="ColorRect" parent="Root" unique_id=1061197458]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,7 +25,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.55)
 
-[node name="Center" type="CenterContainer" parent="Root"]
+[node name="Center" type="CenterContainer" parent="Root" unique_id=609537623]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,34 +33,34 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Root/Center"]
+[node name="Panel" type="PanelContainer" parent="Root/Center" unique_id=951524412]
 custom_minimum_size = Vector2(620, 0)
 layout_mode = 2
 
-[node name="Margin" type="MarginContainer" parent="Root/Center/Panel"]
+[node name="Margin" type="MarginContainer" parent="Root/Center/Panel" unique_id=123666068]
 layout_mode = 2
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 18
 
-[node name="VBox" type="VBoxContainer" parent="Root/Center/Panel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Root/Center/Panel/Margin" unique_id=982737377]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TitleLabel" type="Label" parent="Root/Center/Panel/Margin/VBox"]
+[node name="TitleLabel" type="Label" parent="Root/Center/Panel/Margin/VBox" unique_id=754367347]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "PAUSA"
 horizontal_alignment = 1
 
-[node name="MainPage" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox"]
+[node name="MainPage" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox" unique_id=1637092968]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="ResumeButton" type="Button" parent="Root/Center/Panel/Margin/VBox/MainPage"]
+[node name="ResumeButton" type="Button" parent="Root/Center/Panel/Margin/VBox/MainPage" unique_id=801725785]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2

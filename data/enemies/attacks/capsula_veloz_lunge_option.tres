@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyMeleeAttackOption" format=3]
+[gd_resource type="Resource" script_class="EnemyMeleeAttackOption" format=3 uid="uid://bm8sewstggd3t"]
 
 [ext_resource type="Script" uid="uid://celg1ykyrejsp" path="res://data/enemies/attacks/enemy_melee_attack_option.gd" id="1_option"]
 [ext_resource type="Resource" uid="uid://djm2ofve01v1k" path="res://data/enemies/attacks/capsula_veloz_combo_sequence.tres" id="2_combo"]
@@ -9,7 +9,6 @@ min_distance = 2.5
 max_distance = 8.0
 windup = 0.2
 lunge_max_distance = 7.5
-lunge_stop_distance = 1.2
 lunge_duration = 0.2
 sequence = ExtResource("2_combo")
 lunge_track_turn_rate = 540.0

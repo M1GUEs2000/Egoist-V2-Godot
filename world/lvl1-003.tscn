@@ -93,215 +93,215 @@ vertex_color_use_as_albedo = true
 
 [sub_resource type="ImmediateMesh" id="ImmediateMesh_votce"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1ckjj"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_votce"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_6qoo3"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_1ckjj"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qr15h"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6qoo3"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_o8ag7"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_qr15h"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8u1hr"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o8ag7"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_abw7i"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_8u1hr"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ntqcy"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_abw7i"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_486ft"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_ntqcy"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jlpgc"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_486ft"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_k02n1"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_jlpgc"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aqrnc"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k02n1"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_w2t3l"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_aqrnc"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3tyfp"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w2t3l"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_61qwn"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_3tyfp"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grc7v"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_61qwn"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_tj0j5"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_grc7v"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a7f22"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tj0j5"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_ud5nc"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_a7f22"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sy5qe"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ud5nc"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_t55aj"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_sy5qe"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_as845"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t55aj"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_4cc20"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_as845"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sf6s1"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4cc20"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_wrq5x"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_sf6s1"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qe0d6"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wrq5x"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_bytku"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_qe0d6"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rxl4i"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bytku"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_x82yj"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_rxl4i"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v2qiq"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x82yj"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_8wqq6"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_v2qiq"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8vgpx"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8wqq6"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_frq6o"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_8vgpx"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_el6o5"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_frq6o"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_uad07"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_el6o5"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qipjj"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uad07"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_2bsp5"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_qipjj"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jnnw2"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2bsp5"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_dwk5i"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_jnnw2"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4g1nv"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dwk5i"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_kgvfr"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_4g1nv"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5i5vh"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kgvfr"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_eg2wi"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_5i5vh"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mj6jy"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eg2wi"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_k7jo5"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_mj6jy"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lyw4m"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k7jo5"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_kebbx"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_lyw4m"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d2ofn"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kebbx"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_dj27g"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_d2ofn"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c4qkv"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dj27g"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_41sax"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_c4qkv"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_axnve"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_41sax"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_ws0ax"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_axnve"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5f66d"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ws0ax"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_57nbr"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_5f66d"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2tete"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_57nbr"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_mpokh"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_2tete"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wkt5n"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mpokh"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_iffkf"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_wkt5n"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2xg0a"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iffkf"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_s60hu"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_2xg0a"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bi07q"]
 cull_mode = 2
@@ -310,54 +310,54 @@ vertex_color_use_as_albedo = true
 
 [sub_resource type="ImmediateMesh" id="ImmediateMesh_g2es2"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vgk7h"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s60hu"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_ucow3"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_bi07q"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x78ei"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g2es2"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_chhfk"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_vgk7h"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_clq2y"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ucow3"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_lb1xi"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_x78ei"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k5gt3"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chhfk"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_jb0ct"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_clq2y"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3tsk1"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lb1xi"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_xv4c1"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_k5gt3"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k2rfm"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jb0ct"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_fvk6o"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_3tsk1"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qcv6b"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xv4c1"]
 cull_mode = 2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_lhmf4"]
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_k2rfm"]
 
 [sub_resource type="ShaderMaterial" id="Mat_pixel_outline"]
 render_priority = -128
@@ -367,6 +367,7 @@ shader_parameter/depth_threshold = 0.004
 shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 shader_parameter/fade_begin = 0.0
 shader_parameter/fade_end = 0.0
 shader_parameter/fade_curve = 1.0
@@ -818,186 +819,186 @@ alcance = 16.0
 
 [node name="Regla 200m5" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1337471850]
 transform = Transform3D(-1, 0, -8.742277e-08, 0, 1, 0, 8.742277e-08, 0, -1, 13.964607, -1.767807, -80.42915)
-material_override = SubResource("StandardMaterial3D_1ckjj")
-mesh = SubResource("ImmediateMesh_6qoo3")
+material_override = SubResource("StandardMaterial3D_votce")
+mesh = SubResource("ImmediateMesh_1ckjj")
 script = ExtResource("34_5vagi")
 alcance = 22.0
 
 [node name="Regla 200m6" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=433268371]
 transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 13.964607, -1.767807, -96.42915)
-material_override = SubResource("StandardMaterial3D_qr15h")
-mesh = SubResource("ImmediateMesh_o8ag7")
+material_override = SubResource("StandardMaterial3D_6qoo3")
+mesh = SubResource("ImmediateMesh_qr15h")
 script = ExtResource("34_5vagi")
 alcance = 16.0
 
 [node name="Regla 200m8" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=998632166]
 transform = Transform3D(-0.80801827, 0, -0.5891573, 0, 1, 0, 0.5891573, 0, -0.80801827, 13.964607, -1.767807, -96.42915)
-material_override = SubResource("StandardMaterial3D_8u1hr")
-mesh = SubResource("ImmediateMesh_abw7i")
+material_override = SubResource("StandardMaterial3D_o8ag7")
+mesh = SubResource("ImmediateMesh_8u1hr")
 script = ExtResource("34_5vagi")
 alcance = 27.0
 
 [node name="Regla 200m7" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1576565939]
 transform = Transform3D(-1, 0, -8.742277e-08, 0, 1, 0, 8.742277e-08, 0, -1, 13.964607, -1.767807, -80.42915)
-material_override = SubResource("StandardMaterial3D_ntqcy")
-mesh = SubResource("ImmediateMesh_486ft")
+material_override = SubResource("StandardMaterial3D_abw7i")
+mesh = SubResource("ImmediateMesh_ntqcy")
 script = ExtResource("34_5vagi")
 alcance = 22.0
 
 [node name="Regla 11m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=564986907]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, 59.109608, 1.384613, -31.879524)
-material_override = SubResource("StandardMaterial3D_jlpgc")
-mesh = SubResource("ImmediateMesh_k02n1")
+material_override = SubResource("StandardMaterial3D_486ft")
+mesh = SubResource("ImmediateMesh_jlpgc")
 script = ExtResource("34_5vagi")
 paso = 1.0
 alcance = 11.0
 
 [node name="Regla 11m2" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1614368516]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, 59.109608, 1.384613, -135.7324)
-material_override = SubResource("StandardMaterial3D_aqrnc")
-mesh = SubResource("ImmediateMesh_w2t3l")
+material_override = SubResource("StandardMaterial3D_k02n1")
+mesh = SubResource("ImmediateMesh_aqrnc")
 script = ExtResource("34_5vagi")
 alcance = 16.0
 
 [node name="Regla 11m3" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1272482192]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, 39.0758, 1.384613, -135.7324)
-material_override = SubResource("StandardMaterial3D_3tyfp")
-mesh = SubResource("ImmediateMesh_61qwn")
+material_override = SubResource("StandardMaterial3D_w2t3l")
+mesh = SubResource("ImmediateMesh_3tyfp")
 script = ExtResource("34_5vagi")
 alcance = 32.0
 
 [node name="Regla 11m4" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1185987690]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, -0.9344692, 1.384613, -135.7324)
-material_override = SubResource("StandardMaterial3D_grc7v")
-mesh = SubResource("ImmediateMesh_tj0j5")
+material_override = SubResource("StandardMaterial3D_61qwn")
+mesh = SubResource("ImmediateMesh_grc7v")
 script = ExtResource("34_5vagi")
 alcance = 26.0
 
 [node name="Regla 11m5" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1516864489]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, -30.961483, 1.384613, -135.7324)
-material_override = SubResource("StandardMaterial3D_a7f22")
-mesh = SubResource("ImmediateMesh_ud5nc")
+material_override = SubResource("StandardMaterial3D_tj0j5")
+mesh = SubResource("ImmediateMesh_a7f22")
 script = ExtResource("34_5vagi")
 alcance = 42.0
 
 [node name="Regla 11m6" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1331727559]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, -17.156322, 1.384613, -199.48276)
-material_override = SubResource("StandardMaterial3D_sy5qe")
-mesh = SubResource("ImmediateMesh_t55aj")
+material_override = SubResource("StandardMaterial3D_ud5nc")
+mesh = SubResource("ImmediateMesh_sy5qe")
 script = ExtResource("34_5vagi")
 alcance = 42.0
 
 [node name="Regla 22m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1538866709]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, 29.01474, 1.384613, -31.879524)
-material_override = SubResource("StandardMaterial3D_as845")
-mesh = SubResource("ImmediateMesh_4cc20")
+material_override = SubResource("StandardMaterial3D_t55aj")
+mesh = SubResource("ImmediateMesh_as845")
 script = ExtResource("34_5vagi")
 alcance = 22.0
 
 [node name="Regla 18m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1029695518]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, -20.94376, 1.384613, -31.879524)
-material_override = SubResource("StandardMaterial3D_sf6s1")
-mesh = SubResource("ImmediateMesh_wrq5x")
+material_override = SubResource("StandardMaterial3D_4cc20")
+mesh = SubResource("ImmediateMesh_sf6s1")
 script = ExtResource("34_5vagi")
 alcance = 18.0
 
 [node name="Regla 30m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1626208681]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, -50.90587, 1.384613, -31.879524)
-material_override = SubResource("StandardMaterial3D_qe0d6")
-mesh = SubResource("ImmediateMesh_bytku")
+material_override = SubResource("StandardMaterial3D_wrq5x")
+mesh = SubResource("ImmediateMesh_qe0d6")
 script = ExtResource("34_5vagi")
 alcance = 30.0
 
 [node name="Regla 34m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1977932949]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, 8.992773, 27.017914, 9.824234)
-material_override = SubResource("StandardMaterial3D_rxl4i")
-mesh = SubResource("ImmediateMesh_x82yj")
+material_override = SubResource("StandardMaterial3D_bytku")
+mesh = SubResource("ImmediateMesh_rxl4i")
 script = ExtResource("34_5vagi")
 alcance = 34.0
 
 [node name="Regla 24m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=79492548]
 transform = Transform3D(-1, 0, -8.742278e-08, -8.742278e-08, -4.371139e-08, 1, -3.821371e-15, 1, 4.371139e-08, 58.978447, 6.4962616, 9.824234)
-material_override = SubResource("StandardMaterial3D_v2qiq")
-mesh = SubResource("ImmediateMesh_8wqq6")
+material_override = SubResource("StandardMaterial3D_x82yj")
+mesh = SubResource("ImmediateMesh_v2qiq")
 script = ExtResource("34_5vagi")
 alcance = 24.0
 
 [node name="Regla 6m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=343885576]
 transform = Transform3D(-4.371139e-08, -4.371139e-08, 1, 1, 1.9106855e-15, 4.371139e-08, -3.821371e-15, 1, 4.371139e-08, 48.852318, -1.3160706, 9.886841)
-material_override = SubResource("StandardMaterial3D_8vgpx")
-mesh = SubResource("ImmediateMesh_frq6o")
+material_override = SubResource("StandardMaterial3D_8wqq6")
+mesh = SubResource("ImmediateMesh_8vgpx")
 script = ExtResource("34_5vagi")
 alcance = 6.0
 
 [node name="Regla 4m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=155813183]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, 59.025726, -1.6043396, -4.4770584)
-material_override = SubResource("StandardMaterial3D_el6o5")
-mesh = SubResource("ImmediateMesh_uad07")
+material_override = SubResource("StandardMaterial3D_frq6o")
+mesh = SubResource("ImmediateMesh_el6o5")
 script = ExtResource("34_5vagi")
 paso = 1.0
 alcance = 4.0
 
 [node name="Regla 8m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=2024209715]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, 48.98195, -1.6043396, -4.4770584)
-material_override = SubResource("StandardMaterial3D_qipjj")
-mesh = SubResource("ImmediateMesh_2bsp5")
+material_override = SubResource("StandardMaterial3D_uad07")
+mesh = SubResource("ImmediateMesh_qipjj")
 script = ExtResource("34_5vagi")
 alcance = 8.0
 
 [node name="Regla 8m2" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=866767763]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, 46.09234, -1.6043396, -101.345474)
-material_override = SubResource("StandardMaterial3D_jnnw2")
-mesh = SubResource("ImmediateMesh_dwk5i")
+material_override = SubResource("StandardMaterial3D_2bsp5")
+mesh = SubResource("ImmediateMesh_jnnw2")
 script = ExtResource("34_5vagi")
 alcance = 8.0
 
 [node name="Regla 8m3" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1834520244]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, 59.16342, -1.6043396, -101.345474)
-material_override = SubResource("StandardMaterial3D_4g1nv")
-mesh = SubResource("ImmediateMesh_kgvfr")
+material_override = SubResource("StandardMaterial3D_dwk5i")
+mesh = SubResource("ImmediateMesh_4g1nv")
 script = ExtResource("34_5vagi")
 alcance = 4.0
 
 [node name="Regla 4m (2)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=902340099]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, 39.05918, -1.6043396, -4.4770584)
-material_override = SubResource("StandardMaterial3D_5i5vh")
-mesh = SubResource("ImmediateMesh_eg2wi")
+material_override = SubResource("StandardMaterial3D_kgvfr")
+mesh = SubResource("ImmediateMesh_5i5vh")
 script = ExtResource("34_5vagi")
 alcance = 4.0
 
 [node name="Regla 80m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=76788597]
 transform = Transform3D(-8.742278e-08, -4.371139e-08, 1, 1, -4.371139e-08, 8.742278e-08, 4.3711385e-08, 1, 4.3711392e-08, -27.822727, -1.7867966, 7.8981094)
-material_override = SubResource("StandardMaterial3D_mj6jy")
-mesh = SubResource("ImmediateMesh_k7jo5")
+material_override = SubResource("StandardMaterial3D_eg2wi")
+mesh = SubResource("ImmediateMesh_mj6jy")
 script = ExtResource("34_5vagi")
 alcance = 80.0
 
 [node name="Regla 12m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1004015301]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, 21.202324, -1.6043396, -4.4770584)
-material_override = SubResource("StandardMaterial3D_lyw4m")
-mesh = SubResource("ImmediateMesh_kebbx")
+material_override = SubResource("StandardMaterial3D_k7jo5")
+mesh = SubResource("ImmediateMesh_lyw4m")
 script = ExtResource("34_5vagi")
 alcance = 12.0
 
 [node name="Regla 14m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=996019773]
 transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, -64.59183, 8.98317, 23.93367)
-material_override = SubResource("StandardMaterial3D_d2ofn")
-mesh = SubResource("ImmediateMesh_dj27g")
+material_override = SubResource("StandardMaterial3D_kebbx")
+mesh = SubResource("ImmediateMesh_d2ofn")
 script = ExtResource("34_5vagi")
 alcance = 14.0
 grosor = 0.1
 
 [node name="Regla 10m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=375438648]
 transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, -68.55943, 8.98317, 8.712982)
-material_override = SubResource("StandardMaterial3D_c4qkv")
-mesh = SubResource("ImmediateMesh_41sax")
+material_override = SubResource("StandardMaterial3D_dj27g")
+mesh = SubResource("ImmediateMesh_c4qkv")
 script = ExtResource("34_5vagi")
 alcance = 10.0
 
 [node name="Regla 11m (2)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=282406903]
 transform = Transform3D(-0.37215754, 0, -0.9281696, 0, 1, 0, 0.9281696, 0, -0.37215754, -64.54977, 8.98317, 8.712982)
-material_override = SubResource("StandardMaterial3D_axnve")
-mesh = SubResource("ImmediateMesh_ws0ax")
+material_override = SubResource("StandardMaterial3D_41sax")
+mesh = SubResource("ImmediateMesh_axnve")
 script = ExtResource("34_5vagi")
 paso = 1.0
 alcance = 11.0
@@ -1005,8 +1006,8 @@ tamano_numero = 0.4
 
 [node name="Regla 16m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=573368223]
 transform = Transform3D(-0.54371285, 0, -0.8392712, 0, 1, 0, 0.8392712, 0, -0.54371285, -64.646904, 8.98317, 24.129929)
-material_override = SubResource("StandardMaterial3D_5f66d")
-mesh = SubResource("ImmediateMesh_57nbr")
+material_override = SubResource("StandardMaterial3D_ws0ax")
+mesh = SubResource("ImmediateMesh_5f66d")
 script = ExtResource("34_5vagi")
 paso = 1.0
 alcance = 16.0
@@ -1014,22 +1015,22 @@ tamano_numero = 0.4
 
 [node name="Regla 4m (3)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=18127739]
 transform = Transform3D(-1, 0, -8.742277e-08, -8.742277e-08, -4.371139e-08, 1, -3.8213705e-15, 1, 4.371139e-08, -64.56715, 10.833481, 8.712982)
-material_override = SubResource("StandardMaterial3D_2tete")
-mesh = SubResource("ImmediateMesh_mpokh")
+material_override = SubResource("StandardMaterial3D_57nbr")
+mesh = SubResource("ImmediateMesh_2tete")
 script = ExtResource("34_5vagi")
 alcance = 4.0
 
 [node name="Regla 10m (2)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1900762160]
 transform = Transform3D(-1, 0, -8.742277e-08, -8.742277e-08, -4.371139e-08, 1, -3.8213705e-15, 1, 4.371139e-08, -14.352287, 14.836426, 24.1594)
-material_override = SubResource("StandardMaterial3D_wkt5n")
-mesh = SubResource("ImmediateMesh_iffkf")
+material_override = SubResource("StandardMaterial3D_mpokh")
+mesh = SubResource("ImmediateMesh_wkt5n")
 script = ExtResource("34_5vagi")
 alcance = 10.0
 
 [node name="Regla 15m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1888164060]
 transform = Transform3D(-1, 0, -8.742277e-08, -8.742277e-08, -4.371139e-08, 1, -3.8213705e-15, 1, 4.371139e-08, -11.485424, 10.455704, 24.1594)
-material_override = SubResource("StandardMaterial3D_2xg0a")
-mesh = SubResource("ImmediateMesh_s60hu")
+material_override = SubResource("StandardMaterial3D_iffkf")
+mesh = SubResource("ImmediateMesh_2xg0a")
 script = ExtResource("34_5vagi")
 alcance = 15.0
 
@@ -1042,53 +1043,53 @@ alcance = 10.0
 
 [node name="Regla 8m (2)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=1616651402]
 transform = Transform3D(8.742277e-08, -2.3486764e-23, -1, 4.371139e-08, 1, 3.5527137e-15, 1, -4.371139e-08, 8.742277e-08, -24.209389, 14.9366455, 24.1594)
-material_override = SubResource("StandardMaterial3D_vgk7h")
-mesh = SubResource("ImmediateMesh_ucow3")
+material_override = SubResource("StandardMaterial3D_s60hu")
+mesh = SubResource("ImmediateMesh_bi07q")
 script = ExtResource("34_5vagi")
 alcance = 8.0
 
 [node name="Regla 9m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=906921939]
 transform = Transform3D(-0.70648205, 3.088131e-08, -0.7077309, 4.371139e-08, 1, 4.673658e-15, 0.7077309, -3.0935897e-08, -0.70648205, -24.209389, 14.9366455, 24.1594)
-material_override = SubResource("StandardMaterial3D_x78ei")
-mesh = SubResource("ImmediateMesh_chhfk")
+material_override = SubResource("StandardMaterial3D_g2es2")
+mesh = SubResource("ImmediateMesh_vgk7h")
 script = ExtResource("34_5vagi")
 paso = 1.0
 alcance = 12.0
 
 [node name="Regla 8m (3)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=657441951]
 transform = Transform3D(-1, 4.371139e-08, -4.371138e-08, 4.371139e-08, 1, 3.5527137e-15, 4.371138e-08, 1.910686e-15, -1, -24.209389, 14.964615, 32.159157)
-material_override = SubResource("StandardMaterial3D_clq2y")
-mesh = SubResource("ImmediateMesh_lb1xi")
+material_override = SubResource("StandardMaterial3D_ucow3")
+mesh = SubResource("ImmediateMesh_x78ei")
 script = ExtResource("34_5vagi")
 alcance = 8.0
 
 [node name="Regla 1m" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=2014279669]
 transform = Transform3D(8.742278e-08, 1, 5.463399e-15, 1, -8.742278e-08, 4.371138e-08, 4.371138e-08, 1.910686e-15, -1, -32.32441, 14.964615, 32.159157)
-material_override = SubResource("StandardMaterial3D_k5gt3")
-mesh = SubResource("ImmediateMesh_jb0ct")
+material_override = SubResource("StandardMaterial3D_chhfk")
+mesh = SubResource("ImmediateMesh_clq2y")
 script = ExtResource("34_5vagi")
 paso = 1.0
 alcance = 3.0
 
 [node name="Regla 9m (2)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=470510430]
 transform = Transform3D(-1, 0, -8.742277e-08, -8.742277e-08, -4.371139e-08, 1, -3.8213705e-15, 1, 4.371139e-08, -64.56715, 10.833481, 37.687355)
-material_override = SubResource("StandardMaterial3D_3tsk1")
-mesh = SubResource("ImmediateMesh_xv4c1")
+material_override = SubResource("StandardMaterial3D_lb1xi")
+mesh = SubResource("ImmediateMesh_k5gt3")
 script = ExtResource("34_5vagi")
 paso = 1.0
 alcance = 9.0
 
 [node name="Regla 4m (4)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=71183920]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, 9.045265, -1.6043396, -4.4770584)
-material_override = SubResource("StandardMaterial3D_k2rfm")
-mesh = SubResource("ImmediateMesh_fvk6o")
+material_override = SubResource("StandardMaterial3D_jb0ct")
+mesh = SubResource("ImmediateMesh_3tsk1")
 script = ExtResource("34_5vagi")
 alcance = 4.0
 
 [node name="Regla 12m (2)" type="MeshInstance3D" parent="Mediciones y cosas" unique_id=252078907]
 transform = Transform3D(4.371139e-08, 1, 3.821371e-15, 1, -4.371139e-08, 8.742278e-08, 8.742278e-08, 0, -1, -14.979931, -1.6043396, -4.4770584)
-material_override = SubResource("StandardMaterial3D_qcv6b")
-mesh = SubResource("ImmediateMesh_lhmf4")
+material_override = SubResource("StandardMaterial3D_xv4c1")
+mesh = SubResource("ImmediateMesh_k2rfm")
 script = ExtResource("34_5vagi")
 alcance = 12.0
 

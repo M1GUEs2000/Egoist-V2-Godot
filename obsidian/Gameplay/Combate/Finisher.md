@@ -41,7 +41,10 @@ hoja o vertical, recorrido del Player (Mover o dash) o move propio del arma
 
 **Efectos que siguen despues de la rutina.** El launcher del sweet spot del X cargado de suelo sale
 por un timer propio de cada enemigo. Mientras espera y mientras sube, lo mantiene retenido con un
-`pin`: el enemigo sube los 5 m y muere arriba.
+`pin`: el enemigo sube los 5 m y muere arriba. Las pasadas del sweet spot del X cargado **aereo**
+(`Sword._run_dash_air_sweet`) hacen lo mismo: el enemigo no muere hasta la ultima pasada, aunque la
+rutina del paso ya haya cerrado. El `unpin` va despues del float de cierre, asi lo que dispare la
+muerte (el impulso del [[Orbe de Impulso]]) corta ese float en vez de quedar pisado.
 
 > [!important] Retener gana sobre toda fuente de dano
 > Mientras esta retenido, nada lo mata: ni el Brazo, ni un hazard, ni otro enemigo. La retencion

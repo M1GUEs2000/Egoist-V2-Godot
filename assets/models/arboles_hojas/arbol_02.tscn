@@ -1,35 +1,35 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c5nwqfg7r3yf5"]
 
-[ext_resource type="PackedScene" path="res://assets/models/arboles_hojas/SM_Arbol_02.glb" id="1_glb"]
+[ext_resource type="PackedScene" uid="uid://cvtca1ojpetjs" path="res://assets/models/arboles_hojas/SM_Arbol_02.glb" id="1_glb"]
 [ext_resource type="Material" uid="uid://b2rms7ff65kp6" path="res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres" id="2_hojas"]
 [ext_resource type="Material" path="res://assets/models/arboles_hojas/M_Arbol_Corteza_Sauce.tres" id="3_corteza"]
-[ext_resource type="Script" path="res://visual/arboles_hojas/arbol_trimesh.gd" id="4_trimesh"]
+[ext_resource type="Script" uid="uid://nwaivgqnrd6h" path="res://visual/arboles_hojas/arbol_trimesh.gd" id="4_trimesh"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_copa_oclusor"]
 size = Vector3(11.8, 11.2, 9.5)
 
-[node name="Arbol02" type="Node3D"]
+[node name="Arbol02" type="Node3D" unique_id=602999805]
 script = ExtResource("4_trimesh")
 
-[node name="Modelo" parent="." instance=ExtResource("1_glb")]
+[node name="Modelo" parent="." unique_id=1412817971 instance=ExtResource("1_glb")]
 
-[node name="SM_Arbol_02" parent="Modelo" index="0"]
+[node name="SM_Arbol_02" parent="Modelo" index="0" unique_id=782112421]
 material_override = ExtResource("3_corteza")
 extra_cull_margin = 2.0
 
-[node name="SM_Arbol_02_Hojas" parent="Modelo/SM_Arbol_02" index="0"]
+[node name="SM_Arbol_02_Hojas" parent="Modelo/SM_Arbol_02" index="0" unique_id=723408588]
 material_override = ExtResource("2_hojas")
 extra_cull_margin = 3.0
 
-[node name="SM_Arbol_02_Raices" parent="Modelo/SM_Arbol_02" index="1"]
+[node name="SM_Arbol_02_Raices" parent="Modelo/SM_Arbol_02" index="1" unique_id=488633387]
 material_override = ExtResource("3_corteza")
 cast_shadow = 0
 
-[node name="OclusorCopa" type="StaticBody3D" parent="."]
+[node name="OclusorCopa" type="StaticBody3D" parent="." unique_id=1224464296]
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="OclusorCopa"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="OclusorCopa" unique_id=1660407524]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.89, 8.55, -0.33)
 shape = SubResource("BoxShape3D_copa_oclusor")
 

@@ -5,6 +5,10 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1")
+shader_parameter/burn_edge = 1.2500000186265
+shader_parameter/burn_erosion = 1.90000002831228
+shader_parameter/burn_erosion_scale = 0.16999999620016
+shader_parameter/burn_heat = 4.0
 shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
 shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
 shader_parameter/albedo3 = Color(0.47058824, 0.7529412, 0.75686276, 1)
@@ -17,9 +21,5 @@ shader_parameter/dead_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
 shader_parameter/dead_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
 shader_parameter/dead_albedo3 = Color(0.0627451, 0.4392157, 0.4862745, 1)
 shader_parameter/dead_tip_color = Color(0.35, 0.42, 0.55, 1)
-shader_parameter/burn_edge = 1.2500000186265001
-shader_parameter/burn_erosion = 1.90000002831228
-shader_parameter/burn_erosion_scale = 0.16999999620016001
-shader_parameter/burn_heat = 4.0
 shader_parameter/bark_color = Color(0.8073685, 0.78878087, 0.79785115, 1)
 shader_parameter/dead_bark_color = Color(0.085, 0.045, 0.11, 1)

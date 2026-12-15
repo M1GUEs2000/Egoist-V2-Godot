@@ -1,19 +1,6 @@
-[gd_resource type="Resource" script_class="ProceduralGrassTuning" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ProceduralGrassTuning" format=3 uid="uid://tgxd67n01gsi"]
 
-[ext_resource type="Script" path="res://data/procedural_grass_tuning.gd" id="1"]
+[ext_resource type="Script" uid="uid://r3ocrqgssmhl" path="res://data/procedural_grass_tuning.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-lod_distances = Vector2(28, 48)
-lod_density = Vector3(1, 0.5, 0.25)
-lod_segments = Vector3i(2, 1, 1)
-lod_transition = 8.0
-width_ratio = 1.0
-lean = 0.0
-edge_width = 0.45
-max_width = 2.5
-distant_width = 1.3
-bob_strength = 0.04
-bob_speed = 2.0
-gust_power = 1.7
-mask_resolution = 16

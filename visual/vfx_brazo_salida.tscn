@@ -1,9 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://dyhrijtib6up6"]
 
-[ext_resource type="Script" path="res://visual/vfx_brazo_burst.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bppv5ngc127hl" path="res://visual/vfx_brazo_burst.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://bxvwjp53gxe6m" path="res://assets/vfx/BrazoSalida.glb" id="2_model"]
 
-[node name="VfxBrazoSalida" type="Node3D"]
+[node name="VfxBrazoSalida" type="Node3D" unique_id=1260577352]
 script = ExtResource("1_script")
 
-[node name="Model" parent="." instance=ExtResource("2_model")]
+[node name="Model" parent="." unique_id=1547530776 instance=ExtResource("2_model")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)

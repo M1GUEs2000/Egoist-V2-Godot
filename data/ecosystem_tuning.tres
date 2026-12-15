@@ -1,19 +1,7 @@
-[gd_resource type="Resource" script_class="EcosystemTuning" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EcosystemTuning" format=3 uid="uid://cr0ibcq4m1m5g"]
 
 [ext_resource type="Script" uid="uid://b2ncoklu66ipe" path="res://data/ecosystem_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")
-wake_radius = 35.0
-sleep_radius = 48.0
-max_awake = 16
-health_aggressive = 140.0
-health_reactive = 100.0
-health_passive = 60.0
-sim_hz = 1.0
-sim_batches = 20
-sim_speed = 1.4
-sim_fight_range = 2.5
-sim_fight_damage = 6.0
-sim_roam_radius = 18.0
 log_events = true

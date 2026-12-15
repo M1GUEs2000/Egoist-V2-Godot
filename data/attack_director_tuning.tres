@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="AttackDirectorTuning" format=3]
+[gd_resource type="Resource" script_class="AttackDirectorTuning" format=3 uid="uid://0kn38nj4neql"]
 
-[ext_resource type="Script" path="res://data/attack_director_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" uid="uid://bwasgi3ximo3i" path="res://data/attack_director_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")

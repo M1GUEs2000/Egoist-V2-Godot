@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://bsmrb5nocmcin"]
+[gd_scene format=3 uid="uid://bsmrb5nocmcin"]
 
 [ext_resource type="Script" uid="uid://dnan3ytl8evv1" path="res://addons/SunshineClouds2/Dock/CloudsEditorController.gd" id="1_c42ej"]
 [ext_resource type="Texture2D" uid="uid://l06i8g7p2msv" path="res://addons/SunshineClouds2/Dock/Icons/caret-down-solid.svg" id="2_8dri0"]
@@ -17,15 +17,15 @@
 [sub_resource type="LabelSettings" id="LabelSettings_yqrwx"]
 font_size = 24
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tc6ic"]
-bg_color = Color(0.257374, 0.311252, 0.386689, 0.564706)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ml10g"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yqrwx"]
 bg_color = Color(0.0680232, 0.0903094, 0.121509, 0.564706)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ml10g"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tc6ic"]
+bg_color = Color(0.257374, 0.311252, 0.386689, 0.564706)
 
-[node name="CloudsEditor" type="Control" node_paths=PackedStringArray("CloudsStatusLabel", "CloudsActiveToggle", "CloudsDriverRefresh", "CloudsDriverAccordianButton", "UseMaskToggle", "MaskStatusLabel", "MaskFilePath", "MaskResolution", "MaskWidth", "DrawWeightEnable", "DrawColorEnable", "DrawColorPicker", "DrawTools", "DrawSharpness", "DrawStrength")]
+[node name="CloudsEditor" type="Control" unique_id=1006388537 node_paths=PackedStringArray("CloudsStatusLabel", "CloudsActiveToggle", "CloudsDriverRefresh", "CloudsDriverAccordianButton", "UseMaskToggle", "MaskStatusLabel", "MaskFilePath", "MaskResolution", "MaskWidth", "DrawWeightEnable", "DrawColorEnable", "DrawColorPicker", "DrawTools", "DrawSharpness", "DrawStrength")]
 clip_contents = true
 layout_mode = 3
 anchors_preset = 15
@@ -54,7 +54,7 @@ compute_shader = ExtResource("2_yqrwx")
 DrawingColor = Color(0.769578, 0.731927, 0.149317, 1)
 InvertedDrawingColor = Color(0.765928, 0.254294, 0.0203708, 1)
 
-[node name="ScrollContainer" type="ScrollContainer" parent="."]
+[node name="ScrollContainer" type="ScrollContainer" parent="." unique_id=1845969955]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -63,62 +63,62 @@ grow_horizontal = 2
 grow_vertical = 2
 horizontal_scroll_mode = 0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer" unique_id=1235087283]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="HBoxContainer2" type="HBoxContainer" parent="ScrollContainer/VBoxContainer"]
+[node name="HBoxContainer2" type="HBoxContainer" parent="ScrollContainer/VBoxContainer" unique_id=1414422748]
 layout_mode = 2
 alignment = 1
 
-[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/HBoxContainer2"]
+[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=320088876]
 layout_mode = 2
 text = "Sunshine Clouds Editor"
 label_settings = SubResource("LabelSettings_yqrwx")
 
-[node name="TextureRect" type="TextureRect" parent="ScrollContainer/VBoxContainer/HBoxContainer2"]
+[node name="TextureRect" type="TextureRect" parent="ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=1194274516]
 layout_mode = 2
 texture = ExtResource("2_tc6ic")
 expand_mode = 3
 
-[node name="HSeparator2" type="HSeparator" parent="ScrollContainer/VBoxContainer"]
+[node name="HSeparator2" type="HSeparator" parent="ScrollContainer/VBoxContainer" unique_id=222448445]
 custom_minimum_size = Vector2(0, 18.49)
 layout_mode = 2
 
-[node name="MaskStatusOutput" type="Label" parent="ScrollContainer/VBoxContainer"]
+[node name="MaskStatusOutput" type="Label" parent="ScrollContainer/VBoxContainer" unique_id=794876796]
 layout_mode = 2
 text = "Mask Detected: res://CloudsMask.png"
 
-[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer" unique_id=1892617975]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/HBoxContainer"]
+[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/HBoxContainer" unique_id=341215853]
 layout_mode = 2
 text = "Mask Path:"
 
-[node name="LineEdit" type="LineEdit" parent="ScrollContainer/VBoxContainer/HBoxContainer"]
+[node name="LineEdit" type="LineEdit" parent="ScrollContainer/VBoxContainer/HBoxContainer" unique_id=255008004]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "res://CloudsMask.exr"
 
-[node name="MaskBuildButton" type="Button" parent="ScrollContainer/VBoxContainer"]
+[node name="MaskBuildButton" type="Button" parent="ScrollContainer/VBoxContainer" unique_id=133248722]
 layout_mode = 2
 size_flags_horizontal = 0
 text = "Refresh Mask Reference"
 
-[node name="MaskSettings" type="PanelContainer" parent="ScrollContainer/VBoxContainer"]
+[node name="MaskSettings" type="PanelContainer" parent="ScrollContainer/VBoxContainer" unique_id=715872921]
 layout_mode = 2
 theme_override_styles/panel = ExtResource("2_x2oe8")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/MaskSettings"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/MaskSettings" unique_id=1729575205]
 layout_mode = 2
 
-[node name="AccordionButton" type="Button" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer"]
+[node name="AccordionButton" type="Button" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer" unique_id=1887557933]
 layout_mode = 2
-theme_override_styles/hover = SubResource("StyleBoxFlat_tc6ic")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_yqrwx")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_ml10g")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_yqrwx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tc6ic")
 text = "Mask Settings"
 icon = ExtResource("2_8dri0")
 alignment = 0
@@ -127,32 +127,32 @@ expand_icon = true
 script = ExtResource("2_wp1ai")
 metadata/_custom_type_script = "uid://cb3ho8b5lgx55"
 
-[node name="Resolution" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer"]
+[node name="Resolution" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer" unique_id=1951484462]
 visible = false
 layout_mode = 2
 
-[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Resolution"]
+[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Resolution" unique_id=1785391288]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Mask Resolution"
 
-[node name="SpinBox" type="SpinBox" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Resolution"]
+[node name="SpinBox" type="SpinBox" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Resolution" unique_id=524171608]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 32.0
 max_value = 1024.0
 value = 128.0
 
-[node name="Width" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer"]
+[node name="Width" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer" unique_id=1183067323]
 visible = false
 layout_mode = 2
 
-[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Width"]
+[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Width" unique_id=1158379305]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Mask Width"
 
-[node name="SpinBox" type="SpinBox" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Width"]
+[node name="SpinBox" type="SpinBox" parent="ScrollContainer/VBoxContainer/MaskSettings/VBoxContainer/Width" unique_id=703088676]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 12.0
@@ -160,18 +160,18 @@ max_value = 1024.0
 value = 32.0
 suffix = "km"
 
-[node name="PanelContainer" type="PanelContainer" parent="ScrollContainer/VBoxContainer"]
+[node name="PanelContainer" type="PanelContainer" parent="ScrollContainer/VBoxContainer" unique_id=101430400]
 layout_mode = 2
 theme_override_styles/panel = ExtResource("2_x2oe8")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/PanelContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/PanelContainer" unique_id=1279495616]
 layout_mode = 2
 
-[node name="AccordionButton" type="Button" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer"]
+[node name="AccordionButton" type="Button" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer" unique_id=1358988438]
 layout_mode = 2
-theme_override_styles/hover = SubResource("StyleBoxFlat_tc6ic")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_yqrwx")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_ml10g")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_yqrwx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tc6ic")
 text = "Driver Controls
 "
 icon = ExtResource("2_8dri0")
@@ -181,42 +181,42 @@ expand_icon = true
 script = ExtResource("2_wp1ai")
 metadata/_custom_type_script = "uid://cb3ho8b5lgx55"
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer" unique_id=1206436485]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer/VBoxContainer"]
+[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer/VBoxContainer" unique_id=1353740218]
 layout_mode = 2
 text = "Clouds not present"
 
-[node name="CheckButton" type="CheckButton" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer/VBoxContainer"]
+[node name="CheckButton" type="CheckButton" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer/VBoxContainer" unique_id=887241965]
 layout_mode = 2
 text = "Clouds Updating"
 
-[node name="DriverQueryButton" type="Button" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer/VBoxContainer"]
+[node name="DriverQueryButton" type="Button" parent="ScrollContainer/VBoxContainer/PanelContainer/VBoxContainer/VBoxContainer" unique_id=1684666066]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
 text = "Search for Driver"
 
-[node name="DrawTools" type="PanelContainer" parent="ScrollContainer/VBoxContainer"]
+[node name="DrawTools" type="PanelContainer" parent="ScrollContainer/VBoxContainer" unique_id=1169375923]
 layout_mode = 2
 theme_override_styles/panel = ExtResource("2_x2oe8")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools" unique_id=576463603]
 layout_mode = 2
 
-[node name="MaskUsageCheckButton" type="CheckButton" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer"]
+[node name="MaskUsageCheckButton" type="CheckButton" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer" unique_id=152529798]
 layout_mode = 2
 text = "Clouds Mask Enabled"
 
-[node name="MarginContainer2" type="MarginContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer"]
+[node name="MarginContainer2" type="MarginContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer" unique_id=1313475781]
 layout_mode = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer2"]
+[node name="Label" type="Label" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer2" unique_id=40782355]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 text = "Draw mode allows for creation of clouds directly using a mask texture.
@@ -230,24 +230,24 @@ Ctrl+Left Mouse Button: Erase Clouds
 Escape: Disable draw mode"
 autowrap_mode = 3
 
-[node name="HSeparator" type="HSeparator" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer"]
+[node name="HSeparator" type="HSeparator" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer" unique_id=321963026]
 custom_minimum_size = Vector2(0, 17.4)
 layout_mode = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer" unique_id=1974494506]
 layout_mode = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer" unique_id=692381605]
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1651127626]
 layout_mode = 2
 
-[node name="CloudsWeight" type="TextureButton" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer"]
+[node name="CloudsWeight" type="TextureButton" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=2077558510]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 2
 tooltip_text = "Draw Cloud Weight"
@@ -259,7 +259,7 @@ texture_hover = ExtResource("9_kg56n")
 ignore_texture_size = true
 stretch_mode = 4
 
-[node name="CloudsColor" type="TextureButton" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer"]
+[node name="CloudsColor" type="TextureButton" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=204606039]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 2
 tooltip_text = "Draw Cloud Color"
@@ -271,25 +271,25 @@ texture_hover = ExtResource("12_lwakg")
 ignore_texture_size = true
 stretch_mode = 4
 
-[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=2124469579]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 25
 alignment = 2
 
-[node name="Button" type="Button" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer"]
+[node name="Button" type="Button" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer" unique_id=2116622889]
 layout_mode = 2
 tooltip_text = "Will fill the mask with the selected color and draw strength (This cannot be undone, make backups of your mask texture)."
 focus_mode = 0
-theme_override_colors/font_hover_color = Color(1, 0.1, 0, 0.968627)
 theme_override_colors/font_color = Color(0.94, 0.313333, 0, 0.682353)
+theme_override_colors/font_hover_color = Color(1, 0.1, 0, 0.968627)
 text = "Flood Fill mask"
 
-[node name="HSeparator" type="HSeparator" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer"]
+[node name="HSeparator" type="HSeparator" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer" unique_id=689471406]
 custom_minimum_size = Vector2(0, 17.4)
 layout_mode = 2
 
-[node name="GridContainer" type="GridContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer"]
+[node name="GridContainer" type="GridContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer" unique_id=2009718667]
 layout_mode = 2
 theme_override_constants/h_separation = 20
 columns = 2
@@ -297,7 +297,7 @@ script = ExtResource("13_w3q10")
 TargetColumnCount = 2
 MinimumColumnSize = 250.0
 
-[node name="ColorPicker" type="ColorPicker" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer"]
+[node name="ColorPicker" type="ColorPicker" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer" unique_id=1180635684]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
@@ -308,32 +308,32 @@ color_mode = 3
 sampler_visible = false
 presets_visible = false
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer" unique_id=802868248]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Label2" type="Label" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer"]
+[node name="Label2" type="Label" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer" unique_id=1882771016]
 layout_mode = 2
 text = "Draw Strength:"
 
-[node name="Strength" type="HSlider" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer"]
+[node name="Strength" type="HSlider" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer" unique_id=253499641]
 layout_mode = 2
 max_value = 5.0
 step = 0.0
 value = 0.5
 
-[node name="Label3" type="Label" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer"]
+[node name="Label3" type="Label" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer" unique_id=1208097912]
 layout_mode = 2
 text = "Draw Sharpness:"
 
-[node name="Sharpness" type="HSlider" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer"]
+[node name="Sharpness" type="HSlider" parent="ScrollContainer/VBoxContainer/DrawTools/VBoxContainer/MarginContainer/VBoxContainer/GridContainer/VBoxContainer" unique_id=1506448079]
 layout_mode = 2
 min_value = 0.05
 max_value = 0.95
 step = 0.0
 value = 0.2
 
-[node name="HSeparator" type="HSeparator" parent="ScrollContainer/VBoxContainer"]
+[node name="HSeparator" type="HSeparator" parent="ScrollContainer/VBoxContainer" unique_id=886051974]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 

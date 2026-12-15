@@ -101,6 +101,10 @@ El color de la plataforma sale del material que ya tenía en su escena: el mundo
 
 `WorldBurnPaint` **no viste lo que ya decide su propio color**: las meshes que cuelgan de un `ArmInteractable` quedan afuera. El fucsia es vocabulario del proyecto —así se reconoce lo que el Brazo puede agarrar— y no decoración de la pieza que lo lleva, así que un interruptor pegado a una plataforma se ve igual que uno en el suelo.
 
+## Respawn de depuración
+
+El botón de respawn (`return_to_spawn`) también resetea **todas** las plataformas: cada `Platform` lo escucha sola y llama a `reset_to_start()`, que la devuelve a su origen y orientación de nacimiento, con el tramo y el giro desde cero, de pie si se había caído y prendida o apagada según `starts_active` (con su `time_till_start`). Es el par de `EnemyRespawn` para los enemigos. Caer en una RespawnZone no las resetea.
+
 ## Relacionado
 
 - [[Plataformas Moviles]]

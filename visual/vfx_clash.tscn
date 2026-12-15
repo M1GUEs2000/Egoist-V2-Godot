@@ -29,7 +29,7 @@ shader_parameter/ring_mode = true
 shader_parameter/ring_thickness = 0.03
 shader_parameter/spin = 0.0
 shader_parameter/spin_offset = 0.0
-shader_parameter/tint = Color(0.99999994, 0.623063, 0.16099595, 1)
+shader_parameter/tint = Color(0.9999999, 0.497702, 0.092570335, 1)
 shader_parameter/core_color = Color(1, 0.97, 0.8, 1)
 shader_parameter/core_start = 0.35
 shader_parameter/core_end = 0.85
@@ -71,7 +71,7 @@ shader_parameter/ring_mode = false
 shader_parameter/ring_thickness = 0.05
 shader_parameter/spin = 0.0
 shader_parameter/spin_offset = 0.524
-shader_parameter/tint = Color(0.99999994, 0.55915916, 0.114997104, 1)
+shader_parameter/tint = Color(0.9999999, 0.44665566, 0.06612167, 1)
 shader_parameter/core_color = Color(1, 0.95, 0.75, 1)
 shader_parameter/core_start = 0.4
 shader_parameter/core_end = 0.85
@@ -120,7 +120,7 @@ shader_parameter/ring_mode = false
 shader_parameter/ring_thickness = 0.05
 shader_parameter/spin = 0.0
 shader_parameter/spin_offset = 0.0
-shader_parameter/tint = Color(0.99999994, 0.5990991, 0.1264968, 1)
+shader_parameter/tint = Color(0.9999999, 0.47855964, 0.07273383, 1)
 shader_parameter/core_color = Color(1, 1, 0.92, 1)
 shader_parameter/core_start = 0.3
 shader_parameter/core_end = 0.8
@@ -139,7 +139,6 @@ size = Vector2(3.4, 3.4)
 
 [node name="VfxClash" type="Node3D" unique_id=1178075528]
 script = ExtResource("1_script")
-brightness = 1.6
 tint_color = Color(0.99999994, 0.7987988, 0.5749855, 1)
 
 [node name="LayerRing" type="MeshInstance3D" parent="." unique_id=1709188257]
@@ -159,4 +158,3 @@ visible = false
 material_override = SubResource("SM_star")
 cast_shadow = 0
 mesh = SubResource("QM_star")
-

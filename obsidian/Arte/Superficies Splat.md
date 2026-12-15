@@ -120,8 +120,14 @@ GPU**:
   buffer armado de una, `placed_lod_counts` por sector y el mismo `visible_instance_count` por
   distancia. En el shader (`puente_hojas_pared.gdshader`) cada ramillete se achica hasta
   `fade_end` (sin pop), se ralea por `INSTANCE_ID` y usa la luz de ControlsV2: escalones, nubes y
-  sombra falsa de los árboles, como el césped. `lod_distances`, `lod_transition`, `fade_end` y
-  `sector_fade` los copia el sync desde el material del césped.
+  sombra falsa de los árboles, como el césped. `lod_distances`, `fade_end` y
+  `sector_fade` **no** salen del césped: las hojas tienen alcance propio (son muchas menos que las
+  matas), `wall_leaves_full_distance` (100 m al 100 %), `wall_leaves_half_distance` (150 m al
+  50 %, después 25 %) y `wall_leaves_view_distance` / `wall_leaves_view_fade` (se achican hasta
+  desaparecer a 220 m). `lod_transition` sí lo copia el sync.
+- **Sombra de las hojas**: `wall_leaves_up_bias` vale 0 en Nivel 7. Con el 0.85 de antes, la
+  normal miraba al cielo y las hojas tomaban sol de lleno aunque la pared estuviera de espaldas
+  al sol o en sombra. Con 0 se iluminan con la normal de la pared y se oscurecen junto con ella.
 - **El piso y las paredes del splat** (`puente_splat.gdshader`) usan la misma luz que el suelo del
   terreno (`terrain_ground.gdshader`): `controls_light_amount` + `controls_attenuation`. Las nubes
   y la sombra falsa de los árboles oscurecen todo el modelo junto con el pasto; `light_model`,

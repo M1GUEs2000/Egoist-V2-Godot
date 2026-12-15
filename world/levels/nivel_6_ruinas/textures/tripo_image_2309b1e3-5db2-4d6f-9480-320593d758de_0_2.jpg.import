@@ -18,6 +18,7 @@ dest_files=["res://.godot/imported/tripo_image_2309b1e3-5db2-4d6f-9480-320593d75
 
 compress/mode=2
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -26,6 +27,8 @@ compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=1
 roughness/src_normal="res://world/levels/nivel_6_ruinas/textures/tripo_image_2309b1e3-5db2-4d6f-9480-320593d758de_0_2.jpg"
 process/channel_remap/red=0

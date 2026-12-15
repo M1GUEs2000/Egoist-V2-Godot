@@ -10,7 +10,7 @@ data = PackedVector3Array(0.15799999, 4.5867, -0.239, 0.20529999, 4.7757998, -0.
 
 [node name="Modelo" parent="." unique_id=697868524 instance=ExtResource("1_glb")]
 
-[node name="SM_Arbol_05" parent="Modelo" index="0" unique_id=1033135293]
+[node name="SM_Arbol_05" parent="Modelo" index="0" unique_id=401246003]
 material_override = ExtResource("3_corteza")
 extra_cull_margin = 2.0
 

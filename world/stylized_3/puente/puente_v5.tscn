@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://clcrqqs24ikhk"]
 
 [ext_resource type="PackedScene" uid="uid://chnc64x6m18bt" path="res://assets/models/varas/Puente Unido.blend" id="1_modelo"]
 [ext_resource type="Shader" uid="uid://bmf1mk8f87j8l" path="res://world/stylized_3/puente/puente_splat.gdshader" id="2_shader"]
@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://kj75njvnm1ul" path="res://assets/textures/SBS - Horror Texture Pack 256x256/256x256/Floor/Horror_Floor_12-256x256.png" id="6_blue"]
 [ext_resource type="Texture2D" uid="uid://dvxjeh7o171ov" path="res://assets/textures/SBS - Tiny Texture Pack 2 - 256x256/256x256/Brick/Brick_06-256x256.png" id="7_bluewall"]
 [ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="9_floor"]
-[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="10_blades"]
+[ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="10_blades"]
 [ext_resource type="Texture2D" uid="uid://bpi1msxpxyogp" path="res://assets/textures/Fern Leaf.png" id="10_fern"]
 [ext_resource type="Texture2D" uid="uid://by7jtm55ebvde" path="res://world/stylized_2/tutorial/Assets/Textures/noise.tres" id="10_yased"]
 [ext_resource type="Material" uid="uid://df7j4a3xhojas" path="res://world/stylized_3/puente/puente_hojas_pared.tres" id="11_hojas"]
@@ -52,6 +52,14 @@ shader_parameter/dead_albedo3_dark = Color(0.2394143, 0.12393283, 0.111485414, 1
 shader_parameter/dead_albedo1_tip = Color(0.7865936, 0.58532155, 0.77963096, 1)
 shader_parameter/dead_albedo2_tip = Color(0.52058876, 0.34026936, 0.5495477, 1)
 shader_parameter/dead_albedo3_tip = Color(0.7306274, 0.508178, 0.5380443, 1)
+shader_parameter/light_model = 1
+shader_parameter/light_steps = 4.0
+shader_parameter/light_wrap = 0.0
+shader_parameter/light_color_amount = 1.0
+shader_parameter/cloud_shadow_strength = 0.0
+shader_parameter/toon_dither_width = 0.0
+shader_parameter/light_dither_width = 0.0
+shader_parameter/point_light_dither = false
 shader_parameter/outline_mask = 1.0
 shader_parameter/light_dither_pixel_size = 1.0
 shader_parameter/splat_map = ExtResource("3_splat_puente")
@@ -63,7 +71,7 @@ shader_parameter/wall_start = 0.06000000000000005
 shader_parameter/wall_end = 0.5699999999999998
 shader_parameter/void_albedo = ExtResource("5_void")
 shader_parameter/void_tint = Color(1, 1, 1, 1)
-shader_parameter/void_tile_meters = 4.0
+shader_parameter/void_tile_meters = 17.900000000000002
 shader_parameter/blue_albedo = ExtResource("6_blue")
 shader_parameter/blue_tint = Color(1, 1, 1, 1)
 shader_parameter/blue_tile_meters = 7.0
@@ -73,18 +81,19 @@ shader_parameter/blue_wall_tint = Color(1, 1, 1, 1)
 shader_parameter/blue_wall_tile_meters = 6.3999999999999995
 shader_parameter/red_albedo = ExtResource("5_void")
 shader_parameter/red_tint = Color(1, 1, 1, 1)
-shader_parameter/red_tile_meters = 4.0
+shader_parameter/red_tile_meters = 17.900000000000002
 
-[node name="PuenteV5" type="Node3D"]
+[node name="PuenteV5" type="Node3D" unique_id=1496499477]
 metadata/_edit_group_ = true
 
-[node name="Modelo" parent="." instance=ExtResource("1_modelo")]
+[node name="Modelo" parent="." unique_id=1833897774 instance=ExtResource("1_modelo")]
 
-[node name="Splat" type="Node3D" parent="."]
+[node name="Splat" type="Node3D" parent="." unique_id=1372977084]
 script = ExtResource("2_splat")
 target = NodePath("../Modelo/Techo")
 splat_map = ExtResource("3_splat_puente")
 surface_material = SubResource("Mat_Puente")
+surface_uv_meters = PackedFloat32Array()
 blend_sharpness = 0.85
 wall_start = 0.06000000000000005
 wall_end = 0.5699999999999998

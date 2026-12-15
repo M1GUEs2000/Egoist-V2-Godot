@@ -1,6 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://b0o2x0rhiq6ol"]
 
-[ext_resource type="Script" path="res://world/platform.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dsskpjjhxsd75" path="res://world/platform.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="2_membership"]
 
 [sub_resource type="StandardMaterial3D" id="Material_platform"]
@@ -14,16 +14,16 @@ size = Vector3(8, 1, 8)
 [sub_resource type="BoxShape3D" id="BoxShape_platform"]
 size = Vector3(8, 1, 8)
 
-[node name="Platform" type="AnimatableBody3D"]
+[node name="Platform" type="AnimatableBody3D" unique_id=1408531783]
 script = ExtResource("1_script")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=846836379]
 material_override = SubResource("Material_platform")
 mesh = SubResource("BoxMesh_platform")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1058939774]
 shape = SubResource("BoxShape_platform")
 
-[node name="WorldMembership" type="Node" parent="."]
+[node name="WorldMembership" type="Node" parent="." unique_id=759319463]
 script = ExtResource("2_membership")
 mode = 1

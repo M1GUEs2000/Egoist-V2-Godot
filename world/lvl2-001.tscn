@@ -20,13 +20,13 @@
 [ext_resource type="Script" uid="uid://da7tt4qincebu" path="res://visual/world_scan.gd" id="26_f5ev4"]
 [ext_resource type="Material" uid="uid://bgsja2q14bwcp" path="res://visual/grass_material.tres" id="27_5ys7f"]
 [ext_resource type="Shader" uid="uid://0qbs34mxxggx" path="res://visual/terrain_burn_override.gdshader" id="27_57gnj"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_base_card.tscn" id="28_rftp3"]
+[ext_resource type="PackedScene" uid="uid://cxtjsswcbxyf4" path="res://visual/grass_new/grass_new_base_card.tscn" id="28_rftp3"]
 [ext_resource type="Material" uid="uid://dsutgj8vn1bwr" path="res://visual/grass_new/grass_new_material.tres" id="28_x7cek"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_accent_light_card.tscn" id="29_qvy4h"]
+[ext_resource type="PackedScene" uid="uid://nk8he6srys5d" path="res://visual/grass_new/grass_new_accent_light_card.tscn" id="29_qvy4h"]
 [ext_resource type="Material" uid="uid://dh1f1twjq8q0c" path="res://visual/grass_new/grass_new_terrain_base_material.tres" id="29_w7gm7"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="30_hhdf7"]
 [ext_resource type="Material" uid="uid://u6ociv3y11k1" path="res://visual/grass_new/grass_new_accent_dark_material.tres" id="30_kfhld"]
-[ext_resource type="PackedScene" path="res://visual/grass_new/grass_new_accent_dark_card.tscn" id="30_shm5s"]
+[ext_resource type="PackedScene" uid="uid://dl88ef3cvn01b" path="res://visual/grass_new/grass_new_accent_dark_card.tscn" id="30_shm5s"]
 [ext_resource type="Material" uid="uid://c7qivgj2o34fo" path="res://visual/grass_new/grass_new_accent_light_material.tres" id="31_8rym1"]
 [ext_resource type="Texture2D" uid="uid://djb6kfoqcul3d" path="res://assets/textures/terrain/ground_05_256/ground_05_dead_albedo_256.png" id="31_116bm"]
 [ext_resource type="Texture2D" uid="uid://cnumg4ctvglks" path="res://assets/textures/terrain/ground_05_256/ground_05_living_albedo_256.png" id="32_hhdf7"]
@@ -55,6 +55,10 @@ shader_parameter/depth_threshold = 0.004
 shader_parameter/normal_threshold = 0.22
 shader_parameter/outline_strength = 0.85
 shader_parameter/outline_darkening = 0.38
+shader_parameter/outline_palette = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/fade_begin = 0.0
+shader_parameter/fade_end = 0.0
+shader_parameter/fade_curve = 1.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_mckp1"]
 material = SubResource("Mat_pixel_outline")
@@ -167,6 +171,7 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+resource_name = "grass_new_base_card"
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_ngouo"]
 name = "grass_new_accent_light_card"
@@ -176,6 +181,7 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+resource_name = "grass_new_accent_light_card"
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_fqs4g"]
 name = "grass_new_accent_dark_card"
@@ -185,6 +191,8 @@ cast_shadows = 0
 last_lod = 0
 last_shadow_lod = 0
 lod0_range = 128.0
+lod2_range = 128.0
+resource_name = "grass_new_accent_dark_card"
 
 [sub_resource type="Image" id="Image_qvy4h"]
 data = {
@@ -202,6 +210,7 @@ image = SubResource("Image_qvy4h")
 name = "ground_05_dead"
 albedo_texture = ExtResource("31_116bm")
 normal_texture = SubResource("ImageTexture_sxkw6")
+resource_name = "ground_05_dead"
 
 [sub_resource type="Image" id="Image_shm5s"]
 data = {
@@ -220,6 +229,7 @@ name = "ground_05_living"
 id = 1
 albedo_texture = ExtResource("32_hhdf7")
 normal_texture = SubResource("ImageTexture_6knlh")
+resource_name = "ground_05_living"
 
 [sub_resource type="Terrain3DAssets" id="Terrain3DAssets_wtp16"]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_gjljb"), SubResource("Terrain3DMeshAsset_qeqob"), SubResource("Terrain3DMeshAsset_ngouo"), SubResource("Terrain3DMeshAsset_fqs4g")])

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="1_mover"]
 [ext_resource type="Script" uid="uid://cprdodv3kypq1" path="res://data/push_settings.gd" id="2_push"]
-[ext_resource type="PackedScene" path="res://visual/vfx_brazo_link.tscn" id="3_apex_star"]
+[ext_resource type="PackedScene" uid="uid://cw4780pr0bje7" path="res://visual/vfx_brazo_link.tscn" id="3_apex_star"]
 
 [sub_resource type="Resource" id="Resource_apex_arm_pull"]
 script = ExtResource("1_mover")

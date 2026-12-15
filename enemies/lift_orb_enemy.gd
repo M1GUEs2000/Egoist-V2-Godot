@@ -1,8 +1,7 @@
 class_name LiftOrbEnemy extends EnemyBase
 ## Orbe flotante de traversal. Viaja como una plataforma movil (mismos knobs que el viaje de
-## `Platform`) y, al morir, eleva RECTO hacia arriba todo lo que este dentro de un cilindro alrededor
-## suyo: al jugador con el arco propio de los bloques de launch (`Player.launch_arc`) y a los
-## enemigos con el verbo `launch` + stun.
+## `Platform`) y, al morir, eleva RECTO hacia arriba al jugador, este donde este: sin area, el que
+## lo mata sube con el arco propio de los bloques de launch (`Player.launch_arc`).
 ##
 ## Siempre flota: no cae nunca. Los verbos que lo sacarian de su vuelo (launch, push, spike, piques)
 ## no le hacen nada, y el stun lo deja suspendido en su lugar, igual que al `FlyingEnemy`.
@@ -33,10 +32,6 @@ class_name LiftOrbEnemy extends EnemyBase
 @export var hover_frequency := 0.8
 
 @export_group("Impulso al morir", "lift_")
-## Radio horizontal del cilindro que eleva, en metros, medido desde el centro del orbe.
-@export_range(0.0, 50.0, 0.1, "suffix:m") var lift_radius := 4.0
-## Alto TOTAL del cilindro, centrado en el orbe: con 12 alcanza a 6 m por encima y por debajo.
-@export_range(0.0, 100.0, 0.1, "suffix:m") var lift_height := 12.0
 ## Metros que sube el jugador por encima de donde estaba al morir el orbe.
 @export_range(0.0, 50.0, 0.1, "suffix:m") var lift_player_height := 5.5
 ## Segundos del arco completo del jugador: la cima llega en la mitad. Mas corto = mas explosivo.
@@ -46,18 +41,6 @@ class_name LiftOrbEnemy extends EnemyBase
 @export_range(0.0, 3.0, 0.05, "suffix:s") var lift_player_lock_time := 0.35
 ## Devuelve doble salto y airdash al elevar al jugador, lo haya matado en el aire o en el suelo.
 @export var lift_restores_air_resources := true
-## Metros que sube cada enemigo alcanzado.
-@export_range(0.0, 50.0, 0.1, "suffix:m") var lift_enemy_height := 5.5
-## Segundos que el enemigo queda suspendido en la cima antes de caer.
-@export_range(0.0, 5.0, 0.05, "suffix:s") var lift_enemy_hang_time := 0.3
-## Segundos de stun del enemigo elevado. Quiebra cualquier poise, armadura incluida.
-@export_range(0.0, 10.0, 0.05, "suffix:s") var lift_enemy_stun_time := 1.2
-## Color del cilindro que se ve un instante al morir: muestra exactamente el area que elevo.
-@export var lift_flash_color := Color(0.35, 1.0, 0.75, 0.35)
-## Segundos que tarda en desvanecerse ese cilindro. En 0 no se muestra.
-@export_range(0.0, 3.0, 0.05, "suffix:s") var lift_flash_time := 0.4
-
-const _POISE_BREAK := 999.0
 
 var _origin := Vector3.ZERO
 var _end := Vector3.ZERO
@@ -117,7 +100,7 @@ func slam_arc(_down_speed: float, _dir: Vector3, _up_speed: float,
 ## reacciones de ese golpe sobre el jugador (hang del Floater, Mover del ataque) corren despues.
 ## Si el impulso saliera antes, esas reacciones lo pisarian.
 func _die() -> void:
-	_lift_area.call_deferred(global_position)
+	_lift_players.call_deferred()
 	super._die()
 
 func _tick_travel(delta: float) -> void:
@@ -141,21 +124,11 @@ func _update_hover() -> void:
 	if visual != null:
 		visual.position.y = sin(_elapsed * TAU * hover_frequency) * hover_height
 
-func _lift_area(center: Vector3) -> void:
-	_play_lift_flash(center)
+func _lift_players() -> void:
 	for node in get_tree().get_nodes_in_group("player"):
 		var player := node as Player
-		if player != null and _is_inside_lift(player.global_position, center):
+		if player != null:
 			_lift_player(player)
-	for node in get_tree().get_nodes_in_group("enemy"):
-		var enemy := node as EnemyBase
-		if enemy != null and enemy != self and _is_inside_lift(enemy.global_position, center):
-			_lift_enemy(enemy)
-
-func _is_inside_lift(point: Vector3, center: Vector3) -> bool:
-	if absf(point.y - center.y) > lift_height * 0.5:
-		return false
-	return Vector2(point.x - center.x, point.z - center.z).length() <= lift_radius
 
 ## Mismo arco que el launch de un bloque (ver TraversalBlock._launch_vertical_speed): impulso y
 ## gravedad propios que sale de altura + duracion, sin componente horizontal.
@@ -168,37 +141,3 @@ func _lift_player(player: Player) -> void:
 	if lift_restores_air_resources:
 		player.restore_double_jump()
 		player.restore_airdash()
-
-## Launch primero (consulta la reserva, no la cobra) y stun despues, el mismo orden que el launcher.
-func _lift_enemy(enemy: EnemyBase) -> void:
-	if not enemy.can_receive_hit() or lift_enemy_height <= 0.0:
-		return
-	var stun := StunSettings.new()
-	stun.poise_damage = _POISE_BREAK
-	stun.grounded = lift_enemy_stun_time
-	stun.airborne = lift_enemy_stun_time
-	enemy.launch(lift_enemy_height, lift_enemy_hang_time, stun, true)
-	enemy.receive_stun(stun)
-
-## El cilindro exacto que elevo, desvaneciendose: se lee de un vistazo que alcanzo y que no.
-func _play_lift_flash(center: Vector3) -> void:
-	if lift_flash_time <= 0.0 or lift_radius <= 0.0 or lift_height <= 0.0:
-		return
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = lift_radius
-	mesh.bottom_radius = lift_radius
-	mesh.height = lift_height
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = lift_flash_color
-	mesh.material = material
-	var flash := MeshInstance3D.new()
-	flash.mesh = mesh
-	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	get_tree().current_scene.add_child(flash)
-	flash.global_position = center
-	var tween := flash.create_tween()
-	tween.tween_property(material, "albedo_color:a", 0.0, lift_flash_time)
-	tween.tween_callback(flash.queue_free)

@@ -1,10 +1,18 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://kyh0qfevpfxo"]
 
-[ext_resource type="Shader" path="res://visual/vfx_blood_spray.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://oa8j608cyvxw" path="res://visual/vfx_blood_spray.gdshader" id="1"]
 
 [resource]
+render_priority = 0
 shader = ExtResource("1")
 shader_parameter/shape = 0
+shader_parameter/tail_length = 0.75
+shader_parameter/head_taper = 0.08
+shader_parameter/side_taper = 1.1
+shader_parameter/edge = 0.2
+shader_parameter/noise_amount = 0.9
+shader_parameter/noise_stretch = 30.0
+shader_parameter/head_boost = 0.7
 shader_parameter/strands = 30.0
 shader_parameter/strand_len_base = 0.4
 shader_parameter/strand_len_var = 0.6
@@ -12,3 +20,9 @@ shader_parameter/strand_split = Vector2(0.1, 0.45)
 shader_parameter/strand_width_base = 0.12
 shader_parameter/strand_width_var = 0.22
 shader_parameter/strand_soft = 0.12
+shader_parameter/color_0 = Vector3(0.015, 0, 0.002)
+shader_parameter/color_1 = Vector3(0.09, 0, 0.006)
+shader_parameter/color_2 = Vector3(0.22, 0.004, 0.012)
+shader_parameter/color_3 = Vector3(0.42, 0.02, 0.03)
+shader_parameter/ramp_stops = Vector3(0.22, 0.48, 0.74)
+shader_parameter/dither_pixel_size = 3.0

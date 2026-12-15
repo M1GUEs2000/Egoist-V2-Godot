@@ -471,9 +471,27 @@ func _launch_capped_horizontal_speed() -> float:
 func _launch_exceeds_momentum_cap() -> bool:
 	return _launch_horizontal_speed() > _launch_capped_horizontal_speed() + 0.01
 
+## El dash le gana a cualquier ataque: sale diferido al final del frame y antes corta el ataque
+## entero (secuencia, recovery, lunge, float y pose). El golpe que activa el bloque avisa a la
+## Hurtbox ANTES de que el arma corra sus reacciones al impacto (float aereo, Mover del golpe) y la
+## secuencia seguiria con su proximo paso: si el dash saliera en el acto, todo eso lo pisaria.
+func _apply_dash(player: Player) -> void:
+	_dash_cancelling_attack.call_deferred(player)
+
+func _dash_cancelling_attack(player: Player) -> void:
+	if not is_instance_valid(player):
+		return
+	player.combat.cancel_attack_routines()
+	player.locomotion.cancel_lunge()
+	player.floater.cancel_float()
+	var animation := player.get_node_or_null("AnimationController") as PlayerAnimationController
+	if animation != null:
+		animation.cancel_attack_pose()
+	_force_player_dash(player)
+
 ## Empuja siempre hacia la cara -Z del bloque (misma convencion que Player.forward()), sin
 ## importar por donde llego el jugador: rotarlo en el editor cambia el rumbo, incluida Y.
-func _apply_dash(player: Player) -> void:
+func _force_player_dash(player: Player) -> void:
 	var dash_dir := -global_transform.basis.z
 	var dash_duration := dash_distance / maxf(0.001, dash_speed)
 	player.force_dash(dash_dir, dash_distance, dash_duration,

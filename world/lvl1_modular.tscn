@@ -1,4 +1,4 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://cnic0o03xbstp"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0k21n"]
 size = Vector3(18, 1, 18)

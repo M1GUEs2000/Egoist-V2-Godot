@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bajprsctb3ehh"]
 
-[ext_resource type="Script" path="res://world/vegetation/anime_plant.gd" id="1_tf6f4"]
+[ext_resource type="Script" uid="uid://r1v8c34m7n7g" path="res://world/vegetation/anime_plant.gd" id="1_tf6f4"]
 [ext_resource type="Resource" path="res://data/vegetation/layered.tres" id="2_s45h4"]
 [ext_resource type="ArrayMesh" path="res://world/vegetation/presets/layered_trunk.res" id="3_fihj7"]
 [ext_resource type="ArrayMesh" path="res://world/vegetation/presets/layered_leaves.res" id="4_yblr4"]

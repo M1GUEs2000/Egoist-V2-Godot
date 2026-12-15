@@ -1,11 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://dbj5ld2nrjqyx"]
 
-[ext_resource type="Script" path="res://visual/hand_heat_trail.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://donucncp0yeh8" path="res://visual/hand_heat_trail.gd" id="1_script"]
 [ext_resource type="Resource" path="res://data/hand_heat_trail_tuning.tres" id="2_tuning"]
 [ext_resource type="Material" path="res://visual/hand_heat_trail_estela.tres" id="3_estela"]
 [ext_resource type="Material" path="res://visual/hand_heat_trail_calor.tres" id="4_calor"]
 
-[node name="HandHeatTrail" type="Node3D"]
+[node name="HandHeatTrail" type="Node3D" unique_id=670072859]
 script = ExtResource("1_script")
 tuning = ExtResource("2_tuning")
 estela_material = ExtResource("3_estela")

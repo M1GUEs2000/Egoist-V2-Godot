@@ -1,7 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bb71kvreq02e6"]
 
-[ext_resource type="Script" path="res://visual/vfx_blood_spray.gd" id="1"]
+[ext_resource type="Script" uid="uid://cmsr5v2bfwvlp" path="res://visual/vfx_blood_spray.gd" id="1"]
 
-[node name="VfxBloodSpray" type="Node3D"]
+[node name="VfxBloodSpray" type="Node3D" unique_id=1650550783]
 script = ExtResource("1")
 spray_scale = 2.66

@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bog2ngffyv5ju"]
 
-[ext_resource type="Script" path="res://world/floor_slide_probe.gd" id="1_probe"]
+[ext_resource type="Script" uid="uid://dlbi63gkxp5lb" path="res://world/floor_slide_probe.gd" id="1_probe"]
 
-[node name="FloorSlideProbe" type="Node3D"]
+[node name="FloorSlideProbe" type="Node3D" unique_id=378591313]
 script = ExtResource("1_probe")

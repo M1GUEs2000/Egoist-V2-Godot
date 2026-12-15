@@ -10,9 +10,6 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/distance_fade_enabled = true
-shader_parameter/distance_fade_start = 72.0
-shader_parameter/distance_fade_end = 96.0
 shader_parameter/albedo_texture = ExtResource("2_grassleaf")
 shader_parameter/albedo1 = Color(0.52156866, 0.7529412, 0.6313726, 1)
 shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
@@ -68,3 +65,9 @@ shader_parameter/cuts = 3
 shader_parameter/wrap = 0.0
 shader_parameter/steepness = 1.0
 shader_parameter/threshold_gradient_size = 0.2
+shader_parameter/light_dither_steps = 8
+shader_parameter/light_dither_pixel_size = 1.0
+shader_parameter/point_light_wrap = 0.8
+shader_parameter/distance_fade_enabled = true
+shader_parameter/distance_fade_start = 72.0
+shader_parameter/distance_fade_end = 96.0

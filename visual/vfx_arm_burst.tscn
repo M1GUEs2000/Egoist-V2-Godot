@@ -1,9 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cx5twp26162fn"]
 
-[ext_resource type="PackedScene" path="res://visual/particle_burst_vfx.tscn" id="1_burst"]
-[ext_resource type="Texture2D" uid="uid://eqhmwjintjar" path="res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/particles/alpha/effect_02_a.png" id="2_tex"]
+[ext_resource type="PackedScene" uid="uid://bmy6iw2pnt47d" path="res://visual/particle_burst_vfx.tscn" id="1_burst"]
+[ext_resource type="Texture2D" uid="uid://djqhn45knhsov" path="res://assets/assets_por_aprobar/VFX/brackeys_vfx_bundle/brackeys_vfx_bundle/particles/alpha/effect_02_a.png" id="2_tex"]
 
-[node name="VfxArmBurst" instance=ExtResource("1_burst")]
-texture = ExtResource("2_tex")
+[node name="VfxArmBurst" unique_id=234742608 instance=ExtResource("1_burst")]
 amount = 14
 lifetime = 0.3
+texture = ExtResource("2_tex")

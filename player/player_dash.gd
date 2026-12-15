@@ -274,7 +274,7 @@ func tick(delta: float) -> void:
 	# veces. Un force_dash pedido por un arma que costó barra NO se pinta de verde — la ventana de
 	# combate tiene prioridad y ya está abierta (ver MeshAfterimages._priority).
 	# El dodge propio ya no las pide: sale en humo (DashSmoke, ver _uses_smoke).
-	if _body.afterimages != null and not _uses_smoke():
+	if _body.afterimages != null and not _uses_smoke() and not _uses_dash_trail():
 		_body.afterimages.activate(MeshAfterimages.Source.DASH)
 	if _timer <= 0.0:
 		_end_dash(true)
@@ -304,12 +304,16 @@ func _start_dash(dir: Vector3, distance: float, duration: float, boost_bump_mome
 		_body.collision_mask &= ~World.LAYER_ENEMY  # solo el dash ofensivo atraviesa enemigos
 	if deal_damage:
 		_hitbox.begin_swing()
+	if _uses_dash_trail():
+		_body.dash_trail.start(dir)
 	if _uses_smoke():
 		_body.dash_smoke.start(dir)
-	else:
+	elif not _uses_dash_trail():
 		_set_particles(true)
 
 func _end_dash(apply_exit_bop := false) -> void:
+	if _uses_dash_trail():
+		_body.dash_trail.stop()
 	if _uses_smoke():
 		_body.dash_smoke.stop()
 	is_dashing = false
@@ -361,11 +365,20 @@ func _burst_exit_bop() -> void:
 			t.dash_bop_burst_amount, t.dash_bop_burst_speed, t.dash_bop_burst_gravity,
 			t.dash_bop_burst_lifetime, t.dash_bop_burst_size)
 
-## El dodge del jugador (no forzado) sale en humo: el cuerpo se parte y deja estelas verdes y humo
-## negro. El force_dash de armas y bloques conserva siluetas y particulas — no es un dash del
-## jugador sino el desplazamiento de un ataque o de un bloque, y su color lo decide quien lo pide.
+## El dodge del jugador (no forzado) usa el nuevo trail evaporativo verde (`DashTrail`), y/o el
+## dash de humo (`DashSmoke`) si `replace_dash_smoke` está apagado. El force_dash de armas y bloques
+## conserva siluetas y particulas — no es un dash del jugador sino el desplazamiento de un ataque o
+## de un bloque, y su color lo decide quien lo pide.
+func _uses_dash_trail() -> bool:
+	return not _is_forced_dash and _body.dash_trail != null \
+			and _body.dash_trail.tuning != null and _body.dash_trail.tuning.enabled
+
 func _uses_smoke() -> bool:
-	return not _is_forced_dash and _body.dash_smoke != null
+	if _is_forced_dash or _body.dash_smoke == null:
+		return false
+	if _uses_dash_trail() and _body.dash_trail.replaces_dash_smoke():
+		return false
+	return true
 
 func _set_particles(active: bool) -> void:
 	if _particles != null and _particles.emitting != active:

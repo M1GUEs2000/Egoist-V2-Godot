@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c26mel3v2n6w7"]
 
-[ext_resource type="Shader" path="res://visual/smoke_dither.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://b2hyx3dwlvnu1" path="res://visual/smoke_dither.gdshader" id="1_shader"]
 
 [resource]
 render_priority = 0
@@ -17,3 +17,6 @@ shader_parameter/tint = Color(1, 1, 1, 1)
 shader_parameter/brightness = 1.0
 shader_parameter/underlight = 1.35
 shader_parameter/top_shade = 0.78
+shader_parameter/shadow_tint = Color(0.45, 0.42, 0.5, 1)
+shader_parameter/shadow_dither_width = 0.5
+shader_parameter/point_light_strength = 0.0

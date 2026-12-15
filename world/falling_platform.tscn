@@ -1,6 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://bsbdanyoo0r55"]
 
-[ext_resource type="Script" path="res://world/falling_platform.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://4b4mn4g54n7f" path="res://world/falling_platform.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="2_membership"]
 
 [sub_resource type="StandardMaterial3D" id="Material_falling"]
@@ -14,17 +14,20 @@ size = Vector3(8, 1, 8)
 [sub_resource type="BoxShape3D" id="BoxShape_falling"]
 size = Vector3(8, 1, 8)
 
-[node name="FallingPlatform" type="AnimatableBody3D"]
+[node name="FallingPlatform" type="AnimatableBody3D" unique_id=1657456578]
 script = ExtResource("1_script")
 enable_fall = true
+glow_min_energy = 0.0
+glow_max_energy = 0.0
+emits_particles = false
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=913627828]
 material_override = SubResource("Material_falling")
 mesh = SubResource("BoxMesh_falling")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1698907131]
 shape = SubResource("BoxShape_falling")
 
-[node name="WorldMembership" type="Node" parent="."]
+[node name="WorldMembership" type="Node" parent="." unique_id=340926182]
 script = ExtResource("2_membership")
 mode = 1

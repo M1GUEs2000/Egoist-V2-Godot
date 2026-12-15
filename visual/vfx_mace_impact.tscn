@@ -97,9 +97,6 @@ shading_mode = 0
 albedo_color = Color(0.85, 0.6, 0.35, 1)
 albedo_texture = SubResource("GT_blob")
 billboard_mode = 3
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QM_debris"]
 material = SubResource("Mat_debris")

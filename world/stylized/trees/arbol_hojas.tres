@@ -7,7 +7,12 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_iq675")
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
 shader_parameter/color = Color(0.5196, 0.7706, 0.7294, 1)
+shader_parameter/dead_color = Color(0.28, 0.2, 0.42, 1)
 shader_parameter/alpha = ExtResource("2_rwtuk")
 shader_parameter/texture_is_mask = true
 shader_parameter/light_steps = 5.0

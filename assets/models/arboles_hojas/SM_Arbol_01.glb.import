@@ -17,6 +17,7 @@ nodes/root_type=""
 nodes/root_name=""
 nodes/root_script=null
 mesh_library/use_node_names_as_mesh_names=false
+mesh_library/create_categories_from_hierarchy=false
 array_mesh/deduplicate_surfaces=true
 nodes/apply_root_scale=true
 nodes/root_scale=1.0
@@ -44,12 +45,12 @@ _subresources={
 "Corteza_musgo": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/models/arboles_hojas/M_Arbol_Corteza_Musgo.tres",
-"use_external/path": "res://assets/models/arboles_hojas/M_Arbol_Corteza_Musgo.tres"
+"use_external/path": "uid://ea8yitg0h1cs"
 },
 "Hojas_Atlas": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres",
-"use_external/path": "res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres"
+"use_external/path": "uid://b2rms7ff65kp6"
 }
 }
 }

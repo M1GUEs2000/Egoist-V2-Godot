@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dpld0q7mhn88f"]
+
+[ext_resource type="Shader" uid="uid://b47kui0qw2b7v" path="res://visual/body_evap_trail.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color_stop_4 = Color(0.7451, 1, 0.1922, 1)
+shader_parameter/color_stop_3 = Color(0.5059, 1, 0.149, 1)
+shader_parameter/color_stop_2 = Color(0.2863, 1, 0.1882, 1)
+shader_parameter/color_stop_1 = Color(0.1137, 0.8118, 0.4863, 1)
+shader_parameter/color_stop_0 = Color(0, 0.6588, 0.6235, 1)
+shader_parameter/base_glow = 1.05
+shader_parameter/head_glow_boost = 1.65
+shader_parameter/head_glow_power = 1.5
+shader_parameter/opacity = 0.92
+shader_parameter/edge_power = 0.9
+shader_parameter/head_fade = 0.04
+shader_parameter/tail_fade_start = 0.88
+shader_parameter/flow_scale = Vector2(6.5, 1.6)
+shader_parameter/flow_speed = 2.6
+shader_parameter/noise_min = 0.58
+shader_parameter/noise_max = 1.24
+shader_parameter/seg_soften_end = 0.18
+shader_parameter/evap_alpha_power = 1.35
+shader_parameter/evap_erosion = 0.65
+shader_parameter/dither_enabled = true
+shader_parameter/dither_pixel_size = 2.0
+shader_parameter/dither_strength = 1.0

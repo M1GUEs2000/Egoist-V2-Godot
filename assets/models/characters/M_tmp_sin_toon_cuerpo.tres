@@ -1,10 +1,9 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://ccua033cjen2"]
 
 [ext_resource type="Texture2D" uid="uid://b3ac37gxc20qg" path="res://assets/models/characters/SK_Egoista_Llucho_tripo_image_826a42c4-355d-4ef8-aa9f-ae2d168d1c5e_0_0.jpg" id="1_albedo"]
 
 [resource]
 resource_name = "M_tmp_sin_toon_cuerpo"
 albedo_texture = ExtResource("1_albedo")
-roughness = 1.0
 metallic_specular = 0.0
 texture_filter = 2

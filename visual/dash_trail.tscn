@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://x6nm2upcaboa"]
+
+[ext_resource type="Script" uid="uid://bf8242w75qwwe" path="res://visual/body_evap_trail.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/dash_trail_tuning.tres" id="2_tuning"]
+[ext_resource type="Material" path="res://visual/dash_trail_main.tres" id="3_main"]
+[ext_resource type="Material" path="res://visual/dash_trail_thread.tres" id="4_thread"]
+
+[node name="DashTrail" type="Node3D" unique_id=1347829336]
+script = ExtResource("1_script")
+tuning = ExtResource("2_tuning")
+main_material = ExtResource("3_main")
+thread_material = ExtResource("4_thread")

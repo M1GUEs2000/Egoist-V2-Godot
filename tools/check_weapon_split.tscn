@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b58jgnfo7elqk"]
 
-[ext_resource type="Script" path="res://tools/check_weapon_split.gd" id="1_check"]
+[ext_resource type="Script" uid="uid://dko6bp3nl5q05" path="res://tools/check_weapon_split.gd" id="1_check"]
 
-[node name="CheckWeaponSplit" type="Node3D"]
+[node name="CheckWeaponSplit" type="Node3D" unique_id=1832245838]
 script = ExtResource("1_check")

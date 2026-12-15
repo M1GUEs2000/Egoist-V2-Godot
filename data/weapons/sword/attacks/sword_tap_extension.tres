@@ -26,9 +26,7 @@ wall_bounce_times = 0
 [sub_resource type="Resource" id="Resource_e6yif"]
 script = ExtResource("5_nnecl")
 only_floater = true
-mode = 1
-float_duration = 0.2
-floater_activated_on_hit = true
+float_duration = 0.3
 metadata/_custom_type_script = "uid://dsps3sxfd8wmx"
 
 [sub_resource type="Resource" id="Movement1"]

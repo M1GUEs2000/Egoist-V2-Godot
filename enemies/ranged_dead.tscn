@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="1_base"]
 [ext_resource type="Script" uid="uid://x7i4wts0xmt5" path="res://enemies/attacks/ranged_attack.gd" id="3_ranged_attack"]
 [ext_resource type="Script" uid="uid://w0b3i18w442a" path="res://data/stun_settings.gd" id="4_stun"]
-[ext_resource type="Script" path="res://enemies/attacks/attack_loadout.gd" id="5_loadout"]
+[ext_resource type="Script" uid="uid://jafcp50vkhk7" path="res://enemies/attacks/attack_loadout.gd" id="5_loadout"]
 
 [sub_resource type="Resource" id="Resource_ranged_stun"]
 script = ExtResource("4_stun")
@@ -27,17 +27,6 @@ height = 0.36
 
 [node name="RangedDead" unique_id=1701038744 instance=ExtResource("1_base")]
 normal_color = Color(0.38, 0.16, 0.68, 1)
-
-[node name="MeleeAttack" parent="." index="13" unique_id=2066280899]
-
-[node name="Pivot" parent="MeleeAttack/Hand" parent_id_path=PackedInt32Array(1729610825) index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
-
-[node name="BladeMesh" parent="MeleeAttack/Hand/Pivot" index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.55)
-
-[node name="BladeHitbox" parent="MeleeAttack/Hand/Pivot" index="1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.55)
 
 [node name="RangedAttack" type="Node3D" parent="." index="14" unique_id=384031004]
 script = ExtResource("3_ranged_attack")
@@ -65,3 +54,9 @@ mesh = SubResource("SphereMesh_focus")
 [node name="AttackLoadout" type="Node" parent="." index="15" unique_id=1284915007]
 script = ExtResource("5_loadout")
 enabled_kinds = 2
+
+[node name="Pivot" parent="MeleeAttack/Hand" parent_id_path=PackedInt32Array(1729610825) index="0" unique_id=691455168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[node name="BladeMesh" parent="MeleeAttack/Hand/Pivot" index="0" unique_id=307906946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.55)

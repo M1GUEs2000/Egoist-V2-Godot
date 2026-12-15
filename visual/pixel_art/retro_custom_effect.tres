@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://l87nu162kiv1"]
 
-[ext_resource type="Shader" path="res://visual/pixel_art/shaders/retro_custom_effect.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://bj4c6f666qwol" path="res://visual/pixel_art/shaders/retro_custom_effect.gdshader" id="1_shader"]
 
 [resource]
 resource_local_to_scene = true

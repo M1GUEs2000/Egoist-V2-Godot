@@ -45,6 +45,7 @@ shader_parameter/slash_belly = 0.62
 shader_parameter/slash_taper = 1.35
 shader_parameter/bow = 0.0
 shader_parameter/edge_softness = 0.045
+shader_parameter/roll = 0.0
 shader_parameter/core_width = 0.18
 shader_parameter/core_length = 0.66
 shader_parameter/highlight_gain = 1.4
@@ -111,9 +112,6 @@ vertex_color_use_as_albedo = true
 albedo_color = Color(1, 0.7411765, 0.28235295, 1)
 albedo_texture = SubResource("GT_blob")
 billboard_mode = 3
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QM_sparks"]
 material = SubResource("Mat_sparks")

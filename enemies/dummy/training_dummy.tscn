@@ -1,17 +1,20 @@
-[gd_scene format=4]
+[gd_scene format=3 uid="uid://bm7130xcb7i0j"]
 
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="1_base"]
-[ext_resource type="Script" path="res://enemies/dummy/training_dummy.gd" id="2_dummy"]
+[ext_resource type="Script" uid="uid://tngofg2kyi0l" path="res://enemies/dummy/training_dummy.gd" id="2_dummy"]
 
-[node name="TrainingDummy" instance=ExtResource("1_base")]
+[node name="TrainingDummy" unique_id=286418751 instance=ExtResource("1_base")]
 script = ExtResource("2_dummy")
-apex_arm_response = 1
-hostility = 0
+dummy_type = 0
+return_delay = 1.0
+home_tolerance = 0.3
 passive_remembers_attackers = false
-armored = false
 punish_recovery = false
 armor_counter_enabled = false
 evade_reactive = false
+apex_arm_response = 1
+hostility = 0
+armored = false
 
-[node name="MeleeAttack" parent="."]
+[node name="MeleeAttack" parent="." index="16" unique_id=2066280899]
 visible = false

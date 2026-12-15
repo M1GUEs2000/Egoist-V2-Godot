@@ -1,8 +1,8 @@
-[gd_scene load_steps=10 format=3 uid="uid://ckpyb8jcaxnmy"]
+[gd_scene format=3 uid="uid://ckpyb8jcaxnmy"]
 
-[ext_resource type="Shader" path="res://addons/effekseer/res/EffekseerEffectInspector3D.gdshader" id="2_mfcjt"]
-[ext_resource type="Script" path="res://addons/effekseer/src/EffekseerEffectInspector.gd" id="3"]
-[ext_resource type="Shader" path="res://addons/effekseer/res/EffekseerEffectInspector2D.gdshader" id="3_bby3q"]
+[ext_resource type="Shader" uid="uid://bhrw6usigqe4q" path="res://addons/effekseer/res/EffekseerEffectInspector3D.gdshader" id="2_mfcjt"]
+[ext_resource type="Script" uid="uid://dd7octhek7p4p" path="res://addons/effekseer/src/EffekseerEffectInspector.gd" id="3"]
+[ext_resource type="Shader" uid="uid://b0a5s2darbytd" path="res://addons/effekseer/res/EffekseerEffectInspector2D.gdshader" id="3_bby3q"]
 
 [sub_resource type="World3D" id="World3D_3kb0j"]
 
@@ -23,61 +23,61 @@ shader = ExtResource("3_bby3q")
 [sub_resource type="QuadMesh" id="QuadMesh_74fko"]
 size = Vector2(10, 10)
 
-[node name="EffekseerEffectInspector" type="VBoxContainer"]
+[node name="EffekseerEffectInspector" type="VBoxContainer" unique_id=96956524]
 offset_right = 240.0
 offset_bottom = 368.0
 theme_override_constants/separation = 0
 script = ExtResource("3")
 
-[node name="Label-Subject" type="Label" parent="."]
+[node name="Label-Subject" type="Label" parent="." unique_id=32514275]
 layout_mode = 2
 text = "Effekseer Effect Preview"
 
-[node name="ToolBar" type="HBoxContainer" parent="."]
+[node name="ToolBar" type="HBoxContainer" parent="." unique_id=505231967]
 layout_mode = 2
 
-[node name="ViewModeButton" type="Button" parent="ToolBar"]
+[node name="ViewModeButton" type="Button" parent="ToolBar" unique_id=1408882798]
 layout_mode = 2
 tooltip_text = "Switch view mode (2D/3D)"
 theme_override_font_sizes/font_size = 12
 text = "3D"
 
-[node name="ResetCameraButton" type="Button" parent="ToolBar"]
+[node name="ResetCameraButton" type="Button" parent="ToolBar" unique_id=508970071]
 layout_mode = 2
 tooltip_text = "Reset camera"
 theme_override_font_sizes/font_size = 12
 
-[node name="GridVisibleToggle" type="Button" parent="ToolBar"]
+[node name="GridVisibleToggle" type="Button" parent="ToolBar" unique_id=501474779]
 layout_mode = 2
 tooltip_text = "Switch grid visible"
 toggle_mode = true
 
-[node name="MeshVisibleToggle" type="Button" parent="ToolBar"]
+[node name="MeshVisibleToggle" type="Button" parent="ToolBar" unique_id=1204433514]
 layout_mode = 2
 tooltip_text = "Switch mesh visible"
 toggle_mode = true
 
-[node name="OptionButton" type="MenuButton" parent="ToolBar"]
+[node name="OptionButton" type="MenuButton" parent="ToolBar" unique_id=628738988]
 visible = false
 layout_mode = 2
 tooltip_text = "Other viewer settings"
 flat = false
 
-[node name="Spacer" type="Control" parent="ToolBar"]
+[node name="Spacer" type="Control" parent="ToolBar" unique_id=2045444586]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="EditButton" type="Button" parent="ToolBar"]
+[node name="EditButton" type="Button" parent="ToolBar" unique_id=1261591321]
 layout_mode = 2
 tooltip_text = "Open in Effekseer editor"
 theme_override_font_sizes/font_size = 12
 
-[node name="Previewer" type="SubViewportContainer" parent="."]
+[node name="Previewer" type="SubViewportContainer" parent="." unique_id=692601463]
 custom_minimum_size = Vector2(240, 240)
 layout_mode = 2
 stretch = true
 
-[node name="SubViewport" type="SubViewport" parent="Previewer"]
+[node name="SubViewport" type="SubViewport" parent="Previewer" unique_id=1503066819]
 world_3d = SubResource("World3D_3kb0j")
 handle_input_locally = false
 msaa_3d = 1
@@ -86,78 +86,77 @@ audio_listener_enable_3d = true
 size = Vector2i(240, 240)
 render_target_update_mode = 4
 
-[node name="Preview3D" type="Node3D" parent="Previewer/SubViewport"]
+[node name="Preview3D" type="Node3D" parent="Previewer/SubViewport" unique_id=800282164]
 visible = false
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="Previewer/SubViewport/Preview3D"]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="Previewer/SubViewport/Preview3D" unique_id=806039876]
 transform = Transform3D(1, 0, 0, 0, 0.34202, 0.939693, 0, -0.939693, 0.34202, 0, 10, 0)
 
-[node name="OmniLight3D" type="OmniLight3D" parent="Previewer/SubViewport/Preview3D"]
+[node name="OmniLight3D" type="OmniLight3D" parent="Previewer/SubViewport/Preview3D" unique_id=483508647]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, 0)
 omni_range = 100.0
 omni_attenuation = 0.4
 
-[node name="Camera3D" type="Camera3D" parent="Previewer/SubViewport/Preview3D"]
+[node name="Camera3D" type="Camera3D" parent="Previewer/SubViewport/Preview3D" unique_id=430049608]
 transform = Transform3D(0.707107, -0.241845, 0.664463, 0, 0.939692, 0.34202, -0.707107, -0.241845, 0.664463, 10.6314, 5.47232, 10.6314)
 current = true
 fov = 45.0
 far = 1000.0
 
-[node name="Mesh3D" type="MeshInstance3D" parent="Previewer/SubViewport/Preview3D"]
+[node name="Mesh3D" type="MeshInstance3D" parent="Previewer/SubViewport/Preview3D" unique_id=1010476088]
 transform = Transform3D(25, 0, 0, 0, 25, 0, 0, 0, 25, 0, 0, 0)
 material_override = SubResource("ShaderMaterial_2nyyn")
 mesh = SubResource("2")
-skeleton = NodePath("")
 
-[node name="Grid3D" type="MeshInstance3D" parent="Previewer/SubViewport/Preview3D"]
+[node name="Grid3D" type="MeshInstance3D" parent="Previewer/SubViewport/Preview3D" unique_id=1455851953]
 material_override = SubResource("StandardMaterial3D_f17e1")
 
-[node name="EffekseerEmitter3D" type="EffekseerEmitter3D" parent="Previewer/SubViewport/Preview3D"]
+[node name="EffekseerEmitter3D" type="EffekseerEmitter3D" parent="Previewer/SubViewport/Preview3D" unique_id=1487433330]
 
-[node name="Preview2D" type="Node2D" parent="Previewer/SubViewport"]
+[node name="Preview2D" type="Node2D" parent="Previewer/SubViewport" unique_id=1936668667]
 visible = false
 
-[node name="Camera2D" type="Camera2D" parent="Previewer/SubViewport/Preview2D"]
+[node name="Camera2D" type="Camera2D" parent="Previewer/SubViewport/Preview2D" unique_id=189483587]
 zoom = Vector2(10, 10)
 editor_draw_screen = false
 
-[node name="Mesh2D" type="MeshInstance2D" parent="Previewer/SubViewport/Preview2D"]
+[node name="Mesh2D" type="MeshInstance2D" parent="Previewer/SubViewport/Preview2D" unique_id=1303839809]
 material = SubResource("6")
 scale = Vector2(100, 100)
 mesh = SubResource("QuadMesh_74fko")
 
-[node name="Grid2D" type="MeshInstance2D" parent="Previewer/SubViewport/Preview2D"]
+[node name="Grid2D" type="MeshInstance2D" parent="Previewer/SubViewport/Preview2D" unique_id=1057499551]
 
-[node name="EffekseerEmitter2D" type="EffekseerEmitter2D" parent="Previewer/SubViewport/Preview2D"]
+[node name="EffekseerEmitter2D" type="EffekseerEmitter2D" parent="Previewer/SubViewport/Preview2D" unique_id=1989146933]
 
-[node name="Controller" type="HBoxContainer" parent="."]
+[node name="Controller" type="HBoxContainer" parent="." unique_id=1662220654]
 layout_mode = 2
 
-[node name="PlayButton" type="Button" parent="Controller"]
+[node name="PlayButton" type="Button" parent="Controller" unique_id=1346510449]
 layout_mode = 2
 
-[node name="ProgressBar" type="ProgressBar" parent="Controller"]
+[node name="ProgressBar" type="ProgressBar" parent="Controller" unique_id=1115888168]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 max_value = 100.1
 show_percentage = false
 
-[node name="HSeparator1" type="HSeparator" parent="."]
+[node name="HSeparator1" type="HSeparator" parent="." unique_id=1791564092]
 layout_mode = 2
 
-[node name="Properties" type="GridContainer" parent="."]
+[node name="Properties" type="GridContainer" parent="." unique_id=442254143]
 layout_mode = 2
 columns = 2
 
-[node name="LabelTriggers" type="Label" parent="Properties"]
+[node name="LabelTriggers" type="Label" parent="Properties" unique_id=1885779914]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Triggers"
 
-[node name="PropTriggers" type="HBoxContainer" parent="Properties"]
+[node name="PropTriggers" type="HBoxContainer" parent="Properties" unique_id=621891838]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="HSeparator2" type="HSeparator" parent="."]
+[node name="HSeparator2" type="HSeparator" parent="." unique_id=178789624]
 layout_mode = 2

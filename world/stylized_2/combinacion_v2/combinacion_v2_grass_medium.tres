@@ -9,6 +9,10 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
 shader_parameter/albedo1 = Color(0.58558065, 0.8002763, 0.7515352, 1)
 shader_parameter/albedo2 = Color(0.5176471, 0.7882353, 0.827451, 1)
 shader_parameter/albedo3 = Color(0.500007, 0.7635567, 0.7955359, 1)
@@ -29,6 +33,15 @@ shader_parameter/shade_amount = 0.55
 shader_parameter/albedo1_tip = Color(0.88, 0.95, 0.8, 1)
 shader_parameter/albedo2_tip = Color(0.7866587, 1.1481158, 1.1707069, 1)
 shader_parameter/albedo3_tip = Color(0.8, 0.94, 0.95, 1)
+shader_parameter/dead_albedo1 = Color(0.023529412, 0.6431373, 0.6117647, 1)
+shader_parameter/dead_albedo2 = Color(0.11372549, 0.25490198, 0.35686275, 1)
+shader_parameter/dead_albedo3 = Color(0.0627451, 0.4392157, 0.4862745, 1)
+shader_parameter/dead_albedo1_dark = Color(0.012, 0.33, 0.315, 1)
+shader_parameter/dead_albedo2_dark = Color(0.055, 0.13, 0.185, 1)
+shader_parameter/dead_albedo3_dark = Color(0.03, 0.225, 0.25, 1)
+shader_parameter/dead_albedo1_tip = Color(0.45, 0.72, 0.7, 1)
+shader_parameter/dead_albedo2_tip = Color(0.35, 0.42, 0.55, 1)
+shader_parameter/dead_albedo3_tip = Color(0.4, 0.62, 0.66, 1)
 shader_parameter/grass_alpha = ExtResource("2_alpha")
 shader_parameter/alpha_threshold = 0.35
 shader_parameter/alpha_uv_scale = 1.73999996669552

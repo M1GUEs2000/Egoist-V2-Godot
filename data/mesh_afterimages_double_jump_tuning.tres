@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MeshAfterimagesTuning" format=3]
+[gd_resource type="Resource" script_class="MeshAfterimagesTuning" format=3 uid="uid://dcfc2jmf2v3pk"]
 
 [ext_resource type="Script" uid="uid://hltgx0d7qxy8" path="res://data/mesh_afterimages_tuning.gd" id="1_afterimages"]
 

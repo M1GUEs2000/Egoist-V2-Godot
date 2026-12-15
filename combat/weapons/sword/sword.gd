@@ -1051,9 +1051,17 @@ func _is_charged_x_target(hurtbox: Hurtbox) -> bool:
 ##
 ## Las pasadas no son un Mover: son posiciones fijas a cada lado del enemigo, recorridas en
 ## `dash_air_sweet_pass_time`, con Player y enemigo flotando mientras dura.
+##
+## Es Finisher: si un golpe lo deja en 0, la muerte queda retenida (`PlayerFinisher.pin`) hasta
+## que terminan TODAS las pasadas, aunque la rutina del paso ya haya cerrado. Si no, moriria a
+## mitad del ida y vuelta y lo que hace al morir (el impulso del `LiftOrbEnemy`) se lo pisarian
+## las pasadas que quedan.
 func _run_dash_air_sweet(hurtbox: Hurtbox) -> void:
 	if not is_instance_valid(hurtbox):
 		return
+	var health := hurtbox.health
+	if health != null:
+		_player.finisher.pin(health)
 	var t := _t()
 	var routine := current_routine_id()
 	var enemy := hurtbox.owner_node as EnemyBase
@@ -1079,7 +1087,7 @@ func _run_dash_air_sweet(hurtbox: Hurtbox) -> void:
 		while elapsed < t.dash_air_sweet_pass_time:
 			await get_tree().physics_frame
 			if not is_routine_current(routine) or not is_instance_valid(hurtbox):
-				_end_dash_air_sweet()
+				_end_dash_air_sweet(health)
 				return
 			elapsed += get_physics_process_delta_time()
 			var k := clampf(elapsed / t.dash_air_sweet_pass_time, 0.0, 1.0)
@@ -1090,15 +1098,19 @@ func _run_dash_air_sweet(hurtbox: Hurtbox) -> void:
 			if not hit_done and k >= 0.5:
 				hit_done = true
 				if not hurtbox.can_receive_hit() or not _dash_extra_hit(hurtbox, damage, stun):
-					_end_dash_air_sweet()
+					_end_dash_air_sweet(health)
 					return
 	_face_flat(center - _player.global_position)
-	_end_dash_air_sweet()
 	_player.floater.start_float(t.dash_air_sweet_end_float, t.dash_air_sweet_end_fall_scale)
+	_end_dash_air_sweet(health)
 
-func _end_dash_air_sweet() -> void:
+## Suelta la retencion DESPUES del float de cierre: si el enemigo muere al liberarse y algo lo
+## eleva (un `bump`), corta ese float en vez de que el float lo pise.
+func _end_dash_air_sweet(health: Health) -> void:
 	if _player != null:
 		_player.collision_mask |= World.LAYER_ENEMY
+		if is_instance_valid(health):
+			_player.finisher.unpin(health)
 
 ## Apaga solo el Area3D, con la ventana todavia abierta. Diferido por la misma razon que
 ## `_end_charged_x_dash_swing`.

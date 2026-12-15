@@ -1,19 +1,19 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bq2l63t7nvkgt"]
 
-[ext_resource type="Script" path="res://core/world_membership.gd" id="1_membership"]
-[ext_resource type="Script" path="res://core/prototype_default_paint.gd" id="2_default_paint"]
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_cube"]
-size = Vector3(2, 2, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_cube"]
-size = Vector3(2, 2, 2)
+[ext_resource type="Script" uid="uid://cr2mf5ypgksws" path="res://core/world_membership.gd" id="1_membership"]
+[ext_resource type="Script" uid="uid://b7pw75gnu8274" path="res://core/prototype_default_paint.gd" id="2_default_paint"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(24, 1, 8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 size = Vector3(24, 1, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cube"]
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cube"]
+size = Vector3(2, 2, 2)
 
 [sub_resource type="Environment" id="Env_demo"]
 background_mode = 1
@@ -22,84 +22,83 @@ ambient_light_source = 2
 ambient_light_color = Color(0.5, 0.5, 0.5, 1)
 tonemap_mode = 2
 
-[node name="PrototypePaintDemo" type="Node3D"]
+[node name="PrototypePaintDemo" type="Node3D" unique_id=1492725872]
 
-[node name="Floor" type="StaticBody3D" parent="."]
+[node name="Floor" type="StaticBody3D" parent="." unique_id=727483142]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1889388031]
 shape = SubResource("BoxShape3D_floor")
 
-[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=166143439]
 mesh = SubResource("BoxMesh_floor")
 
-[node name="CubeDead" type="StaticBody3D" parent="."]
+[node name="CubeDead" type="StaticBody3D" parent="." unique_id=2084680990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeDead"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeDead" unique_id=700840495]
 shape = SubResource("BoxShape3D_cube")
 
-[node name="Mesh" type="MeshInstance3D" parent="CubeDead"]
+[node name="Mesh" type="MeshInstance3D" parent="CubeDead" unique_id=533752252]
 mesh = SubResource("BoxMesh_cube")
 
-[node name="WorldMembership" type="Node" parent="CubeDead"]
+[node name="WorldMembership" type="Node" parent="CubeDead" unique_id=639579528]
 script = ExtResource("1_membership")
 affiliation = 1
+hide_when_inactive = false
 paint_prototype_material = true
 other_world_echo_enabled = false
-hide_when_inactive = false
 
-[node name="CubeLiving" type="StaticBody3D" parent="."]
+[node name="CubeLiving" type="StaticBody3D" parent="." unique_id=1399792943]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeLiving"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeLiving" unique_id=649878440]
 shape = SubResource("BoxShape3D_cube")
 
-[node name="Mesh" type="MeshInstance3D" parent="CubeLiving"]
+[node name="Mesh" type="MeshInstance3D" parent="CubeLiving" unique_id=112348418]
 mesh = SubResource("BoxMesh_cube")
 
-[node name="WorldMembership" type="Node" parent="CubeLiving"]
+[node name="WorldMembership" type="Node" parent="CubeLiving" unique_id=1776896422]
 script = ExtResource("1_membership")
-affiliation = 0
+hide_when_inactive = false
 paint_prototype_material = true
 other_world_echo_enabled = false
-hide_when_inactive = false
 
-[node name="CubeBoth" type="StaticBody3D" parent="."]
+[node name="CubeBoth" type="StaticBody3D" parent="." unique_id=544297723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeBoth"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeBoth" unique_id=1524320478]
 shape = SubResource("BoxShape3D_cube")
 
-[node name="Mesh" type="MeshInstance3D" parent="CubeBoth"]
+[node name="Mesh" type="MeshInstance3D" parent="CubeBoth" unique_id=169250340]
 mesh = SubResource("BoxMesh_cube")
 
-[node name="WorldMembership" type="Node" parent="CubeBoth"]
+[node name="WorldMembership" type="Node" parent="CubeBoth" unique_id=1458381916]
 script = ExtResource("1_membership")
 mode = 1
+hide_when_inactive = false
 paint_prototype_material = true
 other_world_echo_enabled = false
-hide_when_inactive = false
 
-[node name="CubeNone" type="StaticBody3D" parent="."]
+[node name="CubeNone" type="StaticBody3D" parent="." unique_id=1384421379]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeNone"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CubeNone" unique_id=1003269938]
 shape = SubResource("BoxShape3D_cube")
 
-[node name="Mesh" type="MeshInstance3D" parent="CubeNone"]
+[node name="Mesh" type="MeshInstance3D" parent="CubeNone" unique_id=936688635]
 mesh = SubResource("BoxMesh_cube")
 
-[node name="PrototypeDefaultPaint" type="Node" parent="CubeNone"]
+[node name="PrototypeDefaultPaint" type="Node" parent="CubeNone" unique_id=1204818348]
 script = ExtResource("2_default_paint")
 
-[node name="Camera3D" type="Camera3D" parent="."]
+[node name="Camera3D" type="Camera3D" parent="." unique_id=321325499]
 transform = Transform3D(1, 0, 0, 0, 0.906308, 0.42262, 0, -0.42262, 0.906308, 0, 5, 16)
 fov = 55.0
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2124756097]
 transform = Transform3D(0.707107, -0.5, 0.5, 0, 0.707107, 0.707107, -0.707107, -0.5, 0.5, 0, 10, 0)
 shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1389763728]
 environment = SubResource("Env_demo")

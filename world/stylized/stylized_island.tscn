@@ -1,7 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3 uid="uid://cg5dlvv6lqo02"]
 
-[ext_resource type="Material" path="res://world/stylized/stylized_toon_ground.tres" id="1_ground"]
-[ext_resource type="Material" path="res://world/stylized/stylized_toon_props.tres" id="2_props"]
+[ext_resource type="Material" uid="uid://gnfct4mp56sa" path="res://world/stylized/stylized_toon_ground.tres" id="1_ground"]
+[ext_resource type="Material" uid="uid://bjduvybg1her8" path="res://world/stylized/stylized_toon_props.tres" id="2_props"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(60, 60)
@@ -30,41 +30,41 @@ outer_radius = 1.9
 [sub_resource type="PrismMesh" id="PrismMesh_props"]
 size = Vector3(3, 3, 3)
 
-[node name="StylizedIsland" type="Node3D"]
+[node name="StylizedIsland" type="Node3D" unique_id=1341114074]
 
-[node name="Ground" type="StaticBody3D" parent="."]
+[node name="Ground" type="StaticBody3D" parent="." unique_id=212137846]
 
-[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+[node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=1391145570]
 mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = ExtResource("1_ground")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=699635431]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("BoxShape3D_ground")
 
-[node name="Props" type="Node3D" parent="."]
+[node name="Props" type="Node3D" parent="." unique_id=1633902432]
 
-[node name="Sphere" type="MeshInstance3D" parent="Props"]
+[node name="Sphere" type="MeshInstance3D" parent="Props" unique_id=774183517]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1.6, -2)
 mesh = SubResource("SphereMesh_props")
 surface_material_override/0 = ExtResource("2_props")
 
-[node name="Box" type="MeshInstance3D" parent="Props"]
+[node name="Box" type="MeshInstance3D" parent="Props" unique_id=121760763]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.3, -5)
 mesh = SubResource("BoxMesh_props")
 surface_material_override/0 = ExtResource("2_props")
 
-[node name="Cylinder" type="MeshInstance3D" parent="Props"]
+[node name="Cylinder" type="MeshInstance3D" parent="Props" unique_id=1025669181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 2, -3)
 mesh = SubResource("CylinderMesh_props")
 surface_material_override/0 = ExtResource("2_props")
 
-[node name="Torus" type="MeshInstance3D" parent="Props"]
+[node name="Torus" type="MeshInstance3D" parent="Props" unique_id=1101504659]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 7.5, 2.2, 2)
 mesh = SubResource("TorusMesh_props")
 surface_material_override/0 = ExtResource("2_props")
 
-[node name="Prism" type="MeshInstance3D" parent="Props"]
+[node name="Prism" type="MeshInstance3D" parent="Props" unique_id=1730384767]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.5, 4.5)
 mesh = SubResource("PrismMesh_props")
 surface_material_override/0 = ExtResource("2_props")

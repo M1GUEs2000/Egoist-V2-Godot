@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://pcgfqadam38y" path="res://world/area_shape/area_data.gd" id="1_area"]
 [ext_resource type="Script" uid="uid://bfis7g0ijxp5x" path="res://world/area_shape/wall_data.gd" id="2_wall"]
-[ext_resource type="Material" path="res://world/stylized_3/cesped_campo.tres" id="3_grass"]
+[ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="3_grass"]
 
 [sub_resource type="Resource" id="W0"]
 script = ExtResource("2_wall")

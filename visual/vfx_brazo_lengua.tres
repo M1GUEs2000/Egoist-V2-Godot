@@ -1,14 +1,25 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://t8w41rpb0lwr"]
 
-[ext_resource type="Shader" path="res://visual/vfx_hit_linea.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://b3knebfrsg175" path="res://visual/vfx_hit_linea.gdshader" id="1"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1")
 shader_parameter/shape = 1
+shader_parameter/core_sharp = 3.5
+shader_parameter/glow_sharp = 2.0
+shader_parameter/glow_amount = 0.55
+shader_parameter/edge_hard = 12.0
+shader_parameter/edge_level = 0.33
+shader_parameter/lens_power = 3.0
+shader_parameter/star_thickness = 0.12
+shader_parameter/star_glow_falloff = 2.2
 shader_parameter/ramp_stops = Vector4(0.15, 0.4, 0.7, 0.88)
+shader_parameter/ember_dim = 0.35
+shader_parameter/hot_mix = 0.55
 shader_parameter/strength = 2.5
 shader_parameter/base_energy = 0.1
 shader_parameter/tip_fade = Vector2(0.35, 0.85)
 shader_parameter/fade_soft = 0.3
 shader_parameter/dither_gain = 1.4
+shader_parameter/dither_pixel_size = 3.0

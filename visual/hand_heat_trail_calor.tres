@@ -1,8 +1,9 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://uyy2e5g3vs8s"]
 
-[ext_resource type="Shader" path="res://visual/hand_heat_trail_calor.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://bfgvm7sbk7aij" path="res://visual/hand_heat_trail_calor.gdshader" id="1_shader"]
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/max_alpha = 1.0
 shader_parameter/fade_power = 1.2

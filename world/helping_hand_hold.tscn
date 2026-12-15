@@ -15,9 +15,23 @@ emission_energy_multiplier = 1.2
 
 [node name="HelpingHandHold" type="Node3D" unique_id=1085834208]
 script = ExtResource("1_hold")
+start_length = 20.0
+start_near_width = 5.0
+start_far_width = 20.0
+start_near_depth = 5.1
+start_far_depth = 20.1
+end_length = 20.0
+end_near_width = 5.0
+end_far_width = 20.0
+end_near_depth = 5.1
+end_far_depth = 20.1
 swing_acceleration = 30.0
 exit_speed_min = 20.0
 exit_speed_max = 30.0
+tether_max_length = 18.0
+idle_length = 8.0
+idle_wander_amplitude = 3.0
+idle_wander_speed = 1.4
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1167867842]
 transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0.1, 0)

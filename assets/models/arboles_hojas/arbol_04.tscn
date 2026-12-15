@@ -1,31 +1,31 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dvec26bwdhdi8"]
 
-[ext_resource type="PackedScene" path="res://assets/models/arboles_hojas/SM_Arbol_04.glb" id="1_glb"]
+[ext_resource type="PackedScene" uid="uid://btb8ctj1saa11" path="res://assets/models/arboles_hojas/SM_Arbol_04.glb" id="1_glb"]
 [ext_resource type="Material" uid="uid://b2rms7ff65kp6" path="res://assets/models/arboles_hojas/M_Arbol_Hojas_Musgo.tres" id="2_hojas"]
 [ext_resource type="Material" path="res://assets/models/arboles_hojas/M_Arbol_Corteza_Sicomoro.tres" id="3_corteza"]
-[ext_resource type="Script" path="res://visual/arboles_hojas/arbol_trimesh.gd" id="4_trimesh"]
+[ext_resource type="Script" uid="uid://nwaivgqnrd6h" path="res://visual/arboles_hojas/arbol_trimesh.gd" id="4_trimesh"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_copa_oclusor"]
 size = Vector3(34.6, 14.3, 19.2)
 
-[node name="Arbol04" type="Node3D"]
+[node name="Arbol04" type="Node3D" unique_id=1176093458]
 script = ExtResource("4_trimesh")
 
-[node name="Modelo" parent="." instance=ExtResource("1_glb")]
+[node name="Modelo" parent="." unique_id=703738413 instance=ExtResource("1_glb")]
 
-[node name="SM_Arbol_04" parent="Modelo" index="0"]
+[node name="SM_Arbol_04" parent="Modelo" index="0" unique_id=1803957115]
 material_override = ExtResource("3_corteza")
 extra_cull_margin = 2.0
 
-[node name="SM_Arbol_04_Hojas" parent="Modelo/SM_Arbol_04" index="0"]
+[node name="SM_Arbol_04_Hojas" parent="Modelo/SM_Arbol_04" index="0" unique_id=1846390705]
 material_override = ExtResource("2_hojas")
 extra_cull_margin = 3.0
 
-[node name="OclusorCopa" type="StaticBody3D" parent="."]
+[node name="OclusorCopa" type="StaticBody3D" parent="." unique_id=1129610325]
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="OclusorCopa"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="OclusorCopa" unique_id=2007364385]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.88, 11.14, 1.96)
 shape = SubResource("BoxShape3D_copa_oclusor")
 

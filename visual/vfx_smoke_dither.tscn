@@ -1,24 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dse7cblamgotw"]
 
-[ext_resource type="Shader" path="res://visual/smoke_dither.gdshader" id="1_shader"]
-
-[sub_resource type="ShaderMaterial" id="Mat_smoke"]
-render_priority = 0
-shader = ExtResource("1_shader")
-shader_parameter/blob_radius = 0.72
-shader_parameter/edge_noise = 0.45
-shader_parameter/noise_scale = 2.6
-shader_parameter/noise_travel = 1.2
-shader_parameter/edge_softness = 0.55
-shader_parameter/dither_pixel_size = 1.0
-shader_parameter/density = 1.6
-shader_parameter/brightness = 1.0
-shader_parameter/underlight = 1.35
-shader_parameter/top_shade = 0.78
-
-[sub_resource type="QuadMesh" id="Quad_card"]
-material = SubResource("Mat_smoke")
-size = Vector2(2.4, 2.4)
+[ext_resource type="Shader" uid="uid://b2hyx3dwlvnu1" path="res://visual/smoke_dither.gdshader" id="1_shader"]
 
 [sub_resource type="Curve" id="Curve_alpha"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.08, 1), 0.0, 0.0, 0, 0, Vector2(0.45, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
@@ -51,7 +33,6 @@ initial_velocity_max = 3.0
 gravity = Vector3(0, 0, 0)
 damping_min = 0.15
 damping_max = 0.3
-scale_min = 1.0
 scale_max = 1.5
 scale_curve = SubResource("CurveTex_scale")
 color_ramp = SubResource("GradTex_color")
@@ -62,7 +43,30 @@ turbulence_noise_scale = 3.0
 turbulence_influence_min = 0.03
 turbulence_influence_max = 0.06
 
-[node name="VfxSmokeDither" type="GPUParticles3D"]
+[sub_resource type="ShaderMaterial" id="Mat_smoke"]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/blob_radius = 0.72
+shader_parameter/edge_noise = 0.45
+shader_parameter/noise_scale = 2.6
+shader_parameter/noise_travel = 1.2
+shader_parameter/edge_softness = 0.55
+shader_parameter/dither_pixel_size = 1.0
+shader_parameter/density = 1.6
+shader_parameter/top_erosion = 0.0
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/brightness = 1.0
+shader_parameter/underlight = 1.35
+shader_parameter/top_shade = 0.78
+shader_parameter/shadow_tint = Color(0.45, 0.42, 0.5, 1)
+shader_parameter/shadow_dither_width = 0.5
+shader_parameter/point_light_strength = 0.0
+
+[sub_resource type="QuadMesh" id="Quad_card"]
+material = SubResource("Mat_smoke")
+size = Vector2(2.4, 2.4)
+
+[node name="VfxSmokeDither" type="GPUParticles3D" unique_id=1829662110]
 cast_shadow = 0
 amount = 40
 lifetime = 5.0

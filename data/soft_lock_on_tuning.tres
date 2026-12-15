@@ -1,11 +1,6 @@
-[gd_resource type="Resource" script_class="SoftLockOnTuning" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SoftLockOnTuning" format=3 uid="uid://cvfh1mei6khdv"]
 
-[ext_resource type="Script" path="res://data/soft_lock_on_tuning.gd" id="1"]
+[ext_resource type="Script" uid="uid://bitmsmibkt8q7" path="res://data/soft_lock_on_tuning.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-enabled = true
-max_range = 24.0
-half_angle = 60.0
-vertical_half_angle = 45.0
-reticle_opacity = 0.25

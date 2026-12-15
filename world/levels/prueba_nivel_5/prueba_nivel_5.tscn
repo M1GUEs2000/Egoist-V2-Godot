@@ -19,41 +19,41 @@
 [ext_resource type="PackedScene" uid="uid://cfhiggial63t4" path="res://enemies/grounded_enemy.tscn" id="30_16y42"]
 [ext_resource type="Resource" uid="uid://dr1f5pcud0d3u" path="res://data/parry_tuning.tres" id="31_ox2xv"]
 [ext_resource type="Shader" uid="uid://wyhbqhhbti2g" path="res://visual/pixel_art/shaders/pixel_outline_post.gdshader" id="37_fja8j"]
-[ext_resource type="PackedScene" path="res://world/respawn_zone.tscn" id="41_l0q2y"]
+[ext_resource type="PackedScene" uid="uid://dd7m4cl6iqyjg" path="res://world/respawn_zone.tscn" id="41_l0q2y"]
 [ext_resource type="PackedScene" uid="uid://dgj08mbov4nvu" path="res://world/checkpoint.tscn" id="42_p1p6l"]
 [ext_resource type="PackedScene" uid="uid://cu8c5l3g41mte" path="res://world/helping_hand_hold.tscn" id="46_ox2xv"]
-[ext_resource type="PackedScene" path="res://enemies/esfera/esfera_enemy.tscn" id="47_wnlan"]
-[ext_resource type="PackedScene" path="res://world/stylized_3/puente/puente_v7.tscn" id="48_fsxgl"]
+[ext_resource type="PackedScene" uid="uid://cy6doamalv8ti" path="res://enemies/esfera/esfera_enemy.tscn" id="47_wnlan"]
+[ext_resource type="PackedScene" uid="uid://c6nwl780tjkj6" path="res://world/stylized_3/puente/puente_v7.tscn" id="48_fsxgl"]
 [ext_resource type="PackedScene" uid="uid://c2wfucthkfa1b" path="res://enemies/capsulas/capsula_veloz.tscn" id="51_47b2y"]
 [ext_resource type="Script" uid="uid://cacv5g8kjiaom" path="res://visual/world_visual.gd" id="51_lhopp"]
 [ext_resource type="Resource" uid="uid://dpsd7sx51a7ms" path="res://world/stylized_3/campo_world_visual_tuning.tres" id="52_0246r"]
-[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_intermedia.tscn" id="52_e5q8i"]
-[ext_resource type="PackedScene" path="res://enemies/capsulas/capsula_fuerte.tscn" id="53_38w0l"]
-[ext_resource type="PackedScene" path="res://enemies/dummy/training_dummy.tscn" id="54_dummy"]
+[ext_resource type="PackedScene" uid="uid://6yhxs70wkyyc" path="res://enemies/capsulas/capsula_intermedia.tscn" id="52_e5q8i"]
+[ext_resource type="PackedScene" uid="uid://br4x1pooag77v" path="res://enemies/capsulas/capsula_fuerte.tscn" id="53_38w0l"]
+[ext_resource type="PackedScene" uid="uid://bm7130xcb7i0j" path="res://enemies/dummy/training_dummy.tscn" id="54_dummy"]
 [ext_resource type="PackedScene" uid="uid://daxq4pjmxnv7w" path="res://world/blocks/traversal_block.tscn" id="57_57f8h"]
-[ext_resource type="Material" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
+[ext_resource type="Material" uid="uid://c16qeewnxy2qv" path="res://world/stylized_3/campo_ground.tres" id="campo_ground"]
 [ext_resource type="Material" uid="uid://dx054uwrtgiyf" path="res://world/stylized_3/cesped_campo.tres" id="campo_medium"]
-[ext_resource type="Material" path="res://world/stylized_3/campo_grass_tall.tres" id="campo_tall"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/broadleaf_leaves.tres" id="leaves_0"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/spire_leaves.tres" id="leaves_1"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/windswept_leaves.tres" id="leaves_2"]
+[ext_resource type="Material" uid="uid://bt0bcvfiec0hb" path="res://world/stylized_3/campo_grass_tall.tres" id="campo_tall"]
+[ext_resource type="Material" uid="uid://bebv8d15mvogm" path="res://world/stylized_2/baseline/trees/broadleaf_leaves.tres" id="leaves_0"]
+[ext_resource type="Material" uid="uid://bkfwuje5yk5mh" path="res://world/stylized_2/baseline/trees/spire_leaves.tres" id="leaves_1"]
+[ext_resource type="Material" uid="uid://cy431c1rkwy8o" path="res://world/stylized_2/baseline/trees/windswept_leaves.tres" id="leaves_2"]
 [ext_resource type="PackedScene" uid="uid://b7w6a0mrywp7t" path="res://world/levels/prueba_nivel_5/nivel_prueba_nivel_5.blend" id="nivel"]
-[ext_resource type="PackedScene" path="res://visual/pixel_art/pixel_outline_post.tscn" id="outline_post"]
+[ext_resource type="PackedScene" uid="uid://xewcc03vr0ch" path="res://visual/pixel_art/pixel_outline_post.tscn" id="outline_post"]
 [ext_resource type="PackedScene" uid="uid://51v0rh3otqk5" path="res://world/stylized_3/puente/puente_v6.tscn" id="puente_v6"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree01_material.tres" id="retro_0"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree01_winter_material.tres" id="retro_1"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree02_material.tres" id="retro_2"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree02_winter_material.tres" id="retro_3"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree03_material.tres" id="retro_4"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree03_winter_material.tres" id="retro_5"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree04_material.tres" id="retro_6"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree04_winter_material.tres" id="retro_7"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree05_material.tres" id="retro_8"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree05_winter_material.tres" id="retro_9"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree06_material.tres" id="retro_10"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree06_winter_material.tres" id="retro_11"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree07_material.tres" id="retro_12"]
-[ext_resource type="Material" path="res://world/stylized_2/baseline/trees/tree08_material.tres" id="retro_13"]
+[ext_resource type="Material" uid="uid://dtkmtbmd3bndh" path="res://world/stylized_2/baseline/trees/tree01_material.tres" id="retro_0"]
+[ext_resource type="Material" uid="uid://4in3lcghvjtw" path="res://world/stylized_2/baseline/trees/tree01_winter_material.tres" id="retro_1"]
+[ext_resource type="Material" uid="uid://bfe0xlw1r8pgk" path="res://world/stylized_2/baseline/trees/tree02_material.tres" id="retro_2"]
+[ext_resource type="Material" uid="uid://bnf5v0pmwmi6s" path="res://world/stylized_2/baseline/trees/tree02_winter_material.tres" id="retro_3"]
+[ext_resource type="Material" uid="uid://bqnhg4qv7np1o" path="res://world/stylized_2/baseline/trees/tree03_material.tres" id="retro_4"]
+[ext_resource type="Material" uid="uid://cttvuomjqelu4" path="res://world/stylized_2/baseline/trees/tree03_winter_material.tres" id="retro_5"]
+[ext_resource type="Material" uid="uid://dho287lr2xgw2" path="res://world/stylized_2/baseline/trees/tree04_material.tres" id="retro_6"]
+[ext_resource type="Material" uid="uid://dven0fbss0mwh" path="res://world/stylized_2/baseline/trees/tree04_winter_material.tres" id="retro_7"]
+[ext_resource type="Material" uid="uid://bvnhxv1xbrkso" path="res://world/stylized_2/baseline/trees/tree05_material.tres" id="retro_8"]
+[ext_resource type="Material" uid="uid://dfosvqrx8usso" path="res://world/stylized_2/baseline/trees/tree05_winter_material.tres" id="retro_9"]
+[ext_resource type="Material" uid="uid://ckn4s8qx6p6mf" path="res://world/stylized_2/baseline/trees/tree06_material.tres" id="retro_10"]
+[ext_resource type="Material" uid="uid://cy4hwgfoo4no0" path="res://world/stylized_2/baseline/trees/tree06_winter_material.tres" id="retro_11"]
+[ext_resource type="Material" uid="uid://da7i7la3kyb3u" path="res://world/stylized_2/baseline/trees/tree07_material.tres" id="retro_12"]
+[ext_resource type="Material" uid="uid://o7xu8cnwbspb" path="res://world/stylized_2/baseline/trees/tree08_material.tres" id="retro_13"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fmdk8"]
 shader = ExtResource("1_rn603")
@@ -289,6 +289,7 @@ tuning = ExtResource("52_0246r")
 grass_new_materials = Array[ShaderMaterial]([ExtResource("campo_medium"), ExtResource("campo_tall"), ExtResource("campo_ground")])
 
 [node name="Nivel" parent="." unique_id=1344337438 instance=ExtResource("nivel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10086441, 0.09075928, 0.09811401)
 
 [node name="RespawnZone2" parent="." unique_id=719451248 instance=ExtResource("41_l0q2y")]
 transform = Transform3D(-1.6305127, 0, -0.21783508, 0, 1, 0, 0.19672133, 0, -1.8055128, -128.70963, -131.69363, 68.7784)
@@ -332,9 +333,7 @@ visible = false
 
 [node name="HelpingHandHold" parent="." unique_id=851550986 instance=ExtResource("46_ox2xv")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -13.226987, 14.514822, 31.03543)
-start_far_width = 20.0
 start_far_depth = 17.1
-end_far_width = 20.0
 end_far_depth = 17.1
 swing_speed_min = 15.0
 destination = Vector3(0, 0, -12)
@@ -367,34 +366,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.833359, 2.5974655, -37.4927
 visible = false
 
 [node name="TrainingDummy" parent="." unique_id=1798837434 instance=ExtResource("54_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.606352, 0.66588306, -34.29243)
-dummy_type = 0
-return_delay = 1.0
-home_tolerance = 0.3
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.423561, 8.4491415, -89.03022)
 
 [node name="TrainingDummy2" parent="." unique_id=1362259020 instance=ExtResource("54_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.700882, 0.66588306, -34.29243)
-dummy_type = 0
-return_delay = 1.0
-home_tolerance = 0.3
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.518091, 8.4491415, -89.03022)
 
 [node name="TrainingDummy3" parent="." unique_id=546392778 instance=ExtResource("54_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.567307, 0.66588306, -34.29243)
-dummy_type = 0
-return_delay = 1.0
-home_tolerance = 0.3
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.384516, 8.4491415, -89.03022)
 
 [node name="TrainingDummy4" parent="." unique_id=1062652229 instance=ExtResource("54_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.996838, 0.66588306, -34.29243)
-dummy_type = 0
-return_delay = 1.0
-home_tolerance = 0.3
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.814047, 8.4491415, -89.03022)
 
 [node name="TrainingDummy5" parent="." unique_id=1113002444 instance=ExtResource("54_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.37132, 0.66588306, -34.29243)
-dummy_type = 0
-return_delay = 1.0
-home_tolerance = 0.3
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1579598404]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 4.598999, -99.176865)

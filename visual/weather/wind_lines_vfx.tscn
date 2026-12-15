@@ -1,7 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3 uid="uid://hrwtggboyvg1"]
 
-[ext_resource type="Script" path="res://visual/weather/wind_lines_vfx.gd" id="1_script"]
-[ext_resource type="Shader" path="res://visual/weather/wind_lines_particles.gdshader" id="2_particles_shader"]
+[ext_resource type="Script" uid="uid://d4bxijntloitg" path="res://visual/weather/wind_lines_vfx.gd" id="1_script"]
+[ext_resource type="Shader" uid="uid://dyldk2hs4td1a" path="res://visual/weather/wind_lines_particles.gdshader" id="2_particles_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_particles"]
 shader = ExtResource("2_particles_shader")
@@ -24,7 +24,6 @@ colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_ribbon_fade"]
 gradient = SubResource("Gradient_ribbon_fade")
 width = 4
-height = 64
 fill_to = Vector2(0, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ribbon"]
@@ -41,19 +40,18 @@ material = SubResource("StandardMaterial3D_ribbon")
 size = 0.08
 sections = 10
 section_length = 0.25
-section_segments = 3
 curve = SubResource("Curve_wind_width")
 
-[node name="WindLinesVfx" type="Node3D"]
+[node name="WindLinesVfx" type="Node3D" unique_id=395603965]
 script = ExtResource("1_script")
 
-[node name="WindParticles" type="GPUParticles3D" parent="."]
+[node name="WindParticles" type="GPUParticles3D" parent="." unique_id=1568186471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 cast_shadow = 0
 amount = 40
 lifetime = 2.2
-local_coords = false
+visibility_aabb = AABB(-40, -16, -40, 80, 32, 80)
 trail_enabled = true
 trail_lifetime = 0.7
-visibility_aabb = AABB(-40, -16, -40, 80, 32, 80)
 process_material = SubResource("ShaderMaterial_particles")
 draw_pass_1 = SubResource("RibbonTrailMesh_wind")

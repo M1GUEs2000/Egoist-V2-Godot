@@ -7,7 +7,12 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_1k38e")
+shader_parameter/burn_edge = 0.8
+shader_parameter/burn_erosion = 1.2
+shader_parameter/burn_erosion_scale = 0.14
+shader_parameter/burn_heat = 4.0
 shader_parameter/color = Color(1, 1, 1, 1)
+shader_parameter/dead_color = Color(0.28, 0.2, 0.42, 1)
 shader_parameter/alpha = ExtResource("2_lf3fx")
 shader_parameter/texture_is_mask = false
 shader_parameter/light_steps = 5.0
@@ -19,3 +24,4 @@ shader_parameter/wind_speed = 0.075
 shader_parameter/wind_strength = 0.4
 shader_parameter/wind_direction = Vector3(0.965, 0, 0.665)
 shader_parameter/wind_noise = ExtResource("3_s54fo")
+shader_parameter/mip_alpha_sharpen = 0.25
