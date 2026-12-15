@@ -62,6 +62,30 @@ class_name ArmTuning extends Resource
 ## interactuables y el tap de empujon no se tocan.
 @export_range(0.0, 2.0, 0.05) var enemy_reach_charge_scale := 0.5
 
+@export_group("Combate: hold al enemigo")
+## Mantener L1 sobre un enemigo NO pega: lo engancha. Soltar antes de `hold_ready_time` es un tap
+## normal (el golpe sale al soltar); mantenerlo hasta ahi deja el hold LISTO: sale la estrella del
+## agarre sobre el enemigo y te suspende un instante. Al soltar L1 el puño vuela y tira segun el
+## enemigo (`EnemyBase.apex_arm_response`): los livianos vienen hacia vos, el fuerte te lleva a el.
+## Un enemigo sin respuesta (NONE) o fuera de `enemy_reach_range` no engancha: soltar es un tap.
+##
+## Segundos de L1 apretado para que el hold quede listo.
+@export_range(0.05, 1.0, 0.01, "suffix:s") var hold_ready_time := 0.2
+## Float del jugador cuando el hold queda listo (solo en el aire). 0 = sin float.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var hold_ready_float_duration := 0.2
+## Gravedad que conservas durante ese float. 0 = suspension total; 1 = caida normal.
+@export_range(0.0, 1.0, 0.01) var hold_ready_float_fall_scale := 0.2
+## Con el hold listo la estrella del agarre late en el brazo hasta que sueltes: sale una nueva cada
+## `hold_star_pulse_interval` segundos, siguiendo al puño.
+@export_range(0.05, 2.0, 0.01, "suffix:s") var hold_star_pulse_interval := 0.3
+## Rapidez con la que el antebrazo vuela al enemigo al soltar, antes del tiron.
+@export_range(5.0, 300.0, 1.0, "suffix:m/s") var hold_reach_speed := 60.0
+## Recorrido del tiron (el cuerpo que viaja: vos o el enemigo). La distancia se calcula sola hasta
+## `hold_pull_stop_distance`; su Floater al terminar sostiene a los dos.
+@export var hold_pull_mover: MoverSettings
+## Separacion final entre los cuerpos al terminar el tiron, en metros.
+@export_range(0.1, 5.0, 0.1, "suffix:m") var hold_pull_stop_distance := 1.2
+
 @export_group("Ledges: lock-on")
 ## El volumen del lock-on fuera de la pared es una CAJA plantada delante del jugador, girada con su
 ## frente horizontal (no con la camara ni con el stick). Todo filo e interactuable que caiga adentro

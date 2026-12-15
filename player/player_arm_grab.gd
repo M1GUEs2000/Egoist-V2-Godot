@@ -1152,6 +1152,20 @@ func spawn_grab_star(at: Vector3) -> bool:
 			tuning.grab_star_brightness)
 	return true
 
+## La estrella del agarre sobre el puño (el hold al enemigo listo, ver PlayerArm._pulse_hold_star).
+## Cuelga del Player para acompañarlo; se devuelve para que el llamador la corte al soltar.
+func spawn_arm_star() -> Node:
+	var tuning: ArmTuning = _player.arm.tuning
+	if tuning.grab_star_vfx_scene == null:
+		return null
+	var at := _tether_anchor_on_player()
+	if _forearm != null:  # origen en el codo y +Y hacia el puño: la estrella va en los nudillos
+		at = _forearm.global_position \
+				+ _forearm.global_basis.y.normalized() * _forearm.fist_reach
+	return VfxInjector.spawn_impact_recolored(tuning.grab_star_vfx_scene, _player, at,
+			tuning.grab_star_scale, tuning.burst_core_color, tuning.burst_edge_color,
+			tuning.grab_star_brightness)
+
 ## De donde SE VE salir la cuerda: colgado, las MANOS (el maniqui se alinea con la cuerda alrededor
 ## de ellas, ver PlayerAnimationController.rope_grip); si no, el corte del muñon del Brazo, o el torso
 ## si no hay antebrazo. Solo dibujo: el vuelo y los alcances se miden desde `_tether_anchor_on_player`.

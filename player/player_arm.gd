@@ -106,13 +106,21 @@ var _brazo_link_mover: Mover
 ## Brazo-link con el puño todavia volando al enemigo: el tiron arranca en `_brazo_link_pull_at`
 ## (reloj del Player). Sin enemigo pendiente no hay vuelo.
 var _brazo_link_pending: EnemyBase
-var _brazo_link_pending_settings: PushSettings
+var _brazo_link_pending_mover: MoverSettings
+var _brazo_link_pending_stop := 0.0
 var _brazo_link_pull_at := INF
 var _brazo_link_target: EnemyBase
 var _brazo_link_float_duration := 0.0
 var _brazo_link_float_fall_scale := 0.0
 ## Un mismo press puede llegar por evento y por el tick de fisica; solo activa un enlace.
 var _brazo_link_press_consumed := false
+## Hold al enemigo (ver _tick_enemy_hold): el enemigo sobre el que se apreto L1 y si el hold ya quedo
+## listo (estrella + float). Mientras `_hold_target` exista el press todavia no decidio tap o hold.
+var _hold_target: EnemyBase
+var _hold_ready := false
+## La estrella que late en el brazo mientras el hold esta listo, y cuando sale la proxima.
+var _hold_star: Node
+var _hold_star_next_at := INF
 
 ## Hombro del maniqui: de ahi cuelga el aura permanente y de ahi sale el estallido de "interactuable
 ## listo" (ver _setup_aura y _set_ready_motes).
@@ -143,6 +151,7 @@ func _process(_delta: float) -> void:
 		_player.arm_grab.release_on_input_release()
 	_update_lock_debug()
 	_tick_brazo_link_reach()
+	_tick_enemy_hold()
 	_player.arm_grab.sync_tether()  # el columpio cuelga de la cuerda sin ser un agarre: hay que dibujarla igual
 	_flush_tap_buffer()
 	_marker.visible = false
@@ -258,7 +267,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("arm_attack"):
 		if _player != null and _player.arm_grab.is_arm_returning():
-			return  # el antebrazo todavia vuelve: el Brazo no se usa hasta que encaje (sin buffer)
+			# El antebrazo todavia vuelve: el tap no sale (sin buffer), pero el hold al enemigo si
+			# arranca; si se suelta rapido y sigue volviendo, ese tap se pierde (ver _tick_enemy_hold).
+			var returning_target := _resolve_target()
+			if returning_target != null:
+				_press_at = World.real_now()
+				_hold_target = returning_target
+				_hold_ready = false
+			return
 		_press_at = World.real_now()
 		_tap_push_eligible = false
 		_try_tap()
@@ -656,12 +672,10 @@ func _try_tap() -> void:
 		return  # el mismo L1 no vuelve a enganchar el tramo mientras ya lo estas recorriendo
 	var target := _resolve_target()
 	if target != null:
-		if not _pending_tap and World.real_now() >= _next_tap_ready_at \
-				and not _player.arm_grab.is_reaching_enemy():
-			_fire_tap(target)
-		elif not _pending_tap:
-			_pending_tap = true
-			_pending_tap_expires_at = World.real_now() + tuning.tap_buffer_duration
+		# Sobre un enemigo el press todavia no decide: soltar rapido es el tap (el golpe sale al
+		# soltar), mantener `hold_ready_time` es el hold (ver _tick_enemy_hold).
+		_hold_target = target
+		_hold_ready = false
 		return
 	var interactable := _nearest_interactable()
 	if interactable != null:
@@ -680,6 +694,94 @@ func _try_tap() -> void:
 	# sin enemigo, objeto ni cornisa marcados
 	# Al filo o a nada: si se suelta rapido es el tap de empujon (ver _tap_push).
 	_tap_push_eligible = tuning.tap_push_enabled
+
+## El tap al enemigo: sale ya si toca la cadencia y no hay otra cuerda volando; si no, queda UN tap
+## en cola (ver _flush_tap_buffer).
+func _tap_or_buffer(target: EnemyBase) -> void:
+	if not _pending_tap and World.real_now() >= _next_tap_ready_at \
+			and not _player.arm_grab.is_reaching_enemy():
+		_fire_tap(target)
+	elif not _pending_tap:
+		_pending_tap = true
+		_pending_tap_expires_at = World.real_now() + tuning.tap_buffer_duration
+
+## Hold al enemigo. Con L1 apretado sobre un enemigo, a los `hold_ready_time` el hold queda LISTO:
+## sale la estrella del agarre sobre el y el jugador flota `hold_ready_float_*` (solo en el aire). Al
+## soltar: listo = el puño vuela y tira (quien viaja lo decide el enemigo, ver _apply_arm_pull); no
+## listo = es un tap y sale el golpe normal. Un stun corta el press sin golpe ni tiron.
+func _tick_enemy_hold() -> void:
+	if _hold_target == null:
+		return
+	if not enabled or _player.is_stunned():
+		_clear_enemy_hold()
+		return
+	if not Input.is_action_pressed("arm_attack"):
+		var target := _hold_target
+		var was_ready := _hold_ready
+		_clear_enemy_hold()
+		if was_ready:
+			if is_instance_valid(target) and target.can_receive_hit():
+				_start_hold_pull(target)
+			return
+		if _player.arm_grab.is_arm_returning():
+			return  # el antebrazo no encajo todavia: el tap no sale (sin buffer)
+		if not is_instance_valid(target):
+			target = _resolve_target()
+		if target != null:
+			_tap_or_buffer(target)
+		return
+	if _hold_ready:
+		_pulse_hold_star()
+		return
+	if World.real_now() - _press_at < tuning.hold_ready_time:
+		return
+	if not _can_hold(_hold_target):
+		return  # este enemigo no responde al tiron: soltar sigue siendo un tap
+	_hold_ready = true
+	_hold_star_next_at = World.real_now()
+	_pulse_hold_star()
+	if tuning.hold_ready_float_duration > 0.0:
+		_player.request_float(tuning.hold_ready_float_duration, tuning.hold_ready_float_fall_scale)
+
+## La estrella del hold late en el brazo: una nueva cada `hold_star_pulse_interval`, sobre el puño.
+func _pulse_hold_star() -> void:
+	if World.real_now() < _hold_star_next_at:
+		return
+	_hold_star_next_at = World.real_now() + tuning.hold_star_pulse_interval
+	if is_instance_valid(_hold_star):
+		_hold_star.queue_free()
+	_hold_star = _player.arm_grab.spawn_arm_star()
+
+## Engancha si el enemigo sabe responder al tiron. Sin limite de distancia, como el Brazo-link: el
+## puño vuela hasta donde este, aunque sueltes mucho despues y se haya alejado.
+func _can_hold(target: EnemyBase) -> bool:
+	return is_instance_valid(target) and target.can_receive_hit() \
+			and target.apex_arm_response != EnemyBase.ApexArmResponse.NONE \
+			and tuning.hold_pull_mover != null
+
+func _clear_enemy_hold() -> void:
+	_hold_target = null
+	_hold_ready = false
+	_hold_star_next_at = INF
+	if is_instance_valid(_hold_star):
+		_hold_star.queue_free()
+	_hold_star = null
+
+## Soltar con el hold listo: el mismo vuelo + tiron del Brazo-link, con los knobs del hold.
+func _start_hold_pull(target: EnemyBase) -> void:
+	_take_arm_for_pull()
+	_start_arm_pull(target, tuning.hold_reach_speed, tuning.hold_pull_mover,
+			tuning.hold_pull_stop_distance)
+
+## El tiron toma el control tambien si el brazo estaba volando, colgado o volviendo.
+func _take_arm_for_pull() -> void:
+	_pending_tap = false
+	_tap_push_eligible = false
+	_queued_step = null
+	_swing_id += 1
+	_hitbox.end_swing()
+	_player.arm_grab.release()
+	_player.pusher.cancel()
 
 func _fire_tap(target: EnemyBase) -> void:
 	_next_tap_ready_at = World.real_now() + tuning.tap_cadence
@@ -1059,51 +1161,51 @@ func _try_brazo_link() -> bool:
 		var settings := target.consume_brazo_link(_player)
 		if settings == null:
 			continue
-		_pending_tap = false
-		_tap_push_eligible = false
-		_queued_step = null
-		_swing_id += 1
-		_hitbox.end_swing()
-		# El enlace toma el control tambien si el brazo estaba volando, colgado o volviendo.
-		_player.arm_grab.release()
-		_player.pusher.cancel()
-		_start_brazo_link_reach(target, settings)
+		_clear_enemy_hold()  # el press fue del enlace, no de un hold
+		_take_arm_for_pull()
+		_start_arm_pull(target, settings.apex_arm_reach_speed, settings.apex_arm_mover,
+				settings.apex_arm_stop_distance)
 		return true
 	return false
 
 ## El puño sale primero: el tiron recien arranca cuando llega. Mientras vuela, los dos quedan
-## sostenidos en el aire (Floater sin caida) para que ninguno se vaya del punto.
-func _start_brazo_link_reach(target: EnemyBase, settings: PushSettings) -> void:
+## sostenidos en el aire (Floater sin caida) para que ninguno se vaya del punto. Lo usan el Brazo-link
+## (knobs del PushSettings) y el hold al enemigo (knobs de ArmTuning).
+func _start_arm_pull(target: EnemyBase, reach_speed: float, mover: MoverSettings,
+		stop_distance: float) -> void:
 	_clear_brazo_link_finish()
-	var reach := _player.arm_grab.start_link_reach(target, settings.apex_arm_reach_speed)
+	var reach := _player.arm_grab.start_link_reach(target, reach_speed)
 	if reach <= 0.0:
-		_apply_apex_arm_pull(target, settings)
+		_apply_arm_pull(target, mover, stop_distance)
 		return
-	var hold := reach + settings.apex_arm_mover.float_duration
+	var hold := reach + mover.float_duration
 	target.floater.cancel_float()
 	target.request_float(hold, 0.0)
 	_player.floater.cancel_float()
 	_player.request_float(hold, 0.0)
 	_brazo_link_pending = target
-	_brazo_link_pending_settings = settings
+	_brazo_link_pending_mover = mover
+	_brazo_link_pending_stop = stop_distance
 	_brazo_link_pull_at = World.real_now() + reach
 
 func _tick_brazo_link_reach() -> void:
-	if _brazo_link_pending_settings == null or World.real_now() < _brazo_link_pull_at:
+	if _brazo_link_pending_mover == null or World.real_now() < _brazo_link_pull_at:
 		return
 	var target := _brazo_link_pending
-	var settings := _brazo_link_pending_settings
+	var mover := _brazo_link_pending_mover
+	var stop_distance := _brazo_link_pending_stop
 	_clear_brazo_link_pending()
 	if not is_instance_valid(target) or not target.can_receive_hit():
 		_player.arm_grab.end_link_reach()
 		return
-	_apply_apex_arm_pull(target, settings)
+	_apply_arm_pull(target, mover, stop_distance)
 	if _brazo_link_mover == null:
 		_player.arm_grab.end_link_reach()  # no hubo recorrido: el puño vuelve ya
 
 func _clear_brazo_link_pending() -> void:
 	_brazo_link_pending = null
-	_brazo_link_pending_settings = null
+	_brazo_link_pending_mover = null
+	_brazo_link_pending_stop = 0.0
 	_brazo_link_pull_at = INF
 
 func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
@@ -1116,8 +1218,9 @@ func _on_hit(hurtbox: Hurtbox, died: bool) -> void:
 		_player.meter_boost.register_hit(&"arm", PlayerMeterBoost.Action.ARM)
 	_spawn_impact_vfx(hurtbox)
 
-## El Mover existente resuelve con colisiones la atraccion del Brazo-link.
-func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
+## El Mover existente resuelve con colisiones la atraccion (Brazo-link y hold al enemigo). Quien viaja
+## lo decide el enemigo: PULL_PLAYER te lleva a el; si no, el viene hacia vos.
+func _apply_arm_pull(target: EnemyBase, mover: MoverSettings, stop_distance: float) -> void:
 	if not is_instance_valid(target):
 		return
 	_clear_brazo_link_finish()
@@ -1125,8 +1228,8 @@ func _apply_apex_arm_pull(target: EnemyBase, settings: PushSettings) -> void:
 	var moving: Node3D = _player if pull_player else target
 	var destination: Node3D = target if pull_player else _player
 	var to := destination.global_position - moving.global_position
-	var travel := settings.apex_arm_mover.duplicate() as MoverSettings
-	travel.distance = maxf(0.0, to.length() - settings.apex_arm_stop_distance)
+	var travel := mover.duplicate() as MoverSettings
+	travel.distance = maxf(0.0, to.length() - stop_distance)
 	if travel.distance <= 0.0:
 		_float_brazo_link_pair(target, travel.float_duration, travel.float_fall_scale)
 		return

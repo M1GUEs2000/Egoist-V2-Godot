@@ -80,6 +80,37 @@ al enemigo; ya no te lleva hacia el ni lo trae hacia vos. La secuencia `arm_tap_
 no trae `movement` (se borraron el tiron con el Pusher, el GRABBED del enemigo y los knobs
 `pull_stop_distance`, `grab_enemy_fall_scale`, `grab_max_duration`).
 
+**Hold al enemigo: el tiron vuelve como hold** *(2026-12-15, aprobado jugando)*: con
+un enemigo marcado, L1 ya no pega al apretar, decide al soltar (`PlayerArm._tick_enemy_hold`):
+
+- **Soltar antes de `hold_ready_time`** (0.2 s) es el tap de siempre: el golpe sale (o queda en
+  cola) al soltar.
+- **Mantener `hold_ready_time`** deja el hold LISTO si el enemigo responde al tiron
+  (`apex_arm_response` distinto de NONE), sin limite de distancia. La estrella del agarre sale en el
+  PUÑO del Brazo (no en el enemigo) y late ahi, una nueva cada `hold_star_pulse_interval`, mientras
+  sigas apretando. El jugador flota `hold_ready_float_duration` (0.2 s) con
+  `hold_ready_float_fall_scale` (0.2 de gravedad), solo si esta en el aire. Un enemigo sin respuesta
+  no engancha: soltar sigue siendo tap.
+- **No hay tiempo maximo**: soltar 10 s despues igual lanza el puño y tira, aunque el enemigo se
+  haya alejado.
+- **Apretar mientras el antebrazo vuelve** tambien arranca el hold (antes ese press se perdia). Un tap
+  rapido con el antebrazo todavia volviendo sigue sin salir.
+- **Soltar con el hold listo** lanza el puño (`hold_reach_speed`, 60 m/s) y, al llegar, corre el
+  mismo tiron del [[#Brazo-link]]: quien viaja lo decide el enemigo (`apex_arm_response`:
+  PULL_PLAYER te lleva a el, PULL_ENEMY lo trae a vos), con `hold_pull_mover` y
+  `hold_pull_stop_distance`. El hold no pega: reemplaza al golpe.
+- Un stun corta el press sin golpe ni tiron.
+
+| Knob (`ArmTuning`, grupo "Combate: hold al enemigo") | Valor |
+|---|---|
+| `hold_ready_time` | 0.2 s |
+| `hold_ready_float_duration` | 0.2 s |
+| `hold_ready_float_fall_scale` | 0.2 |
+| `hold_star_pulse_interval` | 0.3 s |
+| `hold_reach_speed` | 60 m/s |
+| `hold_pull_mover` | rapidez 30, `stop_on` 5, floater al terminar 0.2 s |
+| `hold_pull_stop_distance` | 1.2 m |
+
 **Mover al impactar en el aire** *(2026-12-15, aprobado jugando)*: cada cuerpo recibe su
 propio `MoverSettings` si ESE cuerpo esta en el aire, sin depender del otro (`PlayerArm._apply_hit_float`).
 Vienen marcados `only_floater`, asi que hoy solo cuelgan como los floaters de la [[Espada]]; apagando
