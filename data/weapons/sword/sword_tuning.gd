@@ -93,6 +93,9 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export_range(1, 10, 1) var tap_back_x_rt_grab_ticks := 3
 ## Daño de cada golpe del agarre (el stun es el del paso de la estocada).
 @export_range(0.0, 20.0, 0.1) var tap_back_x_rt_grab_tick_damage := 2.0
+## Radio de la explosion azul chica que sale en cada golpe del agarre, sobre el enganchado
+## (la grande usa `thrust_burst_radius`). 0 = sin explosion en los golpes.
+@export_range(0.0, 3.0, 0.05, "suffix:m") var tap_back_x_rt_grab_tick_vfx_radius := 0.6
 ## Floater del Player al terminar la explosion del agarre (solo en el aire; 0 = cae enseguida).
 @export_range(0.0, 2.0, 0.05, "suffix:s") var tap_back_x_rt_end_float := 0.2
 

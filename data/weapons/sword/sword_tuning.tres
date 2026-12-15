@@ -105,6 +105,7 @@ thrust_burst_radius = 2.0
 tap_back_x_rt_grab_duration = 0.5
 tap_back_x_rt_grab_ticks = 3
 tap_back_x_rt_grab_tick_damage = 2.0
+tap_back_x_rt_grab_tick_vfx_radius = 0.6
 tap_back_x_rt_end_float = 0.2
 tap_neutral_y_air_sequence = ExtResource("tap_neutral_y")
 tap_back_y_air_plunge_sequence = ExtResource("tap_back_y")

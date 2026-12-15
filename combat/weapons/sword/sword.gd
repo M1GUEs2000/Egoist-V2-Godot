@@ -537,6 +537,10 @@ func _hold_tap_back_x_grab(targets: Array[Hurtbox], stun: StunSettings, routine:
 			break
 		for hurtbox in targets:
 			if is_instance_valid(hurtbox) and hurtbox.can_receive_hit():
+				# Cada golpe del agarre es la misma explosion azul, en chico y sobre el enganchado.
+				if t.tap_back_x_rt_grab_tick_vfx_radius > 0.0:
+					VfxInjector.spawn_impact(SwordTuning.THRUST_BURST_VFX, get_tree().current_scene,
+							hurtbox.global_position, t.tap_back_x_rt_grab_tick_vfx_radius)
 				_dash_extra_hit(hurtbox, t.tap_back_x_rt_grab_tick_damage, stun)
 	for hurtbox in targets:
 		var enemy := hurtbox.owner_node as EnemyBase if is_instance_valid(hurtbox) else null
