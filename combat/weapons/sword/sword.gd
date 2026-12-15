@@ -208,34 +208,37 @@ func charged_meter_cost(slot: World.Slot, held_time: float) -> float:
 		return full * tuning.meter_cost_scale(tuning.in_sweet_spot(held_time))
 	return full
 
-## Tap atras relativo al target lockeado seguido de Y.
+## Tap atras relativo al target lockeado seguido de Y. Solo terrestre: en el aire el gesto no existe
+## y cae al Y neutro aereo, que es el plunge.
 func try_lock_back_y_launcher() -> bool:
-	if is_attack_input_locked() or _t().tap_back_y_window <= 0.0:
+	if is_attack_input_locked() or lock_back_y_launcher_window() <= 0.0:
 		return false
 	_use_blade(World.Slot.Y)
 	cancel_routines()
 	reset_hit_profile()
-	if _player.is_airborne():
-		_run_air_back_y_plunge()
-	else:
-		_run_enemy_only_launcher()
+	_run_enemy_only_launcher()
 	return true
 
 func lock_back_y_launcher_window() -> float:
-	return _t().tap_back_y_window
+	return 0.0 if _player.is_airborne() else _t().tap_back_y_window
 
-## Tap adelante relativo al target lockeado seguido de Y.
+## Tap adelante relativo al target lockeado seguido de Y. En el aire: sin RT, el golpe de push
+## horizontal; con RT, el Corte Dash.
 func try_lock_forward_y_push() -> bool:
 	if is_attack_input_locked() or lock_forward_y_push_window() <= 0.0:
 		return false
 	_use_blade(World.Slot.Y)
 	cancel_routines()
 	reset_hit_profile()
-	_run_forward_y_push()
+	if _player.is_airborne():
+		_run_air_forward_y()
+	else:
+		_run_forward_y_push()
 	return true
 
+## La ventana es la misma en tierra y aire (`tap_forward_y_window`).
 func lock_forward_y_push_window() -> float:
-	return 0.0 if _player.is_airborne() else _t().tap_forward_y_window
+	return _t().tap_forward_y_window
 
 ## Tap adelante relativo al target lockeado seguido de X: extension recta.
 func try_lock_forward_x_static_spin() -> bool:
@@ -366,10 +369,11 @@ func on_combo_wait_branch_started(slot: int) -> void:
 
 func _tap_combo(slot := World.Slot.X) -> void:
 	var airborne := _player.is_airborne()
+	# Y neutro aereo = plunge (con y sin lock-on; RT no cambia nada).
 	if airborne and slot == World.Slot.Y:
 		if not is_attack_input_locked():
 			_use_blade(slot)
-			run_attack_sequence(&"tap_neutral_y_air", _t().tap_neutral_y_air_sequence)
+			run_attack_sequence(&"tap_back_y_air_plunge", _t().tap_back_y_air_plunge_sequence)
 		return
 	var use_heavy_ground := not airborne and slot == World.Slot.Y and _t().heavy_ground_combo != null
 	var kind: StringName = &"air" if airborne else &"ground"
@@ -1099,11 +1103,13 @@ func _try_spend_tap_back_y_meter() -> bool:
 		return false
 	return _player.meter.spend_bars(_t().tap_back_y_meter_cost)
 
-## El plunge base baja aunque falle el golpe. Con RT sale `tap_back_y_air_sequence`.
-func _run_air_back_y_plunge() -> void:
+## Adelante + Y aereo. Sin RT: el golpe de push horizontal (`tap_neutral_y_air_sequence`, ex Y
+## neutro). Con RT: el Corte Dash (`tap_back_y_air_sequence`, ex Atras + Y + RT), que sigue cobrando
+## `tap_back_y_meter_cost`. Los nombres de los exports quedan por compatibilidad del .tres.
+func _run_air_forward_y() -> void:
 	var with_meter := _try_spend_tap_back_y_meter()
 	if not with_meter:
-		run_attack_sequence(&"tap_back_y_air_plunge", _t().tap_back_y_air_plunge_sequence)
+		run_attack_sequence(&"tap_neutral_y_air", _t().tap_neutral_y_air_sequence)
 		return
 	_face_locked_target()
 	_player.locomotion.lock_facing(tuning.swing_time)

@@ -52,8 +52,8 @@ Cada hook tiene su getter de ventana. La implementacion generica vive en `player
 |---|---|---|
 | Tap adelante + X | Vueltas puras, sin onda. RT usa mas vueltas. | Vueltas sin onda. RT usa Floaters propios de Player/Enemy, separados de la variante normal. |
 | Tap atras + X | Retroceso; RT suelta la **onda de corte** a mitad del swing y define su launcher terrestre. | Normal: retroceso corto sin onda. RT: retroceso largo, Floaters propios y onda con launcher aereo independiente. |
-| Tap adelante + Y | Vuelta final que avanza al Player con `tap_forward_y_player_mover`, sin push. | Misma vuelta y avance; arma `PushSettings` para el enemigo. |
-| Tap atras + Y | Launcher sin barra que mueve solo al Enemy con `tap_back_y_enemy_mover`. | Hachazo que inicia el plunge de Player y objetivos conectados. |
+| Tap adelante + Y | Vuelta final que avanza al Player con `tap_forward_y_player_mover`, sin push. | Golpe de push horizontal con Floater parcial (el ex Y neutro aereo); RT: Corte Dash. |
+| Tap atras + Y | Launcher sin barra que mueve solo al Enemy con `tap_back_y_enemy_mover`. | No existe: cae al Y neutro aereo, que es el plunge. |
 
 Los knobs son `tap_forward_x_window`, `tap_back_x_window`, `tap_forward_y_window` y `tap_back_y_window`. Cada gesto lleva sus propios perfiles de desplazamiento y hang, separados de los del resto de los golpes; la lista completa esta en [[Espada]] y la primitiva en [[Mover y Floater]].
 

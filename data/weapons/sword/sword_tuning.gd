@@ -90,11 +90,11 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 @export_category("Y")
 
 @export_group("Aéreo")
-## Y neutro. Push especial horizontal y Floater parcial.
+## Adelante + Y sin Meter (ex Y neutro). Push especial horizontal y Floater parcial.
 @export var tap_neutral_y_air_sequence: AttackSequence
-## Atrás + Y sin Meter. Plunge incluso en whiff.
+## Y neutro (ex Atrás + Y). Plunge incluso en whiff.
 @export var tap_back_y_air_plunge_sequence: AttackSequence
-## Atrás + Y + RT (Dash).
+## Adelante + Y + RT (Corte Dash, ex Atrás + Y + RT). Cobra `tap_back_y_meter_cost`.
 @export var tap_back_y_air_sequence: AttackSequence
 
 @export_group("Terrestre")
@@ -105,7 +105,7 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 ## Adelante + Y (Dash). El RT conserva este swing.
 @export var tap_forward_y_ground_sequence: AttackSequence
 @export var tap_forward_y_window := 0.15
-## Barras que cuesta Adelante + Y con RT.
+## Barras que cuesta Adelante + Y con RT en tierra (en aire cobra `tap_back_y_meter_cost`).
 @export_range(0.0, 5.0, 0.05) var tap_forward_y_meter_cost := 0.5
 ## Alcance extra de la hitbox y la detección en Dash con RT.
 @export_range(0.1, 15.0, 0.1, "suffix:m") var tap_forward_y_rt_extra_reach := 3.0
@@ -127,7 +127,7 @@ const BLOOD_VFX := preload("res://visual/vfx_blood_spray.tscn")
 ## Y cargado en aire y tierra. Un tajo normal, dos en sweet spot.
 @export var charged_y_projectile_sequence: AttackSequence
 @export var tap_back_y_window := 0.15
-## Barras que cuesta Atrás + Y con RT en aire y tierra.
+## Barras que cuesta Atrás + Y con RT en tierra y Adelante + Y con RT en aire (Corte Dash).
 @export_range(0.0, 5.0, 0.05) var tap_back_y_meter_cost := 0.5
 
 @export_category("Compartido")

@@ -25,9 +25,10 @@ el Meter. Si falta barra, sale el tap sin Meter. Los empujes siguen el contrato 
 |---|---|---|---|
 | Atras + X | Tierra y aire | Estocada seguida de un explosión azul frontal de 1,1 m. El estallido empuja arriba y adelante (45 grados). | El mismo estallido empuja solo arriba (90 grados). |
 | Adelante + X | Tierra y aire | Estocada que apunta desde el pomo hacia el objetivo. Después nace la hoja de luz desde la punta; su hitbox crece sincronizada con la luz y empuja hacia adelante al impactar. | Mismo crecimiento hasta `extension_x_rt_reach`. Al terminar de generarse aparece una bola en la punta (`ExtensionTipHitbox` + estallido azul); golpear con la punta aplica un push vertical de 90 grados (`extension_rt_tip_push`, igual a Atrás + Y terrestre). |
-| Neutro Y | Aire | Golpe único con Floater parcial y push especial horizontal. | Mismo golpe. |
+| Neutro Y | Aire | Plunge (`tap_back_y_air_plunge_sequence`). Al cerrar el golpe baja el jugador, incluso en whiff. Si impacta un enemigo aéreo que admite desplazamiento, baja junto al jugador. Sale también sin lock-on. | Mismo plunge, sin gastar Meter. |
+| Adelante + Y | Aire | Golpe único con Floater parcial y push especial horizontal (`tap_neutral_y_air_sequence`). Usa la ventana `tap_forward_y_window`. | Corte Dash (`sword_tap_back_y_dash_air.tres`, `tap_back_y_air_sequence`): push hacia abajo a 45 grados, un rebote de piso y Floater de 0.6 s. Cobra `tap_back_y_meter_cost`. |
 | Atras + Y | Tierra | Launcher Dash (`sword_tap_back_y_dash_ground.tres`). | Su variante RT. |
-| Atras + Y | Aire | Plunge. Al cerrar el golpe baja el jugador, incluso en whiff. Si impacta un enemigo aéreo que admite desplazamiento, baja junto al jugador. | Corte Dash (`sword_tap_back_y_dash_air.tres`): push hacia abajo a 45 grados, un rebote de piso y Floater de 0.6 s. |
+| Atras + Y | Aire | No existe: cae al Y neutro (plunge). | — |
 | Adelante + Y | Tierra | Dash (`sword_tap_forward_y_dash_ground.tres`): reproduce la animación y abre el golpe al terminar el recorrido, o antes si la sonda encuentra un enemigo válido (`AFTER_MOVER`). | Su swing normal con la hitbox alargada hacia la punta según `tap_forward_y_rt_extra_reach`. |
 
 Los X direccionales tienen una ventana para la estocada y otra para la hoja de luz o la explosión azul. La estocada hace daño y aplica stun. Solo la segunda ventana cobra el Push de `movement.enemy_push` al objetivo que toque, aunque la estocada haya fallado. El tiempo desde el comienzo del gesto se ajusta en **X → Aéreo y terrestre** con `tap_x_effect_delay` (**0,25 s**) y `tap_x_effect_delay_rt` (**0,15 s**).
@@ -266,8 +267,10 @@ En `data/weapons/sword/sword_tuning.tres`, abre **X** o **Y** y elige **Aéreo**
   `extension_hit_width` ajusta la zona de golpe. La hitbox del tubo crece en `_physics_process` siguiendo `VfxLightBlade.current_length()` (misma curva cubic ease-out que la luz). En RT el tubo se detiene en `reach - extension_rt_tip_radius` y, al terminar el crecimiento (`is_grown()`), abre `ExtensionTipHitbox` (esfera de radio `extension_rt_tip_radius` durante `extension_rt_tip_duration`, con estallido visual en la punta) que aplica `extension_rt_tip_push` (90°, v15, a-22, igual a Atrás + Y terrestre). Tubo y bola se excluyen mutuamente por enemigo (si uno ya le pegó a ese enemigo, el otro no puede volver a pegarle). El grosor visual se ajusta con `blade_radius` en `visual/vfx_light_blade.tscn`. Las escenas de la hoja de luz y la explosión azul se declaran en `sword_tuning.gd` para que sus referencias sobrevivan al guardado del recurso de tuning. La extensión nace en la punta de la espada y su largo visual coincide con el alcance normal o RT.
 - `tap_back_x_burst_sequence` selecciona el push diagonal o vertical segun la variante pagada.
   `thrust_height`, `thrust_burst_offset` y `thrust_burst_radius` ubican y dimensionan el estallido.
-- El aire tiene tres taps de Y: neutro, atrás y atrás con RT. Adelante cae al neutro sin gastar Meter.
-- El neutro usa un Floater de 0.35 s con caída al 25 % y push especial de 0°. Atrás sin RT pide
+- El aire tiene tres taps de Y: neutro (plunge), adelante y adelante con RT (Corte Dash). Atrás cae
+  al neutro. Los exports conservan sus nombres viejos (`tap_neutral_y_air_sequence` es hoy adelante,
+  `tap_back_y_air_plunge_sequence` es hoy el neutro) para no resetear el `.tres`.
+- Adelante usa un Floater de 0.35 s con caída al 25 % y push especial de 0°. El neutro (plunge) pide
   el Mover DOWN al cerrar el swing, y aplica el descenso al enemigo si lo alcanzó.
 - `tap_forward_y_ground_sequence`, `tap_back_y_ground_sequence` y `tap_back_y_air_sequence`
   conservan sus perfiles para las rutas indicadas arriba. El costo y las ventanas de los gestos
