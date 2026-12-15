@@ -67,6 +67,10 @@ filos). La cuerda queda tendida durante la ventana del golpe y despues se recoge
   lejos se sigue marcando y el tap sale (gasta carga), pero la cuerda vuela solo 11 m en su
   direccion, no engancha nada y vuelve como latigo: sin golpe ni tiron.
 
+- **Aceleracion extra en combate** *(2026-12-15, aprobado jugando)*: la cuerda al enemigo
+  acelera `enemy_reach_acceleration_scale` (10.0) veces `ledge_reach_acceleration`, con la misma
+  rapidez inicial. Filos, interactuables y el tap de empujon no cambian.
+
 - **Flote al lanzar**: si estas en el aire, lanzar la cuerda a un enemigo te suspende
   `enemy_reach_air_float_duration` (0.1 s) con `enemy_reach_air_float_fall_scale` (0.4 de
   gravedad), en `ArmTuning` grupo "Combate: cuerda al enemigo".
@@ -76,16 +80,27 @@ al enemigo; ya no te lleva hacia el ni lo trae hacia vos. La secuencia `arm_tap_
 no trae `movement` (se borraron el tiron con el Pusher, el GRABBED del enemigo y los knobs
 `pull_stop_distance`, `grab_enemy_fall_scale`, `grab_max_duration`).
 
-**Floater al impactar en el aire**: se aplica igual que en la [[Espada]] (`PlayerArm._apply_hit_float`):
-cada cuerpo flota si ESE cuerpo esta en el aire, sin depender del otro.
+**Mover al impactar en el aire** *(2026-12-15, aprobado jugando)*: cada cuerpo recibe su
+propio `MoverSettings` si ESE cuerpo esta en el aire, sin depender del otro (`PlayerArm._apply_hit_float`).
+Vienen marcados `only_floater`, asi que hoy solo cuelgan como los floaters de la [[Espada]]; apagando
+`only_floater` en el `.tres` pasan a ser un recorrido real (direccion, distancia, velocidad, stop_on,
+Floater al terminar...). FORWARD/BACK se resuelven contra el facing del jugador. `floater_activated_on_hit`
+se ignora: el golpe ya conecto.
 
 | Knob (`ArmTuning`) | Valor | A quien |
 |---|---|---|
-| `air_hit_player_floater` | 0.15 s, 0.3 de gravedad | Jugador, si esta en el aire y el hurtbox dispara el air-hit-stall (`Player.request_float`: en piso o en dash no hace nada) |
-| `air_hit_enemy_floater` | 0.15 s, gravedad 0 (lo deja quieto, vertical en 0) | Enemigo golpeado, si esta en el aire y quebrado (`EnemyBase.request_float`), estes vos en el piso o en el aire |
+| `air_hit_player_mover` | `only_floater`, 0.1 s, 0.3 de gravedad (`mode` PARTIAL al 25 %, latente mientras sea `only_floater`) | Jugador, si esta en el aire y el hurtbox dispara el air-hit-stall (`Player.request_mover`; en piso o en dash no hace nada) |
+| `air_hit_player_float_gravity_growth` | 2.0 | Jugador: cada golpe de Brazo seguido en el aire multiplica el `float_fall_scale` de su mover (0.3, 0.6, 1.0: topa en 1). Aterrizar o cualquier golpe de arma que conecte lo reinicia |
+| `air_hit_enemy_mover` | `only_floater`, 0.15 s, gravedad 0 (lo deja quieto) | Enemigo golpeado, si esta en el aire y quebrado (`EnemyBase.request_mover`), estes vos en el piso o en el aire. La racha anti-spam acorta su `float_duration` |
 | `air_hit_enemy_float_decay_base` | 1.1 | Anti-spam del hold del enemigo (ver abajo) |
 
 Un cuerpo en el piso no flota. Ver [[Mover y Floater]].
+
+**La gravedad del jugador crece si spameas el Brazo en el aire** *(2026-12-15, aprobado
+jugando)*: la racha es del jugador (`PlayerArm._player_float_streak`), no por enemigo. Golpe 1 usa
+la gravedad base del floater, cada golpe siguiente la multiplica por `air_hit_player_float_gravity_growth` (2.0). La reinicia cualquier
+golpe de arma que conecte (escucha `ComboTracker.hit_registered`; el Brazo no registra ahi) y tambien
+aterrizar.
 
 **El hold decae si spameas el Brazo** *(2026-11-10, pendiente de aprobar jugando)*: cada golpe de
 Brazo seguido sobre el mismo enemigo lo sostiene `duracion / 1.1^n`, con n = el numero de golpe

@@ -110,6 +110,10 @@ func direction_vector(player_forward: Vector3) -> Vector3:
 ## TOTAL ejecuta `move_and_slide` por su cuenta y toma el movimiento completo. PARTIAL solo controla
 ## Y dentro del tick normal del Player, para conservar contactos y movimiento horizontal.
 @export var mode := Mode.TOTAL
+## Solo PARTIAL y solo en el Player: cuanto conserva de su PROPIO movimiento horizontal (input,
+## inercia, momentum, slides) mientras el Mover le maneja la vertical. 100 = todo (como siempre);
+## 0 = queda quieto en horizontal y solo sube/baja. TOTAL lo ignora: ahi el Mover manda entero.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var partial_keep_movement_percent := 100.0
 ## Segundos de Floater que este cuerpo pide al TERMINAR el recorrido. 0 = no detona Floater.
 @export var float_duration := 0.0
 ## fall_scale del Floater que se pide al terminar: 0.0 = hold total, 1.0 = gravedad normal,

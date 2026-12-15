@@ -187,6 +187,13 @@ func is_total() -> bool:
 func is_partial() -> bool:
 	return _active and not is_total()
 
+## Fraccion (0..1) del movimiento horizontal propio que el cuerpo conserva mientras corre un
+## recorrido PARTIAL (`MoverSettings.partial_keep_movement_percent`). Fuera de PARTIAL, 1.
+func partial_movement_keep() -> float:
+	if not is_partial():
+		return 1.0
+	return clampf(_settings.partial_keep_movement_percent, 0.0, 100.0) * 0.01
+
 func blocks_jump() -> bool:
 	return is_partial() and _dir.y < -0.0001
 

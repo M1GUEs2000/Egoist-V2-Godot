@@ -4,22 +4,29 @@
 [ext_resource type="PackedScene" uid="uid://bavysicr4q17k" path="res://visual/vfx_sweetspot_activate.tscn" id="2_owpom"]
 [ext_resource type="Resource" uid="uid://eyi1a88usmmc" path="res://data/arm_stun.tres" id="2_stun"]
 [ext_resource type="PackedScene" uid="uid://ccg2qrwq3kse7" path="res://visual/arm_vfx_pulse.tscn" id="3_vk5ia"]
-[ext_resource type="PackedScene" path="res://visual/sweet_spot_indicator.tscn" id="4_nfrli"]
+[ext_resource type="PackedScene" uid="uid://wymhdp63nyam" path="res://visual/sweet_spot_indicator.tscn" id="4_nfrli"]
 [ext_resource type="PackedScene" uid="uid://lrsc0kdysdda" path="res://visual/vfx_arm_impact.tscn" id="6_hit_vfx"]
 [ext_resource type="Resource" uid="uid://ddidxm1eo5bu8" path="res://data/arm_tap_sequence.tres" id="7_sequence"]
-[ext_resource type="PackedScene" path="res://visual/vfx_brazo_salida.tscn" id="8_burst"]
-[ext_resource type="PackedScene" path="res://visual/vfx_brazo_agarre.tscn" id="9_star"]
-[ext_resource type="PackedScene" path="res://visual/vfx_brazo_speedlines.tscn" id="10_speedlines"]
-[ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="11_floater"]
+[ext_resource type="PackedScene" uid="uid://dyhrijtib6up6" path="res://visual/vfx_brazo_salida.tscn" id="8_burst"]
+[ext_resource type="PackedScene" uid="uid://kxdtv4qsj5ox" path="res://visual/vfx_brazo_agarre.tscn" id="9_star"]
+[ext_resource type="PackedScene" uid="uid://8qsyj6bssoo1" path="res://visual/vfx_brazo_speedlines.tscn" id="10_speedlines"]
+[ext_resource type="Script" uid="uid://dsps3sxfd8wmx" path="res://data/mover_settings.gd" id="11_mover"]
 
-[sub_resource type="Resource" id="Resource_hit_float_enemy"]
-script = ExtResource("11_floater")
-duration = 0.15
+[sub_resource type="Resource" id="Resource_hit_mover_enemy"]
+script = ExtResource("11_mover")
+only_floater = true
+stop_on = 13
+float_duration = 0.15
 
-[sub_resource type="Resource" id="Resource_hit_float_player"]
-script = ExtResource("11_floater")
-duration = 0.15
-fall_scale = 0.3
+[sub_resource type="Resource" id="Resource_hit_mover_player"]
+script = ExtResource("11_mover")
+only_floater = true
+stop_on = 13
+mode = 1
+partial_keep_movement_percent = 25.0
+float_duration = 0.1
+float_fall_scale = 0.3
+floater_activated_on_hit = true
 
 [resource]
 script = ExtResource("1_tuning")
@@ -29,8 +36,10 @@ tap_buffer_duration = 0.2
 tap_sequence = ExtResource("7_sequence")
 hitbox_radius = 1.0
 meter_gain_on_hit = 0.01
-air_hit_player_floater = SubResource("Resource_hit_float_player")
-air_hit_enemy_floater = SubResource("Resource_hit_float_enemy")
+enemy_reach_acceleration_scale = 10.0
+air_hit_player_mover = SubResource("Resource_hit_mover_player")
+air_hit_player_float_gravity_growth = 2.0
+air_hit_enemy_mover = SubResource("Resource_hit_mover_enemy")
 ledge_lock_box_width = 12.0
 ledge_lock_box_length = 12.0
 ledge_lock_box_height = 14.0
@@ -82,8 +91,6 @@ ledge_shimmy_animation_speed_max_percent = 250.0
 ledge_climb_input_threshold = 0.3
 ledge_climb_forward = 0.5
 ledge_blocked_boost_height = 5.0
-ledge_swing_hand_grip_enabled = true
-ledge_swing_hand_grip_distance = 0.35
 tap_push_box_length = 14.0
 tap_push_far_width = 16.0
 tap_push_far_height = 16.0

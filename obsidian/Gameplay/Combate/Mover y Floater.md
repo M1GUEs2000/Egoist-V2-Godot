@@ -76,6 +76,7 @@ if target is EnemyBase:
 | `speed`, `acceleration` | Velocidad inicial y cambio en m/s2. |
 | `stop_on` | Flags de distancia, piso, pared o enemigo. La deteccion de `ENEMY` aun no esta implementada. |
 | `mode` | `TOTAL` toma el cuerpo completo; `PARTIAL` controla solo Y del Player. |
+| `partial_keep_movement_percent` | Solo `PARTIAL`, solo Player: % de su propio movimiento horizontal que conserva durante el recorrido (100 = todo, default; 0 = quieto en horizontal). |
 | `float_duration`, `float_fall_scale` | Floater solicitado al finalizar correctamente. |
 | `floater_activated_on_hit` | Solo Player: si esta prendido, el Floater del Mover (incluidos `only_floater`, `AFTER_MOVER` y `BEFORE_MOVER`) solo se activa si el golpe conecto contra un objetivo; en whiff no flota. *(2026-12-01, E2)* |
 | `tracking`, `tracking_stop_distance`, `tracking_vertical`, `tracking_requires_target` | Solo Player: persigue en 3D (o solo en horizontal con `tracking_vertical = false`, para no dejar el piso) al objetivo; con `tracking_requires_target` el Mover no sale si no hay objetivo de ataque (lock duro, si no el soft) mientras viaja y termina al quedar a `tracking_stop_distance` (default 1.5 m) de el. Sin objetivo va recto. Lo usan los Movers del Player de los combos de X de la [[Espada]]. *(2026-11-12, E2)* |
@@ -83,7 +84,7 @@ if target is EnemyBase:
 ### TOTAL y PARTIAL
 
 - `TOTAL`: el Mover escribe `velocity`, llama `move_and_slide()` y reemplaza locomocion/gravedad durante el recorrido. Usarlo para launchers, desplazamientos verticales del enemigo y trayectorias dirigidas completas.
-- `PARTIAL`: el Mover solo escribe la velocidad vertical dentro del tick normal del Player. Conserva input horizontal, contactos, wall slide, dash y rebote de enemigo. Usarlo para un plunge o hop estrictamente vertical; no para diagonales u horizontales.
+- `PARTIAL`: el Mover solo escribe la velocidad vertical dentro del tick normal del Player. Conserva input horizontal, contactos, wall slide, dash y rebote de enemigo. Usarlo para un plunge o hop estrictamente vertical; no para diagonales u horizontales. Cuanto de esa horizontal propia se conserva lo decide `partial_keep_movement_percent` (0-100; la inercia de una plataforma no cuenta y se conserva siempre). *(2026-12-15, aprobado jugando)*
 
 ### Pedir un Mover
 

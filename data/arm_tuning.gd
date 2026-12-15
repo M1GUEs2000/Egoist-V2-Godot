@@ -31,14 +31,26 @@ class_name ArmTuning extends Resource
 @export_range(0.0, 2.0, 0.01, "suffix:s") var enemy_reach_air_float_duration := 0.1
 ## Cuanta gravedad conservas durante ese flote. 0 = suspension total; 1 = caida normal.
 @export_range(0.0, 1.0, 0.01) var enemy_reach_air_float_fall_scale := 0.4
-## Floater del JUGADOR cuando el puño impacta a un enemigo estando en el aire (en piso no hace
-## nada). duration 0 = sin hang; fall_scale 0 = hold total, 1 = caida normal. Ver combat/floater.gd.
-@export var air_hit_player_floater: FloaterSettings
-## Floater del ENEMIGO golpeado si esta en el aire (EnemyBase.request_float: solo si el golpe lo dejo
-## aceptando control vertical). Flotan los dos; cada uno con su gravedad.
-@export var air_hit_enemy_floater: FloaterSettings
+## Multiplica `ledge_reach_acceleration` SOLO en la cuerda al enemigo (combate). La rapidez inicial
+## no cambia. 2 = el doble de aceleracion; 1 = igual que la del filo. Filos, interactuables y el
+## tap de empujon no se tocan.
+@export_range(0.0, 10.0, 0.05) var enemy_reach_acceleration_scale := 2.0
+## Mover del JUGADOR cuando el puño impacta a un enemigo estando en el aire (en piso no hace nada).
+## Con `only_floater` solo cuelga (`float_duration` / `float_fall_scale`); apagandolo es un recorrido
+## real (direction/distance/speed...) con su Floater al terminar. FORWARD/BACK = facing del jugador.
+## Ver data/mover_settings.gd.
+@export var air_hit_player_mover: MoverSettings
+## Gravedad creciente del floater del JUGADOR: cada golpe de Brazo seguido en el aire multiplica el
+## `float_fall_scale` de `air_hit_player_mover` por este valor (golpe 1 = base, golpe 2 = base x 1.33,
+## golpe 3 = base x 1.33^2...). El Floater lo topa en 1 (caida normal). Cualquier golpe de arma que
+## conecte (Espada, Mazo...) o aterrizar reinicia la racha. 1 = sin crecimiento.
+@export_range(1.0, 3.0, 0.01) var air_hit_player_float_gravity_growth := 1.33
+## Mover del ENEMIGO golpeado si esta en el aire (EnemyBase.request_mover: solo si el golpe lo dejo
+## aceptando control vertical). Con `only_floater` solo cuelga; apagandolo lo mueve de verdad.
+## FORWARD = lejos tuyo (facing del jugador). Cada cuerpo con su propio perfil.
+@export var air_hit_enemy_mover: MoverSettings
 ## Anti-spam del hold del enemigo: el golpe de Brazo numero n SEGUIDO sobre el mismo enemigo lo
-## sostiene `duracion / base^n` (sin otro golpe en medio). Con 1.1: /1.1, /1.21, /1.331...
+## sostiene `float_duration / base^n` (sin otro golpe en medio). Con 1.1: /1.1, /1.21, /1.331...
 ## Cualquier otro golpe del jugador (Espada, Mazo...) lo resetea. 1 = sin decaimiento.
 @export_range(1.0, 3.0, 0.01) var air_hit_enemy_float_decay_base := 1.1
 ## Alcance de la cuerda contra un enemigo, en metros, medido torso a torso al lanzar. Un enemigo mas

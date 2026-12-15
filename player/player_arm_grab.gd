@@ -175,6 +175,9 @@ var _reach_distance := 0.0
 ## no se recalcula: la cuerda salio rapida, llega rapida. Recalcularla la haria frenar en el aire al
 ## despegarte del muro, justo cuando ya no podes hacer nada al respecto.
 var _reach_boost := 1.0
+## Multiplicador SOLO de la aceleracion de esta cuerda (la del enemigo: `enemy_reach_acceleration_scale`).
+## Se congela al lanzarla, como `_reach_boost`.
+var _reach_accel_scale := 1.0
 ## CARGA de la cuerda (ver `_begin_charge`): hasta este instante del reloj del Player la punta no
 ## sale del muñon. -INF = esta cuerda no carga.
 var _charge_until := -INF
@@ -458,7 +461,8 @@ func start_enemy_reach(enemy: EnemyBase) -> void:
 	var to_enemy := _enemy_anchor(enemy) - origin
 	if to_enemy.length() > tuning.enemy_reach_range:
 		_reach_miss_point = origin + to_enemy.normalized() * tuning.enemy_reach_range
-	_begin_reach(tuning.enemy_reach_air_float_duration, tuning.enemy_reach_air_float_fall_scale)
+	_begin_reach(tuning.enemy_reach_air_float_duration, tuning.enemy_reach_air_float_fall_scale,
+			1.0, maxf(0.0, tuning.enemy_reach_acceleration_scale))
 
 ## La cuerda del tap de empujon (ver PlayerArm._tap_push): reemplaza a la cuerda que estaba volando
 ## al filo y va al punto. Como la del enemigo, soltar L1 no la corta: el tap ES soltar. Vuela mas
@@ -477,12 +481,14 @@ func start_push_reach(point: Vector3) -> void:
 func is_reaching_enemy() -> bool:
 	return _reach_enemy != null
 
-## Arranca cualquier cuerda del Brazo. `speed_scale` escala velocidad y aceleracion juntas. Con la
-## carga prendida la punta no sale todavia: carga en el muñon y el estallido sale con el disparo.
+## Arranca cualquier cuerda del Brazo. `speed_scale` escala velocidad y aceleracion juntas;
+## `accel_scale` solo la aceleracion (la cuerda al enemigo). Con la carga prendida la punta no sale
+## todavia: carga en el muñon y el estallido sale con el disparo.
 func _begin_reach(air_float_duration: float, air_float_fall_scale: float,
-		speed_scale := 1.0) -> void:
+		speed_scale := 1.0, accel_scale := 1.0) -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	_reach_boost = tuning.wall_boost_scale(_player.wall_slide.is_boosted) * speed_scale
+	_reach_accel_scale = accel_scale
 	_reach_speed = maxf(0.0, tuning.ledge_reach_speed) * _reach_boost
 	_reach_travelled = 0.0
 	_reach_distance = _tether_anchor_on_player().distance_to(_reach_target_position())
@@ -492,7 +498,7 @@ func _begin_reach(air_float_duration: float, air_float_fall_scale: float,
 		_begin_charge()
 	else:
 		_spawn_reach_burst(_reach_travel_time(_reach_distance, _reach_speed,
-				maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost))
+				maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * _reach_accel_scale))
 
 ## TODA cuerda del Brazo carga — agarre, tap de empujon y golpe al enemigo, en el piso y en el aire,
 ## deslizando una pared incluido (ahi la cuerda que llega arma el columpio, ver
@@ -507,7 +513,7 @@ func _begin_charge() -> void:
 	var tuning: ArmTuning = _player.arm.tuning
 	var shot_time := _reach_distance / maxf(1.0, tuning.reach_charge_shot_speed)
 	var travel_time := _reach_travel_time(_reach_distance, _reach_speed,
-			maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost)
+			maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * _reach_accel_scale)
 	_charge_duration = maxf(0.0, travel_time - shot_time)
 	if _reach_enemy != null:
 		_charge_duration *= maxf(0.0, tuning.enemy_reach_charge_scale)  # el golpe carga menos
@@ -623,7 +629,7 @@ func tick_reach(delta: float) -> void:
 			return
 		_fire_charge()
 	if not _charge_shot:
-		_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * delta
+		_reach_speed += maxf(0.0, tuning.ledge_reach_acceleration) * _reach_boost * _reach_accel_scale * delta
 	_reach_travelled += _reach_speed * delta
 	if _reach_travelled < _reach_distance:
 		return
@@ -684,6 +690,7 @@ func _clear_reach() -> void:
 	_reach_travelled = 0.0
 	_reach_distance = 0.0
 	_reach_boost = 1.0
+	_reach_accel_scale = 1.0
 
 ## Desde abajo: impulso unico y cuerda que sostiene si no alcanza. A tu altura o mas abajo: correa.
 func grab_ledge(ledge: LedgeProbe, apply_impulse: bool = true) -> void:

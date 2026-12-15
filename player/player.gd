@@ -662,6 +662,9 @@ func _physics_process(delta: float) -> void:
 		horizontal_with_momentum = clamp_max_speed(horizontal_with_momentum)
 	# La inercia que prestó una plataforma no pasa por el techo del movimiento propio: una
 	# plataforma muy rápida debe conservar exactamente su velocidad al saltar desde ella.
+	# Un hop/plunge PARTIAL maneja la vertical; de la horizontal propia queda solo lo que pida su
+	# perfil (`partial_keep_movement_percent`). La inercia de la plataforma no es movimiento propio.
+	horizontal_with_momentum *= mover.partial_movement_keep()
 	horizontal_with_momentum += _jump_platform_velocity
 	var unstack := World.character_unstack_velocity(self, World.CHARACTER_UNSTACK_SPEED)
 	velocity = horizontal_with_momentum + unstack + Vector3(0.0, vertical_velocity, 0.0)
