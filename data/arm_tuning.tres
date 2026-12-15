@@ -47,7 +47,6 @@ air_hit_player_mover = SubResource("Resource_hit_mover_player")
 air_hit_player_float_gravity_growth = 2.0
 air_hit_enemy_mover = SubResource("Resource_hit_mover_enemy")
 hold_pull_mover = SubResource("Resource_hold_pull")
-hold_star_pulse_interval = 0.3
 ledge_lock_box_width = 12.0
 ledge_lock_box_length = 12.0
 ledge_lock_box_height = 14.0
