@@ -36,6 +36,7 @@ Slide_Start
 Sprint
 Sword_Block
 Sword_Dash
+Sword_Ground_Combo
 Sword_Heavy_Combo
 Sword_Launcher
 Sword_Lunge

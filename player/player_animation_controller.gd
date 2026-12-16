@@ -26,12 +26,16 @@ const SWORD_LAUNCHER_SCENE := preload("res://animaciones/Sword_LauncherV1.glb")
 ## que siguen con sus overlays y su BrazoIdlePlayer).
 const SWORD_LUNGE_SCENE := preload("res://animaciones/Sword_Lunge.glb")
 const SWORD_STAB_IDLE_SCENE := preload("res://animaciones/Sword_Stab_Idle.glb")
+## X X X del combo terrestre de la Espada, un solo clip a 30 fps cortado por paso en
+## sword_ground_combo.tres: 4-11, 11-20, 20-25 y 25-31 (el tercer press son dos golpes).
+const SWORD_GROUND_COMBO_SCENE := preload("res://animaciones/Sword_Ground_Combo.glb")
 ## Cada fuente WIP con los clips que aporta. Agregar un clip nuevo = una línea acá (y su gemela en
 ## tools/generate_clip_names.gd, que mantiene copia deliberada).
 const CUSTOM_ANIMATION_SOURCES := [
 	[SWORD_LAUNCHER_SCENE, [&"Sword_Launcher"]],
 	[SWORD_LUNGE_SCENE, [&"Sword_Lunge"]],
 	[SWORD_STAB_IDLE_SCENE, [&"Sword_Stab_Idle"]],
+	[SWORD_GROUND_COMBO_SCENE, [&"Sword_Ground_Combo"]],
 ]
 ## Clips Mixamo del Llucho: un .glb por clip en LLUCHO_ANIMATION_DIR, y el clip se llama igual que el
 ## archivo. Traen los 76 huesos con el poncho horneado (aprobado), asi que _rest_cloth_bones no los
@@ -104,6 +108,11 @@ const HAND_ATTACHMENT_PAYLOAD_GROUP := &"hand_attachment_payload"
 @export var slide_exit_animation: StringName = &"Slide_Exit"
 ## Rol al aterrizar rapido (PlayerLandingRoll). Se estira o comprime para durar landing_roll_duration.
 @export var roll_animation: StringName = &"Quick_Roll_To_Run"
+## Clips de golpe que el maniqui SI reproduce (capa 1). Los demas AttackClip siguen eligiendo solo
+## su slash card: los clips viejos de UAL eran placeholder y se apagaron el 2026-10-28. Una
+## animacion de combate nueva entra sumando su nombre aca. Mientras suena uno de estos clips la
+## espada se queda en la mano (no se presta a la carta).
+@export var combat_clips: Array[StringName] = [&"Sword_Ground_Combo"]
 ## Agarrado al filo y quieto (PlayerArmGrab, LEDGE_HOLD). Corre en loop.
 @export var ledge_hang_animation: StringName = &"Hanging_Idle"
 ## Agarrado al filo recorriendolo (shimmy) hacia la derecha / izquierda del personaje, mirando la
@@ -144,6 +153,23 @@ var _cloth_skeleton: Skeleton3D
 @export var hand_attach_offset := Vector3.ZERO
 ## Rotación local en grados que compensa el forward +Z del esqueleto UAL.
 @export var hand_attach_rotation_degrees := Vector3(0.0, 180.0, 0.0)
+## Mientras suena un clip de `combat_clips` el arma cuelga de este hueso: el de la espada en el rig
+## de Blender (`weapon_r`, hijo de `root`), que el clip trae animado. Asi la hoja sigue exacto lo
+## que se animo, sin pasar por el agarre de la mano. Si el esqueleto no lo tiene, queda en la mano.
+@export var weapon_bone_name: StringName = &"weapon_r"
+## Offset en metros y rotacion en grados (orden YXZ) del arma respecto de `weapon_bone_name`. Salen
+## de `animaciones combos.blend`: la espada verde colgada de `weapon_r`.
+## OJO al recalcularlos: el `.tscn` escribe cada Transform3D por FILAS de la base (no columnas), y
+## el payload lleva debajo BladeMesh + EspadaVerde de `sword.tscn`. Leidos por columnas la hoja sale
+## girada (paso el 2026-12-15, mismo error en `hand_attach_rotation_degrees`).
+@export var weapon_bone_attach_offset := Vector3.ZERO
+@export var weapon_bone_attach_rotation_degrees := Vector3.ZERO
+## Con la espada colgando de `weapon_bone_name`, la mano derecha la sigue por IK (ver
+## WeaponGripHandIK), como en el rig de Blender. Apagado, entre keys de los giros rapidos la mano se
+## despega de la hoja.
+@export var weapon_grip_hand_ik := true
+## Fundido (s) del IK de la mano al entrar y salir del clip.
+@export var weapon_grip_hand_ik_blend_time := 0.06
 ## Fuera del ataque el arma se guarda en la espalda: hueso del que cuelga mientras tanto.
 @export var back_bone_name: StringName = &"clavicle_r"
 ## Offset en metros de la empuñadura guardada respecto del hueso, en ejes del CUERPO (no del hueso):
@@ -293,6 +319,7 @@ var _spin_quiet_since := -INF
 var _visual_rest_position := Vector3.ZERO
 var _ledge_ik: LedgeHangLimbIK
 var _rope_grip_ik: RopeGripHandIK
+var _weapon_grip_ik: WeaponGripHandIK
 var _slide_loop_starts_at := -INF
 var _slide_exit_until := -INF
 var _override_active := false
@@ -306,6 +333,13 @@ var _hand_payloads: Dictionary[WeaponBase, Node3D] = {}
 ## Armas cuyo payload esta prestado a su slash card (ver `_lend_payload_to_card`).
 var _lent_payloads: Dictionary[WeaponBase, bool] = {}
 var _back_attachment: BoneAttachment3D
+## Attachment sobre `weapon_bone_name`; null si el esqueleto no tiene ese hueso.
+var _weapon_bone_attachment: BoneAttachment3D
+## El arma cuelga de `_weapon_bone_attachment` (hay un clip de combate sonando).
+var _weapons_on_weapon_bone := false
+## El clip de combate en curso trae pista de `weapon_bone_name`. Sin ella el hueso queda en reposo
+## (a los pies) y la hoja se iria con el, asi que se queda en la mano.
+var _clip_moves_weapon_bone := false
 ## Pose de reposo del hueso de la espalda en espacio del esqueleto: pasa los knobs de ejes del cuerpo
 ## a ejes del hueso.
 var _back_bone_rest := Basis.IDENTITY
@@ -328,6 +362,11 @@ var _smoke_emitters: Array[SmokeStylizedVFX] = []
 var _applied_smoke_fps := -1.0
 ## AttackClip del ultimo golpe recibido: de el sale el segundo exacto que se congela.
 var _last_attack_clip: AttackClip
+## Arma del golpe que esta sonando (para saber si su cadena sigue viva).
+var _clip_weapon: WeaponBase
+## El tramo termino pero la cadena espera el siguiente tap: la pose queda en el ultimo frame del
+## respiro hasta que llegue el golpe o se cierre la cadena.
+var _holding_chain_pose := false
 
 func _ready() -> void:
 	_player = get_parent() as Player
@@ -389,14 +428,18 @@ func _on_slots_changed(_slot_x: WeaponBase, _slot_y: WeaponBase) -> void:
 
 ## Señal hacia arriba: cada arma avisa cuando su hoja recorre la slash card del golpe.
 ##
-## Los clips de combate (`visual_clip_started`) ya NO se reproducen: eran placeholder y el golpe lo
-## dibuja la carta (2026-10-28, ver [[Slash Card]]). El maniqui sigue en su capa de locomocion
-## mientras ataca; la capa 1 queda sin conectar hasta que entren las animaciones nuevas.
+## Los clips de combate (`visual_clip_started`) volvieron a conectarse, pero solo suenan los de
+## `combat_clips` (las animaciones nuevas de Tutupa). El resto eran placeholder y siguen apagados
+## desde el 2026-10-28: ese golpe lo dibuja la carta (ver [[Slash Card]]) y el maniqui sigue en su
+## capa de locomocion mientras ataca.
 func _connect_weapons() -> void:
 	for child in _player.get_children():
 		var weapon := child as WeaponBase
 		if weapon == null:
 			continue
+		var clip_started := _on_weapon_clip_started.bind(weapon)
+		if not weapon.visual_clip_started.is_connected(clip_started):
+			weapon.visual_clip_started.connect(clip_started)
 		var lend := _lend_payload_to_card.bind(weapon)
 		if not weapon.card_swing_started.is_connected(lend):
 			weapon.card_swing_started.connect(lend)
@@ -409,6 +452,7 @@ func _physics_process(delta: float) -> void:
 	if _player == null or _animation_player == null:
 		return
 	_sync_attached_weapons_visibility()
+	_sync_weapon_grip_ik()
 	_sync_ledge_ik()
 	_sync_rope_grip_ik()
 	# Antes de cualquier capa: si un stun te bajo del tubo, su capa corta la cadena y el maniqui
@@ -428,6 +472,11 @@ func _physics_process(delta: float) -> void:
 		return
 	_stop_stun_visual()
 	_update_dash_jump_curve()
+	# La cadena se cerro sin otro tap: la pose del respiro se suelta sin stop() (el clip ya termino y
+	# esta pausado), asi la locomocion de abajo entra con su blend desde esa pose.
+	if _holding_chain_pose and not (is_instance_valid(_clip_weapon) and _clip_weapon.is_chain_playing()):
+		_holding_chain_pose = false
+		_override_active = false
 	if _override_active:
 		_hold_wall_slide_orientation(delta)
 		return
@@ -525,8 +574,16 @@ func _set_manual_stepping(enabled: bool) -> void:
 ##
 ## El Resource que llega es del arma (vive en un .tres), así que NO se escribe: cuando hay que
 ## cambiarle el nombre del clip por su variante aérea se duplica primero.
-func _on_weapon_clip_started(attack_clip: AttackClip) -> void:
-	if attack_clip == null or not _has_animation(attack_clip.clip):
+func _on_weapon_clip_started(attack_clip: AttackClip, weapon: WeaponBase) -> void:
+	if attack_clip == null or not attack_clip.clip in combat_clips:
+		# Golpe sin animacion propia: si la cadena venia sosteniendo la pose del respiro, se suelta y
+		# vuelve la locomocion, como en cualquier otro golpe dibujado solo por la carta.
+		if _holding_chain_pose:
+			_release_override()
+		return
+	if not _has_animation(attack_clip.clip):
+		push_warning("PlayerAnimationController: el clip de combate '%s' no esta en la libreria."
+				% attack_clip.clip)
 		return
 	# El stun manda (capa de prioridad máxima). PlayerStun.apply NO cancela las rutinas de
 	# arma en vuelo: sin este guard, el golpe que despierta a mitad del stun pisa la pose
@@ -552,8 +609,12 @@ func _on_weapon_clip_started(attack_clip: AttackClip) -> void:
 		attack_clip = _with_composite_clip(attack_clip,
 				_lower_body_composite_for(attack_clip.clip, jump_loop_animation, "_AirUpper"))
 	_override_active = true
+	_holding_chain_pose = false
+	_clip_weapon = weapon
 	_last_attack_clip = attack_clip
+	_clip_moves_weapon_bone = _animation_moves_bone(attack_clip.clip, weapon_bone_name)
 	_attack_clip_player.play_attack_clip(attack_clip)
+	_sync_weapons_sheath()  # la hoja pasa a `weapon_bone_name` en este mismo frame
 
 ## True cuando la capa 2 es dueña de la pose Y es contra una pared (no el slide de suelo). Es la
 ## condición del blend y de la orientación durante el golpe.
@@ -590,6 +651,7 @@ func cancel_attack_pose() -> void:
 	_release_override()
 
 func _release_override() -> void:
+	_holding_chain_pose = false
 	if not _override_active:
 		return
 	_override_active = false
@@ -608,7 +670,13 @@ func _on_weapon_hit_slow(min_speed: float, hold: float, recover: float) -> void:
 	if _override_active and _attack_clip_player != null:
 		_attack_clip_player.apply_hit_slow(min_speed, hold, recover)
 
+## Con la cadena todavia viva (la ventana de encadene esperando el siguiente tap) la capa 1 no se
+## suelta: AttackClipPlayer ya dejo el clip pausado en el ultimo frame del tramo, que en los combos
+## nuevos es el final del respiro. Se suelta en `_physics_process` cuando la cadena se cierra.
 func _on_attack_clip_finished() -> void:
+	if is_instance_valid(_clip_weapon) and _clip_weapon.is_chain_playing():
+		_holding_chain_pose = true
+		return
 	_override_active = false
 
 # ---- Reproductor de AttackClip ----
@@ -640,7 +708,30 @@ func _setup_hand_attachment() -> void:
 	var back_bone := skeleton.find_bone(back_bone_name)
 	if back_bone >= 0:
 		_back_bone_rest = skeleton.get_bone_global_rest(back_bone).basis.orthonormalized()
+	if skeleton.find_bone(weapon_bone_name) >= 0:
+		_weapon_bone_attachment = BoneAttachment3D.new()
+		_weapon_bone_attachment.name = "WeaponBoneAttachment"
+		skeleton.add_child(_weapon_bone_attachment)
+		_weapon_bone_attachment.bone_name = weapon_bone_name
+		_weapon_grip_ik = WeaponGripHandIK.new()
+		_weapon_grip_ik.name = "WeaponGripHandIK"
+		skeleton.add_child(_weapon_grip_ik)
 	_attach_missing_weapons()
+
+## La mano va adonde el agarre de `hand_r` dejaria la misma hoja que cuelga de `weapon_bone_name`:
+## mano = hueso del arma * agarre del hueso * inversa del agarre de la mano.
+func _sync_weapon_grip_ik() -> void:
+	if _weapon_grip_ik == null:
+		return
+	_weapon_grip_ik.weapon_bone = weapon_bone_name
+	_weapon_grip_ik.blend_time = weapon_grip_hand_ik_blend_time
+	_weapon_grip_ik.hand_in_weapon = _attach_transform(weapon_bone_attach_offset,
+			weapon_bone_attach_rotation_degrees) 			* _attach_transform(hand_attach_offset, hand_attach_rotation_degrees).affine_inverse()
+	_weapon_grip_ik.set_gripping(weapon_grip_hand_ik and _weapons_on_weapon_bone)
+
+static func _attach_transform(offset: Vector3, rotation_degrees: Vector3) -> Transform3D:
+	var node_basis := Basis.from_euler(rotation_degrees * (PI / 180.0))
+	return Transform3D(node_basis, offset)
 
 ## Un arma equipada después también mueve su payload real al hueso.
 func _attach_missing_weapons() -> void:
@@ -700,6 +791,9 @@ func _move_runtime_payload(child: Node, weapon: WeaponBase) -> void:
 ## La hoja recorre la slash card (CardBlade mueve el `Hand/Pivot` del arma): el payload vuelve al
 ## Pivot, en la pose de escena, mientras dure. La mano/espalda no lo reclaman mientras este prestado.
 func _lend_payload_to_card(weapon: WeaponBase) -> void:
+	# Con una animacion de combate sonando la espada la mueve el clip, pegada a la mano.
+	if _override_active:
+		return
 	var payload := _hand_payloads.get(weapon) as Node3D
 	var pivot := weapon.get_node_or_null("Hand/Pivot") as Node3D
 	if not is_instance_valid(payload) or pivot == null:
@@ -803,9 +897,12 @@ func _sync_weapons_sheath() -> void:
 	if _is_attacking():
 		_last_attacking_at = World.real_now()
 	var on_back := World.real_now() - _last_attacking_at >= back_sheath_delay
-	if on_back == _weapons_on_back:
+	var on_weapon_bone := _override_active and _clip_moves_weapon_bone \
+			and _weapon_bone_attachment != null
+	if on_back == _weapons_on_back and on_weapon_bone == _weapons_on_weapon_bone:
 		return
 	_weapons_on_back = on_back
+	_weapons_on_weapon_bone = on_weapon_bone
 	for weapon: WeaponBase in _hand_payloads:
 		var payload: Node3D = _hand_payloads[weapon]
 		if is_instance_valid(payload) and not _lent_payloads.has(weapon):
@@ -819,10 +916,26 @@ func _is_attacking() -> bool:
 			return true
 	return false
 
+## El clip trae pista de posicion del hueso (con el mismo prefijo de ruta que el resto del clip).
+func _animation_moves_bone(clip: StringName, bone: StringName) -> bool:
+	if not _has_animation(clip):
+		return false
+	var animation := _animation_player.get_animation(clip)
+	if animation.get_track_count() == 0:
+		return false
+	var prefix := String(animation.track_get_path(0)).get_slice(":", 0)
+	return animation.find_track(NodePath(prefix + ":" + bone), Animation.TYPE_POSITION_3D) != -1
+
 func _place_payload(payload: Node3D, on_back: bool) -> void:
-	var target := _back_attachment if on_back else _hand_attachment
+	var on_weapon_bone := not on_back and _weapons_on_weapon_bone
+	var target := _back_attachment if on_back \
+			else _weapon_bone_attachment if on_weapon_bone else _hand_attachment
 	if payload.get_parent() != target:
 		payload.reparent(target, false)
+	if on_weapon_bone:
+		payload.position = weapon_bone_attach_offset
+		payload.rotation_degrees = weapon_bone_attach_rotation_degrees
+		return
 	if not on_back:
 		payload.position = hand_attach_offset
 		payload.rotation_degrees = hand_attach_rotation_degrees

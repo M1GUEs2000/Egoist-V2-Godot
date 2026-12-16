@@ -17,6 +17,34 @@ clip = &"Sword_Regular_A"
 end_time = 0.9
 speed_bonus = 15.0
 
+[sub_resource type="Resource" id="Resource_clip_xxx_1"]
+script = ExtResource("1_clip")
+clip = &"Sword_Ground_Combo"
+start_time = 0.13333334
+end_time = 0.36666667
+speed_bonus = -14.285714
+hitbox_close = 0.86
+
+[sub_resource type="Resource" id="Resource_clip_xxx_2"]
+script = ExtResource("1_clip")
+clip = &"Sword_Ground_Combo"
+start_time = 0.36666667
+end_time = 0.6666667
+speed_bonus = -33.333332
+hitbox_close = 0.78
+
+[sub_resource type="Resource" id="Resource_clip_xxx_3a"]
+script = ExtResource("1_clip")
+clip = &"Sword_Ground_Combo"
+start_time = 0.6666667
+end_time = 0.8333333
+speed_bonus = 20.0
+
+[sub_resource type="Resource" id="Resource_clip_xxx_3b"]
+script = ExtResource("1_clip")
+clip = &"Sword_Ground_Combo"
+start_time = 0.8333333
+
 [sub_resource type="Resource" id="Resource_float_enemy"]
 script = ExtResource("4_rj16u")
 only_floater = true
@@ -49,7 +77,7 @@ damage = 5.0
 
 [sub_resource type="Resource" id="Resource_step_1"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_a")
+clip = SubResource("Resource_clip_xxx_1")
 button = "X"
 stun = SubResource("Resource_stun")
 movement = SubResource("Resource_mov_float")
@@ -168,7 +196,7 @@ slash = SubResource("Resource_slash_thrust")
 
 [sub_resource type="Resource" id="Resource_step_2"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_dash")
+clip = SubResource("Resource_clip_xxx_2")
 button = "X"
 stun = SubResource("Resource_stun")
 movement = SubResource("Resource_mov_float")
@@ -186,7 +214,7 @@ speed_bonus = 22.0
 
 [sub_resource type="Resource" id="Resource_step_3a"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_c")
+clip = SubResource("Resource_clip_xxx_3a")
 auto_advance = true
 button = "X"
 stun = SubResource("Resource_stun")
@@ -269,7 +297,7 @@ cut = "vertical_abajo_a_arriba"
 
 [sub_resource type="Resource" id="Resource_step_3b"]
 script = ExtResource("2_step")
-clip = SubResource("Resource_clip_b")
+clip = SubResource("Resource_clip_xxx_3b")
 button = "X"
 stun = SubResource("Resource_stun")
 movement = SubResource("Resource_mov_float")

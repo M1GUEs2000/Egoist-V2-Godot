@@ -12,12 +12,41 @@ hito: H1
 
 # Animacion Espada
 
-> [!warning] Apagada desde 2026-10-28
-> Los clips de abajo **ya no se reproducen**: eran placeholder y el golpe lo dibuja la
+> [!warning] Solo suenan los clips de `combat_clips` (2026-12-15)
+> Los clips placeholder de UAL siguen apagados desde 2026-10-28: ese golpe lo dibuja la
 > [[Slash Card]], con la hoja recorriendola (ver [[Combate#De donde sale el arco de un golpe]]).
-> `PlayerAnimationController` no conecta `visual_clip_started` y `begin_maintain_animation` no
-> congela nada. Los nombres de clip siguen en los `AttackClip` de los `.tres` porque eligen la card
-> (`slash_by_clip`). Esta nota queda como registro hasta que entren las animaciones nuevas.
+> `PlayerAnimationController` volvio a conectar `visual_clip_started`, pero solo reproduce los clips
+> listados en su export `combat_clips` (en `player.tscn`, nodo `AnimationController`). Hoy es solo
+> `Sword_Ground_Combo`; una animacion nueva entra sumando su nombre ahi.
+> - Mientras suena uno de esos clips la espada **se queda en la mano** (no se presta a la carta), asi
+>   que la hoja y su hitbox siguen a la animacion. La carta se sigue dibujando.
+> - Al terminar el tramo, si la cadena sigue viva (ventana de encadene), la pose queda en el ultimo
+>   frame; si la cadena se cierra vuelve la locomocion. Un paso con clip fuera de la lista suelta la pose.
+> - Mientras suena un clip de `combat_clips` la espada cuelga del hueso `weapon_r`, igual que en
+>   Blender (`animaciones combos.blend`: la espada es hija de `weapon_r`, hijo de `root`, y la mano lo
+>   sigue por IK + Copy Rotation). El hueso esta agregado a mano al `Skeleton3D` de `player.tscn` y el
+>   clip lo trae animado. Su agarre es `weapon_bone_attach_offset` / `_rotation_degrees` del
+>   `AnimationController`. Fuera de esos clips vuelve a `hand_r` con `hand_attach_*`, copiado del
+>   mismo `.blend` (con el viejo (0, 180, 0) la hoja salia girada 180° sobre su eje).
+> - *(2026-12-16)* Los dos agarres se sacan de Blender como la matriz de `EspadaVerde` relativa a la
+>   cabeza del hueso (`weapon_r` u `hand_r`, el `parent_bone` cuelga de la COLA), pasada por la
+>   conversion Z-up -> Y-up y por `BladeMesh` + `EspadaVerde` de `sword.tscn`. Los `Transform3D` del
+>   `.tscn` estan escritos por **filas**: leidos por columnas la hoja salia girada (fue el bug del
+>   primer X X X). Valores vigentes: `weapon_r` (0.00247, 0.06543, 0.05649) / (-24.561, 67.278,
+>   -8.099); `hand_r` rotacion (-21.8, -13.51, -3.27).
+> - *(2026-12-16)* Mientras la espada cuelga de `weapon_r`, la mano derecha la **sigue por IK**
+>   (`WeaponGripHandIK`, mismo solver que el cuelgue al filo), como el IK + Copy Rotation del rig de
+>   Blender. En los keys el clip ya los trae juntos, pero el X X X tiene giros de hasta 130° en un
+>   frame y entre keys Godot interpola el brazo y el hueso suelto por separado: sin el IK la mano se
+>   despegaba hasta 110° de la hoja. Knobs `weapon_grip_hand_ik` / `_blend_time` del
+>   `AnimationController`.
+> - **Exportar un clip de combate desde Blender:** la accion de trabajo (la que tiene `weapon_r`), no
+>   una horneada solo con los huesos que deforman. El `.glb` lleva la raiz renombrada a `Armature`, la
+>   animacion con el nombre del clip y SOLO los huesos del cuerpo mas `weapon_r`: sin pistas de
+>   `poncho_*` ni `brazo_rojo_*`, que los mueven el overlay de ropa y la capa del Brazo.
+> - `begin_maintain_animation` sigue sin congelar nada.
+> Los nombres de clip de los demas `AttackClip` siguen en los `.tres` porque eligen la card
+> (`slash_by_clip`).
 
 Clips UAL para el combate de [[Espada]] sobre el player. Implementado: `sword.gd` emite `visual_clip_started` (señal de `WeaponBase.play_visual_clip`) al arrancar cada golpe y `PlayerAnimationController` reproduce el tramo en el maniqui, escalado a la duracion mecanica del golpe (`swing_time` / `charged_dash_duration`). Los swings por quaternion en `Hand` siguen siendo el motor de hitboxes: la animacion es solo visual. Ver [[Player]] para locomocion/salto/slide.
 
@@ -49,8 +78,15 @@ Cuatro pasos con rama de espera que reemplaza los pasos 3-4, declarados en `swor
 
 | Input | Secuencia de clips |
 |---|---|
-| Tap tap tap tap (sin espera) | `Sword_Regular_A`, `Sword_Regular_B`, `Sword_Regular_A`, `Sword_Regular_B` |
-| Tap tap (espera) tap tap | `Sword_Regular_A`, `Sword_Regular_B`, `Sword_Regular_C`, `Sword_Regular_C` |
+| X X X (sin espera) | `Sword_Ground_Combo` — frames 4-11, 11-20, y el tercer press son dos golpes: 20-25 y 25-31 (`auto_advance`) |
+| X X X X | Lo de arriba y el cuarto golpe sigue con `Sword_Dash` (estocada) |
+| Tap tap (espera) tap tap | Los dos primeros con `Sword_Ground_Combo`; la rama de espera sigue con `Sword_Regular_A` / `Sword_Dash` |
+
+`Sword_Ground_Combo` *(2026-12-15)* lo animó Tutupa en Blender (`animaciones combos.blend`, acción
+`Sword_Ground_Combo`, 30 fps) y se exporta según [[Blender Pipeline#Clips del player]]. Cada paso
+incluye su respiro (10-11 y 18-20): el clip se pausa en el último frame del respiro mientras espera
+el siguiente input dentro de `chain_window`, y si no llega vuelve a idle. Los `speed_bonus` de esos
+tramos están puestos para que se reproduzcan a la velocidad animada.
 
 ## Combo aereo (tap)
 

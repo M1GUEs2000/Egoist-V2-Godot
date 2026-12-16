@@ -22,7 +22,7 @@ const OUTPUT_PATH := "res://data/clip_names.txt"
 # not found: WorldManager". Si cambian alla, cambiar aca — desincronizarse solo cuesta una sugerencia
 # de mas o de menos en el inspector, nunca comportamiento.
 const UAL1_ANIMATIONS := [&"Idle", &"Walk", &"Sprint"]
-const CUSTOM_ANIMATIONS := [&"Sword_Launcher", &"Sword_Lunge", &"Sword_Stab_Idle", &"Hanging_Idle",
+const CUSTOM_ANIMATIONS := [&"Sword_Launcher", &"Sword_Lunge", &"Sword_Stab_Idle", &"Sword_Ground_Combo", &"Hanging_Idle",
 		&"Braced_Hang_Shimmy_Left", &"Braced_Hang_Shimmy_Right"]
 # COPIA DELIBERADA de EnemyAnimationController.UAL1_ANIMATIONS, por el mismo motivo: los estados del
 # enemigo (AnimationSegment) usan esta misma lista para su desplegable.

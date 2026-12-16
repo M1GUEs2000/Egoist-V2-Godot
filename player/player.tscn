@@ -18017,6 +18017,14 @@ bones/75/position = Vector3(-7.127568e-09, 0.19304805, 9.992007e-16)
 bones/75/rotation = Quaternion(-0.03515143, 0, -2e-08, 0.999382)
 bones/75/scale = Vector3(1, 1, 1)
 bones/75/skin_scale = Vector3(1, 1, 1)
+bones/76/name = "weapon_r"
+bones/76/parent = 0
+bones/76/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.010717311, 0.03215039, 3.3629868e-07)
+bones/76/enabled = true
+bones/76/position = Vector3(-0.010717311, 0.03215039, 3.3629868e-07)
+bones/76/rotation = Quaternion(0, 0, 0, 1)
+bones/76/scale = Vector3(1, 1, 1)
+bones/76/skin_scale = Vector3(1, 1, 1)
 
 [node name="Mannequin" type="MeshInstance3D" parent="Visual/UAL2_Standard/Armature/Skeleton3D" unique_id=1980411043]
 mesh = ExtResource("50_llucho_mesh")
@@ -18089,6 +18097,13 @@ autoplay = &"BrazoRojo_Idle"
 
 [node name="AnimationController" type="Node" parent="." unique_id=2070076192]
 script = ExtResource("27_anim_controller")
+combat_clips = Array[StringName]([&"Sword_Ground_Combo"])
+hand_attach_offset = Vector3(-0.0604, 0.0934, 0.0191)
+hand_attach_rotation_degrees = Vector3(-21.8, -13.51, -3.27)
+weapon_bone_attach_offset = Vector3(0.00247, 0.06543, 0.05649)
+weapon_bone_attach_rotation_degrees = Vector3(-24.561, 67.278, -8.099)
+weapon_grip_hand_ik = true
+weapon_grip_hand_ik_blend_time = 0.06
 
 [node name="Health" type="Node" parent="." unique_id=808328325]
 script = ExtResource("12_health")
