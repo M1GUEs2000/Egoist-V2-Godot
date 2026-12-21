@@ -18,7 +18,7 @@
 [ext_resource type="Script" uid="uid://bjojax6u4p856" path="res://player/player_wall_slide.gd" id="16_wall_slide"]
 [ext_resource type="Script" uid="uid://hnpykw4f3srn" path="res://player/player_stun.gd" id="17_stun"]
 [ext_resource type="Script" uid="uid://22nvlsquw6vq" path="res://player/lock_on.gd" id="18_lock_on"]
-[ext_resource type="Resource" path="res://data/soft_lock_on_tuning.tres" id="18_soft_lock_on"]
+[ext_resource type="Resource" uid="uid://cvfh1mei6khdv" path="res://data/soft_lock_on_tuning.tres" id="18_soft_lock_on"]
 [ext_resource type="Script" uid="uid://cvgrnt0knmbdg" path="res://visual/landing_indicator.gd" id="19_landing"]
 [ext_resource type="Script" uid="uid://qxrrdrbwfak1" path="res://player/player_enemy_bounce.gd" id="20_enemy_bounce"]
 [ext_resource type="Script" uid="uid://clt0r7s6l4m2q" path="res://player/player_air_kill_reset.gd" id="21_air_kill"]
@@ -27,7 +27,7 @@
 [ext_resource type="Script" uid="uid://c2ki5y12egimk" path="res://player/player_landing_roll.gd" id="23_landing_roll"]
 [ext_resource type="Script" uid="uid://buvv27yee6pvs" path="res://player/player_arm.gd" id="24_arm"]
 [ext_resource type="Resource" uid="uid://bwwexiev2m8bu" path="res://data/momentum_slide.tres" id="24_momentum_slide"]
-[ext_resource type="Resource" path="res://data/slope_slide.tres" id="24_slope_slide"]
+[ext_resource type="Resource" uid="uid://desi28jl8w8ib" path="res://data/slope_slide.tres" id="24_slope_slide"]
 [ext_resource type="Resource" uid="uid://27h3b56dj2pl" path="res://data/arm_tuning.tres" id="25_arm_tuning"]
 [ext_resource type="Script" uid="uid://ld40uvfhry72" path="res://player/player_animation_controller.gd" id="27_anim_controller"]
 [ext_resource type="Script" uid="uid://byvqx8yq8irlk" path="res://player/player_sprint.gd" id="27_uw77l"]
@@ -35,30 +35,30 @@
 [ext_resource type="Script" uid="uid://d0vgh68aal6rv" path="res://visual/mesh_afterimages.gd" id="31_afterimages"]
 [ext_resource type="Resource" uid="uid://c1igp7h4kecsp" path="res://data/mesh_afterimages_tuning.tres" id="32_afterimages_tuning"]
 [ext_resource type="Resource" uid="uid://ko0b5tocrn84" path="res://data/mesh_afterimages_dash_tuning.tres" id="33_afterimages_dash"]
-[ext_resource type="Resource" path="res://data/mesh_afterimages_double_jump_tuning.tres" id="34_afterimages_djump"]
+[ext_resource type="Resource" uid="uid://dcfc2jmf2v3pk" path="res://data/mesh_afterimages_double_jump_tuning.tres" id="34_afterimages_djump"]
 [ext_resource type="Resource" uid="uid://dnxkup2na5obs" path="res://data/mesh_afterimages_sprint_tuning.tres" id="35_afterimages_sprint"]
 [ext_resource type="Resource" uid="uid://c8gig1sgt3mvp" path="res://data/mesh_afterimages_wall_slide_tuning.tres" id="36_afterimages_wall"]
-[ext_resource type="Resource" path="res://data/mesh_afterimages_parry_tuning.tres" id="37_afterimages_parry"]
-[ext_resource type="Material" path="res://visual/smoke_dither_character_material.tres" id="44_dither_mat"]
+[ext_resource type="Resource" uid="uid://jkcbfb6yfffm" path="res://data/mesh_afterimages_parry_tuning.tres" id="37_afterimages_parry"]
+[ext_resource type="Material" uid="uid://c26mel3v2n6w7" path="res://visual/smoke_dither_character_material.tres" id="44_dither_mat"]
 [ext_resource type="Script" uid="uid://bs84hdjh8mjrl" path="res://player/player_arm_forearm.gd" id="44_forearmscript"]
-[ext_resource type="QuadMesh" path="res://visual/smoke_dither_card.tres" id="45_dither_card"]
+[ext_resource type="QuadMesh" uid="uid://cmmarld3pua3o" path="res://visual/smoke_dither_card.tres" id="45_dither_card"]
 [ext_resource type="ArrayMesh" uid="uid://c3q5wt4ppol2j" path="res://assets/models/characters/SK_Egoista_Llucho_mesh.res" id="50_llucho_mesh"]
 [ext_resource type="ArrayMesh" uid="uid://udktaa0sgge6" path="res://assets/models/characters/SK_Egoista_Llucho_Poncho_mesh.res" id="51_poncho_mesh"]
 [ext_resource type="ArrayMesh" uid="uid://d2vvk3fp187av" path="res://assets/models/characters/SK_Egoista_Llucho_Hombrera_mesh.res" id="52_hombrera_mesh"]
 [ext_resource type="ArrayMesh" uid="uid://cwjeti4fyvr08" path="res://assets/models/characters/SK_Egoista_Llucho_Brazo_mesh.res" id="53_brazo_mesh"]
 [ext_resource type="Skin" uid="uid://bg08g8uvd3vt6" path="res://assets/models/characters/SK_Egoista_Llucho_skin.tres" id="54_llucho_skin"]
 [ext_resource type="Script" uid="uid://fcg83qxf78ix" path="res://player/player_arm_bone_driver.gd" id="55_arm_bone_driver"]
-[ext_resource type="PackedScene" path="res://visual/dash_smoke.tscn" id="56_dash_smoke"]
-[ext_resource type="Material" path="res://visual/dash_smoke_meter_estela.tres" id="58_meter_estela"]
-[ext_resource type="Material" path="res://visual/dash_smoke_meter_highlight.tres" id="59_meter_highlight"]
-[ext_resource type="Material" path="res://assets/models/characters/M_tmp_sin_toon_cuerpo.tres" id="60_tmp_cuerpo"]
-[ext_resource type="Material" path="res://assets/models/characters/M_tmp_sin_toon_ropa.tres" id="61_tmp_ropa"]
-[ext_resource type="Material" path="res://assets/models/characters/M_SK_Egoista_Llucho_Brazo_Piel.tres" id="62_brazo_piel"]
-[ext_resource type="Material" path="res://assets/models/characters/M_SK_Egoista_Llucho_Brazo_Huesos.tres" id="63_brazo_huesos"]
+[ext_resource type="PackedScene" uid="uid://r6fdmw0pmsn1" path="res://visual/dash_smoke.tscn" id="56_dash_smoke"]
+[ext_resource type="Material" uid="uid://b54j67ns2ebw3" path="res://visual/dash_smoke_meter_estela.tres" id="58_meter_estela"]
+[ext_resource type="Material" uid="uid://c7co3kohwlld3" path="res://visual/dash_smoke_meter_highlight.tres" id="59_meter_highlight"]
+[ext_resource type="Material" uid="uid://ccua033cjen2" path="res://assets/models/characters/M_tmp_sin_toon_cuerpo.tres" id="60_tmp_cuerpo"]
+[ext_resource type="Material" uid="uid://0i1fecitlphy" path="res://assets/models/characters/M_tmp_sin_toon_ropa.tres" id="61_tmp_ropa"]
+[ext_resource type="Material" uid="uid://didvsb8hklnhu" path="res://assets/models/characters/M_SK_Egoista_Llucho_Brazo_Piel.tres" id="62_brazo_piel"]
+[ext_resource type="Material" uid="uid://dg0vpyby22epm" path="res://assets/models/characters/M_SK_Egoista_Llucho_Brazo_Huesos.tres" id="63_brazo_huesos"]
 [ext_resource type="ArrayMesh" uid="uid://qwaln2d87xay" path="res://assets/models/characters/SK_Egoista_Llucho_BrazoHuesos_mesh.res" id="64_brazo_huesos_mesh"]
-[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="65_pause_menu"]
-[ext_resource type="PackedScene" path="res://visual/body_wind_trail.tscn" id="66_body_wind_trail"]
-[ext_resource type="PackedScene" path="res://visual/dash_trail.tscn" id="67_dash_trail"]
+[ext_resource type="PackedScene" uid="uid://be2aimxplax4s" path="res://ui/pause_menu.tscn" id="65_pause_menu"]
+[ext_resource type="PackedScene" uid="uid://c5dkcg3sylevy" path="res://visual/body_wind_trail.tscn" id="66_body_wind_trail"]
+[ext_resource type="PackedScene" uid="uid://x6nm2upcaboa" path="res://visual/dash_trail.tscn" id="67_dash_trail"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -18097,13 +18097,10 @@ autoplay = &"BrazoRojo_Idle"
 
 [node name="AnimationController" type="Node" parent="." unique_id=2070076192]
 script = ExtResource("27_anim_controller")
-combat_clips = Array[StringName]([&"Sword_Ground_Combo"])
 hand_attach_offset = Vector3(-0.0604, 0.0934, 0.0191)
 hand_attach_rotation_degrees = Vector3(-21.8, -13.51, -3.27)
 weapon_bone_attach_offset = Vector3(0.00247, 0.06543, 0.05649)
 weapon_bone_attach_rotation_degrees = Vector3(-24.561, 67.278, -8.099)
-weapon_grip_hand_ik = true
-weapon_grip_hand_ik_blend_time = 0.06
 
 [node name="Health" type="Node" parent="." unique_id=808328325]
 script = ExtResource("12_health")

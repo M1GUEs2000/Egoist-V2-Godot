@@ -7,7 +7,6 @@
 [ext_resource type="Script" uid="uid://br6k3bi45tkio" path="res://data/floater_settings.gd" id="5_floater"]
 [ext_resource type="Resource" uid="uid://bnvtkfyxgglnp" path="res://data/weapons/sword/attacks/sword_ground_combo.tres" id="7_mx82r"]
 [ext_resource type="Resource" uid="uid://d0koqat7o10mt" path="res://data/weapons/sword/attacks/sword_heavy_ground_combo.tres" id="8_heavy_ground"]
-[ext_resource type="PackedScene" uid="uid://bqtkyw1mtjjqd" path="res://visual/vfx_slash_basico.tscn" id="13_t8oek"]
 [ext_resource type="PackedScene" uid="uid://cdaqq8pwbm647" path="res://visual/vfx_sword_slash.tscn" id="18_slash"]
 [ext_resource type="PackedScene" uid="uid://bher84kvjuxdr" path="res://visual/vfx_hit_linea.tscn" id="19_hit_vfx"]
 [ext_resource type="PackedScene" uid="uid://0hb750dio7vo" path="res://visual/vfx_clash.tscn" id="20_clash_vfx"]
@@ -44,36 +43,6 @@ acceleration = -22.0
 [sub_resource type="Curve" id="Curve_parry_hitstop"]
 _data = [Vector2(0, 0.25), 0.0, 0.08, 0, 0, Vector2(1, 1), 2.87, 2.87, 0, 0]
 point_count = 2
-
-[sub_resource type="Resource" id="slash_dash"]
-script = ExtResource("41_slash")
-mirror = true
-
-[sub_resource type="Resource" id="slash_heavy_combo"]
-script = ExtResource("41_slash")
-rotation_degrees = Vector3(0, 0, -90)
-mirror = true
-
-[sub_resource type="Resource" id="slash_launcher"]
-script = ExtResource("41_slash")
-rotation_degrees = Vector3(0, 0, -90)
-
-[sub_resource type="Resource" id="slash_lunge"]
-script = ExtResource("41_slash")
-mirror = true
-
-[sub_resource type="Resource" id="slash_regular_a"]
-script = ExtResource("41_slash")
-rotation_degrees = Vector3(0, 0, -30)
-
-[sub_resource type="Resource" id="slash_regular_b"]
-script = ExtResource("41_slash")
-rotation_degrees = Vector3(0, 0, -30)
-mirror = true
-
-[sub_resource type="Resource" id="slash_regular_c"]
-script = ExtResource("41_slash")
-mirror = true
 
 [sub_resource type="Resource" id="Resource_swordstun"]
 script = ExtResource("2_stun")
@@ -141,15 +110,6 @@ sweet_spot_aberration_rise = 20.0
 sweet_spot_fov_boost = 50.0
 sweet_spot_aberration_amount = 0.3
 sweet_spot_meter_discount = 0.4
-slash_by_clip = Dictionary[StringName, ExtResource("41_slash")]({
-&"Sword_Dash": SubResource("slash_dash"),
-&"Sword_Heavy_Combo": SubResource("slash_heavy_combo"),
-&"Sword_Launcher": SubResource("slash_launcher"),
-&"Sword_Lunge": SubResource("slash_lunge"),
-&"Sword_Regular_A": SubResource("slash_regular_a"),
-&"Sword_Regular_B": SubResource("slash_regular_b"),
-&"Sword_Regular_C": SubResource("slash_regular_c")
-})
 hit_vfx_scene = ExtResource("19_hit_vfx")
 hit_vfx_scale = 2.0
 hit_vfx_inset = 1.0

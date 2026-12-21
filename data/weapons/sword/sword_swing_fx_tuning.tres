@@ -4,15 +4,16 @@
 
 [resource]
 script = ExtResource("1_fx")
-time_unit = 0.7100000000000001
+blur_life = 0.33
+blur_refract = 0.03
+blur_radius = 0.03
 blur_opacity = 1.0
 blur_dither_pixel_size = 2.0
+blur_edge_power = 5.0
+streaks_enabled = false
 streak_energy = 2.0
 streak_bands = PackedFloat32Array(0.41, 0.65, 0.89)
-streaks_per_band_max = 7
-streak_radius_jitter = 0.2
-streak_width_min = 0.08
-streak_width_max = 0.4
-streak_end = Vector2(1.145, 3.275)
-streak_life = 0.5
+streaks_per_band_min = 1
+streaks_per_band_max = 3
+streak_life = 0.22000000000000003
 streak_cores = PackedFloat32Array(0, 0.45, 0.6, 0.7, 0.75)
