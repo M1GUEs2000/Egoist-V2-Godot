@@ -30,13 +30,25 @@ El jugador porta una mascara completa y busca revivir. La isla une vivos y muert
 ## Final
 
 > [!danger] Spoiler *(Tutupa, 2026-12-29)*
-> - Los que **mataste** o dejaste con la **mascara rota** no salen de la isla: se quedan ahi.
-> - Los que **no dañaste**, o a los que **les diste una mascara buena**, salen.
+> **Hay un solo final: el jugador sale de la isla.** Lo que cambia es quien sale con el, y eso lo
+> decidio jugando, sean buenos o malos. Con eso tiene que cargar.
+>
+> - Los que mato o dejo con la **mascara rota** se quedan.
+> - Los que tienen la **mascara buena**, porque no los daño o porque se la dio, salen.
 
 **Regla de diseño: el juego nunca premia hacer lo correcto.** Perdonar no da mejoras ni ayuda; ser
-egoista si da poder. La consecuencia es de los demas y se ve al final. Uno no es bueno por la recompensa.
+egoista si da poder. Uno no es bueno por la recompensa.
 
-Por definir: que pasa con el jugador en el final, y como se consigue y se da una mascara buena.
+Durante el juego se ve como cada uno va perdiendo la cordura segun si lo matas o no.
+
+## Misiones
+
+> [!danger] Spoiler *(Tutupa, 2026-12-29)*
+> Gente mala te pide quitarle la mascara a gente buena que vive en los poblados y darsela a ellos.
+> **Nunca te explican por que.** Uno supone que es para no enloquecer; la verdad es que saben que quien
+> tenga la mascara completa sale cuando alguien termine el juego.
+
+Por definir: si el [[#Twist]] de que el jugador ya habia robado mascaras se mantiene junto con esto.
 
 ## Implementacion futura
 
