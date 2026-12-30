@@ -45,7 +45,7 @@ La boveda se navega por nodos. Primero se lee este README, despues [[Arquitectur
 | [[Enemigos]] | Identidad, estados, salud, armadura, mundo y objetos golpeables. |
 | [[IA]] | Arbol de decision (LimboAI), percepcion, persecucion, ataques y ecosistema vivo. |
 | [[Armas]] | Roadmap de armas y personalidad por slot. |
-| [[Areas]] | Playa, Castillo, Averno y Final. |
+| [[Areas]] | Zonas 0-5, X e Y: ver [[Mapa de Zonas]]. |
 | [[Historia]] | Mascaras, NPCs, plot twist y finales. |
 | [[Exploracion]] | Runas, consumibles, secretos y recompensas opcionales. |
 | [[Animacion]] | Pipeline UAL, enemigo animado H1 y retarget/personaje final H3. |

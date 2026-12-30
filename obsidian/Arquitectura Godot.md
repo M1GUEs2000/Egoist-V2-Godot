@@ -126,7 +126,7 @@ Los custom statuses del plugin viven en la config local (`.obsidian/`, no versio
 | [[Enemigos]] | `Gameplay/Enemigos/` | [[Modelo de Enemigo]], [[Mascaras y Cordura]], [[Hostilidad]], [[Afiliacion de Mundo]], [[Estados de Combate Enemigo]], [[Stun]], [[Ataques Enemigos]], [[Ecosistema Vivo]], [[Sinergia de Combinacion]], [[Objetos Golpeables]], [[Roster Enemigos]], [[Melee Living]], [[Ranged Dead]], [[Armored Enemy]], [[Orbe de Impulso]], [[Esfera]], [[Capsulas]], [[Jefes]], [[Escena Prueba Enemigos]] |
 | [[IA]] | `Gameplay/IA/` | Arbol de decision (LimboAI), percepcion, locomocion y ataques. Subnota: [[Comportamientos]]. |
 | [[Camara]] | `Gameplay/Camara/` | Sin subnotas — nota unica. |
-| [[Armas]] | `Gameplay/Armas/` | [[Espada]], [[Mazo]], [[Dagas]], [[Punos]] |
+| [[Armas]] | `Gameplay/Armas/` | [[Espada]], [[Shiryu]], [[Dagas]], [[Saturno]], [[Mazo]] (legacy), [[Punos]] (fuera) |
 | [[Areas]] | `Gameplay/Areas/` | [[Playa]], [[Castillo]], [[Averno]], [[Final]] |
 | [[Historia]] | `Gameplay/Historia/` | Lore, mascaras, NPCs y final. |
 | [[Exploracion]] | `Gameplay/Exploracion/` | Runas, consumibles, secretos y rutas opcionales. |
@@ -142,7 +142,7 @@ son `data/procedural_grass_tuning.gd` / `.tres` y `data/terrain_grass_tuning.gd`
 ## Registro del roster de armas
 
 > [!warning]
-> Roster: [[Espada]], [[Dagas]] y [[Punos]]. El [[Mazo]] es **legacy** desde 2026-10-28 (fuera del juego; su codigo en `combat/weapons/mace/` no se mantiene). No usar Hachas, Capa, Guantes, Ruedarang ni Latigo como armas activas de V2.
+> Roster *(2026-12-29)*: [[Espada]], [[Shiryu]], [[Dagas]] y [[Saturno]]; ver [[Armas]]. El [[Mazo]] es **legacy** desde 2026-10-28 (fuera del juego; su codigo en `combat/weapons/mace/` no se mantiene). No usar Capa, Ruedarang ni Latigo como armas activas de V2.
 
 ## Patrones obligatorios
 

@@ -10,6 +10,10 @@ hito: H1
 
 # Areas
 
+> [!warning] Desactualizado *(2026-12-29)*
+> El juego ya no se divide en Playa, Castillo, Averno y Final: solo hay zonas 0-5, X e Y.
+> Manda [[Mapa de Zonas]].
+
 La ruta V1.0 es Playa, Castillo, Averno y Final. La version vieja tenia mas nombres intermedios; en V2 se compactan para mantener alcance.
 
 ## H1 - Playa
@@ -38,6 +42,7 @@ Objetivo: 10 minutos jugables con Espada.
 
 ## Relacionado
 
+- [[Mapa de Zonas]]
 - [[Traversal]]
 - [[Historia]]
 - [[Blender Pipeline]]

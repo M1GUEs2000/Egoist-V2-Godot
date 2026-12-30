@@ -48,7 +48,7 @@ ni vivo ni muerto, que busca revivir atravesando una isla donde la vida y la mue
 
 | Pilar | Fuente |
 |---|---|
-| V1.0 = **una sola arma (la Espada)**, 3 áreas + final. H1 = Playa + Espada. *(2026-11-09: antes eran 3 armas)* | [[Decisiones Congeladas]] |
+| V1.0 = **varias armas con gimmick propio** y mundo en zonas 0-5, X e Y. *(2026-12-29: reemplaza "una sola arma, 3 áreas + final")* Ver [[Armas]] y [[Mapa de Zonas]]. | [[Decisiones Congeladas]] |
 | La Espada crece con modos (uno para X, uno para Y) que se cambian con las flechas, y con modos, combos y piezas que se desbloquean. | [[#3.2 Armas]] |
 | Lo siguiente es empezar el primer nivel: enemigos, ecosistema (líder, manada, zonas) y combate están listos para llevarse a un nivel. *(2026-11-09)* | Tutupa |
 | Cero arte final antes de H3: H1 se gana con feel, greybox y claridad mecánica. | [[README]] |
@@ -220,6 +220,10 @@ cada una; donde la mecánica no tiene nodo propio, sale del nodo que la contiene
 | [[Lock On]] | Soft (asiste el encare) + hard (habilita taps direccionales y cámara). | **E2** |
 
 ### 3.2 Armas
+
+> [!warning] Desactualizado *(2026-12-29)*
+> Vuelven las otras armas: [[Shiryu]], [[Dagas]] y [[Saturno]]. Manda [[Armas]]. Lo de abajo, y lo que
+> esta nota diga de "única arma" en 3.4, 3.5 y las listas de pendientes, es la decisión anterior.
 
 > [!important] Una sola arma: la Espada *(decisión de Tutupa, 2026-11-09)*
 > **Dagas y Puños salen del juego.** La Espada es la única arma, y lo que crece es ella:
@@ -485,7 +489,7 @@ fusión × cordura (ya son 7 variantes por nivel), no de tipos nuevos.
 - **El robo de máscara es un verbo jugable**, no una opción de menú.
 - **Finales:** no hay uno correcto. Quién revive depende de a quién ayudaste y a quién le robaste. Los
   flags se fijan en H2 y se cosechan en H5.
-- **Ruta:** Playa → Castillo → Averno → Final, con un jefe por área.
+- **Ruta:** zonas 0-5, X e Y, ver [[Mapa de Zonas]]. *(2026-12-29; antes Playa → Castillo → Averno → Final, con un jefe por área.)*
 
 | Historia | Mecánica que la sostiene |
 |---|---|

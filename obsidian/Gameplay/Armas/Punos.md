@@ -14,7 +14,7 @@ hito: H2
 # Punos
 
 > [!warning] Fuera del juego *(2026-11-09, decision de Tutupa)*
-> La [[Espada]] es la unica arma (ver [[Armas]]). Esta nota queda como registro del diseño que hubo;
+> Siguen fuera aunque el 2026-12-29 volvieron otras armas (ver [[Armas]]). Esta nota queda como registro del diseño que hubo;
 > nunca tuvo codigo. Su idea de "matar agarrado = cambiar de mundo" queda sin dueño.
 
 Arma unica / mecanica especial. Sirve para agarrar enemigos. Puede mover enemigos o moverte a ti. Conecta con el cambio de mundo. Velocidad media-rapida.

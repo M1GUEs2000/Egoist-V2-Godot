@@ -12,18 +12,17 @@ hito: H1
 
 # Armas
 
-Una sola arma: la [[Espada]]. X es el ataque ligero e Y el pesado. Los ataques cargados y el sweet spot son mecanicas transversales; ver [[Combate]].
+Varias armas, cada una con un gimmick propio. X es el ataque ligero e Y el pesado. Los ataques cargados y el sweet spot son mecanicas transversales; ver [[Combate]].
 
-> [!important] Una sola arma *(2026-11-09, decision de Tutupa)*
-> [[Dagas]] y [[Punos]] **salen del juego**. La Espada es la unica arma y lo que crece es ella:
-> - **Un modo para X y uno para Y**, sin separar suelo y aire (reemplaza las cuatro filas del menu de
->   pausa, ver [[Espada]] > Menu de pausa).
-> - Los modos se **cambian con las flechas** mientras se juega.
-> - **Modos, combos y piezas se desbloquean**; las piezas le dan un modo nuevo a la Espada. Es la
->   mejora de armas del juego.
+> [!important] Vuelven las otras armas *(2026-12-29, decision de Tutupa)*
+> Reemplaza la decision del 2026-11-09 de tener solo la [[Espada]]. Entran [[Shiryu]], [[Dagas]] y
+> [[Saturno]], sin implementar.
 >
-> Sin implementar. Ver [[Vision y Scope]]. El "Como se hace un arma" de abajo queda como referencia
-> de como esta construida la Espada.
+> - La Espada **tambien va a cambiar**: a Tutupa no le gusta como esta, porque las otras giran
+>   alrededor de un gimmick y ella no tiene. Por definir.
+> - Los modos de la Espada (uno para X, uno para Y, con las flechas) eran parte de la decision
+>   anterior; falta confirmar si siguen.
+> - [[Punos]] sigue fuera.
 
 > [!warning] El Mazo es legacy *(2026-10-28, decision de Tutupa)*
 > El [[Mazo]] **ya no va a estar en el juego**. Su codigo (`combat/weapons/mace/`, `MaceTuning`,
@@ -42,12 +41,15 @@ Una sola arma: la [[Espada]]. X es el ataque ligero e Y el pesado. Los ataques c
 
 ## Roster
 
-| Arma | Rol | Hito |
+| Arma | Gimmick | Donde se consigue |
 |---|---|---|
-| [[Espada]] | Base/equilibrada, mantiene flujo. | H1 |
-| ~~[[Mazo]]~~ | **Legacy** (2026-10-28): fuera del juego. | — |
-| ~~[[Dagas]]~~ | **Sale** (2026-11-09). Era movilidad, persecucion, teletransporte. | — |
-| ~~[[Punos]]~~ | **Sale** (2026-11-09). Era agarre y conexion con el world switch. | — |
+| [[Espada]] | Base/equilibrada, mantiene flujo. Gimmick por definir. | Zona 0 |
+| [[Shiryu]] | Defender carga los guantes; Y pega segun la carga. | Zona 1 |
+| [[Dagas]] | Lanzarlas y teletransportarse a ellas. | Zona 2 |
+| [[Saturno]] | Hacha y martillo que congelan en el aire. | Zona 3 |
+| Ultima arma | Por definir. | Zona Y |
+| ~~[[Mazo]]~~ | **Legacy** (2026-10-28). Lo reemplaza Saturno. | — |
+| ~~[[Punos]]~~ | **Fuera** (2026-11-09). | — |
 
 ## Como se hace un arma
 

@@ -5,21 +5,50 @@ tags:
   - gameplay
   - arma
   - combate
-status: cancelled
-hito: H2
+status: planned
+system_status: E0
 ---
 
 # Dagas
 
-> [!warning] Fuera del juego *(2026-11-09, decision de Tutupa)*
-> La [[Espada]] es la unica arma (ver [[Armas]]). Esta nota queda como registro del diseño que hubo;
-> nunca tuvo codigo.
+> [!important] Vuelven al juego *(2026-12-29, decision de Tutupa)*
+> Habian salido el 2026-11-09. Vuelven con el diseño de abajo. Sin implementar.
+
+**Gimmick:** lanzar las dagas y teletransportarse a ellas.
+
+| Input | Descripcion |
+|---|---|
+| X cargado | Lanza la daga hasta un rango maximo, donde se queda girando. |
+| X cargado sweet spot | Ademas succiona a los enemigos y les hace daño ahi. |
+| Y cargado | Lanza la daga y sigue hasta clavarse en algo. |
+| Y cargado sweet spot | Ademas explota. |
+| X o Y de nuevo | Te teletransporta a la daga de ese boton. |
+| Atras + X / Atras + Y | La daga vuelve con el efecto con el que salio: succionando o explotando a los enemigos que cruza. |
+
+La daga lanzada tiene **limite de tiempo**, unos 3 s.
+
+## Traversal
+
+No son obligatorias para pasar el juego. Abren la entrada a la zona Y y otros secretos, sin tutorial y
+solo con pista visual (ver [[Mapa de Zonas]]).
+
+## Por definir
+
+- Si las dos dagas chocan: idea de un torbellino de fuego, sin decidir.
+- Si se puede teletransportar a una daga en pleno vuelo, porque asi se cruza cualquier vacio.
+- Atras + X/Y hoy pide lock-on ([[Taps Direccionales]]): falta como recuperar la daga sin objetivo.
+- Combos normales.
+
+## Diseño anterior (historico)
+
+> [!warning] Reemplazado el 2026-12-29
+> Queda como registro; nunca tuvo codigo.
 
 Arma de movilidad. Da mas opciones de reposicionamiento. Sirve para perseguir enemigos. Velocidad rapida.
 
 **Habilidad especial:** si no hay nadie cerca, X lanza una daga al enemigo mas cercano. Si presionas X de nuevo, te teletransportas a ese enemigo. Consume meter.
 
-## Terrestre
+### Terrestre
 
 | Input | Descripcion |
 |---|---|
@@ -30,7 +59,7 @@ Arma de movilidad. Da mas opciones de reposicionamiento. Sirve para perseguir en
 | Y cargado | Launcher. Area pequena. |
 | Y cargado sweet spot | Subes con todos los enemigos cercanos. |
 
-## Aereo
+### Aereo
 
 | Input | Descripcion |
 |---|---|
@@ -41,14 +70,8 @@ Arma de movilidad. Da mas opciones de reposicionamiento. Sirve para perseguir en
 | Y cargado | Subes un poco dando vueltas con todos los enemigos alrededor tuyo. |
 | Y cargado sweet spot | Subes mas. Aumenta el rango. |
 
-## Estado Godot
-
-- No implementado.
-- Entra despues de cerrar H1 con [[Espada]].
-
 ## Relacionado
 
 - [[Armas]]
 - [[Combate]]
 - [[Traversal]]
-
