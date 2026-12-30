@@ -34,6 +34,8 @@ mas potentes: suman ataques, pegan mas fuerte o tienen mas AOE, segun el golpe.
 
 ## Decidido
 
+- **Te puedes mover mientras te cubres.**
+- **Y no carga los guantes**; solo los carga X.
 - **Y funciona por si sola.** Quien no quiera defenderse puede usar los guanteletes solo para pegar;
   la carga de X la potencia, no la habilita.
 - **Reemplaza al parry defensivo de RT**, que se quita: RT queda solo para potenciar ataques.

@@ -92,7 +92,6 @@ cada una; donde la mecánica no tiene nodo propio, sale del nodo que la contiene
 | Tipos de la Espada (menú de pausa) | Jugador | Elegir por fila (X/Y, suelo/aire) qué versión corre: Actual, Dash o Proyectil. | Hecha: Proyectil aprobado jugando; Dash en E2. Se reemplaza por los modos |
 | Modos de la Espada | Jugador | Un modo para X y uno para Y (sin separar suelo y aire), cambiados con las flechas mientras jugás. | Diseñada, sin código (2026-11-09) |
 | Desbloqueo de modos, combos y piezas | Jugador | La progresión: las piezas le dan modos nuevos a la Espada. | Diseñada, sin código (2026-11-09) |
-| Habilidad especial de la Espada | Jugador | Matar con X cargado devuelve 1 barra. | En curso ("existe parcialmente") |
 | [[Finisher]] | Jugador | Un golpe pagado no mata a mitad del gesto: la muerte se cobra al terminar. | Hecha (E2) |
 | [[Meter]] | Jugador | Barras que se ganan pegando y matando y se gastan en cargados, RT, dash y sprint. | Hecha (E4) |
 | [[Meter Boost]] | Jugador | 0-100 que sube con variedad; al tope el meter rinde ×2.5. | Hecha (E3), falta juice |

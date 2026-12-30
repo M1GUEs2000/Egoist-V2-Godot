@@ -54,7 +54,6 @@ se gasta en acciones especiales:
 - **Sprint:** gasta una **fracción del meter completo por segundo** mientras está activo (ver
   *Meter button* acá abajo y [[Sprint]]).
 - **Variantes RT de los taps direccionales:** media barra por gesto, por arma.
-- **X cargado de la Espada:** recupera una barra si **mata** dentro de una ventana.
 
 Cuánto meter se **gana** lo decide la fuente (cada arma trae el suyo); cuánto **cuesta** vive en
 `PlayerTuning`.

@@ -14,8 +14,6 @@ hito: H1
 
 Arma base / equilibrada. Velocidad media. Sirve para mantener el flujo del combate. En Godot V2 vive en `combat/weapons/sword/` con `Sword` y `SwordTuning`.
 
-**Habilidad especial:** si matas a un enemigo con X cargado, recuperas 1 barra de meter para usar de nuevo.
-
 ## Taps, Meter y Y cargado
 
 Los taps direccionales se leen respecto al lock-on. RT selecciona la variante potenciada si alcanza
@@ -181,7 +179,6 @@ sweet spot aprobado por Tutupa jugando (2026-09-29); el remate del normal, verif
 - Mantener X despues de un tap direccional conserva la carga y retiene el cargado hasta que termina el tap.
 - **X cargado = Dash.** `Sword._hold_x` corre `charged_x_ground_sequence` o `charged_x_air_sequence` segun el tramo (`Sword._charged_x_sequence`), con `kind` `charged_x`. Las choreographies `ground_charged_x_dash` / `air_charged_x_dash` abren el `ChargedXDashHitbox` + barrido mientras dura el Mover del recorrido y sacan `LAYER_ENEMY` de la mascara del Player para atravesar cuerpos. Knobs en el grupo `dash_` de `SwordTuning`. *(2026-12-02: el X cargado "Actual", el Stab_State, el loadout por gesto y el launcher del sweet spot de suelo se borraron; el Dash quedo como unico)*
 - El Sweet Spot del X cargado reduce su coste y encadena launcher al conectar. Ver [[Sweet Spots]].
-- Habilidad especial de X cargado existe parcialmente por ventana de kill.
 - Dos aros envuelven la hoja al cargar; su coincidencia marca la ventana de [[Sweet Spots]].
 - **Ataque X + Salto.** `PlayerCombat` anota el press de X; al presionar salto, `Player._unhandled_input`
   pregunta antes `combat.try_x_jump()`, que llama el verbo `WeaponBase.try_x_jump` (default apagado).

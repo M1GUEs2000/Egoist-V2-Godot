@@ -32,6 +32,8 @@ Referencia: The Legend of Zelda.
 | Hacha | Atras + X | 0 s (instantaneo) o 1 s |
 | Martillo | Atras + Y | 2 s o 3 s |
 
+Los cuatro tiempos son a proposito: le dan al jugador margen para inventar combos.
+
 ## Traversal
 
 Rompe paredes. Es una de las dos llaves de la zona 4 (ver [[Mapa de Zonas]]).
