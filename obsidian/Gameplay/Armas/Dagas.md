@@ -25,7 +25,10 @@ system_status: E0
 | X o Y de nuevo | Te teletransporta a la daga de ese boton. |
 | Atras + X / Atras + Y | La daga vuelve con el efecto con el que salio: succionando o explotando a los enemigos que cruza. |
 
-La daga lanzada tiene **limite de tiempo**, unos 3 s.
+La daga **vuelve sola** a los 3-4 s, asi que no hace falta recuperarla fuera de combate.
+
+**Cruzar vacios con el teletransporte esta permitido:** el costo es el meter. Un cargado gasta 1 barra
+y se empieza con 2, igual que el dash cargado de la [[Espada]].
 
 ## Traversal
 
@@ -35,8 +38,6 @@ solo con pista visual (ver [[Mapa de Zonas]]).
 ## Por definir
 
 - Si las dos dagas chocan: idea de un torbellino de fuego, sin decidir.
-- Si se puede teletransportar a una daga en pleno vuelo, porque asi se cruza cualquier vacio.
-- Atras + X/Y hoy pide lock-on ([[Taps Direccionales]]): falta como recuperar la daga sin objetivo.
 - Combos normales.
 
 ## Diseño anterior (historico)

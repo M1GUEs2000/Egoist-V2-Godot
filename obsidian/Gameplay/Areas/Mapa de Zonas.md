@@ -22,6 +22,9 @@ flowchart TD
   ZX -.-> Z4
   Z4 --> Z5[5 - boss]
   Z4 -.->|dagas| ZY[Y]
+  Z3 -.->|atajo| Z0
+  Z4 -.->|atajo| Z1
+  Z5 -.->|atajo| Z2
 ```
 
 ## Reglas
@@ -31,6 +34,8 @@ flowchart TD
   atraviesa el cubo.
 - **X** es oculta y solo se entra desde 3. Permite saltarse la 2 (0 → 1 → 3 → X → 4). Es a proposito.
 - **Y** es opcional y se entra con las [[Dagas]].
+- **Atajos** que se abren desde la zona mas avanzada: 3 → 0, 4 → 1 y 5 → 2. El de 4 → 1 es la vuelta
+  para quien llego por X sin dash aereo.
 
 ## Que se consigue
 
@@ -57,7 +62,7 @@ de la puerta a 4 se pone donde solo se llega con el aereo. Sin implementar.
 
 ## Por definir
 
-- Vuelta de 4 a 1 para quien llega por X sin dash aereo.
+- En que otras zonas van las paredes de Saturno y los cubos de dash.
 - Que abre el brazo fuerte, que antes era la llave de Y.
 - X y el camino obligatorio de 4 y 5 no pueden pedir dash aereo, por la ruta que se salta la 2.
 

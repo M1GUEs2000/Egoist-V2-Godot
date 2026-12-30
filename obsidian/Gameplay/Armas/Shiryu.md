@@ -32,11 +32,14 @@ Arma de defensa. Guanteletes que cubren desde la mano hasta el hombro; la mano t
 Y tiene ataques normales, inputs direccionales y cargado. Mientras mas cargados esten los guantes,
 mas potentes: suman ataques, pegan mas fuerte o tienen mas AOE, segun el golpe.
 
+## Decidido
+
+- **Y funciona por si sola.** Quien no quiera defenderse puede usar los guanteletes solo para pegar;
+  la carga de X la potencia, no la habilita.
+- **Reemplaza al parry defensivo de RT**, que se quita: RT queda solo para potenciar ataques.
+
 ## Por definir
 
-- Relacion con el parry defensivo que ya existe (RT, ver [[Combate]] y [[Stun]]): los dos son un
-  bloqueo por timing que da meter.
-- Que pasa si Shiryu va solo en un slot: con solo X la carga no se gasta, con solo Y no se genera.
 - Cuanta carga entra, si se pierde con el tiempo y si Y la consume.
 - Lista de golpes de Y y que mejora en cada uno.
 
