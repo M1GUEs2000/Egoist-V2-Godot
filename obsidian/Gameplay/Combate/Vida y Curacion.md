@@ -17,16 +17,17 @@ La vida se divide en **3 barras**.
 | Que haces | Que cura |
 |---|---|
 | Pegar | Llena solo hasta el tope de la barra actual. |
-| Matar | Da vida que **si** pasa a la siguiente barra. |
-| No tener enemigos cerca | Llena de a poco, lento. |
+| Matar | Da vida que **si** pasa a la siguiente barra. Cuanta depende del enemigo; hasta el mas debil cura algo. |
+| No tener enemigos cerca | Llena de a poco, lento, y tambien para en el tope de la barra actual. |
+
+**Jefes:** la pelea tiene momentos que te permiten curarte.
 
 Encaja con la tesis de [[Vision y Scope]]: matar te hace mas fuerte, pero enloquece al mundo.
 
 ## Por definir
 
-- Como se pasa de barra contra un jefe solo, sin nadie mas a quien matar.
-- Si la cura lenta tambien para en el tope de la barra actual.
-- Como encaja con las mejoras de vida (hoy 100 a 160).
+- Que momentos de cada jefe curan.
+- Como encajan las 3 barras con las 3 mejoras de vida (hoy +20 cada una, de 100 a 160).
 
 ## Objetos
 
