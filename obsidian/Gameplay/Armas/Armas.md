@@ -47,7 +47,7 @@ Varias armas, cada una con un gimmick propio. X es el ataque ligero e Y el pesad
 | [[Shiryu]] | Defender carga los guantes; Y pega segun la carga. | Zona 1 |
 | [[Dagas]] | Lanzarlas y teletransportarse a ellas. | Zona 2 |
 | [[Saturno]] | Hacha y martillo que congelan en el aire. | Zona 3 |
-| Ultima arma | Por definir. | Zona Y |
+| Ultima arma | Por definir. Ideas de Tutupa *(2026-12-30)*: dualblades de electricidad, o puños y botas (se cruza con Shiryu). | Zona Y |
 | ~~[[Mazo]]~~ | **Legacy** (2026-10-28). Lo reemplaza Saturno. | — |
 | ~~[[Punos]]~~ | **Fuera** (2026-11-09). | — |
 
@@ -59,8 +59,8 @@ Varias armas, cada una con un gimmick propio. X es el ataque ligero e Y el pesad
 |---|---|
 | [[Dagas]] | Muy rapida |
 | [[Shiryu]] | Rapida |
-| [[Espada]] | Rapida |
-| Espada grande (por confirmar si es la ultima arma) | Lenta |
+| [[Espada]], X | Rapida |
+| [[Espada]], Y (hoja grande) | Lenta |
 | [[Saturno]] | Muy lenta |
 
 - **Ninguna arma es obligatoria para pelear.** El juego se puede pasar con la Espada; las otras se usan
