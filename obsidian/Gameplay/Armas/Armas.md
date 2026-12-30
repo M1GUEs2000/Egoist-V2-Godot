@@ -51,6 +51,24 @@ Varias armas, cada una con un gimmick propio. X es el ataque ligero e Y el pesad
 | ~~[[Mazo]]~~ | **Legacy** (2026-10-28). Lo reemplaza Saturno. | — |
 | ~~[[Punos]]~~ | **Fuera** (2026-11-09). | — |
 
+### Velocidad y poise
+
+*(Tutupa, 2026-12-29. Sin implementar por arma.)*
+
+| Arma | Velocidad |
+|---|---|
+| [[Dagas]] | Muy rapida |
+| [[Shiryu]] | Rapida |
+| [[Espada]] | Rapida |
+| Espada grande (por confirmar si es la ultima arma) | Lenta |
+| [[Saturno]] | Muy lenta |
+
+- **Ninguna arma es obligatoria para pelear.** El juego se puede pasar con la Espada; las otras se usan
+  porque se quiere o porque convienen mas en ese momento.
+- **Cada arma quita distinto poise.** Saturno puede stunear a un enemigo pesado que la Espada no.
+  Hoy los puntos contra la armadura dependen del boton (X 0.75, Y 1.25), no del arma; ver
+  [[Ecosistema Vivo]] > Locura en combate.
+
 ## Como se hace un arma
 
 Esta seccion es el recorrido completo, en orden. Lo de abajo —"Organizacion del tuning" y lo que sigue— es el **por que** de cada decision; esto es el **como**.
