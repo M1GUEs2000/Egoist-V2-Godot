@@ -50,6 +50,16 @@ Durante el juego se ve como cada uno va perdiendo la cordura segun si lo matas o
 
 **Idea, sin decidir:** misiones en el **mundo muerto**, de gente buena que pide ayuda y **sin ninguna
 recompensa**.
+Ejemplo de Tutupa: en el mundo vivo unos niños no encuentran a su mama; la encuentras en el muerto y la
+sacas.
+
+## La otra persona con tu mascara
+
+> [!danger] Spoiler *(Tutupa, 2026-12-29)*
+> El jugador revive y no enloquece, pero **no es el unico**. Hay otra gente con ese tipo de mascara. Una
+> de ellas te dice "¿pensabas que eras el unico?".
+
+**Idea:** pelear contra ella durante el juego, como **skill check**. Por definir: cuantas veces y donde.
 
 ## Implementacion futura
 
