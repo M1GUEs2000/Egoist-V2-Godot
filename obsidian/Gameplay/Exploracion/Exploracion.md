@@ -28,8 +28,8 @@ Explorar debe dar opciones de gameplay: rutas, poder, runas, consumibles, NPCs y
 | Runas normales | **Diferido a proposito** *(2026-08-20)*: ayuda, pero es demasiado scope por ahora — se prioriza cerrar la progresion via mundo muerto primero. |
 | Runa sweet spot | **Vuelve** *(2026-12-29)*: hay 5, con ubicacion ya decidida; cada una libera un sweet spot, a eleccion del jugador. Antes: descartada, el desbloqueo de sweet spots/taps ahora sale de la progresion via mundo muerto, no de una runa. Ver arriba. |
 | Consumibles de mundo | Futuro. |
-| Consumibles de curacion | Futuro. |
-| Consumibles de meter | Futuro. |
+| Consumibles de curacion | Idea *(2026-12-29)*: ver [[Vida y Curacion]]. |
+| Consumibles de meter y daño | Idea *(2026-12-29)*: ver [[Vida y Curacion]]. |
 | NPCs escondidos | Futuro. |
 | Jefes escondidos | Futuro. |
 | Glider | No confirmado. |
