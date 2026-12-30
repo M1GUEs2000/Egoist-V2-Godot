@@ -178,6 +178,20 @@ Diseño nuevo (2026-08-04): el Brazo va a tener tres variantes de golpe, cada un
 - **Brazo burst** — pendiente de especificar.
 - **Brazo fuerte** — pendiente de especificar. Empuja hacia arriba (launcher).
 
+### Idea: cambiar de brazo jugando
+
+*(Tutupa, 2026-12-29. No es final: falta probarla jugando.)*
+
+El D-pad cambia de arma; **mientras L1 esta apretado, cambia de brazo**.
+
+| Gesto | Que pasa |
+|---|---|
+| L1 solo | Lo de hoy: golpe al soltar rapido, tiron si se mantiene. |
+| L1 + flecha | Cambia de brazo y cancela el golpe o tiron de ese L1. |
+| Soltar L1 despues de cambiar | Sale el golpe del brazo nuevo. |
+
+Por definir: que flecha es cada brazo, y que pasa al soltar sin enemigo marcado (propuesta: solo cambia).
+
 ## Estado Godot
 
 - Implementado: combate (tap sobre el target del lock-on pasivo), traversal (los bloques de
