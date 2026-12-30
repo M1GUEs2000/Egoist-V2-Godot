@@ -22,11 +22,6 @@ El jugador porta una mascara completa y busca revivir. La isla une vivos y muert
 | Rota | Perdida de razon, atrapado en la isla. |
 | Intacta | NPCs que pueden afectar el final. |
 
-## Twist
-
-> [!danger] Spoiler
-> El jugador robo mascaras de NPCs normales para mantener la suya cuerda. Eso condena a otros; de ahi el nombre Egoist.
-
 ## Final
 
 > [!danger] Spoiler *(Tutupa, 2026-12-29)*
@@ -44,17 +39,23 @@ Durante el juego se ve como cada uno va perdiendo la cordura segun si lo matas o
 ## Misiones
 
 > [!danger] Spoiler *(Tutupa, 2026-12-29)*
-> Gente mala te pide quitarle la mascara a gente buena que vive en los poblados y darsela a ellos.
+> Gente mala te pide dañar a gente buena que vive en los poblados. Son tres:
+>
+> 1. **Matar.**
+> 2. **Robar comida**: se mueren de hambre y se les rompe la mascara.
+> 3. **Robar una mascara** y darsela a quien te la pidio.
+>
 > **Nunca te explican por que.** Uno supone que es para no enloquecer; la verdad es que saben que quien
 > tenga la mascara completa sale cuando alguien termine el juego.
 
-Por definir: si el [[#Twist]] de que el jugador ya habia robado mascaras se mantiene junto con esto.
+**Idea, sin decidir:** misiones en el **mundo muerto**, de gente buena que pide ayuda y **sin ninguna
+recompensa**.
 
 ## Implementacion futura
 
 - H2: flags persistentes y NPCs.
 - H4: NPC midgame que pregunta "Como sabes que no eres el unico?"
-- H5: revelacion, aliados condicionales y finales.
+- H5: revelacion y final unico.
 
 ## Relacionado
 

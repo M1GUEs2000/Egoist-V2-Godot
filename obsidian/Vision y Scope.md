@@ -40,8 +40,8 @@ ni vivo ni muerto, que busca revivir atravesando una isla donde la vida y la mue
   que su máscara no lo deja enloquecer.
 
 > [!important] La tesis
-> Matar te hace más fuerte, pero cada muerte enloquece y fortalece al mundo. Robar máscaras te
-> mantiene cuerdo, pero condena a otros. **El sistema ya cuenta la historia**: de ahí el nombre
+> Matar te hace más fuerte, pero cada muerte enloquece y fortalece al mundo. Lo que les
+> haces a los demás decide quién sale de la isla contigo. **El sistema ya cuenta la historia**: de ahí el nombre
 > Egoist. *(Síntesis de los pilares de Tutupa en [[ideas]] > "Fusion por niveles…" y [[Historia]].)*
 
 ## 2. Pilares decididos
@@ -58,7 +58,7 @@ ni vivo ni muerto, que busca revivir atravesando una isla donde la vida y la mue
 | Rangos absolutos en traversal, no multiplicadores: la cadena converge y el nivel es diseñable. | [[Traversal]] |
 | El jugador es uno más; el juego nunca dice que sea el único. | [[ideas]], [[Historia]] |
 | Ecosistema de niveles 1-5 con cordura por muerte, fusión, jerarquía y zonas con techo. | [[Ecosistema Vivo]] |
-| Nunca mostrar el twist en marketing. | [[Historia]] |
+| Nunca mostrar el final en marketing. | [[Historia]] |
 | Presupuesto: ~1500 h a menos de 10 h/semana (unos 3 años). Se mide por hitos, no por fechas. | [[Presupuesto Tiempo]] |
 
 ## Tabla de mecánicas
@@ -141,7 +141,7 @@ cada una; donde la mecánica no tiene nodo propio, sale del nodo que la contiene
 | [[Reset Aereo por Kill]] | Jugador | Matar en el aire te devuelve el doble salto y el airdash. | Hecha (E3) |
 | [[Launcher y Aire]] | Jugador y Enemigo | Subida y flote compartidos tras un launcher. | Hecha (E3) |
 | [[Cadenas]] | Jugador | Columpiarse de cadenas. | En curso (E0, solo un stub) |
-| Robo de máscara | Jugador | Robarle la máscara a un NPC para mantener la tuya cuerda. | Diseñada, sin código (H2) |
+| Robo de máscara | Jugador | Robarle la máscara a un NPC para dársela a quien te la pidió (misión). | Diseñada, sin código (H2) |
 | Rematar o dejar inconsciente | Jugador | Elegir si matás al enemigo caído o lo dejás vivo. | Solo idea |
 
 ### Mundo y niveles
@@ -483,10 +483,9 @@ fusión × cordura (ya son 7 variantes por nivel), no de tipos nuevos.
   - Completa: cruza umbrales (justifica el world switch).
   - Rota: pierde la razón (los enemigos).
   - Intacta: los NPCs, que afectan el final.
-- **Twist 1 (el nombre):** el jugador robó máscaras de NPCs para mantener la suya cuerda, y eso los condenó.
-- **Twist 2:** hay otros con la misma máscara. Un amante le dice "¿pensabas que eras el único?".
+- **Twist:** hay otros con la misma máscara. Un amante le dice "¿pensabas que eras el único?".
 - **El robo de máscara es un verbo jugable**, no una opción de menú.
-- **Finales:** no hay uno correcto. Quién revive depende de a quién ayudaste y a quién le robaste. Los
+- **Final:** hay uno solo. El jugador sale; lo que cambia es quién sale con él, ver [[Historia]] *(2026-12-29)*. Los
   flags se fijan en H2 y se cosechan en H5.
 - **Ruta:** zonas 0-5, X e Y, ver [[Mapa de Zonas]]. *(2026-12-29; antes Playa → Castillo → Averno → Final, con un jefe por área.)*
 
@@ -508,8 +507,6 @@ fusión × cordura (ya son 7 variantes por nivel), no de tipos nuevos.
 - Quién es el amante.
 - Cómo funciona el robo como verbo.
 - Cómo se cuenta la historia (hoy no hay ningún sistema de texto).
-
-Y la pregunta que conecta los dos twists: **¿qué pasa si el jugador no roba? ¿Pierde cordura?**
 
 **[Propuesta de Claude]**
 
