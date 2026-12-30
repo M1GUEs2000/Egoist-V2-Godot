@@ -38,6 +38,14 @@ la [[Escena Prueba IA]], escenario "Ecosistema". *(2026-10-23)*
 - **Loco que mata a un cuerdo de su nivel**: se fusionan cuando el loco revive (el ciclo siguiente). El fusionado ya no sigue loco: nace con el 50 % como todos (ver abajo, *2026-10-28*).
 - **Un nivel 4 puede matar a todos los de su zona** (*2026-10-24*): es el ecosistema. Nada de cansancio, limite de presas por ciclo ni turba extra para frenarlo.
 
+### Decisiones de Tutupa (2026-12-29, sin implementar)
+
+- **El ciclo tambien avanza con la historia**: llegar a ciertas partes cuenta como un ciclo aunque el
+  Player no muera. Asi el que juega bien tambien ve cambiar el ecosistema.
+- **Matar da puntos para mejorar las armas; dejar inconsciente no da nada.** Matar los enloquece.
+  La idea de "rematar o dejar inconsciente" ([[ideas]]) va encaminada a entrar.
+- **Los individuos tienen que ser reconocibles**, para notar a quien ya mataste. Falta definir como.
+
 ### Las tres puertas de la fusion
 
 1. Dos del mismo nivel murieron a menos de `fusion_radius` (4 m): vuelven fusionados el ciclo siguiente, en el punto medio.

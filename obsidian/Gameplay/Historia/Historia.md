@@ -11,6 +11,9 @@ hito: H2
 
 El jugador porta una mascara completa y busca revivir. La isla une vivos y muertos; los enemigos son portadores de mascaras rotas.
 
+> [!important] Que es ser egoista *(Tutupa, 2026-12-29)*
+> Querer ser mas poderoso a costa de los demas. No depende de salvar a una persona.
+
 ## Mascaras
 
 | Estado | Significado |

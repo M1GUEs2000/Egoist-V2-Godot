@@ -178,6 +178,15 @@ Diseño nuevo (2026-08-04): el Brazo va a tener tres variantes de golpe, cada un
 - **Brazo burst** — pendiente de especificar.
 - **Brazo fuerte** — pendiente de especificar. Empuja hacia arriba (launcher).
 
+### Que cambia cada brazo
+
+*(Tutupa, 2026-12-29. Sin implementar.)* Los dos cambian los combos y el traversal:
+
+- **Rapido** (burst): son **dos brazos**. **Mas alcance** para agarrarse de los filos.
+- **Fuerte**: **menos alcance**, y otra forma de hacer combos.
+
+Puede haber cosas en el nivel que solo se abran con un brazo.
+
 ### Idea: cambiar de brazo jugando
 
 *(Tutupa, 2026-12-29. No es final: falta probarla jugando.)*
