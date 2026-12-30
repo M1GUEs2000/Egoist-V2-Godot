@@ -12,7 +12,8 @@ system_status: E0
 
 Curarse peleando. *(Idea de Tutupa, 2026-12-29. Sin implementar; falta probarla jugando.)*
 
-La vida se divide en **3 barras**.
+La vida se divide en **3 barras, siempre 3**. Las mejoras de vida no agregan barras: agrandan cada una
+(100 de vida son 3 de 33; 160 son 3 de 53).
 
 | Que haces | Que cura |
 |---|---|
@@ -27,7 +28,6 @@ Encaja con la tesis de [[Vision y Scope]]: matar te hace mas fuerte, pero enloqu
 ## Por definir
 
 - Que momentos de cada jefe curan.
-- Como encajan las 3 barras con las 3 mejoras de vida (hoy +20 cada una, de 100 a 160).
 
 ## Objetos
 
